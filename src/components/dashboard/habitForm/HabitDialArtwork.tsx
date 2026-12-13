@@ -63,12 +63,13 @@ export function HabitDialArtwork({
         return <line key={m.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={TINTS[m.key]} strokeLinecap="round" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.55} />;
       })}
       {Array.from({ length: 24 }, (_, h) => {
-        const a = pt(h % 6 === 0 ? 129 : 133, h * 15);
-        const b = pt(138, h * 15);
+        const a = pt(h % 6 === 0 ? 127 : 130, h * 15);
+        const b = pt(134, h * 15);
         return <line key={h} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--text-muted)" strokeOpacity="0.55" strokeWidth={h % 6 === 0 ? 1.5 : 1} />;
       })}
       {HOUR_LABELS.map(({ h, t }) => {
-        const p = pt(151, h * 15);
+        // The wider side labels sit at their own radius so all four clear the frame evenly.
+        const p = pt(h === 18 ? 149.5 : 146, h * 15);
         return (
           <text key={h} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="700" fill="var(--text-muted)">{t}</text>
         );

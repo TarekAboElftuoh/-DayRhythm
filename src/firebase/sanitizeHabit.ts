@@ -121,6 +121,10 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>, previous?: Dyna
     cadence === 'monthly' && Number.isFinite(Number(raw.dayOfMonth))
       ? clampInt(raw.dayOfMonth, 1, 31, 1)
       : undefined;
+  // Kept only as a pair: without a start date the habit falls back to its day of the month.
+  const hasInterval =
+    cadence === 'monthly' && Number(raw.intervalDays) >= 2 &&
+    typeof raw.intervalStartIso === 'string' && DATE_KEY_RE.test(raw.intervalStartIso);
   const biweeklyStartIso =
     cadence === 'biweekly' && typeof raw.biweeklyStartIso === 'string' && DATE_KEY_RE.test(raw.biweeklyStartIso)
       ? raw.biweeklyStartIso
@@ -145,6 +149,7 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>, previous?: Dyna
     durationMin,
     ...(cadence ? { cadence } : {}),
     ...(dayOfMonth !== undefined ? { dayOfMonth } : {}),
+    ...(hasInterval ? { intervalDays: clampInt(raw.intervalDays, 2, 365, 30), intervalStartIso: String(raw.intervalStartIso) } : {}),
     ...(biweeklyStartIso ? { biweeklyStartIso } : {}),
     ...(fixedTime24 ? { fixedTime24 } : {}),
     ...(magnet ? { magnet } : {}),

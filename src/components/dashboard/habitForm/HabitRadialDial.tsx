@@ -64,7 +64,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     <>
       <div
         ref={dialRef}
-        className="dr-press dr-press--flat relative shrink-0 self-center w-[min(86vw,340px)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-[var(--dr-modal-surface)] lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
+        className="dr-press dr-press--flat relative shrink-0 self-center w-[min(86vw,340px,100%)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-[var(--dr-modal-surface)] lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}

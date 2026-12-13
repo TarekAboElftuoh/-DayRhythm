@@ -77,6 +77,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
               onToggleHabitStatus={d.onToggleHabitStatus}
               cardSurface={d.cardSurface}
               wakeMin={d.dailyRhythmPlan.dayStartMin}
+              nowMinutes={d.nowMinutes}
               showPlannedHabits={d.showPlannedHabits}
               setShowPlannedHabits={d.setShowPlannedHabits}
               onOpenNewHabitModal={d.openNewHabitModal}

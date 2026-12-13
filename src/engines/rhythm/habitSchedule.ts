@@ -16,6 +16,11 @@ export function isHabitCadenceDue(habit: DynamicHabit, todayIso: string, weekday
   const cadence = habit.cadence ?? (days.length > 0 ? 'weekly' : 'daily');
   if (cadence === 'daily') return true;
   if (cadence === 'monthly') {
+    const from = habit.intervalStartIso ? isoToUtcDay(habit.intervalStartIso) : null;
+    const now = isoToUtcDay(todayIso);
+    if (habit.intervalDays && from !== null && now !== null) {
+      return (((now - from) % habit.intervalDays) + habit.intervalDays) % habit.intervalDays === 0;
+    }
     const m = todayIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m) return false;
     const lastDay = new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate();

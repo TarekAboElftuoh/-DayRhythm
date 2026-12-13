@@ -61,7 +61,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       p.showToast(
         created.status === 'active'
           ? `أُضيفت العادة «${created.title}» وجُدولت تلقائيًا في وقت متاح`
-          : `تمت إضافة العادة المستقبلية «${created.title}»`
+          : `تمت إضافة العادة المؤجلة «${created.title}»`
       );
     },
     [persistHabitsNext, p.habitsRef, p.showToast]
@@ -176,7 +176,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         p.showToast(
           nextStatus === 'active'
             ? `تم تفعيل «${targetTitle}» في جدول اليوم`
-            : `تم تأجيل «${targetTitle}» إلى العادات المستقبلية`
+            : `تم تأجيل «${targetTitle}»`
         );
       }
     },

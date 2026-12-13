@@ -69,6 +69,9 @@ export interface HabitScheduleFields {
   cadence?: HabitCadence;
   /** monthly: 1–31 (clamped to the month's last day). */
   dayOfMonth?: number;
+  /** monthly "every N days" (2–365) from intervalStartIso; older app versions fall back to dayOfMonth. */
+  intervalDays?: number;
+  intervalStartIso?: string;
   /** biweekly: YYYY-MM-DD anchor date; due every 14 days from it (and on the picked weekdays, if any). */
   biweeklyStartIso?: string;
   /** Fixed clock time HH:MM; when set it replaces the prayer/sunlight anchor for placement. */

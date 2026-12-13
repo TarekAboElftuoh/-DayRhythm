@@ -1,17 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { m, type MotionValue } from 'framer-motion';
+import { Trash2 } from 'lucide-react';
 import { GlassButton } from '../../ui/GlassButton';
+import { haptic } from '../../../services/hapticBridge';
 
 interface HabitFormFooterProps {
   isEditing: boolean;
   canSave: boolean;
-  holdProgress: MotionValue<number>;
   onSaveTap: () => void;
-  onSaveHoldStart: () => void;
-  onSaveHoldEnd: () => void;
-  /** Explicit twin of the 450ms hold: saves as مؤجلة. */
   onSaveDeferred: () => void;
-  onCancel: () => void;
   onDelete?: () => void;
   /** PC only: sits under the controls column, outside the scroll area. */
   aside?: React.ReactNode;
@@ -19,103 +15,55 @@ interface HabitFormFooterProps {
 
 const CONFIRM_RESET_MS = 4000;
 
+/** One 44px row: save, save as deferred, and (when editing) a two-tap delete. Closing is the X, backdrop or Back. */
 export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
-  isEditing,
-  canSave,
-  holdProgress,
-  onSaveTap,
-  onSaveHoldStart,
-  onSaveHoldEnd,
-  onSaveDeferred,
-  onCancel,
-  onDelete,
-  aside,
+  isEditing, canSave, onSaveTap, onSaveDeferred, onDelete, aside,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const resetTimer = useRef<number | null>(null);
-
-  useEffect(() => () => {
+  const clearTimer = () => {
     if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
-  }, []);
+    resetTimer.current = null;
+  };
+  useEffect(() => clearTimer, []);
 
   const handleDeleteClick = () => {
     if (!onDelete) return;
+    clearTimer();
     if (!confirmDelete) {
       setConfirmDelete(true);
-      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
-      resetTimer.current = window.setTimeout(() => {
-        resetTimer.current = null;
-        setConfirmDelete(false);
-      }, CONFIRM_RESET_MS);
+      resetTimer.current = window.setTimeout(() => setConfirmDelete(false), CONFIRM_RESET_MS);
       return;
-    }
-    if (resetTimer.current !== null) {
-      window.clearTimeout(resetTimer.current);
-      resetTimer.current = null;
     }
     setConfirmDelete(false);
     onDelete();
   };
 
   return (
-    <div dir="rtl" className="shrink-0 flex flex-wrap items-center gap-2 border-t border-[var(--dr-modal-footer-border)] bg-[var(--dr-modal-footer-surface)] pt-3 pb-3 sm:pb-0">
+    <div dir="rtl" className="shrink-0 flex items-center gap-2 border-t border-[var(--dr-modal-footer-border)] bg-[var(--dr-modal-footer-surface)] pt-3 pb-3 sm:pb-0">
       <GlassButton
-        variant="primary"
-        size="md"
-        disabled={!canSave}
-        onPointerDown={onSaveHoldStart}
-        onPointerUp={onSaveHoldEnd}
-        onPointerLeave={onSaveHoldEnd}
-        onPointerCancel={onSaveHoldEnd}
-        onClick={onSaveTap}
-        className="relative flex-1 min-w-[140px] min-h-[44px] py-2 text-sm sm:text-xs font-semibold"
-        style={{ touchAction: 'none' }}
+        variant="primary" size="md" disabled={!canSave}
+        onClick={() => { haptic('tick'); onSaveTap(); }}
+        className="min-h-[44px] min-w-0 flex-1 text-sm font-semibold"
       >
-        <span className="inline-flex items-center justify-center gap-2">
-          {isEditing ? 'حفظ التعديل' : 'حفظ العادة'}
-          <svg className="w-4 h-4 -rotate-90" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
-            <m.circle
-              cx="12"
-              cy="12"
-              r="9"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              pathLength={holdProgress}
-            />
-          </svg>
-        </span>
+        {isEditing ? 'حفظ التعديل' : 'حفظ'}
       </GlassButton>
       <GlassButton
-        variant="default"
-        size="md"
-        disabled={!canSave}
-        onClick={onSaveDeferred}
-        className="min-h-[44px] py-2 px-3 text-sm sm:text-xs font-medium"
+        variant="ghost" size="md" disabled={!canSave}
+        onClick={() => { haptic('tick'); onSaveDeferred(); }}
+        className="min-h-[44px] shrink-0 whitespace-nowrap px-3 text-sm font-medium"
       >
-        حفظ كمؤجلة
+        مؤجلة
       </GlassButton>
       {isEditing && onDelete && (
         <GlassButton
-          variant="danger"
-          size="md"
-          onClick={handleDeleteClick}
-          className={`min-h-[44px] py-2 px-3 text-sm sm:text-xs font-medium ${
-            confirmDelete ? 'ring-1 ring-[var(--dr-danger)]/60 font-semibold' : ''
-          }`}
+          variant="danger" size="md" onClick={handleDeleteClick}
+          aria-label={confirmDelete ? 'تأكيد الحذف' : 'حذف العادة'}
+          className="min-h-[44px] min-w-11 shrink-0 px-3 text-sm font-semibold"
         >
-          {confirmDelete ? 'تأكيد الحذف' : 'حذف'}
+          {confirmDelete ? 'تأكيد' : <Trash2 strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />}
         </GlassButton>
       )}
-      <button
-        type="button"
-        onClick={onCancel}
-        className="dr-press min-h-[44px] py-2 px-4 rounded-xl border border-hairline bg-[var(--bg-surface)] text-sm sm:text-xs text-ink hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
-      >
-        إلغاء
-      </button>
       {aside && <div className="hidden lg:block lg:w-[clamp(260px,32%,360px)] shrink-0">{aside}</div>}
     </div>
   );

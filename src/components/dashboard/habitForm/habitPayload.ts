@@ -23,6 +23,9 @@ export interface HabitFormFields extends ConstraintFields {
   skipOnFasting: boolean;
   cadence: HabitCadence;
   dayOfMonth: number;
+  /** monthly: 0 = still on its day of the month. */
+  intervalDays: number;
+  intervalStartIso: string;
   biweeklyStartIso: string;
   /** '' = not a fixed time. */
   fixedTime24: string;
@@ -38,6 +41,8 @@ export function formFieldsFromHabit(h: DynamicHabit, todayIso: string): HabitFor
     cadence: h.cadence ?? (h.daysOfWeek && h.daysOfWeek.length > 0 ? 'weekly' : 'daily'),
     dayOfMonth: h.dayOfMonth ?? (Number(todayIso.slice(8, 10)) || 1),
     biweeklyStartIso: h.biweeklyStartIso ?? todayIso,
+    intervalDays: h.intervalDays ?? (h.cadence === 'monthly' ? 0 : 30),
+    intervalStartIso: h.intervalStartIso ?? todayIso,
     fixedTime24: h.fixedTime24 ?? '',
     ...constraintsOf(h),
   };
@@ -54,6 +59,8 @@ export function buildHabitPayload(f: HabitFormFields) {
     skipOnFasting: f.skipOnFasting || undefined,
     cadence: f.cadence,
     dayOfMonth: f.cadence === 'monthly' ? f.dayOfMonth : undefined,
+    intervalDays: f.cadence === 'monthly' && f.intervalDays > 0 ? f.intervalDays : undefined,
+    intervalStartIso: f.cadence === 'monthly' && f.intervalDays > 0 ? f.intervalStartIso : undefined,
     biweeklyStartIso: f.cadence === 'biweekly' ? f.biweeklyStartIso || undefined : undefined,
     fixedTime24: f.magnet ? undefined : f.fixedTime24 || undefined,
     ...constraintsOf(f),

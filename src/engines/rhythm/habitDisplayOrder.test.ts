@@ -65,3 +65,11 @@ describe('countDueHabits', () => {
     expect(countDueHabits(list)).toEqual({ done: 1, total: 2 });
   });
 });
+
+it('puts upcoming habits before ones already missed today', () => {
+  const at = (id: string, startMin: number) =>
+    ({ habit: { id }, dueToday: true, completedToday: false, slot: { startMin, endMin: startMin + 10 } }) as never;
+  const ids = orderHabitsForDisplay([at('morning', 360), at('evening', 1200), at('noon', 720)], 300, undefined, 700)
+    .map((r) => r.habit.id);
+  expect(ids).toEqual(['noon', 'evening', 'morning']);
+});

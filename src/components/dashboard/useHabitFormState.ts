@@ -62,6 +62,8 @@ export function useHabitFormState({
   const [habitCadence, setHabitCadence] = useState<HabitCadence>('daily');
   const [habitDayOfMonth, setHabitDayOfMonth] = useState<number>(1);
   const [habitBiweeklyStartIso, setHabitBiweeklyStartIso] = useState<string>('');
+  const [habitIntervalDays, setHabitIntervalDays] = useState<number>(30);
+  const [habitIntervalStartIso, setHabitIntervalStartIso] = useState<string>('');
   /** '' = anchor mode; HH:MM = fixed-time mode. */
   const [habitFixedTime24, setHabitFixedTime24] = useState<string>('');
   /** Set only when the user picks a prayer / sun link (or the habit already has one). */
@@ -77,7 +79,7 @@ export function useHabitFormState({
   const openNewHabitModal = useCallback(() => {
     setEditingHabitId(null); setHabitTitle(''); setHabitStatus('active'); setHabitAnchor('any-free-slot');
     setHabitDurationMin(10); setHabitDaysOfWeek([]); setHabitSkipOnFasting(false); setHabitCadence('daily');
-    setHabitDayOfMonth(Number(todayCairoIso.slice(8, 10)) || 1); setHabitBiweeklyStartIso(todayCairoIso);
+    setHabitDayOfMonth(Number(todayCairoIso.slice(8, 10)) || 1); setHabitBiweeklyStartIso(todayCairoIso); setHabitIntervalDays(30); setHabitIntervalStartIso(todayCairoIso);
     setHabitFixedTime24(''); setHabitMagnet(null); setHabitSuhoorPolicy(undefined); setHabitReminderOnly(false); setHabitLockMerge(false); setHabitModalOpen(true);
   }, [todayCairoIso]);
 
@@ -93,7 +95,7 @@ export function useHabitFormState({
     const f = formFieldsFromHabit(h, todayCairoIso);
     setEditingHabitId(h.id); setHabitTitle(h.title); setHabitStatus(h.status); setHabitAnchor(f.anchor);
     setHabitDurationMin(f.durationMin); setHabitDaysOfWeek(f.daysOfWeek); setHabitSkipOnFasting(f.skipOnFasting);
-    setHabitCadence(f.cadence); setHabitDayOfMonth(f.dayOfMonth); setHabitBiweeklyStartIso(f.biweeklyStartIso);
+    setHabitCadence(f.cadence); setHabitDayOfMonth(f.dayOfMonth); setHabitBiweeklyStartIso(f.biweeklyStartIso); setHabitIntervalDays(f.intervalDays); setHabitIntervalStartIso(f.intervalStartIso);
     setHabitFixedTime24(f.fixedTime24); setHabitMagnet(f.magnet); setHabitSuhoorPolicy(f.suhoorPolicy); setHabitReminderOnly(Boolean(f.reminderOnly)); setHabitLockMerge(Boolean(f.lockMerge)); setHabitModalOpen(true);
   }, [todayCairoIso]);
 
@@ -132,6 +134,7 @@ export function useHabitFormState({
     habitCadence, setHabitCadence,
     habitDayOfMonth, setHabitDayOfMonth,
     habitBiweeklyStartIso, setHabitBiweeklyStartIso,
+    habitIntervalDays, setHabitIntervalDays, habitIntervalStartIso,
     habitFixedTime24, setHabitFixedTime24,
     habitMagnet, setHabitMagnet, previewHabitMagnet,
     habitSuhoorPolicy, setHabitSuhoorPolicy, habitList: habits,

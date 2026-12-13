@@ -13,7 +13,7 @@ import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
 import { HabitFormFooter } from './habitForm/HabitFormFooter';
 import { HabitPauseControls } from './habitForm/HabitPauseChip';
 import { HabitTitleField } from './habitForm/HabitTitleField';
-import { useHoldToSave } from './habitForm/useHoldToSave';
+import { useIsMobileViewport } from '../lifeProfile/types';
 import type { DynamicHabit } from '../../types/dayrhythm';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
@@ -31,13 +31,16 @@ type SaveStatus = 'active' | 'planned';
 export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     onAddHabit, onUpdateHabit, onDeleteHabit, habitModalOpen, setHabitModalOpen, editingHabitId, habitTitle, setHabitTitle, habitStatus, habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin, habitDaysOfWeek, setHabitDaysOfWeek, habitSkipOnFasting, setHabitSkipOnFasting,
-    habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, habitFixedTime24, setHabitFixedTime24, habitConflict,
+    habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, habitIntervalDays, setHabitIntervalDays, habitIntervalStartIso, habitFixedTime24, setHabitFixedTime24, habitConflict,
     prayers, dailyRhythmPlan, lifeProfile, sunlightSessions,
     habitMagnet, setHabitMagnet, previewHabitMagnet, todayCairoIso,
     habitSuhoorPolicy, setHabitSuhoorPolicy, habitList, habitReminderOnly, setHabitReminderOnly, openEditHabitModal,
     habitLockMerge, setHabitLockMerge,
   } = d;
   useHabitEditRequest(habitList, openEditHabitModal);
+  const isMobile = useIsMobileViewport();
+  // Phones fade only: scaling a tall sheet while it lays out reads as a shake.
+  const panelHidden = isMobile ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 };
   const isEditing = Boolean(editingHabitId);
   const saved = habitList.find((h) => h.id === editingHabitId);
   const emoji = useHabitEmoji(habitTitle, habitModalOpen, saved?.title);
@@ -60,7 +63,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const rangeSlot = habitMagnet && isRangeMagnet(habitMagnet, habitReminderOnly) ? previewHabitMagnet(habitMagnet) : undefined;
   const scheduleFields = buildHabitPayload({
     anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, rangeMin: rangeSlot && !rangeSlot.blocked ? rangeSlot.endMin - rangeSlot.startMin : undefined, daysOfWeek: habitDaysOfWeek,
-    skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth,
+    skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth, intervalDays: habitIntervalDays, intervalStartIso: habitIntervalStartIso,
     biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24, reminderOnly: habitReminderOnly, lockMerge: habitLockMerge,
   });
   const draft: DynamicHabit = {
@@ -101,7 +104,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     setHabitModalOpen(false);
   };
   const tapStatus: SaveStatus = isEditing ? (habitStatus as SaveStatus) : 'active';
-  const hold = useHoldToSave(Boolean(habitTitle.trim()), () => save(tapStatus), () => save('planned'));
 
   if (typeof document === 'undefined') return null;
 
@@ -115,11 +117,11 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           onClick={(e) => { if (e.target === e.currentTarget) setHabitModalOpen(false); }}
         >
           <m.div
-            key="habit-modal-panel" ref={panelRef} data-sweep-scope="modal" initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 12 }} transition={{ duration: 0.19, ease: 'easeOut' }}
+            key="habit-modal-panel" ref={panelRef} data-sweep-scope="modal" initial={panelHidden} animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={panelHidden} transition={{ duration: 0.19, ease: 'easeOut' }}
             onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.
-            className="flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-full sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(500px,calc(92dvh_-_230px))]"
+            className="flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] h-full max-h-full sm:h-auto sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(500px,calc(92dvh_-_230px))]"
           >
         <div className={sheetHandle} aria-hidden />
         <div className="flex items-center justify-between gap-2">
@@ -161,7 +163,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           <HabitCadencePicker
             habitCadence={habitCadence} setHabitCadence={setHabitCadence}
             habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek}
-            habitDayOfMonth={habitDayOfMonth} setHabitDayOfMonth={setHabitDayOfMonth}
+            habitDayOfMonth={habitDayOfMonth}
+            habitIntervalDays={habitIntervalDays} setHabitIntervalDays={setHabitIntervalDays} habitIntervalStartIso={habitIntervalStartIso}
             habitBiweeklyStartIso={habitBiweeklyStartIso}
           />
           <div className="lg:hidden"><LockMergeToggle locked={habitLockMerge} onChange={setHabitLockMerge} /></div>
@@ -194,12 +197,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           aside={<LockMergeToggle compact locked={habitLockMerge} onChange={setHabitLockMerge} />}
           isEditing={isEditing}
           canSave={Boolean(habitTitle.trim()) && !blocked}
-          holdProgress={hold.holdProgress}
-          onSaveHoldStart={hold.startHold}
-          onSaveHoldEnd={hold.clearHold}
-          onSaveDeferred={hold.onDeferred}
-          onSaveTap={hold.onTap}
-          onCancel={() => setHabitModalOpen(false)}
+          onSaveDeferred={() => save('planned')}
+          onSaveTap={() => save(tapStatus)}
           onDelete={isEditing && onDeleteHabit && editingHabitId ? () => { onDeleteHabit(editingHabitId); setHabitModalOpen(false); } : undefined}
         />
           </m.div>

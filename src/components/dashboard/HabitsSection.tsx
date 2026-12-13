@@ -28,6 +28,7 @@ export interface HabitsSectionProps {
   cardSurface: string;
   /** Day start; the list is sorted from this minute. */
   wakeMin: number;
+  nowMinutes?: number;
   showPlannedHabits: boolean;
   setShowPlannedHabits: React.Dispatch<React.SetStateAction<boolean>>;
   onOpenNewHabitModal: () => void;
@@ -44,6 +45,7 @@ export const HabitsSection = React.memo(function HabitsSection({
   onToggleHabitToday,
   onToggleHabitStatus,
   wakeMin,
+  nowMinutes,
   showPlannedHabits,
   setShowPlannedHabits,
   onOpenNewHabitModal,
@@ -53,7 +55,7 @@ export const HabitsSection = React.memo(function HabitsSection({
   const [heldOrder, setHeldOrder] = useState<ReadonlyMap<string, number>>(() => new Map());
   const plannedHabits = habits.filter((h) => h.status === 'planned');
   const dueCount = countDueHabits(resolvedHabits);
-  const orderedHabits = orderHabitsForDisplay(resolvedHabits, wakeMin);
+  const orderedHabits = orderHabitsForDisplay(resolvedHabits, wakeMin, undefined, nowMinutes);
   if (held.size > 0) {
     const end = heldOrder.size;
     orderedHabits.sort((a, b) => (heldOrder.get(a.habit.id) ?? end) - (heldOrder.get(b.habit.id) ?? end));
@@ -89,13 +91,12 @@ export const HabitsSection = React.memo(function HabitsSection({
                 onClick={() => setShowPlannedHabits((v) => !v)}
                 aria-pressed={showPlannedHabits}
               >
-                عادات مستقبلية (<bdi dir="ltr">{plannedHabits.length}</bdi>)
+                مؤجلة (<bdi dir="ltr">{plannedHabits.length}</bdi>)
               </GlassButton>
             )}
             {canAddHabit && (
-              <GlassButton variant="primary" size="sm" onClick={onOpenNewHabitModal}>
-                <Plus strokeWidth={1.75} className="w-4 h-4" />
-                <span>إضافة</span>
+              <GlassButton variant="primary" size="icon" onClick={onOpenNewHabitModal} aria-label="إضافة عادة" title="إضافة عادة">
+                <Plus strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
               </GlassButton>
             )}
           </div>
@@ -107,7 +108,7 @@ export const HabitsSection = React.memo(function HabitsSection({
             title="لا عادات مجدولة اليوم"
           />
         ) : (
-          <div className="divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
+          <div className="max-h-[16.25rem] overflow-y-auto overscroll-auto divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
             {orderedHabits.map((item) => (
               <HabitRow
                 key={item.habit.id}
@@ -123,9 +124,6 @@ export const HabitsSection = React.memo(function HabitsSection({
 
         {showPlannedHabits && plannedHabits.length > 0 && (
           <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
-            <div className="text-xs font-semibold text-[var(--text-muted)]">
-              عادات بانتظار التفعيل
-            </div>
             <div className="divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
               {plannedHabits.map((ph) => {
                 const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[ph.anchor];

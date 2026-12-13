@@ -2,24 +2,25 @@ import React from 'react';
 import type { HabitCadence } from '../../../types/dayrhythm';
 import type { DashboardController } from '../useDashboardController';
 import { HabitDayChips } from './HabitDayChips';
-import { HabitMonthDayGrid } from './HabitMonthDayGrid';
+import { HabitIntervalPicker } from './HabitIntervalPicker';
 
 const CADENCES: Array<{ id: HabitCadence; label: string }> = [
   { id: 'daily', label: 'يومي' },
   { id: 'weekly', label: 'أسبوعي' },
   { id: 'biweekly', label: 'كل أسبوعين' },
-  { id: 'monthly', label: 'شهري' },
+  { id: 'monthly', label: 'كل فترة' },
 ];
 
 type Props = Pick<
   DashboardController,
   | 'habitCadence' | 'setHabitCadence' | 'habitDaysOfWeek' | 'setHabitDaysOfWeek'
-  | 'habitDayOfMonth' | 'setHabitDayOfMonth' | 'habitBiweeklyStartIso'
+  | 'habitDayOfMonth' | 'habitBiweeklyStartIso' | 'habitIntervalDays' | 'setHabitIntervalDays' | 'habitIntervalStartIso'
 >;
 
 /** Cadence chips; weekday selector stays hidden when daily cadence is active. */
 export const HabitCadencePicker: React.FC<Props> = ({
-  habitCadence, setHabitCadence, habitDaysOfWeek, setHabitDaysOfWeek, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso,
+  habitCadence, setHabitCadence, habitDaysOfWeek, setHabitDaysOfWeek, habitDayOfMonth, habitBiweeklyStartIso,
+  habitIntervalDays, setHabitIntervalDays, habitIntervalStartIso,
 }) => (
   <div className="space-y-2 lg:col-start-2 lg:row-start-4">
     <div className="flex gap-2" role="group" aria-label="التكرار">
@@ -58,7 +59,9 @@ export const HabitCadencePicker: React.FC<Props> = ({
             {' '}· أسبوعاً بعد أسبوع
           </p>
         )}
-        {habitCadence === 'monthly' && <HabitMonthDayGrid value={habitDayOfMonth} onChange={setHabitDayOfMonth} />}
+        {habitCadence === 'monthly' && (
+          <HabitIntervalPicker days={habitIntervalDays} onChange={setHabitIntervalDays} startIso={habitIntervalStartIso} dayOfMonth={habitDayOfMonth} />
+        )}
       </div>
     )}
   </div>

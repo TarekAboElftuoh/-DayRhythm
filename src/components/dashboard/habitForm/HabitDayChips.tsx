@@ -38,7 +38,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
   return (
         <div>
           <div
-            className="flex items-center justify-between gap-1"
+            className="grid grid-cols-7 gap-1"
             style={{ touchAction: 'none' }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -81,7 +81,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
                       paintDay(chip.id, !on);
                     }
                   }}
-                  className={`min-w-11 min-h-11 w-11 h-11 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors cursor-pointer select-none ${
+                  className={`h-11 w-full min-w-0 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors cursor-pointer select-none ${
                     on
                       ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                       : 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
