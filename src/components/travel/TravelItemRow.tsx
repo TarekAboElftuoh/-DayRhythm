@@ -19,14 +19,14 @@ export const TravelItemRow: React.FC<{
       aria-label={`${deferred ? 'استعادة' : 'تأجيل'} ${title}`}
       className={`w-full min-h-[44px] justify-between! gap-3 px-3 text-start ${
         deferred
-          ? 'border-amber-400/30 [html.theme-sun_&]:border-amber-600/30 bg-amber-400/10 [html.theme-sun_&]:bg-amber-500/[0.08] hover:bg-emerald-400/10 hover:border-emerald-400/40'
+          ? 'border-amber-400/30 sun:border-amber-600/30 bg-amber-400/10 sun:bg-amber-500/[0.08] hover:bg-emerald-400/10 hover:border-emerald-400/40'
           : 'hover:border-amber-400/40 hover:bg-amber-400/[0.05]'
       }`}
     >
       <span className="flex items-center gap-2 min-w-0">
         {icon}
         <span className="min-w-0">
-          <span className={`block text-xs font-medium truncate ${deferred ? 'text-amber-100' : 'text-[var(--text-primary)]'}`}>
+          <span className={`block text-xs font-medium truncate ${deferred ? 'text-amber-100' : 'text-ink'}`}>
             <bdi>{title}</bdi>
           </span>
           {subtitle && <span className="block text-xs text-[var(--text-muted)] truncate"><bdi>{subtitle}</bdi></span>}

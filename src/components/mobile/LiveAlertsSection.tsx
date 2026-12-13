@@ -40,13 +40,13 @@ export const LiveAlertsSection: React.FC<{
   const leadMinutesText = formatLeadMinutesAr(deviceSettings.liveAlertsLeadMinutes);
 
   return (
-    <section className="glass-card rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-4 space-y-4 text-[var(--text-primary)]">
+    <section className="glass-card rounded-2xl border border-hairline p-4 space-y-4 text-ink">
       <label
         htmlFor="live-alerts-switch"
         className="flex min-h-[44px] items-start justify-between gap-4 text-start cursor-pointer"
       >
         <div className="space-y-1 min-w-0">
-          <h2 id="live-alerts-label" className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+          <h2 id="live-alerts-label" className="text-sm font-semibold text-ink flex items-center gap-2">
             <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
             <span>
               كبسولة شريط الحالة (<bdi dir="ltr">Live Alerts</bdi>)
@@ -68,9 +68,9 @@ export const LiveAlertsSection: React.FC<{
       {isAndroid && promotedGranted === false && (
         <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <AlertTriangle strokeWidth={1.75} className="w-4 h-4 text-amber-300 [html.theme-sun_&]:text-amber-700 shrink-0 mt-1" aria-hidden="true" />
-            <div className="text-xs text-[var(--text-primary)] leading-relaxed">
-              <span className="font-semibold block text-amber-300 [html.theme-sun_&]:text-amber-700">
+            <AlertTriangle strokeWidth={1.75} className="w-4 h-4 text-amber-300 sun:text-amber-700 shrink-0 mt-1" aria-hidden="true" />
+            <div className="text-xs text-ink leading-relaxed">
+              <span className="font-semibold block text-amber-300 sun:text-amber-700">
                 إذن النظام مطلوب لإظهار <bdi dir="ltr">Live Alerts</bdi>
               </span>
               فعّل «التنبيهات المباشرة» (<bdi dir="ltr">Promoted Notifications</bdi>) من إعدادات أندرويد
@@ -79,7 +79,7 @@ export const LiveAlertsSection: React.FC<{
           <button
             type="button"
             onClick={openLiveAlertSettings}
-            className="min-h-[44px] px-4 rounded-xl bg-amber-400 text-black text-xs font-semibold hover:bg-amber-300 transition-colors cursor-pointer shrink-0 flex items-center gap-2"
+            className="dr-press min-h-[44px] px-4 rounded-xl bg-amber-400 sun:bg-amber-700 text-on-accent text-xs font-semibold hover:bg-amber-300 sun:hover:bg-amber-800 cursor-pointer shrink-0 flex items-center gap-2"
           >
             <span>تفعيل من النظام</span>
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
@@ -89,7 +89,7 @@ export const LiveAlertsSection: React.FC<{
 
       {isAndroid && promotedGranted === true && deviceSettings.liveAlertsEnabled && (
         <div className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-4 py-3 flex items-center justify-between gap-3">
-          <span className="text-xs text-[var(--dr-success)] [html.theme-sun_&]:text-emerald-700 font-semibold flex items-center gap-2">
+          <span className="text-xs text-[var(--dr-success)] sun:text-emerald-700 font-semibold flex items-center gap-2">
             <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               إذن <bdi dir="ltr">Live Alerts</bdi> مفعّل في النظام
@@ -98,7 +98,7 @@ export const LiveAlertsSection: React.FC<{
           <button
             type="button"
             onClick={openLiveAlertSettings}
-            className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors cursor-pointer flex items-center gap-1"
+            className="dr-press dr-press--chip min-h-[44px] sm:min-h-[36px] px-3 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-ink hover:bg-track sun:hover:bg-[var(--sun-hover)] cursor-pointer flex items-center gap-1"
           >
             <span>فتح الإعدادات</span>
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
@@ -118,7 +118,7 @@ export const LiveAlertsSection: React.FC<{
             <div className="space-y-4 pt-1">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <span className="text-xs font-semibold text-ink flex items-center gap-2">
                     <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
                     <span>بداية ظهور الكبسولة قبل الموعد</span>
                   </span>
@@ -145,10 +145,10 @@ export const LiveAlertsSection: React.FC<{
 
               <label
                 htmlFor="live-alerts-charging-switch"
-                className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+                className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
               >
                 <div className="min-w-0">
-                  <div id="live-alerts-charging-label" className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                  <div id="live-alerts-charging-label" className="text-xs font-semibold text-ink flex items-center gap-2">
                     <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
                     <span>إظهار كبسولة الشحن المباشرة</span>
                   </div>

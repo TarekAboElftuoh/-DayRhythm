@@ -143,7 +143,7 @@ export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
       <div className="space-y-3 py-3">
         <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
           <span>وضع الاجتماع الحالي</span>
-          <span className="font-semibold text-[var(--text-primary)]">{QUIET_MODE_LABELS[quietMode].ar}</span>
+          <span className="font-semibold text-ink">{QUIET_MODE_LABELS[quietMode].ar}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <GlassButton size="md" onClick={onTriggerRing} className="flex-1 text-xs font-bold">

@@ -112,7 +112,7 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
   const isMed = alert.isMedication && Boolean(alert.medicationId);
   const earliestSafeDoseText = formatEarliestSafeDose12h(alert.earliestSafeDoseAtMs, isMed);
   const earliestSafeDoseNode = earliestSafeDoseText ? (
-    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-300">
+    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-hairline bg-ink/[0.03] px-3 py-1.5 text-xs text-zinc-300">
       <span>أقرب وقت آمن للجرعة التالية:</span>
       <bdi className="font-digits text-[#7FFFD4]">
         {earliestSafeDoseText}
@@ -127,14 +127,14 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
           key: 'stop',
           label: 'إيقاف التنبيه فقط',
           icon: alert.isHydration ? <Droplets strokeWidth={1.75} className="h-5 w-5" /> : <Pill strokeWidth={1.75} className="h-5 w-5" />,
-          className: 'border border-white/15 bg-white/[0.04] text-zinc-300',
+          className: 'border border-ink/15 bg-ink/[0.04] text-zinc-300',
           onClick: () => post({ type: 'alert-dismiss', occurrenceKey: alert.occurrenceKey || '' }),
         }]
       : [];
 
   return (
     <div
-      className={`fixed inset-0 ${compact ? 'overflow-y-auto' : 'flex items-center justify-center bg-black p-8'}`}
+      className={`fixed inset-0 ${compact ? 'overflow-y-auto' : 'flex items-center justify-center bg-well p-8'}`}
       style={{ background: '#000000' }}
       dir="rtl"
     >

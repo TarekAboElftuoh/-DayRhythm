@@ -39,9 +39,9 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
   if (blocks.length === 0) return <EmptyState icon={Timer} title="لا كتل مناسبة اليوم، الجلسة حرة" />;
 
   return (
-    <div className="mb-4 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-2.5">
+    <div className="mb-4 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-2.5">
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
-        <span className="text-xs font-semibold text-[var(--text-primary)]">ربط التركيز بكتل اليوم</span>
+        <span className="text-xs font-semibold text-ink">ربط التركيز بكتل اليوم</span>
         <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
           <bdi dir="ltr">{blocks.length}</bdi> كتل اليوم
         </span>
@@ -52,10 +52,10 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
           type="button"
           disabled={locked}
           onClick={() => onSelectBlock(null)}
-          className={`flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3 py-2 text-start text-xs font-medium transition-colors duration-150 ${
+          className={`dr-press flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3 py-2 text-start text-xs font-medium ${
             isFree
               ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-              : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              : 'border-hairline bg-transparent text-[var(--text-muted)] hover:text-ink'
           } ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
         >
           <span>تركيز حر (غير مرتبط بكتلة)</span>
@@ -71,7 +71,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
               className={`flex items-center gap-1.5 rounded-xl border px-2 py-1 transition-colors duration-150 ${
                 selected
                   ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
-                  : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-transparent'
+                  : 'border-hairline bg-transparent'
               }`}
             >
               <button
@@ -82,7 +82,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                   locked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
                   <span className="truncate">
                     <EmojiText text={`${block.emoji} ${block.title}`} size={13} />
                   </span>
@@ -105,10 +105,10 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                 aria-checked={block.autoStart}
                 aria-label={`بدء تلقائي لـ ${block.title}`}
                 onClick={() => onToggleAutoStart(block.blockId)}
-                className={`min-h-[44px] shrink-0 rounded-lg border px-2 text-[11px] font-medium transition-colors duration-150 cursor-pointer ${
+                className={`dr-press dr-press--chip min-h-[44px] shrink-0 rounded-lg border px-2 text-[11px] font-medium cursor-pointer ${
                   block.autoStart
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                    : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    : 'border-hairline bg-transparent text-[var(--text-muted)] hover:text-ink'
                 }`}
               >
                 بدء تلقائي

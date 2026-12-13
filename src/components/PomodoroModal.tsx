@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Play, Pause, RotateCcw, Timer } from 'lucide-react';
 import { Drawer } from 'vaul';
-import { MotionMaxScope } from './ui/MotionMaxScope';
 import { PcModalFrame } from './ui/PcModalFrame';
 import { GlassButton } from './ui/GlassButton';
 import { ModalCloseButton } from './ui/ModalCloseButton';
@@ -68,7 +67,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
 
   const renderBody = (headerTitle: React.ReactNode) => (
     <>
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)]">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-hairline">
         <div className="flex items-center gap-3 min-w-0 text-start">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] shrink-0">
             <Timer strokeWidth={1.75} className="w-5 h-5" aria-hidden="true" />
@@ -122,7 +121,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
           onToggleAutoStart={focus.toggleAutoStart}
         />
       )}
-      <div className="grid grid-cols-3 gap-2 mb-3 p-1 rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)]">
+      <div className="grid grid-cols-3 gap-2 mb-3 p-1 rounded-2xl border border-hairline bg-[var(--bg-surface)]">
         {([{ min: 25, label: 'د قياسي' }, { min: 50, label: 'د ممتد' }, { min: 5, label: 'د استراحة' }] as const).map((p) => {
           const active = p.min === 5 ? !isFocus : state.presetMinutes === p.min && isFocus;
           return (
@@ -136,7 +135,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       <div className="flex items-center justify-center gap-3">
         <GlassButton
           variant="primary"
-          className="flex-1 min-h-[44px] !text-[#000000] [html.theme-sun_&]:!text-[#ffffff] active:scale-[0.98]"
+          className="flex-1 min-h-[44px] !text-on-accent"
           onClick={handlePrimaryPlayPause}
           style={{ backgroundColor: accentHex }}
         >
@@ -153,7 +152,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
     </>
   );
 
-  const surfaceClass = 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)]';
+  const surfaceClass = 'border-hairline bg-[var(--dr-modal-surface)] text-ink';
 
   if (isMobile) {
     return (
@@ -170,7 +169,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
             </div>
             <div className="overflow-y-auto px-4 pt-2 pb-4">
               {renderBody(
-                <Drawer.Title className="text-base font-semibold text-[var(--text-primary)] truncate">
+                <Drawer.Title className="text-base font-semibold text-ink truncate">
                   مؤقت التركيز
                 </Drawer.Title>
               )}
@@ -187,13 +186,11 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
       panelClassName={`${surfaceClass} w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border p-5`}
     >
-      <MotionMaxScope>
-        {renderBody(
-          <h2 className="text-base font-semibold text-[var(--text-primary)] truncate">
-            مؤقت التركيز
-          </h2>
-        )}
-      </MotionMaxScope>
+      {renderBody(
+        <h2 className="text-base font-semibold text-ink truncate">
+          مؤقت التركيز
+        </h2>
+      )}
     </PcModalFrame>
   );
 };

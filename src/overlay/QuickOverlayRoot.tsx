@@ -129,7 +129,7 @@ export const QuickOverlayRoot: React.FC = () => {
         aria-modal="true"
         data-shimmer-paused={docVisible ? 'false' : 'true'}
         aria-label="التحكم السريع — إيقاع اليوم"
-        className="w-full max-w-md max-h-[calc(100dvh-44px)] overflow-y-auto glass-elevated dr-widget-shimmer rounded-[28px] border border-[var(--border-subtle)] p-4 space-y-3 text-[var(--text-primary)]"
+        className="w-full max-w-md max-h-[calc(100dvh-44px)] overflow-y-auto glass-elevated dr-widget-shimmer rounded-[28px] border border-[var(--border-subtle)] p-4 space-y-3 text-ink"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-2">
@@ -160,7 +160,7 @@ export const QuickOverlayRoot: React.FC = () => {
             maxLength={200}
             onChange={(e) => { setInput(e.target.value); if (statusMsg) setStatusMsg(null); }}
             placeholder="أضف مهمة أو اسأل عن يومك"
-            className="flex-1 min-w-0 min-h-[44px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] px-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] transition-[border-color,box-shadow] duration-150"
+            className="flex-1 min-w-0 min-h-[44px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] px-4 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] transition-[border-color,box-shadow] duration-150"
           />
           <GlassButton variant="primary" size="icon" type="submit" disabled={!input.trim()} aria-label="إضافة">
             <Send strokeWidth={1.75} className="w-4 h-4" />
@@ -198,7 +198,7 @@ export const QuickOverlayRoot: React.FC = () => {
         )}
 
         {answer && (
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] px-4 py-3 text-[13px] leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap max-h-[34dvh] overflow-y-auto">
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] px-4 py-3 text-[13px] leading-relaxed text-ink whitespace-pre-wrap max-h-[34dvh] overflow-y-auto">
             <EmojiText text={answer} size={14} />
           </div>
         )}

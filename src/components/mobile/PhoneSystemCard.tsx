@@ -23,7 +23,7 @@ export const PhoneSystemCard: React.FC<PhoneSystemCardProps> = ({
       hint={
         <span className="inline-flex items-center gap-1.5">
           <span>الإصدار الحالي</span>
-          <bdi dir="ltr" className="font-mono-tabular text-[var(--text-primary)]">
+          <bdi dir="ltr" className="font-mono-tabular text-ink">
             {APP_VERSION}
           </bdi>
         </span>

@@ -11,7 +11,6 @@ import { QUIET_MODE_LABELS } from '../../engines/i18n';
 import { ChargeLimitControl } from '../ChargeLimitControl';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassSwitch } from '../ui/GlassSwitch';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { SettingsGroup, SettingsRow } from '../ui/SettingsGroup';
 import type { MobilePreviewViewProps } from './types';
 
@@ -49,8 +48,7 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
   hasShakeUndoActive,
   onTriggerShakeUndo,
 }) => (
-  <MotionMaxScope>
-    <SettingsGroup title="تنبيهات شحن الهاتف" Icon={BatteryCharging}>
+  <SettingsGroup title="تنبيهات شحن الهاتف" Icon={BatteryCharging}>
       <SettingsRow
         label="حالة البطارية"
         hint={
@@ -148,8 +146,7 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
           )}
         </div>
       )}
-    </SettingsGroup>
-  </MotionMaxScope>
+  </SettingsGroup>
 );
 
 export interface PhoneGpsCardProps {

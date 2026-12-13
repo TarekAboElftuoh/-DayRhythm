@@ -18,10 +18,10 @@ export const CapsuleShapeControls: React.FC<{
   prefs: CapsulePrefs;
   onUpdatePrefs: (patch: Partial<CapsulePrefs>) => void;
 }> = ({ prefs, onUpdatePrefs }) => (
-  <div className="space-y-3 border-b border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] pb-3">
+  <div className="space-y-3 border-b border-hairline pb-3">
     <div className="space-y-2">
       <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">اتجاه الكبسولة</div>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-veil/40 sun:bg-[var(--sun-hover)] border border-hairline p-1">
         <GlassButton
           variant={prefs.orientation === 'horizontal' ? 'pill-active' : 'pill'} size="sm"
           onClick={() => onUpdatePrefs({ orientation: 'horizontal' })}
@@ -43,7 +43,7 @@ export const CapsuleShapeControls: React.FC<{
 
     <div className="space-y-2">
       <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">حجم الكبسولة</div>
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-veil/40 sun:bg-[var(--sun-hover)] border border-hairline p-1">
         {(
           [
             { id: 'sm', label: 'صغير' },
@@ -106,7 +106,7 @@ export const CapsulePopover: React.FC<{
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 6 }}
         transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-        className="glass-elevated max-h-[30dvh] w-64 overflow-y-auto rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-3 text-xs text-[var(--text-primary)] space-y-3"
+        className="glass-elevated max-h-[30dvh] w-64 overflow-y-auto rounded-2xl border border-hairline p-3 text-xs text-ink space-y-3"
       >
         <CapsuleQuickActions
           quickDoneFlash={quickDoneFlash}
@@ -119,17 +119,17 @@ export const CapsulePopover: React.FC<{
         <CapsuleShapeControls prefs={prefs} onUpdatePrefs={onUpdatePrefs} />
 
         {upcomingQueue.length > 0 && (
-          <div className="border-b border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] pb-3 space-y-2">
+          <div className="border-b border-hairline pb-3 space-y-2">
             <div className="px-1 text-xs font-semibold text-[var(--text-muted)]">القادم خلال اليوم</div>
             {upcomingQueue.slice(0, 4).map((item, idx) => (
               <div
                 key={`${item.title}-${idx}`}
-                className="flex items-center justify-between gap-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-3 py-2"
+                className="flex items-center justify-between gap-2 rounded-xl border border-hairline bg-veil/40 sun:bg-[var(--sun-hover)] px-3 py-2"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <FluentEmoji emoji={item.emoji} size={16} className="shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[var(--text-primary)] truncate">{item.title}</div>
+                    <div className="text-xs font-medium text-ink truncate">{item.title}</div>
                     {item.clockLabel && (
                       <bdi className="block text-xs text-[var(--text-muted)] font-mono-tabular">
                         {item.clockLabel}
@@ -141,11 +141,11 @@ export const CapsulePopover: React.FC<{
                   dir="ltr"
                   className={`font-mono-tabular text-xs font-semibold shrink-0 ${
                     item.isUrgent
-                      ? 'text-[#FF6B6B] [html.theme-sun_&]:text-rose-700'
+                      ? 'text-[#FF6B6B] sun:text-rose-700'
                       : item.isNow
-                        ? 'text-[var(--dr-success)] [html.theme-sun_&]:text-emerald-700'
+                        ? 'text-[var(--dr-success)] sun:text-emerald-700'
                         : item.emoji === '💧'
-                          ? 'text-sky-300 [html.theme-sun_&]:text-sky-700'
+                          ? 'text-sky-300 sun:text-sky-700'
                           : 'text-[var(--dr-aqua)]'
                   }`}
                 >

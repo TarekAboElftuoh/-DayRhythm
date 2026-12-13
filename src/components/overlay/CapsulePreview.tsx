@@ -34,7 +34,7 @@ export const CapsulePreview: React.FC<CapsulePreviewProps> = ({
   return (
     <div
       aria-label={`معاينة الكبسولة (${specLabel})`}
-      className="flex min-h-[96px] w-full items-center justify-center rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-3"
+      className="flex min-h-[96px] w-full items-center justify-center rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-3"
     >
       <div
         dir="rtl"
@@ -46,7 +46,7 @@ export const CapsulePreview: React.FC<CapsulePreviewProps> = ({
       >
         <span className="inline-flex h-2 w-2 shrink-0 rounded-full bg-[var(--dr-aqua)]" aria-hidden="true" />
         <div className={isVertical ? 'space-y-1' : 'min-w-0'}>
-          <div className={`font-semibold leading-snug text-[var(--text-primary)] ${tokens.title}`}>
+          <div className={`font-semibold leading-snug text-ink ${tokens.title}`}>
             معاينة الكبسولة
           </div>
           <div className="text-xs text-[var(--text-muted)]">{specLabel}</div>

@@ -5,7 +5,6 @@ import type { CapsulePrefs } from '../FloatingPiPCapsule';
 import { CAPSULE_PREFS_EVENT, CAPSULE_PREFS_KEY } from '../pip/types';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassSwitch } from '../ui/GlassSwitch';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { PillGroup } from '../ui/scrub/PillGroup';
 import { SettingsGroup, SettingsRow } from '../ui/SettingsGroup';
 import { postShowNativeCapsule, type WindowsPrefKey } from './useWindowsPrefs';
@@ -50,8 +49,7 @@ export const CapsuleSettingsCard: React.FC<CapsuleSettingsCardProps> = ({
   const hasModernWinPrefs = typeof winPrefs.capsuleShimmer === 'boolean';
 
   return (
-    <MotionMaxScope>
-      <SettingsGroup title="الكبسولة" Icon={PictureInPicture2}>
+    <SettingsGroup title="الكبسولة" Icon={PictureInPicture2}>
         {isNativeWindowsExe && (
           hasModernWinPrefs && typeof winPrefs.capsuleVisible === 'boolean' ? (
             <SettingsRow
@@ -134,6 +132,5 @@ export const CapsuleSettingsCard: React.FC<CapsuleSettingsCardProps> = ({
           </div>
         )}
       </SettingsGroup>
-    </MotionMaxScope>
   );
 };

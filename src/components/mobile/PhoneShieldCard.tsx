@@ -52,7 +52,7 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
               className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1 font-semibold ${
                 nativeStatus.hasSecureSettings
                   ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-                  : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                  : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)]'
               }`}
             >
               <bdi dir="ltr">WRITE_SECURE_SETTINGS</bdi>
@@ -66,7 +66,7 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
               className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1 font-semibold ${
                 nativeStatus.hasWriteSettings
                   ? 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-                  : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                  : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)]'
               }`}
             >
               <span>تعديل السطوع</span>
@@ -80,7 +80,7 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
         )}
 
         {!nativeStatus?.hasSecureSettings && (
-          <details className="group rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2">
+          <details className="group rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2">
             <summary className="min-h-[44px] flex items-center justify-between gap-2 cursor-pointer list-none text-[var(--text-muted)] font-semibold select-none">
               <span>
                 صلاحية <bdi dir="ltr">ADB</bdi> لأندرويد (مرة واحدة)
@@ -90,7 +90,7 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
             <p className="mt-2 text-[var(--text-muted)] leading-relaxed">
               لتعديل حرارة الألوان والسطوع تلقائياً، نفّذ الأمر عبر <bdi dir="ltr">ADB</bdi>
             </p>
-            <code className="mt-2 block rounded-lg border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/50 [html.theme-sun_&]:bg-[var(--sun-input-bg)] px-3 py-2 text-[11px] text-[var(--dr-aqua)] overflow-x-auto">
+            <code className="mt-2 block rounded-lg border border-hairline bg-well/50 sun:bg-well px-3 py-2 text-[11px] text-[var(--dr-aqua)] overflow-x-auto">
               <bdi dir="ltr">adb shell pm grant app.dayrhythm.mobile android.permission.WRITE_SECURE_SETTINGS</bdi>
             </code>
           </details>

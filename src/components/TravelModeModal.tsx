@@ -133,7 +133,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
     </>
   );
 
-  const surfaceClass = 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)]';
+  const surfaceClass = 'border-hairline bg-[var(--dr-modal-surface)] text-ink';
 
   if (isMobile) {
     return (
@@ -152,7 +152,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
             </div>
             {renderContent(
-              <Drawer.Title className="text-base font-bold text-[var(--text-primary)]">وضع السفر</Drawer.Title>
+              <Drawer.Title className="text-base font-bold text-ink">وضع السفر</Drawer.Title>
             )}
           </Drawer.Content>
         </Drawer.Portal>
@@ -169,7 +169,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
       panelClassName={`${surfaceClass} flex w-full max-w-xl max-h-[90dvh] flex-col overflow-hidden rounded-2xl border`}
     >
-      {renderContent(<h2 className="text-lg font-bold text-[var(--text-primary)]">وضع السفر</h2>)}
+      {renderContent(<h2 className="text-lg font-bold text-ink">وضع السفر</h2>)}
     </PcModalFrame>
   );
 };

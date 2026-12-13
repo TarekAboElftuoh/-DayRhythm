@@ -38,7 +38,7 @@ export const TravelSections: React.FC<{
       <div>
         <div className="flex items-center gap-2 mb-2">
           <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">مدة السفر</h3>
+          <h3 className="text-sm font-semibold text-ink">مدة السفر</h3>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {DURATION_CHIPS.map((chip) => {
@@ -59,8 +59,8 @@ export const TravelSections: React.FC<{
         </div>
 
         {durationMode === 'custom_date' && (
-          <div className="mt-3 flex items-center gap-3 glass-card rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-2">
-            <label htmlFor="travel-return-date" className="text-xs text-[var(--text-primary)] whitespace-nowrap">
+          <div className="mt-3 flex items-center gap-3 glass-card rounded-xl border border-hairline px-3 py-2">
+            <label htmlFor="travel-return-date" className="text-xs text-ink whitespace-nowrap">
               تاريخ العودة
             </label>
             <input
@@ -69,7 +69,7 @@ export const TravelSections: React.FC<{
               min={resolvedTodayIso}
               value={customDate}
               onChange={(e) => setCustomDate(e.target.value)}
-              className="flex-1 min-h-[44px] rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)] font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
+              className="flex-1 min-h-[44px] rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 text-xs text-ink font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
             />
           </div>
         )}
@@ -84,8 +84,8 @@ export const TravelSections: React.FC<{
           <span className="text-xs text-[var(--text-muted)]">اضغط للتأجيل</span>
         </div>
 
-        <div className="glass-card rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-3 space-y-2">
-          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 [html.theme-sun_&]:border-emerald-600/30 text-xs">
+        <div className="glass-card rounded-2xl border border-hairline p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 sun:border-emerald-600/30 text-xs">
             <span className="text-emerald-200 font-medium inline-flex items-center gap-2">
               <ShieldCheck strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>الصلوات الخمس</span>
@@ -142,7 +142,7 @@ export const TravelSections: React.FC<{
           <span className="text-xs text-[var(--text-muted)]">اضغط للاستعادة</span>
         </div>
 
-        <div className="rounded-2xl border border-amber-400/25 [html.theme-sun_&]:border-amber-600/30 bg-amber-400/[0.04] [html.theme-sun_&]:bg-amber-500/[0.06] p-3 space-y-2">
+        <div className="rounded-2xl border border-amber-400/25 sun:border-amber-600/30 bg-amber-400/[0.04] sun:bg-amber-500/[0.06] p-3 space-y-2">
           {totalDeferredCount === 0 ? (
             <EmptyState icon={PlayCircle} title="لا عناصر مؤجلة" />
           ) : (

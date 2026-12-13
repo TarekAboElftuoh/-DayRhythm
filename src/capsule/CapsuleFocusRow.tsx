@@ -2,7 +2,7 @@ import React from 'react';
 import { emitFocusAction, type CapsuleFocusView } from './capsuleFocus';
 
 const BUTTON_CLASS =
-  'min-h-11 min-w-11 cursor-pointer rounded-xl border border-[var(--border-subtle)] px-2 text-xs font-semibold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/12';
+  'dr-press dr-press--chip min-h-11 min-w-11 cursor-pointer rounded-xl border border-[var(--border-subtle)] px-2 text-xs font-semibold text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/12';
 
 // The capsule shell starts a window drag on mouse down and opens the app on double click / Enter.
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
