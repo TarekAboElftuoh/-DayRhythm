@@ -4,10 +4,13 @@ import type { MemoryCategory, MemoryItem } from '../../types/dayrhythm';
 import { MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
 import { MemoryList } from '../MemoryList';
 import { GlassButton } from '../ui/GlassButton';
+import { GlassInput } from '../ui/GlassInput';
+import { GlassSelect } from '../ui/GlassSelect';
 import { GeminiApiKeySection } from './GeminiApiKeySection';
 import { SettingsCard } from './SettingsCard';
 
 const MEMORY_CATEGORIES = Object.keys(MEMORY_CATEGORY_LABELS) as MemoryCategory[];
+const CATEGORY_OPTIONS = MEMORY_CATEGORIES.map((id) => ({ id, label: MEMORY_CATEGORY_LABELS[id] }));
 
 export interface PermanentMemoryEditorProps {
   memories: MemoryItem[];
@@ -53,28 +56,25 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
               <label htmlFor={inputId} className="text-xs font-semibold text-ink">
                 الذاكرة الدائمة
               </label>
-              <select
+              <GlassSelect
+                label="تصنيف القاعدة"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as MemoryCategory)}
-                aria-label="تصنيف القاعدة"
-                className="min-h-[44px] rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs text-ink focus:outline-none focus:border-[var(--dr-aqua)]"
-              >
-                {MEMORY_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
-                ))}
-              </select>
+                options={CATEGORY_OPTIONS}
+                onChange={setCategory}
+                className="min-w-32 text-xs"
+              />
             </div>
             <div className="flex items-center gap-2">
-              <input
-                id={inputId}
-                type="text"
-                maxLength={280}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-                placeholder="أضف قاعدة دائمة للمساعد"
-                className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
-              />
+              <div className="min-w-0 flex-1">
+                <GlassInput
+                  id={inputId}
+                  maxLength={280}
+                  value={text}
+                  onValueChange={setText}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+                  placeholder="أضف قاعدة دائمة للمساعد"
+                />
+              </div>
               <GlassButton
                 type="button"
                 variant="primary"
@@ -91,26 +91,23 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
           </>
         ) : (
           <>
-            <select
+            <GlassSelect
+              label="تصنيف القاعدة"
               value={category}
-              onChange={(e) => setCategory(e.target.value as MemoryCategory)}
-              aria-label="تصنيف القاعدة"
-              className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-ink focus:outline-none focus:border-[var(--dr-aqua)]"
-            >
-              {MEMORY_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
-              ))}
-            </select>
-            <input
-              id={inputId}
-              type="text"
-              maxLength={320}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-              placeholder="أضف قاعدة دائمة للمساعد"
-              className="flex-1 min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
+              options={CATEGORY_OPTIONS}
+              onChange={setCategory}
+              className="w-full sm:w-60"
             />
+            <div className="min-w-0 flex-1">
+              <GlassInput
+                id={inputId}
+                maxLength={320}
+                value={text}
+                onValueChange={setText}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+                placeholder="أضف قاعدة دائمة للمساعد"
+              />
+            </div>
             <GlassButton
               type="button"
               variant="primary"
