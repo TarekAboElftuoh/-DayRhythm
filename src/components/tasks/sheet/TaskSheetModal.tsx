@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ListTodo, Pin } from 'lucide-react';
+import { ListTodo, Pin, X } from 'lucide-react';
 import type { AnchorLike } from '../../../engines/rhythm/dayTaskTimeline';
 import type { PrayerAnchorContext } from '../../../engines/rhythm/prayerAnchorResolver';
 import { useAutoEmoji } from '../../../hooks/useAutoEmoji';
@@ -90,12 +90,18 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
     >
       <div className={`${taskSheetTokens.handle} [html.theme-sun_&]:bg-[var(--sun-track)]`} aria-hidden="true" />
 
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-1 sm:px-4">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+          <ListTodo strokeWidth={1.75} className="size-4 text-[var(--dr-aqua)]" aria-hidden="true" />
+          {heading}
+        </h2>
+        <button type="button" onClick={onClose} className={taskSheetTokens.ghostPill} aria-label="إغلاق">
+          <X strokeWidth={1.75} className="size-4" aria-hidden="true" />
+        </button>
+      </header>
+
       <div className={bodyClassName}>
-        <section className="space-y-3 py-3">
-          <h2 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
-            <span>{heading}</span>
-          </h2>
+        <section className="py-3">
           <TaskSheetTitleRow
             title={draft.title}
             onTitleChange={(title) => update({ title })}
@@ -157,9 +163,6 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
           className={`${taskSheetTokens.chipOn} flex-1 disabled:cursor-not-allowed disabled:opacity-45`}
         >
           {isEdit ? 'حفظ' : 'إضافة'}
-        </button>
-        <button type="button" onClick={onClose} className={`${taskSheetTokens.chip} [html.theme-sun_&]:hover:bg-[var(--sun-hover)]`}>
-          إلغاء
         </button>
         {isEdit && task && isAndroidNative() && (
           <button

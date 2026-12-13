@@ -8,6 +8,7 @@ export interface AlertCardData {
   description?: string;
   sourceLabel: string;
   time12h: string;
+  isAdhan?: boolean;
   isWater?: boolean;
   isWakeElectrolyte?: boolean;
   isMedication?: boolean;
@@ -53,11 +54,25 @@ export const defaultAlertEmoji = (emoji: string, size: number) => (
   <span style={{ fontSize: size, lineHeight: 1 }} aria-hidden="true">{emoji}</span>
 );
 
-export function alertAccent(data: AlertCardData): { accent: string; accentText: string } {
-  if (data.isWakeElectrolyte) return { accent: '#FBBF24', accentText: 'text-[#FBBF24]' };
-  if (data.isWater) return { accent: '#38BDF8', accentText: 'text-sky-300' };
-  if (data.isMedication) return { accent: '#FB7185', accentText: 'text-rose-300' };
-  return { accent: '#7FFFD4', accentText: 'text-[var(--dr-aqua)]' };
+export function alertAccent(data: AlertCardData): string {
+  if (data.isWakeElectrolyte) return '[--alert-accent:#fbbf24] [--alert-ink:#fbbf24] [html.theme-sun_&]:[--alert-ink:#854d0e]';
+  if (data.isWater) return '[--alert-accent:#38bdf8] [--alert-ink:#7dd3fc] [html.theme-sun_&]:[--alert-ink:#075985]';
+  if (data.isMedication) return '[--alert-accent:#fb7185] [--alert-ink:#fda4af] [html.theme-sun_&]:[--alert-ink:#9f1239]';
+  return '[--alert-accent:#7fffd4] [--alert-ink:var(--dr-aqua)]';
+}
+
+export const ALERT_BORDER = 'border-[color-mix(in_srgb,var(--alert-ink)_55%,transparent)]';
+
+export function isAdhanAlert(data: Pick<AlertCardData, 'isAdhan' | 'title' | 'sourceLabel'>): boolean {
+  // The secondary-screen payload can supply display text without the alert category.
+  return data.isAdhan ?? (data.sourceLabel === 'مواقيت الصلاة' ||
+    /(?:^|\s)(?:الأذان|أذان|اذان|adhan)(?=\s|$)/i.test(data.title));
+}
+
+export function snoozeLabel(minutes: number): string {
+  if (minutes === 1) return 'تأجيل دقيقة واحدة';
+  if (minutes === 2) return 'تأجيل دقيقتين';
+  return `تأجيل ${minutes} ${minutes >= 3 && minutes <= 10 ? 'دقائق' : 'دقيقة'}`;
 }
 
 /** Source · time · countdown · queued count. */
@@ -67,31 +82,26 @@ export const AlertMetaRow: React.FC<{
   queuedCount?: number;
   className: string;
 }> = ({ data, countdownText, queuedCount, className }) => (
-  <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>
-    <span className={`inline-flex items-center gap-1 font-bold ${alertAccent(data).accentText}`}>
+  <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+    <span className={`inline-flex items-center gap-1 font-semibold text-[var(--alert-ink)]`}>
       {data.isWater ? <Droplets strokeWidth={1.75} className="h-4 w-4" /> : <Bell strokeWidth={1.75} className="h-4 w-4" />}
       <span>{data.sourceLabel}</span>
     </span>
-    {data.isWakeElectrolyte && (
-      <span className="rounded-full border border-[#FBBF24]/45 bg-[#FBBF24]/15 px-1.5 py-0.5 text-xs font-bold text-[#FBBF24]">
-        ⚡ كوب الاستيقاظ
-      </span>
-    )}
     {data.time12h && (
       <>
         <span className="text-[var(--text-muted)]">·</span>
-        <span className="font-mono-tabular font-semibold text-[var(--text-primary)]">{data.time12h}</span>
+        <bdi dir="ltr" className="font-mono-tabular font-semibold text-[var(--text-primary)]">{data.time12h}</bdi>
       </>
     )}
     {countdownText && !data.isContinuous && (
       <>
         <span className="text-[var(--text-muted)]">·</span>
-        <span className="font-mono-tabular text-[var(--text-muted)]">{countdownText}</span>
+        <bdi dir="ltr" className="font-mono-tabular text-[var(--text-muted)]">{countdownText}</bdi>
       </>
     )}
     {typeof queuedCount === 'number' && queuedCount > 0 && (
-      <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 text-xs font-bold text-[var(--dr-aqua)]">
-        +{queuedCount} في الانتظار
+      <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/15 px-2 py-1 text-xs font-semibold text-[var(--dr-aqua)]">
+        <bdi dir="ltr">+{queuedCount}</bdi> في الانتظار
       </span>
     )}
   </div>

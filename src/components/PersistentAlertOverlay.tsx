@@ -10,6 +10,9 @@ import { FluentEmoji } from './FluentEmoji';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
 import { AlertCard } from './AlertCard';
 import { shouldAutoSnooze, type SoundRule } from '../app/alertAudioPolicy';
+import { classifyAlertRole } from '../app/silencePolicy';
+import { isAdhanAlert } from './alertCardParts';
+import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
 
 export interface PersistentAlertItem extends NativeMedicationSafetyFields {
   id: string;
@@ -62,6 +65,8 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const snoozeMin = defaultSnoozeMinutes === 10 || defaultSnoozeMinutes === 15 ? defaultSnoozeMinutes : 5;
+  const alertKey = alert?.occurrenceKey ?? alert?.blockId ?? alert?.id;
+  const isAdhan = Boolean(alert && (isAdhanAlert(alert) || classifyAlertRole(alertKey, alert.category) === 'prayer'));
   const lastVibratedAlertIdRef = useRef<string | null>(null);
   const lastSoundAlertIdRef = useRef<string | null>(null);
   const onDismissRef = useRef(onDismiss);
@@ -113,7 +118,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
         return;
       }
       const shownKey = `${alert.id}:${alert.createdAtMs}`;
-      if (autoSnoozedRef.current !== shownKey && onAutoSnoozeRef.current && shouldAutoSnooze(alert, t, isAndroidNative)) {
+      if (!isAdhan && autoSnoozedRef.current !== shownKey && onAutoSnoozeRef.current && shouldAutoSnooze(alert, t, isAndroidNative)) {
         autoSnoozedRef.current = shownKey;
         onAutoSnoozeRef.current(alert, snoozeMin);
         return;
@@ -126,7 +131,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
       window.clearTimeout(id);
       cancelVibration();
     };
-  }, [alert?.id, alert?.createdAtMs, alert?.durationMs, alert?.isContinuous]);
+  }, [alert?.id, alert?.createdAtMs, alert?.durationMs, alert?.isContinuous, isAdhan, snoozeMin, allowVibration]);
 
   const elapsedMs = alert ? Math.max(0, nowMs - alert.createdAtMs) : 0;
   const remainingSec = alert ? Math.max(0, Math.ceil((alert.durationMs - elapsedMs) / 1000)) : 0;
@@ -147,13 +152,17 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   // One completion button, named after what it completes.
   const done = isWater
     ? isWakeElectrolyte
-      ? { label: 'شربت كوب الاستيقاظ', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FBBF24] text-black hover:bg-[#FCD34D]' }
-      : { label: 'شربت كوب ماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-black hover:bg-sky-300' }
+      ? { label: 'شربت الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FBBF24] text-[#000000] hover:bg-[#FCD34D]' }
+      : { label: 'شربت كوب ماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-[#000000] hover:bg-sky-300' }
     : alert?.medicationId
-      ? { label: 'أخذت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-rose-400 text-black hover:bg-rose-300' }
+      ? { label: 'أخذت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-rose-400 text-[#000000] hover:bg-rose-300' }
       : alert?.taskId && alert.taskListId
-        ? { label: 'أنجزت المهمة', icon: <Check strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-emerald-400 text-black hover:bg-emerald-300' }
+        ? { label: 'أنجزت المهمة', icon: <Check strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-emerald-400 text-[#000000] hover:bg-emerald-300' }
         : null;
+
+  const canComplete = !isAdhan && Boolean(done || (alert && !alert.isTest && (
+    alert.habitId || alert.blockId || alert.dayTaskId || parseDayTaskAlarmId(alert.occurrenceKey)
+  )));
 
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -166,9 +175,9 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           exit={{ opacity: 0, y: 10, scale: 0.97 }}
           transition={{ duration: 0.19, ease: 'easeOut' }}
           className={[
-            'fixed z-[90] pointer-events-auto',
-            'top-[calc(0.75rem+env(safe-area-inset-top))] inset-x-3',
-            'md:top-auto md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
+            'fixed z-[90] pointer-events-auto max-md:[body:has([aria-modal=true])_&]:hidden',
+            'bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-7',
+            'md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
           ].join(' ')}
         >
           <AlertCard
@@ -178,6 +187,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               description: alert.description,
               sourceLabel: alert.sourceLabel,
               time12h: alert.time12h,
+              isAdhan,
               isWater,
               isWakeElectrolyte,
               isMedication: alert.category === 'medication',
@@ -187,12 +197,12 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             countdownText={remFormatted}
             queuedCount={alert.queuedCount}
             snoozeMinutes={snoozeMin}
-            doneLabel={done?.label}
-            doneIcon={done?.icon}
-            doneClassName={done?.className}
-            onSnooze={onSnoozeAlert ? () => onSnoozeAlert(alert, snoozeMin) : undefined}
-            onDone={handleDone}
-            onClose={() => onDismiss({ occurrenceKey: alert.occurrenceKey })}
+            doneLabel={canComplete ? (done?.label ?? 'تم') : 'إيقاف التنبيه'}
+            doneIcon={canComplete ? done?.icon : undefined}
+            doneClassName={canComplete ? done?.className : undefined}
+            onSnooze={!isAdhan && onSnoozeAlert ? () => onSnoozeAlert(alert, snoozeMin) : undefined}
+            onDone={canComplete ? handleDone : () => onDismiss({ occurrenceKey: alert.occurrenceKey })}
+            onClose={canComplete ? () => onDismiss({ occurrenceKey: alert.occurrenceKey }) : undefined}
             renderEmoji={(emoji, size) => <FluentEmoji emoji={emoji} size={size} />}
           />
         </m.div>

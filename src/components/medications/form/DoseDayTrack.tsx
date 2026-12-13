@@ -34,7 +34,7 @@ export interface DoseDayTrackProps {
 }
 
 const NUDGE_BTN_CLS =
-  'min-h-[44px] min-w-[44px] shrink-0 px-2.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 text-xs font-medium cursor-pointer transition-colors';
+  'min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 text-xs font-medium cursor-pointer transition-colors';
 
 /**
  * Awake-focused 5-minute-grid scrub track (84% awake / 16% sleep cap) with locked bands,
@@ -57,11 +57,20 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
   const currentTime12 = formatTime24To12h(currentTime24, language);
 
   const scale = useMemo(() => {
-    const span = ((bedtimeMin - wakeMin) % DAY_MIN + DAY_MIN) % DAY_MIN;
-    return Number.isFinite(span) && span > 0
-      ? createAwakeTrackScale(wakeMin, bedtimeMin)
+    const wake = Math.round(wakeMin / STEP) * STEP;
+    const bed = Math.round(bedtimeMin / STEP) * STEP;
+    const span = (bed - wake) % DAY_MIN;
+    return Number.isFinite(span) && span !== 0
+      ? createAwakeTrackScale(wake, bed)
       : createAwakeTrackScale(DEFAULT_WAKE_MIN, DEFAULT_BEDTIME_MIN);
   }, [wakeMin, bedtimeMin]);
+
+  const firstMin = scale.fromPos(0);
+  const lastMin = (firstMin - STEP + DAY_MIN) % DAY_MIN;
+  const minuteAt = (position: number) => {
+    const next = scale.fromPos(position);
+    return position > scale.sleepStartFrac && next === firstMin ? lastMin : next;
+  };
 
   const lockedList = useMemo(() => [...locked], [locked]);
   const lockedHit = useMemo(() => findLockedAt(clampedMin, lockedList), [clampedMin, lockedList]);
@@ -70,40 +79,34 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
     () =>
       existingTimes24
         .map((t24) => ({ t24, min: t24ToMin(t24) }))
-        .filter((x): x is { t24: string; min: number } => x.min !== null),
+        .filter((x): x is { t24: string; min: number } => x.min !== null && x.min >= 0 && x.min < DAY_MIN),
     [existingTimes24]
   );
 
   const stepMinute = (delta: number) => {
-    const rawNext = ((clampedMin + delta) % DAY_MIN + DAY_MIN) % DAY_MIN;
-    let candidate = rawNext;
-    if (lockedList.length > 0) {
-      const hit = findLockedAt(rawNext, lockedList);
-      if (hit) {
-        candidate =
-          delta > 0
-            ? ((Math.ceil(hit.endMin / STEP) * STEP) % DAY_MIN + DAY_MIN) % DAY_MIN
-            : ((Math.floor((hit.startMin - 1) / STEP) * STEP) % DAY_MIN + DAY_MIN) % DAY_MIN;
-      }
-      candidate = resolveRelease(candidate, lockedList);
+    for (let offset = STEP; offset < DAY_MIN; offset += STEP) {
+      const candidate = (clampedMin + Math.sign(delta) * offset + DAY_MIN) % DAY_MIN;
+      if (findLockedAt(candidate, lockedList)) continue;
+      haptic('tick');
+      onChangeMin(candidate, true);
+      return;
     }
-    haptic('tick');
-    onChangeMin(candidate, true);
   };
 
-  const alreadyAdded = existingTimes24.includes(currentTime24);
+  const alreadyAdded = existingTicks.some(({ min }) => min === clampedMin);
   const atLimit = existingTimes24.length >= maxDoses;
   const canAdd = !alreadyAdded && !atLimit && !lockedHit;
 
   return (
-    <div dir="rtl" className={`space-y-2.5 [letter-spacing:0] ${className}`.trim()}>
+    <div dir="rtl" className={`space-y-3 [letter-spacing:0] ${className}`.trim()}>
       <ScrubTrack
         value={clampedMin}
         min={0}
         max={MAX_MIN}
         step={STEP}
         span={DAY_MIN}
-        toValue={scale.fromPos}
+        toValue={minuteAt}
+        fromValue={scale.toPos}
         resolve={lockedList.length > 0 ? (prev, next) => resolveDragTarget(prev, next, lockedList) : undefined}
         onChange={(v) => {
           haptic('tick');
@@ -116,11 +119,11 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
         }}
         aria-label="اختيار وقت الجرعة على مدار اليوم"
         aria-valuetext={currentTime12}
-        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black"
+        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)]"
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 flex items-center justify-center bg-black border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]"
+          className="pointer-events-none absolute inset-y-0 flex items-center justify-center bg-[var(--bg-card-elevated)] border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]"
           style={{
             left: `${scale.sleepStartFrac * 100}%`,
             width: `${(1 - scale.sleepStartFrac) * 100}%`,
@@ -154,25 +157,27 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
 
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 h-6 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-aqua)]"
-          style={{ left: `${scale.toPos(clampedMin) * 100}%` }}
+          className="pointer-events-none absolute top-1/2 h-6 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-aqua)]"
+          style={{ left: `clamp(8px, ${scale.toPos(clampedMin) * 100}%, calc(100% - 8px))` }}
         />
       </ScrubTrack>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 flex-1 text-xs text-[var(--text-primary)] opacity-75 truncate">
+        <div className="min-w-0 basis-full text-[13px] text-[var(--text-muted)] sm:flex-1">
           {lockedHit ? (
             <span className="text-[var(--status-warning)]">
               محجوز: {lockedHit.labelAr}
             </span>
           ) : atLimit ? (
-            <span>الحد الأقصى <bdi dir="ltr">{maxDoses}</bdi> جرعات</span>
+            <span>بلغت الحد الأقصى للجرعات (<bdi dir="ltr">{maxDoses}</bdi>)</span>
+          ) : alreadyAdded ? (
+            <span>أُضيفت جرعة في هذا الوقت</span>
           ) : (
-            <span>اسحب الشريط لضبط الميعاد</span>
+            <span>اسحب الشريط لضبط الوقت</span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => stepMinute(-STEP)}
@@ -197,7 +202,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
               haptic('click');
               onAddDose(currentTime24);
             }}
-            className="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="min-h-[44px] shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
             <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
             <span>أضف</span>

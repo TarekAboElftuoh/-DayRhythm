@@ -10,7 +10,9 @@ import { AnchorWhisper } from '../ui/scrub/AnchorWhisper';
 import { BusyBands } from './BusyBands';
 import { sheetChip } from './sheet/taskSheetTokens';
 import { buildSleepScale, shortClockAr, sleepSegments } from './sleepScale';
-import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, dateTrackIndex, minutesToTime, timeToMinutes, type BusySpan } from './taskScrub';
+import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, dateTrackIndex, minutesToTime, snapTime, timeToMinutes, type BusySpan } from './taskScrub';
+
+const QUICK_DATE_LABELS = ['بلا موعد', 'اليوم', 'غداً', 'بعد غد', 'الأسبوع المقبل'];
 
 /** Horizontal date scrub strip. `dates[i]` is the ISO for QUICK_DATES[i] ('' = no date). RTL: first = right. */
 export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange: (iso: string) => void }> = ({ dates, value, onChange }) => {
@@ -18,21 +20,21 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
   const { index, customLabel } = dateTrackIndex(dates, value);
   return (
     <div dir="rtl" className="space-y-1">
-      {/* -1 on a custom date, so every pill ("بدون موعد" included) registers as a change. */}
+      {/* Include the custom-date position so every quick date is selectable. */}
       <ScrubTrack
         value={index}
-        min={0}
+        min={index < 0 ? -1 : 0}
         max={len - 1}
         step={1}
         rtl
         toValue={(f) => Math.min(len - 1, Math.floor(f * len))}
         onChange={(i) => { if (dates[i] !== undefined && dates[i] !== value) { onChange(dates[i]); haptic('tick'); } }}
         aria-label="التاريخ"
-        aria-valuetext={customLabel ?? QUICK_DATES[index]?.label}
+        aria-valuetext={customLabel ?? QUICK_DATE_LABELS[index]}
         className="relative flex min-h-11 w-full rounded-xl border-transparent bg-transparent! focus-visible:outline-[var(--dr-aqua)]"
       >
         <MotionMaxScope>
-          {QUICK_DATES.map(({ label }, i) => (
+          {QUICK_DATE_LABELS.map((label, i) => (
             <div key={label} className="relative flex min-w-0 flex-1 items-center justify-center px-1 text-center">
               {i === index ? (
                 <m.span
@@ -62,7 +64,7 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
 /** Sleep-compressed time-of-day scrub in 5-min steps + quick clear. */
 export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => void; anchors?: AnchorLike[]; busy?: BusySpan[] }> = ({ value, onChange, anchors, busy }) => {
   const scale = useMemo(() => buildSleepScale(sleepSegments(anchors)), [anchors]);
-  const min = value ? timeToMinutes(value) : 0;
+  const min = snapTime(timeToMinutes(value));
   const pct = scale.minToFrac(min) * 100;
   // Advisory only: whisper while the selected minute sits inside a prayer/sleep anchor. Never blocks saving.
   const hit = value && anchors ? anchorHit(min, anchors) : null;
@@ -70,7 +72,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
   const whisper = hit ? (hit.kind === 'prayer' ? `وقت صلاة ${hit.labelAr ?? ''}`.trim() : 'وقت النوم') : '';
   return (
     <div>
-      <div className="flex items-center gap-2" dir="ltr">
+      <div className="flex items-center gap-2">
         <ScrubTrack
           value={min}
           min={0}
@@ -79,8 +81,9 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           toValue={scale.fracToMin}
           fromValue={scale.minToFrac}
           onChange={(m) => { onChange(minutesToTime(m)); haptic('tick'); }}
+          onRelease={(m) => { if (!value && m === 0) onChange('00:00'); }}
           aria-label="الوقت"
-          aria-valuetext={value ? formatTime24To12h(value, 'ar') : ''}
+          aria-valuetext={value ? formatTime24To12h(value, 'ar') : 'لم يُحدد الوقت'}
           className="relative h-11 flex-1 rounded-xl border-[var(--border-locked)]"
         >
           {/* Own clip layer: bands and thumb stay inside the capsule; the shared slider is untouched. */}
@@ -103,7 +106,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           </span>
           {scale.wakeMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-0.5 text-[10px] tracking-normal text-[var(--text-muted)]"
+              className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.wakeMin) * 100}%`, transform: 'translateX(4px)' }}
             >
               <bdi dir="ltr">{shortClockAr(scale.wakeMin)}</bdi>
@@ -111,19 +114,19 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           )}
           {scale.bedMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-0.5 text-[10px] tracking-normal text-[var(--text-muted)]"
+              className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.bedMin) * 100}%`, transform: 'translateX(calc(-100% - 4px))' }}
             >
               <bdi dir="ltr">{shortClockAr(scale.bedMin)}</bdi>
             </span>
           )}
-          <span className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-bold text-[var(--dr-aqua)]">
+          <bdi dir="ltr" className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">
             {value ? formatTime24To12h(value, 'ar') : ''}
-          </span>
+          </bdi>
         </ScrubTrack>
         <button
           type="button"
-          onClick={() => { if (value) { onChange(''); haptic('tick'); } else { onChange('09:00'); haptic('tick'); } }}
+          onClick={() => { onChange(value ? '' : '09:00'); haptic('tick'); }}
           className={sheetChip(false)}
           aria-label={value ? 'مسح الوقت' : 'تحديد وقت'}
         >

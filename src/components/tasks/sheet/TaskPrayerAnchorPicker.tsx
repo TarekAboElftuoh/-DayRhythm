@@ -38,12 +38,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
 
   const toggleOpen = () => {
     haptic('tick');
-    if (!open && !value) {
-      setOpen(true);
-      commit(current);
-    } else {
-      setOpen((v) => !v);
-    }
+    setOpen((v) => !v);
   };
 
   const clear = () => {
@@ -54,18 +49,23 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
 
   return (
     <div dir="rtl" className="space-y-2 [letter-spacing:0]">
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         <button
           type="button"
           aria-expanded={open}
           onClick={toggleOpen}
-          className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors ${
+          className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors ${
             value ? ACTIVE_CLS : IDLE_CLS
           }`}
         >
           <Compass strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{value ? formatPrayerAnchorAr(value) : 'ربط بصلاة (اختياري)'}</span>
         </button>
+        {value && resolved12 && (
+          <bdi dir="ltr" className="ms-auto font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">
+            {resolved12}
+          </bdi>
+        )}
         {value && (
           <button
             type="button"
@@ -80,39 +80,31 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
 
       {open && (
         <div className="space-y-2 rounded-2xl border border-[var(--border-locked)] p-3">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="قبل أو بعد الصلاة">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="قبل أو بعد الصلاة">
             {(['before', 'after'] as const).map((edge) => (
               <button
                 key={edge}
                 type="button"
-                aria-pressed={current.edge === edge}
+                aria-pressed={value?.edge === edge}
                 onClick={() => commit({ ...current, edge })}
                 className={`min-h-[44px] min-w-[52px] rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors ${
-                  current.edge === edge ? ACTIVE_CLS : IDLE_CLS
+                  value?.edge === edge ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >
                 {edge === 'before' ? 'قبل' : 'بعد'}
               </button>
             ))}
-            {resolved12 && (
-              <span className="ms-auto text-xs text-[var(--text-muted)]">
-                اليوم{' '}
-                <bdi dir="ltr" className="font-mono-tabular font-semibold text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a7a61]">
-                  {resolved12}
-                </bdi>
-              </span>
-            )}
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="اختر الصلاة">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="اختر الصلاة">
             {PRAYER_ANCHOR_REFS.map((ref: PrayerAnchorRef) => (
               <button
                 key={ref}
                 type="button"
-                aria-pressed={current.ref === ref}
+                aria-pressed={value?.ref === ref}
                 onClick={() => commit({ ...current, ref })}
-                className={`min-h-[44px] min-w-[44px] rounded-xl border px-2.5 text-xs font-medium cursor-pointer transition-colors ${
-                  current.ref === ref ? ACTIVE_CLS : IDLE_CLS
+                className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors ${
+                  value?.ref === ref ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >
                 {PRAYER_DURATION_LABELS_AR[ref]}
@@ -120,15 +112,15 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="الفارق بالدقائق">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="الفارق بالدقائق">
             {PRAYER_ANCHOR_OFFSETS.map((off) => (
               <button
                 key={off}
                 type="button"
-                aria-pressed={current.offsetMin === off}
+                aria-pressed={value?.offsetMin === off}
                 onClick={() => commit({ ...current, offsetMin: off })}
                 className={`min-h-[44px] min-w-[46px] rounded-xl border px-2 text-xs font-medium cursor-pointer transition-colors ${
-                  current.offsetMin === off ? ACTIVE_CLS : IDLE_CLS
+                  value?.offsetMin === off ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >
                 {off === 0 ? 'مباشرة' : <><bdi dir="ltr" className="font-mono-tabular">{off}</bdi> د</>}

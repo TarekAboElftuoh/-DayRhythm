@@ -1,15 +1,15 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
-import { MicOff } from 'lucide-react';
+import { Bell, BellOff, Vibrate } from 'lucide-react';
 import type { QuietModeType } from '../types/dayrhythm';
 import { MEETING_DURATIONS, meetingDurationLabel, meetingTapAction } from '../utils/meetingMode';
 import { topBarIconClass } from './topBarStyles';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 const ROWS = [
-  { mode: 'mute_audio' as const, label: '🔇 ميوت تام + إشعار' },
-  { mode: 'vibrate_only' as const, label: '📳 اهتزاز فقط + إشعار' },
+  { mode: 'mute_audio' as const, label: 'إشعار صامت', Icon: BellOff },
+  { mode: 'vibrate_only' as const, label: 'إشعار مع اهتزاز', Icon: Vibrate },
 ];
 
 /** Top-bar Meeting Mode: stays lit while active; a tap ends it. */
@@ -32,7 +32,7 @@ export const MeetingModeButton: React.FC<{
     const position = () => {
       const rect = button.getBoundingClientRect();
       const { width, height } = popover.getBoundingClientRect();
-      const edge = 12;
+      const edge = 28;
       const maxLeft = document.documentElement.clientWidth - width - edge;
       const maxTop = window.innerHeight - height - edge;
       const left = rect.right - width;
@@ -69,7 +69,8 @@ export const MeetingModeButton: React.FC<{
       document.removeEventListener('keydown', escape, true);
     };
   }, [visible]);
-  const label = active ? 'إنهاء الاجتماع' : 'وضع الاجتماع';
+  const label = active ? 'إنهاء وضع الاجتماع' : 'وضع الاجتماع';
+  const ModeIcon = quietMode === 'vibrate_only' ? Vibrate : active ? BellOff : Bell;
 
   return (
     <div className="relative">
@@ -90,7 +91,7 @@ export const MeetingModeButton: React.FC<{
         }}
         className={topBarIconClass(active)}
       >
-        <MicOff strokeWidth={1.75} className="w-4 h-4" />
+        <ModeIcon aria-hidden="true" strokeWidth={1.75} className="w-4 h-4" />
       </button>
 
       {typeof document !== 'undefined' && createPortal(
@@ -105,24 +106,27 @@ export const MeetingModeButton: React.FC<{
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.16 }}
-              className="fixed z-[80] w-[calc(100%-24px)] sm:max-w-72 max-h-[calc(100dvh-24px)] overflow-y-auto glass-card rounded-2xl border p-3 space-y-3 text-[var(--text-primary)]"
+              className="fixed z-[80] w-[calc(100%-56px)] sm:max-w-96 max-h-[calc(100dvh-24px)] overflow-y-auto glass-card rounded-2xl border p-3 space-y-3 text-[var(--text-primary)]"
             >
-              <div className="text-xs text-zinc-400">اختر المدة والطريقة، وهتخلص لوحدها تلقائياً</div>
-              {ROWS.map((row) => (
-                <div key={row.mode} className="space-y-1">
-                  <div className="text-xs font-medium text-zinc-300">{row.label}</div>
-                  <div className="grid grid-cols-5 gap-1">
+              <p className="text-[13px] text-[var(--text-muted)]">اختر طريقة التنبيه والمدة</p>
+              {ROWS.map(({ mode, label: rowLabel, Icon }) => (
+                <div key={mode} className="space-y-1" role="group" aria-label={rowLabel}>
+                  <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-primary)]">
+                    <Icon aria-hidden="true" strokeWidth={1.75} className="size-4" />
+                    {rowLabel}
+                  </div>
+                  <div className="grid grid-cols-4 gap-1">
                     {MEETING_DURATIONS.map((mins) => (
                       <button
                         key={mins}
                         type="button"
                         onClick={() => {
-                          onSetQuietMode(row.mode, mins);
+                          onSetQuietMode(mode, mins);
                           setOpen(false);
                         }}
-                        className="min-h-[44px] rounded-xl bg-white/[0.04] hover:bg-white/[0.1] [html.theme-sun_&]:hover:bg-[var(--sun-hover)] border border-[var(--border-subtle)] text-xs font-mono-tabular text-[var(--text-primary)] cursor-pointer transition-colors"
+                        className={`${mins === 0 ? 'col-span-4 ' : ''}min-h-[44px] min-w-[44px] rounded-xl bg-white/[0.04] hover:bg-white/[0.1] [html.theme-sun_&]:hover:bg-[var(--sun-hover)] border border-[var(--border-subtle)] text-xs font-mono-tabular text-[var(--text-primary)] cursor-pointer transition-colors`}
                       >
-                        {meetingDurationLabel(mins)}
+                        {mins === 0 ? 'حتى إيقافه يدوياً' : meetingDurationLabel(mins)}
                       </button>
                     ))}
                   </div>
@@ -131,7 +135,7 @@ export const MeetingModeButton: React.FC<{
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="w-full min-h-[44px] text-xs text-zinc-500 hover:text-zinc-300 cursor-pointer pt-1"
+                className="w-full min-h-[44px] text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer pt-1"
               >
                 إلغاء
               </button>

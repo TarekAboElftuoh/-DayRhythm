@@ -31,14 +31,14 @@ export const TopBarActions: React.FC<{
     : settingsLabel;
   const stroke = borderless ? 1.5 : 1.75;
   const iconBtnClass = borderless
-    ? `relative w-8 h-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+    ? `relative size-11 sm:size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
         sunMode
           ? 'text-[#4b4b55] hover:text-[#18181b] hover:bg-[rgba(0,0,0,0.05)]'
           : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]'
       }`
     : topBarIconClass();
   const meetingWrapClass = borderless
-    ? `contents [&>div>button]:min-w-8 [&>div>button]:min-h-8 [&>div>button]:w-8 [&>div>button]:h-8 [&>div>button]:rounded-lg sm:[&>div>button]:min-w-8 sm:[&>div>button]:min-h-8 sm:[&>div>button]:w-8 sm:[&>div>button]:h-8 [&>div>button>svg]:[stroke-width:1.5] ${
+    ? `contents [&>div>button]:size-11 [&>div>button]:rounded-lg sm:[&>div>button]:min-w-8 sm:[&>div>button]:min-h-8 sm:[&>div>button]:w-8 sm:[&>div>button]:h-8 [&>div>button>svg]:[stroke-width:1.5] ${
         quietMode === 'normal'
           ? sunMode
             ? '[&>div>button]:text-[#4b4b55] [&>div>button:hover]:text-[#18181b] [&>div>button:hover]:bg-[rgba(0,0,0,0.05)]'
@@ -58,8 +58,8 @@ export const TopBarActions: React.FC<{
         {hasUpdate && (
           <span
             aria-hidden="true"
-            className={`absolute w-2 h-2 rounded-full bg-[var(--dr-aqua)] ring-2 ${
-              borderless ? 'top-1.5 end-1.5 ring-[var(--chrome-bg)]' : 'top-2 end-2 ring-[var(--bg-surface)]'
+            className={`pointer-events-none absolute end-1 top-1 size-2 rounded-full bg-[var(--dr-aqua)] ring-2 ${
+              borderless ? 'ring-[var(--chrome-bg)]' : 'ring-[var(--bg-surface)]'
             }`}
           />
         )}
@@ -69,7 +69,7 @@ export const TopBarActions: React.FC<{
           type="button"
           onClick={onToggleSunMode}
           className={iconBtnClass}
-          title={sunMode ? 'الرجوع للوضع الليلي' : 'الوضع النهاري (للقراءة في النور)'}
+          title={sunMode ? 'العودة إلى الوضع الليلي' : 'الوضع النهاري'}
           aria-label={sunMode ? 'الوضع الليلي' : 'الوضع النهاري'}
           aria-pressed={sunMode}
         >

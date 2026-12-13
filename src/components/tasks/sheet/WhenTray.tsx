@@ -55,6 +55,8 @@ export const WhenTray: React.FC<WhenTrayProps> = ({
     return editingTaskId ? busy.filter((b) => b.id !== editingTaskId) : busy;
   }, [busy, scheduledDate, todayIso, editingTaskId]);
 
+  const hasSchedule = Boolean(scheduledTime || prayerAnchor);
+
   return (
     <div className="space-y-3 py-3">
       <AnyDateRow
@@ -64,19 +66,21 @@ export const WhenTray: React.FC<WhenTrayProps> = ({
         todayIso={todayIso}
         onChange={onDateChange}
       />
-      <TimeScrubTrack
-        value={scheduledTime}
-        onChange={onTimeChange}
-        anchors={anchors}
-        busy={visibleBusy}
-      />
+      {!prayerAnchor && (
+        <TimeScrubTrack
+          value={scheduledTime}
+          onChange={onTimeChange}
+          anchors={anchors}
+          busy={visibleBusy}
+        />
+      )}
       {onPrayerAnchorChange && (
         <TaskPrayerAnchorPicker value={prayerAnchor} prayerCtx={prayerCtx} onChange={onPrayerAnchorChange} />
       )}
       {scheduledDate && (
         <GridVisibilityPills value={gridVisibility} onChange={onGridVisibilityChange} inTaskSheet />
       )}
-      {(scheduledTime || prayerAnchor) && gridVisibility !== 'hidden' && (
+      {hasSchedule && gridVisibility !== 'hidden' && (
         <OverlapChip checked={allowOverlap} onChange={onAllowOverlapChange} />
       )}
     </div>
