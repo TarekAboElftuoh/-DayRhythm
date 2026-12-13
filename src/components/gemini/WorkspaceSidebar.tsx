@@ -94,7 +94,7 @@ export const WorkspaceSidebar: React.FC<{
                   className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]"
                 />
               )}
-              <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
+              <Icon strokeWidth={1.75} className="relative z-10 w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="relative z-10 truncate font-mono-tabular">{label}</span>
             </button>
           );
@@ -112,7 +112,7 @@ export const WorkspaceSidebar: React.FC<{
                 onClick={onOpenLifeProfile}
                 className="text-[var(--dr-aqua)] whitespace-nowrap"
               >
-                <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4" />
+                <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                 <span>تعديل الإعدادات</span>
               </GlassButton>
             </div>
@@ -147,7 +147,7 @@ export const WorkspaceSidebar: React.FC<{
           {needsAuth ? (
             <div className="space-y-3 text-xs text-[var(--text-muted)]">
               <p className="leading-relaxed">
-                سجّل الدخول بحساب <bdi dir="ltr">Google</bdi> لعرض أحداثك ومهامك وإدارتها بعد تأكيدك.
+                سجّل الدخول بحساب <bdi dir="ltr">Google</bdi> لعرض أحداثك ومهامك وإدارتها بعد تأكيدك
               </p>
               <GlassButton
                 variant="default"
@@ -157,7 +157,7 @@ export const WorkspaceSidebar: React.FC<{
                 className="w-full"
               >
                 <span>
-                  {isLoggingIn ? 'جارٍ الاتصال...' : <>تسجيل الدخول بحساب <bdi dir="ltr">Google</bdi></>}
+                  {isLoggingIn ? 'جارٍ الاتصال' : <>تسجيل الدخول بحساب <bdi dir="ltr">Google</bdi></>}
                 </span>
               </GlassButton>
             </div>
@@ -169,10 +169,10 @@ export const WorkspaceSidebar: React.FC<{
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <GlassButton variant="ghost" size="icon" onClick={() => void onRefreshWorkspace()} title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
-                    <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${loadingEvents ? 'animate-spin' : ''}`} />
+                    <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${loadingEvents ? 'animate-spin' : ''}`} aria-hidden="true" />
                   </GlassButton>
                   <GlassButton variant="ghost" size="icon" onClick={() => void onGoogleSignOut()} className="hover:text-rose-400" title="تسجيل الخروج" aria-label="تسجيل الخروج">
-                    <LogOut strokeWidth={1.75} className="w-4 h-4" />
+                    <LogOut strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                   </GlassButton>
                 </div>
               </div>

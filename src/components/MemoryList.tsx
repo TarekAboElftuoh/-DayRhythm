@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
+import { BookOpen, Search } from 'lucide-react';
 import type { MemoryCategory, MemoryItem } from '../types/dayrhythm';
 import { MEMORY_CATEGORY_LABELS } from '../engines/lifeRhythmEngine';
 import { MemoryItemCard } from './MemoryItemCard';
+import { EmptyState } from './ui/EmptyState';
 
 /** The one memory list, shared by Settings and the Gemini sidebar. */
 export const MemoryList: React.FC<{
@@ -27,19 +29,18 @@ export const MemoryList: React.FC<{
           onChange={(e) => setSearch(e.target.value)}
           // Inside the Settings form, Enter must not submit (save) it.
           onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-          placeholder="بحث في قواعد الذاكرة..."
-          className="w-full min-h-[44px] sm:min-h-[34px] rounded-xl border border-white/[0.06] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[var(--dr-aqua)]"
+          placeholder="ابحث في قواعد الذاكرة"
+          className="w-full min-h-[44px] sm:min-h-[34px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
         />
       )}
 
       {shown.length === 0 ? (
-        <p className="text-xs text-zinc-500 py-4 text-center">
-          {memories.length === 0
-            ? 'لا توجد قواعد محفوظة بعد — أضف أول قاعدة ليعتمدها Gemini في كل رد.'
-            : 'لا توجد قواعد مطابقة للبحث.'}
-        </p>
+        <EmptyState
+          icon={memories.length === 0 ? BookOpen : Search}
+          title={memories.length === 0 ? 'لا توجد قواعد ذاكرة محفوظة بعد' : 'لا توجد قواعد مطابقة للبحث'}
+        />
       ) : (
-        <ul className="divide-y divide-white/[0.06] max-h-[340px] overflow-y-auto ps-1">
+        <ul className="divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)] max-h-[340px] overflow-y-auto ps-1">
           {shown.map((mem) => (
             <li key={mem.id}>
               <MemoryItemCard memory={mem} onSave={onSave} onDelete={onDelete} variant={variant} />

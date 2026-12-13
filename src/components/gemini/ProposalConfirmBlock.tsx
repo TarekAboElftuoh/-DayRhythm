@@ -1,7 +1,6 @@
 import React from 'react';
-import { Check, Loader2, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Check, Loader2, X } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
-import { FluentEmoji } from '../FluentEmoji';
 import type {
   AppLanguage,
   AppSettingsPatch,
@@ -91,18 +90,19 @@ export const ProposalConfirmBlock: React.FC<{
           {hasSettingsInput ? 'تأكيد تعديل الإعدادات' : 'تأكيد التعديلات'} ({totalProposalCount})
         </span>
         <span
-          className={`text-xs font-medium ${
+          className={`inline-flex items-center gap-1 text-xs font-medium ${
             proposal.status === 'confirmed'
               ? 'text-[var(--dr-success)]'
-              : proposal.status === 'cancelled'
-                ? 'text-[var(--text-muted)]'
-                : 'text-[var(--text-muted)]'
+              : 'text-[var(--text-muted)]'
           }`}
         >
+          {proposal.status === 'confirmed' && (
+            <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          )}
           {proposal.status === 'confirmed'
             ? hasSettingsInput
-              ? 'تم التطبيق ✓'
-              : 'تم التنفيذ ✓'
+              ? 'تم التطبيق'
+              : 'تم التنفيذ'
             : proposal.status === 'cancelled'
               ? 'تم الإلغاء'
               : 'بانتظار موافقتك'}
@@ -119,32 +119,42 @@ export const ProposalConfirmBlock: React.FC<{
                 <li key={diff.key} className="py-1.5 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[var(--text-primary)] font-medium">{diff.labelAr}:</span>
                   <span className="inline-flex items-center gap-1.5 font-mono-tabular">
-                    <span className="text-[var(--text-muted)] line-through decoration-current/60">{diff.beforeDisplay}</span>
-                    <span className="text-[var(--text-muted)]">←</span>
-                    <span className="text-[var(--dr-aqua)] font-semibold">{diff.afterDisplay}</span>
+                    <span className="text-[var(--text-muted)] line-through decoration-current/60"><bdi>{diff.beforeDisplay}</bdi></span>
+                    <span className="text-[var(--text-muted)]" aria-hidden="true">←</span>
+                    <span className="text-[var(--dr-aqua)] font-semibold"><bdi>{diff.afterDisplay}</bdi></span>
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="text-[var(--text-muted)]">لا توجد تغييرات فعلية جديدة لتطبيقها.</div>
+            <div className="text-[var(--text-muted)]">لا توجد تغييرات جديدة لتطبيقها</div>
           )}
           {displayedWarnings.length > 0 && (
-            <div className="pt-1 border-t border-amber-400/20 text-amber-300 space-y-0.5">
-              {displayedWarnings.map((w, idx) => <div key={`warn-${idx}`}><FluentEmoji emoji="⚠️" size={13} className="align-[-2px] me-1" />{w}</div>)}
+            <div className="pt-1 border-t border-amber-400/20 text-amber-300 [html.theme-sun_&]:text-amber-700 space-y-1">
+              {displayedWarnings.map((w, idx) => (
+                <div key={`warn-${idx}`} className="flex items-start gap-1.5">
+                  <AlertTriangle strokeWidth={1.75} className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>{w}</span>
+                </div>
+              ))}
             </div>
           )}
           {displayedErrors.length > 0 && (
-            <div className="pt-1 border-t border-rose-400/20 text-rose-300 space-y-0.5">
-              {displayedErrors.map((errMsg, idx) => <div key={`err-${idx}`}><FluentEmoji emoji="⛔" size={13} className="align-[-2px] me-1" />{errMsg}</div>)}
+            <div className="pt-1 border-t border-rose-400/20 text-rose-300 [html.theme-sun_&]:text-rose-700 space-y-1">
+              {displayedErrors.map((errMsg, idx) => (
+                <div key={`err-${idx}`} className="flex items-start gap-1.5">
+                  <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>{errMsg}</span>
+                </div>
+              ))}
             </div>
           )}
         </div>
       )}
 
       {needsAuth && proposal.status === 'pending' && proposal.actions.length > 0 && (
-        <p className="text-xs text-amber-300">
-          ملاحظة: لتعديل Google Calendar الفعلي، سجّل الدخول بحساب Google أولاً.
+        <p className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-700">
+          ملاحظة: لتعديل <bdi dir="ltr">Google Calendar</bdi> سجّل الدخول بحساب <bdi dir="ltr">Google</bdi> أولاً
         </p>
       )}
 
@@ -183,7 +193,7 @@ export const ProposalConfirmBlock: React.FC<{
             }
             className="flex-1 sm:min-h-[40px] text-xs"
           >
-            {executingProposalId === msgId ? <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin" /> : <Check strokeWidth={1.75} className="w-4 h-4" />}
+            {executingProposalId === msgId ? <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />}
             <span>
               {hasSettingsInput || (proposal.habitActions?.length ?? 0) > 0 ? 'تطبيق التغييرات' : 'تأكيد وتنفيذ'}
             </span>
@@ -193,7 +203,7 @@ export const ProposalConfirmBlock: React.FC<{
             onClick={() => onCancel(msgId)}
             className="min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] flex items-center gap-1 cursor-pointer transition-colors"
           >
-            <X strokeWidth={1.75} className="w-4 h-4" />
+            <X strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
             <span>إلغاء</span>
           </button>
         </div>
@@ -203,9 +213,10 @@ export const ProposalConfirmBlock: React.FC<{
           type="button"
           disabled={correctionSaved}
           onClick={() => setCorrectionSaved(saveCorrectionMemory(proposal.summaryAr) !== null)}
-          className="min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] cursor-pointer disabled:opacity-60 transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] cursor-pointer disabled:opacity-60 transition-colors"
         >
-          {correctionSaved ? 'تم الحفظ ✓' : 'تذكّر هذا التعديل كقاعدة؟'}
+          {correctionSaved && <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+          <span>{correctionSaved ? 'تم الحفظ' : 'حفظ هذا التعديل كقاعدة'}</span>
         </button>
       )}
     </div>

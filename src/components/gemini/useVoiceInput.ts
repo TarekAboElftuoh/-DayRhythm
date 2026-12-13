@@ -26,7 +26,7 @@ export function useVoiceInput({
     const nativeVoice = getAndroidBridge();
     if (nativeVoice?.startVoiceInput) {
       voiceBaseInputRef.current = input.trim();
-      setVoiceNote(language === 'ar' ? 'تكلّم دلوقتي…' : 'Listening…');
+      setVoiceNote(language === 'ar' ? 'تكلّم الآن' : 'Listening');
       nativeVoice.startVoiceInput(language === 'ar' ? 'ar-EG' : 'en-US');
       return;
     }
@@ -54,7 +54,7 @@ export function useVoiceInput({
     const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setVoiceNote('الإملاء الصوتي غير مدعوم في هذا المتصفح.');
+      setVoiceNote('الإملاء الصوتي غير مدعوم في هذا المتصفح');
       window.setTimeout(() => setVoiceNote(''), 4000);
       return;
     }
@@ -70,7 +70,7 @@ export function useVoiceInput({
 
       rec.onstart = () => {
         setIsListeningVoice(true);
-        setVoiceNote(language === 'ar' ? 'أتسمّع الآن... تكلّم بأمرك' : 'Listening...');
+        setVoiceNote(language === 'ar' ? 'جارٍ الاستماع، تكلّم الآن' : 'Listening');
       };
 
       rec.onresult = (ev) => {
@@ -85,9 +85,9 @@ export function useVoiceInput({
       rec.onerror = (ev) => {
         setIsListeningVoice(false);
         if (ev.error === 'not-allowed') {
-          setVoiceNote('يرجى السماح بصلاحية الميكروفون لاستخدام الإدخال الصوتي.');
+          setVoiceNote('يرجى السماح بصلاحية الميكروفون لاستخدام الإدخال الصوتي');
         } else if (ev.error !== 'no-speech') {
-          setVoiceNote('تعذر التقاط الصوت — جرّب مرة أخرى.');
+          setVoiceNote('تعذر التقاط الصوت، حاول مجدداً');
         } else {
           setVoiceNote('');
         }
@@ -103,7 +103,7 @@ export function useVoiceInput({
       rec.start();
     } catch {
       setIsListeningVoice(false);
-      setVoiceNote('تعذر تشغيل الميكروفون.');
+      setVoiceNote('تعذر تشغيل الميكروفون');
       window.setTimeout(() => setVoiceNote(''), 3000);
     }
   };

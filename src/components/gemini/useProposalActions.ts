@@ -148,7 +148,7 @@ export function useProposalActions({
       }
 
       const queuedNote = queuedOffline
-        ? '\n\n⏳ مفيش إنترنت — التعديل محفوظ وهيتنفذ في Google لوحده أول ما النت يرجع.'
+        ? '\n\nلا يوجد اتصال بالإنترنت — تم حفظ التعديل وسيُنفّذ في Google تلقائياً عند عودة الاتصال'
         : '';
       onChangeMessages((prev) =>
         prev.map((m): PersistedChatMessage => {
@@ -165,7 +165,7 @@ export function useProposalActions({
         })
       );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'فشل تنفيذ التعديل.';
+      const msg = err instanceof Error ? err.message : 'تعذر تنفيذ التعديل';
       onChangeMessages((prev) => [
         ...prev,
         { id: `exec-err-${Date.now()}`, role: 'model', mode: 'chat', text: msg, error: true },

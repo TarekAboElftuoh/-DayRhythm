@@ -16,7 +16,7 @@ import './GeminiAssistantView.css';
 export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) => {
   const {
     language, activeLocation, needsAuth, authUser, isLoggingIn, calendarEvents, dayTasks,
-    memories, memoryCount, lifeProfile, currentSettingsSnapshot, loadingEvents,
+    memories, lifeProfile, currentSettingsSnapshot, loadingEvents,
     firestoreSynced, onResetChat, onOpenLifeProfile, onAddMemory, onUpdateMemory, onDeleteMemory,
     onRefreshWorkspace, onGoogleSignOut,
   } = props;
@@ -36,13 +36,15 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
   const isChecking = conn.geminiStatus.status === 'checking';
   const isOffline = conn.geminiStatus.status === 'offline';
-  const statusText = isChecking ? 'جارٍ الفحص...' : conn.geminiStatus.connected ? 'متصل' : 'غير متصل';
+  const statusText = isChecking ? 'جارٍ الفحص' : conn.geminiStatus.connected ? 'متصل' : 'غير متصل';
   const statusDotClass = isChecking ? 'bg-amber-400 animate-pulse' : conn.geminiStatus.connected ? 'bg-[var(--dr-success)]' : 'bg-rose-500';
   const statusTextColor = isChecking
     ? 'text-amber-300 [html.theme-sun_&]:text-amber-700'
     : conn.geminiStatus.connected
       ? 'text-[var(--dr-success)]'
       : 'text-rose-400 [html.theme-sun_&]:text-rose-600';
+  const resetLabel = mode === 'chat' ? 'محادثة جديدة' : mode === 'maps' ? 'مسح الخرائط' : 'مسح البحث';
+  const gpsCoordsMatch = gpsStatus.match(/^(.*)\((-?\d+\.\d+,\s*-?\d+\.\d+)\)$/);
 
   const sidebarProps = {
     sidebarTab, setSidebarTab, memories, calendarEvents, dayTasks, pendingTasks,
@@ -74,7 +76,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
                 <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} aria-hidden="true" />
               )}
               <span role={isOffline ? 'status' : undefined} className={`font-medium ${statusTextColor}`}>{statusText}</span>
-              <RefreshCw strokeWidth={1.75} className={`w-3.5 h-3.5 text-[var(--text-muted)] ${isChecking ? 'animate-spin text-amber-300' : ''}`} />
+              <RefreshCw strokeWidth={1.75} className={`w-3.5 h-3.5 text-[var(--text-muted)] ${isChecking ? 'animate-spin text-amber-300' : ''}`} aria-hidden="true" />
             </GlassButton>
             {isOffline && (
               <GlassButton
@@ -87,29 +89,24 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
               </GlassButton>
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] max-lg:hidden">
-            <span>الإعدادات اليومية</span><span aria-hidden="true">·</span>
-            <span className="text-[var(--text-primary)] font-medium font-mono-tabular">الذاكرة الدائمة ({memoryCount})</span><span aria-hidden="true">·</span>
-            <span>{firestoreSynced ? 'متزامن سحابياً' : 'محفوظ محلياً'}</span>
-          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:gap-1.5">
           <div role="tablist" aria-label="وضع المساعد" className="flex-1 sm:flex-none grid grid-cols-3 sm:flex items-center p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] min-w-0">
             {([{ id: 'chat', label: 'محادثة', Icon: MessageSquare }, { id: 'maps', label: 'خرائط', Icon: MapPin }, { id: 'search', label: 'بحث', Icon: Search }] as const).map(({ id, label, Icon }) => {
               const active = mode === id;
               return (
-                <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setMode(id)} className={`relative flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-1 sm:px-3 py-1 text-xs cursor-pointer transition-colors whitespace-nowrap select-none min-w-0 ${active ? 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}>
+                <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setMode(id)} className={`relative flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-1.5 sm:px-3 py-1 text-xs cursor-pointer transition-colors whitespace-nowrap select-none min-w-0 ${active ? 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}>
                   {active && <m.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]" />}
-                  <Icon className="relative z-10 w-3.5 h-3.5 shrink-0 max-sm:hidden" /><span className="relative z-10">{label}</span>
+                  <Icon strokeWidth={1.75} className="relative z-10 w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span className="relative z-10">{label}</span>
                 </button>
               );
             })}
           </div>
           <GlassButton variant={mobilePanelOpen ? 'pill-active' : 'default'} size="sm" onClick={() => setMobilePanelOpen((v) => !v)} aria-label="الذاكرة والتقويم" aria-expanded={mobilePanelOpen} className="lg:hidden max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
-            <PanelLeftOpen strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
+            <PanelLeftOpen strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
           </GlassButton>
-          <GlassButton variant="default" size="sm" onClick={() => { stopGeneration(mode); onResetChat(mode); }} aria-label="محادثة جديدة" className="max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
-            <RotateCcw strokeWidth={1.75} className="w-4 h-4" /><span className="max-sm:hidden">{mode === 'chat' ? 'محادثة جديدة' : mode === 'maps' ? 'مسح الخرائط' : 'مسح البحث'}</span>
+          <GlassButton variant="default" size="sm" onClick={() => { stopGeneration(mode); onResetChat(mode); }} aria-label={resetLabel} className="max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
+            <RotateCcw strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" /><span className="max-sm:hidden">{resetLabel}</span>
           </GlassButton>
         </div>
       </header>
@@ -129,8 +126,17 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           {mode === 'maps' && (
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-card)] px-4 py-2 text-xs">
               <div className="flex items-center gap-2 text-[var(--text-muted)] min-w-0">
-                <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-                <span className="truncate font-mono-tabular">نقطة البحث: {gpsStatus}</span>
+                <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+                <span className="truncate font-mono-tabular">
+                  نقطة البحث:{' '}
+                  {gpsCoordsMatch ? (
+                    <>
+                      {gpsCoordsMatch[1]}(<bdi dir="ltr">{gpsCoordsMatch[2]}</bdi>)
+                    </>
+                  ) : (
+                    <bdi>{gpsStatus}</bdi>
+                  )}
+                </span>
               </div>
               <GlassButton variant="default" size="sm" onClick={requestBrowserGps} className="whitespace-nowrap shrink-0">
                 تحديث <bdi dir="ltr">GPS</bdi>

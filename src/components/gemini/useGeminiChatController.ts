@@ -11,6 +11,9 @@ import { sendChatTurn } from './sendChatTurn';
 import { sendGroundedTurn } from './sendGroundedTurn';
 import type { useGeminiConnection } from './useGeminiConnection';
 import { formatGeminiChatError } from './geminiChatErrorHelper';
+import { useChatGps } from './useChatGps';
+
+export { useChatGps, type UseChatGpsParams } from './useChatGps';
 
 export interface UseGeminiChatControllerParams {
   mode: AssistantMode;
@@ -46,34 +49,11 @@ export interface UseGeminiChatControllerParams {
 
 export function useGeminiChatController(p: UseGeminiChatControllerParams) {
   const {
-    mode,
-    draftsByMode,
-    loadingByMode,
-    setInputForMode,
-    setLoadingByMode,
-    setStreamingMsgIdByMode,
-    setStreamStatusByMode,
-    abortControllersRef,
-    userScrolledUpRef,
-    onGoogleSignIn,
-    onChangeMessages,
-    activeLocation,
-    userCoords,
-    setUserCoords,
-    setGpsStatus,
-    memories,
-    messages,
-    lifeProfile,
-    language,
-    contextSummary,
-    calendarEvents,
-    dayTasks,
-    medications,
-    habits,
-    resolvedHabits,
-    creativePlacements,
-    currentSettingsSnapshot,
-    setGeminiStatus,
+    mode, draftsByMode, loadingByMode, setInputForMode, setLoadingByMode,
+    setStreamingMsgIdByMode, setStreamStatusByMode, abortControllersRef, userScrolledUpRef,
+    onGoogleSignIn, onChangeMessages, activeLocation, userCoords, setUserCoords, setGpsStatus,
+    memories, messages, lifeProfile, language, contextSummary, calendarEvents, dayTasks,
+    medications, habits, resolvedHabits, creativePlacements, currentSettingsSnapshot, setGeminiStatus,
   } = p;
 
   const stopGeneration = (targetMode: AssistantMode = mode) => {
@@ -88,44 +68,17 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     try {
       await onGoogleSignIn();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'تعذر تسجيل الدخول بحساب Google.';
+      const msg = err instanceof Error ? err.message : 'تعذر تسجيل الدخول بحساب Google';
       onChangeMessages((prev) => [...prev, { id: `auth-err-${Date.now()}`, role: 'model', mode: 'chat', text: msg, error: true }]);
     }
   };
 
-  const requestBrowserGps = () => {
-    if (!navigator.geolocation) {
-      setGpsStatus(`المتصفح لا يدعم GPS — استخدام ${activeLocation.nameAr}`);
-      return;
-    }
-    setGpsStatus('جارٍ تحديد الموقع...');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setGpsStatus(`GPS مباشر (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`);
-      },
-      () => {
-        setUserCoords({ lat: activeLocation.lat, lng: activeLocation.lng });
-        setGpsStatus(`${activeLocation.nameAr} (احتياطي)`);
-      },
-      { enableHighAccuracy: true, maximumAge: 15000, timeout: 5000 }
-    );
-  };
-
-  const resolveFreshGpsCoords = async (): Promise<{ lat: number; lng: number }> => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) return userCoords;
-    try {
-      const pos = await new Promise<GeolocationPosition>((res, rej) =>
-        navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, maximumAge: 15000, timeout: 5000 })
-      );
-      const fresh = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      setUserCoords(fresh);
-      setGpsStatus(`GPS مباشر (${fresh.lat.toFixed(4)}, ${fresh.lng.toFixed(4)})`);
-      return fresh;
-    } catch {
-      return userCoords;
-    }
-  };
+  const { requestBrowserGps, resolveFreshGpsCoords } = useChatGps({
+    activeLocation,
+    userCoords,
+    setUserCoords,
+    setGpsStatus,
+  });
 
   useEffect(() => {
     startAiMemorySync();
@@ -163,7 +116,7 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
           id: `q-${userMsg.id}`,
           role: 'model',
           mode: activeMode,
-          text: '⏳ مفيش إنترنت دلوقتي — رسالتك محفوظة وهتتبعت لوحدها أول ما النت يرجع.',
+          text: 'لا يوجد اتصال بالإنترنت حالياً — تم حفظ رسالتك وستُرسل تلقائياً عند عودة الاتصال',
           createdAtIso: new Date().toISOString(),
         },
       ]);
@@ -184,10 +137,10 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       ...prev,
       [activeMode]:
         activeMode === 'maps'
-          ? 'جارٍ البحث في الخرائط حول موقعك...'
+          ? 'جارٍ البحث في الخرائط حول موقعك'
           : activeMode === 'search'
-            ? 'جارٍ البحث المباشر وتجميع المصادر...'
-            : 'جارٍ التفكير وفق دستورك وذاكرتك...',
+            ? 'جارٍ البحث المباشر وتجميع المصادر'
+            : 'جارٍ إعداد الرد وفق إعداداتك وذاكرتك',
     }));
 
     const controller = new AbortController();
