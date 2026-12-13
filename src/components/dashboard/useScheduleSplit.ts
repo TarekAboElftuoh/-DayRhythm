@@ -34,5 +34,7 @@ export function useScheduleSplit() {
     }
     setPanel(next ? 'open' : 'closing');
   }, [panel]);
-  return { canSplit, isSplit: canSplit && panel !== 'closed', panel, toggleSplit, finishClose };
+  // Keep the wide layout mounted through exit. The header follows the live panel state.
+  const isSplit = canSplit && panel !== 'closed';
+  return { canSplit, isSplit, panel, toggleSplit, finishClose };
 }

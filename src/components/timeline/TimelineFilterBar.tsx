@@ -19,13 +19,13 @@ export interface TimelineFilterBarProps {
   onOpenCascade?: () => void;
 }
 
-const toolbarButton = 'glass-pill inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap text-xs cursor-pointer sm:h-auto sm:w-auto sm:px-3 sm:py-1';
+const toolbarButton = 'dr-press dr-press--chip glass-pill inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap text-xs cursor-pointer sm:w-auto sm:px-3 sm:py-1';
 
 export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
   listOnly, embedded, viewMode, language, onViewModeChange,
   showBackgroundEvents, onToggleBackground, unplacedCount = 0, onOpenAutoPlace, canCascade, onOpenCascade,
 }) => listOnly && unplacedCount <= 0 ? null : (
-  <div className={`flex flex-wrap items-center gap-2 text-xs ${embedded ? '' : `rounded-xl border p-2 ${glassSurface}`}`}>
+  <div className={`flex items-center gap-2 text-xs ${embedded ? '' : `flex-wrap rounded-xl border p-2 ${glassSurface}`}`}>
     {!listOnly && (
       <>
         <TimelineViewModeToggle viewMode={viewMode} language={language} onChange={onViewModeChange} />
@@ -58,7 +58,7 @@ export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
       <button
         type="button"
         onClick={onOpenAutoPlace}
-        className="inline-flex max-sm:min-h-11 whitespace-nowrap cursor-pointer items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[11px] sm:text-xs font-semibold text-amber-300 [html.theme-sun_&]:text-amber-800"
+        className="dr-press dr-press--chip inline-flex min-h-11 whitespace-nowrap cursor-pointer items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[11px] sm:text-xs font-semibold text-amber-300 sun:text-amber-800"
       >
         <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span>تحتاج توظيفًا</span>

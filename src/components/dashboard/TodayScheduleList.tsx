@@ -1,7 +1,8 @@
 import React from 'react';
 import { CalendarDays } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
-import { ScheduleViewTools } from './ScheduleFilterBar';
+import { ScheduleViewTools } from './ScheduleToolbarSlot';
+import { GlassButton } from '../ui/GlassButton';
 import { DayTimelineView } from '../DayTimelineView';
 import { MedDoseToggleContext } from '../timeline/MedDoseButtons';
 import { isBackgroundTimelineItem } from '../timeline/types';
@@ -46,7 +47,14 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     <MedDoseToggleContext.Provider value={d.onToggleMedication}>
     <DayTimelineView
       listOnly={timelineFilter === 'done'}
-      renderToolbar={(tools) => <ScheduleViewTools d={d}>{tools}</ScheduleViewTools>}
+      renderToolbar={(tools) => (
+        <ScheduleViewTools>
+          {tools}
+          {timelineFilter === 'today' && !calendarConnected && !d.useOfflineDemo && (
+            <GlassButton size="sm" className="h-11" onClick={d.onToggleOfflineDemo}>عرض جدول تجريبي</GlassButton>
+          )}
+        </ScheduleViewTools>
+      )}
       endOfDayNotice={dayDone && (
         <EmptyState icon={CalendarDays} title="لا مواعيد متبقية اليوم" actionLabel="عرض الغد" onAction={() => d.setTimelineFilter('tomorrow')} />
       )}

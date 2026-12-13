@@ -20,7 +20,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
   }
 
   return (
-    <div className="mt-4 divide-y divide-[var(--border-subtle)]">
+    <div className="mt-4 divide-y divide-[var(--border-subtle)] sun:divide-hairline">
       {nonRoutineUpcomingEvents.map((event) => {
         const { title, detail } = resolveCalendarEventText(event);
         const date = getEventCairoDateIso(event.start);
@@ -35,7 +35,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
                   style={{ backgroundColor: event.calendarColor || 'var(--dr-aqua)' }}
                   aria-hidden="true"
                 />
-                <span className="break-words font-semibold text-[var(--text-primary)]">{title}</span>
+                <span className="break-words font-semibold text-ink">{title}</span>
                 <span className="text-[var(--text-muted)]">· {dayLabel}</span>
                 {event.calendarTitle && event.calendarTitle !== calendarUserEmail && (
                   <span className="text-[var(--text-muted)]">· <bdi>{event.calendarTitle}</bdi></span>
@@ -69,7 +69,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
               <button
                 type="button"
                 onClick={() => setConfirmDeleteGoogleEv(event)}
-                className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-[var(--status-danger)]"
+                className="dr-press flex size-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-[var(--status-danger)]"
                 aria-label="حذف الموعد"
                 title="حذف الموعد"
               >

@@ -11,7 +11,8 @@ import { UndoPill } from '../tasks/UndoPill';
 import { TaskSheetModal } from '../tasks/sheet/TaskSheetModal';
 import { useQuickDates } from '../tasks/sheet/useQuickDates';
 import { GridDragBridgeProvider } from '../timeline/GridDragBridge';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
+import { LayoutGroup } from 'framer-motion';
+import { ScheduleToolbarTarget } from './ScheduleToolbarSlot';
 import { ScheduleCardHeader } from './ScheduleCardHeader';
 import { ScheduleFilterBar } from './ScheduleFilterBar';
 import { TasksTabPanel } from './TasksTabPanel';
@@ -32,6 +33,7 @@ interface Props {
 export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const { cardSurface, scheduleCardMode, setScheduleCardMode, timelineFilter } = d;
   const { canSplit, isSplit, panel, toggleSplit, finishClose } = split;
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [undo, setUndo] = useState<DayTask | null>(null);
 
@@ -58,66 +60,66 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const restore = () => { if (!undo) return; d.dayTasks.upsert(undo); haptic('click'); setUndo(null); };
 
   const schedule = (
-    <>
-      <ScheduleFilterBar d={d} />
+    <ScheduleToolbarTarget.Provider value={toolbar}>
+      <LayoutGroup>
+        <ScheduleFilterBar d={d} setTarget={setToolbar} />
+      </LayoutGroup>
       {timelineFilter === 'tomorrow' ? <TomorrowTimeline d={d} />
         : timelineFilter === 'special' ? <TomorrowSpecialTimeline d={d} />
         : <TodayScheduleList d={d} />}
-    </>
+    </ScheduleToolbarTarget.Provider>
   );
 
   return (
-    <MotionMaxScope>
-      <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
-        <section className={`relative rounded-2xl border flex-1 ${cardSurface} ${isSplit || scheduleCardMode === 'tasks' ? 'p-4 space-y-3' : 'p-3.5 sm:p-5'}`}>
-          <ScheduleCardHeader
-            d={d} canSplit={canSplit} isSplit={isSplit} onToggleSplit={toggleSplit}
-            onAddTask={() => setSheet({ mode: 'add' })}
-          />
-          <DayTaskStoreProvider store={d.dayTasks}>
-            <TaskCreateHostProvider value={openCreate}>
-              <TaskEditorHostProvider value={openEdit}>
-                <GridDragBridgeProvider>
-                  <div dir={isSplit ? 'rtl' : undefined} className={isSplit ? 'flex items-start gap-4' : undefined}>
-                    <div className={isSplit ? 'min-w-0 flex-1' : undefined}>
-                      {isSplit || scheduleCardMode === 'schedule'
-                        ? schedule
-                        : <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />}
-                    </div>
-                    {isSplit && (
-                      <aside
-                        data-state={panel}
-                        onTransitionEnd={(e) => { if (e.target === e.currentTarget) finishClose(); }}
-                        className="w-[380px] shrink-0 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
-                      >
-                        <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />
-                      </aside>
-                    )}
+    <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
+      <section className={`relative rounded-2xl border flex-1 ${cardSurface} ${isSplit || scheduleCardMode === 'tasks' ? 'p-4 space-y-3' : 'p-3.5 sm:p-5'}`}>
+        <ScheduleCardHeader
+          d={d} canSplit={canSplit} panel={panel} onToggleSplit={toggleSplit}
+          onAddTask={() => setSheet({ mode: 'add' })}
+        />
+        <DayTaskStoreProvider store={d.dayTasks}>
+          <TaskCreateHostProvider value={openCreate}>
+            <TaskEditorHostProvider value={openEdit}>
+              <GridDragBridgeProvider>
+                <div dir={isSplit ? 'rtl' : undefined} className={isSplit ? 'flex items-start gap-4' : undefined}>
+                  <div className={isSplit ? 'min-w-0 flex-1' : undefined}>
+                    {isSplit || scheduleCardMode === 'schedule'
+                      ? schedule
+                      : <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />}
                   </div>
-                </GridDragBridgeProvider>
-              </TaskEditorHostProvider>
-            </TaskCreateHostProvider>
+                  {isSplit && (
+                    <aside
+                      data-state={panel}
+                      onTransitionEnd={(e) => { if (e.target === e.currentTarget) finishClose(); }}
+                      className="w-[380px] shrink-0 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
+                    >
+                      <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />
+                    </aside>
+                  )}
+                </div>
+              </GridDragBridgeProvider>
+            </TaskEditorHostProvider>
+          </TaskCreateHostProvider>
 
-            <TaskSheetModal
-              isOpen={sheet !== null && (sheet.mode === 'add' || Boolean(editTask))}
-              task={editTask}
-              seed={sheet?.mode === 'add' ? sheet.seed : undefined}
-              lists={d.dayTasks.lists}
-              dates={dates}
-              todayIso={d.todayCairoIso}
-              anchors={d.taskAnchors}
-              prayerCtx={taskPrayerCtx}
-              busy={d.taskBusy}
-              onClose={() => setSheet(null)}
-              onCreate={d.dayTasks.upsert}
-              onPatch={d.dayTasks.patch}
-              onDelete={deleteWithUndo}
-              onAddList={d.dayTasks.addList}
-            />
-            <UndoPill task={undo} onUndo={restore} onExpire={() => setUndo(null)} />
-          </DayTaskStoreProvider>
-        </section>
-      </ErrorBoundary>
-    </MotionMaxScope>
+          <TaskSheetModal
+            isOpen={sheet !== null && (sheet.mode === 'add' || Boolean(editTask))}
+            task={editTask}
+            seed={sheet?.mode === 'add' ? sheet.seed : undefined}
+            lists={d.dayTasks.lists}
+            dates={dates}
+            todayIso={d.todayCairoIso}
+            anchors={d.taskAnchors}
+            prayerCtx={taskPrayerCtx}
+            busy={d.taskBusy}
+            onClose={() => setSheet(null)}
+            onCreate={d.dayTasks.upsert}
+            onPatch={d.dayTasks.patch}
+            onDelete={deleteWithUndo}
+            onAddList={d.dayTasks.addList}
+          />
+          <UndoPill task={undo} onUndo={restore} onExpire={() => setUndo(null)} />
+        </DayTaskStoreProvider>
+      </section>
+    </ErrorBoundary>
   );
 };

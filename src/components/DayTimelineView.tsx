@@ -1,6 +1,5 @@
 import { exactSlot, type DragMode } from '../engines/rhythm/resizeClamp';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { MotionMaxScope } from './ui/MotionMaxScope';
 import { formatMinutes24h } from '../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../engines/lifeRhythmEngine';
 import { isBlockingAnchor } from '../engines/rhythm/timelineTypes';
@@ -165,7 +164,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     />
   );
   return (
-    <MotionMaxScope>
+    <>
       {renderToolbar ? renderToolbar(tools) : tools}
       <div className="mt-4 space-y-4" dir="rtl">
         {endOfDayNotice}
@@ -214,6 +213,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           onApply={cascade.applyCascade} undoToast={cascade.undoToast} onUndo={() => void cascade.undoCascade()}
         />
       </div>
-    </MotionMaxScope>
+    </>
   );
 };

@@ -14,7 +14,7 @@ export const TasksTabCue: React.FC<TasksTabCueProps> = ({ cue, active }) => {
     return (
       <span
         className={`relative z-10 font-mono-tabular text-[11px] font-semibold transition-opacity ${
-          active ? 'text-[var(--dr-aqua)]' : 'text-zinc-400'
+          active ? 'text-[var(--dr-aqua)]' : 'text-zinc-400 sun:text-[var(--text-muted)]'
         }`}
       >
         <bdi dir="ltr">{cue.count}</bdi>
@@ -25,7 +25,7 @@ export const TasksTabCue: React.FC<TasksTabCueProps> = ({ cue, active }) => {
   if (cue.kind === 'tomorrow') {
     return (
       <span className="relative z-10 inline-flex items-center">
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-300 opacity-80 transition-opacity" />
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-amber-300 sun:bg-amber-700 opacity-80 transition-opacity" />
         <span className="sr-only">مهمة غداً</span>
       </span>
     );

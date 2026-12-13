@@ -15,7 +15,7 @@ import { useShowSystemEvents, useTimelineViewMode } from '../timeline/useTimelin
 import { TimelineFilterBar } from '../timeline/TimelineFilterBar';
 import { CalendarDays } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
-import { ScheduleViewTools } from './ScheduleFilterBar';
+import { ScheduleViewTools } from './ScheduleToolbarSlot';
 import { TimelineNodes } from '../timeline/TimelineNodes';
 import { UnplacedTray } from '../timeline/UnplacedTray';
 import { UnplacedDragGhost } from '../timeline/UnplacedDragGhost';
@@ -131,7 +131,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
 
   return (
     <div className="space-y-4" dir="rtl">
-      <ScheduleViewTools d={d}>
+      <ScheduleViewTools>
         <TimelineFilterBar
           embedded listOnly={false} viewMode={viewMode} language={language} onViewModeChange={setViewMode}
           showBackgroundEvents={showSystem} onToggleBackground={toggleSystem}
@@ -139,17 +139,17 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
         <button
           type="button"
           onClick={() => onOpenAssistantWithPrompt(`راجع مواعيد الغد (${tomorrowCairoIso}) من تقويمي وساعدني في ترتيب الأولويات`)}
-          className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-[var(--dr-aqua)] hover:underline cursor-pointer"
+          className="dr-press inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-[var(--dr-aqua)] hover:underline cursor-pointer"
         >
           جهّز الغد مع <bdi dir="ltr">Gemini</bdi>
         </button>
       </ScheduleViewTools>
 
-      <p className="text-xs text-[var(--text-muted)]">{formatCairoDayHeading(tomorrowCairoIso)}</p>
+      <p className="mt-4 text-xs text-[var(--text-muted)]">{formatCairoDayHeading(tomorrowCairoIso)}</p>
       {allDayEvents.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {allDayEvents.map((ev) => (
-            <span key={`${ev.calendarId ?? 'primary'}-${ev.id}`} className="rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-white/[0.03] [html.theme-sun_&]:bg-[var(--sun-hover)] px-2 py-1 text-xs text-[var(--text-primary)]">
+            <span key={`${ev.calendarId ?? 'primary'}-${ev.id}`} className="rounded-full border border-hairline bg-ink/3 sun:bg-[var(--sun-hover)] px-2 py-1 text-xs text-ink">
               {d.resolveCalendarEventText(ev).title} · طوال اليوم
             </span>
           ))}
