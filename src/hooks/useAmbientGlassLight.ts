@@ -7,7 +7,7 @@ export interface AmbientCandidate { el: HTMLElement; tier: AmbientGlassTier; }
 export interface AmbientPickerState { active: ReadonlySet<HTMLElement>; cooldownUntil: WeakMap<HTMLElement, number>; lastPickedEl: HTMLElement | null; maxActive?: number; }
 
 export const AMBIENT_GLASS_SELECTOR = [
-  '.glass-card', '.glass-elevated:not(.glass-bar)', '.glass-btn:not(.glass-btn--ghost)', '.glass-pill:not(.glass-pill-active)',
+  '.glass-card', '.glass-elevated:not(.glass-bar)',
   '[aria-modal="true"]:not(.inset-0)', '[aria-modal="true"].inset-0 > [class*="border"]', '[data-vaul-drawer]',
   '[data-ambient-glass]:not([data-ambient-glass="off"])',
 ].join(', ');
@@ -34,7 +34,7 @@ export function sampleAmbientDelayMs(rng: () => number = Math.random): number {
 export function classifyGlassTier(el: Element, width: number): AmbientGlassTier {
   if (el.getAttribute('data-ambient-glass') === 'hero' || el.matches(HERO_SURFACE) || Boolean(el.parentElement?.matches('[aria-modal="true"].inset-0'))) return 'hero';
   if (el.classList.contains('glass-btn--primary')) return 'cta';
-  return !el.matches('.glass-btn, .glass-pill') && width >= 140 ? 'card' : 'micro';
+  return width >= 140 && !el.classList.contains('glass-pill') ? 'card' : 'micro';
 }
 
 export function samplePassParams(tier: AmbientGlassTier, dir: AmbientSweepDir, rng: () => number = Math.random): AmbientPassParams {
@@ -174,16 +174,15 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
       let fallbackId: number | null = null;
       const finish = () => {
         if (fallbackId !== null) { window.clearTimeout(fallbackId); fallbackId = null; }
-        el.removeEventListener('animationend', onEnd);
+        for (const type of ['animationend', 'animationcancel']) el.removeEventListener(type, onEnd);
         active.delete(el);
         finishers.delete(el);
         clearSweepAttrs(el);
       };
       const onEnd = (ev: Event) => {
-        const name = 'animationName' in ev && typeof ev.animationName === 'string' ? ev.animationName : '';
-        if (ev.target === el && AMB_ANIMATIONS.has(name)) finish();
+        if (ev.target === el && 'animationName' in ev && AMB_ANIMATIONS.has(String(ev.animationName))) finish();
       };
-      el.addEventListener('animationend', onEnd);
+      for (const type of ['animationend', 'animationcancel']) el.addEventListener(type, onEnd);
       fallbackId = window.setTimeout(finish, params.durationMs + 120);
       active.set(el, finish);
       finishers.set(el, finish);

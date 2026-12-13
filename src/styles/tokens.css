@@ -4,10 +4,15 @@
  * Sun-mode semantic overrides live in theme-sun-tokens.css.
  */
 :root {
-  /* AMOLED dark palette (snapshot of the dark :root in index.css; light mode overrides those variables there) */
   --dr-bg-canvas: #000000;
   --dr-bg-surface: rgba(0, 0, 0, 0.75);
   --dr-modal-surface: #000000;
+  --dr-floating-surface: var(--bg-surface);
+  --grid-past-veil: rgba(0, 0, 0, 0.28);
+  --dr-veil: var(--dr-bg-canvas);
+  --dr-well: var(--dr-bg-canvas);
+  --dr-track: var(--dr-hairline);
+  --dr-on-accent: var(--dr-bg-canvas);
   --backdrop-scrim: rgba(0, 0, 0, 0.82);
   --dr-modal-footer-surface: var(--dr-modal-surface);
   --dr-modal-footer-border: var(--dr-hairline);
@@ -27,7 +32,7 @@
   --dr-aqua-strong: #66eec2;
   --dr-aqua-secondary: #2dd4bf;
 
-  /* Habit dial: prayer notch and rim (light values in theme-sun.css) */
+  /* Habit dial: prayer notch and rim (light values in theme-sun-tokens.css) */
   --dr-dial-notch: #000000;
   --dr-dial-rim: #7fffd4;
 
@@ -41,4 +46,23 @@
   /* Status: danger */
   --dr-danger: #fb7185;
   --dr-danger-soft: #fda4af;
+  --dr-success-ink: var(--dr-success);
+  --dr-warning-ink: var(--dr-warning);
+  --dr-danger-ink: var(--dr-danger);
+}
+
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  :root {
+    --dr-modal-surface: #09090B;
+    --dr-floating-surface: var(--dr-modal-surface);
+  }
+}
+
+@theme inline {
+  --color-veil: var(--dr-veil);
+  --color-well: var(--dr-well);
+  --color-track: var(--dr-track);
+  --color-hairline: var(--dr-hairline);
+  --color-ink: var(--text-primary);
+  --color-on-accent: var(--dr-on-accent);
 }

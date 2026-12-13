@@ -15,7 +15,7 @@ export const EmptyState: React.FC<{
       <button
         type="button"
         onClick={onAction}
-        className="glass-btn min-h-11 min-w-11 px-4 rounded-xl text-sm font-medium cursor-pointer"
+        className="dr-press glass-btn min-h-11 min-w-11 px-4 rounded-xl text-sm font-medium cursor-pointer"
       >
         {actionLabel}
       </button>

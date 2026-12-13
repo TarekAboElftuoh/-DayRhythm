@@ -4,7 +4,7 @@ import { MotionMaxScope } from './MotionMaxScope';
 import { SCRUB_BORDER, SCRUB_SPRING } from './scrub/tokens';
 
 export interface SegmentedTabsProps {
-  tabs: { id: string; label: string; Icon?: ComponentType<any>; badge?: ReactNode; ariaLabel?: string }[];
+  tabs: { id: string; label: string; Icon?: ComponentType; badge?: ReactNode; ariaLabel?: string }[];
   value: string;
   onChange: (id: string) => void;
   layoutId: string;
@@ -73,7 +73,7 @@ export function SegmentedTabs({
                 aria-selected={active}
                 tabIndex={index === Math.max(0, selectedIndex) ? 0 : -1}
                 onClick={() => { if (!active) onChange(id); }}
-                className={`relative isolate flex min-h-11 min-w-11 flex-1 cursor-pointer select-none items-center justify-center rounded-full font-medium transition-colors focus-visible:-outline-offset-2 ${compact ? 'px-2 text-xs' : 'px-4 text-sm'} ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'}`}
+                className={`dr-press dr-press--chip relative isolate flex min-h-11 min-w-11 flex-1 cursor-pointer select-none items-center justify-center rounded-full font-medium focus-visible:-outline-offset-2 ${compact ? 'px-2 text-xs' : 'px-4 text-sm'} ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink'}`}
               >
                 {active && <SegmentPill layoutId="selection" />}
                 <span className="relative inline-flex items-center gap-1 whitespace-nowrap">

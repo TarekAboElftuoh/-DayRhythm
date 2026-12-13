@@ -1,17 +1,17 @@
 import { sheetRail } from '../ui/sheetTokens';
 
-export const eventSheetBorder = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]';
-export const eventSheetSurface = 'bg-black [html.theme-sun_&]:bg-[#ffffff]';
-const inheritedColors = '[--border-subtle:rgb(255_255_255_/_0.1)] [--border-active:rgb(255_255_255_/_0.2)] [--bg-card-elevated:#000] [html.theme-sun_&]:[--border-subtle:var(--sun-hairline)] [html.theme-sun_&]:[--border-active:var(--sun-hairline-strong)] [html.theme-sun_&]:[--bg-card-elevated:#fff]';
+export const eventSheetBorder = 'border-hairline';
+export const eventSheetSurface = 'bg-well';
+const inheritedColors = '[--border-subtle:var(--dr-hairline)] [--border-active:rgb(255_255_255_/_0.2)] [--bg-card-elevated:var(--dr-well)] sun:[--border-active:var(--dr-hairline-strong)] sun:[--bg-card-elevated:var(--dr-modal-surface)]';
 
 /** Shared visual and layout class tokens for unified event sheets. */
 export const panel =
-  `glass-card flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border bg-none text-[var(--text-primary)] sm:max-h-[88dvh] sm:rounded-2xl ${eventSheetBorder} ${eventSheetSurface} ${inheritedColors}`;
+  `glass-card flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border bg-none text-ink sm:max-h-[88dvh] sm:rounded-2xl ${eventSheetBorder} bg-[var(--dr-modal-surface)] ${inheritedColors}`;
 
 export const header =
   `shrink-0 border-b px-4 pt-2 pb-3 sm:pt-4 ${eventSheetBorder}`;
 
-const secondaryButton = '[&_.glass-btn:not([class*=glass-btn--])]:bg-none [&_.glass-btn:not([class*=glass-btn--])]:bg-transparent [&_.glass-btn:not([class*=glass-btn--])]:border-[var(--border-subtle)] [&_.glass-btn:not([class*=glass-btn--]):hover]:text-[var(--text-primary)]';
+const secondaryButton = '[&_.glass-btn:not([class*=glass-btn--])]:bg-none [&_.glass-btn:not([class*=glass-btn--])]:bg-transparent [&_.glass-btn:not([class*=glass-btn--])]:border-[var(--border-subtle)] [&_.glass-btn:not([class*=glass-btn--])]:hover:text-ink';
 
 export const body =
   `flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-3 ${secondaryButton}`;
@@ -23,13 +23,13 @@ export const footer =
 export const rail = sheetRail;
 
 export const field =
-  `w-full min-h-11 rounded-xl border bg-transparent px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--text-muted)] ${eventSheetBorder}`;
+  `w-full min-h-11 rounded-xl border bg-transparent px-3 py-2 text-sm text-ink placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--text-muted)] sun:border-[var(--dr-control-boundary)] ${eventSheetBorder}`;
 
 export const chip =
-  `flex min-h-11 flex-1 items-center justify-center rounded-xl border px-2 text-xs font-medium text-[var(--text-muted)] cursor-pointer transition-colors hover:text-[var(--text-primary)] ${eventSheetBorder} ${eventSheetSurface}`;
+  `dr-press dr-press--chip flex min-h-11 flex-1 items-center justify-center rounded-xl border px-2 text-xs font-medium text-[var(--text-muted)] cursor-pointer hover:text-ink ${eventSheetBorder} ${eventSheetSurface}`;
 
 export const chipOn =
-  'flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2 text-xs font-semibold text-[var(--dr-aqua)] cursor-pointer transition-colors';
+  'dr-press dr-press--chip flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2 text-xs font-semibold text-[var(--dr-ink-on-wash)] cursor-pointer';
 
 export const hint = 'text-xs text-[var(--text-muted)]';
 

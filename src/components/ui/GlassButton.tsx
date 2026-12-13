@@ -1,5 +1,5 @@
 import React, { useCallback, useRef } from 'react';
-import { clearSweepOnEnd, triggerSweep } from '../../hooks/useSweep';
+import { cancelSweep, triggerSweep } from '../../hooks/useSweep';
 
 export type GlassButtonVariant = 'default' | 'primary' | 'ghost' | 'danger' | 'success' | 'pill' | 'pill-active';
 export type GlassButtonSize = 'sm' | 'md' | 'icon';
@@ -18,7 +18,7 @@ const VARIANT_CLASSES: Record<GlassButtonVariant, string> = {
   danger: 'glass-btn glass-btn--danger',
   success: 'glass-btn glass-btn--success',
   pill: 'glass-pill',
-  'pill-active': 'glass-pill glass-pill-active text-white',
+  'pill-active': 'glass-pill glass-pill-active text-ink sun:text-[var(--dr-ink-on-wash)]',
 };
 
 const SIZE_CLASSES: Record<GlassButtonSize, string> = {
@@ -29,10 +29,11 @@ const SIZE_CLASSES: Record<GlassButtonSize, string> = {
 
 /** Unified frosted-glass button primitive supporting DayRhythm dark & sun themes. */
 export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>(
-  ({ variant = 'default', size = 'md', sweep, type = 'button', className = '', onClick, onAnimationEnd, children, ...rest }, ref) => {
+  ({ variant = 'default', size = 'md', sweep, type = 'button', className = '', onClick, children, ...rest }, ref) => {
     const innerRef = useRef<HTMLButtonElement | null>(null);
     const shouldSweep = sweep ?? (variant === 'primary');
     const setRefs = useCallback((node: HTMLButtonElement | null) => {
+      if (!node) cancelSweep(innerRef.current);
       innerRef.current = node;
       if (typeof ref === 'function') ref(node);
       else if (ref) ref.current = node;
@@ -43,18 +44,16 @@ export const GlassButton = React.forwardRef<HTMLButtonElement, GlassButtonProps>
       onClick?.(e);
     };
 
-    const handleAnimationEnd: React.AnimationEventHandler<HTMLButtonElement> = (e) => {
-      if (e.target === innerRef.current) clearSweepOnEnd(innerRef.current, e.animationName);
-      onAnimationEnd?.(e);
-    };
+    React.useEffect(() => {
+      if (rest.disabled || !shouldSweep) cancelSweep(innerRef.current);
+    }, [rest.disabled, shouldSweep]);
 
     return (
       <button
         ref={setRefs}
         type={type}
         onClick={handleClick}
-        onAnimationEnd={handleAnimationEnd}
-        className={`inline-flex items-center justify-center gap-1.5 cursor-pointer select-none disabled:cursor-not-allowed ${variant === 'primary' ? 'disabled:opacity-100' : 'disabled:opacity-45'} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
+        className={`dr-press inline-flex items-center justify-center gap-1.5 cursor-pointer select-none disabled:cursor-not-allowed ${variant === 'primary' ? 'disabled:opacity-100' : 'disabled:opacity-45'} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()}
         {...rest}
       >
         {children}

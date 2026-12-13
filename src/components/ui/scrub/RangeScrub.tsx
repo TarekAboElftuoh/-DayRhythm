@@ -44,14 +44,14 @@ export const RangeScrub: React.FC<RangeScrubProps> = ({
       aria-valuetext={valueText}
       className={`relative flex h-11 w-full cursor-pointer items-center rounded-full px-2.5 ${className}`}
     >
-      <div className="relative h-1.5 w-full rounded-full bg-white/10 [html.theme-sun_&]:bg-[var(--sun-track)]">
+      <div className="relative h-1.5 w-full rounded-full bg-track">
         <div
           className="absolute inset-y-0 start-0 rounded-full bg-[var(--dr-aqua)]/70"
           style={{ width: `${pct}%` }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 h-5 w-5 rounded-full border border-black/25 bg-[var(--dr-aqua)]"
+          className="pointer-events-none absolute top-1/2 h-5 w-5 rounded-full border border-veil/25 bg-[var(--dr-aqua)]"
           style={{
             insetInlineStart: `${pct}%`,
             transform: `translate(${rtl ? '50%' : '-50%'}, -50%)`,

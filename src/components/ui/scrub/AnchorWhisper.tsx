@@ -16,14 +16,14 @@ const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = ' Â
       animate={{ opacity: 1, y: 0 }}
       exit={hidden}
       transition={{ duration: reducedMotion ? 0 : 0.18, ease: 'easeOut' }}
-      className="text-[var(--status-warning)]"
+      className="text-[var(--dr-warning-ink)]"
     >
       {onNudge ? (
         <button
           type="button"
           disabled={!isPresent}
           onClick={onNudge}
-          className={`${row} cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]`}
+          className={`${row} dr-press dr-press--flat cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]`}
         >
           <span>{text}</span>
           <span className="text-[var(--accent-primary)]">{nudgeLabel}</span>

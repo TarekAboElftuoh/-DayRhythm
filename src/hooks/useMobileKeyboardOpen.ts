@@ -1,5 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 
+export function resolveKeyboardOpen(nativeIme: boolean | null, shrunk: boolean, editableFocused: boolean): boolean {
+  return nativeIme ?? (shrunk && editableFocused);
+}
+
+function hasEditableFocus(): boolean {
+  const field = document.activeElement;
+  if (field instanceof HTMLElement && field.isContentEditable) return true;
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return false;
+  if (field.readOnly || field.disabled || field.inputMode === 'none') return false;
+  return field instanceof HTMLTextAreaElement || /^(text|email|number|password|search|tel|url)$/.test(field.type);
+}
+
 function currentViewportHeight(): number {
   if (typeof window === 'undefined') return 0;
   const vvH = window.visualViewport?.height;
@@ -35,13 +47,13 @@ export function useMobileKeyboardOpen(): boolean {
 
         const shrunk = baselineHeightRef.current - height > 140;
         const nativeIme = nativeImeRef.current;
-        setKeyboardOpen(shrunk || nativeIme === true);
+        setKeyboardOpen(resolveKeyboardOpen(nativeIme, shrunk, hasEditableFocus()));
       });
     };
 
     const onNativeIme = (e: Event) => {
-      const detail = (e as CustomEvent<{ open?: boolean }>).detail;
-      if (typeof detail?.open === 'boolean') {
+      const detail: unknown = e instanceof CustomEvent ? e.detail : null;
+      if (detail && typeof detail === 'object' && 'open' in detail && typeof detail.open === 'boolean') {
         nativeImeRef.current = detail.open;
         sync();
       }

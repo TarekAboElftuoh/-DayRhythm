@@ -1,0 +1,30 @@
+@layer base {
+  :where(button, [role="button"], [role="tab"], [role="switch"], summary) {
+    touch-action: manipulation;
+  }
+}
+
+/* Independent scale composes with Motion's inline transform. */
+.dr-press {
+  --press: .97;
+  transition-property: scale, background-color, border-color, color;
+  transition-duration: 170ms;
+  transition-timing-function: cubic-bezier(.22,1,.36,1);
+}
+
+.dr-press--chip { --press: .95; }
+.dr-press--card { --press: .985; }
+.dr-press--flat { --press: 1; }
+
+.dr-press:active:not(:disabled, [aria-disabled="true"], :has(:is(button, [role="button"]):active)) {
+  scale: var(--press);
+  border-color: var(--border-active);
+  transition-duration: 45ms;
+  transition-timing-function: cubic-bezier(.2,0,0,1);
+}
+
+.dr-press > svg { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-press { --press: 1 !important; }
+}

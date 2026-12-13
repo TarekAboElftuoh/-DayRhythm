@@ -4,14 +4,14 @@ export const sheetBackdrop =
 
 export const dashSheetBackdrop = `${sheetBackdrop} text-sm md:text-base`;
 
-export const flatSurface = 'border-[var(--dr-hairline)] bg-[var(--bg-surface)]';
+export const flatSurface = 'border-hairline bg-[var(--bg-surface)]';
 const glassBase = `${flatSurface} [html:not(.theme-sun)_&]:bg-none`;
 
 export const glassSurface = `glass-card ${glassBase}`;
-export const floatingGlassSurface = `glass-elevated ${glassBase} [html:not(.theme-sun)_&]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_60px_-24px_rgba(0,0,0,0.95)]`;
+export const floatingGlassSurface = `glass-elevated border-hairline bg-[var(--dr-floating-surface)] [html:not(.theme-sun)_&]:bg-none [html:not(.theme-sun)_&]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_60px_-24px_rgba(0,0,0,0.95)]`;
 
 export const sheetPanel =
-  'flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] sm:max-h-[88dvh] sm:rounded-2xl';
+  'flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border border-hairline bg-[var(--dr-modal-surface)] text-ink sm:max-h-[88dvh] sm:rounded-2xl';
 
 export const sheetHandle =
   'mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[var(--text-muted)]/40 sm:hidden';

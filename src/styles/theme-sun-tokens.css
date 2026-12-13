@@ -1,53 +1,108 @@
-/* Sun-mode semantic tokens + accent bridge. Dark theme untouched. */
 html.theme-sun {
-  /* accent family: every var(--dr-aqua) usage flips at once */
-  --dr-aqua: #0a7a61;
-  --dr-aqua-strong: #0a6650;
-  --dr-aqua-secondary: #0d9488;            /* non-text only */
-  --dr-ink-on-wash: #0a6650;
+  color-scheme: light;
+  --bg-canvas: #F3F1EC;
+  --chrome-bg: #F3F1EC;
+  --chrome-line: var(--dr-hairline);
+  --bg-surface: #FAF9F6;
+  --bg-card: #FAF9F6;
+  --dr-well: #FAF9F6;
+  --dr-kind-bg: #FAF9F6;
+  --sun-input-bg: #FAF9F6;
+  --bg-card-elevated: #FDFCFA;
+  --dr-modal-surface: #FDFCFA;
+  --dr-floating-surface: var(--dr-modal-surface);
+  --dr-on-accent: #FDFCFA;
+  --dr-track: #EAE7E0;
+  --bg-locked: #EAE7E0;
+  --text-primary: #181A1F;
+  --dr-veil: #181A1F;
+  --text-muted: #4A5058;
+
+  --dr-aqua: #0B6E58;
+  --accent-primary: #0B6E58;
+  --dr-dial-rim: #0B6E58;
+  --dr-dial-notch: var(--bg-canvas);
+  --dr-aqua-strong: #085846;
+  --dr-ink-on-wash: #085846;
+  --sun-primary-pressed: #074E3E;
+  --dr-aqua-secondary: var(--dr-aqua);
+  --accent-secondary: var(--dr-aqua-secondary);
   --sun-accent-ink: var(--dr-ink-on-wash);
-  --sun-accent-wash: rgba(10, 122, 97, 0.11);
-  --sun-accent-wash-strong: rgba(10, 122, 97, 0.16);
-  --sun-accent-line: rgba(10, 122, 97, 0.38);
-  --sun-focus-ring: 0 0 0 3px rgba(10, 122, 97, 0.22);
-  /* surfaces */
-  --dr-modal-surface: #ffffff;
-  --backdrop-scrim: rgba(15, 23, 42, 0.36);
-  --sun-track: rgba(15,23,42,.10);
-  --sun-hover: rgba(15,23,42,.05);
-  --sun-hairline: rgba(15, 23, 42, 0.09);
-  --dr-hairline: var(--sun-hairline);
-  --sun-hairline-strong: rgba(15, 23, 42, 0.14);
-  --sun-elev-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -14px rgba(15, 23, 42, 0.14);
-  --sun-elev-2: 0 1px 2px rgba(15, 23, 42, 0.07), 0 16px 40px -16px rgba(15, 23, 42, 0.22);
-  --sun-input-bg: #f8fafc;
-}
+  --sun-accent-wash: rgb(11 110 88 / 11%);
+  --sun-accent-wash-strong: rgb(11 110 88 / 16%);
+  --sun-accent-line: rgb(11 110 88 / 38%);
+  --sun-focus-ring: 0 0 0 3px #0B6E58;
 
-/* Solid accent fills: emerald + white ink (black on #0A7A61 fails) */
-html.theme-sun :is(.bg-\[var\(--dr-aqua\)\], .bg-\[var\(--dr-aqua-strong\)\]) {
-  --color-black: #ffffff;   /* text-black → white */
-  --color-white: #ffffff;   /* text-white stays white */
-}
+  --status-success: #157347;
+  --status-warning: #A15C07;
+  --status-danger: #C4253B;
+  --dr-success: #157347;
+  --dr-warning: #A15C07;
+  --dr-danger: #C4253B;
+  --dr-success-ink: color-mix(in srgb, var(--dr-success) 75%, #181A1F);
+  --dr-warning-ink: color-mix(in srgb, var(--dr-warning) 75%, #181A1F);
+  --dr-danger-ink: color-mix(in srgb, var(--dr-danger) 75%, #181A1F);
+  --dr-warning-soft: var(--dr-warning-ink);
+  --dr-danger-soft: var(--dr-danger-ink);
 
-/* Active/selected wash text: darker ink so it clears 4.5:1 on the wash */
-html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])) :is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\], [data-segment-label]),
-html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])):is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\]) {
-  color: var(--dr-ink-on-wash);
-}
+  --dr-hairline: rgb(24 26 31 / 10%);
+  --dr-hairline-strong: rgb(24 26 31 / 16%);
+  --dr-control-boundary: rgb(24 26 31 / 50%);
+  --dr-kind-border: var(--dr-hairline);
+  --border-subtle: var(--dr-hairline);
+  --border-active: var(--sun-accent-line);
+  --border-locked: var(--dr-hairline);
+  --backdrop-scrim: rgb(24 26 31 / 36%);
+  --grid-past-veil: rgb(24 26 31 / 5%);
+  --sun-elev-1: 0 1px 2px rgb(24 26 31 / 6%), 0 8px 24px -14px rgb(24 26 31 / 14%);
+  --sun-elev-2: 0 1px 2px rgb(24 26 31 / 7%), 0 16px 40px -16px rgb(24 26 31 / 22%);
 
-/* Inputs: distinct surface + emerald focus ring (transparent inline editors excluded) */
-html.theme-sun :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select):not(.bg-transparent) {
-  background-color: var(--sun-input-bg);
-  border-color: var(--sun-hairline-strong);
-}
-html.theme-sun :is(input, textarea, select):focus-visible {
-  border-color: var(--dr-aqua);
-  box-shadow: var(--sun-focus-ring);
-  outline: none;
-}
-html.theme-sun ::placeholder { color: #667085; opacity: 1; }
+  --sun-track: var(--dr-track);
+  --sun-hover: var(--grid-past-veil);
+  --sun-hairline: var(--dr-hairline);
+  --sun-hairline-strong: var(--dr-hairline-strong);
+  --dr-bg-canvas: var(--bg-canvas);
+  --dr-bg-surface: var(--bg-surface);
+  --dr-bg-card: var(--bg-card);
+  --dr-bg-card-elevated: var(--bg-card-elevated);
+  --dr-bg-locked: var(--bg-locked);
+  --dr-text-primary: var(--text-primary);
+  --dr-text-muted: var(--text-muted);
+  --dr-border-subtle: var(--border-subtle);
+  --dr-border-active: var(--border-active);
+  --dr-border-locked: var(--border-locked);
 
-/* Global focus ring (base rule is mint) */
-html.theme-sun *:focus-visible { outline-color: #0a7a61; }
-
-/* Timeline kind bar (inline style uses var(--dr-aqua)) — nothing else needed */
+  /* Wave Z removes these shims after migration to semantic utilities. */
+  --color-black: #FAF9F6;
+  --color-white: #181A1F;
+  --color-zinc-50: #181A1F;
+  --color-zinc-100: #181A1F;
+  --color-zinc-200: #181A1F;
+  --color-zinc-300: #4A5058;
+  --color-zinc-400: #4A5058;
+  --color-zinc-500: #4A5058;
+  --color-zinc-600: #4A5058;
+  --color-zinc-700: rgb(24 26 31 / 24%);
+  --color-zinc-800: #EAE7E0;
+  --color-zinc-900: #F3F1EC;
+  --color-zinc-950: #FAF9F6;
+  --color-amber-100: #92400e;
+  --color-amber-200: #92400e;
+  --color-amber-300: var(--dr-warning);
+  --color-rose-100: #9f1239;
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+  --color-rose-400: var(--dr-danger);
+  --color-sky-200: #0369a1;
+  --color-sky-300: #0369a1;
+  --color-orange-200: #c2410c;
+  --color-orange-300: #c2410c;
+  --color-emerald-100: #047857;
+  --color-emerald-200: #047857;
+  --color-emerald-300: #047857;
+  --color-indigo-200: #4338ca;
+  --color-indigo-300: #4338ca;
+  --color-cyan-200: #0e7490;
+  --color-cyan-300: #0e7490;
+  --color-purple-300: #7e22ce;
+}

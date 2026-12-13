@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 interface SyncPulseDotProps {
   /** Monotonically incremented on each completed cloud save/sync. */
   pulseSeq: number;
-  /** Adapts accent contrast for Sun light theme (#eef1f4). */
+  /** Adapts accent contrast for Sun light theme. */
   sunMode?: boolean;
 }
 
@@ -26,7 +26,7 @@ export const SyncPulseDot: React.FC<SyncPulseDotProps> = ({ pulseSeq, sunMode = 
   const [breathing, setBreathing] = useState(false);
   const cooldownRef = useRef<number | null>(null);
   const settleRef = useRef<number | null>(null);
-  const accent = sunMode ? '#0D9488' : '#7FFFD4';
+  const accent = sunMode ? '#0B6E58' : '#7FFFD4';
 
   useEffect(() => {
     if (pulseSeq <= 0) return;
@@ -62,7 +62,7 @@ export const SyncPulseDot: React.FC<SyncPulseDotProps> = ({ pulseSeq, sunMode = 
     <span
       aria-hidden="true"
       style={{ transformOrigin: 'center center' }}
-      className={`relative inline-block h-4 w-4 shrink-0 pointer-events-none select-none transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,transform] ${
+      className={`relative inline-block h-4 w-4 shrink-0 pointer-events-none select-none transition-[opacity,scale] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[opacity,scale] ${
         active ? 'opacity-100 scale-100' : 'opacity-0 scale-[0.85]'
       }`}
     >

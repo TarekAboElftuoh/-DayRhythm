@@ -31,7 +31,7 @@ export const GlassSwitch: React.FC<GlassSwitchProps> = ({
     aria-labelledby={ariaLabelledBy}
     disabled={disabled}
     onClick={() => onChange(!checked)}
-    className={`glass-switch ${size === 'sm' ? 'glass-switch--sm' : ''} ${className}`.trim()}
+    className={`dr-press glass-switch ${size === 'sm' ? 'glass-switch--sm' : ''} ${className}`.trim()}
   >
     <span aria-hidden="true" className="glass-switch__thumb" />
   </button>

@@ -62,8 +62,8 @@ function syncNativeThemeChrome(nextSun: boolean) {
   }
 }
 
-function setThemeColorMeta(nextSun: boolean) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nextSun ? '#eef1f4' : '#000000');
+export function setThemeColorMeta(nextSun: boolean) {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nextSun ? '#F3F1EC' : '#000000');
 }
 
 export function applyThemeSwitch(

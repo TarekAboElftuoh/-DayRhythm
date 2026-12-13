@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { useModalMotion } from './modalMotion';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
-import { cancelSweep, clearSweepOnEnd, triggerSweep } from '../../hooks/useSweep';
+import { cancelSweep, triggerSweep } from '../../hooks/useSweep';
 
 const FOCUSABLE_SELECTOR =
   'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -70,13 +70,14 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
       }
     }
 
+    const panel = panelRef.current;
     const sweepTimer = window.setTimeout(() => {
-      triggerSweep(panelRef.current);
+      triggerSweep(panel);
     }, 200);
 
     return () => {
       window.clearTimeout(sweepTimer);
-      cancelSweep(panelRef.current);
+      cancelSweep(panel);
       const prev = prevFocusRef.current;
       prevFocusRef.current = null;
       if (prev && prev.isConnected) prev.focus();
@@ -141,7 +142,6 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
             ref={panelRef}
             data-sweep-scope="modal"
             {...motion.panel}
-            onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             className={panelClassName}
           >
             {children}

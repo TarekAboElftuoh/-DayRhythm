@@ -42,6 +42,28 @@ describe('useCompletionHold controller', () => {
     expect(onAutoRelease).not.toHaveBeenCalled();
   });
 
+  it('touch defers pending rows until 1200ms after the latest interaction', () => {
+    vi.useFakeTimers();
+    const tick = vi.fn();
+    const ctrl = createCompletionHoldController(() => {}, COMPLETION_HOLD_MS, tick);
+    ctrl.touch();
+    expect(vi.getTimerCount()).toBe(0);
+    ctrl.hold('a');
+    ctrl.hold('b');
+    vi.advanceTimersByTime(300);
+    ctrl.touch();
+    vi.advanceTimersByTime(1100);
+    ctrl.touch();
+    expect([...ctrl.held]).toEqual(['a', 'b']);
+    ctrl.release('a');
+    vi.advanceTimersByTime(1199);
+    expect([...ctrl.held]).toEqual(['b']);
+    expect(tick).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(ctrl.held.size).toBe(0);
+    expect(tick).toHaveBeenCalledOnce();
+  });
+
   it('dispose clears all pending timers on unmount', () => {
     vi.useFakeTimers();
     const onAutoRelease = vi.fn();
@@ -50,10 +72,11 @@ describe('useCompletionHold controller', () => {
 
     ctrl.hold('a');
     ctrl.hold('b');
+    ctrl.touch();
     onChange.mockClear();
 
     ctrl.dispose();
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(1500);
     expect(onAutoRelease).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
   });

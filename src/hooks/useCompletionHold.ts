@@ -3,9 +3,12 @@ import { haptic } from '../services/hapticBridge';
 
 export const COMPLETION_HOLD_MS = 320;
 
+const TOUCH_IDLE_MS = 1200;
+
 export interface CompletionHoldApi {
   held: ReadonlySet<string>;
   hold: (id: string) => void;
+  touch: () => void;
   release: (id: string) => void;
 }
 
@@ -34,20 +37,29 @@ export function createCompletionHoldController(
     emit();
   };
 
-  const hold = (id: string) => {
+  const schedule = (id: string, delay: number) => {
     const existing = timers.get(id);
     if (existing !== undefined) clearTimeout(existing);
-    if (!held.has(id)) {
-      held.add(id);
-      emit();
-    }
     const timer = setTimeout(() => {
       timers.delete(id);
       if (!held.delete(id)) return;
       emit();
       onAutoRelease();
-    }, delayMs);
+    }, delay);
     timers.set(id, timer);
+  };
+
+  const hold = (id: string) => {
+    if (!held.has(id)) {
+      held.add(id);
+      emit();
+    }
+    schedule(id, delayMs);
+  };
+
+  // While the user interacts, keep all pending rows in place until idle.
+  const touch = () => {
+    for (const id of held) schedule(id, TOUCH_IDLE_MS);
   };
 
   const dispose = () => {
@@ -56,7 +68,7 @@ export function createCompletionHoldController(
     held = new Set();
   };
 
-  return { get held() { return held; }, hold, release, dispose };
+  return { get held() { return held; }, hold, release, touch, dispose };
 }
 
 /**
@@ -69,5 +81,5 @@ export function useCompletionHold(delayMs = COMPLETION_HOLD_MS): CompletionHoldA
 
   useEffect(() => () => ctrl.dispose(), [ctrl]);
 
-  return { held, hold: ctrl.hold, release: ctrl.release };
+  return { held, hold: ctrl.hold, release: ctrl.release, touch: ctrl.touch };
 }

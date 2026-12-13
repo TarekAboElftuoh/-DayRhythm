@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
+import { LazyMotion, MotionConfig, domMax } from 'framer-motion';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 // Fonts ship inside the app (work offline and don't block the first paint on a slow network).
 import '@fontsource/cairo/arabic-400.css';
@@ -35,7 +35,7 @@ async function boot() {
     const { QuickOverlayRoot } = await import('./overlay/QuickOverlayRoot.tsx');
     createRoot(rootEl).render(
       <ErrorBoundary>
-        <LazyMotion features={domAnimation} strict>
+        <LazyMotion features={domMax} strict>
           <MotionConfig reducedMotion="user">
             <QuickOverlayRoot />
           </MotionConfig>
@@ -70,7 +70,7 @@ async function boot() {
 
   createRoot(rootEl).render(
     <ErrorBoundary>
-      <LazyMotion features={domAnimation} strict>
+      <LazyMotion features={domMax} strict>
         <MotionConfig reducedMotion="user">
           <App />
         </MotionConfig>
