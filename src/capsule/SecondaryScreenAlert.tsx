@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Droplets, Pill } from 'lucide-react';
 import { AlertCard, type AlertCardAction } from '../components/AlertCard';
-import { FluentEmoji } from '../components/FluentEmoji';
 import { useVisibleTick } from '../hooks/useVisibleTick';
 import { getWindowsWebView, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
 
@@ -42,7 +41,7 @@ export function formatEarliestSafeDose12h(ts: unknown, isMedication: boolean): s
 }
 
 const EMPTY: AlertPayload = {
-  emoji: '🔔',
+  emoji: '',
   title: '',
   description: '',
   sourceLabel: 'إيقاع اليوم',
@@ -68,7 +67,7 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
     initialAlert
       ? { ...EMPTY, ...initialAlert }
       : new URLSearchParams(search).get('demo') === '1'
-        ? { ...EMPTY, emoji: '🕌', title: 'صلاة العصر', sourceLabel: 'مواقيت الصلاة · حان وقت الأذان', time12h: '02:30 م' }
+        ? { ...EMPTY, title: 'صلاة العصر', sourceLabel: 'مواقيت الصلاة · حان وقت الأذان', time12h: '02:30 م' }
         : EMPTY
   );
   // Hide the card until real data arrives (no flash of the EMPTY placeholder).
@@ -115,13 +114,13 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
   const earliestSafeDoseNode = earliestSafeDoseText ? (
     <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-zinc-300">
       <span>أقرب وقت آمن للجرعة التالية:</span>
-      <bdi dir="ltr" className="font-digits text-[#7FFFD4]">
+      <bdi className="font-digits text-[#7FFFD4]">
         {earliestSafeDoseText}
       </bdi>
     </div>
   ) : null;
   // Single "تم" for every kind: the host completes water / med / habit with the exact occurrenceKey, then dismisses.
-  const doneLabel = alert.isHydration ? 'شربت كوب ماء' : isMed ? 'أخذت الجرعة' : 'تم';
+  const doneLabel = alert.isHydration ? 'شربت كوبًا من الماء' : isMed ? 'تناولت الجرعة' : 'تم';
   const stopOnly: AlertCardAction[] =
     alert.isHydration || isMed
       ? [{
@@ -147,7 +146,6 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
         <AlertCard
           size={compact ? 'compact' : 'large'}
           data={{
-            emoji: alert.emoji,
             title: alert.title,
             description: alert.description,
             sourceLabel: alert.sourceLabel,
@@ -156,7 +154,6 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
             isMedication: isMed,
             isContinuous: alert.isContinuous,
           }}
-          renderEmoji={(emoji, size) => <FluentEmoji emoji={emoji} size={size} />}
           doneLabel={doneLabel}
           snoozeMinutes={alert.snoozeMinutes || 5}
           // The corner card's X already stops the alert.
@@ -170,9 +167,9 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
                 {earliestSafeDoseNode}
                 {!compact && (
                   <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-                    <span>بدأ من <span className="font-digits text-zinc-200">{elapsedText}</span></span>
+                    <span>الوقت المنقضي <bdi dir="ltr" className="font-digits text-zinc-200">{elapsedText}</bdi></span>
                     <span aria-hidden="true">·</span>
-                    <span>إيقافه هنا يُغلق تنبيه الهاتف فوراً</span>
+                    <span>يتوقف تنبيه الهاتف فور إيقافه هنا</span>
                   </div>
                 )}
               </div>

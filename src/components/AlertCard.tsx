@@ -1,8 +1,7 @@
 import React from 'react';
 import { BellOff, Clock, X } from 'lucide-react';
 import { AlertCardLarge } from './AlertCardLarge';
-import { ALERT_BORDER, alertAccent, AlertMetaRow, defaultAlertEmoji, isAdhanAlert, snoozeLabel, type AlertCardProps } from './alertCardParts';
-import { GlassButton } from './ui/GlassButton';
+import { ALERT_BORDER, alertAccent, AlertMetaRow, ALERT_PRIMARY, isAdhanAlert, snoozeLabel, type AlertCardProps } from './alertCardParts';
 
 export type { AlertCardAction, AlertCardData, AlertCardProps } from './alertCardParts';
 
@@ -22,7 +21,6 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
     onSnooze,
     onClose,
     footer,
-    renderEmoji = defaultAlertEmoji,
     className = '',
   } = props;
   const bodyText = data.description;
@@ -45,20 +43,14 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
 
       <div className="relative space-y-3 p-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-              {renderEmoji(data.emoji, 28)}
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="text-xs" />
-              <p className="mt-1 break-words text-sm font-bold leading-snug text-[var(--text-primary)]">{data.title || 'تنبيه إيقاع اليوم'}</p>
-              {bodyText && (
-                <p className="mt-2 whitespace-pre-line break-words rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-3 py-2 text-xs leading-relaxed text-[var(--text-muted)]">
-                  {bodyText}
-                </p>
-              )}
-            </div>
+          <div className="min-w-0 flex-1">
+            <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="text-xs" />
+            <p className="mt-1 break-words text-sm font-bold leading-snug text-[var(--text-primary)]">{data.title || 'تنبيه إيقاع اليوم'}</p>
+            {bodyText && (
+              <p className="mt-2 whitespace-pre-line break-words rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-3 py-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                {bodyText}
+              </p>
+            )}
           </div>
 
           {onClose && (
@@ -76,13 +68,13 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
 
         {footer && <div className="mt-4 text-sm text-[var(--text-muted)]">{footer}</div>}
 
-        <div className="relative flex flex-wrap items-center justify-end gap-2">
+        <div className="relative flex flex-col gap-2 md:flex-row md:flex-wrap md:justify-end">
           {confirmActions.map((a) => (
             <button
               key={a.key}
               type="button"
               onClick={a.onClick}
-              className={`flex min-h-[46px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold sm:flex-none ${a.className}`}
+              className={`flex min-h-[44px] w-full md:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold ${a.className}`}
             >
               {a.icon}
               <span>{a.label}</span>
@@ -92,32 +84,20 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
             <button
               type="button"
               onClick={() => onSnooze(snoozeMinutes)}
-              className="flex min-h-[46px] cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 px-3 py-2 text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/22"
+              className="flex min-h-[44px] w-full md:w-auto cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 px-3 py-2 text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/22"
             >
               <Clock strokeWidth={1.75} className="h-4 w-4" />
               <span>{snoozeLabel(snoozeMinutes)}</span>
             </button>
           )}
-          {doneClassName ? (
-            <button
-              type="button"
-              onClick={onDone}
-              className={`flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${doneClassName}`}
-            >
-              {doneIcon ?? (data.isContinuous && <BellOff strokeWidth={1.75} className="h-4 w-4" />)}
-              <span>{doneLabel}</span>
-            </button>
-          ) : (
-            <GlassButton
-              variant={data.isContinuous ? 'primary' : 'default'}
-              size="sm"
-              onClick={onDone}
-              className="min-h-[46px] px-4 py-2 font-bold"
-            >
-              {doneIcon ?? (data.isContinuous && <BellOff strokeWidth={1.75} className="h-4 w-4" />)}
-              <span>{doneLabel}</span>
-            </GlassButton>
-          )}
+          <button
+            type="button"
+            onClick={onDone}
+            className={`flex min-h-[44px] w-full md:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold ${doneClassName ?? ALERT_PRIMARY}`}
+          >
+            {doneIcon ?? (data.isContinuous && <BellOff strokeWidth={1.75} className="h-4 w-4" />)}
+            <span>{doneLabel}</span>
+          </button>
         </div>
       </div>
     </div>

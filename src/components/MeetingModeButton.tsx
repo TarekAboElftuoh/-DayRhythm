@@ -7,7 +7,7 @@ import { MEETING_DURATIONS, meetingDurationLabel, meetingTapAction } from '../ut
 import { topBarIconClass } from './topBarStyles';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 
-const ROWS = [
+const MODES = [
   { mode: 'mute_audio' as const, label: 'إشعار صامت', Icon: BellOff },
   { mode: 'vibrate_only' as const, label: 'إشعار مع اهتزاز', Icon: Vibrate },
 ];
@@ -18,6 +18,7 @@ export const MeetingModeButton: React.FC<{
   onSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
 }> = ({ quietMode, onSetQuietMode }) => {
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<(typeof MODES)[number]['mode']>('mute_audio');
   const active = quietMode !== 'normal';
   const visible = open && !active;
   const trigger = useRef<HTMLButtonElement>(null);
@@ -87,6 +88,7 @@ export const MeetingModeButton: React.FC<{
             setOpen(false);
             return;
           }
+          setMode('mute_audio');
           setOpen((v) => !v);
         }}
         className={topBarIconClass(active)}
@@ -108,30 +110,36 @@ export const MeetingModeButton: React.FC<{
               transition={{ duration: 0.16 }}
               className="fixed z-[80] w-[calc(100%-56px)] sm:max-w-96 max-h-[calc(100dvh-24px)] overflow-y-auto glass-card rounded-2xl border p-3 space-y-3 text-[var(--text-primary)]"
             >
-              <p className="text-[13px] text-[var(--text-muted)]">اختر طريقة التنبيه والمدة</p>
-              {ROWS.map(({ mode, label: rowLabel, Icon }) => (
-                <div key={mode} className="space-y-1" role="group" aria-label={rowLabel}>
-                  <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--text-primary)]">
+              <div role="group" aria-label="طريقة التنبيه" className="grid grid-cols-2 gap-2">
+                {MODES.map(({ mode: value, label: modeLabel, Icon }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={mode === value}
+                    onClick={() => setMode(value)}
+                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold aria-pressed:bg-[#7FFFD4] aria-pressed:text-[#000000]"
+                  >
                     <Icon aria-hidden="true" strokeWidth={1.75} className="size-4" />
-                    {rowLabel}
-                  </div>
-                  <div className="grid grid-cols-4 gap-1">
-                    {MEETING_DURATIONS.map((mins) => (
-                      <button
-                        key={mins}
-                        type="button"
-                        onClick={() => {
-                          onSetQuietMode(mode, mins);
-                          setOpen(false);
-                        }}
-                        className={`${mins === 0 ? 'col-span-4 ' : ''}min-h-[44px] min-w-[44px] rounded-xl bg-white/[0.04] hover:bg-white/[0.1] [html.theme-sun_&]:hover:bg-[var(--sun-hover)] border border-[var(--border-subtle)] text-xs font-mono-tabular text-[var(--text-primary)] cursor-pointer transition-colors`}
-                      >
-                        {mins === 0 ? 'حتى إيقافه يدوياً' : meetingDurationLabel(mins)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
+                    {modeLabel}
+                  </button>
+                ))}
+              </div>
+              <div role="group" aria-label="مدة وضع الاجتماع" className="grid grid-cols-5 gap-1">
+                {MEETING_DURATIONS.map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    aria-label={mins === 0 ? 'حتى إيقافه يدويًا' : undefined}
+                    onClick={() => {
+                      onSetQuietMode(mode, mins);
+                      setOpen(false);
+                    }}
+                    className="min-h-[44px] min-w-[44px] cursor-pointer rounded-xl border border-[var(--border-subtle)] text-xs font-mono-tabular transition-colors hover:border-[var(--dr-aqua)]"
+                  >
+                    {meetingDurationLabel(mins)}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}

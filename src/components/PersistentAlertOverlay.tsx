@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
-import { Check, Droplets, Pill } from 'lucide-react';
+import { Droplets, Pill } from 'lucide-react';
 import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engines/audioEngine';
 import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { getAndroidBridge, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
 import type { SoundFamily } from '../engines/audio/soundRegistry';
-import { FluentEmoji } from './FluentEmoji';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
 import { AlertCard } from './AlertCard';
 import { shouldAutoSnooze, type SoundRule } from '../app/alertAudioPolicy';
@@ -152,12 +151,12 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   // One completion button, named after what it completes.
   const done = isWater
     ? isWakeElectrolyte
-      ? { label: 'شربت الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FBBF24] text-[#000000] hover:bg-[#FCD34D]' }
-      : { label: 'شربت كوب ماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-sky-400 text-[#000000] hover:bg-sky-300' }
+      ? { label: 'شربت الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FBBF24] text-[#000000]' }
+      : { label: 'شربت كوبًا من الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#38BDF8] text-[#000000]' }
     : alert?.medicationId
-      ? { label: 'أخذت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-rose-400 text-[#000000] hover:bg-rose-300' }
+      ? { label: 'تناولت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FB7185] text-[#000000]' }
       : alert?.taskId && alert.taskListId
-        ? { label: 'أنجزت المهمة', icon: <Check strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-emerald-400 text-[#000000] hover:bg-emerald-300' }
+        ? { label: 'أنجزت المهمة', className: 'bg-[#34D399] text-[#000000]' }
         : null;
 
   const canComplete = !isAdhan && Boolean(done || (alert && !alert.isTest && (
@@ -175,14 +174,15 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
           exit={{ opacity: 0, y: 10, scale: 0.97 }}
           transition={{ duration: 0.19, ease: 'easeOut' }}
           className={[
-            'fixed z-[90] pointer-events-auto max-md:[body:has([aria-modal=true])_&]:hidden',
+            'fixed z-[310] pointer-events-auto overflow-y-auto overscroll-contain',
+            'max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
+            '[body:has([aria-modal=true])_&]:bottom-auto [body:has([aria-modal=true])_&]:top-[calc(1rem+env(safe-area-inset-top))]',
             'bottom-[calc(1rem+env(safe-area-inset-bottom))] inset-x-7',
             'md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
           ].join(' ')}
         >
           <AlertCard
             data={{
-              emoji: alert.emoji,
               title: alert.title,
               description: alert.description,
               sourceLabel: alert.sourceLabel,
@@ -203,7 +203,6 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
             onSnooze={!isAdhan && onSnoozeAlert ? () => onSnoozeAlert(alert, snoozeMin) : undefined}
             onDone={canComplete ? handleDone : () => onDismiss({ occurrenceKey: alert.occurrenceKey })}
             onClose={canComplete ? () => onDismiss({ occurrenceKey: alert.occurrenceKey }) : undefined}
-            renderEmoji={(emoji, size) => <FluentEmoji emoji={emoji} size={size} />}
           />
         </m.div>
       )}

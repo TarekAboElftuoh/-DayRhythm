@@ -63,7 +63,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     mobileLabel: string;
     Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }> = [
-    { id: 'assistant', label: t(language, 'navAssistant'), mobileLabel: 'Gemini', Icon: MessageSquare },
+    { id: 'assistant', label: t(language, 'navAssistant'), mobileLabel: t(language, 'navAssistant'), Icon: MessageSquare },
     { id: 'dashboard', label: t(language, 'navDashboard'), mobileLabel: language === 'ar' ? 'اليوم' : 'Today', Icon: LayoutDashboard },
     isMobileEnv
       ? { id: 'mobile', label: language === 'ar' ? 'الهاتف' : 'Phone', mobileLabel: language === 'ar' ? 'الهاتف' : 'Phone', Icon: Smartphone }
@@ -72,7 +72,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const brandLockup = (
     <div
-      className={hasBorderlessWindow ? 'flex items-center justify-start gap-2 pl-4 min-w-0' : 'flex items-center gap-2 shrink-0 min-w-0'}
+      className={hasBorderlessWindow ? 'flex items-center justify-start gap-2 ps-4 min-w-0' : 'flex items-center gap-2 shrink-0 min-w-0'}
       dir={hasBorderlessWindow ? 'ltr' : undefined}
     >
       <button
@@ -134,7 +134,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           {brandLockup}
           <div className="flex items-center justify-center">{desktopNav}</div>
           <div className="flex items-stretch justify-end min-w-0">
-            <div className="flex items-center mr-2">{actions}</div>
+            <div className="flex items-center me-2">{actions}</div>
             <WindowControls sunMode={sunMode} />
           </div>
         </header>

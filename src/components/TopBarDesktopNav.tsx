@@ -30,7 +30,7 @@ export const TopBarDesktopNav: React.FC<TopBarDesktopNavProps> = ({
   const activeCls = borderless
     ? sunMode ? 'text-[#0a7a61] font-semibold' : 'text-[var(--dr-aqua)] font-semibold'
     : 'text-[var(--dr-aqua)] font-semibold';
-  const sizeCls = borderless ? 'h-8 px-3 text-[13px] rounded-lg flex items-center' : 'min-h-[38px] px-4 py-1.5 rounded-xl';
+  const sizeCls = borderless ? 'h-8 px-3 text-[13px] rounded-lg flex items-center' : 'min-h-[44px] px-4 py-2 rounded-xl';
 
   return (
     <nav className={navCls} dir="rtl" aria-label="Desktop navigation">

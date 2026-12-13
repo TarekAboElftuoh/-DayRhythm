@@ -10,17 +10,18 @@ export const TopBarUpdateBanner: React.FC<{
   onDismissUpdate?: () => void;
 }> = ({ language, availableUpdate, isMobileEnv, onDismissUpdate }) => (
   <div
+    data-update-banner
     dir={language === 'ar' ? 'rtl' : 'ltr'}
     className="border-b border-[var(--dr-aqua)]/25 bg-[#041210]/95"
   >
     <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-2 px-3 sm:px-6 py-1 sm:py-2 text-xs">
       <div className="flex items-center gap-2 min-w-0">
         <span className="px-2 py-0.5 rounded-full bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/30 font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] shrink-0">
-          {availableUpdate.latestVersion}
+          <bdi dir="ltr">{availableUpdate.latestVersion}</bdi>
         </span>
         <span className="text-zinc-200 truncate">
           {language === 'ar'
-            ? `يتوفر إصدار جديد من إيقاع اليوم (الحالي ${availableUpdate.currentVersion})`
+            ? <>يتوفر تحديث لإيقاع اليوم (الإصدار الحالي <bdi dir="ltr">{availableUpdate.currentVersion}</bdi>)</>
             : `New DayRhythm release available (current ${availableUpdate.currentVersion})`}
         </span>
       </div>
@@ -33,7 +34,7 @@ export const TopBarUpdateBanner: React.FC<{
             className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex items-center gap-1.5"
           >
             <Download strokeWidth={1.75} className="w-4 h-4" />
-            <span>{language === 'ar' ? 'تحميل APK' : 'Download APK'}</span>
+            <span>{language === 'ar' ? 'تنزيل APK' : 'Download APK'}</span>
           </a>
         )}
         {!isMobileEnv && availableUpdate.exeUrl && availableUpdate.apkUrl && (
@@ -44,7 +45,7 @@ export const TopBarUpdateBanner: React.FC<{
             className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex md:hidden items-center gap-1.5"
           >
             <Download strokeWidth={1.75} className="w-4 h-4" />
-            <span>{language === 'ar' ? 'تحميل APK' : 'Download APK'}</span>
+            <span>{language === 'ar' ? 'تنزيل APK' : 'Download APK'}</span>
           </a>
         )}
         {!isMobileEnv && (
@@ -60,10 +61,10 @@ export const TopBarUpdateBanner: React.FC<{
             <span>
               {availableUpdate.exeUrl
                 ? language === 'ar'
-                  ? 'تحميل EXE'
+                  ? 'تنزيل EXE'
                   : 'Download EXE'
                 : language === 'ar'
-                  ? 'تحميل التحديث'
+                  ? 'تنزيل التحديث'
                   : 'Download Update'}
             </span>
           </a>

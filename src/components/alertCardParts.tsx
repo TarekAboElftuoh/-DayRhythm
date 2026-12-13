@@ -3,7 +3,6 @@ import { Bell, Droplets } from 'lucide-react';
 
 /** Pure-data view of an alert; both the in-app overlay and the Windows WebView2 card map into this. */
 export interface AlertCardData {
-  emoji: string;
   title: string;
   description?: string;
   sourceLabel: string;
@@ -46,13 +45,10 @@ export interface AlertCardProps {
   onClose?: () => void;
   /** Footer line (e.g. elapsed time on the big card). */
   footer?: React.ReactNode;
-  renderEmoji?: (emoji: string, size: number) => React.ReactNode;
   className?: string;
 }
 
-export const defaultAlertEmoji = (emoji: string, size: number) => (
-  <span style={{ fontSize: size, lineHeight: 1 }} aria-hidden="true">{emoji}</span>
-);
+export const ALERT_PRIMARY = 'bg-[var(--alert-accent)] text-[#000000]';
 
 export function alertAccent(data: AlertCardData): string {
   if (data.isWakeElectrolyte) return '[--alert-accent:#fbbf24] [--alert-ink:#fbbf24] [html.theme-sun_&]:[--alert-ink:#854d0e]';
@@ -90,7 +86,7 @@ export const AlertMetaRow: React.FC<{
     {data.time12h && (
       <>
         <span className="text-[var(--text-muted)]">·</span>
-        <bdi dir="ltr" className="font-mono-tabular font-semibold text-[var(--text-primary)]">{data.time12h}</bdi>
+        <bdi className="font-mono-tabular font-semibold text-[var(--text-primary)]">{data.time12h}</bdi>
       </>
     )}
     {countdownText && !data.isContinuous && (
