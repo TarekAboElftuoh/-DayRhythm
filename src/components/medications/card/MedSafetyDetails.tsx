@@ -50,14 +50,14 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
         <div
           className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
             isEarlyNow
-              ? 'border-amber-400/35 bg-black text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:text-amber-900'
-              : 'border-[#7FFFD4]/25 bg-black text-[var(--text-primary)] [html.theme-sun_&]:text-[var(--text-muted)]'
+              ? 'border-amber-400/35 bg-well text-amber-200 sun:border-amber-700/35 sun:text-amber-900'
+              : 'border-[var(--dr-aqua)]/25 bg-well text-ink sun:text-[var(--text-muted)]'
           }`}
         >
           <span className="flex items-center gap-1.5 font-medium">
             <Clock
               className={`h-3.5 w-3.5 shrink-0 ${
-                isEarlyNow ? 'text-amber-300 [html.theme-sun_&]:text-amber-700' : 'text-[#7FFFD4]'
+                isEarlyNow ? 'text-amber-300 sun:text-amber-700' : 'text-[var(--dr-aqua)]'
               }`}
               aria-hidden="true"
             />
@@ -74,8 +74,8 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
           role="status"
           className={`inline-flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
             safety.refillAlert.urgency === 'empty'
-              ? 'border-rose-500/40 bg-black text-rose-300 [html.theme-sun_&]:border-rose-700/35 [html.theme-sun_&]:text-rose-800'
-              : 'border-amber-400/35 bg-black text-amber-200 [html.theme-sun_&]:border-amber-700/35 [html.theme-sun_&]:text-amber-900'
+              ? 'border-rose-500/40 bg-well text-rose-300 sun:border-rose-700/35 sun:text-rose-800'
+              : 'border-amber-400/35 bg-well text-amber-200 sun:border-amber-700/35 sun:text-amber-900'
           }`}
         >
           <span className="flex items-center gap-1.5">
@@ -96,21 +96,21 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
       )}
 
       {showLedger && (
-        <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-3 py-2">
+        <div className="rounded-xl border border-hairline bg-well px-3 py-2">
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-            <History className="h-3.5 w-3.5 shrink-0 text-[#7FFFD4]" aria-hidden="true" />
+            <History className="h-3.5 w-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
             <span>سجل الجرعات الفعلي</span>
           </div>
           <ul className="space-y-1">
             {recentLedger.map((entry) => (
               <li
                 key={`${entry.dateKey}|${entry.doseKey}|${entry.takenAtMs}`}
-                className="flex items-center justify-between gap-2 text-xs text-[var(--text-primary)]"
+                className="flex items-center justify-between gap-2 text-xs text-ink"
               >
                 <span className="text-[var(--text-muted)]">
                   <bdi dir="ltr" className="font-mono-tabular">{formatLedgerDateShort(entry.dateKey)}</bdi>
                 </span>
-                <bdi dir="ltr" className="font-mono-tabular font-medium text-[#7FFFD4]">
+                <bdi dir="ltr" className="font-mono-tabular font-medium text-[var(--dr-aqua)]">
                   {formatEpochTime12Ar(entry.takenAtMs, tz)}
                 </bdi>
               </li>

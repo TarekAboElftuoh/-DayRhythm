@@ -51,8 +51,8 @@ export const DayPaintRow: React.FC<{
             title={day.fullAr}
             className={`min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
               on
-                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] [html.theme-sun_&]:border-[#0a7a61] [html.theme-sun_&]:bg-[#0a7a61]/15 [html.theme-sun_&]:text-[#0a6650]!'
-                : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-white/20 [html.theme-sun_&]:hover:border-[var(--sun-hairline-strong)]'
+                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
+                : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-ink/20 sun:hover:border-[var(--dr-hairline-strong)]'
             }`}
           >
             {day.shortAr}

@@ -37,13 +37,13 @@ export const FormSection: React.FC<FormSectionProps> = ({
   return (
     <section
       dir="rtl"
-      className={`rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black overflow-hidden ${className}`.trim()}
+      className={`rounded-2xl border border-hairline bg-well overflow-hidden ${className}`.trim()}
     >
       <button
         type="button"
         onClick={toggle}
         aria-expanded={isOpen}
-        className="min-h-[56px] w-full flex items-center justify-between gap-3 px-4 py-2 text-start cursor-pointer lg:cursor-default lg:pointer-events-none"
+        className="dr-press dr-press--flat min-h-[56px] w-full flex items-center justify-between gap-3 px-4 py-2 text-start cursor-pointer lg:cursor-default lg:pointer-events-none"
       >
         <span className="flex items-center gap-2 min-w-0">
           {icon && (
@@ -51,7 +51,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
               {icon}
             </span>
           )}
-          <span className="text-sm font-semibold text-[var(--text-primary)] truncate">
+          <span className="text-sm font-semibold text-ink truncate">
             {title}
           </span>
         </span>
@@ -71,7 +71,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
         </span>
       </button>
 
-      <div className={`${isOpen ? 'block' : 'hidden'} lg:block px-4 pb-4 pt-1 space-y-3 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]`}>
+      <div className={`${isOpen ? 'block' : 'hidden'} lg:block px-4 pb-4 pt-1 space-y-3 border-t border-hairline`}>
         {children}
       </div>
     </section>

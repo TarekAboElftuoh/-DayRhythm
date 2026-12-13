@@ -27,9 +27,9 @@ export function PrayerEdgeChoices({ prayer, primary, options, onChoose }: Prayer
           type="button"
           disabled={options[side].disabled}
           onClick={() => onChoose(side)}
-          className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 text-sm cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
+          className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] rounded-xl border px-3 text-sm cursor-pointer focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
             ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-ink-on-wash)]'
-            : 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'}`}
+            : 'border-hairline bg-[var(--bg-surface)] text-ink'}`}
         >
           {prayerSideLabel(prayer, side)} <bdi className="font-mono-tabular">{options[side].time}</bdi>
         </button>
@@ -60,8 +60,8 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
   if (conflicts.length === 0) return null;
   const locked = conflicts.some((c) => c.kind === 'locked');
   const tone = locked
-    ? 'border-rose-400/40 text-rose-300 [html.theme-sun_&]:border-rose-700/50 [html.theme-sun_&]:text-rose-800'
-    : 'border-amber-400/40 text-amber-300 [html.theme-sun_&]:border-amber-700/50 [html.theme-sun_&]:text-amber-900';
+    ? 'border-rose-400/40 text-rose-300 sun:border-rose-700/50 sun:text-rose-800'
+    : 'border-amber-400/40 text-amber-300 sun:border-amber-700/50 sun:text-amber-900';
   const first = conflicts[0];
   const extra = conflicts.length - 1;
   return (
@@ -70,7 +70,7 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex min-h-[44px] w-full items-center gap-2 rounded-full border bg-[var(--bg-surface)] px-4 text-start text-sm cursor-pointer transition-colors duration-150 ${tone}`}
+        className={`dr-press flex min-h-[44px] w-full items-center gap-2 rounded-full border bg-[var(--bg-surface)] px-4 text-start text-sm cursor-pointer ${tone}`}
       >
         <span className="min-w-0 flex-1 truncate">{first.message}</span>
         {extra > 0 && <bdi dir="ltr" className="shrink-0 text-xs tabular-nums">+{extra}</bdi>}
@@ -79,7 +79,7 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
         <PrayerEdgeChoices key={id} {...prayerChoices} onChoose={(side) => onApply(id, side)} />
       ))}
       {open && (
-        <ul className="flex flex-col gap-2 rounded-2xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
+        <ul className="flex flex-col gap-2 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-3 text-ink">
           {conflicts.map((c) => (
             <li key={c.id} className="flex flex-col gap-2">
               <p className="text-sm">{c.message}</p>

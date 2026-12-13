@@ -74,9 +74,9 @@ export interface DoseInstructionPickerProps {
   className?: string;
 }
 
-const STEP_BTN = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--text-primary)] hover:text-[var(--dr-aqua)] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
-const PILL_BTN = 'inline-flex min-h-[44px] items-center justify-center rounded-full border px-3 text-xs sm:text-sm whitespace-nowrap transition-colors duration-150 cursor-pointer';
-const IDLE = 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]';
+const STEP_BTN = 'dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+const PILL_BTN = 'dr-press dr-press--chip inline-flex min-h-[44px] items-center justify-center rounded-full border px-3 text-xs sm:text-sm whitespace-nowrap cursor-pointer';
+const IDLE = 'border-hairline bg-[var(--bg-surface)] text-ink';
 const ON = 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold';
 
 /** Compact dose picker: unified amount+unit capsule, 3+2 instruction pills, optional note. */
@@ -103,7 +103,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
   return (
     <div dir="rtl" className={`flex flex-col gap-2 ${className}`.trim()}>
       <span className="text-xs text-[var(--text-muted)]">الجرعة</span>
-      <div className="inline-flex self-start items-center rounded-2xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)]">
+      <div className="inline-flex self-start items-center rounded-2xl border border-hairline bg-[var(--bg-surface)]">
         <div dir="ltr" role="group" aria-label="الكمية" className="inline-flex items-center">
           <button type="button" aria-label="إنقاص" disabled={atMin} onClick={() => stepAmount(-1)} className={STEP_BTN}>
             <Minus aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
@@ -119,12 +119,12 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
             <Plus aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
           </button>
         </div>
-        <span aria-hidden="true" className="h-6 w-px bg-[var(--dr-hairline)]" />
+        <span aria-hidden="true" className="h-6 w-px bg-hairline" />
         <button
           type="button"
           aria-label={`الوحدة: ${p.unit}`}
           onClick={cycleUnit}
-          className="inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium text-[var(--dr-aqua)] cursor-pointer transition-colors duration-150"
+          className="dr-press dr-press--chip inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium text-[var(--dr-aqua)] cursor-pointer"
         >
           <span>{p.unit}</span>
           <ChevronDown aria-hidden="true" strokeWidth={2} className="h-3 w-3 opacity-70" />
@@ -150,7 +150,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
         <button
           type="button"
           onClick={() => onSuggestAnchor(anchor)}
-          className="self-start inline-flex min-h-[44px] items-center rounded-full border border-dashed border-[var(--dr-aqua)]/40 px-4 text-xs text-[var(--dr-aqua)] transition-colors duration-150 cursor-pointer"
+          className="dr-press dr-press--chip self-start inline-flex min-h-[44px] items-center rounded-full border border-dashed border-[var(--dr-aqua)]/40 px-4 text-xs text-[var(--dr-aqua)] cursor-pointer"
         >
           {anchor === 'wake' ? 'ربط بالاستيقاظ' : 'ربط بالنوم'}
         </button>
@@ -166,10 +166,10 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           onChange={(e) => onChange(formatDoseNote({ ...p, note: e.target.value }))}
           placeholder="ملاحظة"
           aria-label="ملاحظة الجرعة"
-          className="min-h-[44px] rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+          className="min-h-[44px] rounded-xl border border-hairline sun:border-[var(--dr-control-boundary)] bg-[var(--bg-surface)] px-3 text-sm text-ink"
         />
       ) : (
-        <button type="button" onClick={() => setNoteOpen(true)} className="self-start inline-flex min-h-[44px] items-center gap-1 px-2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer">
+        <button type="button" onClick={() => setNoteOpen(true)} className="dr-press self-start inline-flex min-h-[44px] items-center gap-1 px-2 text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer">
           <Plus aria-hidden="true" strokeWidth={1.75} className="h-3.5 w-3.5" />
           <span>ملاحظة</span>
         </button>

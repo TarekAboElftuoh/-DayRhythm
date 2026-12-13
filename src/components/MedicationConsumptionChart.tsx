@@ -1,14 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { TrendingUp } from 'lucide-react';
-import { MedicationItem } from '../types/dayrhythm';
 import { MedicationRefillForecast } from './MedicationRefillForecast';
+import {
+  ConsumptionFilterRow,
+  ConsumptionHeader,
+  ConsumptionLegend,
+} from './medicationConsumptionParts';
 
 import {
-  AR_WEEKDAYS, addDaysUtc, formatArabicFullDate, formatArabicShortDate,
+  addDaysUtc, formatArabicFullDate, formatArabicShortDate,
   getDoseTimes, getDosesTakenOnDate, isMedScheduledOnWeekday, parseIsoUtc, toIsoDateUtc,
   type DayConsumptionPoint, type MedicationConsumptionChartProps, type RefillForecast,
 } from './medications/chartHelpers';
 import { ConsumptionSvgChart } from './medications/ConsumptionSvgChart';
+
+export { ConsumptionFilterRow, ConsumptionHeader, ConsumptionLegend };
 
 export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProps> = ({
   medications,
@@ -165,86 +170,27 @@ export const MedicationConsumptionChart: React.FC<MedicationConsumptionChartProp
   if (medications.length === 0) return null;
 
   return (
-    <div className="mt-3 pt-3 border-t border-white/10 space-y-3">
-      {/* Header & 14-Day KPI Summary */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <TrendingUp strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-          <h4 className="text-xs font-bold text-white">استهلاك الجرعات (آخر 14 يوماً)</h4>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular">
-          <span className="rounded-xl bg-[#4ADE80]/10 px-1.5 py-0.5 text-[var(--dr-success)] font-semibold">
-            {totalTaken14d} جرعة
-          </span>
-          <span className="text-[var(--dr-aqua)]">
-            {avgDailyTaken > 0 ? `${avgDailyTaken.toFixed(1)}/يوم` : '0/يوم'}
-          </span>
-          {totalScheduled14d > 0 && totalTaken14d > 0 && (
-            <span className="rounded-xl bg-white/[0.05] px-1.5 py-0.5 text-zinc-300">
-              التزام {adherencePct}%
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Per-Medication Filter Row (when multiple medications exist) */}
-      {medications.length > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSelectedMedId('all')}
-            className={`px-2 py-0.5 rounded-xl border text-xs transition-colors cursor-pointer ${
-              effectiveMedId === 'all'
-                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
-                : 'border-white/10 bg-black/40 text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            كل العلاجات ({medications.length})
-          </button>
-          {medications.map((med) => (
-            <button
-              key={med.id}
-              type="button"
-              onClick={() => setSelectedMedId(med.id)}
-              className={`px-2 py-0.5 rounded-xl border text-xs truncate max-w-[140px] transition-colors cursor-pointer ${
-                effectiveMedId === med.id
-                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
-                  : 'border-white/10 bg-black/40 text-zinc-400 hover:text-zinc-200'
-              }`}
-              title={med.name}
-            >
-              {med.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2.5 relative">
-      <ConsumptionSvgChart
-        series={series}
-        hoveredIdx={hoveredIdx}
-        setHoveredIdx={setHoveredIdx}
+    <div className="mt-3 pt-3 border-t border-hairline space-y-3">
+      <ConsumptionHeader
+        totalTaken14d={totalTaken14d}
+        totalScheduled14d={totalScheduled14d}
+        avgDailyTaken={avgDailyTaken}
+        adherencePct={adherencePct}
       />
-        {/* Compact Chart Legend */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block w-2 h-2 rounded-xs bg-[var(--dr-success)]" />
-              جرعات مأخوذة
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block w-2 h-2 rounded-xs bg-white/15" />
-              غير مسجّل
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block w-3 h-0.5 bg-[var(--dr-aqua)]" />
-              اتجاه 7 أيام
-            </span>
-          </div>
-          {totalTaken14d === 0 && (
-            <span className="text-zinc-500">اضغط «تم اليوم» لبدء رسم الاتجاه</span>
-          )}
-        </div>
+
+      <ConsumptionFilterRow
+        medications={medications}
+        effectiveMedId={effectiveMedId}
+        onSelect={setSelectedMedId}
+      />
+
+      <div className="rounded-xl border border-hairline bg-well/45 p-2.5 relative">
+        <ConsumptionSvgChart
+          series={series}
+          hoveredIdx={hoveredIdx}
+          setHoveredIdx={setHoveredIdx}
+        />
+        <ConsumptionLegend totalTaken14d={totalTaken14d} />
       </div>
 
       <MedicationRefillForecast forecasts={forecasts} />

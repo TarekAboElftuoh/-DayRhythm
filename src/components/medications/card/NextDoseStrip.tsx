@@ -39,14 +39,14 @@ export function NextDoseStrip({ doses, onTake, className = '' }: NextDoseStripPr
   return (
     <div
       dir="rtl"
-      className={`flex h-[72px] w-full items-center gap-3 border-b border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] px-3 ${className}`.trim()}
+      className={`flex h-[72px] w-full items-center gap-3 border-b border-hairline bg-[var(--bg-surface)] text-ink px-3 ${className}`.trim()}
     >
       <MedBadge name={dose.name} state={state} />
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-semibold">{dose.name}</span>
           {dose.fastingShifted && (
-            <span className="shrink-0 rounded-full border border-[var(--dr-hairline)] px-2 text-[11px] text-[var(--text-primary)]">صيام</span>
+            <span className="shrink-0 rounded-full border border-hairline px-2 text-[11px] text-ink">صيام</span>
           )}
         </div>
         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
@@ -59,7 +59,7 @@ export function NextDoseStrip({ doses, onTake, className = '' }: NextDoseStripPr
           type="button"
           onClick={() => setCycle((c) => c + 1)}
           aria-label="الجرعة التالية في نفس الوقت"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--dr-hairline)] text-xs text-[var(--text-primary)] cursor-pointer transition-colors duration-150"
+          className="dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-hairline text-xs text-ink cursor-pointer"
         >
           <bdi dir="ltr" className="tabular-nums">+{extra}</bdi>
         </button>

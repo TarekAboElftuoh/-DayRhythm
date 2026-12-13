@@ -30,7 +30,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                 <div key={`top-low-${med.id}`} className="py-2 first:pt-0 last:pb-0 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <bdi className="font-semibold text-[var(--text-primary)] truncate">{med.name}</bdi>
+                      <bdi className="font-semibold text-ink truncate">{med.name}</bdi>
                       <span
                         className={`font-mono-tabular text-[13px] shrink-0 ${
                           remainingDoses === 0 ? 'text-[var(--dr-danger)] font-semibold' : 'text-[var(--dr-warning)]'
@@ -84,7 +84,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           max={500}
                           value={purchaseAddDoses}
                           onChange={(e) => setPurchaseAddDoses(e.target.value)}
-                          className="w-20 min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2 py-2 text-[var(--text-primary)] font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
+                          className="w-20 min-h-11 rounded-xl border border-hairline sun:border-[var(--dr-control-boundary)] bg-[var(--bg-card)] px-2 py-2 text-ink font-mono-tabular focus:outline-none focus:border-[var(--dr-aqua)]"
                           aria-label="عدد الجرعات المشتراة"
                         />
                       </div>
@@ -109,7 +109,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-hairline">
                         <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--text-muted)]">
                           <span>تنبيه قبل</span>
                           {[2, 3, 5].map((d) => (
@@ -152,7 +152,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
       )}
 
       {lowEnergyActive && (
-        <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.04] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--text-primary)]">
+        <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.04] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink">
           <div className="flex items-center gap-2">
             <Leaf strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
             <span>اليوم الهادئ مفعّل · الأولوية للصلاة والنوم</span>
@@ -183,7 +183,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
           <div className="flex items-center gap-3 min-w-0">
             <AlertCircle strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
             <div className="min-w-0 truncate">
-              <span className="font-semibold text-[var(--text-primary)]">{tomorrowAlert.headlineAr}</span>
+              <span className="font-semibold text-ink">{tomorrowAlert.headlineAr}</span>
               <span className="text-[var(--text-muted)]"> · {tomorrowAlert.detailAr.trimEnd().replace(/[.۔]+$/, '')}</span>
             </div>
           </div>

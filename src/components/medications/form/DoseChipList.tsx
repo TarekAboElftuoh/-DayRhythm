@@ -48,7 +48,7 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
         return (
           <div
             key={t24}
-            className="inline-flex items-center min-h-[44px] ps-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]"
+            className="inline-flex items-center min-h-[44px] ps-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10 text-[var(--dr-ink-on-wash)]"
           >
             {doseAnchors?.[t24] && (
               <Link2 role="img" aria-label="جرعة مرتبطة" className="me-1 h-3.5 w-3.5 text-[var(--text-muted)]" />
@@ -63,7 +63,7 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
                 onRemove(t24);
               }}
               aria-label={`إزالة جرعة ${label12}`}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-e-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+              className="dr-press dr-press--chip min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-e-xl text-[var(--text-muted)] hover:text-ink cursor-pointer"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />
             </button>

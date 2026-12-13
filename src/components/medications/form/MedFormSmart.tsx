@@ -115,7 +115,7 @@ export function MedFormSmart({ form }: MedFormSmartProps) {
             value={draft.minimumDoseIntervalMinutes ?? ''}
             onChange={(e) => form.changeField('minimumDoseIntervalMinutes', e.target.value)}
             placeholder="اختياري"
-            className="min-h-[44px] w-full rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[var(--sun-input-bg)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--dr-aqua)] focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-hairline sun:border-[var(--dr-control-boundary)] bg-well px-3 py-2 text-sm text-ink placeholder:text-[var(--text-muted)] focus:border-[var(--dr-aqua)] focus:outline-none"
           />
         </label>
       </FormSection>

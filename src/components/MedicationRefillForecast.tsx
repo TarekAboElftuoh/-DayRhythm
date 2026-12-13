@@ -27,7 +27,7 @@ export const MedicationRefillForecast: React.FC<{
   }
 
   return (
-    <div className="rounded-xl border border-white/[0.08] bg-black/45 p-3 space-y-2">
+    <div className="rounded-xl border border-hairline bg-well/45 p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-bold text-zinc-200 flex items-center gap-1.5">
           <ShoppingBag strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -47,7 +47,7 @@ export const MedicationRefillForecast: React.FC<{
                 ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
                 : item.urgency === 'soon'
                   ? 'border-amber-400/40 bg-amber-400/10 text-amber-200'
-                  : 'border-white/[0.07] bg-black/50 text-zinc-300'
+                  : 'border-hairline bg-well/50 text-zinc-300'
             }`}
           >
             <div className="flex items-center gap-1.5 min-w-0">
@@ -68,7 +68,7 @@ export const MedicationRefillForecast: React.FC<{
                     className={`font-bold flex items-center gap-1 rounded px-1.5 py-0.5 ${
                       item.urgency === 'soon'
                         ? 'bg-amber-400/15 text-amber-300'
-                        : 'bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'
+                        : 'bg-[var(--dr-aqua)]/10 text-[var(--dr-ink-on-wash)]'
                     }`}
                   >
                     <CalendarClock strokeWidth={1.75} className="w-4 h-4" />

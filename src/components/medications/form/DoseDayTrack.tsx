@@ -34,7 +34,7 @@ export interface DoseDayTrackProps {
 }
 
 const NUDGE_BTN_CLS =
-  'min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 text-xs font-medium cursor-pointer transition-colors';
+  'dr-press dr-press--chip min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink hover:border-[var(--dr-aqua)]/40 text-xs font-medium cursor-pointer';
 
 /**
  * Awake-focused 5-minute-grid scrub track (84% awake / 16% sleep cap) with locked bands,
@@ -119,11 +119,11 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
         }}
         aria-label="اختيار وقت الجرعة على مدار اليوم"
         aria-valuetext={currentTime12}
-        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-full border border-[var(--dr-hairline)] bg-[var(--bg-surface)]"
+        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-full border border-hairline bg-[var(--bg-surface)]"
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 flex items-center justify-center bg-white/[0.06] [html.theme-sun_&]:bg-[var(--sun-track)] border-s border-[var(--dr-hairline)]"
+          className="pointer-events-none absolute inset-y-0 flex items-center justify-center bg-track border-s border-hairline"
           style={{
             left: `${scale.sleepStartFrac * 100}%`,
             width: `${(1 - scale.sleepStartFrac) * 100}%`,
@@ -202,7 +202,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
               haptic('click');
               onAddDose(currentTime24);
             }}
-            className="min-h-[44px] flex-1 sm:flex-initial shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="dr-press min-h-[44px] flex-1 sm:flex-initial shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus strokeWidth={2} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>أضف</span>

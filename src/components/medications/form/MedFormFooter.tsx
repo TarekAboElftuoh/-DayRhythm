@@ -28,7 +28,7 @@ export function MedFormFooter({
 }: MedFormFooterProps) {
   const { lockedConflict } = form;
   return (
-    <div dir="rtl" className="grid grid-cols-[auto_auto_minmax(44px,1fr)] items-center gap-2 px-3 text-[var(--text-primary)] [letter-spacing:0] lg:px-0">
+    <div dir="rtl" className="grid grid-cols-[auto_auto_minmax(44px,1fr)] items-center gap-2 px-3 text-ink [letter-spacing:0] lg:px-0">
       <GlassButton
         variant="ghost"
         disabled={isSaving}
@@ -37,7 +37,7 @@ export function MedFormFooter({
       >
         اسأل <bdi dir="ltr">Gemini</bdi>
       </GlassButton>
-      <GlassButton disabled={isSaving} onClick={onCancel} className="min-w-[44px] px-3! [html.theme-sun_&]:text-[var(--text-primary)]">
+      <GlassButton disabled={isSaving} onClick={onCancel} className="min-w-[44px] px-3! sun:text-ink">
         إلغاء
       </GlassButton>
       <div className="min-w-0">

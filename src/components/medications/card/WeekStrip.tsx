@@ -22,9 +22,9 @@ export interface WeekStripProps {
 
 const TONE: Record<WeekCellState, string> = {
   taken: 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]',
-  missed: 'border-rose-400/40 bg-rose-400/10 text-rose-300 [html.theme-sun_&]:border-rose-700/40 [html.theme-sun_&]:bg-rose-500/10 [html.theme-sun_&]:text-rose-800',
-  pending: 'border-[var(--dr-hairline)] bg-transparent text-[var(--text-primary)]',
-  off: 'border-transparent bg-white/5 [html.theme-sun_&]:bg-[var(--sun-hover)] text-[var(--text-muted)]',
+  missed: 'border-rose-400/40 bg-rose-400/10 text-rose-300 sun:border-rose-700/40 sun:bg-rose-500/10 sun:text-rose-800',
+  pending: 'border-hairline bg-transparent text-ink',
+  off: 'border-transparent bg-ink/5 text-[var(--text-muted)]',
 };
 
 function CellStateMark({ state }: { state: WeekCellState }): React.ReactElement {
@@ -46,7 +46,7 @@ export function WeekStrip({ cells, onToggle, className = '' }: WeekStripProps): 
           onClick={() => onToggle(c.dateIso)}
           aria-pressed={c.state === 'taken'}
           aria-label={`${c.dayLabel} ${c.dayOfMonth}`}
-          className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg border text-[11px] cursor-pointer transition-colors duration-150 disabled:cursor-default ${TONE[c.state]} ${c.isToday ? 'ring-1 ring-[var(--dr-aqua)]/60' : ''}`}
+          className={`dr-press dr-press--chip flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg border text-[11px] cursor-pointer disabled:cursor-default ${TONE[c.state]} ${c.isToday ? 'ring-1 ring-[var(--dr-aqua)]/60' : ''}`}
         >
           <span>{c.dayLabel}</span>
           <span className="inline-flex h-4 items-center justify-center text-xs font-semibold">

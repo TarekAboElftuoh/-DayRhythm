@@ -23,7 +23,7 @@ export interface StockStepperProps {
   className?: string;
 }
 
-const CHIP = 'min-h-[44px] min-w-[44px] inline-flex flex-col items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-1.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors duration-150';
+const CHIP = 'dr-press dr-press--chip min-h-[44px] min-w-[44px] inline-flex flex-col items-center justify-center rounded-xl border border-hairline bg-well px-1.5 py-1 text-xs font-semibold text-ink hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 
 /** Stock stepper: `NumberScrub`, one quick-add row (-1, +1, strip, pack), custom sizes via gear, `تتبّع المخزون` switch. */
 export const StockStepper: React.FC<StockStepperProps> = ({
@@ -98,7 +98,7 @@ export const StockStepper: React.FC<StockStepperProps> = ({
                 aria-label="تخصيص أحجام العلبة والشريط"
                 aria-expanded={sizesOpen}
                 onClick={() => setSizesOpen((o) => !o)}
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+                className="dr-press dr-press--chip inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-ink cursor-pointer"
               >
                 <Settings2 aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
               </button>
@@ -106,7 +106,7 @@ export const StockStepper: React.FC<StockStepperProps> = ({
           </div>
 
           {sizesOpen && canEditSizes && (
-            <div className="space-y-2 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-3">
+            <div className="space-y-2 rounded-2xl border border-hairline p-3">
               {onChangePackSize && (
                 <NumberScrub value={packSize} min={1} max={MAX_PACK} unit="علبة" label="حجم العلبة" onChange={onChangePackSize} />
               )}

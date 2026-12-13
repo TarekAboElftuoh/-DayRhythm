@@ -9,8 +9,8 @@ export interface StockGaugeProps {
 }
 
 function toneOf(daysLeft: number): { bar: string; label: string } {
-  if (daysLeft <= 3) return { bar: 'bg-rose-400', label: 'text-rose-300 [html.theme-sun_&]:text-rose-700' };
-  if (daysLeft <= 7) return { bar: 'bg-amber-400', label: 'text-amber-300 [html.theme-sun_&]:text-amber-800' };
+  if (daysLeft <= 3) return { bar: 'bg-rose-400', label: 'text-rose-300 sun:text-rose-700' };
+  if (daysLeft <= 7) return { bar: 'bg-amber-400', label: 'text-amber-300 sun:text-amber-800' };
   return { bar: 'bg-[var(--dr-aqua)]', label: 'text-[var(--dr-aqua)]' };
 }
 
@@ -21,7 +21,7 @@ export function StockGauge({ remaining, total, daysLeft, expanded = false, class
   return (
     <div className={`flex flex-col gap-2 ${className}`.trim()}>
       <div
-        className="h-1 w-full overflow-hidden rounded-full bg-[var(--border-locked)]"
+        className="h-1 w-full overflow-hidden rounded-full bg-track"
         role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={remaining} aria-label="المخزون"
       >
         <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${pct}%` }} />

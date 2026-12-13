@@ -3,7 +3,6 @@ import { useSheetSweep } from '../../timeline/useSheetSweep';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { ModalCloseButton } from '../../ui/ModalCloseButton';
-import { MotionMaxScope } from '../../ui/MotionMaxScope';
 import { SCRUB_SPRING } from '../../ui/scrub/tokens';
 import { useBackPressHandler } from '../../../utils/useBackPressHandler';
 
@@ -69,65 +68,63 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <MotionMaxScope>
-      <AnimatePresence>
-        {open && (
+    <AnimatePresence>
+      {open && (
+        <m.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom))] lg:p-6"
+          onPointerDown={(e) => {
+            pressOnBackdropRef.current = e.target === e.currentTarget;
+          }}
+          onClick={() => {
+            if (pressOnBackdropRef.current) void attemptClose();
+          }}
+        >
           <m.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom))] lg:p-6"
-            onPointerDown={(e) => {
-              pressOnBackdropRef.current = e.target === e.currentTarget;
-            }}
-            onClick={() => {
-              if (pressOnBackdropRef.current) void attemptClose();
-            }}
+            ref={panelRef} data-sweep-scope="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="med-sheet-shell-title"
+            dir="rtl"
+            initial={{ y: 36, opacity: 0, scale: 0.98 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 28, opacity: 0, scale: 0.98 }}
+            transition={SCRUB_SPRING}
+            onClick={(e) => e.stopPropagation()}
+            className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] text-ink [letter-spacing:0] overflow-hidden ${className}`.trim()}
           >
-            <m.div
-              ref={panelRef} data-sweep-scope="modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="med-sheet-shell-title"
-              dir="rtl"
-              initial={{ y: 36, opacity: 0, scale: 0.98 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 28, opacity: 0, scale: 0.98 }}
-              transition={SCRUB_SPRING}
-              onClick={(e) => e.stopPropagation()}
-              className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] [letter-spacing:0] overflow-hidden ${className}`.trim()}
-            >
-              <header className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 lg:px-6 lg:py-4 border-b border-[var(--dr-hairline)]">
-                <div className="min-w-0">
-                  <h2 id="med-sheet-shell-title" className="text-base font-semibold truncate">
-                    {title}
-                  </h2>
-                  {subtitle && (
-                    <div className="text-xs text-[var(--text-muted)] truncate mt-1">
-                      {subtitle}
-                    </div>
-                  )}
-                </div>
-                <ModalCloseButton onClose={() => void attemptClose()} />
-              </header>
-
-              <div className="flex-1 overflow-y-auto px-4 py-4 lg:px-6 lg:pt-5 lg:pb-8">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
-                  {children}
-                </div>
+            <header className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 lg:px-6 lg:py-4 border-b border-hairline">
+              <div className="min-w-0">
+                <h2 id="med-sheet-shell-title" className="text-base font-semibold truncate">
+                  {title}
+                </h2>
+                {subtitle && (
+                  <div className="text-xs text-[var(--text-muted)] truncate mt-1">
+                    {subtitle}
+                  </div>
+                )}
               </div>
+              <ModalCloseButton onClose={() => void attemptClose()} />
+            </header>
 
-              {footer && (
-                <footer className="shrink-0 border-t border-[var(--dr-modal-footer-border)] bg-[var(--dr-modal-footer-surface)] px-4 py-3 lg:px-6 lg:py-4">
-                  {footer}
-                </footer>
-              )}
-            </m.div>
+            <div className="flex-1 overflow-y-auto px-4 py-4 lg:px-6 lg:pt-5 lg:pb-8">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
+                {children}
+              </div>
+            </div>
+
+            {footer && (
+              <footer className="shrink-0 border-t border-[var(--dr-modal-footer-border)] bg-[var(--dr-modal-footer-surface)] px-4 py-3 lg:px-6 lg:py-4">
+                {footer}
+              </footer>
+            )}
           </m.div>
-        )}
-      </AnimatePresence>
-    </MotionMaxScope>,
+        </m.div>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 };

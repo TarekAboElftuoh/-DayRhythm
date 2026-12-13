@@ -1,5 +1,4 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Plus, ChevronDown, ChevronUp, BarChart3, Pill } from 'lucide-react';
 import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
 import { subscribeWidgetDeepLink } from '../../services/widgetDeepLinkBus';
@@ -55,13 +54,12 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
   }), []);
 
   return (
-    <MotionMaxScope>
-      <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
-        <section ref={sectionRef} className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
-            <div className="flex items-center gap-2 min-w-0">
-              <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-[var(--text-primary)] truncate">العلاجات والمكملات</h2>
+    <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
+      <section ref={sectionRef} className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-hairline">
+          <div className="flex items-center gap-2 min-w-0">
+            <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+            <h2 className="text-base font-semibold text-ink truncate">العلاجات والمكملات</h2>
               {medications.length > 0 && (
                 <AdherenceRing
                   taken={medAdherenceSummary.todayTakenDoses}
@@ -104,12 +102,12 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
           )}
 
           {medications.length > 0 && (
-            <div className="pt-2 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
+            <div className="pt-2 border-t border-hairline">
               <button
                 type="button"
                 onClick={() => setShowMedChart((v) => !v)}
                 aria-expanded={showMedChart}
-                className="min-h-[44px] py-1 text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-2 cursor-pointer transition-colors"
+                className="dr-press min-h-[44px] py-1 text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-2 cursor-pointer"
               >
                 <BarChart3 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                 <span>سجل <bdi dir="ltr">14</bdi> يومًا وموعد الشراء</span>
@@ -139,6 +137,5 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
           onClose={closeMedEditor}
         />
       </ErrorBoundary>
-    </MotionMaxScope>
   );
 };
