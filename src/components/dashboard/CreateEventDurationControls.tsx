@@ -31,7 +31,7 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
   };
 
   const sideBtn =
-    'flex min-h-[44px] w-11 sm:min-h-[34px] sm:w-9 shrink-0 items-center justify-center text-base font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-30 disabled:cursor-default';
+    'dr-press dr-press--chip flex min-h-[44px] w-11 sm:min-h-[34px] sm:w-9 shrink-0 items-center justify-center text-base font-bold text-[var(--text-muted)] hover:text-ink cursor-pointer disabled:opacity-30 disabled:cursor-default';
 
   return (
     <div
@@ -77,7 +77,7 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
           e.preventDefault();
           setDuration(clampDuration(value + (e.key === 'ArrowRight' ? STEP : -STEP), min));
         }}
-        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--text-muted)]"
+        className="flex flex-1 touch-none cursor-ew-resize items-center justify-center font-mono-tabular text-xs font-bold text-[var(--text-muted)] hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--text-muted)]"
       >
         {formatDuration(value)}
       </div>

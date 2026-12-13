@@ -3,7 +3,6 @@ import { Clock } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr } from '../../engines/lifeRhythmEngine';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { DAY_MIN, TimeScrubber, type Span } from '../timeline/TimeScrubber';
 import { DurationChips, type DurationMinFloor } from './DurationChips';
 import { eventSheetBorder, eventSheetSurface, eventSheetTokens } from './eventSheetTokens';
@@ -39,7 +38,7 @@ export const EventTimeStrip: React.FC<EventTimeStripProps> = ({
   const startLabel = formatMinutes12h(startMin, language);
   const endLabel = formatMinutes12h((startMin + durationMin) % DAY_MIN, language);
   const durationLabel = durationMin <= 0 ? 'بدون مدة' : formatDurationAr(durationMin);
-  const rulerBorder = conflict ? '' : '[&>[role=slider]:not(:focus-visible)]:border-white/10 [html.theme-sun_&>[role=slider]:not(:focus-visible)]:border-[var(--sun-hairline)]';
+  const rulerBorder = conflict ? '' : '[&>[role=slider]:not(:focus-visible)]:border-hairline';
 
   return (
     <div className={`space-y-3 rounded-xl border py-3 ${eventSheetBorder} ${eventSheetSurface}`}>
@@ -57,18 +56,16 @@ export const EventTimeStrip: React.FC<EventTimeStripProps> = ({
         </div>
       </div>
 
-      <div className={`${eventSheetTokens.rail} ${rulerBorder} [html.theme-sun_&>[role=slider]]:bg-[#ffffff] [html.theme-sun_&]:[--dr-tick:rgb(15_23_42_/_0.2)]`}>
-        <MotionMaxScope>
-          <TimeScrubber
-            startMin={startMin}
-            language={language}
-            conflict={conflict}
-            busy={busy}
-            locked={locked}
-            onChange={onStartChange}
-            onScrubbing={onScrubbing}
-          />
-        </MotionMaxScope>
+      <div className={`${eventSheetTokens.rail} ${rulerBorder} sun:[&>[role=slider]]:bg-[var(--dr-modal-surface)] sun:[--dr-tick:rgb(15_23_42_/_0.2)]`}>
+        <TimeScrubber
+          startMin={startMin}
+          language={language}
+          conflict={conflict}
+          busy={busy}
+          locked={locked}
+          onChange={onStartChange}
+          onScrubbing={onScrubbing}
+        />
       </div>
 
       {!hideDuration && (

@@ -37,8 +37,8 @@ export const EventConflictBadge: React.FC<EventConflictBadgeProps> = ({
     <div className="flex min-h-11 flex-wrap items-center gap-2" aria-live="polite">
       {conflict.hasConflict ? (
         <>
-          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-amber-200 [html.theme-sun_&]:text-amber-800">
-            <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0 text-amber-300 [html.theme-sun_&]:text-amber-800" aria-hidden="true" />
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-amber-200 sun:text-amber-800">
+            <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-800" aria-hidden="true" />
             <span className="truncate" title={conflict.warnings.join(' · ')}>
               {conflict.warnings[0] ?? 'تعارض في الوقت'}
             </span>

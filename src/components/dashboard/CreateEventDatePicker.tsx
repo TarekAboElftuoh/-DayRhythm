@@ -55,9 +55,9 @@ export const CreateEventDatePicker: React.FC<{
   const curYear = Number(todayIso.slice(0, 4));
   const selYear = Number(value.slice(0, 4));
   const scrubCls =
-    `flex min-h-[44px] flex-1 cursor-ew-resize items-center justify-center rounded-xl text-sm font-bold text-[var(--text-primary)] ${eventSheetBorder} ${eventSheetSurface}`;
+    `flex min-h-[44px] flex-1 cursor-ew-resize items-center justify-center rounded-xl text-sm font-bold text-ink ${eventSheetBorder} ${eventSheetSurface}`;
   const navBtnCls =
-    'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors';
+    'dr-press dr-press--chip min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-ink cursor-pointer';
 
   return (
     <div ref={rootRef} className="relative">
@@ -69,7 +69,7 @@ export const CreateEventDatePicker: React.FC<{
           if (!open) setView({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
           setOpen((o) => !o);
         }}
-        className="flex h-full min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-white/10 bg-black [:where(html.theme-sun)_&]:border-[var(--sun-hairline)] [:where(html.theme-sun)_&]:bg-[#ffffff] px-2 py-1.5 text-xs font-mono-tabular text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+        className="dr-press dr-press--chip flex h-full min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-well px-2 py-1.5 text-xs font-mono-tabular text-[var(--text-muted)] hover:text-ink cursor-pointer"
       >
         <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
         <span>{label ?? <bdi dir="ltr">{selYear !== curYear ? value : value.slice(5)}</bdi>}</span>
@@ -82,7 +82,7 @@ export const CreateEventDatePicker: React.FC<{
             aria-modal="true"
             aria-label="اختر تاريخ"
             dir="rtl"
-            className={`glass-card w-full max-w-[352px] max-h-[90vh] overflow-y-auto rounded-2xl border bg-none text-[var(--text-primary)] p-3 ${eventSheetBorder} ${eventSheetSurface}`}
+            className={`glass-card w-full max-w-[352px] max-h-[90vh] overflow-y-auto rounded-2xl border bg-none text-ink p-3 ${eventSheetBorder} ${eventSheetSurface}`}
           >
             <div className="mb-2 flex items-center gap-1.5">
               <button type="button" aria-label="الشهر السابق" onClick={() => shift(-1)} className={navBtnCls}>
@@ -124,12 +124,12 @@ export const CreateEventDatePicker: React.FC<{
                       onPick(iso);
                       setOpen(false);
                     }}
-                    className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-sm font-mono-tabular cursor-pointer transition-colors ${
+                    className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-sm font-mono-tabular cursor-pointer ${
                       selected
                         ? 'border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                         : isToday
-                          ? `border font-bold text-[var(--text-primary)] ${eventSheetBorder}`
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          ? `border font-bold text-ink ${eventSheetBorder}`
+                          : 'text-[var(--text-muted)] hover:text-ink'
                     }`}
                   >
                     {day}

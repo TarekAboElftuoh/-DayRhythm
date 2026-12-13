@@ -54,9 +54,9 @@ export const EventDescriptionRow: React.FC<EventDescriptionRowProps> = ({
           focusOnExpandRef.current = true;
           setExpanded(true);
         }}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] px-3 py-2 text-start transition-colors hover:border-[var(--border-active)] cursor-pointer"
+        className="dr-press flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] px-3 py-2 text-start hover:border-[var(--border-active)] cursor-pointer"
       >
-        <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+        <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-ink">
           <AlignRight strokeWidth={1.5} className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
           <span>إضافة وصف</span>
         </span>

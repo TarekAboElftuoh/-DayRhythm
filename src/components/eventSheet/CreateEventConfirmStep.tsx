@@ -33,7 +33,7 @@ export const CreateEventConfirmStep: React.FC<CreateEventConfirmStepProps> = ({
   return (
     <div className="space-y-4 text-xs">
       <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] p-4">
-        <div className="text-sm font-semibold text-[var(--text-primary)]">
+        <div className="text-sm font-semibold text-ink">
           <bdi>{title}</bdi>
         </div>
         <div className="font-mono-tabular text-[var(--dr-aqua)]">
