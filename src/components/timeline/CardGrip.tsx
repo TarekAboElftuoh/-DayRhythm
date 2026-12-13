@@ -28,11 +28,11 @@ export const CardGrip: React.FC<{
     onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
     onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
     onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
-    className={`relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${coarse ? 'w-[28px]' : `${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`} self-stretch flex items-center justify-center`}
+    className={`dr-press dr-press--flat relative touch-none cursor-grab active:cursor-grabbing shrink-0 ${coarse ? 'w-[28px]' : `${isMicro ? 'min-w-[18px]' : 'min-w-[28px]'} after:content-[''] after:absolute after:-inset-x-2 after:-inset-y-5 max-sm:after:min-h-[44px]`} self-stretch flex items-center justify-center`}
   >
     <span
       aria-hidden="true"
-      className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-colors ${isDragging ? 'bg-[var(--dr-aqua)]' : 'bg-black group-hover:bg-[var(--dr-aqua)]/70'}`}
+      className={`w-[3px] ${isTiny ? 'h-3' : 'h-4'} rounded-full transition-colors ${isDragging ? 'bg-[var(--dr-aqua)]' : 'bg-veil group-hover:bg-[var(--dr-aqua)]/70'}`}
     />
   </div>
 );

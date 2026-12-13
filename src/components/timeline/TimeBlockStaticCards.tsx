@@ -59,10 +59,10 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       }}
       title={isLane ? title : undefined}
       aria-label={`${title} (${rangeText})`}
-      className={`@container pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-lg border bg-black px-2 overflow-hidden transition-colors duration-200 ${
+      className={`@container pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-lg border bg-well px-2 overflow-hidden transition-colors duration-200 ${
         isBlockedFlash
           ? 'border-amber-300/90 ring-2 ring-amber-400/40'
-          : isNow ? 'border-[var(--dr-aqua)]' : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
+          : isNow ? 'border-[var(--dr-aqua)]' : 'border-hairline'
       }`}
     >
       <div className="flex items-center justify-between gap-1.5 min-w-0 leading-none">
@@ -72,7 +72,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
           ) : (
             <FluentEmoji emoji={block.emoji} size={12} className="shrink-0 @max-[300px]:hidden" />
           )}
-          <span className="truncate text-xs font-medium leading-4 text-[var(--text-primary)]">{title}</span>
+          <span className="truncate text-xs font-medium leading-4 text-ink">{title}</span>
         </div>
 
         {!isLane && (
@@ -82,7 +82,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
         )}
 
         {!isUltraTiny && !isLane && (
-          <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-primary)]">
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular font-digits text-[11px] leading-4 text-ink">
             {!isSleep && <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[300px]:hidden" aria-hidden="true" />}
             {block.afterAdhanMin ? (
               <span>
@@ -127,7 +127,7 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
     <div
       style={{ top: `${topPx}px`, height: '20px', ...columnStyle(slot) }}
       aria-label={`${item.title} (${rangeText})${item.med && item.subtitleAr ? ` · ${item.subtitleAr}` : ''}`}
-      className={`pointer-events-none select-none absolute z-10 flex items-center rounded-full border border-dashed bg-black px-2 overflow-hidden opacity-85 ${
+      className={`pointer-events-none select-none absolute z-10 flex items-center rounded-full border border-dashed bg-well px-2 overflow-hidden opacity-85 ${
         isNow ? 'border-teal-300/40' : 'border-teal-800/70'
       }`}
     >
@@ -135,8 +135,8 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
         <div className="flex items-center gap-1 min-w-0">
           {item.med ? <MedDoseButtons med={item.med} title={item.title} compact /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}
           <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
-          <span className="truncate text-xs font-medium text-[var(--text-primary)]">{item.title}</span>
-          {item.med && item.med.doses.length > 1 && <span className="truncate text-xs text-amber-300 [html.theme-sun_&]:text-amber-800">{DOSE_COLLISION_NOTE_AR}</span>}
+          <span className="truncate text-xs font-medium text-ink">{item.title}</span>
+          {item.med && item.med.doses.length > 1 && <span className="truncate text-xs text-amber-300 sun:text-amber-800">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>
         <span className="shrink-0 font-mono-tabular font-digits text-xs text-[var(--text-muted)]">
           {formatMinutes12h(item.startMin, language)}

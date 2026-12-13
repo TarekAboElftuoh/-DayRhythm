@@ -39,7 +39,7 @@ export const TimelineLockedNode: React.FC<{
             <FluentEmoji emoji={blk.emoji} size={18} className="shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">
+                <span className="text-xs sm:text-sm font-semibold text-ink truncate">
                   {blk.titleAr}
                 </span>
                 {!blk.med && <Lock strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />}
@@ -56,7 +56,7 @@ export const TimelineLockedNode: React.FC<{
                     <span>· {formatDurationAr(blk.durationMin)}</span>
                   </>
                 )}
-                {blk.subtitleAr && <span className={`font-sans ${(blk.med?.doses.length ?? 0) > 1 ? 'text-amber-300 [html.theme-sun_&]:text-amber-800' : 'text-[var(--text-muted)]'}`}>· {blk.subtitleAr}</span>}
+                {blk.subtitleAr && <span className={`font-sans ${(blk.med?.doses.length ?? 0) > 1 ? 'text-amber-300 sun:text-amber-800' : 'text-[var(--text-muted)]'}`}>· {blk.subtitleAr}</span>}
               </div>
             </div>
           </div>

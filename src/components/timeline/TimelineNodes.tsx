@@ -3,7 +3,6 @@ import { glassSurface } from '../ui/sheetTokens';
 import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { CircleDot, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -39,7 +38,7 @@ const PlacedRow = React.memo<{
             ? 'bg-[var(--dr-success)] border-[var(--dr-success)]'
             : isNow
               ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
-              : 'bg-[var(--bg-canvas)] border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
+              : 'bg-[var(--bg-canvas)] border-hairline'
         }`}
       />
 
@@ -74,7 +73,7 @@ const PlacedRow = React.memo<{
             <div className="flex items-center gap-1.5 flex-wrap">
               <span
                 className={`text-sm font-semibold break-words ${
-                  item.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
+                  item.completed ? 'line-through text-[var(--text-muted)]' : 'text-ink'
                 }`}
               >
                 <bdi>{item.title}</bdi>
@@ -97,7 +96,7 @@ const PlacedRow = React.memo<{
 
         {onRestore && confirmingDelete && (
           <div className="flex items-center gap-1.5 max-sm:ms-auto min-h-11 -me-1 shrink-0 whitespace-nowrap">
-            <span className="text-xs text-[var(--text-primary)]">حذف؟</span>
+            <span className="text-xs text-ink">حذف؟</span>
             <GlassButton
               variant="danger"
               size="sm"
@@ -161,7 +160,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[44px] min-w-[44px] -me-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] -me-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] sun:hover:bg-[var(--sun-hover)] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
@@ -182,8 +181,7 @@ export const TimelineNodes: React.FC<{
   onDeleteItem?: (item: DayTimelinePlacedItem) => void;
   onEditItem?: (item: DayTimelinePlacedItem) => void;
 }> = React.memo(({ nodes, language, nowMinutes, onToggleMovable, onRestoreItem, onDeleteItem, onEditItem }) => (
-  <MotionMaxScope>
-    <div className="relative ps-4 sm:ps-5 space-y-2.5">
+  <div className="relative ps-4 sm:ps-5 space-y-2.5">
     <div
       aria-hidden="true"
       className="absolute start-[7px] sm:start-[9px] top-3 bottom-3 w-px bg-[var(--border-subtle)]"
@@ -215,5 +213,4 @@ export const TimelineNodes: React.FC<{
       })}
     </AnimatePresence>
   </div>
-  </MotionMaxScope>
 ));

@@ -29,9 +29,9 @@ export function UnplacedTraySummary({
         aria-expanded={expanded}
         aria-controls={listId}
         onClick={onToggle}
-        className="flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center gap-2 rounded-xl text-start text-xs font-bold text-[var(--text-primary)] focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] sm:text-sm"
+        className="dr-press flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center gap-2 rounded-xl text-start text-xs font-bold text-ink focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] sm:text-sm"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300 [html.theme-sun_&]:text-amber-800">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300 sun:text-amber-800">
           <AlertTriangle aria-hidden="true" strokeWidth={1.75} className="size-4" />
         </span>
         <span className="flex-1">{summaryLabel(totalCount)}</span>

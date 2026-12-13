@@ -23,7 +23,7 @@ export const CascadeShiftControl: React.FC<CascadeShiftControlProps> = ({ shiftM
 
   return (
     <div className={`${sheetRail} shrink-0`}>
-      <div className="text-center text-2xl font-bold text-[#7FFFD4]">
+      <div className="text-center text-2xl font-bold text-[var(--dr-aqua)]">
         <ShiftAmount min={shiftMin} />
       </div>
       <RangeScrub
@@ -35,7 +35,7 @@ export const CascadeShiftControl: React.FC<CascadeShiftControlProps> = ({ shiftM
         label="مدة الإزاحة"
         valueText={formatDurationAr(shiftMin)}
         rtl
-        className="[html.theme-sun_&>div>div:first-child]:bg-[#0A7A61]/70 [html.theme-sun_&>div>div:last-child]:bg-[#0A7A61]"
+        className="sun:[&>div>div:first-child]:bg-[#0A7A61]/70 sun:[&>div>div:last-child]:bg-[#0A7A61]"
       />
       <div className="flex justify-between px-2.5 text-xs text-[var(--text-muted)]" aria-hidden="true">
         <span><bdi dir="ltr">{CASCADE_SHIFT_MIN}</bdi> د</span>
@@ -49,7 +49,7 @@ export const CascadeShiftControl: React.FC<CascadeShiftControlProps> = ({ shiftM
             aria-pressed={shiftMin === min}
             disabled={disabled}
             onClick={() => change(min)}
-            className="glass-pill h-11 min-w-11 cursor-pointer px-3 text-xs font-semibold aria-pressed:text-[#7FFFD4] [html.theme-sun_&[aria-pressed=true]]:text-[#0A7A61]"
+            className="dr-press dr-press--chip glass-pill h-11 min-w-11 cursor-pointer px-3 text-xs font-semibold aria-pressed:text-[var(--dr-aqua)] sun:aria-pressed:text-[#0A7A61]"
           >
             <bdi dir="ltr">{min}</bdi> د
           </button>

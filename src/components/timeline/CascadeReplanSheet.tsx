@@ -69,7 +69,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                 <div className="flex shrink-0 items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <FastForward strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-                    <h3 id="cascade-replan-title" className="text-sm font-bold text-[var(--text-primary)] truncate">
+                    <h3 id="cascade-replan-title" className="text-sm font-bold text-ink truncate">
                       إزاحة الجدول
                     </h3>
                   </div>
@@ -82,7 +82,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                 </p>}
                 <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
                   {hasTaskOverflow && (
-                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-1">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-hairline bg-[var(--bg-surface)] p-1">
                       {[
                         { tomorrow: false, label: 'إبقاء الفائض في القائمة' },
                         { tomorrow: true, label: 'ترحيل الفائض إلى الغد' },
@@ -93,10 +93,10 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                           disabled={isApplying}
                           aria-pressed={overflowToTomorrow === opt.tomorrow}
                           onClick={() => { haptic('tick'); setOverflowToTomorrow(opt.tomorrow); }}
-                          className={`min-h-[44px] rounded-lg px-2 text-xs font-medium cursor-pointer transition-colors ${
+                          className={`dr-press min-h-[44px] rounded-lg px-2 text-xs font-medium cursor-pointer transition-colors ${
                             overflowToTomorrow === opt.tomorrow
                               ? 'bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] border border-[var(--dr-aqua)]/40 font-semibold'
-                              : 'text-[var(--text-muted)] border border-transparent hover:text-[var(--text-primary)]'
+                              : 'text-[var(--text-muted)] border border-transparent hover:text-ink'
                           }`}
                         >
                           {opt.label}
@@ -123,7 +123,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                     type="button"
                     onClick={onClose}
                     disabled={isApplying}
-                    className="min-h-[44px] px-4 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] text-xs sm:text-sm font-medium hover:text-[var(--text-primary)] cursor-pointer transition-colors [html.theme-sun_&]:text-[var(--text-muted)]"
+                    className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline text-ink text-xs sm:text-sm font-medium hover:text-ink cursor-pointer transition-colors sun:text-[var(--text-muted)]"
                   >
                     إلغاء
                   </button>

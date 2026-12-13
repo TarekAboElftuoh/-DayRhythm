@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { glassSurface } from '../ui/sheetTokens';
 import type { FreeWindow } from '../../types/dayrhythm';
-import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { FreeGapSlot, STACKED_CONTENT_PX } from './FreeGapSlot';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridHeader } from './TimeGridHeader';
@@ -9,11 +8,8 @@ import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler 
 import { JumpToNowChip } from './JumpToNowChip';
 import { CollapseGridChip } from './CollapseGridChip';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
-import type { ActiveTimelineDrag } from './useTimelineDrag';
-import { resolveMoveClamped } from './timelineCollision';
 import { OverlapSeams } from './OverlapSeam';
 import { ReminderPins } from './ReminderPin';
-import { toPlacedFromUnplaced } from './types';
 import { useTimeGridCommit, type TimeGridProps } from './useTimeGridCommit';
 import {
   buildGridStructure,
@@ -29,6 +25,7 @@ import { useGridScale } from './useGridScale';
 import { useGridScrollAnchor } from './useGridScrollAnchor';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
+import { useTimeGridTapGeometry } from './useTimeGridTapGeometry';
 import { useMobileKeyboardOpen } from '../../hooks/useMobileKeyboardOpen';
 
 export type { TimeGridHandle } from './useTimeGridCommit';
@@ -91,32 +88,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     useTimeGridDragBridge({ model, hardLockedBlocks, yMap, liveStructureRef, frozenStructureRef, handleCommitDrag, onSelectActiveItem });
   isDraggingRef.current = Boolean(dragState);
 
-  const resolveExternalSlot = useCallback(
-    (item: DayTimelineUnplacedItem, clientX: number, clientY: number) => {
-      const rect = gridColumnRef.current?.getBoundingClientRect();
-      if (!rect || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
-      const rawStart = yMap.yToMin(clientY - rect.top);
-      const durationMin = Math.max(1, Math.round(item.durationMin));
-      const res = resolveMoveClamped(rawStart, durationMin, rawStart, wallsOf(toPlacedFromUnplaced(item, rawStart)), 5, rawStart, 0);
-      return res.noSlot ? null : { startMin: res.startMin, durationMin, res };
-    },
-    [yMap, wallsOf]
-  );
-
-  const externalDragState = useMemo<ActiveTimelineDrag | null>(() => {
-    if (!externalDrag) return null;
-    const hit = resolveExternalSlot(externalDrag.item, externalDrag.clientX, externalDrag.clientY);
-    if (!hit) return null;
-    return {
-      mode: 'move',
-      item: toPlacedFromUnplaced(externalDrag.item, hit.startMin),
-      startMin: hit.startMin,
-      durationMin: hit.durationMin,
-      hasMoved: true,
-      skippedLocked: hit.res.skippedLocked,
-      blockedInterval: hit.res.clampedAtBoundary ? (hit.res.blockingLocked ?? null) : null,
-    };
-  }, [externalDrag, resolveExternalSlot]);
+  const { resolveExternalSlot, externalDragState } = useTimeGridTapGeometry(gridColumnRef, yMap, wallsOf, externalDrag);
 
   const activePreviewDrag = dragState?.hasMoved ? dragState : externalDragState;
   const flashInterval = useBoundaryFlash(activePreviewDrag?.blockedInterval);
@@ -160,7 +132,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           ticksVisible={ticksVisible} activeTicks={activeTicks} nowTopPx={nowTopPx} clampedNow={clampedNow}
         />
 
-        <div ref={gridColumnRef} className="relative min-w-0 flex-1 border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]" style={{ height: `${gridHeightPx}px` }}>
+        <div ref={gridColumnRef} className="relative min-w-0 flex-1 border-s border-hairline" style={{ height: `${gridHeightPx}px` }}>
           <TimeGridHourLines yMap={yMap} activeTicks={activeTicks} />
 
           {gapSlices.map((slice) => {

@@ -63,7 +63,7 @@ export const TimelineSheets: React.FC<{
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-                <h3 id="auto-place-sheet-title" className="text-sm font-bold text-[var(--text-primary)]">
+                <h3 id="auto-place-sheet-title" className="text-sm font-bold text-ink">
                   تأكيد التوزيع التلقائي
                 </h3>
               </div>
@@ -77,11 +77,11 @@ export const TimelineSheets: React.FC<{
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                   نختار أقرب وقت متاح لكل عنصر مع مراعاة أوقات الصلاة والنوم والسحور والقيلولة
                 </p>
-                <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3">
+                <div className="divide-y divide-[var(--border-locked)] sun:divide-hairline rounded-xl border border-hairline bg-[var(--bg-surface)] px-3">
                   {placeableItems.map((item) => (
                     <div key={`plan-${item.id}`} className="py-2.5 space-y-1 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[var(--text-primary)] truncate">
+                        <span className="font-semibold text-ink truncate">
                           <FluentEmoji emoji={item.emoji} size={14} className="align-[-2px] me-1" /><bdi>{item.title}</bdi>
                         </span>
                         {item.suggestedSlot && (
@@ -116,7 +116,7 @@ export const TimelineSheets: React.FC<{
                 type="button"
                 onClick={onCloseAutoPlace}
                 disabled={isSyncingAutoPlace}
-                className="min-h-[44px] px-4 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] text-xs sm:text-sm font-medium hover:text-[var(--text-primary)] cursor-pointer"
+                className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline text-ink text-xs sm:text-sm font-medium hover:text-ink cursor-pointer"
               >
                 إلغاء
               </button>

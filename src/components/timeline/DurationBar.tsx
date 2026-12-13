@@ -68,7 +68,7 @@ export const DurationBar = React.memo(function DurationBar({
         e.preventDefault();
         setDuration(snapDur(value + (e.key === 'ArrowRight' ? STEP : -STEP)));
       }}
-      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+      className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-hairline bg-well focus:outline-none focus-visible:border-[var(--dr-aqua)]"
     >
       <m.div
         className="absolute inset-0 origin-left bg-[var(--dr-aqua)]/20"

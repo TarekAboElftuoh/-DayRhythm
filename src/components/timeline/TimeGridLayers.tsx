@@ -89,7 +89,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 z-[38] flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
-          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1 py-0.5 font-mono-tabular font-digits text-[11px] font-bold leading-4 text-[var(--bg-canvas)]">
+          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1 py-0.5 font-mono-tabular font-digits text-[11px] font-bold leading-4 text-on-accent">
             <bdi>{formatMinutes12h(clampedNow, language)}</bdi>
           </span>
         </div>
@@ -112,9 +112,9 @@ export const TimeGridHourLines = React.memo(function TimeGridHourLines({
         const h = yMap.minToY((hour + 1) * 60) - top;
         if (h < HOUR_LINE_MIN_PX) return null;
         return (
-          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="pointer-events-none absolute inset-x-0 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
+          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="pointer-events-none absolute inset-x-0 border-t border-hairline">
             {h >= 36 && (
-              <div style={{ top: `${yMap.minToY(hour * 60 + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]" />
+              <div style={{ top: `${yMap.minToY(hour * 60 + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-hairline" />
             )}
           </div>
         );
@@ -196,9 +196,9 @@ export function TimeGridDragPreview({
           {!point && <> – <bdi>{formatMinutes12h(end, language)}</bdi></>}
         </span>
         {!point && <span className="text-[var(--text-muted)]">·</span>}
-        {!point && <span className="font-digits text-[var(--text-primary)]">{formatDurationAr(dragState.durationMin)}</span>}
+        {!point && <span className="font-digits text-ink">{formatDurationAr(dragState.durationMin)}</span>}
         {dragState.skippedLocked && (
-          <span className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-800">تجاوز وقت ثابت</span>
+          <span className="text-xs text-amber-300 sun:text-amber-800">تجاوز وقت ثابت</span>
         )}
       </div>
     </div>

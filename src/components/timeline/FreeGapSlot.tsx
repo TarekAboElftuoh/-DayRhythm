@@ -53,9 +53,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   const label = freeGapLabel(gap, language, nowMin);
   const stacked = heightPx >= STACKED_MIN_PX;
   const offsetPx = stacked ? Math.max(0, Math.min(labelOffsetPx, heightPx - STACKED_CONTENT_PX)) : 0;
-  const className = `group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-black px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
+  const className = `dr-press group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-well px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
     stacked ? 'items-start rounded-2xl' : 'items-center rounded-lg'
-  } ${expanded ? 'border-solid border-[var(--dr-aqua)]/50' : 'border-dashed border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'}`;
+  } ${expanded ? 'border-solid border-[var(--dr-aqua)]/50' : 'border-dashed border-hairline'}`;
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onSelectGap) return;
@@ -64,8 +64,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
       onSelectGap(gap, tap);
       return;
     }
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = rect.height > 0 ? Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)) : 0;
+    // The label ignores pointer events, so offsetY is relative to the slot's padding edge.
+    const offsetY = e.detail === 0 ? 0 : e.nativeEvent.offsetY + 1; // Include the 1px top border.
+    const ratio = heightPx > 0 ? Math.max(0, Math.min(1, offsetY / heightPx)) : 0;
     const rawMin = gap.startMin + ratio * (gap.endMin - gap.startMin);
     const maxStart = Math.max(gap.startMin, gap.endMin - 5);
     const snappedStart = Math.max(gap.startMin, Math.min(maxStart, Math.round(rawMin / 5) * 5));
@@ -84,7 +85,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
     <>
       <span
         style={offsetPx ? { marginTop: `${offsetPx}px` } : undefined}
-        className={`flex min-w-0 ${stacked ? 'flex-col gap-0.5 pt-1.5' : 'items-center gap-2'}`}
+        className={`pointer-events-none flex min-w-0 ${stacked ? 'flex-col gap-0.5 pt-1.5' : 'items-center gap-2'}`}
       >
         <span className={`truncate font-digits font-bold text-[var(--dr-aqua)] ${stacked ? 'text-base leading-6' : 'text-xs leading-4'}`}>
           {label}
@@ -95,7 +96,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
       </span>
       <span
         style={offsetPx ? { marginTop: `${offsetPx}px` } : undefined}
-        className={`flex shrink-0 items-center gap-1.5 ${stacked ? 'pt-2' : ''}`}
+        className={`pointer-events-none flex shrink-0 items-center gap-1.5 ${stacked ? 'pt-2' : ''}`}
       >
         {!expanded && systemCount > 0 && (
           <span className="whitespace-nowrap font-digits text-[11px] font-medium text-[var(--text-muted)]">
@@ -125,7 +126,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         style={{ top: `${topPx}px`, height: `${heightPx}px` }}
         aria-label={rangeText}
         aria-expanded={false}
-        className="group absolute inset-x-1 z-10 flex items-center px-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
+        className="dr-press group absolute inset-x-1 z-10 flex items-center px-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
       >
         <span aria-hidden="true" className="h-px flex-1 bg-[var(--border-locked)] transition-colors group-hover:bg-[var(--dr-aqua)]/50" />
       </button>

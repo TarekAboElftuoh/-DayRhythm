@@ -140,8 +140,8 @@ export const TimeScrubber = React.memo(function TimeScrubber({
       aria-valuenow={startMin}
       aria-valuetext={formatMinutes12h(startMin, language)}
       onKeyDown={onKeyDown}
-      className={`relative h-14 overflow-hidden rounded-xl border bg-black select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]/70 ${
-        conflict ? 'border-amber-400/60' : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
+      className={`dr-press dr-press--flat relative h-14 overflow-hidden rounded-xl border bg-well select-none touch-pan-y cursor-grab active:cursor-grabbing focus:outline-none focus-visible:border-[var(--dr-aqua)] focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]/70 ${
+        conflict ? 'border-amber-400/60' : 'border-hairline'
       }`}
     >
       <m.div
@@ -188,7 +188,7 @@ export const TimeScrubber = React.memo(function TimeScrubber({
         />
         {HOURS.map((h) => (
           <div key={h} className="absolute top-0 bottom-0" style={{ left: h * 60 * PX_PER_MIN }}>
-            <div className="absolute top-0 bottom-0 w-px bg-white/45" />
+            <div className="absolute top-0 bottom-0 w-px bg-ink/45" />
             <span className="absolute top-1 left-1 whitespace-nowrap text-xs font-mono-tabular text-[var(--text-muted)]">
               {formatTime24To12h(`${String(h).padStart(2, '0')}:00`, 'ar')}
             </span>

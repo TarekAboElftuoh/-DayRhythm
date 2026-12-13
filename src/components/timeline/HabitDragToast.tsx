@@ -33,19 +33,19 @@ export const HabitDragToast: React.FC<HabitDragToastProps> = ({
         transition={SCRUB_SPRING}
         className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] md:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 glass-pill rounded-full px-3 py-1.5 text-xs"
       >
-        <span className="truncate font-medium text-[var(--text-primary)]">
+        <span className="truncate font-medium text-ink">
           <FluentEmoji emoji={habitToast.emoji} size={14} className="align-[-2px] me-1" />
           {habitToast.habit.title}
         </span>
         <span className="shrink-0 font-mono-tabular font-digits text-[var(--dr-aqua)]">
           {formatMinutes12h(habitToast.nextStartMin, language)}
         </span>
-        <div className="flex shrink-0 items-center gap-1 border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] ps-2">
+        <div className="flex shrink-0 items-center gap-1 border-s border-hairline ps-2">
           {onUndoHabitDrag && (
             <button
               type="button"
               onClick={onUndoHabitDrag}
-              className="min-h-[44px] sm:min-h-[32px] rounded-full px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--border-locked)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="dr-press dr-press--chip min-h-[44px] sm:min-h-[32px] rounded-full px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-[var(--border-locked)] hover:text-ink cursor-pointer"
             >
               تراجع
             </button>
@@ -54,7 +54,7 @@ export const HabitDragToast: React.FC<HabitDragToastProps> = ({
             <button
               type="button"
               onClick={onPinHabitDrag}
-              className="min-h-[44px] sm:min-h-[32px] rounded-full bg-[var(--dr-aqua)]/15 px-2.5 py-1 text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/25 cursor-pointer"
+              className="dr-press dr-press--chip min-h-[44px] sm:min-h-[32px] rounded-full bg-[var(--dr-aqua)]/15 px-2.5 py-1 text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/25 cursor-pointer"
             >
               {pinLabel}
             </button>

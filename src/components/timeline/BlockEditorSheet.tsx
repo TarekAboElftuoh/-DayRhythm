@@ -6,7 +6,6 @@ import { AnimatePresence, m, useDragControls } from 'framer-motion';
 import { Clock, Pencil } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
 import type { AppLanguage, DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -82,131 +81,129 @@ export const BlockEditorSheet: React.FC<{
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <MotionMaxScope>
-      <AnimatePresence>
-        {item && shown && (
+    <AnimatePresence>
+      {item && shown && (
+        <m.div
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
+          className={sheetBackdrop}
+          onPointerDown={(e) => { pressOnBackdropRef.current = e.target === e.currentTarget; }}
+          onClick={() => { if (pressOnBackdropRef.current && !saving) onClose(); }}
+        >
           <m.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}
-            className={sheetBackdrop}
-            onPointerDown={(e) => { pressOnBackdropRef.current = e.target === e.currentTarget; }}
-            onClick={() => { if (pressOnBackdropRef.current && !saving) onClose(); }}
+            ref={isEvent ? undefined : panelRef} data-sweep-scope={isEvent ? undefined : 'modal'}
+            role="dialog" aria-modal="true" aria-labelledby="block-editor-sheet-title" dir="rtl"
+            initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 32, opacity: 0, scale: 0.98 }}
+            transition={SHEET_SPRING} onClick={(e) => e.stopPropagation()}
+            // Swipe-down dismiss starts from the handle only, so scrubbers and scrolling keep their gestures.
+            drag="y" dragControls={dragControls} dragListener={false} dragSnapToOrigin
+            dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.5 }}
+            onDragEnd={(_, info) => { if (!saving && (info.offset.y > 100 || info.velocity.y > 500)) onClose(); }}
+            className={isEvent
+              ? 'flex w-full max-w-md max-h-full'
+              : `${sheetPanel} overflow-y-auto py-4 px-5 space-y-4`}
           >
-            <m.div
-              ref={isEvent ? undefined : panelRef} data-sweep-scope={isEvent ? undefined : 'modal'}
-              role="dialog" aria-modal="true" aria-labelledby="block-editor-sheet-title" dir="rtl"
-              initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 32, opacity: 0, scale: 0.98 }}
-              transition={SHEET_SPRING} onClick={(e) => e.stopPropagation()}
-              // Swipe-down dismiss starts from the handle only, so scrubbers and scrolling keep their gestures.
-              drag="y" dragControls={dragControls} dragListener={false} dragSnapToOrigin
-              dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.5 }}
-              onDragEnd={(_, info) => { if (!saving && (info.offset.y > 100 || info.velocity.y > 500)) onClose(); }}
-              className={isEvent
-                ? 'flex w-full max-w-md max-h-full'
-                : `${sheetPanel} overflow-y-auto py-4 px-5 space-y-4`}
-            >
-              {isEvent ? (
-                <EventSheetLayout
-                  titleId="block-editor-sheet-title"
-                  onDragHandlePointerDown={(e) => dragControls.start(e)}
-                  header={
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 id="block-editor-sheet-title" className="text-sm font-bold text-[var(--text-primary)]">تعديل الحدث</h3>
-                      <div className="flex items-center gap-1 shrink-0">
-                        {onToggleComplete && <ConfirmCheckButton key={item.id} completed={item.completed} disabled={saving} onConfirm={() => { onToggleComplete(shown); onClose(); }} />}
-                        <fieldset disabled={saving} className="shrink-0"><ModalCloseButton onClose={onClose} /></fieldset>
-                      </div>
-                    </div>
-                  }
-                  footer={
-                    <EventSheetFooter
-                      primaryLabel={saving ? 'جارٍ الحفظ' : 'حفظ التعديلات'}
-                      onPrimary={() => { void eventDraft.saveAll(); }}
-                      disabled={!eventDraft.canSave} busy={saving} onCancel={onClose} cancelLabel="إلغاء"
-                    />
-                  }
-                >
-                  <EventEditBody
-                    key={item.id} item={shown} language={language}
-                    title={eventDraft.title} onTitleChange={eventDraft.setTitle}
-                    description={eventDraft.description} onDescriptionChange={eventDraft.setDescription}
-                    seedTitle={eventDraft.seedTitle} fullDescriptionText={eventDraft.fullDescriptionText}
-                    editable={eventDraft.editable} allowOverlap={eventDraft.allowOverlap} onAllowOverlapChange={eventDraft.setAllowOverlap}
-                    startMin={startMin} durationMin={durationMin} point={point}
-                    busySpans={busySpans} lockedSpans={lockedSpans} conflict={conflict} rippleChanges={rippleChanges}
-                    isSaving={saving} onStartChange={setStartMin} onDurationChange={setDurationMin}
-                    onApplySuggested={applySuggestedTime} onRippleShiftFollowing={onRippleShiftFollowing}
-                    onDeleteEvent={onDeleteEvent} onClose={onClose}
-                  />
-                </EventSheetLayout>
-              ) : (
-                <>
-                  <div className="-mt-4 flex h-11 touch-none items-center justify-center sm:hidden" aria-hidden="true" onPointerDown={(e) => dragControls.start(e)}>
-                    <div className="w-10 h-1 rounded-full bg-white/20" />
-                  </div>
+            {isEvent ? (
+              <EventSheetLayout
+                titleId="block-editor-sheet-title"
+                onDragHandlePointerDown={(e) => dragControls.start(e)}
+                header={
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
-                      <div className="min-w-0">
-                        <h3 id="block-editor-sheet-title" className="text-sm font-bold text-[var(--text-primary)] truncate"><bdi>{shown.title}</bdi></h3>
-                        <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">{timeLabel}</div>
-                      </div>
-                    </div>
+                    <h3 id="block-editor-sheet-title" className="text-sm font-bold text-ink">تعديل الحدث</h3>
                     <div className="flex items-center gap-1 shrink-0">
-                      {onToggleComplete && (
-                        <ConfirmCheckButton key={item.id} completed={item.completed} disabled={isSaving} onConfirm={() => { onToggleComplete(shown); onClose(); }} />
-                      )}
-                      {task && openTaskEditor && (
-                        <GlassButton variant="ghost" size="icon" disabled={isSaving} className="h-11 w-11" aria-label="تعديل المهمة" onClick={() => { openTaskEditor(task.id); onClose(); }}>
-                          <Pencil strokeWidth={1.75} className="w-4 h-4" />
-                        </GlassButton>
-                      )}
-                      {item.habit && (
-                        <GlassButton
-                          variant="ghost" size="icon" disabled={isSaving} aria-label="تعديل الاسم والتفاصيل"
-                          onClick={() => { window.dispatchEvent(new CustomEvent(HABIT_EDIT_EVENT, { detail: { habitId: item.habit!.id } })); onClose(); }}
-                        >
-                          <Pencil strokeWidth={1.75} className="w-4 h-4" />
-                        </GlassButton>
-                      )}
+                      {onToggleComplete && <ConfirmCheckButton key={item.id} completed={item.completed} disabled={saving} onConfirm={() => { onToggleComplete(shown); onClose(); }} />}
                       <fieldset disabled={saving} className="shrink-0"><ModalCloseButton onClose={onClose} /></fieldset>
                     </div>
                   </div>
-                  {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}
-                  {item.dayTaskId && <TaskGridVisibilityRow dayTaskId={item.dayTaskId} onHide={onClose} />}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                      <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span>وقت البداية</span>
-                    </div>
-                    <TimeScrubber startMin={startMin} language={language} conflict={conflict.hasConflict} busy={busySpans} locked={lockedSpans} onChange={setStartMin} />
-                  </div>
-                  {!point && (
-                    <div className="space-y-2">
-                      <div className="text-xs font-semibold text-[var(--text-primary)]">المدة</div>
-                      <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
-                    </div>
-                  )}
-                  {item.habit && onToggleHabitLockMerge && (
-                    <LockMergeToggle compact locked={Boolean(liveHabit?.lockMerge)} disabled={isSaving} onChange={() => onToggleHabitLockMerge(item.habit!.id)} />
-                  )}
-                  <BlockEditorFooter
-                    key={item.id} item={shown} language={language} isSaving={isSaving} futureDay={futureDay} reminder={reminder}
-                    detachesMagnet={willDetachHabitMagnet(shown, startMin, liveHabit)}
-                    conflict={conflict} rippleChanges={rippleChanges} onApplySuggested={applySuggestedTime} onClose={onClose}
-                    // A point keeps duration 0; exactSlot and the DayTask patch leave its stored length unset.
-                    onSave={(scope) => {
-                      if (shouldSkipHabitSave(shown, { startMin, durationMin, scope })) { onClose(); return; }
-                      void onSave(shown, { startMin, durationMin, scope });
-                    }}
-                    onRippleShiftFollowing={onRippleShiftFollowing} onDeleteEvent={onDeleteEvent}
-                    onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask}
+                }
+                footer={
+                  <EventSheetFooter
+                    primaryLabel={saving ? 'جارٍ الحفظ' : 'حفظ التعديلات'}
+                    onPrimary={() => { void eventDraft.saveAll(); }}
+                    disabled={!eventDraft.canSave} busy={saving} onCancel={onClose} cancelLabel="إلغاء"
                   />
-                </>
-              )}
-            </m.div>
+                }
+              >
+                <EventEditBody
+                  key={item.id} item={shown} language={language}
+                  title={eventDraft.title} onTitleChange={eventDraft.setTitle}
+                  description={eventDraft.description} onDescriptionChange={eventDraft.setDescription}
+                  seedTitle={eventDraft.seedTitle} fullDescriptionText={eventDraft.fullDescriptionText}
+                  editable={eventDraft.editable} allowOverlap={eventDraft.allowOverlap} onAllowOverlapChange={eventDraft.setAllowOverlap}
+                  startMin={startMin} durationMin={durationMin} point={point}
+                  busySpans={busySpans} lockedSpans={lockedSpans} conflict={conflict} rippleChanges={rippleChanges}
+                  isSaving={saving} onStartChange={setStartMin} onDurationChange={setDurationMin}
+                  onApplySuggested={applySuggestedTime} onRippleShiftFollowing={onRippleShiftFollowing}
+                  onDeleteEvent={onDeleteEvent} onClose={onClose}
+                />
+              </EventSheetLayout>
+            ) : (
+              <>
+                <div className="-mt-4 flex h-11 touch-none items-center justify-center sm:hidden" aria-hidden="true" onPointerDown={(e) => dragControls.start(e)}>
+                  <div className="w-10 h-1 rounded-full bg-ink/20" />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
+                    <div className="min-w-0">
+                      <h3 id="block-editor-sheet-title" className="text-sm font-bold text-ink truncate"><bdi>{shown.title}</bdi></h3>
+                      <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">{timeLabel}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {onToggleComplete && (
+                      <ConfirmCheckButton key={item.id} completed={item.completed} disabled={isSaving} onConfirm={() => { onToggleComplete(shown); onClose(); }} />
+                    )}
+                    {task && openTaskEditor && (
+                      <GlassButton variant="ghost" size="icon" disabled={isSaving} className="h-11 w-11" aria-label="تعديل المهمة" onClick={() => { openTaskEditor(task.id); onClose(); }}>
+                        <Pencil strokeWidth={1.75} className="w-4 h-4" />
+                      </GlassButton>
+                    )}
+                    {item.habit && (
+                      <GlassButton
+                        variant="ghost" size="icon" disabled={isSaving} aria-label="تعديل الاسم والتفاصيل"
+                        onClick={() => { window.dispatchEvent(new CustomEvent(HABIT_EDIT_EVENT, { detail: { habitId: item.habit!.id } })); onClose(); }}
+                      >
+                        <Pencil strokeWidth={1.75} className="w-4 h-4" />
+                      </GlassButton>
+                    )}
+                    <fieldset disabled={saving} className="shrink-0"><ModalCloseButton onClose={onClose} /></fieldset>
+                  </div>
+                </div>
+                {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}
+                {item.dayTaskId && <TaskGridVisibilityRow dayTaskId={item.dayTaskId} onHide={onClose} />}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                    <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span>وقت البداية</span>
+                  </div>
+                  <TimeScrubber startMin={startMin} language={language} conflict={conflict.hasConflict} busy={busySpans} locked={lockedSpans} onChange={setStartMin} />
+                </div>
+                {!point && (
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-ink">المدة</div>
+                    <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
+                  </div>
+                )}
+                {item.habit && onToggleHabitLockMerge && (
+                  <LockMergeToggle compact locked={Boolean(liveHabit?.lockMerge)} disabled={isSaving} onChange={() => onToggleHabitLockMerge(item.habit!.id)} />
+                )}
+                <BlockEditorFooter
+                  key={item.id} item={shown} language={language} isSaving={isSaving} futureDay={futureDay} reminder={reminder}
+                  detachesMagnet={willDetachHabitMagnet(shown, startMin, liveHabit)}
+                  conflict={conflict} rippleChanges={rippleChanges} onApplySuggested={applySuggestedTime} onClose={onClose}
+                  // A point keeps duration 0; exactSlot and the DayTask patch leave its stored length unset.
+                  onSave={(scope) => {
+                    if (shouldSkipHabitSave(shown, { startMin, durationMin, scope })) { onClose(); return; }
+                    void onSave(shown, { startMin, durationMin, scope });
+                  }}
+                  onRippleShiftFollowing={onRippleShiftFollowing} onDeleteEvent={onDeleteEvent}
+                  onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask}
+                />
+              </>
+            )}
           </m.div>
-        )}
-      </AnimatePresence>
-    </MotionMaxScope>,
+        </m.div>
+      )}
+    </AnimatePresence>,
     document.body,
   );
 };
