@@ -9,10 +9,13 @@ export interface GlassButtonGroupProps {
 }
 
 /** Portaled popovers are not DOM descendants, so their buttons never join the row. */
-const rowButtons = (root: HTMLElement): HTMLButtonElement[] =>
-  Array.from(root.querySelectorAll<HTMLButtonElement>('button:not([disabled])')).filter(
-    (button) => button.getClientRects().length > 0,
-  );
+const rowButtons = (root: HTMLElement): HTMLButtonElement[] => {
+  const reading = getComputedStyle(root).direction === 'rtl' ? -1 : 1;
+  // Visual order, since CSS `order` can move a button away from its DOM position.
+  return Array.from(root.querySelectorAll<HTMLButtonElement>('button:not([disabled])'))
+    .filter((button) => button.getClientRects().length > 0)
+    .sort((a, b) => (a.getBoundingClientRect().left - b.getBoundingClientRect().left) * reading);
+};
 
 /** One tab stop for a row of buttons; arrows follow the computed reading direction. */
 export function GlassButtonGroup({ label, className = '', children }: GlassButtonGroupProps) {
@@ -68,7 +71,7 @@ export function GlassButtonGroup({ label, className = '', children }: GlassButto
         const focused = buttons.find((button) => button.isSameNode(event.target));
         if (focused) setTabStop(buttons, focused);
       }}
-      className={`flex items-center gap-2 ${className}`.trim()}
+      className={`flex items-center ${className}`.trim()}
     >
       {children}
     </div>

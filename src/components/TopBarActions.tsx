@@ -4,6 +4,7 @@ import type { AppLanguage, QuietModeType } from '../types/dayrhythm';
 import { PWAInstallButton } from './PWAInstallButton';
 import { MeetingModeButton } from './MeetingModeButton';
 import { topBarIconClass } from './topBarStyles';
+import { GlassButtonGroup } from './ui/GlassButtonGroup';
 
 /** Install, then icon-only Meeting, Settings and Theme. */
 export const TopBarActions: React.FC<{
@@ -48,7 +49,10 @@ export const TopBarActions: React.FC<{
     : 'contents';
 
   return (
-    <div className={borderless ? 'flex items-center gap-1 shrink-0' : 'flex items-center gap-1.5 sm:gap-2 shrink-0'}>
+    <GlassButtonGroup
+      label={language === 'ar' ? 'أدوات الشريط العلوي' : 'Top bar tools'}
+      className={borderless ? 'gap-1 shrink-0' : 'gap-1.5 sm:gap-2 shrink-0'}
+    >
       <PWAInstallButton language={language} />
       <div className={meetingWrapClass}>
         <MeetingModeButton quietMode={quietMode} onSetQuietMode={onSetQuietMode} />
@@ -76,6 +80,6 @@ export const TopBarActions: React.FC<{
           {sunMode ? <Moon strokeWidth={stroke} className="w-4 h-4" /> : <Sun strokeWidth={stroke} className="w-4 h-4" />}
         </button>
       )}
-    </div>
+    </GlassButtonGroup>
   );
 };
