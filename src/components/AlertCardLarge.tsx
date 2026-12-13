@@ -22,13 +22,13 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
       dir="rtl"
       role="alert"
       aria-live="assertive"
-      className={`glass-card relative isolate overflow-hidden rounded-[36px] border px-10 py-7 text-center font-[Cairo,system-ui,sans-serif] text-[var(--text-primary)] ${ALERT_BORDER} ${alertAccent(data)} ${className}`}
+      className={`glass-card relative isolate overflow-hidden rounded-[36px] border px-10 py-7 text-center font-[Cairo,system-ui,sans-serif] text-ink ${ALERT_BORDER} ${alertAccent(data)} ${className}`}
     >
       <div className="relative flex flex-col items-center gap-3">
         <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="justify-center text-base" />
-        <p className="break-words text-4xl font-bold leading-snug text-[var(--text-primary)]">{data.title || 'تنبيه إيقاع اليوم'}</p>
+        <p className="break-words text-4xl font-bold leading-snug text-ink">{data.title || 'تنبيه إيقاع اليوم'}</p>
         {bodyText && (
-          <p className="max-w-2xl whitespace-pre-line break-words rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-6 py-3 text-lg leading-relaxed text-[var(--text-muted)]">
+          <p className="max-w-2xl whitespace-pre-line break-words rounded-xl border border-hairline bg-veil/40 sun:bg-[var(--sun-hover)] px-6 py-3 text-lg leading-relaxed text-[var(--text-muted)]">
             {bodyText}
           </p>
         )}
@@ -37,7 +37,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
 
       <div className="relative mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">
         {confirmActions.map((a) => (
-          <button key={a.key} type="button" onClick={a.onClick} className={`md:col-span-3 w-full min-h-[44px] flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-4 text-2xl font-bold ${a.className}`}>
+          <button key={a.key} type="button" onClick={a.onClick} className={`md:col-span-3 w-full min-h-[44px] flex dr-press cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-4 text-2xl font-bold ${a.className}`}>
             {a.icon}
             <span>{a.label}</span>
           </button>
@@ -45,7 +45,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
         <button
           type="button"
           onClick={onDone}
-          className={`md:col-span-3 w-full min-h-[44px] flex cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-4 text-2xl font-bold ${ALERT_PRIMARY} transition-transform active:scale-[0.98]`}
+          className={`md:col-span-3 w-full min-h-[44px] flex dr-press cursor-pointer items-center justify-center gap-2 rounded-2xl px-6 py-4 text-2xl font-bold ${ALERT_PRIMARY}`}
         >
           {doneIcon}
           <span>{doneLabel}</span>
@@ -56,7 +56,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
               key={m}
               type="button"
               onClick={() => onSnooze(m)}
-              className="w-full min-h-[44px] cursor-pointer rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[#ffffff] px-3 py-3.5 text-lg font-semibold text-[var(--text-primary)] hover:border-white/25 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors"
+              className="w-full min-h-[44px] dr-press cursor-pointer rounded-2xl border border-hairline bg-veil/40 sun:bg-well px-3 py-3.5 text-lg font-semibold text-ink hover:border-ink/25 sun:hover:bg-[var(--sun-hover)]"
             >
               {snoozeLabel(m)}
             </button>

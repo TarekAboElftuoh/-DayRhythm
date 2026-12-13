@@ -48,13 +48,13 @@ export interface AlertCardProps {
   className?: string;
 }
 
-export const ALERT_PRIMARY = 'bg-[var(--alert-accent)] text-[#000000] [html.theme-sun_&]:text-[#ffffff]';
+export const ALERT_PRIMARY = 'bg-[var(--alert-accent)] text-on-accent';
 
 export function alertAccent(data: AlertCardData): string {
-  if (data.isWakeElectrolyte) return '[--alert-accent:#fbbf24] [--alert-ink:#fbbf24] [html.theme-sun_&]:[--alert-ink:#854d0e]';
-  if (data.isWater) return '[--alert-accent:#38bdf8] [--alert-ink:#7dd3fc] [html.theme-sun_&]:[--alert-ink:#075985]';
-  if (data.isMedication) return '[--alert-accent:#fb7185] [--alert-ink:#fda4af] [html.theme-sun_&]:[--alert-ink:#9f1239]';
-  return '[--alert-accent:#7fffd4] [html.theme-sun_&]:[--alert-accent:var(--dr-aqua)] [--alert-ink:var(--dr-aqua)]';
+  if (data.isWakeElectrolyte) return '[--alert-accent:#fbbf24] [--alert-ink:#fbbf24] sun:[--alert-ink:#854d0e]';
+  if (data.isWater) return '[--alert-accent:#38bdf8] [--alert-ink:#7dd3fc] sun:[--alert-ink:#075985]';
+  if (data.isMedication) return '[--alert-accent:#fb7185] [--alert-ink:#fda4af] sun:[--alert-ink:#9f1239]';
+  return '[--alert-accent:#7fffd4] sun:[--alert-accent:var(--dr-aqua)] [--alert-ink:var(--dr-aqua)]';
 }
 
 export const ALERT_BORDER = 'border-[color-mix(in_srgb,var(--alert-ink)_55%,transparent)]';
@@ -86,7 +86,7 @@ export const AlertMetaRow: React.FC<{
     {data.time12h && (
       <>
         <span className="text-[var(--text-muted)]">·</span>
-        <bdi className="font-mono-tabular font-semibold text-[var(--text-primary)]">{data.time12h}</bdi>
+        <bdi className="font-mono-tabular font-semibold text-ink">{data.time12h}</bdi>
       </>
     )}
     {countdownText && !data.isContinuous && (

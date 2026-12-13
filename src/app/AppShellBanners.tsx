@@ -45,8 +45,8 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
           >
             <span className={showRevokedBanner ? 'text-[var(--dr-warning)] font-semibold' : 'text-[var(--text-muted)]'}>
               {showRevokedBanner
-                ? <>توقف ربط <bdi>Google</bdi> ومزامنة التقويم والمهام</>
-                : <>فعّل الربط الدائم مع <bdi>Google</bdi> لاستمرار المزامنة</>}
+                ? <>توقف ربط <bdi dir="ltr">Google</bdi> ومزامنة التقويم والمهام</>
+                : <>فعّل الربط الدائم مع <bdi dir="ltr">Google</bdi> لاستمرار المزامنة</>}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {isPermanentLinkAvailable() && !permanentLinkActive && (
@@ -92,7 +92,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       {queuedGoogleOpsCount > 0 && (
         <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)]">
-            بانتظار الاتصال لمزامنة التعديلات مع <bdi>Google</bdi> (<bdi dir="ltr">{queuedGoogleOpsCount}</bdi>)
+            بانتظار الاتصال لمزامنة التعديلات مع <bdi dir="ltr">Google</bdi> (<bdi dir="ltr">{queuedGoogleOpsCount}</bdi>)
           </div>
         </div>
       )}
@@ -100,9 +100,9 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       {failedGoogleOps.length > 0 && (
         <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
           <div className="rounded-xl border border-rose-400/35 bg-rose-400/[0.06] px-4 py-3 text-[13px] text-[var(--dr-danger)] space-y-2">
-            <div className="font-semibold">تعذرت مزامنة تعديلات <bdi>Google</bdi> (<bdi dir="ltr">{failedGoogleOps.length}</bdi>)</div>
+            <div className="font-semibold">تعذرت مزامنة تعديلات <bdi dir="ltr">Google</bdi> (<bdi dir="ltr">{failedGoogleOps.length}</bdi>)</div>
             {failedGoogleOps.map((op) => (
-              <div key={op.id} className="flex flex-wrap items-center justify-between gap-2 text-[var(--text-primary)]">
+              <div key={op.id} className="flex flex-wrap items-center justify-between gap-2 text-ink">
                 <div className="flex min-w-0 items-start gap-2">
                   {op.kind === 'calendar' ? <CalendarDays size={16} aria-hidden="true" /> : <ListTodo size={16} aria-hidden="true" />}
                   <span className="min-w-0 break-words">

@@ -4,8 +4,8 @@ import { haptic } from '../services/hapticBridge';
 import './ChargeLimitControl.css';
 
 const limits = [80, 85, 90, 95, 100];
-const surface = 'border border-white/15 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]';
-const button = `${surface} min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold cursor-pointer hover:border-white/40 [html.theme-sun_&]:hover:border-[var(--sun-hairline-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dr-aqua)]`;
+const surface = 'border border-ink/15 sun:border-hairline bg-[var(--bg-surface)] text-ink';
+const button = `${surface} min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold dr-press dr-press--chip cursor-pointer hover:border-ink/40 sun:hover:border-[var(--sun-hairline-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dr-aqua)]`;
 
 type LimitConfirmation = { percent: number; sequence: number };
 
@@ -76,7 +76,7 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
                 onChange(pct);
               }
             }}
-            className={`${button} relative px-1 font-mono-tabular aria-pressed:border-[var(--dr-aqua)] aria-pressed:bg-[var(--dr-aqua)]/15 aria-pressed:text-[var(--dr-aqua)] [html.theme-sun_&[aria-pressed=true]]:text-[var(--sun-accent-ink)]`}
+            className={`${button} relative px-1 font-mono-tabular aria-pressed:border-[var(--dr-aqua)] aria-pressed:bg-[var(--dr-aqua)]/15 aria-pressed:text-[var(--dr-aqua)] sun:aria-pressed:text-[var(--sun-accent-ink)]`}
           >
             {value === pct && confirmation?.percent === pct && (
               <span key={confirmation.sequence} aria-hidden="true" className="charge-limit-confirmation pointer-events-none absolute inset-0 rounded-[inherit]" />

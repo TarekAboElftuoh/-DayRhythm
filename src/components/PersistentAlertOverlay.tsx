@@ -151,12 +151,12 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   // One completion button, named after what it completes.
   const done = isWater
     ? isWakeElectrolyte
-      ? { label: 'شربت الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FBBF24] text-[#000000]' }
-      : { label: 'شربت كوبًا من الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#38BDF8] text-[#000000]' }
+      ? { label: 'شربت الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FBBF24] text-on-accent sun:text-ink' }
+      : { label: 'شربت كوبًا من الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#38BDF8] text-on-accent sun:text-ink' }
     : alert?.medicationId
-      ? { label: 'تناولت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FB7185] text-[#000000]' }
+      ? { label: 'تناولت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FB7185] text-on-accent sun:text-ink' }
       : alert?.taskId && alert.taskListId
-        ? { label: 'أنجزت المهمة', className: 'bg-[#34D399] text-[#000000]' }
+        ? { label: 'أنجزت المهمة', className: 'bg-[#34D399] text-on-accent sun:text-ink' }
         : null;
 
   const canComplete = !isAdhan && Boolean(done || (alert && !alert.isTest && (
@@ -165,48 +165,50 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <AnimatePresence>
-      {alert && (
-        <m.div
-          key={alert.id}
-          initial={{ opacity: 0, y: 10, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 10, scale: 0.97 }}
-          transition={{ duration: 0.19, ease: 'easeOut' }}
-          className={[
-            'fixed z-[310] pointer-events-auto overflow-y-auto overscroll-contain',
-            'max-h-[calc(100dvh-5.75rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
-            'max-md:[body:has([aria-modal=true])_&]:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]',
-            'max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] inset-x-7',
-            'md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
-          ].join(' ')}
-        >
-          <AlertCard
-            data={{
-              title: alert.title,
-              description: alert.description,
-              sourceLabel: alert.sourceLabel,
-              time12h: alert.time12h,
-              isAdhan,
-              isWater,
-              isWakeElectrolyte,
-              isMedication: alert.category === 'medication',
-              isContinuous: alert.isContinuous,
-            }}
-            progressPct={progressPct}
-            countdownText={remFormatted}
-            queuedCount={alert.queuedCount}
-            snoozeMinutes={snoozeMin}
-            doneLabel={canComplete ? (done?.label ?? 'تم') : 'إيقاف التنبيه'}
-            doneIcon={canComplete ? done?.icon : undefined}
-            doneClassName={canComplete ? done?.className : undefined}
-            onSnooze={!isAdhan && onSnoozeAlert ? () => onSnoozeAlert(alert, snoozeMin) : undefined}
-            onDone={canComplete ? handleDone : () => onDismiss({ occurrenceKey: alert.occurrenceKey })}
-            onClose={canComplete ? () => onDismiss({ occurrenceKey: alert.occurrenceKey }) : undefined}
-          />
-        </m.div>
-      )}
-    </AnimatePresence>,
+    <div
+      className={[
+        'fixed z-[310] grid pointer-events-none inset-x-7 bottom-[calc(4.75rem+env(safe-area-inset-bottom))]',
+        'transition-[translate] duration-200 ease-out motion-reduce:transition-none max-md:[body:has([aria-modal=true])_&]:translate-y-16',
+        'md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
+      ].join(' ')}
+    >
+      <AnimatePresence>
+        {alert && (
+          <m.div
+            key={alert.id}
+            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ duration: 0.19, ease: 'easeOut' }}
+            className="col-start-1 row-start-1 self-end min-w-0 pointer-events-auto overflow-y-auto overscroll-contain max-h-[calc(100dvh-5.75rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]"
+          >
+            <AlertCard
+              data={{
+                title: alert.title,
+                description: alert.description,
+                sourceLabel: alert.sourceLabel,
+                time12h: alert.time12h,
+                isAdhan,
+                isWater,
+                isWakeElectrolyte,
+                isMedication: alert.category === 'medication',
+                isContinuous: alert.isContinuous,
+              }}
+              progressPct={progressPct}
+              countdownText={remFormatted}
+              queuedCount={alert.queuedCount}
+              snoozeMinutes={snoozeMin}
+              doneLabel={canComplete ? (done?.label ?? 'تم') : 'إيقاف التنبيه'}
+              doneIcon={canComplete ? done?.icon : undefined}
+              doneClassName={canComplete ? done?.className : undefined}
+              onSnooze={!isAdhan && onSnoozeAlert ? () => onSnoozeAlert(alert, snoozeMin) : undefined}
+              onDone={canComplete ? handleDone : () => onDismiss({ occurrenceKey: alert.occurrenceKey })}
+              onClose={canComplete ? () => onDismiss({ occurrenceKey: alert.occurrenceKey }) : undefined}
+            />
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>,
     document.body,
   );
 };

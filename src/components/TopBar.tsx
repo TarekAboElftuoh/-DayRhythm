@@ -6,7 +6,6 @@ import { t } from '../engines/i18n';
 import { TopBarActions } from './TopBarActions';
 import type { UpdateCheckResult } from '../services/updateCheckService';
 import { TopBarUpdateBanner } from './TopBarUpdateBanner';
-import { MotionMaxScope } from './ui/MotionMaxScope';
 import { SyncPulseDot } from './ui/SyncPulseDot';
 import { resolveNavPlatform } from '../services/platform';
 import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
@@ -80,8 +79,8 @@ export const TopBar: React.FC<TopBarProps> = ({
         onClick={() => onSelectTab('dashboard')}
         className={
           hasBorderlessWindow
-            ? 'text-[14px] font-semibold text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer h-8 inline-flex items-center gap-2'
-            : 'text-sm sm:text-base font-bold text-white whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer min-h-[44px] sm:min-h-[40px] flex items-center gap-2'
+            ? 'text-[14px] font-semibold text-ink whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] dr-press cursor-pointer h-8 inline-flex items-center gap-2'
+            : 'text-sm sm:text-base font-bold text-ink whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] dr-press cursor-pointer min-h-[44px] sm:min-h-[40px] flex items-center gap-2'
         }
       >
         {brandLogoSrc && (
@@ -89,7 +88,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             src={brandLogoSrc}
             alt={language === 'ar' ? 'شعار إيقاع اليوم' : 'DayRhythm logo'}
             referrerPolicy="no-referrer"
-            className={hasBorderlessWindow ? 'w-6 h-6 rounded-[6px] object-cover ring-1 ring-white/10 shrink-0' : 'w-7 h-7 rounded-xl object-cover ring-1 ring-white/10 shrink-0'}
+            className={hasBorderlessWindow ? 'w-6 h-6 rounded-[6px] object-cover ring-1 ring-hairline shrink-0' : 'w-7 h-7 rounded-xl object-cover ring-1 ring-hairline shrink-0'}
           />
         )}
         <span className="sm:hidden">{language === 'ar' ? 'إيقاع اليوم' : 'DayRhythm'}</span>
@@ -123,7 +122,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   );
 
   return (
-    <MotionMaxScope>
+    <>
       {hasBorderlessWindow ? (
         <header
           onMouseDown={onDragDown}
@@ -158,10 +157,12 @@ export const TopBar: React.FC<TopBarProps> = ({
       )}
 
       {/* Mobile Bottom Thumb-Zone Navigation (hidden while soft keyboard is open) */}
-      {!isMobileKeyboardOpen && (
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        inert={isMobileKeyboardOpen}
+        className={`md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate] duration-200 ease-out motion-reduce:transition-none ${
+          isMobileKeyboardOpen ? 'translate-y-full pointer-events-none' : 'translate-y-0'
+        }`}
       >
         <div className="grid grid-cols-3 gap-1">
           {navItems.map((item) => {
@@ -173,8 +174,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 onClick={() => onSelectTab(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative min-h-[48px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-colors active:scale-[0.97] cursor-pointer select-none ${
-                  active ? 'text-[var(--dr-aqua)] font-bold' : 'text-zinc-500 hover:text-zinc-200'
+                className={`relative min-h-[48px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-1 dr-press cursor-pointer select-none ${
+                  active ? 'text-[var(--dr-aqua)] font-bold' : 'text-[var(--text-muted)] hover:text-zinc-200'
                 }`}
               >
                 {active && (
@@ -193,7 +194,6 @@ export const TopBar: React.FC<TopBarProps> = ({
           })}
         </div>
       </nav>
-      )}
-    </MotionMaxScope>
+    </>
   );
 };

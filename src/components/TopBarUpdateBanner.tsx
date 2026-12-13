@@ -31,7 +31,7 @@ export const TopBarUpdateBanner: React.FC<{
             href={availableUpdate.downloadUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex items-center gap-1.5"
+            className="dr-press glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex items-center gap-1.5"
           >
             <Download strokeWidth={1.75} className="w-4 h-4" />
             <span>{language === 'ar' ? 'تنزيل APK' : 'Download APK'}</span>
@@ -42,7 +42,7 @@ export const TopBarUpdateBanner: React.FC<{
             href={availableUpdate.apkUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex md:hidden items-center gap-1.5"
+            className="dr-press glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex md:hidden items-center gap-1.5"
           >
             <Download strokeWidth={1.75} className="w-4 h-4" />
             <span>{language === 'ar' ? 'تنزيل APK' : 'Download APK'}</span>
@@ -53,7 +53,7 @@ export const TopBarUpdateBanner: React.FC<{
             href={availableUpdate.downloadUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={`glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold items-center gap-1.5 ${
+            className={`dr-press glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold items-center gap-1.5 ${
               availableUpdate.exeUrl ? 'hidden md:inline-flex' : 'inline-flex'
             }`}
           >
@@ -74,7 +74,7 @@ export const TopBarUpdateBanner: React.FC<{
             type="button"
             onClick={onDismissUpdate}
             aria-label={language === 'ar' ? 'إغلاق إشعار التحديث' : 'Dismiss update notice'}
-            className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] rounded-xl text-zinc-400 hover:text-white hover:bg-white/[0.06] flex items-center justify-center cursor-pointer"
+            className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] rounded-xl text-zinc-400 hover:text-ink hover:bg-ink/6 flex items-center justify-center dr-press dr-press--chip cursor-pointer"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
           </button>

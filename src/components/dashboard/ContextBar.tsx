@@ -11,7 +11,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
     <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-x-4 gap-y-3 pb-1">
       <div className="space-y-1 min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+          <h1 className="text-xl sm:text-2xl font-semibold text-ink">
             {language === 'ar' ? todayCalendarMeta.weekdayAr : todayCalendarMeta.weekdayEn}
           </h1>
           <span className="text-[13px] sm:text-sm text-[var(--text-muted)] font-medium">
@@ -30,7 +30,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
             <>
               <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
               <span
-                className="text-[13px] font-semibold text-[var(--text-primary)] inline-flex items-center gap-1"
+                className="text-[13px] font-semibold text-ink inline-flex items-center gap-1"
                 title="الأيام البيض"
               >
                 <Circle size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
@@ -55,7 +55,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--text-muted)]">
           <span
             title="الموقع الحالي"
-            className="text-[var(--text-primary)] font-medium inline-flex items-center gap-1"
+            className="text-ink font-medium inline-flex items-center gap-1"
           >
             <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <bdi>
@@ -71,7 +71,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
             <>
               <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
               <span
-                className="inline-flex items-center gap-1 text-[var(--text-primary)]"
+                className="inline-flex items-center gap-1 text-ink"
                 title={`العظمى ${weatherInfo.maxTempC}°C`}
               >
                 <Thermometer size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -122,7 +122,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                 aria-expanded={showSilentInbox}
                 aria-controls="dashboard-silent-inbox"
                 onClick={() => setShowSilentInbox((v) => !v)}
-                className="text-[var(--text-primary)] hover:text-[var(--dr-aqua)] font-medium cursor-pointer min-h-11 min-w-11 rounded-lg px-2 transition-colors inline-flex items-center gap-2"
+                className="text-ink hover:text-[var(--dr-aqua)] font-medium dr-press cursor-pointer min-h-11 min-w-11 rounded-lg px-2 inline-flex items-center gap-2"
               >
                 <BellOff size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
                 <span>تنبيهات صامتة <bdi dir="ltr">({silentNotifications.length})</bdi></span>

@@ -76,7 +76,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
 
       {lastDeletedWorkspaceItem && (
         <div className="rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/[0.07] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px]">
-          <div className="flex items-center gap-2 text-[var(--text-primary)] min-w-0">
+          <div className="flex items-center gap-2 text-ink min-w-0">
             <RotateCcw strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
             <span className="truncate">
               تم حذف «<bdi>{lastDeletedWorkspaceItem.title}</bdi>»
@@ -104,7 +104,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
         <div className="rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px]">
           <div className="flex items-center gap-2">
             <RotateCcw strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-            <span className="text-[var(--text-primary)] font-semibold">
+            <span className="text-ink font-semibold">
               تم حذف <FluentEmoji emoji={lastDeletedBlock.emojiPair} size={14} className="inline-block align-[-2px] mx-1" /> (<bdi dir="ltr">{shakeUndoSecondsLeft}</bdi> ث)
             </span>
           </div>

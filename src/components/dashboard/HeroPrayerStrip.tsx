@@ -31,7 +31,7 @@ export function HeroPrayerStrip({
               >
                 <div
                   className={`text-[13px] truncate ${
-                    isNextPrayer ? 'font-semibold text-[var(--text-primary)]' : isPassed ? 'font-medium text-[var(--text-muted)]' : 'font-medium text-[var(--text-primary)]'
+                    isNextPrayer ? 'font-semibold text-ink' : isPassed ? 'font-medium text-[var(--text-muted)]' : 'font-medium text-ink'
                   }`}
                 >
                   {language === 'ar' ? p.nameAr : p.nameEn}
@@ -41,7 +41,7 @@ export function HeroPrayerStrip({
                     showLivePrayer
                       ? isNextPrayer
                         ? 'text-[var(--dr-aqua)]'
-                        : isPassed ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
+                        : isPassed ? 'text-[var(--text-muted)]' : 'text-ink'
                       : 'text-[var(--text-muted)]'
                   }`}
                 >

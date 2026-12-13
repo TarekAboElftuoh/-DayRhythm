@@ -30,10 +30,10 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
       dir="rtl"
       role="alert"
       aria-live="assertive"
-      className={`glass-card relative isolate overflow-hidden rounded-2xl border text-start font-[Cairo,system-ui,sans-serif] text-[var(--text-primary)] ${ALERT_BORDER} ${alertAccent(data)} ${className}`}
+      className={`glass-card relative isolate overflow-hidden rounded-2xl border text-start font-[Cairo,system-ui,sans-serif] text-ink ${ALERT_BORDER} ${alertAccent(data)} ${className}`}
     >
       {typeof progressPct === 'number' && (
-        <div className="relative h-1 w-full bg-white/10 [html.theme-sun_&]:bg-[var(--sun-track)] overflow-hidden">
+        <div className="relative h-1 w-full bg-track overflow-hidden">
           <div
             className="h-full w-full origin-right transition-transform duration-1000 ease-linear"
             style={{ transform: `scaleX(${Math.max(0, Math.min(1, progressPct / 100))})`, background: 'var(--alert-ink)' }}
@@ -45,9 +45,9 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="text-xs" />
-            <p className="mt-1 break-words text-sm font-bold leading-snug text-[var(--text-primary)]">{data.title || 'تنبيه إيقاع اليوم'}</p>
+            <p className="mt-1 break-words text-sm font-bold leading-snug text-ink">{data.title || 'تنبيه إيقاع اليوم'}</p>
             {bodyText && (
-              <p className="mt-2 whitespace-pre-line break-words rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black/40 [html.theme-sun_&]:bg-[var(--sun-hover)] px-3 py-2 text-xs leading-relaxed text-[var(--text-muted)]">
+              <p className="mt-2 whitespace-pre-line break-words rounded-xl border border-hairline bg-veil/40 sun:bg-[var(--sun-hover)] px-3 py-2 text-xs leading-relaxed text-[var(--text-muted)]">
                 {bodyText}
               </p>
             )}
@@ -57,7 +57,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
             <button
               type="button"
               onClick={onClose}
-              className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl p-2 text-[var(--text-muted)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] hover:text-[var(--text-primary)] transition-colors"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 dr-press dr-press--chip cursor-pointer items-center justify-center rounded-xl p-2 text-[var(--text-muted)] hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] hover:text-ink"
               aria-label="إغلاق التنبيه"
               title="إغلاق وإيقاف الصوت على أجهزتك"
             >
@@ -74,7 +74,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
               key={a.key}
               type="button"
               onClick={a.onClick}
-              className={`flex min-h-[44px] w-full md:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold ${a.className}`}
+              className={`flex min-h-[44px] w-full md:w-auto dr-press cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold ${a.className}`}
             >
               {a.icon}
               <span>{a.label}</span>
@@ -84,7 +84,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
             <button
               type="button"
               onClick={() => onSnooze(snoozeMinutes)}
-              className="flex min-h-[44px] w-full md:w-auto cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 px-3 py-2 text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/22"
+              className="flex min-h-[44px] w-full md:w-auto dr-press cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 px-3 py-2 text-xs font-bold text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/22"
             >
               <Clock strokeWidth={1.75} className="h-4 w-4" />
               <span>{snoozeLabel(snoozeMinutes)}</span>
@@ -93,7 +93,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
           <button
             type="button"
             onClick={onDone}
-            className={`flex min-h-[44px] w-full md:w-auto cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold ${doneClassName ?? ALERT_PRIMARY}`}
+            className={`flex min-h-[44px] w-full md:w-auto dr-press cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold ${doneClassName ?? ALERT_PRIMARY}`}
           >
             {doneIcon ?? (data.isContinuous && <BellOff strokeWidth={1.75} className="h-4 w-4" />)}
             <span>{doneLabel}</span>

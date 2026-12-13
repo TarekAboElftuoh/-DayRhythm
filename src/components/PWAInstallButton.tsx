@@ -25,7 +25,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ language }) 
       <button
         type="button"
         onClick={() => void promptInstall()}
-        className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+        className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 flex items-center gap-1.5 dr-press dr-press--chip cursor-pointer whitespace-nowrap shrink-0"
         title={
           language === 'ar'
             ? 'تثبيت إيقاع اليوم كتطبيق مستقل مع اختصارات الشاشة الرئيسية'
@@ -45,7 +45,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ language }) 
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border border-white/15 bg-white/[0.04] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+          className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border border-ink/15 bg-ink/4 text-ink hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 dr-press dr-press--chip cursor-pointer whitespace-nowrap shrink-0"
         >
           <Download strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
           <span className="sm:hidden">{language === 'ar' ? 'تثبيت' : 'Install'}</span>
@@ -61,7 +61,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ language }) 
             dir={language === 'ar' ? 'rtl' : 'ltr'}
           >
             <div className="w-full max-w-sm rounded-2xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-modal-surface)] p-5 space-y-3 text-xs">
-              <h3 id={guideTitleId} className="text-sm font-bold text-[var(--text-primary)]">
+              <h3 id={guideTitleId} className="text-sm font-bold text-ink">
                 {language === 'ar'
                   ? <>تثبيت إيقاع اليوم على <bdi dir="ltr">iPhone / iPad</bdi></>
                   : 'Install on iPhone / iPad'}

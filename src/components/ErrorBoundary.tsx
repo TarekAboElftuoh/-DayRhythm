@@ -62,7 +62,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       <div
         dir="rtl"
         role="alert"
-        className={`w-full rounded-2xl border border-[var(--dr-aqua)]/35 bg-[var(--bg-card,#000000)]/95 p-5 space-y-3.5 text-zinc-100 shadow-lg ${
+        className={`w-full rounded-2xl border border-[var(--dr-aqua)]/35 bg-[var(--bg-card,var(--dr-well))]/95 p-5 space-y-3.5 text-zinc-100 shadow-lg ${
           compact ? '' : 'max-w-md'
         }`}
       >
@@ -94,7 +94,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-11 px-4 py-1.5 rounded-xl border border-[var(--dr-aqua)]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/10 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-11 px-4 py-1.5 rounded-xl border border-[var(--dr-aqua)]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/10 inline-flex items-center gap-1.5 dr-press cursor-pointer"
             >
               <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
               <span>تحديث الصفحة</span>
@@ -103,7 +103,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         </div>
 
         {(this.state.errorMessage || this.state.errorDetails) && (
-          <details className="group rounded-xl border border-white/[0.07] bg-black/35 px-3 py-2 text-xs">
+          <details className="group rounded-xl border border-ink/7 bg-veil/35 px-3 py-2 text-xs">
             <summary className="cursor-pointer select-none list-none flex items-center justify-between text-zinc-400 hover:text-zinc-200">
               <span>تفاصيل الخطأ</span>
               <ChevronDown strokeWidth={1.75} className="w-4 h-4 transition-transform group-open:rotate-180" />
@@ -126,7 +126,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-black text-zinc-100 flex items-center justify-center p-6"
+        className="min-h-screen bg-well text-zinc-100 flex items-center justify-center p-6"
       >
         {card}
       </div>

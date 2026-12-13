@@ -1,5 +1,4 @@
 import React from 'react';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Pressable } from '../ui/Pressable';
 import { PomodoroHeroButton } from './PomodoroHeroButton';
 import { CalendarClock } from 'lucide-react';
@@ -60,7 +59,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
   } = props;
   const heroEmoji = nextAlarmBlock && !nextAlarmBlock.isAnchor ? nextAlarmBlock.emojiPair : null;
   return (
-    <MotionMaxScope>
+    <>
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
         <section className="glass-card rounded-2xl border p-4 sm:p-5 space-y-4">
           <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-x-6">
@@ -82,7 +81,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                   <CalendarClock size={24} strokeWidth={1.5} className="shrink-0 mt-1 text-[var(--text-muted)]" aria-hidden="true" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] leading-snug break-words text-balance">
+                  <h2 className="text-xl sm:text-2xl font-semibold text-ink leading-snug break-words text-balance">
                     {nextAlarmBlock
                       ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers)
                       : guestNextPrayer
@@ -140,7 +139,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
             />
 
             <div
-              className="sm:col-span-2 lg:col-span-3 lg:row-start-2 h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 [html.theme-sun_&]:bg-[var(--sun-track)] overflow-hidden"
+              className="sm:col-span-2 lg:col-span-3 lg:row-start-2 h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 sun:bg-track overflow-hidden"
               role="progressbar"
               aria-label={language === 'ar' ? 'تقدم الحدث' : 'Event progress'}
               aria-valuenow={heroProgressPct}
@@ -153,18 +152,17 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
               />
             </div>
 
-            <div className="grid grid-flow-col auto-cols-fr sm:col-span-2 sm:auto-cols-max sm:justify-start lg:col-span-1 lg:col-start-3 lg:row-start-1 items-stretch gap-2">
+            <div className="grid grid-cols-2 sm:col-span-2 sm:w-72 lg:col-span-1 lg:col-start-3 lg:row-start-1 items-stretch gap-2">
+              <PomodoroHeroButton pomodoro={pomodoro} onOpenPomodoro={onOpenPomodoro} />
               {nextAlarmBlock && !nextAlarmBlock.isAnchor && (
                 <Pressable
                   type="button"
                   onClick={() => setConfirmHeroCompleteId(nextAlarmBlock.id)}
-                  className="glass-btn glass-btn--primary min-h-[44px] px-2 sm:px-4 py-2 rounded-xl text-[13px] md:text-sm font-semibold cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
+                  className="col-start-2 glass-btn glass-btn--primary min-h-[44px] px-2 sm:px-4 py-2 rounded-xl text-[13px] md:text-sm font-semibold cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
                 >
                   {language === 'ar' ? 'إنجاز المهمة' : 'Mark done'}
                 </Pressable>
               )}
-
-              <PomodoroHeroButton pomodoro={pomodoro} onOpenPomodoro={onOpenPomodoro} />
             </div>
           </div>
 
@@ -185,6 +183,6 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
         activeTimeZone={activeTimeZone}
         cardSurface={cardSurface}
       />
-    </MotionMaxScope>
+    </>
   );
 });

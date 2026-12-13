@@ -31,18 +31,18 @@ export const TopBarActions: React.FC<{
     : settingsLabel;
   const stroke = borderless ? 1.5 : 1.75;
   const iconBtnClass = borderless
-    ? `relative size-11 sm:size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+    ? `relative size-11 sm:size-8 rounded-lg flex items-center justify-center dr-press dr-press--chip cursor-pointer shrink-0 ${
         sunMode
-          ? 'text-[#4b4b55] hover:text-[#18181b] hover:bg-[rgba(0,0,0,0.05)]'
-          : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]'
+          ? 'text-[#4b4b55] hover:text-[#18181b] hover:bg-veil/5'
+          : 'text-zinc-400 hover:text-zinc-100 hover:bg-ink/6'
       }`
     : topBarIconClass();
   const meetingWrapClass = borderless
     ? `contents [&>div>button]:size-11 [&>div>button]:rounded-lg sm:[&>div>button]:min-w-8 sm:[&>div>button]:min-h-8 sm:[&>div>button]:w-8 sm:[&>div>button]:h-8 [&>div>button>svg]:[stroke-width:1.5] ${
         quietMode === 'normal'
           ? sunMode
-            ? '[&>div>button]:text-[#4b4b55] [&>div>button:hover]:text-[#18181b] [&>div>button:hover]:bg-[rgba(0,0,0,0.05)]'
-            : '[&>div>button:hover]:text-zinc-100 [&>div>button:hover]:bg-white/[0.06]'
+            ? '[&>div>button]:text-[#4b4b55] [&>div>button]:hover:text-[#18181b] [&>div>button]:hover:bg-veil/5'
+            : '[&>div>button]:hover:text-zinc-100 [&>div>button]:hover:bg-ink/6'
           : ''
       }`
     : 'contents';

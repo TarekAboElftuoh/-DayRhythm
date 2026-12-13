@@ -46,7 +46,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
   return (
     <section
       aria-label="حالة شحن الهاتف"
-      className="w-full md:w-fit md:min-w-[280px] md:max-w-sm shrink-0 rounded-xl border border-[var(--border-subtle)] bg-transparent px-4 py-3 text-xs text-[var(--text-primary)]"
+      className="w-full md:w-fit md:min-w-[280px] md:max-w-sm shrink-0 rounded-xl border border-[var(--border-subtle)] bg-transparent px-4 py-3 text-xs text-ink"
     >
       {/* Meta row: quiet icon + device label, optional inline flags */}
       <div className={`flex items-center gap-2 min-w-0 text-[11px] ${muted}`}>
@@ -88,7 +88,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
         aria-valuemax={100}
         aria-valuenow={levelPct}
         aria-label={`نسبة شحن الهاتف ${levelPct}% من حد ${limitPct}%`}
-        className="relative mt-3 h-1 w-full rounded-full bg-white/10 [html.theme-sun_&]:bg-[var(--sun-track)]"
+        className="relative mt-3 h-1 w-full rounded-full bg-track"
       >
         <div
           className="h-full origin-left rounded-full bg-[var(--dr-aqua)] motion-safe:transition-transform motion-safe:duration-500 rtl:origin-right"
@@ -98,7 +98,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
           <span
             aria-hidden="true"
             title={`الحد المستهدف ${limitPct}%`}
-            className="absolute -top-1 -bottom-1 w-px bg-[#eef1f4]/70 [html.theme-sun_&]:bg-[#0b0d10]/60"
+            className="absolute -top-1 -bottom-1 w-px bg-[#eef1f4]/70 sun:bg-[#0b0d10]/60"
             style={{ insetInlineStart: `${limitPct}%` }}
           />
         )}

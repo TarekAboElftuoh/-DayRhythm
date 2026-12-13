@@ -19,7 +19,7 @@ export function SilentInboxCard({ d }: { d: DashboardController }) {
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-[var(--text-primary)]">
+            <h2 className="font-semibold text-ink">
               الإشعارات الصامتة <bdi dir="ltr">({silentNotifications.length})</bdi>
             </h2>
             <GlassButton
@@ -32,7 +32,7 @@ export function SilentInboxCard({ d }: { d: DashboardController }) {
               مسح الكل
             </GlassButton>
           </div>
-          <ul className="mt-2 max-h-48 divide-y divide-[var(--border-subtle)] overflow-y-auto">
+          <ul className="mt-2 max-h-48 divide-y divide-[var(--border-subtle)] sun:divide-hairline overflow-y-auto">
             {silentNotifications.map((sn) => {
               const meta = TASK_SOUND_META[sn.soundCategory];
               const hasTitle = /[^\p{Extended_Pictographic}\uFE0F\u200D\s]/u.test(sn.title || '');
@@ -41,7 +41,7 @@ export function SilentInboxCard({ d }: { d: DashboardController }) {
                 <li key={sn.id} className="flex items-start justify-between gap-3 py-2">
                   <Bell size={16} strokeWidth={1.5} className="mt-1 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <bdi className="block truncate font-semibold text-[var(--text-primary)]">
+                    <bdi className="block truncate font-semibold text-ink">
                       {hasTitle ? sn.title : meta?.labelAr ?? 'تنبيه مجدول'}
                     </bdi>
                     {shortDesc && (
