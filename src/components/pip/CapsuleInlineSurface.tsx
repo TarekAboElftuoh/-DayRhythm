@@ -21,6 +21,16 @@ export interface ComputedCapsuleTimers {
   activeTaskUrgent: boolean;
 }
 
+function resolveTrackClock(track: CapsuleTrackInfo, nowTickMs: number): string {
+  if (track.targetEpochMs > 0) {
+    return resolveDigitalClock(track.targetEpochMs, track.countdownText, nowTickMs);
+  }
+  const trimmed = track.countdownText.trim();
+  if (!trimmed || trimmed === '00:00') return '';
+  if (trimmed === 'اليوم') return trimmed;
+  return resolveDigitalClock(0, trimmed, nowTickMs);
+}
+
 export function computeCapsuleTimers(params: {
   hasDualTimers: boolean;
   calendarTrack?: CapsuleTrackInfo | null;
@@ -33,7 +43,7 @@ export function computeCapsuleTimers(params: {
   const primaryTrack: CapsuleTrackInfo = hasDualTimers && calendarTrack ? calendarTrack : fallbackPrimary;
   const activePrimary = pickActiveCountdownItem(primaryTrack, upcomingQueue, nowTickMs);
   const activePrimaryRemMs = activePrimary.targetEpochMs > 0 ? Math.max(0, activePrimary.targetEpochMs - nowTickMs) : 0;
-  const activePrimaryClock = resolveDigitalClock(activePrimary.targetEpochMs, activePrimary.countdownText, nowTickMs);
+  const activePrimaryClock = resolveTrackClock(activePrimary, nowTickMs);
   const activePrimaryUrgent = activePrimary.targetEpochMs > 0 ? activePrimaryRemMs <= 60_000 : activePrimary.isUrgent;
 
   const activeTask = taskTrack
@@ -44,9 +54,7 @@ export function computeCapsuleTimers(params: {
       )
     : null;
   const activeTaskRemMs = activeTask && activeTask.targetEpochMs > 0 ? Math.max(0, activeTask.targetEpochMs - nowTickMs) : 0;
-  const activeTaskClock = activeTask
-    ? resolveDigitalClock(activeTask.targetEpochMs, activeTask.countdownText, nowTickMs)
-    : '';
+  const activeTaskClock = activeTask ? resolveTrackClock(activeTask, nowTickMs) : '';
   const activeTaskUrgent = Boolean(activeTask && (activeTask.targetEpochMs > 0 ? activeTaskRemMs <= 60_000 : activeTask.isUrgent));
 
   return {
@@ -118,6 +126,11 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
   onOpenPopout,
   onOpenDashboard,
 }) => {
+  const { activePrimary, activePrimaryClock, activePrimaryUrgent, activeTask, activeTaskClock, activeTaskUrgent } = timers;
+  const isIdleSignedOut =
+    !activePrimary.title && !activePrimaryClock && !activeTask && upcomingQueue.length === 0 && !phoneBatteryFresh;
+  if (isIdleSignedOut) return null;
+
   if (!visible) {
     return (
       <button
@@ -132,7 +145,9 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
     );
   }
 
-  const { activePrimary, activePrimaryClock, activePrimaryUrgent, activeTask, activeTaskClock, activeTaskUrgent } = timers;
+  const primaryEmoji = activePrimary.emoji;
+  const taskEmoji = activeTask?.emoji ?? '';
+  const primaryTitleText = activePrimary.title || activePrimary.statusLabel || statusLabel;
 
   return (
     <div
@@ -143,25 +158,37 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
         className={`flex ${isVertical ? 'flex-col items-center' : 'flex-row items-center'} ${shapeRoundCls} ${sizeTokens.shellGap} ${sizeTokens.shellPad} glass-card`}
         title={
           hasDualTimers && activeTask
-            ? `${activePrimary.title} (${activePrimaryClock}) · ${activeTask.title} (${activeTaskClock})`
+            ? `${activePrimary.title}${activePrimaryClock ? ` (${activePrimaryClock})` : ''} · ${activeTask.title}${activeTaskClock ? ` (${activeTaskClock})` : ''}`
             : `${activePrimary.title} · ${activePrimary.statusLabel ?? statusLabel}`
         }
       >
         <div className="flex items-center gap-1.5" title={`${activePrimary.title}${activePrimary.clockLabel ? ` (${activePrimary.clockLabel})` : ''} · ${activePrimary.statusLabel ?? statusLabel}`}>
-          <FluentEmoji emoji={activePrimary.emoji} size={16} className="shrink-0" />
-          <span dir="ltr" className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[#FF6B6B]' : activePrimary.isNow ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]'}`}>
-            {activePrimaryClock}
-          </span>
+          {primaryEmoji && <FluentEmoji emoji={primaryEmoji} size={16} className="shrink-0" />}
+          {activePrimaryClock ? (
+            <bdi
+              dir={/^\d/.test(activePrimaryClock) ? 'ltr' : 'rtl'}
+              className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[#FF6B6B]' : activePrimary.isNow ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]'}`}
+            >
+              {activePrimaryClock}
+            </bdi>
+          ) : (
+            <span className="text-xs font-medium text-[var(--text-muted)] whitespace-nowrap">
+              {primaryTitleText}
+            </span>
+          )}
         </div>
 
         {hasDualTimers && activeTask && (
           <>
             <span className={isVertical ? 'w-full h-px bg-white/10 [html.theme-sun_&]:bg-[var(--sun-hairline)] shrink-0' : 'h-3.5 w-px bg-white/10 [html.theme-sun_&]:bg-[var(--sun-hairline)] shrink-0'} />
             <div className="flex items-center gap-1.5" title={`${activeTask.title}${activeTask.clockLabel ? ` — الساعة ${activeTask.clockLabel}` : ''} · ${activeTask.statusLabel ?? ''}`}>
-              <FluentEmoji emoji={activeTask.emoji} size={16} className="shrink-0" />
-              <span dir="ltr" className={`${sizeTokens.clockCls} ${activeTaskUrgent ? 'text-[#FF6B6B]' : activeTask.isNow ? 'text-[var(--dr-success)]' : activeTask.emoji === '💧' ? 'text-sky-300' : 'text-amber-300'}`}>
-                {activeTaskClock}
-              </span>
+              {taskEmoji && <FluentEmoji emoji={taskEmoji} size={16} className="shrink-0" />}
+              <bdi
+                dir={/^\d/.test(activeTaskClock) ? 'ltr' : 'rtl'}
+                className={`${sizeTokens.clockCls} ${activeTaskUrgent ? 'text-[#FF6B6B]' : activeTask.isNow ? 'text-[var(--dr-success)]' : taskEmoji === '💧' ? 'text-sky-300' : 'text-amber-300'}`}
+              >
+                {activeTaskClock || activeTask.title}
+              </bdi>
             </div>
           </>
         )}
@@ -172,8 +199,8 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
             title={`بطارية ${phoneBattery.deviceLabel}: ${phoneBattery.levelPct}%${phoneEtaShort ? ` · متبقي ${phoneEtaShort}` : ''} (الحد ${phoneBattery.chargeLimitPct}%)`}
           >
             <Zap strokeWidth={1.75} className="w-4 h-4 shrink-0" />
-            <span>{phoneBattery.levelPct}%</span>
-            {phoneEtaShort && <span className="text-xs opacity-85">· {phoneEtaShort}</span>}
+            <bdi dir="ltr">{phoneBattery.levelPct}%</bdi>
+            {phoneEtaShort && <span className="text-xs opacity-85">· <bdi dir="ltr">{phoneEtaShort}</bdi></span>}
           </span>
         )}
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { m } from 'framer-motion';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import {
@@ -6,13 +6,10 @@ import {
   Calendar,
   CheckSquare,
   LogOut,
-  Plus,
   RefreshCw,
   SlidersHorizontal,
 } from 'lucide-react';
-import { WorkspaceSidebarLists } from './WorkspaceSidebarLists';
 import type { User } from 'firebase/auth';
-import { MemoryList } from '../MemoryList';
 import type {
   AppLanguage,
   GeoLocation,
@@ -22,10 +19,9 @@ import type {
   MemoryCategory,
   MemoryItem,
 } from '../../types/dayrhythm';
-import { MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
-import { formatIsoTo12h } from '../../engines/prayerEngine';
-import { cleanCalendarText } from '../../services/apiClient';
-import { MEMORY_CATEGORIES, type SidebarTab } from './types';
+import { PermanentMemoryEditor } from '../lifeProfile/GeminiMemorySection';
+import { WorkspaceSidebarLists } from './WorkspaceSidebarLists';
+import type { SidebarTab } from './types';
 import { GlassButton } from '../ui/GlassButton';
 
 export const WorkspaceSidebar: React.FC<{
@@ -72,22 +68,10 @@ export const WorkspaceSidebar: React.FC<{
   onSignInClick,
   onRefreshWorkspace,
   onGoogleSignOut,
-}) => {
-  const [newMemoryCat, setNewMemoryCat] = useState<MemoryCategory>('priority');
-  const [newMemoryRule, setNewMemoryRule] = useState('');
-
-  const handleQuickAddMemory = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = newMemoryRule.trim();
-    if (!trimmed) return;
-    onAddMemory({ category: newMemoryCat, ruleText: trimmed, source: 'user' });
-    setNewMemoryRule('');
-  };
-
-  return (
-    <MotionMaxScope>
-      <div className="space-y-4">
-      <div role="tablist" aria-label="تبويبات مساحة العمل" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-xs">
+}) => (
+  <MotionMaxScope>
+    <div className="space-y-4">
+      <div role="tablist" aria-label="أقسام المساعد" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-xs">
         {(
           [
             { id: 'memories', label: `الذاكرة (${memories.length})`, Icon: BookOpen },
@@ -121,7 +105,7 @@ export const WorkspaceSidebar: React.FC<{
         <div className="space-y-4">
           <div className="pb-3.5 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[var(--text-primary)]">الدستور الشخصي النشط</span>
+              <span className="text-xs font-bold text-[var(--text-primary)]">الإعدادات اليومية</span>
               <GlassButton
                 variant="ghost"
                 size="sm"
@@ -129,7 +113,7 @@ export const WorkspaceSidebar: React.FC<{
                 className="text-[var(--dr-aqua)] whitespace-nowrap"
               >
                 <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4" />
-                <span>تعديل الدستور</span>
+                <span>تعديل الإعدادات</span>
               </GlassButton>
             </div>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-muted)] font-mono-tabular">
@@ -139,7 +123,7 @@ export const WorkspaceSidebar: React.FC<{
               <span aria-hidden="true">·</span>
               <span>النوم {(lifeProfile.sleepTargetMinutes / 60).toFixed(1)} س</span>
               <span aria-hidden="true">·</span>
-              <span>{firestoreSynced ? 'متزامن سحابياً مع الحساب' : 'محفوظ محلياً'}</span>
+              <span>{firestoreSynced ? 'متزامن سحابياً' : 'محفوظ محلياً'}</span>
             </div>
             {lifeProfile.priorityOrderAr && (
               <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
@@ -148,47 +132,13 @@ export const WorkspaceSidebar: React.FC<{
             )}
           </div>
 
-          <form onSubmit={handleQuickAddMemory} className="space-y-2 pb-3.5 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="quick-mem-input" className="text-xs font-semibold text-[var(--text-primary)]">
-                إضافة قاعدة دائمة للذاكرة
-              </label>
-              <select
-                value={newMemoryCat}
-                onChange={(e) => setNewMemoryCat(e.target.value as MemoryCategory)}
-                aria-label="تصنيف القاعدة"
-                className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--dr-aqua)]"
-              >
-                {MEMORY_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
-                ))}
-              </select>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                id="quick-mem-input"
-                type="text"
-                value={newMemoryRule}
-                onChange={(e) => setNewMemoryRule(e.target.value)}
-                placeholder="مثال: لا تضع مهام ثقيلة بعد 9 مساءً..."
-                maxLength={280}
-                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
-              />
-              <GlassButton
-                type="submit"
-                variant="primary"
-                size="sm"
-                disabled={!newMemoryRule.trim()}
-                aria-label="حفظ في الذاكرة"
-                className="shrink-0 whitespace-nowrap [html.theme-sun_&]:border-[var(--border-active)] [html.theme-sun_&]:bg-[var(--bg-surface)] [html.theme-sun_&]:text-[color:var(--text-primary)] [html.theme-sun_&]:disabled:bg-[var(--bg-card-elevated)] [html.theme-sun_&]:disabled:opacity-100"
-              >
-                <Plus strokeWidth={1.75} className="w-4 h-4" />
-                <span>حفظ</span>
-              </GlassButton>
-            </div>
-          </form>
-
-          <MemoryList memories={memories} onSave={onUpdateMemory} onDelete={onDeleteMemory} variant="sidebar" />
+          <PermanentMemoryEditor
+            memories={memories}
+            onAddMemory={onAddMemory}
+            onUpdateMemory={onUpdateMemory}
+            onDeleteMemory={onDeleteMemory}
+            variant="sidebar"
+          />
         </div>
       )}
 
@@ -196,7 +146,9 @@ export const WorkspaceSidebar: React.FC<{
         <div className="space-y-3">
           {needsAuth ? (
             <div className="space-y-3 text-xs text-[var(--text-muted)]">
-              <p className="leading-relaxed">سجّل الدخول بحساب Google ليقرأ الشات أحداثك الفعلية ومهامك ويعدّلها بعد تأكيدك.</p>
+              <p className="leading-relaxed">
+                سجّل الدخول بحساب <bdi dir="ltr">Google</bdi> لعرض أحداثك ومهامك وإدارتها بعد تأكيدك.
+              </p>
               <GlassButton
                 variant="default"
                 size="md"
@@ -204,13 +156,17 @@ export const WorkspaceSidebar: React.FC<{
                 disabled={isLoggingIn}
                 className="w-full"
               >
-                <span>{isLoggingIn ? 'جارٍ الاتصال...' : 'تسجيل الدخول بحساب Google'}</span>
+                <span>
+                  {isLoggingIn ? 'جارٍ الاتصال...' : <>تسجيل الدخول بحساب <bdi dir="ltr">Google</bdi></>}
+                </span>
               </GlassButton>
             </div>
           ) : (
             <>
               <div className="flex items-center justify-between gap-2 text-xs pb-2 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
-                <span className="text-[var(--dr-success)] truncate">{authUser?.email ?? 'حساب Google متصل'}</span>
+                <span className="text-[var(--dr-success)] truncate">
+                  {authUser?.email ? <bdi dir="ltr">{authUser.email}</bdi> : <>حساب <bdi dir="ltr">Google</bdi> متصل</>}
+                </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <GlassButton variant="ghost" size="icon" onClick={() => void onRefreshWorkspace()} title="تحديث التقويم والمهام" aria-label="تحديث التقويم والمهام">
                     <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${loadingEvents ? 'animate-spin' : ''}`} />
@@ -234,6 +190,5 @@ export const WorkspaceSidebar: React.FC<{
         </div>
       )}
     </div>
-    </MotionMaxScope>
-  );
-};
+  </MotionMaxScope>
+);

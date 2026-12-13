@@ -34,9 +34,15 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
     sendMessage,
   } = useGeminiAssistantController(props);
 
-  const statusText = conn.geminiStatus.status === 'checking' ? 'جارٍ فحص اتصال Gemini...' : conn.geminiStatus.connected ? 'متصل بـ Gemini ✓' : 'تعذر الاتصال بـ Gemini';
-  const statusDotClass = conn.geminiStatus.status === 'checking' ? 'bg-amber-400 animate-pulse' : conn.geminiStatus.connected ? 'bg-[var(--dr-success)]' : 'bg-rose-500';
-  const statusTextColor = conn.geminiStatus.status === 'checking' ? 'text-amber-300' : conn.geminiStatus.connected ? 'text-[var(--dr-success)]' : 'text-rose-400';
+  const isChecking = conn.geminiStatus.status === 'checking';
+  const isOffline = conn.geminiStatus.status === 'offline';
+  const statusText = isChecking ? 'جارٍ الفحص...' : conn.geminiStatus.connected ? 'متصل' : 'غير متصل';
+  const statusDotClass = isChecking ? 'bg-amber-400 animate-pulse' : conn.geminiStatus.connected ? 'bg-[var(--dr-success)]' : 'bg-rose-500';
+  const statusTextColor = isChecking
+    ? 'text-amber-300 [html.theme-sun_&]:text-amber-700'
+    : conn.geminiStatus.connected
+      ? 'text-[var(--dr-success)]'
+      : 'text-rose-400 [html.theme-sun_&]:text-rose-600';
 
   const sidebarProps = {
     sidebarTab, setSidebarTab, memories, calendarEvents, dayTasks, pendingTasks,
@@ -51,23 +57,45 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
       <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-3 sm:px-6 py-2 lg:py-4">
       <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between shrink-0 gap-2 pb-2 lg:gap-3 lg:pb-4 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
         <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] whitespace-nowrap">شات Gemini</h1>
-            <GlassButton variant="ghost" size="sm" onClick={() => void conn.runGeminiProbe(true)} title={conn.geminiStatus.error ? `${conn.geminiStatus.error} — اضغط لإعادة الفحص` : 'اضغط لإعادة فحص اتصال Gemini المباشر'} className="whitespace-nowrap">
-              <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} aria-hidden="true" />
-              <span className={`font-mono-tabular font-medium ${statusTextColor}`}>{statusText}</span>
-              <RefreshCw strokeWidth={1.75} className={`w-4 h-4 text-[var(--text-muted)] ${conn.geminiStatus.status === 'checking' ? 'animate-spin text-amber-300' : ''}`} />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h1 className="text-base sm:text-lg font-bold text-[var(--text-primary)] whitespace-nowrap">
+              مساعد <bdi dir="ltr">Gemini</bdi>
+            </h1>
+            <GlassButton
+              variant="ghost"
+              size="sm"
+              onClick={() => void conn.runGeminiProbe(true)}
+              title={conn.geminiStatus.error ? `${conn.geminiStatus.error} — اضغط لإعادة الفحص` : 'إعادة فحص الاتصال'}
+              className="whitespace-nowrap"
+            >
+              {isOffline ? (
+                <WifiOff strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-rose-400 [html.theme-sun_&]:text-rose-600" aria-hidden="true" />
+              ) : (
+                <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} aria-hidden="true" />
+              )}
+              <span role={isOffline ? 'status' : undefined} className={`font-medium ${statusTextColor}`}>{statusText}</span>
+              <RefreshCw strokeWidth={1.75} className={`w-3.5 h-3.5 text-[var(--text-muted)] ${isChecking ? 'animate-spin text-amber-300' : ''}`} />
             </GlassButton>
+            {isOffline && (
+              <GlassButton
+                variant="default"
+                size="sm"
+                onClick={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }}
+                className="font-semibold whitespace-nowrap text-xs"
+              >
+                مفتاح <bdi dir="ltr">API</bdi>
+              </GlassButton>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] max-lg:hidden">
-            <span>مرتبط مباشرة بالدستور الشخصي</span><span aria-hidden="true">·</span>
-            <span className="text-[var(--text-primary)] font-medium font-mono-tabular">{memoryCount} ذاكرة دائمة نشطة</span><span aria-hidden="true">·</span>
-            <span>{firestoreSynced ? 'مزامنة سحابية فورية' : 'حفظ محلي نشط'}</span>
+            <span>الإعدادات اليومية</span><span aria-hidden="true">·</span>
+            <span className="text-[var(--text-primary)] font-medium font-mono-tabular">الذاكرة الدائمة ({memoryCount})</span><span aria-hidden="true">·</span>
+            <span>{firestoreSynced ? 'متزامن سحابياً' : 'محفوظ محلياً'}</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:gap-1.5">
           <div role="tablist" aria-label="وضع المساعد" className="flex-1 sm:flex-none grid grid-cols-3 sm:flex items-center p-1 rounded-2xl bg-[var(--bg-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] min-w-0">
-            {([{ id: 'chat', label: 'شات', Icon: MessageSquare }, { id: 'maps', label: 'خرائط', Icon: MapPin }, { id: 'search', label: 'بحث', Icon: Search }] as const).map(({ id, label, Icon }) => {
+            {([{ id: 'chat', label: 'محادثة', Icon: MessageSquare }, { id: 'maps', label: 'خرائط', Icon: MapPin }, { id: 'search', label: 'بحث', Icon: Search }] as const).map(({ id, label, Icon }) => {
               const active = mode === id;
               return (
                 <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setMode(id)} className={`relative flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-1 sm:px-3 py-1 text-xs cursor-pointer transition-colors whitespace-nowrap select-none min-w-0 ${active ? 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] [html.theme-sun_&]:hover:bg-[var(--sun-hover)]'}`}>
@@ -85,16 +113,6 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           </GlassButton>
         </div>
       </header>
-
-      {conn.geminiStatus.status === 'offline' && (
-        <div className="flex shrink-0 self-start items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] ps-2 text-xs text-[var(--text-primary)]">
-          <WifiOff strokeWidth={1.75} className="size-4 shrink-0" aria-hidden="true" />
-          <span role="status" title={conn.geminiStatus.error || undefined}>الاتصال غير متاح</span>
-          <GlassButton variant="ghost" size="sm" onClick={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }} className="font-semibold whitespace-nowrap">
-            تغيير مفتاح <bdi dir="ltr">API</bdi>
-          </GlassButton>
-        </div>
-      )}
 
       <GeminiKeyModal open={conn.showApiKeyModal} apiKeyDraft={conn.apiKeyDraft} setApiKeyDraft={conn.setApiKeyDraft} keySaveMessage={conn.keySaveMessage} isProbingKey={conn.isProbingKey} onClose={() => conn.setShowApiKeyModal(false)} onResetApiKey={() => void conn.handleResetApiKey()} onProbe={() => void conn.runGeminiProbe(true)} onSaveApiKey={() => void conn.handleSaveApiKey()} />
 
@@ -114,7 +132,9 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
                 <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span className="truncate font-mono-tabular">نقطة البحث: {gpsStatus}</span>
               </div>
-              <GlassButton variant="default" size="sm" onClick={requestBrowserGps} className="whitespace-nowrap shrink-0">تحديث GPS</GlassButton>
+              <GlassButton variant="default" size="sm" onClick={requestBrowserGps} className="whitespace-nowrap shrink-0">
+                تحديث <bdi dir="ltr">GPS</bdi>
+              </GlassButton>
             </div>
           )}
 

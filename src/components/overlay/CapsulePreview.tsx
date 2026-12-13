@@ -8,13 +8,19 @@ interface CapsulePreviewProps {
   shimmerEnabled: boolean;
 }
 
+const SIZE_LABELS: Record<CapsuleSize, string> = {
+  sm: 'صغير',
+  md: 'متوسط',
+  lg: 'كبير',
+};
+
 const SIZE_SHELL: Record<CapsuleSize, { h: string; v: string; title: string; clock: string }> = {
   sm: { h: 'px-3 py-1.5 gap-2.5', v: 'px-3 py-2 w-[112px]', title: 'text-[11px]', clock: 'text-xs' },
   md: { h: 'px-4 py-2 gap-3', v: 'px-3.5 py-2.5 w-[132px]', title: 'text-xs', clock: 'text-sm' },
   lg: { h: 'px-5 py-2.5 gap-4', v: 'px-4 py-3 w-[152px]', title: 'text-sm', clock: 'text-base' },
 };
 
-/** Live preview stage rendering the real `dr-capsule-surface` with orientation, size, and shimmer state. */
+/** Compact live geometry preview of `dr-capsule-surface` reflecting orientation, size, and shimmer. */
 export const CapsulePreview: React.FC<CapsulePreviewProps> = ({
   orientation,
   size,
@@ -23,11 +29,12 @@ export const CapsulePreview: React.FC<CapsulePreviewProps> = ({
   const isVertical = orientation === 'vertical';
   const tokens = SIZE_SHELL[size] ?? SIZE_SHELL.md;
   const shimmerCls = shimmerEnabled ? 'dr-widget-shimmer' : '';
+  const specLabel = `${isVertical ? 'رأسي' : 'أفقي'} · ${SIZE_LABELS[size] ?? SIZE_LABELS.md}`;
 
   return (
     <div
-      aria-hidden="true"
-      className="flex min-h-[112px] w-full items-center justify-center rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] px-4 py-3"
+      aria-label={`معاينة الكبسولة (${specLabel})`}
+      className="flex min-h-[96px] w-full items-center justify-center rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] px-3 py-3"
     >
       <div
         dir="rtl"
@@ -37,18 +44,18 @@ export const CapsulePreview: React.FC<CapsulePreviewProps> = ({
             : `inline-flex items-center ${tokens.h}`
         }`}
       >
-        <span className="inline-flex h-2 w-2 shrink-0 rounded-full bg-[var(--dr-aqua)]" />
+        <span className="inline-flex h-2 w-2 shrink-0 rounded-full bg-[var(--dr-aqua)]" aria-hidden="true" />
         <div className={isVertical ? 'space-y-0.5' : 'min-w-0'}>
           <div className={`font-semibold leading-tight text-[var(--text-primary)] ${tokens.title}`}>
-            جلسة عمل عميق
+            معاينة الكبسولة
           </div>
-          <div className="text-[11px] text-[var(--text-muted)]">القادم · العصر</div>
+          <div className="text-[11px] text-[var(--text-muted)]">{specLabel}</div>
         </div>
         <bdi
           dir="ltr"
           className={`font-mono-tabular font-bold text-[var(--dr-aqua)] ${tokens.clock}`}
         >
-          18:45
+          --:--
         </bdi>
       </div>
     </div>

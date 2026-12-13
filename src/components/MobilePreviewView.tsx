@@ -29,6 +29,14 @@ function hasMissingAndroidPermission(perms: AndroidPermissionsStatus | null): bo
   );
 }
 
+function formatEtaMinutesAr(minutes: number): string {
+  if (minutes === 1) return 'متبقي ~دقيقة';
+  if (minutes === 2) return 'متبقي ~دقيقتين';
+  return minutes >= 3 && minutes <= 10
+    ? `متبقي ~${minutes} دقائق`
+    : `متبقي ~${minutes} دقيقة`;
+}
+
 export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   quietMode,
   batteryGuard,
@@ -85,7 +93,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   const batteryEtaMin = phoneBattery?.chargeTimeRemainingMin;
   const batteryEtaText =
     phoneBattery?.charging && typeof batteryEtaMin === 'number' && batteryEtaMin > 0
-      ? `متبقي ~${batteryEtaMin} د`
+      ? formatEtaMinutesAr(batteryEtaMin)
       : phoneBattery?.charging
         ? 'قيد الشحن الآن'
         : 'غير موصول بالشاحن';
@@ -95,14 +103,12 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   const permissionsMissing = isAndroid && hasMissingAndroidPermission(androidPerms);
 
   return (
-    <div dir="rtl" className="mx-auto max-w-[1040px] px-4 sm:px-6 py-5 sm:py-6 space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border-locked)]">
+    <div dir="rtl" className="mx-auto max-w-[1040px] px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-locked)]">
         <div>
-          <h1 className="text-lg font-bold text-[var(--text-primary)]">
-            إعدادات الهاتف (<bdi dir="ltr">OnePlus 12R</bdi>)
-          </h1>
+          <h1 className="text-lg font-bold text-[var(--text-primary)]">إعدادات الهاتف</h1>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            التحكم في <bdi dir="ltr">Live Alerts</bdi>، زر التنبيه، الشحن، الودجتس ومزامنة <bdi dir="ltr">GPS</bdi>
+            التحكم في <bdi dir="ltr">Live Alerts</bdi>، زر التنبيه، الشحن، الأدوات المصغّرة ومزامنة <bdi dir="ltr">GPS</bdi>
           </p>
         </div>
 
@@ -112,7 +118,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
             className={`w-4 h-4 ${firestoreSynced ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
             aria-hidden="true"
           />
-          <span>{firestoreSynced ? 'متزامن لحظياً مع الكمبيوتر' : 'غير متصل'}</span>
+          <span>{firestoreSynced ? 'متزامن مع الكمبيوتر' : 'غير متصل'}</span>
         </div>
       </header>
 

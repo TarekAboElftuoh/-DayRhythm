@@ -47,11 +47,11 @@ export function buildCapsuleTimerState(args: {
 
   if (needsAuth && !useOfflineDemo) {
     return {
-      emoji: '🔐',
-      title: 'سجّل الدخول بحساب Google',
-      statusLabel: 'بانتظار الربط السحابي',
+      emoji: '',
+      title: '',
+      statusLabel: '',
       sourceKind: 'none' as const,
-      countdownText: '00:00',
+      countdownText: '',
       isNow: false,
       isUrgent: false,
       progressRatio: 0,
