@@ -1,9 +1,11 @@
+import { EmptyState } from '../ui/EmptyState';
+import { ModalCloseButton } from '../ui/ModalCloseButton';
 import React from 'react';
 import { useSheetSweep } from './useSheetSweep';
 import { createPortal } from 'react-dom';
 import { sheetBackdrop, sheetHandle, sheetPanel } from '../ui/sheetTokens';
 import { AnimatePresence, m } from 'framer-motion';
-import { Sparkles, X } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
@@ -54,7 +56,7 @@ export const TimelineSheets: React.FC<{
             dir="rtl"
             {...motion.sheet}
             onClick={(e) => e.stopPropagation()}
-            className={`${sheetPanel} overflow-y-auto p-4 sm:p-5 space-y-4`}
+            className={`${sheetPanel} overflow-y-auto py-4 px-5 space-y-4`}
           >
             <div className={sheetHandle} aria-hidden="true" />
 
@@ -62,48 +64,43 @@ export const TimelineSheets: React.FC<{
               <div className="flex items-center gap-2">
                 <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                 <h3 id="auto-place-sheet-title" className="text-sm font-bold text-[var(--text-primary)]">
-                  تأكيد التوزيع العلمي التلقائي
+                  تأكيد التوزيع التلقائي
                 </h3>
               </div>
-              <button
-                type="button"
-                onClick={onCloseAutoPlace}
-                disabled={isSyncingAutoPlace}
-                aria-label="إغلاق"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                <X strokeWidth={1.75} className="w-4 h-4" />
-              </button>
+              <fieldset disabled={isSyncingAutoPlace} className="shrink-0"><ModalCloseButton onClose={onCloseAutoPlace} /></fieldset>
             </div>
 
-            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              {placeableItems.length > 0
-                ? 'سيتم وضع كل عنصر في أقرب نافذة فراغ متاحة لموعده الأصلي، بعد الآن وبعيداً عن الصلاة والنوم والسحور والقيلولة:'
-                : 'لا توجد نوافذ مناسبة للتوزيع التلقائي.'}
-            </p>
-
-            <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-3">
-              {placeableItems.map((item) => (
-                <div key={`plan-${item.id}`} className="py-2.5 space-y-1 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[var(--text-primary)] truncate">
-                      <FluentEmoji emoji={item.emoji} size={14} className="align-[-2px] me-1" />{item.title}
-                    </span>
-                    {item.suggestedSlot && (
-                      <span className="font-mono-tabular text-[var(--dr-aqua)] font-semibold shrink-0">
-                        {formatMinutes12h(item.suggestedSlot.startMin, language)} –{' '}
-                        {formatMinutes12h(item.suggestedSlot.endMin, language)}
-                      </span>
-                    )}
-                  </div>
-                  {item.suggestedSlot && (
-                    <div className="text-xs text-[var(--text-muted)]">
-                      {item.suggestedSlot.scientificNoteAr}
+            {placeableItems.length === 0 ? (
+              <EmptyState icon={Sparkles} title="لا توجد أوقات مناسبة للتوزيع التلقائي" />
+            ) : (
+              <>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  نختار أقرب وقت متاح لكل عنصر مع مراعاة أوقات الصلاة والنوم والسحور والقيلولة
+                </p>
+                <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3">
+                  {placeableItems.map((item) => (
+                    <div key={`plan-${item.id}`} className="py-2.5 space-y-1 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--text-primary)] truncate">
+                          <FluentEmoji emoji={item.emoji} size={14} className="align-[-2px] me-1" /><bdi>{item.title}</bdi>
+                        </span>
+                        {item.suggestedSlot && (
+                          <span className="font-mono-tabular text-[var(--dr-aqua)] font-semibold shrink-0">
+                            <bdi>{formatMinutes12h(item.suggestedSlot.startMin, language)}</bdi> –{' '}
+                            <bdi>{formatMinutes12h(item.suggestedSlot.endMin, language)}</bdi>
+                          </span>
+                        )}
+                      </div>
+                      {item.suggestedSlot && (
+                        <div className="text-xs text-[var(--text-muted)]">
+                          {item.suggestedSlot.scientificNoteAr.replace(/[.۔]+$/, '')}
+                        </div>
+                      )}
                     </div>
-                  )}
+                  ))}
                 </div>
-              ))}
-            </div>
+              </>
+            )}
 
             <div className="flex items-center gap-2.5 pt-1">
               <GlassButton
@@ -111,9 +108,9 @@ export const TimelineSheets: React.FC<{
                 size="md"
                 onClick={() => void onApplyAutoPlace()}
                 disabled={isSyncingAutoPlace || placeableItems.length === 0}
-                className="flex-1 text-xs sm:text-sm"
+                className="flex-1 min-h-11 text-xs sm:text-sm"
               >
-                {isSyncingAutoPlace ? 'جارٍ التوزيع...' : 'تأكيد التوزيع'}
+                {isSyncingAutoPlace ? 'جارٍ التوزيع' : 'تأكيد التوزيع'}
               </GlassButton>
               <button
                 type="button"

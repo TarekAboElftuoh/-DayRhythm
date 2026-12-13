@@ -1,8 +1,10 @@
+import { EmptyState } from '../ui/EmptyState';
+import { ModalCloseButton } from '../ui/ModalCloseButton';
 import React, { useState } from 'react';
 import { useSheetSweep } from './useSheetSweep';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
-import { FastForward, X } from 'lucide-react';
+import { FastForward } from 'lucide-react';
 import type { AppLanguage } from '../../types/rhythm/core';
 import type { CascadeReplanPlan } from '../../engines/rhythm/cascadeReplan';
 import { haptic } from '../../services/hapticBridge';
@@ -63,7 +65,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
             >
               <div className={sheetHandle} aria-hidden="true" />
 
-              <div className="flex min-h-0 flex-1 flex-col gap-2 p-4">
+              <div className="flex min-h-0 flex-1 flex-col gap-2 py-4 px-5">
                 <div className="flex shrink-0 items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <FastForward strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
@@ -71,27 +73,19 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                       إزاحة الجدول
                     </h3>
                   </div>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    disabled={isApplying}
-                    aria-label="إغلاق"
-                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors [html.theme-sun_&]:text-[var(--text-muted)]"
-                  >
-                    <X strokeWidth={1.75} className="w-4 h-4" />
-                  </button>
+                  <fieldset disabled={isApplying} className="shrink-0"><ModalCloseButton onClose={onClose} /></fieldset>
                 </div>
 
                 <CascadeShiftControl shiftMin={shiftMin} onChange={onShiftChange} disabled={isApplying} />
-                <p className="shrink-0 text-xs text-[var(--text-muted)]">
+                {hasChanges && <p className="shrink-0 text-xs text-[var(--text-muted)]">
                   {plan.summaryAr}
-                </p>
+                </p>}
                 <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
                   {hasTaskOverflow && (
-                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black p-1">
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-1">
                       {[
-                        { tomorrow: false, label: 'الفائض للتوظيف' },
-                        { tomorrow: true, label: 'ترحيل الفائض لغداً' },
+                        { tomorrow: false, label: 'إبقاء الفائض في القائمة' },
+                        { tomorrow: true, label: 'ترحيل الفائض إلى الغد' },
                       ].map((opt) => (
                         <button
                           key={String(opt.tomorrow)}
@@ -110,9 +104,9 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                       ))}
                     </div>
                   )}
-                  {hasChanges && (
+                  {hasChanges ? (
                     <CascadePreviewList plan={plan} language={language} overflowToTomorrow={overflowToTomorrow && hasTaskOverflow} />
-                  )}
+                  ) : <EmptyState icon={FastForward} title={plan.summaryAr} />}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2 pt-1">
@@ -123,7 +117,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                     disabled={isApplying || !hasChanges}
                     className="flex-1 min-h-[44px] text-xs sm:text-sm"
                   >
-                    {isApplying ? 'جارٍ التحديث...' : 'تأكيد الإزاحة'}
+                    {isApplying ? 'جارٍ التحديث' : 'تأكيد الإزاحة'}
                   </GlassButton>
                   <button
                     type="button"

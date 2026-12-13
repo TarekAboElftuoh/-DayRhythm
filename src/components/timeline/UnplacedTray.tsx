@@ -32,7 +32,7 @@ export const UnplacedTray: React.FC<{
       {unplacedBlocks.length > 0 && (
         <m.section
           initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
-          transition={SPRING_SNAPPY} aria-label="عناصر تحتاج توظيف"
+          transition={SPRING_SNAPPY} aria-label="عناصر غير مجدولة"
           className={`rounded-2xl border p-3 sm:p-4 ${glassSurface}`}
         >
           <UnplacedTraySummary
@@ -44,7 +44,7 @@ export const UnplacedTray: React.FC<{
             {expanded && (
               <>
                 <p className="mt-2 text-xs text-[var(--text-muted)]">
-                  {onStartItemDrag ? 'اسحب للشبكة مباشرة أو اختر إجراءً لكل عنصر.' : 'اختر إجراءً لكل عنصر.'}
+                  {onStartItemDrag ? 'اسحب العنصر إلى الجدول أو اختر إجراءً' : 'اختر إجراءً لكل عنصر'}
                 </p>
                 <div className="divide-y divide-[var(--border-subtle)]">
                   {unplacedBlocks.map((item) => (

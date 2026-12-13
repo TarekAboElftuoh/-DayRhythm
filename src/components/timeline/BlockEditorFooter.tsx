@@ -34,18 +34,22 @@ export const BlockEditorFooter: React.FC<{
   const canReturn = Boolean(dayTaskId && onMoveToUnplaced && !item.id.startsWith('unplaced_'));
   return (
     <>
-      <EventConflictBadge conflict={conflict} language={language} onApplySuggested={onApplySuggested} />
+      {conflict.hasConflict ? (
+        <EventConflictBadge conflict={conflict} language={language} onApplySuggested={onApplySuggested} />
+      ) : (
+        <div aria-live="polite" className="flex min-h-11 items-center text-xs text-[var(--dr-aqua)]">الوقت متاح</div>
+      )}
 
       {item.kind === 'habit' && item.habit ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <GlassButton variant="primary" disabled={isSaving} onClick={() => onSave('today')} className="min-h-[46px]!">
+          <GlassButton variant="primary" disabled={isSaving} onClick={() => onSave('today')} className="min-h-[48px]!">
             <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
-            <span>{isSaving ? 'جارٍ الحفظ...' : futureDay ? 'تطبيق لغدٍ فقط' : 'تطبيق لليوم فقط'}</span>
+            <span>{isSaving ? 'جارٍ الحفظ' : futureDay ? 'تطبيق لغدٍ فقط' : 'تطبيق لليوم فقط'}</span>
           </GlassButton>
           <GlassButton
             disabled={isSaving}
             onClick={() => onSave('permanent')}
-            className={`min-h-[46px]! ${detachesMagnet ? 'border-amber-400/40 text-amber-200' : ''}`}
+            className={`min-h-[48px]! ${detachesMagnet ? 'border-amber-400/40 text-amber-200' : ''}`}
           >
             {detachesMagnet ? (
               <Unlink strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -56,8 +60,8 @@ export const BlockEditorFooter: React.FC<{
           </GlassButton>
         </div>
       ) : (
-        <GlassButton variant="primary" disabled={isSaving} onClick={() => onSave('today')} className="w-full min-h-[46px]!">
-          {isSaving ? 'جارٍ الحفظ...' : 'حفظ ومزامنة'}
+        <GlassButton variant="primary" disabled={isSaving} onClick={() => onSave('today')} className="w-full min-h-[48px]!">
+          {isSaving ? 'جارٍ الحفظ' : 'حفظ ومزامنة'}
         </GlassButton>
       )}
 
@@ -67,9 +71,9 @@ export const BlockEditorFooter: React.FC<{
           onClick={() => { haptic('click'); void onRippleShiftFollowing(item, rippleChanges); }}
           className="w-full min-h-[44px]! font-semibold"
         >
-          <FastForward strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" /><span>إزاحة ما بعده +15د</span>
+          <FastForward strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" /><span>إزاحة المواعيد التالية <bdi dir="ltr">+15</bdi> د</span>
           {rippleChanges.length > 0 && (
-            <span className="rounded-full bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[var(--dr-aqua)]">{rippleChanges.length}</span>
+            <span className="rounded-full bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[var(--dr-aqua)]"><bdi dir="ltr">{rippleChanges.length}</bdi></span>
           )}
         </GlassButton>
       )}
@@ -78,7 +82,7 @@ export const BlockEditorFooter: React.FC<{
         <div className="grid grid-cols-2 gap-2">
           {canReturn && (
             <GlassButton size="md" disabled={isSaving} onClick={() => { onClose(); void onMoveToUnplaced?.(item); }} className={`text-xs font-semibold ${onDeleteDayTask ? '' : 'col-span-2'}`}>
-              <Undo2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" /><span>إرجاع للقائمة</span>
+              <Undo2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" /><span>إعادة إلى القائمة</span>
             </GlassButton>
           )}
           {onDeleteDayTask && (

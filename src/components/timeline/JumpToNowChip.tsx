@@ -30,10 +30,10 @@ export const JumpToNowChip: React.FC<JumpToNowChipProps> = ({
           exit={{ opacity: 0, y: 12, scale: 0.94 }}
           whileTap={{ scale: 0.94 }}
           transition={SPRING_SNAPPY}
-          className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] shadow-lg transition-colors hover:border-[var(--dr-aqua)]/75 hover:bg-[var(--bg-canvas)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
+          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)] px-3 py-1.5 text-xs font-bold text-[var(--text-primary)] shadow-lg transition-colors hover:border-[var(--dr-aqua)]/75 hover:bg-[var(--bg-canvas)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
         >
           <span className="h-2 w-2 rounded-full bg-[var(--dr-aqua)] animate-pulse shrink-0" aria-hidden="true" />
-          <span>الآن</span>
+          <span>{language === 'en' ? <bdi dir="ltr">Now</bdi> : 'الآن'}</span>
           {Icon && <Icon strokeWidth={2} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
         </m.button>
       )}

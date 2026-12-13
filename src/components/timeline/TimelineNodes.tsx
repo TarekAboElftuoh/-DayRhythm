@@ -4,10 +4,9 @@ import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
-import { CheckCircle2, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { CircleDot, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
-import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { haptic } from '../../services/hapticBridge';
 import {
   formatDurationAr,
@@ -35,12 +34,12 @@ const PlacedRow = React.memo<{
     <div className="relative flex items-stretch gap-3">
       <span
         aria-hidden="true"
-        className={`relative z-10 mt-4 -me-[19px] sm:-me-[21px] h-2.5 w-2.5 rounded-full border shrink-0 transition-colors ${
+        className={`relative z-10 mt-4 -ms-[14px] sm:-ms-[16px] h-2.5 w-2.5 rounded-full border shrink-0 transition-colors ${
           item.completed
             ? 'bg-[var(--dr-success)] border-[var(--dr-success)]'
             : isNow
               ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
-              : 'bg-black border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
+              : 'bg-[var(--bg-canvas)] border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]'
         }`}
       />
 
@@ -60,10 +59,10 @@ const PlacedRow = React.memo<{
             size="icon"
             onClick={() => onToggleMovable(item)}
             aria-label={item.completed ? `إعادة فتح ${item.title}` : `إتمام ${item.title}`}
-            className="-ms-1 shrink-0 sm:min-h-[40px]! sm:min-w-[40px]!"
+            className="-ms-1 shrink-0 min-h-11! min-w-11!"
           >
             {item.completed ? (
-              <CheckCircle2 strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
+              <CircleDot strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
             ) : (
               <Circle strokeWidth={1.75} className="w-5 h-5" />
             )}
@@ -78,7 +77,7 @@ const PlacedRow = React.memo<{
                   item.completed ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                 }`}
               >
-                {item.title}
+                <bdi>{item.title}</bdi>
               </span>
               {isNow && (
                 <span className="text-xs font-bold text-[var(--dr-success)]">· الآن</span>
@@ -87,7 +86,7 @@ const PlacedRow = React.memo<{
             <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-1.5 flex-wrap">
               <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
               <span className="text-[var(--dr-aqua)]/90">
-                {item.habit?.reminderOnly ? <bdi>{reminderLabelAr(item.startMin)}</bdi> : (
+                {item.habit?.reminderOnly ? <>تذكير · <bdi>{formatMinutes12h(item.startMin, language)}</bdi></> : (
                   <><bdi>{formatMinutes12h(item.startMin, language)}</bdi> – <bdi>{formatMinutes12h(item.endMin, language)}</bdi></>
                 )}
               </span>
@@ -97,20 +96,20 @@ const PlacedRow = React.memo<{
         </div>
 
         {onRestore && confirmingDelete && (
-          <div className="flex items-center gap-1.5 max-sm:ms-auto min-h-[40px] -me-1 shrink-0 whitespace-nowrap">
+          <div className="flex items-center gap-1.5 max-sm:ms-auto min-h-11 -me-1 shrink-0 whitespace-nowrap">
             <span className="text-xs text-[var(--text-primary)]">حذف؟</span>
             <GlassButton
               variant="danger"
               size="sm"
               onClick={() => { haptic('click'); setConfirmingDelete(false); onDelete?.(item); }}
-              className="sm:min-h-[36px] font-bold"
+              className="min-h-11! font-bold"
             >
               تأكيد
             </GlassButton>
             <GlassButton
               size="sm"
               onClick={() => { haptic('tick'); setConfirmingDelete(false); }}
-              className="sm:min-h-[36px]"
+              className="min-h-11!"
             >
               إلغاء
             </GlassButton>
@@ -125,7 +124,7 @@ const PlacedRow = React.memo<{
                 onClick={() => { haptic('tick'); setConfirmingDelete(true); }}
                 aria-label={`حذف ${item.title}`}
                 title="حذف نهائي"
-                className="shrink-0 sm:min-h-[40px]! sm:min-w-[40px]!"
+                className="shrink-0 min-h-11! min-w-11!"
               >
                 <Trash2 strokeWidth={1.75} className="w-4 h-4" />
               </GlassButton>
@@ -136,7 +135,7 @@ const PlacedRow = React.memo<{
               onClick={() => onRestore(item)}
               aria-label={`إعادة ${item.title} إلى جدول اليوم`}
               title="إعادة إلى جدول اليوم"
-              className="shrink-0 sm:min-h-[40px]! sm:min-w-[40px]!"
+              className="shrink-0 min-h-11! min-w-11!"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
             </GlassButton>
@@ -150,7 +149,7 @@ const PlacedRow = React.memo<{
             onClick={() => { haptic('tick'); onEdit(item); }}
             aria-label={`تعديل وقت ومدة ${item.title}`}
             title="تعديل الوقت والمدة"
-            className="-me-1 shrink-0 sm:min-h-[40px]! sm:min-w-[40px]!"
+            className="-me-1 shrink-0 min-h-11! min-w-11!"
           >
             <Pencil strokeWidth={1.75} className="w-4 h-4" />
           </GlassButton>
@@ -162,7 +161,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] -me-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] -me-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] [html.theme-sun_&]:hover:bg-[var(--sun-hover)] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
@@ -184,10 +183,10 @@ export const TimelineNodes: React.FC<{
   onEditItem?: (item: DayTimelinePlacedItem) => void;
 }> = React.memo(({ nodes, language, nowMinutes, onToggleMovable, onRestoreItem, onDeleteItem, onEditItem }) => (
   <MotionMaxScope>
-    <div className="relative pe-4 sm:pe-5 space-y-2.5">
+    <div className="relative ps-4 sm:ps-5 space-y-2.5">
     <div
       aria-hidden="true"
-      className="absolute right-[7px] sm:right-[9px] top-3 bottom-3 w-px bg-[var(--border-subtle)]"
+      className="absolute start-[7px] sm:start-[9px] top-3 bottom-3 w-px bg-[var(--border-subtle)]"
     />
 
     <AnimatePresence initial={false}>

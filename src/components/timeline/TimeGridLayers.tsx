@@ -9,8 +9,8 @@ import type { ActiveTimelineDrag } from './useTimelineDrag';
 import { formatHourRulerLabel } from './types';
 
 /** Ruler labels need at least this much height to avoid stacking. */
-const LABEL_MIN_PX = 14;
-const NOW_CLEARANCE_PX = 22;
+const LABEL_MIN_PX = 20;
+const NOW_CLEARANCE_PX = 24;
 /** Hour borders thinner than this would stack into a striped band, so they are skipped. */
 const HOUR_LINE_MIN_PX = 6;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -52,49 +52,44 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
   nowTopPx: number;
   clampedNow: number;
 }) {
+  // Space hour and focus labels together, including both boundaries of the expanded gap.
+  const labels = HOURS.flatMap((hour) => {
+    const min = hour * 60;
+    const top = yMap.minToY(min);
+    if (ticksVisible && focusRange && min >= focusRange.startMin && min < focusRange.endMin) return [];
+    if (yMap.minToY(min + 60) - top < LABEL_MIN_PX) return [];
+    return [{ min, top, focused: false, text: formatHourRulerLabel(hour, language) }];
+  });
+  for (const { min, labeled } of activeTicks) {
+    if (labeled) labels.push({ min, top: yMap.minToY(min), focused: true, text: formatMinutes12h(min, language) });
+  }
+  labels.sort((a, b) => a.top - b.top);
+  let lastTop = -Infinity;
+  const visible = labels.filter(({ top }) => {
+    if (clampedNow >= 0 && Math.abs(top - nowTopPx) < NOW_CLEARANCE_PX) return false;
+    if (top - lastTop < LABEL_MIN_PX) return false;
+    lastTop = top;
+    return true;
+  });
+
   return (
-    <div className="relative w-14 sm:w-16 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
-      {HOURS.map((hour) => {
-        const top = yMap.minToY(hour * 60);
-        const h = yMap.minToY((hour + 1) * 60) - top;
-        // Inside the expanded range the labelled ticks below take over, so hour labels are not doubled.
-        const inFocus =
-          ticksVisible &&
-          focusRange !== null &&
-          hour * 60 >= focusRange.startMin &&
-          hour * 60 < focusRange.endMin;
-        const nearNow = Math.abs(top - nowTopPx) < NOW_CLEARANCE_PX;
-        const showLabel = h >= LABEL_MIN_PX && !inFocus && !nearNow;
-        return (
-          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="absolute inset-x-0 flex items-start justify-end sm:ps-1.5">
-            {showLabel && (
-              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-xs font-medium text-[var(--text-muted)]">
-                <bdi>{formatHourRulerLabel(hour, language)}</bdi>
-              </span>
-            )}
-          </div>
-        );
-      })}
-      {activeTicks
-        .filter((t) => t.labeled)
-        .map((t) => {
-          const top = yMap.minToY(t.min);
-          if (Math.abs(top - nowTopPx) < NOW_CLEARANCE_PX) return null;
-          return (
-            <div key={`gl-${t.min}`} style={{ top: `${top}px` }} className="absolute inset-x-0 flex items-start justify-end sm:ps-1.5">
-              <span className="-translate-y-2 whitespace-nowrap font-mono-tabular font-digits text-[10px] sm:text-xs text-[var(--accent-primary)] opacity-75">
-                <bdi>{formatMinutes12h(t.min, language)}</bdi>
-              </span>
-            </div>
-          );
-        })}
+    <div className="relative w-16 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
+      {visible.map(({ min, top, focused, text }) => (
+        <div key={min} style={{ top }} className="absolute inset-x-0 flex -translate-y-1/2 justify-end pe-1">
+          <span className={`whitespace-nowrap font-mono-tabular font-digits text-[11px] sm:text-xs leading-4 ${
+            focused ? 'text-[var(--accent-primary)]' : 'font-medium text-[var(--text-muted)]'
+          }`}>
+            <bdi>{text}</bdi>
+          </span>
+        </div>
+      ))}
       {clampedNow >= 0 && (
         <div
           style={{ top: `${nowTopPx}px` }}
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 z-40 flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
-          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-0.5 sm:px-1.5 py-0.5 font-mono-tabular font-digits text-[10px] font-bold leading-none text-[var(--bg-canvas)]">
+          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1 py-0.5 font-mono-tabular font-digits text-[11px] font-bold leading-4 text-[var(--bg-canvas)]">
             <bdi>{formatMinutes12h(clampedNow, language)}</bdi>
           </span>
         </div>
@@ -194,7 +189,7 @@ export function TimeGridDragPreview({
       <div
         className={`absolute end-2 ${
           topPx < 36 ? 'top-full mt-1.5' : '-top-8'
-        } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-black [html.theme-sun_&]:bg-[var(--bg-surface)] px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
+        } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-[var(--dr-modal-surface)] px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span className="font-digits">
           <bdi>{formatMinutes12h(dragState.startMin, language)}</bdi>
@@ -203,7 +198,7 @@ export function TimeGridDragPreview({
         {!point && <span className="text-[var(--text-muted)]">·</span>}
         {!point && <span className="font-digits text-[var(--text-primary)]">{formatDurationAr(dragState.durationMin)}</span>}
         {dragState.skippedLocked && (
-          <span className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-800">تخطي مقفل</span>
+          <span className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-800">تجاوز وقت ثابت</span>
         )}
       </div>
     </div>

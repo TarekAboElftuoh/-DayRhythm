@@ -1,12 +1,12 @@
+import { ModalCloseButton } from '../ui/ModalCloseButton';
 import React, { useRef } from 'react';
 import { useSheetSweep } from './useSheetSweep';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
-import { Clock, Pencil, X } from 'lucide-react';
+import { Clock, Pencil } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
-import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
 import type { AppLanguage, DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -76,9 +76,9 @@ export const BlockEditorSheet: React.FC<{
     calendarConnected, isSaving, onUpdateEventDetails, onSaveTime: onSave, onClose,
   });
   const saving = isEvent ? eventDraft.busy : isSaving;
-  const timeLabel = reminder ? reminderLabelAr(startMin)
-    : point ? formatMinutes12h(startMin, language)
-      : `${formatMinutes12h(startMin, language)} – ${formatMinutes12h(startMin + durationMin, language)} · ${formatDurationAr(durationMin)}`;
+  const timeLabel = reminder ? <>تذكير · <bdi>{formatMinutes12h(startMin, language)}</bdi></>
+    : point ? <bdi>{formatMinutes12h(startMin, language)}</bdi>
+      : <><bdi>{formatMinutes12h(startMin, language)}</bdi> – <bdi>{formatMinutes12h(startMin + durationMin, language)}</bdi> · {formatDurationAr(durationMin)}</>;
 
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -102,7 +102,7 @@ export const BlockEditorSheet: React.FC<{
               onDragEnd={(_, info) => { if (!saving && (info.offset.y > 100 || info.velocity.y > 500)) onClose(); }}
               className={isEvent
                 ? 'flex w-full max-w-md max-h-full'
-                : `${sheetPanel} overflow-y-auto p-4 space-y-4 sm:p-5`}
+                : `${sheetPanel} overflow-y-auto py-4 px-5 space-y-4`}
             >
               {isEvent ? (
                 <EventSheetLayout
@@ -113,15 +113,13 @@ export const BlockEditorSheet: React.FC<{
                       <h3 id="block-editor-sheet-title" className="text-sm font-bold text-[var(--text-primary)]">تعديل الحدث</h3>
                       <div className="flex items-center gap-1 shrink-0">
                         {onToggleComplete && <ConfirmCheckButton key={item.id} completed={item.completed} disabled={saving} onConfirm={() => { onToggleComplete(shown); onClose(); }} />}
-                        <GlassButton variant="ghost" size="icon" onClick={onClose} disabled={saving} aria-label="إغلاق">
-                          <X strokeWidth={1.75} className="w-4 h-4" />
-                        </GlassButton>
+                        <fieldset disabled={saving} className="shrink-0"><ModalCloseButton onClose={onClose} /></fieldset>
                       </div>
                     </div>
                   }
                   footer={
                     <EventSheetFooter
-                      primaryLabel={saving ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}
+                      primaryLabel={saving ? 'جارٍ الحفظ' : 'حفظ التعديلات'}
                       onPrimary={() => { void eventDraft.saveAll(); }}
                       disabled={!eventDraft.canSave} busy={saving} onCancel={onClose} cancelLabel="إلغاء"
                     />
@@ -142,7 +140,7 @@ export const BlockEditorSheet: React.FC<{
                 </EventSheetLayout>
               ) : (
                 <>
-                  <div className="-mt-4 flex h-8 touch-none items-center justify-center sm:hidden" aria-hidden="true" onPointerDown={(e) => dragControls.start(e)}>
+                  <div className="-mt-4 flex h-11 touch-none items-center justify-center sm:hidden" aria-hidden="true" onPointerDown={(e) => dragControls.start(e)}>
                     <div className="w-10 h-1 rounded-full bg-white/20" />
                   </div>
                   <div className="flex items-center justify-between gap-2">
@@ -170,9 +168,7 @@ export const BlockEditorSheet: React.FC<{
                           <Pencil strokeWidth={1.75} className="w-4 h-4" />
                         </GlassButton>
                       )}
-                      <GlassButton variant="ghost" size="icon" onClick={onClose} disabled={isSaving} aria-label="إغلاق">
-                        <X strokeWidth={1.75} className="w-4 h-4" />
-                      </GlassButton>
+                      <fieldset disabled={saving} className="shrink-0"><ModalCloseButton onClose={onClose} /></fieldset>
                     </div>
                   </div>
                   {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}

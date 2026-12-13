@@ -11,7 +11,7 @@ import { GlassButton } from '../ui/GlassButton';
 const POSTPONE_DAYS = 14;
 type Pane = 'auto' | 'postpone' | 'cancel';
 const ACTION_LAYOUT =
-  '!min-h-[52px] min-w-0 flex-col !gap-1 !px-1 !py-2 font-semibold aria-pressed:ring-1 aria-pressed:ring-current';
+  '!min-h-[52px] min-w-11 min-h-11 flex-col !gap-1 !px-1 !py-2 font-semibold aria-pressed:ring-1 aria-pressed:ring-current';
 
 function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -65,9 +65,9 @@ export const UnplacedRow: React.FC<{
   };
   const closePane = () => setPane(null);
 
-  const confirmBar = (text: string, confirmLabel: string, onConfirm: () => void) => (
-    <div className="flex items-center justify-between gap-2.5">
-      <span className="text-xs text-[var(--text-primary)] font-medium min-w-0 truncate">{text}</span>
+  const confirmBar = (text: React.ReactNode, confirmLabel: string, onConfirm: () => void) => (
+    <div className="flex items-center justify-between flex-wrap gap-2.5">
+      <span className="text-xs text-[var(--text-primary)] font-medium min-w-0 break-words">{text}</span>
       <div className="flex items-center gap-2 shrink-0">
         <GlassButton variant="ghost" size="sm" onClick={closePane}>تراجع</GlassButton>
         <GlassButton
@@ -82,7 +82,7 @@ export const UnplacedRow: React.FC<{
 
   let paneBody: React.ReactNode = null;
   if (pane === 'auto' && slot) {
-    paneBody = confirmBar(`نقل إلى ${formatMinutes12h(slot.startMin, language)}؟`, 'تأكيد', () => onAutoPlaceItem(item));
+    paneBody = confirmBar(<>نقل إلى <bdi>{formatMinutes12h(slot.startMin, language)}</bdi>؟</>, 'تأكيد', () => onAutoPlaceItem(item));
   } else if (pane === 'cancel') {
     paneBody = item.kind === 'event'
       ? confirmBar(`حذف «${item.title}» نهائياً؟`, 'تأكيد الحذف', () => onCancelItem(item))
@@ -93,7 +93,7 @@ export const UnplacedRow: React.FC<{
         {postponeMode === 'choose' && !postponeIso && (
           <div className={`grid gap-2 ${item.kind === 'habit' ? 'grid-cols-1' : 'grid-cols-2'}`}>
             <GlassButton variant="default" size="sm" onClick={() => { haptic('tick'); setPostponeIso(addDaysIso(todayIso, 1)); }}>
-              <span>بكرة</span>
+              <span>غدًا</span>
             </GlassButton>
             {item.kind !== 'habit' && (
               <GlassButton variant="default" size="sm" onClick={() => { haptic('tick'); setPostponeMode('date'); }}>
@@ -111,7 +111,7 @@ export const UnplacedRow: React.FC<{
                 onClick={() => { haptic('tick'); setPostponeIso(iso); }}
                 className="min-w-0 flex-col !gap-1 !px-0.5"
               >
-                <span className="font-mono-tabular text-xs text-[var(--text-primary)]">{Number(iso.slice(8, 10))}</span>
+                <span className="font-mono-tabular text-xs text-[var(--text-primary)]"><bdi dir="ltr">{Number(iso.slice(8, 10))}</bdi></span>
                 <span className="text-xs text-[var(--text-muted)]">{formatWeekdayShort(iso, language)}</span>
               </GlassButton>
             ))}
@@ -144,18 +144,18 @@ export const UnplacedRow: React.FC<{
           )}
           <FluentEmoji emoji={item.emoji} size={16} className="mt-0.5 shrink-0" />
           <div className="min-w-0">
-            <div className="font-semibold text-[var(--text-primary)] text-xs truncate">{item.title}</div>
-            <div className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-800 mt-0.5">{item.conflictReasonAr}</div>
+            <div className="font-semibold text-[var(--text-primary)] text-xs truncate"><bdi>{item.title}</bdi></div>
+            <div className="text-xs text-amber-300 [html.theme-sun_&]:text-amber-800 mt-0.5">{item.conflictReasonAr.replace(/[.۔]+$/, '')}</div>
           </div>
         </div>
         <div className="font-mono-tabular text-xs shrink-0">
           {slot ? (
             <span className="inline-flex items-center gap-1 rounded-xl border border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/10 px-2 py-1 text-[var(--dr-aqua)] font-medium">
-              <span>المقترح:</span>
-              <span>{formatMinutes12h(slot.startMin, language)}</span>
+              <span>المقترح</span>
+              <bdi>{formatMinutes12h(slot.startMin, language)}</bdi>
             </span>
           ) : (
-            <span className="text-[var(--text-muted)]">لا توجد نافذة اليوم</span>
+            <span className="text-[var(--text-muted)]">لا وقت متاح اليوم</span>
           )}
         </div>
       </div>
@@ -163,11 +163,11 @@ export const UnplacedRow: React.FC<{
       <div className="grid grid-cols-4 gap-2">
         <GlassButton
           variant="primary" size="sm" onClick={() => openPane('auto')} disabled={autoLocked || isSyncingAutoPlace}
-          aria-pressed={pane === 'auto'} title={autoLocked ? 'لا توجد نافذة تتسع للمدة اليوم' : undefined}
+          aria-pressed={pane === 'auto'} title={autoLocked ? 'لا يوجد وقت كافٍ اليوم' : undefined}
           className={ACTION_LAYOUT}
         >
           {autoLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4" />}
-          <span>وزّعها تلقائي</span>
+          <span>جدولة</span>
         </GlassButton>
         <GlassButton
           variant="default" size="sm" onClick={() => openPane('postpone')} disabled={postponeLocked || isSyncingAutoPlace}
@@ -193,7 +193,7 @@ export const UnplacedRow: React.FC<{
             key={pane ?? 'none'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18, ease: 'easeOut' }} className="overflow-hidden"
           >
-            <div className="rounded-xl border border-[var(--border-locked)] bg-black px-3.5 py-3">{paneBody}</div>
+            <div className="rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] px-3.5 py-3">{paneBody}</div>
           </m.div>
         )}
       </AnimatePresence>

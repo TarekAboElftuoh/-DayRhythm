@@ -12,16 +12,16 @@ interface CascadePreviewListProps {
 }
 
 export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, language, overflowToTomorrow }) => (
-  <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[var(--bg-surface)] px-3 [html.theme-sun_&]:divide-[var(--sun-hairline)]">
+  <div className="divide-y divide-[var(--border-locked)] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 [html.theme-sun_&]:divide-[var(--sun-hairline)]">
     {plan.moves.map((mv) => (
       <div key={`mv-${mv.item.id}`} className="py-2.5 space-y-1 text-xs">
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-[var(--text-primary)] truncate">
             <FluentEmoji emoji={mv.item.emoji} size={14} className="align-[-2px] me-1" />
-            {mv.item.title}
+            <bdi>{mv.item.title}</bdi>
           </span>
           <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)] font-semibold">
-            <bdi dir="ltr">+{mv.deltaMin}</bdi> د
+            <bdi dir="ltr">{mv.deltaMin > 0 ? '+' : ''}{mv.deltaMin}</bdi> د
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-muted)]">
@@ -34,7 +34,7 @@ export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, la
           </span>
           {mv.hoppedLocked.length > 0 && (
             <span className="ms-auto rounded-full bg-[var(--border-locked)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]">
-              تجاوز: {mv.hoppedLocked.join('، ')}
+              تجاوز {mv.hoppedLocked.join('، ')}
             </span>
           )}
         </div>
@@ -45,10 +45,10 @@ export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, la
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-[var(--text-primary)] truncate">
             <FluentEmoji emoji={ov.item.emoji} size={14} className="align-[-2px] me-1" />
-            {ov.item.title}
+            <bdi>{ov.item.title}</bdi>
           </span>
           <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[11px] font-semibold text-amber-300 [html.theme-sun_&]:text-amber-800">
-            {overflowToTomorrow && ov.item.dayTaskId ? 'غداً' : 'قائمة التوظيف'}
+            {overflowToTomorrow && ov.item.dayTaskId ? 'غداً' : 'غير مجدول'}
           </span>
         </div>
         <div className="text-[var(--text-muted)]">

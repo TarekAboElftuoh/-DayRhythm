@@ -14,9 +14,10 @@ export interface DockedSystemView {
   isNow: boolean;
 }
 
-const DOCKED_PILL_WIDTH_PX = 76;
-/** Left-side room kept clear on the host card: pill width + inset + breathing gap. */
-export const DOCKED_RESERVE_PX = DOCKED_PILL_WIDTH_PX + 3 + 6;
+const DOCKED_PILL_WIDTH_PX = 80;
+/** Inline-end room kept clear on the host card: pill width + inset + breathing gap. */
+export const DOCKED_RESERVE_PX = DOCKED_PILL_WIDTH_PX + 4 + 4;
+export const MED_RESERVE_PX = 124;
 
 /** Docked system pills: inset on the trailing edge, border of the host stays continuous. */
 export const DockedSystemPills: React.FC<{ pills?: DockedSystemView[]; language: AppLanguage }> = ({ pills, language }) => (
@@ -28,19 +29,22 @@ export const DockedSystemPills: React.FC<{ pills?: DockedSystemView[]; language:
         style={{
           top: `${d.relTopPx}px`,
           height: `${DOCKED_PILL_PX}px`,
-          width: `${DOCKED_PILL_WIDTH_PX}px`,
-          insetInlineEnd: '3px',
-          borderRadius: '10px 4px 4px 10px',
+          width: d.item.med ? MED_RESERVE_PX - 8 : DOCKED_PILL_WIDTH_PX,
+          insetInlineEnd: '4px',
         }}
-        className={`pointer-events-none select-none absolute z-10 flex items-center justify-center gap-1 border border-dashed bg-black px-1 opacity-80 ${
+        className={`pointer-events-none select-none absolute z-10 flex items-center justify-center gap-1 border border-dashed bg-[var(--bg-surface)] rounded-e-xl rounded-s px-1 opacity-80 ${
           d.isNow ? 'border-teal-300/35' : 'border-teal-900/70'
         }`}
       >
-        {d.item.med ? <MedDoseButtons med={d.item.med} title={d.item.title} compact /> : (
+        {d.item.med ? (
+          <div className="min-w-11 overflow-x-auto [scrollbar-width:none] pointer-events-auto">
+            <MedDoseButtons med={d.item.med} title={d.item.title} />
+          </div>
+        ) : (
           <FluentEmoji emoji={d.item.emoji} size={12} className="shrink-0" />
         )}
-        <span className="font-mono-tabular font-digits text-xs leading-none text-[var(--text-muted)] whitespace-nowrap">
-          {formatMinutes12h(d.item.startMin, language)}
+        <span className="shrink-0 font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)] whitespace-nowrap">
+          <bdi>{formatMinutes12h(d.item.startMin, language)}</bdi>
         </span>
       </div>
     ))}
