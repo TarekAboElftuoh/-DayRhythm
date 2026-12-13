@@ -4,13 +4,15 @@ import type { DailyRhythmPlan, LifeProfile } from '../../types/dayrhythm';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
 import { SettingsCard } from './SettingsCard';
-import { NUMERIC_FIELD_BOUNDS } from './types';
+import { GlassSwitch } from '../ui/GlassSwitch';
+import { NUMERIC_FIELD_BOUNDS, type WaterRemindersControl } from './types';
 
 export const WaterBodySection: React.FC<{
   draft: LifeProfile;
   updateDraft: (updater: (prev: LifeProfile) => LifeProfile) => void;
   previewPlan: DailyRhythmPlan;
-}> = ({ draft, updateDraft, previewPlan }) => {
+  reminders?: WaterRemindersControl;
+}> = ({ draft, updateDraft, previewPlan, reminders }) => {
   const [unlockHeight, setUnlockHeight] = useState(false);
   const weight = NUMERIC_FIELD_BOUNDS.weightKg;
   const set = (key: 'weightKg' | 'heightCm' | 'cupSizeMl') => (n: number) => {
@@ -54,6 +56,24 @@ export const WaterBodySection: React.FC<{
           العادي {previewPlan.normalTargetCups} كوب ({previewPlan.normalTargetMl} مل) · الصيام {previewPlan.fastingTargetCups} كوب ({previewPlan.fastingMinTargetMl} مل)
         </span>
       </div>
+
+      {reminders && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-start">
+          <span id="water-reminders-label" className="text-ink font-semibold">تذكير الماء</span>
+          <div className="ms-auto flex items-center gap-2">
+            {reminders.permission !== 'granted' && reminders.permission !== 'unsupported' && (
+              <button
+                type="button"
+                onClick={() => void reminders.onRequestPermission()}
+                className="dr-press dr-press--chip min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] cursor-pointer"
+              >
+                الإشعارات
+              </button>
+            )}
+            <GlassSwitch ariaLabelledBy="water-reminders-label" checked={reminders.enabled} onChange={reminders.onToggle} />
+          </div>
+        </div>
+      )}
     </SettingsCard>
   );
 };

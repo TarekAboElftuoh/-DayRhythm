@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MedDayContext } from '../../engines/rhythm/medDayContext';
 import type { MedicationItem } from '../../types/dayrhythm';
-import { buildMedRowModel, buildNextDoseModels, type MedDay } from './medCardModel';
+import { buildMedRowModel, type MedDay } from './medCardModel';
 
 const today = '2026-12-02';
 const ctx: MedDayContext = {
@@ -58,7 +58,6 @@ describe('buildMedRowModel', () => {
     expect(partialRow.takenToday).toBe(false);
     expect(partialRow.badgeState).toBe('upcoming');
     expect(partialRow.todayDoses.map((d) => [d.id, d.taken])).toEqual([['08:00', true], ['20:00', false]]);
-    expect(buildNextDoseModels([partial], ctx, 510)).toEqual([]);
 
     const single = med({
       time24: '08:00',
@@ -72,17 +71,5 @@ describe('buildMedRowModel', () => {
     expect(singleRow.badgeState).toBe('taken');
     expect(singleRow.todayDoses).toEqual([expect.objectContaining({ id: '08:00', taken: true })]);
     expect(singleRow.weekCells.map((c) => c.state)).toEqual(['taken', 'taken']);
-  });
-});
-
-describe('buildNextDoseModels', () => {
-  it('uses composite ids and counts minutes until the effective time', () => {
-    const [next] = buildNextDoseModels([med({ times24: ['12:00', '08:00'] })], ctx, 470);
-    expect(next).toMatchObject({ id: 'a|08:00', medId: 'a', doseTime24: '08:00', minutesUntil: 10 });
-  });
-
-  it('treats an untimed dose as due now with an empty time label', () => {
-    const [next] = buildNextDoseModels([med({ time24: '' })], ctx, 450);
-    expect(next).toMatchObject({ id: 'a|', medId: 'a', minutesUntil: 0, timeLabel: '' });
   });
 });

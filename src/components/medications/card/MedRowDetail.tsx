@@ -1,8 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { floatingGlassSurface } from '../../ui/sheetTokens';
-import { usePopoverAnchor } from '../../timeline/usePopoverAnchor';
-import { MoreHorizontal, Pencil, ShoppingBag, Trash2 } from 'lucide-react';
+import React from 'react';
+import { Pencil, ShoppingBag, Trash2 } from 'lucide-react';
 import { GlassButton } from '../../ui/GlassButton';
 import { DoseChipsToday, type DoseChip } from './DoseChipsToday';
 import { MedSafetyDetails, type MedSafetyViewModel } from './MedSafetyDetails';
@@ -22,6 +19,7 @@ export interface MedRowDetailProps {
   weekCells: ReadonlyArray<WeekCell>;
   onToggleWeekDay: (dateIso: string) => void;
   stock?: MedRowStock | null;
+  buyLabel?: string;
   safety?: MedSafetyViewModel;
   note?: string;
   onBuy?: () => void;
@@ -30,13 +28,14 @@ export interface MedRowDetailProps {
   className?: string;
 }
 
-/** Expanded single-row drawer: today's doses, 7-day backfill, stock gauge, and edit/delete actions. */
+/** Medication details: today's doses, 7-day backfill, stock gauge, and edit/delete actions. */
 export function MedRowDetail({
   todayDoses,
   onToggleDose,
   weekCells,
   onToggleWeekDay,
   stock,
+  buyLabel,
   safety,
   note,
   onBuy,
@@ -44,29 +43,6 @@ export function MedRowDetail({
   onDelete,
   className = '',
 }: MedRowDetailProps): React.ReactElement {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuPanelRef = useRef<HTMLDivElement>(null);
-  const { anchorStyle, panelStyle } = usePopoverAnchor('block-start');
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDocDown = (e: MouseEvent) => {
-      if (e.target instanceof Node && !menuRef.current?.contains(e.target) && !menuPanelRef.current?.contains(e.target)) {
-        setMenuOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onDocDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDocDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [menuOpen]);
-
   const hasStock = Boolean(stock && stock.remaining >= 0);
   const isLow = Boolean(hasStock && stock && (stock.isLow ?? stock.daysLeft <= 7));
 
@@ -95,6 +71,7 @@ export function MedRowDetail({
           expanded
         />
       )}
+      {buyLabel && <p className="text-xs text-ink">{buyLabel}</p>}
 
       {safety && <MedSafetyDetails safety={safety} />}
 
@@ -124,43 +101,14 @@ export function MedRowDetail({
           )}
         </div>
 
-        <div ref={menuRef} className="relative">
-          <button
-            type="button"
-            aria-label="خيارات إضافية"
-            style={anchorStyle}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-hairline bg-well text-ink hover:bg-[var(--border-locked)]"
-          >
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-          </button>
-
-          {menuOpen && typeof document !== 'undefined' && createPortal(
-            <div
-              ref={menuPanelRef}
-              role="menu"
-              dir="rtl"
-              style={panelStyle}
-              className={`z-50 mb-1 min-w-[120px] rounded-xl border p-1 ${floatingGlassSurface}`}
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onDelete();
-                }}
-                className="dr-press flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 text-start text-xs font-medium text-rose-300 sun:text-rose-800 hover:bg-rose-500/15"
-              >
-                <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>حذف</span>
-              </button>
-            </div>,
-            document.body,
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={onDelete}
+          className="dr-press dr-press--chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-rose-400/35 px-3.5 text-xs font-semibold text-rose-300 sun:border-rose-800/35 sun:text-rose-800 cursor-pointer"
+        >
+          <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>حذف</span>
+        </button>
       </div>
     </div>
   );

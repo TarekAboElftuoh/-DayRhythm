@@ -2,7 +2,7 @@ import { formatTime24To12h } from '../../engines/prayerEngine';
 import {
   isMedActiveOn, medDoseKeys, NO_TIME_DOSE_KEY, skippedDoseKeys, isDoseTakenOn, type MedDayContext,
 } from '../../engines/rhythm/medDayContext';
-import { rowSubtitle, selectNextDoses, stockGauge } from '../../engines/rhythm/medCardSelectors';
+import { rowSubtitle, stockGauge } from '../../engines/rhythm/medCardSelectors';
 import {
   computeMedicationDaysLeft, resolveMedicationDosesForDay, type ResolveMedicationDosesOptions,
 } from '../../engines/rhythm/medicationSchedule';
@@ -15,7 +15,6 @@ import type { DoseChip } from '../medications/card/DoseChipsToday';
 import type { MedBadgeState } from '../medications/card/MedBadge';
 import type { MedRowStock } from '../medications/card/MedRowDetail';
 import type { MedSafetyViewModel } from '../medications/card/MedSafetyDetails';
-import type { NextDose } from '../medications/card/NextDoseStrip';
 import type { WeekCell } from '../medications/card/WeekStrip';
 
 export interface MedDay {
@@ -97,33 +96,4 @@ export function buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState, 
   };
 
   return { subtitle: rowSubtitle(med, resolved), badgeState, takenToday, todayDoses, weekCells, stock, safety };
-}
-
-export interface NextDoseModel extends NextDose {
-  medId: string;
-  doseTime24?: string;
-}
-
-/** Same-minute next doses for the strip. `id` is `medId|doseTime24` so each chip maps back to one dose. */
-export function buildNextDoseModels(
-  medications: readonly MedicationItem[],
-  medDay: ResolveMedicationDosesOptions & { dateIso: string },
-  nowMin: number,
-  travelState?: TravelState
-): NextDoseModel[] {
-  return selectNextDoses(medications, medDay, nowMin, travelState).map((next) => {
-    const med = medications.find((m) => m.id === next.id);
-    const effective = med && next.doseTime24
-      ? resolveMedicationDosesForDay(med, medDay).doses.find((d) => d.originalTime24 === next.doseTime24)?.effectiveMin
-      : undefined;
-    return {
-      id: `${next.id}|${next.doseTime24 ?? ''}`,
-      medId: next.id,
-      doseTime24: next.doseTime24,
-      name: next.name,
-      timeLabel: next.timeLabel ?? '',
-      minutesUntil: effective === undefined ? 0 : effective - nowMin,
-      fastingShifted: next.isFastingMoved,
-    };
-  });
 }

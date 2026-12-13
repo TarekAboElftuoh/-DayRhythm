@@ -1,32 +1,20 @@
 import React, { useRef } from 'react';
-import { AnimatePresence, m, useDragControls } from 'framer-motion';
+import { m, useDragControls } from 'framer-motion';
 import { Check } from 'lucide-react';
-import { type DoseChip } from './DoseChipsToday';
 import { MedBadge, type MedBadgeState } from './MedBadge';
-import { MedRowDetail, type MedRowStock } from './MedRowDetail';
-import type { MedSafetyViewModel } from './MedSafetyDetails';
+import type { MedRowStock } from './MedRowDetail';
 import { StockGauge } from './StockGauge';
-import { type WeekCell } from './WeekStrip';
 
 export interface MedRowProps {
   name: string;
   subtitle: string;
   badgeState: MedBadgeState;
   takenToday: boolean;
-  isExpanded: boolean;
-  onToggleExpand: () => void;
+  /** No timed doses today, so the row itself must offer the log button. */
+  untimed: boolean;
+  onOpen: () => void;
   onTake: () => void;
-  todayDoses: ReadonlyArray<DoseChip>;
-  onToggleDose: (doseId: string) => void;
-  weekCells: ReadonlyArray<WeekCell>;
-  onToggleWeekDay: (dateIso: string) => void;
   stock?: MedRowStock | null;
-  safety?: MedSafetyViewModel;
-  note?: string;
-  onBuy?: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-  className?: string;
 }
 
 const EDGE_GUARD_PX = 28;
@@ -46,29 +34,18 @@ function formatBdiText(text: string): React.ReactNode {
 }
 
 /**
- * 64px medication row with 44px badge, expandable name/subtitle, thin 4px stock bar,
- * and 44px Take circle. Tapping the row toggles details; only the Take circle or
- * a 28px-edge-guarded swipe logs a dose.
+ * 56px medication row: badge, name, thin stock bar. Tapping opens the detail sheet; only the
+ * trailing button or a 28px-edge-guarded swipe logs a dose.
  */
 export function MedRow({
   name,
   subtitle,
   badgeState,
   takenToday,
-  isExpanded,
-  onToggleExpand,
+  untimed,
+  onOpen,
   onTake,
-  todayDoses,
-  onToggleDose,
-  weekCells,
-  onToggleWeekDay,
   stock,
-  safety,
-  note,
-  onBuy,
-  onEdit,
-  onDelete,
-  className = '',
 }: MedRowProps): React.ReactElement {
   const controls = useDragControls();
   const suppressTapUntilRef = useRef(0);
@@ -81,16 +58,15 @@ export function MedRow({
 
   const handleRowClick = () => {
     if (performance.now() < suppressTapUntilRef.current) return;
-    onToggleExpand();
+    onOpen();
   };
 
   const hasStock = Boolean(stock && stock.remaining >= 0);
+  const settled = takenToday || badgeState === 'skipped';
+  const showToggle = takenToday || (untimed && badgeState !== 'skipped');
 
   return (
-    <div
-      dir="rtl"
-      className={`overflow-hidden border-b border-hairline last:border-b-0 ${className}`.trim()}
-    >
+    <div dir="rtl" className="overflow-hidden border-b border-hairline last:border-b-0">
       <m.div
         drag="x"
         dragControls={controls}
@@ -108,19 +84,19 @@ export function MedRow({
           }
         }}
         style={{ touchAction: 'pan-y' }}
-        className="flex min-h-[64px] w-full items-center gap-3 px-2 py-2"
+        className="flex min-h-[56px] w-full items-center gap-3 px-2 py-1.5"
       >
         <button
           type="button"
           onPointerDown={handlePointerDown}
           onClick={handleRowClick}
-          aria-expanded={isExpanded}
+          aria-haspopup="dialog"
           className="dr-press dr-press--flat flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-start focus-visible:outline-2 focus-visible:outline-[var(--dr-aqua)]"
         >
           <MedBadge name={name} state={badgeState} />
 
           <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-            <span className="truncate text-sm font-semibold text-ink">{name}</span>
+            <span className={`truncate text-sm font-semibold ${settled ? 'text-[var(--text-muted)]' : 'text-ink'}`}>{name}</span>
             {subtitle && (
               <span className="truncate text-xs text-[var(--text-muted)]">
                 {formatBdiText(subtitle)}
@@ -139,50 +115,34 @@ export function MedRow({
           </div>
         )}
 
-        <button
-          type="button"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            onTake();
-          }}
-          aria-pressed={takenToday}
-          aria-label={takenToday ? `تم أخذ ${name}` : `تأكيد أخذ ${name}`}
-          className={`dr-press dr-press--chip inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border ${
-            takenToday
-              ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/20 text-[var(--dr-ink-on-wash)]'
-              : 'border-hairline bg-ink/5 text-ink hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)]'
-          }`}
-        >
-          <Check className="h-5 w-5" aria-hidden="true" />
-        </button>
+        {showToggle ? (
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={onTake}
+            aria-pressed={takenToday}
+            aria-label={takenToday ? `تم أخذ ${name}` : `تأكيد أخذ ${name}`}
+            className={`dr-press dr-press--chip inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border ${
+              takenToday
+                ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/20 text-[var(--dr-ink-on-wash)]'
+                : 'border-hairline bg-ink/5 text-ink'
+            }`}
+          >
+            <Check className="h-5 w-5" aria-hidden="true" />
+          </button>
+        ) : badgeState === 'due' ? (
+          <button
+            type="button"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={onTake}
+            aria-label={`تأكيد أخذ ${name}`}
+            className="dr-press dr-press--chip inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-[var(--dr-aqua)] px-4 text-sm font-semibold text-on-accent sun:bg-[var(--dr-aqua-strong)] cursor-pointer"
+          >
+            تم
+          </button>
+        ) : null}
       </m.div>
 
-      <AnimatePresence initial={false}>
-        {isExpanded && (
-          <m.div
-            key="detail"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="overflow-hidden"
-          >
-            <MedRowDetail
-              todayDoses={todayDoses}
-              onToggleDose={onToggleDose}
-              weekCells={weekCells}
-              onToggleWeekDay={onToggleWeekDay}
-              stock={stock}
-              safety={safety}
-              note={note}
-              onBuy={onBuy}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          </m.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

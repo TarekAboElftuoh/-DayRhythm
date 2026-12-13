@@ -1,8 +1,3 @@
-import React from 'react';
-import { Skeleton } from '../ui/Skeleton';
-
-export const ChartLoadingFallback = () => <Skeleton className="mt-3 h-40" lines={0} />;
-
 export function formatDurationLabel(totalMin: number): string {
   const safe = Math.max(0, Math.round(totalMin));
   if (safe === 0) return 'بدون مدة';

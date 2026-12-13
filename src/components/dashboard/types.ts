@@ -125,10 +125,6 @@ export interface DashboardViewProps {
   onToggleCreativeToday: (activityId: string) => void;
   onDeleteCreativeActivity: (id: string) => void;
   onScheduleCreativeInCalendar: (placement: CreativeActivityPlacement) => Promise<void>;
-  waterRemindersEnabled: boolean;
-  notificationPermission: NotificationPermission | 'unsupported';
-  onToggleWaterReminders: () => void;
-  onRequestNotificationPermission: () => Promise<void>;
   tomorrowAlert: TomorrowAlertInfo | null;
   lowEnergyActive: boolean;
   onToggleLowEnergyToday: () => void;

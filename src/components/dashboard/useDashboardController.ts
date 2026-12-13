@@ -40,9 +40,6 @@ export function useDashboardController(props: DashboardViewProps) {
   const [creatingTaskNow, setCreatingTaskNow] = useState(false);
   const [showAllCreative, setShowAllCreative] = useState(false);
   const [showPlannedHabits, setShowPlannedHabits] = useState(false);
-  const [showHydrationSchedule, setShowHydrationSchedule] = useState(false);
-  const [showWaterChart, setShowWaterChart] = useState(false);
-  const [showMedChart, setShowMedChart] = useState(false);
   const [showSleepCheckinEdit, setShowSleepCheckinEdit] = useState(false);
   const [scheduleCardMode, setScheduleCardMode] = useState<'schedule' | 'tasks'>('schedule');
   const [confirmHeroCompleteId, setConfirmHeroCompleteId] = useState<string | null>(null);
@@ -120,8 +117,6 @@ export function useDashboardController(props: DashboardViewProps) {
   const propsRef = useRef(props);
   propsRef.current = props;
   const onToggleWaterSlot = useCallback((idx: number) => propsRef.current.onToggleWaterSlot(idx), []);
-  const onToggleWaterReminders = useCallback(() => propsRef.current.onToggleWaterReminders(), []);
-  const onRequestNotificationPermission = useCallback(() => propsRef.current.onRequestNotificationPermission(), []);
   const onTriggerTaskAlert = useCallback(
     (emoji: string, category: TaskSoundCategory, opts?: { bypassSanctuary?: boolean; privacyEmoji?: string }) =>
       propsRef.current.onTriggerTaskAlert(emoji, category, opts),
@@ -208,7 +203,7 @@ export function useDashboardController(props: DashboardViewProps) {
 
   return {
     ...props,
-    onToggleWaterSlot, onToggleWaterReminders, onRequestNotificationPermission, onTriggerTaskAlert,
+    onToggleWaterSlot, onTriggerTaskAlert,
     onToggleHabitToday, onToggleHabitStatus, onToggleHabitLockMerge,
     onToggleMedication, onToggleMedicationDate, onRefillMedication, onAddMedication, onUpdateMedication, onOpenAssistantWithPrompt,
     onOpenPomodoro, onOpenAssistant,
@@ -218,8 +213,7 @@ export function useDashboardController(props: DashboardViewProps) {
     isSyncingAutoPlace, setIsSyncingAutoPlace, showSilentInbox, setShowSilentInbox, confirmCancelSanctuary, setConfirmCancelSanctuary,
     showGmailDrawer, setShowGmailDrawer, showTaskScheduleRow, setShowTaskScheduleRow, creatingTaskNow, setCreatingTaskNow,
     showAllCreative, setShowAllCreative, showPlannedHabits, setShowPlannedHabits,
-    showHydrationSchedule, setShowHydrationSchedule, showWaterChart, setShowWaterChart,
-    showMedChart, setShowMedChart, showSleepCheckinEdit, setShowSleepCheckinEdit, scheduleCardMode, setScheduleCardMode,
+    showSleepCheckinEdit, setShowSleepCheckinEdit, scheduleCardMode, setScheduleCardMode,
     confirmHeroCompleteId, setConfirmHeroCompleteId, timelineFilter, setTimelineFilter,
     syncLoading, setSyncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv,
     pendingGmailEventConfirm, setPendingGmailEventConfirm, pendingCreativeCalendarConfirm, setPendingCreativeCalendarConfirm,

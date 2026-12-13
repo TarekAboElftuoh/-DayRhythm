@@ -96,6 +96,7 @@ export interface AppModalsProps {
   handleUpdateSoundRepeat: (cat: TaskSoundCategory, val: SoundRepeatSetting) => void;
   includeBiweeklyPcCleanup: boolean;
   includePrayerAnchors: boolean;
+  waterReminders: LifeProfileProps['waterReminders'];
   isDetectingGps: boolean;
   isLifeProfileModalOpen: boolean;
   isLogoPickerOpen: boolean;

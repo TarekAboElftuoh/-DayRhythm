@@ -7,13 +7,14 @@ import type { AppLanguage, DailyRhythmPlan, HydrationDayLog } from '../../../typ
 import { Pressable } from '../../ui/Pressable';
 import { isCupLate, type CupRules } from './cupState';
 
-/** Wrapping cup buttons; cups logged past a lowered target stay visible so they can be unticked. */
+/** Compact cup grid (36px face, 44px tap area); cups logged past a lowered target stay visible so they can be unticked. */
 export const HydrationCupGrid: React.FC<{
   language: AppLanguage;
   slots: HydrationDayLog['slots'];
   scheduledSlots: DailyRhythmPlan['hydrationSlots'];
   onToggleWaterSlot: (index: number) => void;
-} & CupRules> = ({ language, slots, scheduledSlots, onToggleWaterSlot, nowMinutes, lowEnergyActive, waterPaused }) => {
+  nextIndex?: number;
+} & CupRules> = ({ language, slots, scheduledSlots, onToggleWaterSlot, nextIndex, nowMinutes, lowEnergyActive, waterPaused }) => {
   if (scheduledSlots.length === 0 && !slots.some(Boolean)) {
     return (
       <EmptyState icon={Droplet} title="لا أكواب مجدولة اليوم" actionLabel="تسجيل كوب" onAction={() => onToggleWaterSlot(0)} />
@@ -21,7 +22,7 @@ export const HydrationCupGrid: React.FC<{
   }
 
   return (
-    <div className="flex flex-wrap gap-1 lg:grid lg:grid-cols-9">
+    <div className="grid grid-cols-6 lg:grid-cols-12 gap-2">
       {Array.from({ length: cupViewCount(scheduledSlots.length, slots) }, (_, idx) => {
         const filled = Boolean(slots[idx]);
         const plan = scheduledSlots[idx];
@@ -37,7 +38,7 @@ export const HydrationCupGrid: React.FC<{
             aria-pressed={filled}
             aria-label={description}
             title={description}
-            className={`relative min-h-11 min-w-11 basis-[calc((100%_-_16px)/5)] lg:min-w-0 rounded-xl border font-mono-tabular text-sm font-semibold cursor-pointer transition-colors ${
+            className={`relative h-9 min-w-0 after:absolute after:-inset-[5px] after:content-[''] ${idx === nextIndex && !filled ? 'ring-2 ring-[var(--dr-aqua)]' : ''} rounded-xl border font-mono-tabular text-sm font-semibold cursor-pointer transition-colors ${
               filled
                 ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-on-accent sun:bg-[var(--dr-aqua-strong)]'
                 : isWakeElectrolyte

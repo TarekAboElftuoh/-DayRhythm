@@ -27,6 +27,13 @@ export function useIsMobileViewport(): boolean {
   return isMobile;
 }
 
+export interface WaterRemindersControl {
+  enabled: boolean;
+  permission: NotificationPermission | 'unsupported';
+  onToggle: () => void;
+  onRequestPermission: () => Promise<void>;
+}
+
 export interface LifeProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -48,6 +55,7 @@ export interface LifeProfileModalProps {
   isDetectingGps: boolean;
   includePrayerAnchors?: boolean;
   onToggleIncludePrayerAnchors?: () => void;
+  waterReminders?: WaterRemindersControl;
   adhanOverrideSilent?: boolean;
   onToggleAdhanOverrideSilent?: () => void;
   calendarConnected?: boolean;

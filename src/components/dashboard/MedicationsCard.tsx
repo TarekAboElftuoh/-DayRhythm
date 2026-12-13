@@ -1,22 +1,19 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
-import { Plus, ChevronDown, ChevronUp, BarChart3, Pill } from 'lucide-react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Plus, Pill } from 'lucide-react';
 import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
 import { subscribeWidgetDeepLink } from '../../services/widgetDeepLinkBus';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { GlassButton } from '../ui/GlassButton';
 import { EmptyState } from '../ui/EmptyState';
 import { AdherenceRing } from '../medications/card/AdherenceRing';
-import { NextDoseStrip } from '../medications/card/NextDoseStrip';
-import { ChartLoadingFallback } from './DashboardShared';
+import { AdherenceStrip14 } from '../medications/AdherenceStrip14';
 import { MedEditorSheet } from './MedEditorSheet';
 import { MedicationItemCard } from './MedicationItemCard';
-import { buildNextDoseModels } from './medCardModel';
 import type { DashboardController } from './useDashboardController';
-const MedicationConsumptionChart = lazy(() => import('../MedicationConsumptionChart').then((m) => ({ default: m.MedicationConsumptionChart })));
 
 export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
-    medications, todayCairoIso, cardSurface, showMedChart, setShowMedChart, medAdherenceSummary, medEditor,
+    medications, todayCairoIso, cardSurface, medAdherenceSummary, medEditor,
     openAddMed, openEditMed, closeMedEditor, last7CairoDays, nowMinutes, travelState,
     prayers, dailyRhythmPlan, lifeProfile, activeBlocks, medFajrMin, medMaghribMin,
     onToggleMedication, setPendingDeleteMed, setDeleteMedStep, setDeleteMedConfirmed,
@@ -26,19 +23,11 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
     () => buildMedDayContext({ dateIso: todayCairoIso, prayers, plan: dailyRhythmPlan, profile: lifeProfile }),
     [todayCairoIso, prayers, dailyRhythmPlan, lifeProfile]
   );
-  const nextDoses = useMemo(
-    () => buildNextDoseModels(medications, medDay, nowMinutes, travelState),
-    [medications, medDay, nowMinutes, travelState]
-  );
   const fallbackCtx = useMemo(
     () => ({ isFastingToday: Boolean(dailyRhythmPlan.isFastingToday), fajrMin: medFajrMin, maghribMin: medMaghribMin }),
     [dailyRhythmPlan.isFastingToday, medFajrMin, medMaghribMin]
   );
 
-  const takeNext = (id: string) => {
-    const dose = nextDoses.find((n) => n.id === id);
-    if (dose) onToggleMedication(dose.medId, dose.doseTime24);
-  };
   const requestDelete = (med: (typeof medications)[number]) => {
     setPendingDeleteMed(med);
     setDeleteMedStep(1);
@@ -54,12 +43,12 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
   }), []);
 
   return (
-    <ErrorBoundary sectionTitle="العلاجات والمكملات" compact>
+    <ErrorBoundary sectionTitle="العلاجات" compact>
       <section ref={sectionRef} className={`rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-hairline">
           <div className="flex items-center gap-2 min-w-0">
             <Pill strokeWidth={1.5} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-            <h2 className="text-base font-semibold text-ink truncate">العلاجات والمكملات</h2>
+            <h2 className="text-base font-semibold text-ink truncate">العلاجات</h2>
               {medications.length > 0 && (
                 <AdherenceRing
                   taken={medAdherenceSummary.todayTakenDoses}
@@ -69,9 +58,8 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
               )}
             </div>
             {medications.length > 0 && (
-              <GlassButton size="sm" onClick={openAddMed} aria-haspopup="dialog" className="min-h-11 shrink-0 text-[var(--dr-aqua)]">
+              <GlassButton size="sm" onClick={openAddMed} aria-haspopup="dialog" aria-label="إضافة علاج" className="min-h-11 min-w-11 shrink-0 text-[var(--dr-aqua)]">
                 <Plus strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
-                <span>إضافة</span>
               </GlassButton>
             )}
           </div>
@@ -85,7 +73,6 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
             />
           ) : (
             <>
-              <NextDoseStrip doses={nextDoses} onTake={takeNext} />
               <MedicationItemCard
                 medications={medications}
                 days={last7CairoDays}
@@ -101,25 +88,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
             </>
           )}
 
-          {medications.length > 0 && (
-            <div className="pt-2 border-t border-hairline">
-              <button
-                type="button"
-                onClick={() => setShowMedChart((v) => !v)}
-                aria-expanded={showMedChart}
-                className="dr-press min-h-[44px] py-1 text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-2 cursor-pointer"
-              >
-                <BarChart3 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-                <span>سجل <bdi dir="ltr">14</bdi> يومًا وموعد الشراء</span>
-                {showMedChart ? <ChevronUp strokeWidth={1.75} className="w-4 h-4" /> : <ChevronDown strokeWidth={1.75} className="w-4 h-4" />}
-              </button>
-              {showMedChart && (
-                <Suspense fallback={<ChartLoadingFallback />}>
-                  <MedicationConsumptionChart medications={medications} todayCairoIso={todayCairoIso} />
-                </Suspense>
-              )}
-            </div>
-          )}
+          {medications.length > 0 && <AdherenceStrip14 medications={medications} todayCairoIso={todayCairoIso} />}
         </section>
 
         <MedEditorSheet

@@ -90,20 +90,10 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
               hydrationToday={d.hydrationToday}
               hydrationHistory={d.hydrationHistory}
               onToggleWaterSlot={d.onToggleWaterSlot}
-              cupSizeMl={d.lifeProfile.cupSizeMl}
               isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
-              hydrationSlots={d.dailyRhythmPlan.hydrationSlots}
               // The card shows the bonus the plan actually applied (fasting days get less).
               weatherInfo={d.weatherInfo && { ...d.weatherInfo, heatBonusMl: d.dailyRhythmPlan.heatBonusMl }}
-              waterRemindersEnabled={d.waterRemindersEnabled}
-              notificationPermission={d.notificationPermission}
-              onToggleWaterReminders={d.onToggleWaterReminders}
-              onRequestNotificationPermission={d.onRequestNotificationPermission}
               cardSurface={d.cardSurface}
-              showHydrationSchedule={d.showHydrationSchedule}
-              setShowHydrationSchedule={d.setShowHydrationSchedule}
-              showWaterChart={d.showWaterChart}
-              setShowWaterChart={d.setShowWaterChart}
               scheduledHydrationSlots={d.scheduledHydrationSlots}
               scheduledTargetCups={d.scheduledTargetCups}
               displayedCupsLogged={d.displayedCupsLogged}

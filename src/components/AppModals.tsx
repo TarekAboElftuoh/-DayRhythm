@@ -50,6 +50,7 @@ export function AppModals(props: AppModalsProps) {
     handleUpdateSoundRepeat,
     handleUpdateSunlightSettings,
     includePrayerAnchors,
+    waterReminders,
     isDetectingGps,
     isLifeProfileModalOpen,
     isLogoPickerOpen,
@@ -181,6 +182,7 @@ export function AppModals(props: AppModalsProps) {
             isDetectingGps={isDetectingGps}
             includePrayerAnchors={includePrayerAnchors}
             onToggleIncludePrayerAnchors={handleToggleIncludePrayerAnchors}
+            waterReminders={waterReminders}
             adhanOverrideSilent={adhanOverrideSilent}
             onToggleAdhanOverrideSilent={handleToggleAdhanOverrideSilent}
             calendarConnected={!needsAuth}

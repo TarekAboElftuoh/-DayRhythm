@@ -28,6 +28,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     handleUpdateCapsulePrefs, handleUpdateLifeProfile, handleUpdateMemory,
     handleUpdateSoundRepeat, handleUpdateSunlightSettings,
     includeBiweeklyPcCleanup, includePrayerAnchors, isDetectingGps,
+    waterRemindersEnabled, notificationPermission, handleToggleWaterReminders, handleRequestNotificationPermission,
     isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
     isSyncingGoogleDrive, isTravelModalOpen, lifeProfile, liveBlocks, medications, habits,
     memories, nextMedicationQuick, persistentAlert, phoneBattery,
@@ -141,6 +142,10 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleUpdateSoundRepeat={handleUpdateSoundRepeat}
         includeBiweeklyPcCleanup={includeBiweeklyPcCleanup}
         includePrayerAnchors={includePrayerAnchors}
+        waterReminders={{
+          enabled: waterRemindersEnabled, permission: notificationPermission,
+          onToggle: handleToggleWaterReminders, onRequestPermission: handleRequestNotificationPermission,
+        }}
         isDetectingGps={isDetectingGps}
         isLifeProfileModalOpen={isLifeProfileModalOpen}
         isLogoPickerOpen={isLogoPickerOpen}

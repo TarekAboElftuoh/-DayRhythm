@@ -84,7 +84,7 @@ export const SettingsLayout: React.FC<{
       label: 'الجسم والشمس',
       node: (
         <div className="space-y-3">
-          <WaterBodySection draft={draft} updateDraft={updateDraft} previewPlan={previewPlan} />
+          <WaterBodySection draft={draft} updateDraft={updateDraft} previewPlan={previewPlan} reminders={p.waterReminders} />
           {p.sunlightSettings && p.onUpdateSunlightSettings && (
             <SunlightSettingsSection settings={p.sunlightSettings} onChange={p.onUpdateSunlightSettings} />
           )}
