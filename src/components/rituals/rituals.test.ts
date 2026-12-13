@@ -64,22 +64,21 @@ describe('ritual windows', () => {
 
 describe('DashboardRituals render', () => {
   const model = (over: Partial<RitualsModel> = {}): RitualsModel => ({
-    dayTasks: { tasks: [], patch: () => undefined } as unknown as RitualsModel['dayTasks'],
-    prayers, prayersReady: true, dailyRhythmPlan: { dayStartMin: 300 } as RitualsModel['dailyRhythmPlan'],
-    nowMinutes: 800, todayCairoIso: TODAY, tomorrowCairoIso: '2026-12-13', activeTimeZone: 'Africa/Cairo',
-    habits: [], displayedCupsLogged: 3, scheduledTargetCups: 8, showToast: undefined, ...over,
+    dayTasks: { tasks: [], patch: () => undefined },
+    prayers, prayersReady: true, dailyRhythmPlan: { dayStartMin: 300 },
+    nowMinutes: 800, todayCairoIso: TODAY, tomorrowCairoIso: '2026-12-13',
+    showToast: undefined, ...over,
   });
   const html = (over?: Partial<RitualsModel>) => renderToStaticMarkup(createElement(DashboardRituals, { d: model(over) }));
 
-  it('renders nothing outside both windows', () => {
+  it('renders nothing outside the morning window or without carried tasks', () => {
     expect(html()).toBe('');
     expect(html({ nowMinutes: 400 })).toBe('');
   });
 
-  it('renders the night recap with tomorrow Fajr in 12h', () => {
-    const out = html({ nowMinutes: 1200 });
-    expect(out).toContain('ختام اليوم');
-    expect(out).toContain('05:10 ص');
-    expect(out).toContain('3/8');
+  it('renders carried tasks in the morning and leaves the dashboard empty after Isha', () => {
+    const dayTasks = { tasks: [task()], patch: () => undefined };
+    expect(html({ nowMinutes: 400, dayTasks })).toContain('من الأمس، على مهل');
+    expect(html({ nowMinutes: 1200, dayTasks })).toBe('');
   });
 });

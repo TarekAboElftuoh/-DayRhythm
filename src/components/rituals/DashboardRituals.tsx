@@ -2,18 +2,18 @@ import React, { useState } from 'react';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import type { DashboardController } from '../dashboard/useDashboardController';
 import { schedulePatch } from '../dashboard/dayTaskModel';
-import { getDateIsoInTimeZone } from '../../engines/prayer/formatting';
-import { IshaRecapCard } from './IshaRecapCard';
 import { MorningCarryCard, type CarryChoice } from './MorningCarryCard';
 import {
-  ARCHIVE_LIST, carriedTasks, daySummary, loadDismissals, saveDismissals, visibleRitual, type RitualKind,
+  ARCHIVE_LIST, carriedTasks, loadDismissals, saveDismissals, visibleRitual,
 } from './ritualWindow';
 
 export type RitualsModel = Pick<DashboardController,
-  'dayTasks' | 'prayers' | 'prayersReady' | 'dailyRhythmPlan' | 'nowMinutes' | 'todayCairoIso' | 'tomorrowCairoIso'
-  | 'activeTimeZone' | 'habits' | 'displayedCupsLogged' | 'scheduledTargetCups' | 'showToast'>;
+  'prayers' | 'prayersReady' | 'nowMinutes' | 'todayCairoIso' | 'tomorrowCairoIso' | 'showToast'> & {
+  dayTasks: Pick<DashboardController['dayTasks'], 'tasks' | 'patch'>;
+  dailyRhythmPlan: Pick<DashboardController['dailyRhythmPlan'], 'dayStartMin'>;
+};
 
-/** Dashboard bookend rituals. Renders nothing at all when there is nothing to show. */
+/** Morning triage for open tasks carried over from yesterday. */
 export const DashboardRituals: React.FC<{ d: RitualsModel }> = ({ d }) => {
   const [dismissed, setDismissed] = useState(loadDismissals);
   const todayIso = d.todayCairoIso;
@@ -23,8 +23,10 @@ export const DashboardRituals: React.FC<{ d: RitualsModel }> = ({ d }) => {
     todayIso, carriedCount: carried.length, dismissed,
   });
 
-  const dismiss = (kind: RitualKind) => {
-    const next = { ...dismissed, [kind]: todayIso };
+  if (ritual !== 'morning') return null;
+
+  const dismiss = () => {
+    const next = { ...dismissed, morning: todayIso };
     setDismissed(next);
     saveDismissals(next);
   };
@@ -38,20 +40,5 @@ export const DashboardRituals: React.FC<{ d: RitualsModel }> = ({ d }) => {
     }
   };
 
-  const fajr = d.dailyRhythmPlan.tomorrowPrayers?.find((p) => p.id === 'fajr') ?? d.prayers.find((p) => p.id === 'fajr');
-
-  return (
-    <>
-      {ritual === 'morning' && <MorningCarryCard tasks={carried} onChoose={triage} onDismiss={() => dismiss('morning')} />}
-      {ritual === 'night' && (
-        <IshaRecapCard
-          summary={daySummary(d.dayTasks.tasks, d.habits ?? [], todayIso, (ms) => getDateIsoInTimeZone(d.activeTimeZone, new Date(ms)))}
-          cups={d.displayedCupsLogged}
-          targetCups={d.scheduledTargetCups}
-          fajrMin={fajr?.adhanMinutes}
-          onDismiss={() => dismiss('night')}
-        />
-      )}
-    </>
-  );
+  return <MorningCarryCard tasks={carried} onChoose={triage} onDismiss={dismiss} />;
 };
