@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronDown, ChevronLeft, SlidersHorizontal, Volume2 } from 'lucide-react';
+import React from 'react';
+import { ChevronLeft, SlidersHorizontal, Volume2 } from 'lucide-react';
 import type {
   LifeProfile,
   SoundRepeatMap,
@@ -7,7 +7,8 @@ import type {
   TaskSoundCategory,
 } from '../../types/dayrhythm';
 import { PillGroup } from '../ui/scrub/PillGroup';
-import { ScrubTrack } from '../ui/scrub/ScrubTrack';
+import { GlassAccordion } from '../ui/GlassAccordion';
+import { GlassSlider } from '../ui/GlassSlider';
 import { haptic } from '../../services/hapticBridge';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
 import { SettingsCard } from './SettingsCard';
@@ -40,7 +41,6 @@ export const AlertsSoundSection: React.FC<{
   /** Opens this device's dedicated settings tab (PC Mode or Phone). */
   onOpenDeviceTab?: () => void;
 }> = ({ draft, updateDraft, soundRepeats, onUpdateSoundRepeat, onTriggerTaskAlert, onOpenDeviceTab }) => {
-  const [isRingAccordionOpen, setIsRingAccordionOpen] = useState(false);
   const pauseSec = Math.min(6, draft.ringPauseSeconds ?? 2);
 
   return (
@@ -61,49 +61,16 @@ export const AlertsSoundSection: React.FC<{
 
       {soundRepeats && onUpdateSoundRepeat && (
         <div className="pt-2 border-t border-hairline">
-          <button
-            type="button"
-            aria-expanded={isRingAccordionOpen}
-            onClick={() => setIsRingAccordionOpen((open) => !open)}
-            className="dr-press glass-card w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-hairline px-3 py-3 text-start hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
-          >
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-ink">إعدادات الرنين والتكرار</div>
-              <div className="text-xs text-[var(--text-muted)]">تخصيص عدد رنات كل فئة</div>
-            </div>
-            <ChevronDown
-              strokeWidth={1.75}
-              className={`w-4 h-4 text-[var(--dr-aqua)] shrink-0 transition-transform duration-200 ${
-                isRingAccordionOpen ? 'rotate-180' : ''
-              }`}
-              aria-hidden="true"
-            />
-          </button>
-
-          {isRingAccordionOpen && (
-            <div className="mt-2 space-y-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-start">
-              <div className="flex items-center justify-between gap-3 py-2 border-b border-hairline text-xs">
-                <span className="font-medium text-ink">الفاصل بين الرنات</span>
-                <div className="flex items-center gap-2">
-                  <ScrubTrack
-                    value={pauseSec}
-                    min={1}
-                    max={6}
-                    step={0.5}
-                    onChange={(v) => { haptic('tick'); updateDraft((p) => ({ ...p, ringPauseSeconds: v })); }}
-                    aria-label="الفاصل بين الرنات"
-                    className="relative h-11 w-24 rounded-full"
-                  >
-                    <span
-                      className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--bg-canvas)] bg-[var(--dr-aqua)]"
-                      style={{ left: `${((pauseSec - 1) / 5) * 100}%` }}
-                    />
-                  </ScrubTrack>
-                  <span className="font-mono-tabular text-[var(--dr-aqua)] font-semibold w-8 text-end">
-                    {pauseSec} ث
-                  </span>
-                </div>
-              </div>
+          <GlassAccordion title="إعدادات الرنين والتكرار" className="text-start">
+              <GlassSlider
+                label="الفاصل بين الرنات"
+                value={pauseSec}
+                min={1}
+                max={6}
+                step={0.5}
+                unit="ث"
+                onChange={(v) => { haptic('tick'); updateDraft((p) => ({ ...p, ringPauseSeconds: v })); }}
+              />
               <p className="text-xs text-[var(--text-muted)]">
                 اضغط على أي فئة لتجربة نغمتها · ∞ مستمر حتى الإيقاف
               </p>
@@ -147,8 +114,7 @@ export const AlertsSoundSection: React.FC<{
                   );
                 })}
               </div>
-            </div>
-          )}
+          </GlassAccordion>
         </div>
       )}
 
