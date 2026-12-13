@@ -73,7 +73,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
   });
 
   return (
-    <div className="relative w-16 shrink-0 select-none" style={{ height: `${gridHeightPx}px` }}>
+    <div className="relative w-12 shrink-0 select-none sm:w-16" style={{ height: `${gridHeightPx}px` }}>
       {visible.map(({ min, top, focused, text }) => (
         <div key={min} style={{ top }} className="absolute inset-x-0 flex -translate-y-1/2 justify-end pe-1">
           <span className={`whitespace-nowrap font-mono-tabular font-digits text-[11px] sm:text-xs leading-4 ${

@@ -14,6 +14,7 @@ import { HabitsSection } from './dashboard/HabitsSection';
 import { CreativeAndGmailSection } from './dashboard/CreativeAndGmailSection';
 import { HydrationCard } from './dashboard/HydrationCard';
 import { MedicationsCard } from './dashboard/MedicationsCard';
+import { UndoHost } from './ui/UndoPill';
 const CreateEventModal = lazy(() => import('./dashboard/CreateEventModal').then((m) => ({ default: m.CreateEventModal })));
 const ConfirmActionModals = lazy(() => import('./dashboard/ConfirmActionModals').then((m) => ({ default: m.ConfirmActionModals })));
 const DeleteMedModal = lazy(() => import('./dashboard/DeleteMedModal').then((m) => ({ default: m.DeleteMedModal })));
@@ -120,6 +121,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         </div>
       </div>
 
+      <UndoHost />
       <Suspense fallback={null}><CreateEventModal d={d} /></Suspense>
       <Suspense fallback={null}><ConfirmActionModals d={d} /></Suspense>
       <Suspense fallback={null}><DeleteMedModal d={d} /></Suspense>

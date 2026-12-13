@@ -101,7 +101,8 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     const snapshot = result.deletedSnapshots.at(-1);
     if (snapshot) p.setLastDeletedWorkspaceItem(snapshot);
     if (result.results.length > 0) {
-      p.showToast(options?.isUndoRestore ? copy.restored : snapshot ? copy.deleted : copy.updated(result.results.length));
+      // A deletion already shows the undo pill.
+      if (!snapshot || options?.isUndoRestore) p.showToast(options?.isUndoRestore ? copy.restored : copy.updated(result.results.length));
     }
     return result;
   }, [executeDayTaskActions, p.setLastDeletedWorkspaceItem, p.showToast]);

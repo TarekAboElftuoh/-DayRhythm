@@ -7,7 +7,7 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { DayTaskStoreProvider } from '../tasks/DayTaskStoreContext';
 import { TaskCreateHostProvider, TaskEditorHostProvider, type OpenTaskCreator } from '../tasks/TaskEditorHostContext';
 import type { TaskSheetSeed } from '../tasks/taskSheetDraft';
-import { UndoPill } from '../tasks/UndoPill';
+import { UndoPill } from '../ui/UndoPill';
 import { TaskSheetModal } from '../tasks/sheet/TaskSheetModal';
 import { useQuickDates } from '../tasks/sheet/useQuickDates';
 import { GridDragBridgeProvider } from '../timeline/GridDragBridge';
@@ -117,7 +117,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
             onDelete={deleteWithUndo}
             onAddList={d.dayTasks.addList}
           />
-          <UndoPill task={undo} onUndo={restore} onExpire={() => setUndo(null)} />
+          <UndoPill id={undo?.id ?? null} label={undo ? `حُذفت «${undo.title}»` : ''} onUndo={restore} onExpire={() => setUndo(null)} />
         </DayTaskStoreProvider>
       </section>
     </ErrorBoundary>

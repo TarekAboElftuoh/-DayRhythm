@@ -7,7 +7,8 @@ export function pillClusters(
   hardLocked: DayTimelineLockedBlock[],
   fixedSpans: LockedInterval[],
   pxPerMin: number,
-  floorPx: number
+  floorPx: number,
+  maxMin = 15
 ): PxSpan[] {
   const blockers = [
     ...normalizeLockedIntervals(hardLocked.filter((b) =>
@@ -16,7 +17,7 @@ export function pillClusters(
     ...fixedSpans,
   ];
   const shortRanges = active.filter(({ start, end }) =>
-    end - start < 15 && (end - start) * pxPerMin < floorPx &&
+    end - start < maxMin && (end - start) * pxPerMin < floorPx &&
     !blockers.some((b) => b.start < end && start < b.end)
   ).sort((a, b) => a.start - b.start);
 

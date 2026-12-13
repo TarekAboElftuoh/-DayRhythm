@@ -43,7 +43,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const toggleBg = onToggleBackgroundEvents ?? toggleInternalBg;
   const { optimisticOverrides, handleCommitDrag } = useTimeGridCommit(futureDay, onCommitDragOrResize);
 
-  const { vh, compactZoom } = useGridScale();
+  const { vh, compactZoom, pillFloorPx, pillMaxMin } = useGridScale();
   const isKeyboardOpen = useMobileKeyboardOpen();
   const isDraggingRef = useRef(false);
   const anchorCallbacksRef = useRef<GridFocusAnchorCallbacks>({
@@ -69,8 +69,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   // Whole minutes, so the layout rebuilds at most once a minute.
   const foldNow = futureDay ? undefined : Math.floor(nowMinutes);
   const liveStructure = useMemo(
-    () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow, wakePx),
-    [hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow, wakePx]
+    () => buildGridStructure(hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow, wakePx, pillFloorPx, pillMaxMin),
+    [hardLockedBlocks, model.placedBlocks, optimisticOverrides, foldNow, wakePx, pillFloorPx, pillMaxMin]
   );
   const liveStructureRef = useRef(liveStructure);
   liveStructureRef.current = liveStructure;

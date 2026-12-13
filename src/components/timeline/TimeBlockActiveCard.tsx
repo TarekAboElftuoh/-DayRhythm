@@ -57,7 +57,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   onPointerEnd,
 }: ActiveTimeBlockCardProps) {
   const isTiny = heightPx < 34;
-  const isCompact = heightPx < 54;
+  const isCompact = heightPx < 42;
   // Micro tier for 5–25 min slices (below the 30-min card). Leaves isTiny thresholds untouched.
   const isMicro = heightPx < 30;
   // Pill tier (the 20px floor of <15-min slices): one fully rounded compact row.
@@ -89,7 +89,8 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
     return () => obs.disconnect();
   }, [coarse]);
   const zones = cardHitZones({ heightPx, widthPx, coarse });
-  const showGrip = movable && zones.gripPx > 0 && (!coarse || (heightPx >= 46 && widthPx >= (hasDocked ? 300 : 220)));
+  // Touch moves a card by long-press on its body, which leaves the whole width to the title.
+  const showGrip = movable && !coarse && zones.gripPx > 0;
   const resizeTouchPx = coarse ? 44 : zones.resizePx;
   const resizeHitStyle: React.CSSProperties & { '--resize-hit-h': string } = {
     '--resize-hit-h': `${zones.resizePx}px`,
@@ -139,9 +140,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
     >
       {surface.bar && <span aria-hidden="true" style={surface.bar.style} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${surface.bar.className}`} />}
       <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${sideBySide ? 'max-sm:gap-1' : ''} ${isTiny ? 'h-full' : ''}`}>
-        <div className={`flex items-center gap-1 min-w-0 flex-1 ${
-          coarse && showGrip ? 'ps-11 [&>[role=button]]:absolute! [&>[role=button]]:start-2 [&>[role=button]]:top-1/2 [&>[role=button]]:-translate-y-1/2 [&>[role=button]]:size-11!' : ''
-        }`}>
+        <div className="flex items-center gap-1 min-w-0 flex-1">
           {showGrip && (
             <CardGrip
               language={language} coarse={coarse} isMicro={isMicro} isTiny={isTiny} isDragging={isDragging}
@@ -154,7 +153,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           )}
           <span
             aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}
-            className={`truncate min-w-0 ${isMicro ? 'flex-1 text-[11px] leading-4' : 'text-xs'} ${denseTitle} font-semibold ${
+            className={`truncate min-w-0 ${isMicro ? 'flex-1 text-[11px] leading-4' : 'text-xs max-sm:text-[13px]'} ${denseTitle} font-semibold ${
               item.completed ? 'line-through text-[var(--text-muted)]' : 'text-ink'
             }`}
           >
@@ -171,7 +170,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
         )}
       </div>
-      {!isCompact && <TimeBlockDetails item={item} language={language} className={showGrip ? (coarse ? 'ps-11' : 'ps-8') : ''} />}
+      {!isCompact && <TimeBlockDetails item={item} language={language} className={showGrip ? 'ps-8' : ''} />}
 
       {movable && zones.resizePx > 0 && (!coarse || (heightPx >= 88 && widthPx >= 60)) && (
         <div
@@ -183,7 +182,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
           onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
           onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
-          className={`absolute end-2 ${coarse && showGrip ? 'start-14' : 'start-2'} bottom-0 cursor-ns-resize touch-none flex items-end justify-center pb-0.5 ${
+          className={`absolute end-2 start-2 bottom-0 cursor-ns-resize touch-none flex items-end justify-center pb-0.5 ${
             coarse ? '' : `${isTiny ? 'h-1.5' : 'h-2.5'} after:content-[''] after:absolute after:bottom-0 after:top-auto after:start-5 after:end-0 ${
               isCompact ? 'after:h-[var(--resize-hit-h)]' : 'after:h-[22px] max-sm:after:h-[28px]'
             }`

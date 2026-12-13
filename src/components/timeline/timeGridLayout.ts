@@ -89,7 +89,10 @@ export function buildGridStructure(
   overrides: Record<string, { startMin: number; durationMin: number }>,
   /** Today's current minute: gaps ending at or before it are folded. Omit to fold nothing. */
   nowMin?: number,
-  pxPerMin = GRID_PX_PER_MIN
+  pxPerMin = GRID_PX_PER_MIN,
+  /** Phones raise both so every block shows its time. */
+  pillFloorPx = PILL_MIN_PX,
+  pillMaxMin = 15
 ): GridStructure {
   const blockers = normalizeLockedIntervals(hardLocked);
   const active = placed
@@ -156,7 +159,7 @@ export function buildGridStructure(
   const sunRanges = normalizeLockedIntervals(placed
     .filter((item) => item.sourceId.startsWith('sunlight_') || item.sourceId.startsWith('sunrise_'))
     .map((item) => ({ startMin: item.startMin, endMin: item.endMin })));
-  const pills = pillClusters(active, hardLocked, [...anchors, ...sunRanges], pxPerMin, PILL_MIN_PX);
+  const pills = pillClusters(active, hardLocked, [...anchors, ...sunRanges], pxPerMin, pillFloorPx, pillMaxMin);
   return { gaps, pills, anchors, displayEnds, absorbed };
 }
 

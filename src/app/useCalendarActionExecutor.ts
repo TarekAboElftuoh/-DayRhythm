@@ -184,12 +184,11 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
         if (undoSnap) p.setLastDeletedWorkspaceItem(undoSnap);
         p.emitCrossDeviceSync('calendar', options?.isUndoRestore ? 'undo_restore' : deleteAct ? 'delete' : 'update', undoSnap);
         p.appendChangelog('Gemini API', `تحديث ${results.length} حدثاً في Google Calendar الحقيقي`, `Updated ${results.length} events in Google Calendar`);
-        notify(
+        // A deletion already shows the undo pill.
+        if (options?.isUndoRestore || !undoSnap) notify(
           options?.isUndoRestore
             ? '↩️ تم استرجاع الحدث ومزامنته على جميع أجهزتك ✓'
-            : deleteAct
-              ? 'تم حذف الحدث ومزامنته فوراً — يمكنك التراجع الآن ✓'
-              : `تمت المزامنة مع Google Calendar (${results.length} عمليات) ✓`
+            : `تمت المزامنة مع Google Calendar (${results.length} عمليات) ✓`
         );
       } else {
         handleApplyOfflineActions(actions);

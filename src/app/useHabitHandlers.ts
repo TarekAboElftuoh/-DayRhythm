@@ -6,6 +6,9 @@ import type { TasksVaultPayload } from '../types/appTypes';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { applyHabitActions } from './applyHabitActions';
 import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
+import { offerUndo } from '../components/ui/undoStore';
+import { reissueDeletedHabitIds } from '../utils/deletedHabits';
+import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { habitSaveBlockReason } from '../engines/rhythm/habitYearCheck';
 import { applyHabitDayAction, recordHabitCompletion } from '../engines/rhythm/habitPause';
 import {
@@ -142,10 +145,19 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
 
   const handleDeleteHabit = useCallback(
     (habitId: string) => {
+      const removed = p.habitsRef.current.find((h) => h.id === habitId);
       persistHabitsNext((prev) => dropFromOverlapPairs(prev.filter((h) => h.id !== habitId), habitId));
-      p.showToast('تم حذف العادة', 'success');
+      if (!removed) return;
+      const { emoji, cleanTitle } = splitLeadingEmoji(removed.title, '');
+      offerUndo({
+        id: `habit-${habitId}`,
+        label: `حُذفت «${cleanTitle}»`,
+        emoji: emoji || undefined,
+        // The old id stays tombstoned on every device, so the habit returns under a new one.
+        onUndo: () => persistHabitsNext((prev) => [...prev, ...reissueDeletedHabitIds([removed])]),
+      });
     },
-    [persistHabitsNext, p.showToast]
+    [persistHabitsNext, p.habitsRef]
   );
 
   const handleToggleHabitStatus = useCallback(

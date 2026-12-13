@@ -30,16 +30,23 @@ export interface KindSurface {
   bar?: { className: string; style?: CSSProperties };
 }
 
-const SURFACE = { bgClass: 'bg-well sun:bg-[var(--dr-kind-bg)]', borderClass: 'border-hairline' };
-
 // The bars paint with the text colour, so the sun theme darkens them with the accent text.
+// Sun aliases the two aqua tokens, so habits are told apart there by intensity.
 export const KIND_SURFACE: Record<Kind, KindSurface> = {
-  event: { ...SURFACE, bar: { className: 'text-[var(--dr-aqua)] bg-current' } },
+  event: {
+    bgClass: 'bg-[color-mix(in_srgb,var(--dr-aqua)_14%,var(--dr-well))]',
+    borderClass: 'border-[var(--dr-aqua)]/40',
+    bar: { className: 'text-[var(--dr-aqua)] bg-current' },
+  },
   habit: {
-    ...SURFACE,
+    bgClass: 'bg-[color-mix(in_srgb,var(--dr-aqua-secondary)_10%,var(--dr-well))] sun:bg-[color-mix(in_srgb,var(--dr-aqua)_6%,var(--dr-well))]',
+    borderClass: 'border-[var(--dr-aqua-secondary)]/30',
     bar: { className: 'text-[var(--dr-aqua)]', style: { backgroundImage: 'repeating-linear-gradient(to bottom, currentColor 0 4px, transparent 4px 7px)' } },
   },
-  task: SURFACE,
+  task: {
+    bgClass: 'bg-[color-mix(in_srgb,var(--text-primary)_7%,var(--dr-well))]',
+    borderClass: 'border-ink/20',
+  },
 };
 
 /** The kind mark of a grid card: a checkbox for tasks, an icon for habits and events. */

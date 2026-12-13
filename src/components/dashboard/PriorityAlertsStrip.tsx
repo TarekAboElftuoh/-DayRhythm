@@ -1,11 +1,11 @@
 import React from 'react';
-import { BatteryLow, Bell, RotateCcw, X } from 'lucide-react';
+import { BatteryLow, Bell } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
 import { ChargeCompleteBanner } from './ChargeCompleteBanner';
 import { SanctuaryStrip } from './SanctuaryStrip';
 import { SilentInboxCard } from './SilentInboxCard';
-import { FluentEmoji } from '../FluentEmoji';
+import { UndoPill } from '../ui/UndoPill';
 
 export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -74,48 +74,18 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
         </div>
       )}
 
-      {lastDeletedWorkspaceItem && (
-        <div className="rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/[0.07] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px]">
-          <div className="flex items-center gap-2 text-ink min-w-0">
-            <RotateCcw strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-            <span className="truncate">
-              تم حذف «<bdi>{lastDeletedWorkspaceItem.title}</bdi>»
-            </span>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <GlassButton
-              variant="primary" size="sm"
-              onClick={() => void onUndoWorkspaceDelete()}
-            >
-              استعادة
-            </GlassButton>
-            <GlassButton
-              variant="ghost" size="icon"
-              onClick={onDismissWorkspaceUndo}
-              aria-label="إغلاق"
-            >
-              <X strokeWidth={1.75} className="w-4 h-4" />
-            </GlassButton>
-          </div>
-        </div>
-      )}
-
-      {lastDeletedBlock && shakeUndoSecondsLeft > 0 && (
-        <div className="rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px]">
-          <div className="flex items-center gap-2">
-            <RotateCcw strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-            <span className="text-ink font-semibold">
-              تم حذف <FluentEmoji emoji={lastDeletedBlock.emojiPair} size={14} className="inline-block align-[-2px] mx-1" /> (<bdi dir="ltr">{shakeUndoSecondsLeft}</bdi> ث)
-            </span>
-          </div>
-          <GlassButton
-            variant="primary" size="sm"
-            onClick={onTriggerShakeUndo}
-          >
-            تراجع
-          </GlassButton>
-        </div>
-      )}
+      <UndoPill
+        id={lastDeletedWorkspaceItem?.opId ?? null}
+        label={lastDeletedWorkspaceItem ? `حُذف «${lastDeletedWorkspaceItem.title}»` : ''}
+        onUndo={() => void onUndoWorkspaceDelete()}
+        onExpire={onDismissWorkspaceUndo}
+      />
+      <UndoPill
+        id={lastDeletedBlock && shakeUndoSecondsLeft > 0 ? lastDeletedBlock.id : null}
+        label={lastDeletedBlock ? `حُذف «${lastDeletedBlock.categoryAr}»` : ''}
+        emoji={lastDeletedBlock?.emojiPair}
+        onUndo={onTriggerShakeUndo}
+      />
 
       <SanctuaryStrip d={d} />
       <SilentInboxCard d={d} />
