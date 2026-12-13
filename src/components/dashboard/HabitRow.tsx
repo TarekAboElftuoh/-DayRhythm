@@ -71,7 +71,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
           <div className={`font-medium truncate ${completedToday ? 'line-through text-[var(--text-muted)]' : 'text-ink'}`}>
             <EmojiText text={habit.title} size={14} />
           </div>
-          <div className="mt-0.5 flex items-center gap-x-2.5 overflow-hidden whitespace-nowrap text-xs text-[var(--text-muted)] [&>*]:shrink-0">
+          <div className="mt-0.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap text-xs text-[var(--text-muted)] [&>*]:shrink-0">
             <span className="min-w-0 !shrink truncate">
               <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
               {item.labelAr ? (
@@ -86,7 +86,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
               )}
             </span>
             {!habit.reminderOnly && (
-              <span className="font-mono-tabular">{slot ? slot.endMin - slot.startMin : habit.durationMin} د</span>
+              <span className="font-mono-tabular"><bdi dir="ltr">{slot ? slot.endMin - slot.startMin : habit.durationMin}</bdi> د</span>
             )}
             {habit.reminderOnly && !slot && <span>{reminderLabelAr()}</span>}
             {!dueToday && skippedReasonAr ? (
@@ -95,7 +95,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
               <span className="font-mono-tabular text-[var(--dr-aqua)]">
                 {habit.reminderOnly
                   ? reminderLabelAr(slot.startMin)
-                  : `${formatMinutes12h(slot.startMin, language)} – ${formatMinutes12h(slot.endMin, language)}`}
+                  : <><bdi dir="ltr">{formatMinutes12h(slot.startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(slot.endMin, language)}</bdi></>}
                 {isFallbackSlot ? ' (بديل متاح)' : ''}
               </span>
             ) : isFlexibleUnplaced ? (

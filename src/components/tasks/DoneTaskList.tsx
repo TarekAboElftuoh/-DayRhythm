@@ -13,12 +13,13 @@ export interface DoneTaskListProps {
   onDelete: (task: DayTask) => void;
 }
 
-function renderStamp(ms: number): React.ReactNode {
+function renderStamp(ms: number, timeOnly = false): React.ReactNode {
   const formatted = formatStampAr(ms);
   if (!formatted) return null;
   const [date, time] = formatted.split(' · ');
+  if (timeOnly) return <bdi dir="ltr">{time}</bdi>;
   const [day, month] = date.split(' ');
-  return <><bdi dir="ltr">{day}</bdi> {month} · <bdi>{time}</bdi></>;
+  return <><bdi dir="ltr">{day}</bdi> {month} · <bdi dir="ltr">{time}</bdi></>;
 }
 
 /** Completed tasks view with creation/completion stamps, 44px reopen, 2-step safe delete, and 30d purge note. */
@@ -42,7 +43,7 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
                 <span>أُضيفت {renderStamp(created)}</span>
               )}
               {completed !== undefined && (
-                <span>أُنجزت {renderStamp(completed)}</span>
+                <span>أُنجزت {renderStamp(completed, created !== null && new Date(created).toDateString() === new Date(completed).toDateString())}</span>
               )}
             </div>
           </div>

@@ -61,7 +61,7 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, panel, onTogg
       {splitOpen ? (
         <h2 className="text-base font-semibold text-ink">الجدول والمهام</h2>
       ) : (
-        <div role="tablist" aria-label="الجدول والمهام" className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div role="tablist" aria-label="الجدول والمهام" className="inline-flex items-center rounded-xl bg-well">
           {tab('schedule', 'الجدول')}
           {tab('tasks', 'المهام')}
         </div>

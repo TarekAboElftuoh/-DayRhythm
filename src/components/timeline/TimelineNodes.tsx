@@ -43,9 +43,7 @@ const PlacedRow = React.memo<{
       />
 
       <div
-        className={`relative isolate min-w-0 flex-1 rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 ${onRestore ? 'max-sm:flex-wrap' : ''} ${glassSurface} ${
-          item.completed ? 'opacity-55' : ''
-        }`}
+        className={`relative isolate min-w-0 flex-1 rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 ${onRestore ? 'max-sm:flex-wrap' : ''} ${glassSurface}`}
       >
         <span aria-hidden="true" style={mark.barStyle} className={`pointer-events-none absolute inset-y-2 start-1 w-[3px] rounded-full ${mark.barClass}`} />
         {isNow && (

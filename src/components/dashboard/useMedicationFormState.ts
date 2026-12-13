@@ -9,7 +9,7 @@ import type {
 import { buildMedLockedIntervals } from './medLockedAnchors';
 
 /** Single add/edit sheet state: `null` = closed. */
-export type MedEditorState = { mode: 'add'; medId?: undefined } | { mode: 'edit'; medId: string };
+export type MedEditorState = { mode: 'add'; medId?: undefined } | { mode: 'edit'; medId: string; section?: 'stock' };
 
 export function useMedicationFormState({
   prayers,
@@ -24,7 +24,7 @@ export function useMedicationFormState({
 }) {
   const [medEditor, setMedEditor] = useState<MedEditorState | null>(null);
   const openAddMed = () => setMedEditor({ mode: 'add' });
-  const openEditMed = (medId: string) => setMedEditor({ mode: 'edit', medId });
+  const openEditMed = (medId: string, section?: 'stock') => setMedEditor({ mode: 'edit', medId, section });
   const closeMedEditor = () => setMedEditor(null);
 
   const [pendingDeleteMed, setPendingDeleteMed] = useState<MedicationItem | null>(null);

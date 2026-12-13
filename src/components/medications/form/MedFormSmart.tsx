@@ -12,6 +12,7 @@ import type { MedDraftForm } from './useMedDraft';
 
 interface MedFormSmartProps {
   form: MedDraftForm;
+  focusStock?: boolean;
 }
 
 function getFastingPreview(form: MedDraftForm, times24: string[]): FastingPreview | null {
@@ -41,7 +42,7 @@ function getFastingPreview(form: MedDraftForm, times24: string[]): FastingPrevie
   return skipped ? { from: formatTime24To12h(skipped), to: null } : null;
 }
 
-export function MedFormSmart({ form }: MedFormSmartProps) {
+export function MedFormSmart({ form, focusStock }: MedFormSmartProps) {
   const id = useId();
   const layoutId = `med-form-${form.mode}-${id}`;
   const { draft, todayIso } = form;
@@ -78,7 +79,7 @@ export function MedFormSmart({ form }: MedFormSmartProps) {
           preview={getFastingPreview(form, times)}
         />
       </FormSection>
-      <FormSection title="المخزون" summary={stock < 0 ? 'غير متتبع' : <><bdi dir="ltr" className="tabular-nums">{stock}</bdi> جرعة</>}>
+      <FormSection defaultOpen={focusStock} focusOnMount={focusStock} title="المخزون" summary={stock < 0 ? 'غير متتبع' : <><bdi dir="ltr" className="tabular-nums">{stock}</bdi> جرعة</>}>
         <StockStepper
           value={stock}
           packSize={draft.packSize}

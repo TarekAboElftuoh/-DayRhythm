@@ -6,6 +6,7 @@ export interface FormSectionProps {
   summary?: React.ReactNode;
   icon?: React.ReactNode;
   defaultOpen?: boolean;
+  focusOnMount?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
@@ -19,7 +20,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
   title,
   summary,
   icon,
-  defaultOpen = false,
+  defaultOpen = false, focusOnMount,
   open: controlledOpen,
   onOpenChange,
   children,
@@ -28,6 +29,16 @@ export const FormSection: React.FC<FormSectionProps> = ({
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const isOpen = controlledOpen ?? internalOpen;
 
+  const section = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    if (!focusOnMount) return;
+    const frame = requestAnimationFrame(() => {
+      section.current?.focus({ preventScroll: true });
+      section.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusOnMount]);
+
   const toggle = () => {
     const next = !isOpen;
     if (controlledOpen === undefined) setInternalOpen(next);
@@ -35,7 +46,7 @@ export const FormSection: React.FC<FormSectionProps> = ({
   };
 
   return (
-    <section
+    <section ref={section} tabIndex={focusOnMount ? -1 : undefined} aria-label={title}
       dir="rtl"
       className={`rounded-2xl border border-hairline bg-well overflow-hidden ${className}`.trim()}
     >

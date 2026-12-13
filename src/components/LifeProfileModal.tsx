@@ -40,8 +40,8 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = (props) => {
       onSubmit={(e) => e.preventDefault()}
       className={
         isSheet
-          ? `flex-1 overflow-y-auto px-4 pt-2 ${isDirty ? 'pb-24' : 'pb-6'} text-ink space-y-3`
-          : 'w-full max-w-3xl h-[84dvh] flex flex-col overflow-hidden rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] p-5 text-ink shadow-2xl gap-3'
+          ? `flex-1 overflow-y-auto px-5 pt-2 ${isDirty ? 'pb-24' : 'pb-6'} text-ink space-y-3`
+          : 'w-full max-w-3xl h-[min(84dvh,calc(100dvh-36px-var(--dr-alert-h,0px)))] flex flex-col overflow-hidden rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] p-5 text-ink shadow-2xl gap-3'
       }
     >
       <SettingsLayout

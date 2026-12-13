@@ -64,7 +64,7 @@ export const LifeProfileModalShell: React.FC<{
           key="life-profile-backdrop"
           dir="rtl"
           {...motion.backdrop}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4 md:pb-[calc(20px+var(--dr-alert-h,0px))]"
           role="dialog"
           aria-modal="true"
           aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"

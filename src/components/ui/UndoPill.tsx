@@ -9,7 +9,7 @@ const UNDO_MS = 8000;
 const DOCK_ID = 'dr-undo-dock';
 // Above the bottom nav, and above a live alert on phones (--dr-alert-space is 0 on desktop).
 const DOCK_CLASS =
-  'pointer-events-none fixed inset-x-7 z-[60] flex flex-col items-center gap-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] md:bottom-6';
+  'pointer-events-none fixed inset-x-7 z-[60] flex flex-col items-center gap-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] md:bottom-[calc(24px+var(--dr-alert-h,0px))]';
 
 function getDock(): HTMLElement {
   let dock = document.getElementById(DOCK_ID);
@@ -34,8 +34,29 @@ export const UndoPill: React.FC<{
   expire.current = onExpire;
   useEffect(() => {
     if (!id) return undefined;
-    const timer = window.setTimeout(() => expire.current?.(), UNDO_MS);
-    return () => window.clearTimeout(timer);
+    const dock = getDock();
+    let remaining = UNDO_MS;
+    let started = 0;
+    let timer: number | undefined;
+    const sync = () => {
+      const blocked = Boolean(document.querySelector('[aria-modal="true"], [role="dialog"][data-state="open"]'));
+      dock.style.display = blocked ? 'none' : '';
+      if (blocked && timer !== undefined) {
+        remaining -= performance.now() - started;
+        window.clearTimeout(timer);
+        timer = undefined;
+      } else if (!blocked && timer === undefined) {
+        started = performance.now();
+        timer = window.setTimeout(() => expire.current?.(), remaining);
+      }
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ['aria-modal', 'data-state'] });
+    sync();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
   }, [id]);
 
   if (typeof document === 'undefined') return null;
@@ -46,7 +67,7 @@ export const UndoPill: React.FC<{
           key={id} type="button" dir="rtl" onClick={onUndo}
           initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-          className="dr-press glass-elevated pointer-events-auto flex h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium text-ink md:h-10"
+          className="dr-press glass-elevated pointer-events-auto flex h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium text-ink"
         >
           {emoji && <FluentEmoji emoji={emoji} size={16} className="shrink-0" />}
           <span className="min-w-0 truncate">{label}</span>

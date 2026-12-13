@@ -34,7 +34,7 @@ export function HeroPrayerStrip({
                 className={`relative min-w-0 rounded-xl border px-1 py-2 sm:px-2 ${
                   isNextPrayer
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
-                    : isPassed ? 'border-hairline/50' : 'glass-card'
+                    : 'border-transparent'
                 }`}
               >
                 {isPassed && <Check aria-label="انتهت" strokeWidth={2} className="absolute end-1 top-1 size-3 text-[var(--text-muted)]" />}
@@ -59,17 +59,17 @@ export function HeroPrayerStrip({
                       : 'text-[var(--text-muted)]'
                   }`}
                 >
-                  <bdi>{showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}</bdi>
+                  <bdi dir="ltr">{showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}</bdi>
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
                   <div className="mt-1 whitespace-nowrap font-mono-tabular text-[11px] text-[var(--text-muted)]">
-                    <bdi>{formatMinutes12h(p.adhanMinutes, language)}</bdi>
+                    <bdi dir="ltr">{formatMinutes12h(p.adhanMinutes, language)}</bdi>
                   </div>
                 )}
                 {isNextPrayer && (
                   <>
-                    <div className="mt-1 text-[11px] font-semibold text-[var(--dr-aqua)] sm:hidden">القادمة</div>
-                    <div className="mt-1 hidden truncate text-[11px] font-semibold text-[var(--dr-aqua)] sm:block">
+                    <div className="mt-1 text-[13px] font-semibold text-[var(--dr-aqua)] sm:hidden">القادمة</div>
+                    <div className="mt-1 hidden truncate text-[13px] font-semibold text-[var(--dr-aqua)] sm:block">
                       بعد {formatDurationAr(untilMin)}
                     </div>
                   </>

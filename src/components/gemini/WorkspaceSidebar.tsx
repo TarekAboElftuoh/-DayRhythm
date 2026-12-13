@@ -69,7 +69,7 @@ export const WorkspaceSidebar: React.FC<{
   onGoogleSignOut,
 }) => (
   <div className="space-y-4">
-    <div role="tablist" aria-label="أقسام المساعد" className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-surface)] border border-hairline text-xs">
+    <div role="tablist" aria-label="أقسام المساعد" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-well text-[13px]">
       {(
         [
           { id: 'memories', label: `الذاكرة (${memories.length})`, Icon: BookOpen },
@@ -83,13 +83,13 @@ export const WorkspaceSidebar: React.FC<{
             key={id}
             type="button" role="tab" aria-selected={active}
             onClick={() => setSidebarTab(id)}
-            className={`dr-press dr-press--chip relative flex min-h-[44px] sm:min-h-[34px] min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-1 cursor-pointer select-none ${active ? 'text-[var(--dr-aqua)] sun:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
+            className={`dr-press dr-press--chip relative flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-1 cursor-pointer select-none ${active ? 'text-[var(--dr-aqua)] sun:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
           >
               {active && (
                 <m.span
                   layoutId="gemini-sidebar-tab-pill"
                   transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                  className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]"
+                  className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-hairline"
                 />
               )}
               <Icon strokeWidth={1.75} className="relative z-10 w-3.5 h-3.5 shrink-0" aria-hidden="true" />

@@ -72,7 +72,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
 
   return (
     <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
-      <section className={`relative rounded-2xl border flex-1 ${cardSurface} p-3.5 sm:p-5 ${isSplit || scheduleCardMode === 'tasks' ? 'space-y-3' : ''}`}>
+      <section className={`relative rounded-2xl border flex-1 ${cardSurface} p-4 sm:p-5 ${isSplit || scheduleCardMode === 'tasks' ? 'space-y-3' : ''}`}>
         <ScheduleCardHeader
           d={d} canSplit={canSplit} panel={panel} onToggleSplit={toggleSplit}
           onAddTask={() => setSheet({ mode: 'add' })}

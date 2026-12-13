@@ -109,7 +109,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
         >
           <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-lg sm:text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-semibold ${anyFree ? 'text-[var(--text-muted)]' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
             {/* Fixed widths: ص / م and 9:55 / 10:00 never shift the text. */}
-            <bdi className="inline-block w-[5ch] text-center">{clock}</bdi>
+            <bdi dir="ltr" className="inline-block w-[5ch] text-center">{clock}</bdi>
             <span className={`inline-block w-[1.2em] text-center ${anyFree ? 'invisible' : ''}`}>{meridiem}</span>
           </span>
           <span
@@ -162,7 +162,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
         </div>
       </div>
 
-      <HabitConflictSlot
+      <HabitConflictSlot dragging={isDragging}
         message={conflicting ? conflictMessageAr(conflict, habitMagnet, isFriday) : null}
         suggestionAr={conflict.suggestedTime24 ? conflict.suggestedTime12Ar : null}
         onJump={jumpToSuggestion}

@@ -65,7 +65,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
           : isNow ? 'border-[var(--dr-aqua)]' : 'border-hairline'
       }`}
     >
-      <div className="flex items-center justify-between gap-1.5 min-w-0 leading-none">
+      <div className="flex items-center justify-between gap-1 min-w-0 leading-none">
         <div className={`flex items-center gap-1 min-w-0 ${isLane ? '' : 'flex-1'}`}>
           {isSleep ? (
             <Moon strokeWidth={1.75} className="h-3 w-3 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
@@ -127,19 +127,24 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
     <div
       style={{ top: `${topPx}px`, height: '20px', ...columnStyle(slot) }}
       aria-label={`${item.title} (${rangeText})${item.med && item.subtitleAr ? ` · ${item.subtitleAr}` : ''}`}
-      className={`pointer-events-none select-none absolute z-10 flex items-center rounded-full border border-dashed bg-well px-2 overflow-hidden opacity-85 ${
+      className={`pointer-events-none select-none absolute @container z-10 flex items-center rounded-full border border-dashed bg-well px-1 sm:px-2 overflow-hidden ${
         isNow ? 'border-teal-300/40' : 'border-teal-800/70'
       }`}
     >
-      <div className="flex w-full items-center justify-between gap-1.5 min-w-0">
+      <div className="flex w-full items-center justify-between gap-1 min-w-0">
         <div className="flex items-center gap-1 min-w-0">
-          {item.med ? <MedDoseButtons med={item.med} title={item.title} compact /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}
-          <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
-          <span className="truncate text-xs font-medium text-ink">{item.title}</span>
+          {item.med ? <MedDoseButtons med={item.med} title={item.title} compact /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[180px]:hidden" aria-hidden="true" />}
+          <FluentEmoji emoji={item.emoji} size={12} className="shrink-0 @max-[140px]:hidden" />
+          {item.title === 'الشمس الحمراء' ? (
+            <span className="truncate text-xs font-medium text-ink">
+              <span className="@max-[150px]:hidden">{item.title}</span>
+              <span className="hidden @max-[150px]:inline">شمس حمراء</span>
+            </span>
+          ) : <span className="truncate text-xs font-medium text-ink">{item.title}</span>}
           {item.med && item.med.doses.length > 1 && <span className="truncate text-xs text-amber-300 sun:text-amber-800">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>
         <span className="shrink-0 font-mono-tabular font-digits text-xs text-[var(--text-muted)]">
-          {formatMinutes12h(item.startMin, language)}
+          <bdi dir="ltr">{formatMinutes12h(item.startMin, language)}</bdi>
         </span>
       </div>
     </div>

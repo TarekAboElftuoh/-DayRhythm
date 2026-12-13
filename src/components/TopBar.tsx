@@ -80,7 +80,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         className={
           hasBorderlessWindow
             ? 'text-[14px] font-semibold text-ink whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] dr-press cursor-pointer h-8 inline-flex items-center gap-2'
-            : 'text-sm sm:text-base font-bold text-ink whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] dr-press cursor-pointer min-h-[44px] sm:min-h-[40px] flex items-center gap-2'
+            : 'text-sm sm:text-base font-bold text-ink whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] dr-press cursor-pointer min-h-[44px] flex items-center gap-2'
         }
       >
         {brandLogoSrc && (
@@ -139,7 +139,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </header>
       ) : (
         <header className="sticky top-0 z-40 isolate flex items-stretch border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]">
-          <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6 h-[60px]">
+          <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-7 sm:px-6 h-[60px]">
             {brandLockup}
             {desktopNav}
             {actions}
@@ -160,7 +160,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <nav
         aria-label="Mobile navigation"
         inert={isMobileKeyboardOpen}
-        className={`md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate] duration-200 ease-out motion-reduce:transition-none ${
+        className={`md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar px-7 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate] duration-200 ease-out motion-reduce:transition-none ${
           isMobileKeyboardOpen ? 'translate-y-full pointer-events-none' : 'translate-y-0'
         }`}
       >
@@ -186,7 +186,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   />
                 )}
                 <Icon strokeWidth={active ? 2.25 : 1.75} className="relative z-10 w-5 h-5 shrink-0" />
-                <span className="relative z-10 text-xs leading-4 truncate max-w-full">
+                <span className="relative z-10 text-[13px] leading-4 truncate max-w-full">
                   {item.mobileLabel}
                 </span>
               </button>

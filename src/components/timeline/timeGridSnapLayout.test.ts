@@ -153,16 +153,21 @@ describe('compact grid zoom and fixed anchor invariants', () => {
     expect(height / focus.durationMin).toBeGreaterThanOrEqual(GRID_PX_PER_MIN - 1e-6);
   });
 
-  it('keeps folded past gaps at 12px and small open gaps >= 20px in compact mode', () => {
+  it('keeps folded and open gaps tappable at both compact scales', () => {
     const tightBlocks = [
       block('locked_prayer_1', 'prayer', 300, 330),
       block('locked_prayer_2', 'prayer', 340, 370), // 10-min past gap [330, 340)
       block('locked_prayer_3', 'prayer', 800, 830),
       block('locked_prayer_4', 'prayer', 840, 870), // 10-min open gap [830, 840)
     ];
+    expect(FOLDED_GAP_PX).toBeGreaterThanOrEqual(44);
+    expect(OPEN_GAP_MIN_PX).toBeGreaterThanOrEqual(44);
     const { y } = makeMapper(COMPACT_ZOOM_PHONE, 500, null, tightBlocks);
     expect(y.minToY(340) - y.minToY(330)).toBeCloseTo(FOLDED_GAP_PX, 4);
     expect(y.minToY(840) - y.minToY(830)).toBeGreaterThanOrEqual(OPEN_GAP_MIN_PX - 1e-6);
+    const desktop = makeMapper(COMPACT_ZOOM_PC, 500, null, tightBlocks).y;
+    expect(desktop.minToY(340) - desktop.minToY(330)).toBeGreaterThanOrEqual(44 - 1e-6);
+    expect(desktop.minToY(840) - desktop.minToY(830)).toBeGreaterThanOrEqual(44 - 1e-6);
   });
 
   it('keeps prayer heights unchanged across compact and full zoom', () => {

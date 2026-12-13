@@ -28,7 +28,7 @@ export const DesktopClock: React.FC<{
     <div className="flex shrink-0 flex-col items-center gap-1" aria-hidden="true" data-desktop-clock="">
       <div className="flex items-baseline gap-2">
         <bdi
-          key={digits}
+          dir="ltr" key={digits}
           className="font-mono-tabular text-[40px] font-semibold leading-none text-ink transition-opacity duration-[190ms] motion-safe:starting:opacity-0"
         >
           {digits}

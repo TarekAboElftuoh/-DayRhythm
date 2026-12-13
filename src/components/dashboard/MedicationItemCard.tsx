@@ -14,7 +14,7 @@ export interface MedicationItemCardProps {
   travelState?: TravelState;
   onToggleMedication: (id: string, doseTime24?: string) => void;
   onToggleMedicationDate: (id: string, dateIso: string) => void;
-  onEditMedication: (id: string) => void;
+  onEditMedication: (id: string, section?: 'stock') => void;
   /** Opens the existing 2-step delete modal. */
   onRequestDelete: (med: MedicationItem) => void;
 }
@@ -72,7 +72,7 @@ export const MedicationItemCard = React.memo(function MedicationItemCard({
             buyLabel: buyLabelFor(shown.med, shown.row.stock, days[days.length - 1]?.dateIso ?? ''),
             safety: shown.row.safety,
             note: shown.med.doseNote,
-            onBuy: closeThen(() => onEditMedication(shown.med.id)),
+            onBuy: shown.row.stock ? closeThen(() => onEditMedication(shown.med.id, 'stock')) : undefined,
             onEdit: closeThen(() => onEditMedication(shown.med.id)),
             onDelete: closeThen(() => onRequestDelete(shown.med)),
           }}

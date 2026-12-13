@@ -93,7 +93,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
             {([{ id: 'chat', label: 'محادثة', Icon: MessageSquare }, { id: 'maps', label: 'خرائط', Icon: MapPin }, { id: 'search', label: 'بحث', Icon: Search }] as const).map(({ id, label, Icon }) => {
               const active = mode === id;
               return (
-                <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setMode(id)} className={`dr-press dr-press--chip relative flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl px-1.5 sm:px-3 py-1 text-xs cursor-pointer whitespace-nowrap select-none min-w-0 ${active ? 'text-[var(--dr-aqua)] sun:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}>
+                <button key={id} type="button" role="tab" aria-selected={active} onClick={() => { setMobilePanelOpen(false); setMode(id); }} className={`dr-press dr-press--chip relative flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-1.5 sm:px-3 py-1 text-xs cursor-pointer whitespace-nowrap select-none min-w-0 ${active ? 'text-[var(--dr-aqua)] sun:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}>
                   {active && <m.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]" />}
                   <Icon strokeWidth={1.75} className="relative z-10 w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span className="relative z-10">{label}</span>
                 </button>
@@ -103,7 +103,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           <GlassButton variant={mobilePanelOpen ? 'pill-active' : 'default'} size="sm" onClick={() => setMobilePanelOpen((v) => !v)} aria-label="الذاكرة والتقويم" aria-expanded={mobilePanelOpen} className="lg:hidden max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
             <PanelLeftOpen strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
           </GlassButton>
-          <GlassButton variant="default" size="sm" onClick={() => { stopGeneration(mode); onResetChat(mode); }} aria-label={resetLabel} className="max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
+          <GlassButton variant="default" size="sm" onClick={() => { setMobilePanelOpen(false); stopGeneration(mode); onResetChat(mode); }} aria-label={resetLabel} className="max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
             <RotateCcw strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" /><span className="max-sm:hidden">{resetLabel}</span>
           </GlassButton>
         </div>
@@ -113,13 +113,13 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
       <AnimatePresence initial={false}>
         {mobilePanelOpen && (
-          <m.section initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }} className="lg:hidden max-h-[35%] overflow-y-auto glass-card rounded-2xl border p-4">
+          <m.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="lg:hidden flex-1 min-h-0 overflow-y-auto overscroll-contain glass-card rounded-2xl border p-4">
             <WorkspaceSidebar {...sidebarProps} />
           </m.section>
         )}
       </AnimatePresence>
 
-      <div className="grid flex-1 min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-12 gap-4">
+      <div className={`${mobilePanelOpen ? 'hidden lg:grid' : 'grid'} flex-1 min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-12 gap-4`}>
         <section className="lg:col-span-8 flex min-h-0 min-w-0 flex-col overflow-hidden glass-card rounded-2xl border">
           {mode === 'maps' && (
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-[var(--bg-card)] px-4 py-2 text-xs">

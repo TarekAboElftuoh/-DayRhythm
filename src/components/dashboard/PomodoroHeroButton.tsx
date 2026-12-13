@@ -25,7 +25,7 @@ export const PomodoroHeroButton: React.FC<{
       aria-label={running ? `بومودورو ${time}` : 'بومودورو'}
       title="بومودورو"
       className={`glass-pill flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-mono-tabular text-xs font-medium ${
-        compact ? `-my-3 h-11 min-w-11 shrink-0 ${running ? 'px-3' : 'px-0'}` : 'col-start-1 h-9 px-3.5 md:text-sm'
+        compact ? `-my-3 h-11 min-w-11 shrink-0 ${running ? 'px-3' : 'px-0'}` : 'col-start-1 h-11 px-4 md:text-sm'
       } ${running ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
     >
       {running && !compact ? (

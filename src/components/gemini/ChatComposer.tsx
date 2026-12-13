@@ -30,7 +30,7 @@ export const ChatComposer: React.FC<{
   onStopGeneration,
 }) => (
   <>
-    <div className="px-3 sm:px-4 py-2 border-t border-hairline flex shrink-0 items-center gap-2 overflow-x-auto bg-[var(--bg-surface)] no-scrollbar">
+    <div className="px-3 sm:px-4 py-2 border-t border-hairline flex shrink-0 items-center gap-2 overflow-x-auto snap-x scroll-px-3 bg-[var(--bg-surface)] no-scrollbar">
       {mode === 'chat'
         ? QUICK_ACTION_CHIPS.map((chip, idx) => (
             <GlassButton
@@ -39,7 +39,7 @@ export const ChatComposer: React.FC<{
               size="sm"
               disabled={loading}
               onClick={() => onSendMessage(chip.prompt)}
-              className="whitespace-nowrap shrink-0"
+              className="snap-start whitespace-nowrap shrink-0"
             >
               <FluentEmoji emoji={chip.emoji} size={14} className="shrink-0" />
               <span>{chip.label}</span>
@@ -52,7 +52,7 @@ export const ChatComposer: React.FC<{
               size="sm"
               disabled={loading}
               onClick={() => onSendMessage(prompt)}
-              className="whitespace-nowrap shrink-0"
+              className="snap-start whitespace-nowrap shrink-0"
             >
               {prompt}
             </GlassButton>
@@ -122,7 +122,7 @@ export const ChatComposer: React.FC<{
           size="md"
           onClick={onStopGeneration}
           aria-label="إيقاف التوليد"
-          className="whitespace-nowrap shrink-0"
+          className="snap-start whitespace-nowrap shrink-0"
         >
           <Square strokeWidth={1.75} className="w-4 h-4 fill-current" />
           <span className="max-sm:hidden">إيقاف</span>

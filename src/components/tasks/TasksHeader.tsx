@@ -111,7 +111,7 @@ export const TasksHeader: React.FC<{
             onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } }}
             placeholder="ابحث في المهام والملاحظات"
             aria-label="بحث في المهام"
-            className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus-visible:shadow-none! [&::-webkit-search-cancel-button]:hidden"
           />
           <button type="button" aria-label="إغلاق البحث" onClick={closeSearch} className="dr-press flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--text-muted)] hover:text-ink cursor-pointer transition-colors">
             <X strokeWidth={1.75} className="h-4 w-4" />

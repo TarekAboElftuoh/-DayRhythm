@@ -26,7 +26,6 @@ import { useGridScrollAnchor } from './useGridScrollAnchor';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
 import { useTimeGridTapGeometry } from './useTimeGridTapGeometry';
-import { useMobileKeyboardOpen } from '../../hooks/useMobileKeyboardOpen';
 
 export type { TimeGridHandle } from './useTimeGridCommit';
 
@@ -44,7 +43,6 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const { optimisticOverrides, handleCommitDrag } = useTimeGridCommit(futureDay, onCommitDragOrResize);
 
   const { vh, compactZoom, pillFloorPx, pillMaxMin } = useGridScale();
-  const isKeyboardOpen = useMobileKeyboardOpen();
   const isDraggingRef = useRef(false);
   const anchorCallbacksRef = useRef<GridFocusAnchorCallbacks>({
     saveTapAnchor: () => {},
@@ -124,6 +122,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       }}
       className={`rounded-2xl border overflow-x-clip ${glassSurface}`}
     >
+      {(!futureDay || focusRange) && (
+        <div className="flex items-center justify-end gap-2 px-2 pt-2">
+          <CollapseGridChip visible={focusRange !== null} language={language} onCollapse={() => collapseRef.current()} />
+          <JumpToNowChip visible={!futureDay} direction={nowOutOfView ? nowDirection : null} language={language} onJump={scrollToNow} />
+        </div>
+      )}
       <TimeGridHeader language={language} showBackgroundEvents={showBackgroundEvents} backgroundCount={backgroundCount} onToggleBackgroundEvents={toggleBg} />
 
       <div className="relative flex gap-2 px-2 py-3">
@@ -143,7 +147,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 folded={slice.data.folded} language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
                 nowMin={isCurrent ? clampedNow : undefined}
                 // 20px = the system pill height; the label starts below the now line and any pill on it.
-                labelOffsetPx={freeLabelOffset(isCurrent ? nowTopPx - slice.topPx + 8 : 0, pooledBackgroundSlices.map((b) => b.topPx - slice.topPx), 20, STACKED_CONTENT_PX)}
+                labelOffsetPx={freeLabelOffset(isCurrent ? nowTopPx - slice.topPx + 8 : 0, pooledBackgroundSlices.map((b) => b.topPx - slice.topPx), 20, slice.heightPx < STACKED_CONTENT_PX ? 20 : STACKED_CONTENT_PX)}
               />
             );
           })}
@@ -151,7 +155,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             <FreeGapSlot
               gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language}
               dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={selectFocusedGap}
-              labelOffsetPx={freeLabelOffset(0, pooledBackgroundSlices.map((b) => b.topPx - focusTopPx), 20, STACKED_CONTENT_PX)}
+              labelOffsetPx={freeLabelOffset(!futureDay && clampedNow >= focusRange.startMin && clampedNow < focusRange.endMin ? nowTopPx - focusTopPx + 8 : 0, pooledBackgroundSlices.map((b) => b.topPx - focusTopPx), 20, STACKED_CONTENT_PX)}
             />
           )}
           {pooledBackgroundSlices.map((slice) => (
@@ -199,16 +203,6 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         </div>
       </div>
 
-      {(nowOutOfView || focusRange !== null) && (
-        <div
-          className={`pointer-events-none sticky md:bottom-4 z-30 flex flex-col items-end gap-2 px-3 pb-2.5 pt-1 ${
-            isKeyboardOpen ? 'bottom-3' : 'bottom-[calc(5.75rem+env(safe-area-inset-bottom))]'
-          }`}
-        >
-          <CollapseGridChip visible={focusRange !== null} language={language} onCollapse={() => collapseRef.current()} />
-          <JumpToNowChip visible={nowOutOfView} direction={nowDirection} language={language} onJump={scrollToNow} />
-        </div>
-      )}
     </section>
   );
 };

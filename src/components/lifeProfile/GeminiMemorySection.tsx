@@ -57,7 +57,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
                 value={category}
                 onChange={(e) => setCategory(e.target.value as MemoryCategory)}
                 aria-label="تصنيف القاعدة"
-                className="min-h-[44px] sm:min-h-[36px] rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs text-ink focus:outline-none focus:border-[var(--dr-aqua)]"
+                className="min-h-[44px] rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs text-ink focus:outline-none focus:border-[var(--dr-aqua)]"
               >
                 {MEMORY_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{MEMORY_CATEGORY_LABELS[cat]}</option>
@@ -73,7 +73,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
                 placeholder="أضف قاعدة دائمة للمساعد"
-                className="flex-1 min-w-0 min-h-[44px] sm:min-h-[38px] rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
+                className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]"
               />
               <GlassButton
                 type="button"

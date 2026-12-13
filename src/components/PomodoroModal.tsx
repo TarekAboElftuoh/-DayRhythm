@@ -167,7 +167,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
             <div className="pt-2 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
             </div>
-            <div className="overflow-y-auto px-4 pt-2 pb-4">
+            <div className="overflow-y-auto px-5 pt-2 pb-4">
               {renderBody(
                 <Drawer.Title className="text-base font-semibold text-ink truncate">
                   مؤقت التركيز

@@ -22,9 +22,9 @@ const VARIANT_CLASSES: Record<GlassButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<GlassButtonSize, string> = {
-  sm: 'min-h-[44px] sm:min-h-0 px-3 py-1.5 text-xs rounded-xl',
+  sm: 'min-h-[44px] min-w-11 px-3 py-1.5 text-xs rounded-xl',
   md: 'min-h-[44px] px-4 py-2 text-sm rounded-xl',
-  icon: 'min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] p-2 rounded-xl',
+  icon: 'min-h-[44px] min-w-[44px] p-2 rounded-xl',
 };
 
 /** Unified frosted-glass button primitive supporting DayRhythm dark & sun themes. */

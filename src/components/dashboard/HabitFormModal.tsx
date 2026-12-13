@@ -121,7 +121,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             exit={panelHidden} transition={{ duration: 0.19, ease: 'easeOut' }}
             onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.
-            className="flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] h-full max-h-full sm:h-auto sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] px-4 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(500px,calc(92dvh_-_230px))]"
+            className="flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] h-full max-h-full sm:h-auto sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] px-5 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(500px,calc(92dvh_-_230px))]"
           >
         <div className={sheetHandle} aria-hidden />
         <div className="flex items-center justify-between gap-2">

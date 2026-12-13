@@ -35,7 +35,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[] }> = ({ history }) 
                 />
                 <span className="absolute inset-x-0 border-t border-dashed border-ink/60" style={{ bottom: `${(goalOf(day) / scale) * 100}%` }} />
               </span>
-              <span className={`w-full truncate text-center text-[11px] ${today ? 'font-bold text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}>
+              <span className={`w-full pb-1 truncate text-center text-[13px] ${today ? 'font-semibold underline underline-offset-4 text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}>
                 {today ? 'اليوم' : day.labelAr.replace(/^ال/, '')}
               </span>
             </li>

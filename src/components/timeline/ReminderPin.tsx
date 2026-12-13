@@ -51,7 +51,7 @@ const ReminderPin: React.FC<PinHandlers & {
         onPointerCancel={onPointerEnd}
         style={{ ...anchorStyle, height: `${PIN_PX}px`, top: `-${PIN_PX / 2}px`, touchAction: dragging ? 'none' : 'pan-y' }}
         className={`dr-press dr-press--chip pointer-events-auto absolute end-1 inline-flex min-w-11 ${nearCard ? 'max-w-[55%]' : 'max-w-[75%]'} select-none items-center gap-1 whitespace-nowrap rounded-full border border-hairline bg-[var(--dr-modal-surface)] px-2 text-[11px] leading-4 text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
-          dragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''
+          dragging ? 'opacity-30' : ''
         } after:absolute after:inset-x-0 after:top-1/2 after:-translate-y-1/2 after:h-11 after:content-['']`}
       >
         <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />

@@ -2,7 +2,6 @@ import React from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
-import { SPRING_SNAPPY } from './types';
 
 interface JumpToNowChipProps {
   visible: boolean;
@@ -25,13 +24,13 @@ export const JumpToNowChip: React.FC<JumpToNowChipProps> = ({
           type="button"
           onClick={onJump}
           aria-label={language === 'en' ? 'Jump to now' : 'الانتقال إلى الآن'}
-          initial={{ opacity: 0, y: 12, scale: 0.94 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 12, scale: 0.94 }}
-          transition={SPRING_SNAPPY}
-          className="dr-press dr-press--chip pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-hairline bg-[var(--dr-modal-surface)] px-3 py-1.5 text-xs font-bold text-ink shadow-lg transition-colors hover:border-[var(--dr-aqua)]/75 hover:bg-[var(--bg-canvas)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 12 }}
+          transition={{ duration: 0.15 }}
+          className="dr-press dr-press--chip pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-hairline bg-[var(--dr-modal-surface)] px-3 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-[var(--dr-aqua)]/75 hover:bg-[var(--bg-canvas)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
         >
-          <span className="h-2 w-2 rounded-full bg-[var(--dr-aqua)] animate-pulse shrink-0" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-full bg-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
           <span>{language === 'en' ? <bdi dir="ltr">Now</bdi> : 'الآن'}</span>
           {Icon && <Icon strokeWidth={2} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
         </m.button>

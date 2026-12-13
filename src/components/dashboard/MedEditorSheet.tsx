@@ -24,8 +24,8 @@ interface MedEditorContext {
   onClose: () => void;
 }
 
-const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem }> = ({
-  med, todayIso, prayers, plan, profile, activeBlocks,
+const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem; focusStock?: boolean }> = ({
+  med, focusStock, todayIso, prayers, plan, profile, activeBlocks,
   onAddMedication, onUpdateMedication, onOpenAssistantWithPrompt, showToast, onClose,
 }) => {
   const base = { todayIso, prayers, plan, profile, activeBlocks };
@@ -60,7 +60,7 @@ const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem }> = ({
       )}
     >
       <MedFormCore form={form} onOpenAssistantWithPrompt={onOpenAssistantWithPrompt} />
-      <MedFormSmart form={form} />
+      <MedFormSmart focusStock={focusStock} form={form} />
     </MedSheetShell>
   );
 };
@@ -79,5 +79,5 @@ export const MedEditorSheet: React.FC<MedEditorContext & {
   }, [missing, onClose]);
 
   if (!medEditor || missing) return null;
-  return <MedEditorBody key={`${medEditor.mode}:${medEditor.medId ?? ''}`} med={med} {...ctx} />;
+  return <MedEditorBody key={`${medEditor.mode}:${medEditor.medId ?? ''}`} med={med} focusStock={medEditor.mode === 'edit' && medEditor.section === 'stock'} {...ctx} />;
 };

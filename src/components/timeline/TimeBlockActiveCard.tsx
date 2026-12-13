@@ -68,10 +68,9 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const movable = Boolean(onMovePointerDown);
   // Side-by-side blocks: on phones tighten chrome and allow 2-line titles when height permits.
   const sideBySide = (slot?.cols ?? 1) >= 2;
-  const narrow = (slot?.cols ?? 1) >= 3;
   // Render-time only: an event title often opens with the emoji already drawn beside it.
   const title = item.kind === 'event' ? splitLeadingEmoji(item.title, '').cleanTitle || item.title : item.title;
-  const denseTitle = sideBySide ? `max-sm:text-[11px] ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
+  const denseTitle = sideBySide ? `max-sm:text-xs ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
   const surface = KIND_SURFACE[item.kind];
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
@@ -136,7 +135,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         ...(hasDocked ? { paddingInlineEnd: dockedSystems?.some(({ item }) => item.med) ? MED_RESERVE_PX : DOCKED_RESERVE_PX } : {}),
       }}
       aria-label={`${title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col ${align} ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-3 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2'} text-start ${sideBySide ? 'max-sm:ps-2.5 max-sm:pe-1.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} @container ${interactive && heightPx < 44 ? "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:h-11 pointer-coarse:before:content-['']" : ""} ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${borderClass} ${isDragging ? 'opacity-30' : item.completed ? 'opacity-55' : ''}`}
+      className={`group absolute z-30 flex flex-col ${align} ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-3 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2'} text-start ${sideBySide ? 'max-sm:ps-2.5 max-sm:pe-1.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} @container ${interactive && heightPx < 44 ? "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:h-11 pointer-coarse:before:content-['']" : ""} ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${borderClass} ${isDragging ? 'opacity-30' : ''}`}
     >
       {surface.bar && <span aria-hidden="true" style={surface.bar.style} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${surface.bar.className}`} />}
       <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${sideBySide ? 'max-sm:gap-1' : ''} ${isTiny ? 'h-full' : ''}`}>
@@ -148,8 +147,8 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
             />
           )}
           <KindGlyph kind={item.kind} completed={item.completed} />
-          {!isMicro && !narrow && item.emoji && (
-            <FluentEmoji emoji={item.emoji} size={13} className={`shrink-0 ${sideBySide ? 'max-sm:hidden' : ''}`} />
+          {!isMicro && item.emoji && (
+            <FluentEmoji emoji={item.emoji} size={13} className="shrink-0 @max-[340px]:hidden" />
           )}
           <span
             aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}
@@ -159,11 +158,11 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           >
             <bdi>{title}</bdi>
           </span>
-          {item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="لا يسمح بالتداخل" className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />}
+          {item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="لا يسمح بالتداخل" className="@max-[200px]:hidden h-3 w-3 shrink-0 text-[var(--text-muted)]" />}
         </div>
 
         {sideBySide ? (
-          <div className="max-sm:hidden contents">
+          <div className="@max-[340px]:hidden contents">
             <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
           </div>
         ) : (

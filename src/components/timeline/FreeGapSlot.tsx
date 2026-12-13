@@ -10,8 +10,6 @@ export interface GapTapInfo {
   detail: number;
 }
 
-/** From this height the card stacks duration over range; below it, one line. */
-const STACKED_MIN_PX = 44;
 /** Height of the stacked label block, so the active window's offset never pushes it out. */
 export const STACKED_CONTENT_PX = 52;
 
@@ -51,12 +49,12 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   const reducedMotion = useReducedMotion();
   const rangeText = `${formatMinutes12h(gap.startMin, language)} – ${formatMinutes12h(gap.endMin, language)}`;
   const label = freeGapLabel(gap, language, nowMin);
-  const stacked = heightPx >= STACKED_MIN_PX;
-  const offsetPx = stacked ? Math.max(0, Math.min(labelOffsetPx, heightPx - STACKED_CONTENT_PX)) : 0;
+  const stacked = heightPx >= STACKED_CONTENT_PX + labelOffsetPx;
+  const offsetPx = stacked ? labelOffsetPx : labelOffsetPx || (heightPx - 20) / 2;
   // Pills or the now line may leave no clear room: hide the label rather than overprint them.
-  const labelFits = !stacked || labelOffsetPx <= Math.max(0, heightPx - STACKED_CONTENT_PX);
+  const labelFits = offsetPx + (stacked ? STACKED_CONTENT_PX : 20) <= heightPx;
   const className = `dr-press group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-well px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
-    stacked ? 'items-start rounded-2xl' : 'items-center rounded-lg'
+    stacked ? 'items-start rounded-2xl' : 'items-start rounded-lg'
   } ${expanded ? 'border-solid border-[var(--dr-aqua)]/50' : 'border-dashed border-hairline'}`;
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -98,9 +96,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
       </span>
       <span
         style={offsetPx ? { marginTop: `${offsetPx}px` } : undefined}
-        className={`pointer-events-none flex shrink-0 items-center gap-1.5 ${stacked ? 'pt-2' : ''}`}
+        className={`pointer-events-none flex shrink-0 items-center gap-1.5 ${labelFits ? '' : 'invisible'} ${stacked ? 'pt-2' : ''}`}
       >
-        {!expanded && systemCount > 0 && (
+        {stacked && !expanded && systemCount > 0 && (
           <span className="whitespace-nowrap font-digits text-[11px] font-medium text-[var(--text-muted)]">
             {language === 'ar'
               ? systemCount === 1

@@ -29,7 +29,11 @@ export const HabitCadencePicker: React.FC<Props> = ({
           key={c.id}
           type="button"
           aria-pressed={habitCadence === c.id}
-          onClick={() => setHabitCadence(c.id)}
+          onClick={(event) => {
+            const group = event.currentTarget.parentElement?.parentElement;
+            setHabitCadence(c.id);
+            if (c.id !== 'daily') requestAnimationFrame(() => group?.scrollIntoView({ block: 'nearest' }));
+          }}
           className={`dr-press dr-press--chip flex-1 min-h-11 px-2 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
             habitCadence === c.id
               ? 'bg-[var(--dr-aqua)]/15 border-[var(--dr-aqua)]/50 text-[var(--dr-ink-on-wash)]'
