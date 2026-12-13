@@ -27,11 +27,11 @@ export function PrayerEdgeChoices({ prayer, primary, options, onChoose }: Prayer
           type="button"
           disabled={options[side].disabled}
           onClick={() => onChoose(side)}
-          className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
-            ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 font-semibold text-[var(--dr-aqua)]'
-            : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'}`}
+          className={`min-h-[44px] min-w-[44px] rounded-xl border px-3 text-sm cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
+            ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-ink-on-wash)]'
+            : 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'}`}
         >
-          {prayerSideLabel(prayer, side)} <bdi dir="ltr" className="font-mono-tabular">{options[side].time}</bdi>
+          {prayerSideLabel(prayer, side)} <bdi className="font-mono-tabular">{options[side].time}</bdi>
         </button>
       ))}
     </div>
@@ -70,27 +70,27 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex min-h-[44px] w-full items-center gap-2 rounded-full border bg-[var(--bg-surface)] px-4 text-start text-sm transition-colors duration-150 ${tone}`}
+        className={`flex min-h-[44px] w-full items-center gap-2 rounded-full border bg-[var(--bg-surface)] px-4 text-start text-sm cursor-pointer transition-colors duration-150 ${tone}`}
       >
         <span className="min-w-0 flex-1 truncate">{first.message}</span>
-        {extra > 0 && <bdi dir="ltr" className="shrink-0 text-xs">+{extra}</bdi>}
+        {extra > 0 && <bdi dir="ltr" className="shrink-0 text-xs tabular-nums">+{extra}</bdi>}
       </button>
       {conflicts.map(({ id, prayerChoices }) => prayerChoices && (
         <PrayerEdgeChoices key={id} {...prayerChoices} onChoose={(side) => onApply(id, side)} />
       ))}
       {open && (
-        <ul className="flex flex-col gap-2 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
+        <ul className="flex flex-col gap-2 rounded-2xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] p-3 text-[var(--text-primary)]">
           {conflicts.map((c) => (
             <li key={c.id} className="flex flex-col gap-2">
               <p className="text-sm">{c.message}</p>
               {c.suggestion !== undefined && (
                 <GlassButton size="sm" variant="primary" onClick={() => onApply(c.id)}>
-                  ← <bdi dir="ltr">{c.suggestion}</bdi>
+                  ← <bdi className="font-mono-tabular">{c.suggestion}</bdi>
                 </GlassButton>
               )}
             </li>
           ))}
-          <GlassButton size="sm" onClick={onAskGemini}>اسأل Gemini</GlassButton>
+          <GlassButton size="sm" onClick={onAskGemini}>اسأل <bdi dir="ltr">Gemini</bdi></GlassButton>
         </ul>
       )}
     </div>

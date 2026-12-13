@@ -75,11 +75,11 @@ export interface DoseInstructionPickerProps {
 }
 
 const STEP_BTN = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[var(--text-primary)] hover:text-[var(--dr-aqua)] transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
-const PILL_BTN = 'inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center rounded-full border px-3 text-xs sm:text-sm transition-colors duration-150 cursor-pointer';
-const IDLE = 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]';
-const ON = 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
+const PILL_BTN = 'inline-flex min-h-[44px] items-center justify-center rounded-full border px-3 text-xs sm:text-sm whitespace-nowrap transition-colors duration-150 cursor-pointer';
+const IDLE = 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]';
+const ON = 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold';
 
-/** Compact dose picker: unified amount+unit capsule, wrapped instruction pills, optional note. */
+/** Compact dose picker: unified amount+unit capsule, 3+2 instruction pills, optional note. */
 export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = 'dose-note', className = '' }: DoseInstructionPickerProps): React.ReactElement {
   const p = parseDoseNote(value);
   const [noteOpen, setNoteOpen] = useState(p.note !== '');
@@ -103,7 +103,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
   return (
     <div dir="rtl" className={`flex flex-col gap-2 ${className}`.trim()}>
       <span className="text-xs text-[var(--text-muted)]">الجرعة</span>
-      <div className="inline-flex self-start items-center rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)]">
+      <div className="inline-flex self-start items-center rounded-2xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)]">
         <div dir="ltr" role="group" aria-label="الكمية" className="inline-flex items-center">
           <button type="button" aria-label="إنقاص" disabled={atMin} onClick={() => stepAmount(-1)} className={STEP_BTN}>
             <Minus aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
@@ -111,7 +111,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           {p.amount === null ? (
             <span className="min-w-[44px] px-1 text-center text-xs font-medium text-[var(--text-muted)]">بدون</span>
           ) : (
-            <bdi dir="ltr" className="min-w-[44px] px-1 text-center font-mono-tabular text-base font-bold tabular-nums text-[var(--dr-aqua)]">
+            <bdi dir="ltr" className="min-w-[44px] px-1 text-center font-mono-tabular text-base font-semibold tabular-nums text-[var(--dr-aqua)]">
               {formatAmount(p.amount)}
             </bdi>
           )}
@@ -119,27 +119,27 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
             <Plus aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
           </button>
         </div>
-        <span aria-hidden="true" className="h-6 w-px bg-[var(--border-locked)]" />
+        <span aria-hidden="true" className="h-6 w-px bg-[var(--dr-hairline)]" />
         <button
           type="button"
           aria-label={`الوحدة: ${p.unit}`}
           onClick={cycleUnit}
-          className="inline-flex min-h-[44px] items-center gap-1.5 px-3 text-sm font-medium text-[var(--dr-aqua)] cursor-pointer transition-colors duration-150"
+          className="inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium text-[var(--dr-aqua)] cursor-pointer transition-colors duration-150"
         >
           <span>{p.unit}</span>
           <ChevronDown aria-hidden="true" strokeWidth={2} className="h-3 w-3 opacity-70" />
         </button>
       </div>
 
-      <div role="radiogroup" aria-label="تعليمات الجرعة" className="flex flex-wrap gap-2">
-        {DOSE_INSTRUCTIONS.map((ins) => (
+      <div role="radiogroup" aria-label="تعليمات الجرعة" className="grid grid-cols-6 gap-2">
+        {DOSE_INSTRUCTIONS.map((ins, index) => (
           <button
             key={ins}
             type="button"
             role="radio"
             aria-checked={p.instruction === ins}
             onClick={() => emit({ instruction: p.instruction === ins ? null : ins })}
-            className={`${PILL_BTN} ${p.instruction === ins ? ON : IDLE}`}
+            className={`${index < 3 ? 'col-span-2' : 'col-span-3'} ${PILL_BTN} ${p.instruction === ins ? ON : IDLE}`}
           >
             {ins}
           </button>
@@ -166,11 +166,12 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           onChange={(e) => onChange(formatDoseNote({ ...p, note: e.target.value }))}
           placeholder="ملاحظة"
           aria-label="ملاحظة الجرعة"
-          className="min-h-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
+          className="min-h-[44px] rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-primary)]"
         />
       ) : (
-        <button type="button" onClick={() => setNoteOpen(true)} className="self-start inline-flex min-h-[44px] items-center px-2 text-xs text-[var(--text-muted)] transition-colors duration-150 cursor-pointer">
-          + ملاحظة
+        <button type="button" onClick={() => setNoteOpen(true)} className="self-start inline-flex min-h-[44px] items-center gap-1 px-2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors duration-150 cursor-pointer">
+          <Plus aria-hidden="true" strokeWidth={1.75} className="h-3.5 w-3.5" />
+          <span>ملاحظة</span>
         </button>
       )}
     </div>

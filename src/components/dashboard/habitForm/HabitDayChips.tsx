@@ -73,11 +73,18 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
                   key={chip.id}
                   data-day={chip.id}
                   role="button"
+                  tabIndex={0}
                   aria-pressed={on}
-                  className={`min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors cursor-pointer select-none ${
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      paintDay(chip.id, !on);
+                    }
+                  }}
+                  className={`min-w-11 min-h-11 w-11 h-11 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors cursor-pointer select-none ${
                     on
-                      ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                      : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                      ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
+                      : 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
                   }`}
                 >
                   {chip.label}
@@ -87,7 +94,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
           </div>
           <p className="mt-2 text-center text-xs text-[var(--text-muted)]">
             {biweekly
-              ? 'دون تحديد تتكرر كل 14 يوماً'
+              ? <>دون تحديد تتكرر كل <bdi dir="ltr" className="tabular-nums">14</bdi> يوماً</>
               : 'اختر أيام الأسبوع · اختيار الكل يعني يومياً'}
           </p>
         </div>

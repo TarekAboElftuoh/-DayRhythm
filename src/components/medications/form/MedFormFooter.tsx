@@ -18,9 +18,9 @@ export function getMedGeminiPrompt(form: MedDraftForm, discussConflict = false):
     return `أريد تحديد أنسب وقت لتناول «${name || form.med?.name}» — راجع تقويمي والذاكرة، وابحث في المصادر العلمية إذا لم تجد التوقيت مسجلاً، ثم اقترح الوقت الأنسب قبل تثبيته`;
   }
   if (discussConflict && form.warnings.length) {
-    return `أريد إضافة «${name || 'علاج جديد'}»${note ? ` (${note})` : ''} الساعة ${pickedLabel}، لكن النظام أبلغني بوجود تعارض: ${form.warnings.join('، ')}. اقترح وقتاً يناسب الصلاة والنوم والصيام وجدول التقويم بناءً على مصادر علمية. سجّل الموعد في التقويم بعد موافقتي.`;
+    return `أريد إضافة «${name || 'علاج جديد'}»${note ? ` (${note})` : ''} الساعة ${pickedLabel}، لكن النظام أبلغني بوجود تعارض: ${form.warnings.join('، ')}. اقترح وقتاً يناسب الصلاة والنوم والصيام وجدول التقويم بناءً على مصادر علمية وسجّل الموعد بعد موافقتي`;
   }
-  return `هل الساعة ${pickedLabel} مناسبة لتناول «${name || 'علاج أو مكمل جديد'}»${note ? ` (${note})` : ''}؟ راجع توافقه مع الصلوات والنوم والصيام وجدولي في التقويم وأخبرني علمياً قبل تثبيته.`;
+  return `هل الساعة ${pickedLabel} مناسبة لتناول «${name || 'علاج أو مكمل جديد'}»${note ? ` (${note})` : ''}؟ راجع توافقه مع الصلوات والنوم والصيام وجدولي في التقويم وأخبرني علمياً قبل تثبيته`;
 }
 
 export function MedFormFooter({
@@ -46,7 +46,7 @@ export function MedFormFooter({
             role="alert"
             className="flex min-h-[44px] flex-wrap items-center justify-center gap-x-2 rounded-xl border border-amber-500/45 px-2 py-1 text-[13px] leading-relaxed text-[var(--status-warning)]"
           >
-            <bdi dir="ltr" className="tabular-nums">{formatTime24To12h(lockedConflict.time24)}</bdi>
+            <bdi className="tabular-nums">{formatTime24To12h(lockedConflict.time24)}</bdi>
             <span className="min-w-0 break-words">وقت محجوز · {lockedConflict.anchorLabel}</span>
           </div>
         ) : (

@@ -34,7 +34,7 @@ export interface DoseDayTrackProps {
 }
 
 const NUDGE_BTN_CLS =
-  'min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 text-xs font-medium cursor-pointer transition-colors';
+  'min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 text-xs font-medium cursor-pointer transition-colors';
 
 /**
  * Awake-focused 5-minute-grid scrub track (84% awake / 16% sleep cap) with locked bands,
@@ -119,11 +119,11 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
         }}
         aria-label="اختيار وقت الجرعة على مدار اليوم"
         aria-valuetext={currentTime12}
-        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)]"
+        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-full border border-[var(--dr-hairline)] bg-[var(--bg-surface)]"
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 flex items-center justify-center bg-[var(--bg-card-elevated)] border-s border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]"
+          className="pointer-events-none absolute inset-y-0 flex items-center justify-center bg-white/[0.06] [html.theme-sun_&]:bg-[var(--sun-track)] border-s border-[var(--dr-hairline)]"
           style={{
             left: `${scale.sleepStartFrac * 100}%`,
             width: `${(1 - scale.sleepStartFrac) * 100}%`,
@@ -151,7 +151,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
             key={t24}
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 h-4 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-aqua)]/75"
-            style={{ left: `${scale.toPos(min) * 100}%` }}
+            style={{ left: `clamp(8px, ${scale.toPos(min) * 100}%, calc(100% - 8px))` }}
           />
         ))}
 
@@ -177,14 +177,14 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">
           <button
             type="button"
             onClick={() => stepMinute(-STEP)}
             aria-label="تقديم 5 دقائق"
             className={NUDGE_BTN_CLS}
           >
-            <bdi dir="ltr" className="font-mono-tabular">-5 د</bdi>
+            <bdi dir="ltr" className="font-mono-tabular">-5</bdi> د
           </button>
           <button
             type="button"
@@ -192,7 +192,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
             aria-label="تأخير 5 دقائق"
             className={NUDGE_BTN_CLS}
           >
-            <bdi dir="ltr" className="font-mono-tabular">+5 د</bdi>
+            <bdi dir="ltr" className="font-mono-tabular">+5</bdi> د
           </button>
           <button
             type="button"
@@ -202,11 +202,11 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
               haptic('click');
               onAddDose(currentTime24);
             }}
-            className="min-h-[44px] shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="min-h-[44px] flex-1 sm:flex-initial shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
+            <Plus strokeWidth={2} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>أضف</span>
-            <bdi dir="ltr" className="font-mono-tabular">
+            <bdi className="font-mono-tabular whitespace-nowrap">
               {currentTime12}
             </bdi>
           </button>

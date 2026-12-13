@@ -22,7 +22,7 @@ const KINDS: ReadonlyArray<{ id: HabitPauseKind; label: string }> = (['travel', 
 const DAY_LABEL = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const dayLabel = (iso: string) => DAY_LABEL.format(new Date(`${iso}T00:00:00Z`));
 
-const BUTTON = 'min-h-11 cursor-pointer rounded-xl border border-[var(--border-subtle)] px-3 transition-colors hover:border-[var(--dr-aqua)]';
+const BUTTON = 'min-h-11 cursor-pointer rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] px-3 text-[var(--text-primary)] transition-colors hover:border-[var(--dr-aqua)]';
 const CHIP = 'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-start text-xs font-medium transition-colors';
 
 /** One 44px chip for the profile-wide habit pause; the options open underneath it. */
@@ -39,8 +39,8 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
     ? `متوقفة · ${HABIT_PAUSE_LABELS[active.kind]} · حتى ${dayLabel(active.endDate)}`
     : state === 'skipped' ? 'تم تخطي اليوم' : 'توقف العادات';
   const chipTone = active
-    ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'
-    : `border-[var(--border-subtle)] ${state === 'skipped' ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`;
+    ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
+    : `border-[var(--dr-hairline)] bg-[var(--bg-surface)] ${state === 'skipped' ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)]'}`;
   const setPause = (next: HabitPause | null) => {
     onHabitDayAction({ kind: 'set-pause', pause: next });
     haptic('tick');
@@ -59,13 +59,13 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
             <m.div
               initial={{ opacity: 0, y: reduced ? 0 : -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -4 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] p-3"
+              className="space-y-2 rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] p-3"
             >
               {active ? (
                 <>
                   <button type="button" className={`${BUTTON} w-full text-[var(--dr-aqua)]`} onClick={() => setPause(null)}>استئناف العادات</button>
-                  <p>الإيقاف يشمل كل العادات.</p>
-                  {active.kind === 'fasting' && <p>راجع مواعيد جرعات النهار خلال الصيام.</p>}
+                  <p>الإيقاف يشمل كل العادات</p>
+                  {active.kind === 'fasting' && <p>راجع مواعيد جرعات النهار خلال الصيام</p>}
                 </>
               ) : (
                 <>
@@ -79,7 +79,7 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
                       <CreateEventDatePicker value={until} todayIso={today} label={dayLabel(until)} onPick={(iso) => { if (iso >= today) setUntil(iso); }} />
                     </div>
                   </div>
-                  <p>يشمل كل العادات حتى هذا التاريخ.</p>
+                  <p>يشمل كل العادات حتى هذا التاريخ</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <button type="button" className={`${BUTTON} flex-1 text-[var(--dr-aqua)]`} onClick={() => setPause({ kind, startDate: today, endDate: until })}>
                       إيقاف كل العادات
@@ -92,7 +92,7 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
                   </div>
                 </>
               )}
-              <p>الانتظام خلال ٣٠ يوماً · {ratio === null ? 'لا توجد أيام مستحقة بعد' : <bdi dir="ltr">{Math.round(100 * ratio)}%</bdi>}</p>
+              <p>الانتظام خلال <bdi dir="ltr" className="tabular-nums">30</bdi> يوماً · {ratio === null ? 'لا أيام مستحقة بعد' : <bdi dir="ltr" className="tabular-nums">{Math.round(100 * ratio)}%</bdi>}</p>
             </m.div>
           )}
         </AnimatePresence>

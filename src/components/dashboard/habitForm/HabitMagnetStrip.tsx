@@ -11,9 +11,9 @@ import { edgeChoice } from './habitChoiceConflict';
 import { MagnetRangePicker } from './MagnetRangePicker';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 
-const CHIP = 'shrink-0 snap-start min-h-[44px] px-3 rounded-xl border cursor-pointer text-xs font-semibold transition-[transform,opacity] duration-[190ms] active:scale-95';
-const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
-const OFF = 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]';
+const CHIP = 'shrink-0 snap-start min-h-[44px] px-3 py-1 rounded-xl border cursor-pointer text-xs font-semibold transition-colors duration-[190ms]';
+const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]';
+const OFF = 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]';
 
 const PERIOD_EMOJI: Record<HabitMagnetPeriod, string> = {
   fajr: '🕌', dhuhr: '🕌', asr: '🕌', maghrib: '🕌', isha: '🕌',
@@ -81,7 +81,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
 
   return (
     <div className="w-full space-y-2" dir="rtl">
-      <div ref={rowRef} className="flex gap-2 overflow-x-auto px-3 scroll-px-3 snap-x [mask-image:linear-gradient(to_right,transparent,#000_12px,#000_calc(100%_-_12px),transparent)] sm:[mask-image:none] sm:px-0 sm:flex-wrap sm:justify-center py-1" role="group" aria-label="ربط بوقت" onKeyDown={walkChips}>
+      <div ref={rowRef} className="flex gap-2 overflow-x-auto px-1 py-1 scroll-px-1 snap-x sm:px-0 sm:flex-wrap sm:justify-center" role="group" aria-label="ربط بوقت" onKeyDown={walkChips}>
         {periods.map((p) => (
           <button
             key={p.period}
@@ -91,7 +91,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
             className={`${CHIP} flex flex-col items-center justify-center leading-snug ${picked === p.period ? ON : OFF}`}
           >
             <span>{p.labelAr}</span>
-            <bdi dir="ltr" className="text-[11px] font-mono-tabular font-medium text-[var(--text-muted)] whitespace-nowrap">{p.rangeAr}</bdi>
+            <bdi className="text-[11px] font-mono-tabular font-medium text-[var(--text-muted)] whitespace-nowrap">{p.rangeAr}</bdi>
           </button>
         ))}
         <button type="button" aria-pressed={anyFree} onClick={onAnyFree} className={`${CHIP} inline-flex items-center gap-2 ${anyFree ? ON : OFF}`}>

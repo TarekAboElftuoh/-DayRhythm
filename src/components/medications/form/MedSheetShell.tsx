@@ -1,9 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { useSheetSweep } from '../../timeline/useSheetSweep';
 import { createPortal } from 'react-dom';
-import { glassSurface } from '../../ui/sheetTokens';
 import { AnimatePresence, m } from 'framer-motion';
-import { X } from 'lucide-react';
+import { ModalCloseButton } from '../../ui/ModalCloseButton';
 import { MotionMaxScope } from '../../ui/MotionMaxScope';
 import { SCRUB_SPRING } from '../../ui/scrub/tokens';
 import { useBackPressHandler } from '../../../utils/useBackPressHandler';
@@ -24,7 +23,7 @@ export interface MedSheetShellProps {
 
 /**
  * Responsive medication form shell:
- * - Mobile: bottom sheet (`rounded-t-3xl`, `max-h-[92dvh]`, plain `bg-black/80` scrim, sticky safe-area footer).
+ * - Mobile: bottom sheet (`rounded-[28px]`, `max-h-[92dvh]`, `--backdrop-scrim`, sticky safe-area footer).
  * - Desktop (`lg:`): centered dialog (`max-w-[880px]`) with two-column body layout.
  */
 export const MedSheetShell: React.FC<MedSheetShellProps> = ({
@@ -78,7 +77,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
-            className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-black/80 px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom))] lg:p-6"
+            className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom))] lg:p-6"
             onPointerDown={(e) => {
               pressOnBackdropRef.current = e.target === e.currentTarget;
             }}
@@ -97,28 +96,20 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
               exit={{ y: 28, opacity: 0, scale: 0.98 }}
               transition={SCRUB_SPRING}
               onClick={(e) => e.stopPropagation()}
-              className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border ${glassSurface} text-[var(--text-primary)] [letter-spacing:0] overflow-hidden ${className}`.trim()}
+              className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] [letter-spacing:0] overflow-hidden ${className}`.trim()}
             >
-              <header className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 lg:px-6 lg:py-4 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
+              <header className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 lg:px-6 lg:py-4 border-b border-[var(--dr-hairline)]">
                 <div className="min-w-0">
-                  <h2 id="med-sheet-shell-title" className="text-base font-bold truncate">
+                  <h2 id="med-sheet-shell-title" className="text-base font-semibold truncate">
                     {title}
                   </h2>
                   {subtitle && (
-                    <div className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+                    <div className="text-xs text-[var(--text-muted)] truncate mt-1">
                       {subtitle}
                     </div>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void attemptClose()}
-                  disabled={isSaving}
-                  aria-label="إغلاق"
-                  className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-40 transition-colors"
-                >
-                  <X strokeWidth={1.75} className="w-5 h-5" />
-                </button>
+                <ModalCloseButton onClose={() => void attemptClose()} />
               </header>
 
               <div className="flex-1 overflow-y-auto px-4 py-4 lg:px-6 lg:pt-5 lg:pb-8">
@@ -128,7 +119,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
               </div>
 
               {footer && (
-                <footer className="shrink-0 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black px-4 pt-3 pb-3 lg:px-6 lg:py-4">
+                <footer className="shrink-0 border-t border-[var(--dr-modal-footer-border)] bg-[var(--dr-modal-footer-surface)] px-4 py-3 lg:px-6 lg:py-4">
                   {footer}
                 </footer>
               )}

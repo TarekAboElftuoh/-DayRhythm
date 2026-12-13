@@ -58,7 +58,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
   };
 
   return (
-    <div dir="rtl" className="shrink-0 flex flex-wrap items-center gap-2 pt-2 pb-1 sm:pb-0">
+    <div dir="rtl" className="shrink-0 flex flex-wrap items-center gap-2 border-t border-[var(--dr-modal-footer-border)] bg-[var(--dr-modal-footer-surface)] pt-3 pb-3 sm:pb-0">
       <GlassButton
         variant="primary"
         size="md"
@@ -103,7 +103,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
           size="md"
           onClick={handleDeleteClick}
           className={`min-h-[44px] py-2 px-3 text-sm sm:text-xs font-medium ${
-            confirmDelete ? 'ring-1 ring-rose-500/60 font-semibold' : ''
+            confirmDelete ? 'ring-1 ring-[var(--dr-danger)]/60 font-semibold' : ''
           }`}
         >
           {confirmDelete ? 'تأكيد الحذف' : 'حذف'}
@@ -112,7 +112,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
       <button
         type="button"
         onClick={onCancel}
-        className="min-h-[44px] py-2 px-4 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-sm sm:text-xs text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
+        className="min-h-[44px] py-2 px-4 rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-sm sm:text-xs text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
       >
         إلغاء
       </button>
