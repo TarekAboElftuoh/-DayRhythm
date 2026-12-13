@@ -1,5 +1,6 @@
 import React from 'react';
 import { GlassButton } from '../ui/GlassButton';
+import { GlassInput } from '../ui/GlassInput';
 
 export interface EventTitleFieldProps {
   value: string;
@@ -39,33 +40,28 @@ export const EventTitleField: React.FC<EventTitleFieldProps> = ({
   }
 
   return (
-    <div className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] px-2 transition-colors focus-within:border-[var(--dr-aqua)]">
-      {emoji &&
-        (onDismissEmoji ? (
-          <GlassButton
-            variant="ghost"
-            size="icon"
-            aria-label="إزالة الإيموجي"
-            title="إزالة الإيموجي"
-            onClick={onDismissEmoji}
-            className="shrink-0 text-lg leading-none"
-          >
-            {emoji}
-          </GlassButton>
-        ) : (
-          <span className="flex h-11 w-9 shrink-0 items-center justify-center text-lg leading-none" aria-hidden="true">
-            {emoji}
-          </span>
-        ))}
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label={ariaLabel}
-        autoFocus={autoFocus}
-        className="min-h-11 min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none"
-      />
-    </div>
+    <GlassInput
+      value={value}
+      onValueChange={onChange}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      autoFocus={autoFocus}
+      start={emoji && (onDismissEmoji ? (
+        <GlassButton
+          variant="ghost"
+          size="icon"
+          aria-label="إزالة الإيموجي"
+          title="إزالة الإيموجي"
+          onClick={onDismissEmoji}
+          className="text-lg leading-none"
+        >
+          {emoji}
+        </GlassButton>
+      ) : (
+        <span className="flex h-11 w-9 items-center justify-center text-lg leading-none" aria-hidden="true">
+          {emoji}
+        </span>
+      ))}
+    />
   );
 };
