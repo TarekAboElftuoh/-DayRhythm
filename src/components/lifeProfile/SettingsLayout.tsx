@@ -149,7 +149,7 @@ export const SettingsLayout: React.FC<{
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)]">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-hairline">
         <div className="min-w-0 text-start">
           {headerTitle}
           <p className="text-xs text-[var(--text-muted)] mt-1">

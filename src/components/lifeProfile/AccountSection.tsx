@@ -57,9 +57,9 @@ export const AccountSection: React.FC<{
           </GlassButton>
         )
       ) : (
-        <div className="rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-3 space-y-2 text-start">
+        <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3 space-y-2 text-start">
           <div className="space-y-1">
-            <div className="font-semibold text-[var(--text-primary)]">ربط حساب <bdi dir="ltr">Google</bdi></div>
+            <div className="font-semibold text-ink">ربط حساب <bdi dir="ltr">Google</bdi></div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               سجّل الدخول لمزامنة التقويم والمهام والنسخ الاحتياطي السحابي
             </p>
@@ -89,10 +89,10 @@ export const AccountSection: React.FC<{
         onImportBackupJson={onImportBackupJson}
       />
 
-      <div className="pt-3 border-t border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] flex items-center justify-end">
+      <div className="pt-3 border-t border-hairline flex items-center justify-end">
         <bdi
           dir="ltr"
-          className="font-mono-tabular text-[var(--text-muted)] select-none px-2 py-1 rounded bg-[var(--bg-surface)] border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)]"
+          className="font-mono-tabular text-[var(--text-muted)] select-none px-2 py-1 rounded bg-[var(--bg-surface)] border border-hairline"
         >
           {APP_VERSION}
         </bdi>

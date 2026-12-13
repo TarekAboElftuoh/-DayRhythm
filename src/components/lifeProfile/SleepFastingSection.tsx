@@ -46,10 +46,10 @@ export const SleepFastingSection: React.FC<{
             return (
               <button
                 key={day.id} type="button" aria-pressed={active} onClick={() => toggleFastingDay(day.id)}
-                className={`min-h-[44px] py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                className={`dr-press dr-press--chip min-h-[44px] py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
                   active
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-                    : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
                 }`}
               >
                 {day.shortAr}
@@ -72,9 +72,9 @@ export const SleepFastingSection: React.FC<{
 
       <label
         htmlFor="enable-wake-alarm-switch"
-        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
       >
-        <span id="enable-wake-alarm-label" className="text-[var(--text-primary)] font-semibold">منبه الاستيقاظ</span>
+        <span id="enable-wake-alarm-label" className="text-ink font-semibold">منبه الاستيقاظ</span>
         <GlassSwitch
           id="enable-wake-alarm-switch"
           ariaLabelledBy="enable-wake-alarm-label"
@@ -86,8 +86,8 @@ export const SleepFastingSection: React.FC<{
         />
       </label>
 
-      <div className="glass-card flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start">
-        <div className="flex items-center gap-2 font-mono-tabular text-[var(--text-primary)]">
+      <div className="glass-card flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline px-3 py-3 text-start">
+        <div className="flex items-center gap-2 font-mono-tabular text-ink">
           <span>
             <bdi>{formatMinutes12h(previewPlan.bedtimeMin)}</bdi> ← <bdi>{formatMinutes12h(previewPlan.wakeMin)}</bdi>
           </span>
@@ -95,7 +95,7 @@ export const SleepFastingSection: React.FC<{
         </div>
         <div className="flex items-center gap-2">
           {napDuration > 0 && napStart !== null && (
-            <span className="font-mono-tabular text-amber-300 [html.theme-sun_&]:text-amber-700">
+            <span className="font-mono-tabular text-amber-300 sun:text-amber-700">
               قيلولة <bdi>{formatMinutes12h(napStart)}</bdi> ({napDuration} د)
             </span>
           )}
@@ -103,14 +103,14 @@ export const SleepFastingSection: React.FC<{
         </div>
       </div>
 
-      <details className="glass-card group rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-2 text-start">
+      <details className="glass-card group rounded-xl border border-hairline px-3 py-2 text-start">
         <summary className="min-h-[44px] flex items-center justify-between cursor-pointer list-none text-[var(--text-muted)] font-semibold select-none">
           <span>خيارات القيلولة</span>
           <ChevronDown strokeWidth={1.75} className="w-4 h-4 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
         </summary>
         <div className="mt-2 pb-1 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[var(--text-primary)] font-semibold">قيلولة أيام العمل</span>
+            <span className="text-ink font-semibold">قيلولة أيام العمل</span>
             <div className="flex gap-2">
               {NAP_POLICIES.map(({ id, label }) => {
                 const active = (draft.workDayNapPolicy ?? 'nap_25') === id;
@@ -118,10 +118,10 @@ export const SleepFastingSection: React.FC<{
                   <button
                     key={id} type="button" aria-pressed={active}
                     onClick={() => { haptic('tick'); updateDraft((p) => ({ ...p, workDayNapPolicy: id })); }}
-                    className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                    className={`dr-press dr-press--chip min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
                       active
                         ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-                        : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
                     }`}
                   >
                     {label}
@@ -132,9 +132,9 @@ export const SleepFastingSection: React.FC<{
           </div>
           <label
             htmlFor="sunnah-nap-switch"
-            className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-start cursor-pointer"
+            className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-start cursor-pointer"
           >
-            <span id="sunnah-nap-label" className="text-[var(--text-primary)] font-semibold">قيلولة السنة (20 د)</span>
+            <span id="sunnah-nap-label" className="text-ink font-semibold">قيلولة السنة (20 د)</span>
             <GlassSwitch
               id="sunnah-nap-switch"
               ariaLabelledBy="sunnah-nap-label"

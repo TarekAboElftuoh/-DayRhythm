@@ -78,9 +78,9 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
   };
 
   return (
-    <section className="glass-card rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] p-4 space-y-3 text-xs text-[var(--text-primary)]">
+    <section className="glass-card rounded-2xl border border-hairline p-4 space-y-3 text-xs text-ink">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+        <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
           <Key strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
           <span>
             مفتاح <bdi dir="ltr">Gemini API</bdi>
@@ -90,12 +90,12 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
           <span
             className={`inline-flex items-center gap-2 font-mono-tabular text-xs font-semibold ${
               testResult.ok
-                ? 'text-[var(--dr-success)] [html.theme-sun_&]:text-emerald-700'
-                : 'text-rose-400 [html.theme-sun_&]:text-rose-700'
+                ? 'text-[var(--dr-success)] sun:text-emerald-700'
+                : 'text-rose-400 sun:text-rose-700'
             }`}
           >
             <span
-              className={`h-2 w-2 rounded-full ${testResult.ok ? 'bg-[var(--dr-success)] [html.theme-sun_&]:bg-emerald-600' : 'bg-rose-500'}`}
+              className={`h-2 w-2 rounded-full ${testResult.ok ? 'bg-[var(--dr-success)] sun:bg-emerald-600' : 'bg-rose-500'}`}
               aria-hidden="true"
             />
             {testResult.ok ? (

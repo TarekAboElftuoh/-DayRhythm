@@ -27,16 +27,16 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
     dir="rtl"
     ariaLabel="تغيير شعار برنامج إيقاع اليوم"
     backdropClassName={`${sheetBackdrop} pointer-events-auto`}
-    panelClassName={`border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)] flex w-full max-w-4xl max-h-[min(92dvh,100%)] sm:max-h-[90dvh] flex-col overflow-hidden rounded-[28px] sm:rounded-2xl border text-[var(--text-primary)]`}
+    panelClassName={`border-hairline bg-[var(--dr-modal-surface)] flex w-full max-w-4xl max-h-[min(92dvh,100%)] sm:max-h-[90dvh] flex-col overflow-hidden rounded-[28px] sm:rounded-2xl border text-ink`}
   >
     <div className={sheetHandle} />
-    <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
+    <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6 border-b border-hairline">
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] shrink-0">
           <Palette strokeWidth={1.75} className="w-5 h-5" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] truncate">
+          <h2 className="text-base sm:text-lg font-bold text-ink truncate">
             شعار برنامج «إيقاع اليوم»
           </h2>
           <p className="mt-0.5 text-xs text-[var(--text-muted)] truncate">
@@ -57,29 +57,29 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
               className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
                 isSelected
                   ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
-                  : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)]'
+                  : 'border-hairline bg-[var(--dr-modal-surface)]'
               }`}
             >
               <div className="space-y-3">
-                <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[#000000]">
+                <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-hairline bg-well">
                   <img
                     src={logo.src}
                     alt={logo.titleAr}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute top-2.5 end-2.5 rounded-xl bg-[#000000]/80 border border-white/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4]">
+                  <span className="absolute top-2.5 end-2.5 rounded-xl bg-veil/80 border border-ink/15 sun:border-on-accent/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4]">
                     <bdi dir="ltr">#{logo.number}</bdi>
                   </span>
                   {isSelected && (
-                    <span className="absolute top-2.5 start-2.5 rounded-xl bg-[var(--dr-aqua)] px-2 py-0.5 text-xs font-bold text-black">
+                    <span className="absolute top-2.5 start-2.5 rounded-xl bg-[var(--dr-aqua)] px-2 py-0.5 text-xs font-bold text-on-accent">
                       نشط
                     </span>
                   )}
                 </div>
 
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                  <h3 className="text-sm font-bold text-ink">
                     <bdi dir="ltr">{logo.number}.</bdi> {logo.titleAr}
                   </h3>
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed">
@@ -87,16 +87,16 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] [html.theme-sun_&]:bg-[var(--sun-hover)] px-3 py-2">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] sun:bg-[var(--sun-hover)] px-3 py-2">
                   <div className="flex items-center gap-2">
                     <img
                       src={logo.src}
                       alt=""
                       referrerPolicy="no-referrer"
-                      className="w-10 h-10 rounded-xl object-cover border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] shrink-0"
+                      className="w-10 h-10 rounded-xl object-cover border border-hairline shrink-0"
                     />
                     <div className="text-xs text-[var(--text-muted)] leading-tight">
-                      <div className="flex items-center gap-1 text-[var(--text-primary)] font-semibold">
+                      <div className="flex items-center gap-1 text-ink font-semibold">
                         <Smartphone strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                         <span>الموبايل</span>
                       </div>
@@ -104,10 +104,10 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                     </div>
                   </div>
 
-                  <span className="h-7 w-px bg-white/10 [html.theme-sun_&]:bg-[var(--sun-hairline)]" />
+                  <span className="h-7 w-px bg-track" />
 
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1 rounded-xl bg-[var(--dr-modal-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-2 py-1.5">
+                    <div className="flex items-center gap-1 rounded-xl bg-[var(--dr-modal-surface)] border border-hairline px-2 py-1.5">
                       <img
                         src={logo.src}
                         alt=""
@@ -117,7 +117,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       <span className="h-1 w-2 rounded-full bg-[var(--dr-aqua)]" />
                     </div>
                     <div className="text-xs text-[var(--text-muted)] leading-tight">
-                      <div className="flex items-center gap-1 text-[var(--text-primary)] font-semibold">
+                      <div className="flex items-center gap-1 text-ink font-semibold">
                         <Monitor strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                         <span>ويندوز</span>
                       </div>
@@ -153,7 +153,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
         <button
           type="button"
           onClick={onResetDefault}
-          className="min-h-[44px] px-3.5 py-2 rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] cursor-pointer transition-colors"
+          className="dr-press min-h-[44px] px-3.5 py-2 rounded-xl border border-hairline text-[var(--text-muted)] hover:text-ink hover:bg-track sun:hover:bg-[var(--sun-hover)] cursor-pointer transition-colors"
         >
           العودة للافتراضي (<bdi dir="ltr">#1</bdi>)
         </button>

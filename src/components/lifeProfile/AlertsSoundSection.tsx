@@ -47,7 +47,7 @@ export const AlertsSoundSection: React.FC<{
     <SettingsCard title="التنبيهات والصوت" Icon={Volume2}>
       <div className="space-y-2 text-start">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-[var(--text-primary)]">مدة التأجيل الافتراضية</span>
+          <span className="font-semibold text-ink">مدة التأجيل الافتراضية</span>
           <span className="font-mono-tabular text-[var(--dr-aqua)]">{draft.defaultSnoozeMinutes ?? 5} د</span>
         </div>
         <PillGroup
@@ -60,15 +60,15 @@ export const AlertsSoundSection: React.FC<{
       </div>
 
       {soundRepeats && onUpdateSoundRepeat && (
-        <div className="pt-2 border-t border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)]">
+        <div className="pt-2 border-t border-hairline">
           <button
             type="button"
             aria-expanded={isRingAccordionOpen}
             onClick={() => setIsRingAccordionOpen((open) => !open)}
-            className="glass-card w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
+            className="dr-press glass-card w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-hairline px-3 py-3 text-start hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
           >
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-[var(--text-primary)]">إعدادات الرنين والتكرار</div>
+              <div className="text-xs font-semibold text-ink">إعدادات الرنين والتكرار</div>
               <div className="text-xs text-[var(--text-muted)]">تخصيص عدد رنات كل فئة</div>
             </div>
             <ChevronDown
@@ -81,9 +81,9 @@ export const AlertsSoundSection: React.FC<{
           </button>
 
           {isRingAccordionOpen && (
-            <div className="mt-2 space-y-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-start">
-              <div className="flex items-center justify-between gap-3 py-2 border-b border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] text-xs">
-                <span className="font-medium text-[var(--text-primary)]">الفاصل بين الرنات</span>
+            <div className="mt-2 space-y-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-start">
+              <div className="flex items-center justify-between gap-3 py-2 border-b border-hairline text-xs">
+                <span className="font-medium text-ink">الفاصل بين الرنات</span>
                 <div className="flex items-center gap-2">
                   <ScrubTrack
                     value={pauseSec}
@@ -107,7 +107,7 @@ export const AlertsSoundSection: React.FC<{
               <p className="text-xs text-[var(--text-muted)]">
                 اضغط على أي فئة لتجربة نغمتها · ∞ مستمر حتى الإيقاف
               </p>
-              <div className="divide-y divide-[var(--dr-hairline)]">
+              <div className="divide-y divide-hairline">
                 {SOUND_CATEGORIES.map((cat) => {
                   const meta = TASK_SOUND_META[cat];
                   const currentRepeat = soundRepeats[cat] ?? 1;
@@ -116,7 +116,7 @@ export const AlertsSoundSection: React.FC<{
                       <button
                         type="button"
                         onClick={() => onTriggerTaskAlert?.(meta.labelAr, cat, { isTest: true, bypassSanctuary: true })}
-                        className="min-h-[44px] flex items-center gap-2 text-[var(--text-primary)] hover:text-[var(--dr-aqua)] cursor-pointer text-start"
+                        className="dr-press min-h-[44px] flex items-center gap-2 text-ink hover:text-[var(--dr-aqua)] cursor-pointer text-start"
                         title="تجربة النغمة"
                       >
                         <span aria-hidden="true">{meta.icon}</span>
@@ -132,10 +132,10 @@ export const AlertsSoundSection: React.FC<{
                               type="button"
                               aria-pressed={selected}
                               onClick={() => onUpdateSoundRepeat(cat, opt)}
-                              className={`min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] px-2 py-1 rounded-xl border text-xs cursor-pointer transition-colors ${
+                              className={`dr-press dr-press--chip min-w-[44px] min-h-[44px] px-2 py-1 rounded-xl border text-xs cursor-pointer transition-colors ${
                                 selected
                                   ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold'
-                                  : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                  : 'border-hairline text-[var(--text-muted)] hover:text-ink'
                               }`}
                             >
                               {opt === 'continuous' ? '∞' : <bdi dir="ltr">{opt}×</bdi>}
@@ -156,7 +156,7 @@ export const AlertsSoundSection: React.FC<{
         <button
           type="button"
           onClick={onOpenDeviceTab}
-          className="glass-card w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
+          className="dr-press glass-card w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-hairline px-3 py-3 text-start text-ink hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2 font-semibold">
             <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />

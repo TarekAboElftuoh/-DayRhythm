@@ -5,8 +5,8 @@ import { methodLabel, parseWindowsShieldStatus, readAndroidShieldReport, stageLa
 
 const Row: React.FC<{ label: React.ReactNode; value: string }> = ({ label, value }) => (
   <div className="flex items-center justify-between gap-2">
-    <span className="text-zinc-400">{label}</span>
-    <span className="text-zinc-200 font-semibold">{value}</span>
+    <span className="text-zinc-400 sun:text-[var(--text-muted)]">{label}</span>
+    <span className="text-zinc-200 sun:text-ink font-semibold">{value}</span>
   </div>
 );
 const HDR_LABEL = <>تجاوز <bdi dir="ltr">HDR</bdi></>;
@@ -39,7 +39,7 @@ export const ShieldCapabilityStatus: React.FC<{
 
   return (
     <div className="glass-card rounded-xl border px-3.5 py-3 space-y-2">
-      <span className="text-zinc-200 font-semibold block">قدرة الدرع على هذا الجهاز</span>
+      <span className="text-zinc-200 sun:text-ink font-semibold block">قدرة الدرع على هذا الجهاز</span>
       {hasWindows ? (
         windows ? (
           <>
@@ -48,7 +48,7 @@ export const ShieldCapabilityStatus: React.FC<{
             <Row label="المرحلة النشطة" value={stageLabel(windows.activeStage)} />
           </>
         ) : (
-          <p role="status" className="text-zinc-400">بانتظار تقرير ويندوز</p>
+          <p role="status" className="text-zinc-400 sun:text-[var(--text-muted)]">بانتظار تقرير ويندوز</p>
         )
       ) : (
         <>

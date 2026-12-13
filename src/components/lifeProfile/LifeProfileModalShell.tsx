@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Drawer } from 'vaul';
 import { AnimatePresence, m } from 'framer-motion';
@@ -15,10 +15,15 @@ export const LifeProfileModalShell: React.FC<{
   onClose: () => void;
   renderFormContent: (headerTitle: React.ReactNode, isSheet: boolean) => React.ReactNode;
 }> = ({ isOpen, isMobileViewport, dismissible, onClose, renderFormContent }) => {
+  // Use the opening viewport for this session, including the closing animation.
+  const [session, setSession] = useState({ isOpen, isSheet: isMobileViewport });
+  if (session.isOpen !== isOpen) {
+    setSession({ isOpen, isSheet: isOpen ? isMobileViewport : session.isSheet });
+  }
   const motion = useModalMotion();
-  const desktopPanelRef = useSheetSweep(isOpen && !isMobileViewport);
+  const desktopPanelRef = useSheetSweep(isOpen && !session.isSheet);
 
-  if (isMobileViewport) {
+  if (session.isSheet) {
     return (
       <Drawer.Root open={isOpen} dismissible={dismissible} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
@@ -32,13 +37,13 @@ export const LifeProfileModalShell: React.FC<{
             aria-modal="true"
             onPointerDownOutside={keepOpenUnlessOverlayTap}
             aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
-            className={`bg-[var(--dr-modal-surface)] border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] md:max-w-2xl md:mx-auto flex-col overflow-hidden rounded-[28px] border text-[var(--text-primary)] outline-none`}
+            className={`bg-[var(--dr-modal-surface)] border-hairline fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] md:max-w-2xl md:mx-auto flex-col overflow-hidden rounded-[28px] border text-ink outline-none`}
           >
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
             </div>
             {renderFormContent(
-              <Drawer.Title className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <Drawer.Title className="text-base font-bold text-ink flex items-center gap-2">
                 <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
               </Drawer.Title>,
@@ -73,7 +78,7 @@ export const LifeProfileModalShell: React.FC<{
             className="w-full max-w-3xl flex items-center justify-center rounded-2xl overflow-hidden"
           >
             {renderFormContent(
-              <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                 <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
               </h2>,

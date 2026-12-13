@@ -36,9 +36,9 @@ export const PrayerSettingsSection: React.FC<{
         {onToggleIncludePrayerAnchors && (
           <label
             htmlFor="include-prayer-anchors-switch"
-            className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+            className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
           >
-            <span id="include-prayer-anchors-label" className="text-xs font-semibold text-[var(--text-primary)]">
+            <span id="include-prayer-anchors-label" className="text-xs font-semibold text-ink">
               تنبيه الأذان
             </span>
             <GlassSwitch
@@ -52,9 +52,9 @@ export const PrayerSettingsSection: React.FC<{
         {onToggleAdhanOverrideSilent && (
           <label
             htmlFor="adhan-override-silent-switch"
-            className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+            className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
           >
-            <span id="adhan-override-silent-label" className="text-xs font-semibold text-[var(--text-primary)]">
+            <span id="adhan-override-silent-label" className="text-xs font-semibold text-ink">
               نداء الأذان أثناء الصمت
             </span>
             <GlassSwitch
@@ -84,10 +84,10 @@ export const PrayerSettingsSection: React.FC<{
             <button
               key={opt.id} type="button" aria-pressed={active}
               onClick={() => updateDraft((p) => ({ ...p, sanctuarySilenceMode: opt.id }))}
-              className={`glass-card min-h-[44px] rounded-xl border p-3 text-start transition-colors cursor-pointer ${
+              className={`dr-press dr-press--chip glass-card min-h-[44px] rounded-xl border p-3 text-start transition-colors cursor-pointer ${
                 active
                   ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/12 text-[var(--dr-ink-on-wash)]'
-                  : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/35'
+                  : 'border-hairline text-ink hover:border-[var(--dr-aqua)]/35'
               }`}
             >
               <div className="font-semibold">{opt.title}</div>

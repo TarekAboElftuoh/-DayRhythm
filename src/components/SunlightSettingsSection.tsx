@@ -44,16 +44,16 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
   };
 
   const pillClass = (active: boolean) =>
-    `min-h-[44px] py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+    `dr-press dr-press--chip min-h-[44px] py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
       active
         ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-        : 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+        : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
     }`;
 
   return (
     <section
       dir="rtl"
-      className="rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-4 space-y-3 text-xs text-start"
+      className="rounded-2xl border border-hairline bg-[var(--bg-surface)] p-4 space-y-3 text-xs text-start"
     >
       <SunlightHeaderControls
         enabled={settings.enabled}
@@ -114,7 +114,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
             </div>
           </div>
 
-          <div className="divide-y divide-[var(--dr-hairline)] rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3">
+          <div className="divide-y divide-hairline rounded-xl border border-hairline bg-[var(--bg-surface)] px-3">
             {SESSION_ORDER.map((id) => (
               <SunlightSessionRow
                 key={id}

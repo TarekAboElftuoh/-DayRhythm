@@ -78,13 +78,13 @@ function fireDual(trigger: Trigger): void {
 export const AlertExtraPreviews: React.FC<{ onTrigger?: Trigger }> = ({ onTrigger }) => {
   if (!onTrigger) return null;
   const cls =
-    'min-h-[44px] sm:min-h-[36px] flex items-center gap-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] hover:border-[var(--dr-aqua)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors text-start';
+    'dr-press dr-press--chip min-h-[44px] flex items-center gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs text-ink hover:border-[var(--dr-aqua)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors text-start';
   return (
     <div className="pt-2 space-y-2">
       <div className="text-xs font-semibold text-[var(--text-muted)]">معاينة تنبيهات إضافية (اختبار فقط)</div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button type="button" className={cls} onClick={() => fireDual(onTrigger)}>
-          <Bell strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+          <Bell strokeWidth={1.75} className="dr-press w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
           <span>
             تنبيه مزدوج (<bdi dir="ltr">+1</bdi> في الانتظار)
           </span>
@@ -93,7 +93,7 @@ export const AlertExtraPreviews: React.FC<{ onTrigger?: Trigger }> = ({ onTrigge
           const PreviewIcon = p.Icon;
           return (
             <button key={p.label} type="button" className={cls} onClick={() => fire(onTrigger, p)}>
-              <PreviewIcon strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+              <PreviewIcon strokeWidth={1.75} className="dr-press w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
               <span>{p.label}</span>
             </button>
           );

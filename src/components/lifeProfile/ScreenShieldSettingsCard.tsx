@@ -29,10 +29,10 @@ export const ScreenShieldSettingsCard: React.FC<{
     <SettingsCard title="درع الشاشة قبل النوم" Icon={Shield}>
       <label
         htmlFor="screen-shield-enabled-switch"
-        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
       >
         <div className="min-w-0 space-y-1">
-          <span id="screen-shield-enabled-label" className="text-[var(--text-primary)] font-semibold block">
+          <span id="screen-shield-enabled-label" className="text-ink font-semibold block">
             تفعيل الدرع التلقائي
           </span>
           <span className="text-[var(--text-muted)] block leading-relaxed">
@@ -52,9 +52,9 @@ export const ScreenShieldSettingsCard: React.FC<{
 
       {prefs.enabled && (
         <>
-          <div className="glass-card rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 space-y-2 text-start">
+          <div className="glass-card rounded-xl border border-hairline px-3 py-3 space-y-2 text-start">
             {payload.stages.map((s) => (
-              <div key={s.stage} className="flex items-center justify-between gap-2 text-[var(--text-primary)]">
+              <div key={s.stage} className="flex items-center justify-between gap-2 text-ink">
                 <span className="truncate">{STAGE_TITLE_AR[s.stage]}</span>
                 <div className="flex items-center gap-2 shrink-0 font-mono-tabular">
                   <bdi dir="ltr" className="text-[var(--dr-aqua)]">
@@ -75,7 +75,7 @@ export const ScreenShieldSettingsCard: React.FC<{
                 haptic('tick');
                 clearSnooze();
               }}
-              className="w-full min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
+              className="dr-press w-full min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>

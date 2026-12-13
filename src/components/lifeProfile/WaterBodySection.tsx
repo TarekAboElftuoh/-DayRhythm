@@ -32,7 +32,7 @@ export const WaterBodySection: React.FC<{
               type="button"
               aria-pressed={unlockHeight}
               onClick={() => setUnlockHeight((v) => !v)}
-              className="min-h-[44px] sm:min-h-[36px] px-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+              className="dr-press dr-press--chip min-h-[44px] px-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
             >
               {unlockHeight ? <Unlock strokeWidth={1.75} className="w-4 h-4 shrink-0" /> : <Lock strokeWidth={1.75} className="w-4 h-4 shrink-0" />}
               <span>{unlockHeight ? 'قفل' : 'تعديل'}</span>
@@ -48,8 +48,8 @@ export const WaterBodySection: React.FC<{
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] px-3 py-3 text-start">
-        <span className="text-[var(--text-primary)] font-semibold">الهدف اليومي للماء</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-3 text-start">
+        <span className="text-ink font-semibold">الهدف اليومي للماء</span>
         <span className="font-mono-tabular text-[var(--dr-aqua)]">
           العادي {previewPlan.normalTargetCups} كوب ({previewPlan.normalTargetMl} مل) · الصيام {previewPlan.fastingTargetCups} كوب ({previewPlan.fastingMinTargetMl} مل)
         </span>

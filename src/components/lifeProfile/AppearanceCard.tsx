@@ -26,16 +26,16 @@ export const AppearanceCard: React.FC<{
     <SettingsCard title="المظهر والشعار" Icon={SunMoon}>
       <label
         htmlFor="auto-sun-theme-switch"
-        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-3 text-start cursor-pointer"
+        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
       >
         <div className="min-w-0 space-y-1">
-          <span id="auto-sun-theme-label" className="text-[var(--text-primary)] font-semibold block">
+          <span id="auto-sun-theme-label" className="text-ink font-semibold block">
             تبديل تلقائي مع الشمس
           </span>
           <span className="text-[var(--text-muted)] block leading-relaxed">
-            النهار عند <bdi className="font-mono-tabular text-[var(--text-primary)]">{sunrise12h}</bdi>
+            النهار عند <bdi className="font-mono-tabular text-ink">{sunrise12h}</bdi>
             {' · '}
-            الليل عند <bdi className="font-mono-tabular text-[var(--text-primary)]">{maghrib12h}</bdi>
+            الليل عند <bdi className="font-mono-tabular text-ink">{maghrib12h}</bdi>
           </span>
         </div>
         <GlassSwitch
@@ -50,18 +50,18 @@ export const AppearanceCard: React.FC<{
       </label>
 
       {onOpenLogoPicker && (
-        <div className="pt-3 border-t border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] flex flex-wrap items-center justify-between gap-3 text-xs text-start">
+        <div className="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs text-start">
           <div className="flex items-center gap-3 min-w-0">
             {activeBrandLogo?.src && (
               <img
                 src={activeBrandLogo.src}
                 alt={activeBrandLogo.titleAr}
                 referrerPolicy="no-referrer"
-                className="w-10 h-10 rounded-xl object-cover border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] shrink-0"
+                className="w-10 h-10 rounded-xl object-cover border border-hairline shrink-0"
               />
             )}
             <div className="min-w-0 space-y-1">
-              <div className="font-semibold text-[var(--text-primary)]">الشعار الحالي</div>
+              <div className="font-semibold text-ink">الشعار الحالي</div>
               <p className="text-xs text-[var(--text-muted)] truncate">
                 {activeBrandLogo?.titleAr ?? 'أفق الشروق الزجاجي'}
               </p>
@@ -70,7 +70,7 @@ export const AppearanceCard: React.FC<{
           <button
             type="button"
             onClick={onOpenLogoPicker}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer whitespace-nowrap"
+            className="dr-press min-h-[44px] px-4 py-2 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer whitespace-nowrap"
           >
             تغيير الشعار
           </button>
