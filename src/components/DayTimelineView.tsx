@@ -24,7 +24,10 @@ import { useShowSystemEvents, useTimelineViewMode } from './timeline/useTimeline
 import { TimelineNodes } from './timeline/TimelineNodes';
 import { TimelineSheets } from './timeline/TimelineSheets';
 import { useHabitDragToast } from './timeline/useHabitDragToast';
-import { useTimeGridKeyboard, type TimelineUndoEntry } from './timeline/useTimeGridKeyboard';
+import type { TimelineUndoEntry } from './timeline/useTimeGridKeyboard';
+import { useTimelineKeyboardActions } from './timeline/useTimelineKeyboardActions';
+import { CalendarDays } from 'lucide-react';
+import { EmptyState } from './ui/EmptyState';
 import type { RippleShiftChange } from './timeline/timelineRipple';
 import { haptic } from '../services/hapticBridge';
 import { cancelSnoozeTimersForTarget } from '../app/alertSnoozeTimers';
@@ -41,12 +44,12 @@ const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boole
   return endMin === startMin ? startMin <= nowMin : endMin > startMin && endMin <= nowMin;
 };
 
-export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boolean }> = (props) => {
+export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boolean; renderToolbar?: (tools: React.ReactNode) => React.ReactNode; endOfDayNotice?: React.ReactNode }> = (props) => {
   const {
     model: rawModel, occupiedPlacedBlocks, prayers, plan, profile, todayIso, tomorrowIso, language, nowMinutes, isSyncingAutoPlace = false,
     onToggleBlockComplete, onToggleHabitToday, onToggleHabitLockMerge, onToggleDayTask, onConfirmAutoPlace,
     onCommitHabitMove, onCommitItemMove, onMoveToUnplaced, onRestoreItem, onDeleteEventBlock,
-    onPostponeUnplaced, onSelectFreeGap, onDeleteDayTask, onBatchPatchDayTasks, calendarConnected, onUpdateEventDetails, listOnly = false,
+    onPostponeUnplaced, onSelectFreeGap, onDeleteDayTask, onBatchPatchDayTasks, calendarConnected, onUpdateEventDetails, listOnly = false, renderToolbar, endOfDayNotice,
   } = props;
   const [viewMode, setViewMode] = useTimelineViewMode(listOnly);
   const mode = listOnly ? 'list' : viewMode;
@@ -69,7 +72,6 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     ];
     return merged.sort((a, b) => a.sortMin - b.sortMin);
   }, [viewModel.lockedBlocks, viewModel.placedBlocks, viewModel.wakeMin, showBackgroundEvents]);
-
   const listNodes = useMemo(() => nodes.filter((node) => !isPassedAnchorOrSystem(node, nowMinutes)), [nodes, nowMinutes]);
 
   const handleToggleShowBackground = useCallback(() => setShowBackgroundEvents((prev) => !prev), [setShowBackgroundEvents]);
@@ -131,32 +133,16 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     model: rawModel, nowMinutes, todayIso, tomorrowIso,
     commitBlockChange: handleCommitBlockChange, onMoveToUnplaced, onBatchPatchDayTasks,
   });
-
   useRegisterGridDragStart(startExternalDrag);
 
   // The block editor registers its own back handler (useBlockEditorDraft).
   useBackPressHandler(confirmSheetOpen, () => { if (!isSyncingAutoPlace) setConfirmSheetOpen(false); }, 'sheet');
 
-  useTimeGridKeyboard({
+  useTimelineKeyboardActions({
     enabled: mode === 'grid' && !editingItem && !confirmSheetOpen,
-    placedBlocks: rawModel.placedBlocks,
-    lockedBlocks: rawModel.lockedBlocks,
-    focusedItemId,
-    canUndo: undoCount > 0,
-    onNudgeItem: (item, nextStartMin) => {
-      pushUndo({ type: 'move', changes: [{ item, prevStartMin: item.startMin, prevDurationMin: item.durationMin, prevAnchor: getPrevAnchor(item) }] });
-      haptic('tick');
-      void handleCommitBlockChange(item, { startMin: nextStartMin, durationMin: item.durationMin, scope: 'today' });
-    },
-    onUnplaceItem: (item) => {
-      if (!onMoveToUnplaced) return;
-      pushUndo({ type: 'unplace', item, prevStartMin: item.startMin, prevDurationMin: item.durationMin, prevAnchor: getPrevAnchor(item) });
-      haptic('click');
-      setFocusedItemId((prev) => (prev === item.id ? null : prev));
-      void onMoveToUnplaced(item);
-    },
-    onUndo: () => { haptic('click'); void handleUndo(); },
-    onJumpToNow: () => gridHandleRef.current?.scrollToNow(),
+    placedBlocks: rawModel.placedBlocks, lockedBlocks: rawModel.lockedBlocks,
+    focusedItemId, canUndo: undoCount > 0, gridHandleRef, setFocusedItemId,
+    pushUndo, getPrevAnchor, commit: handleCommitBlockChange, onMoveToUnplaced, onUndo: handleUndo,
   });
 
   const handleRippleShift = async (_anchor: DayTimelinePlacedItem, changes: RippleShiftChange[]) => {
@@ -170,26 +156,20 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     } finally { setIsApplyingMove(false); }
   };
 
-  if (listOnly && listNodes.length === 0) {
-    return (
-      <div role="status" dir="rtl" className="mt-3.5 rounded-xl border glass-card px-3.5 py-3 text-center text-xs text-[var(--text-muted)]">
-        لا توجد عناصر منتهية اليوم
-      </div>
-    );
-  }
-
+  const tools = !listOnly && (
+    <TimelineFilterBar
+      embedded={Boolean(renderToolbar)} listOnly={listOnly} viewMode={viewMode} language={language} onViewModeChange={setViewMode}
+      showBackgroundEvents={showBackgroundEvents} onToggleBackground={handleToggleShowBackground}
+      unplacedCount={rawModel.unplacedBlocks.length} onOpenAutoPlace={() => setConfirmSheetOpen(true)}
+      canCascade={cascade.canCascade} onOpenCascade={() => { haptic('tick'); cascade.openSheet(); }}
+    />
+  );
   return (
     <MotionMaxScope>
+      {renderToolbar ? renderToolbar(tools) : tools}
       <div className="mt-4 space-y-4" dir="rtl">
-        <TimelineFilterBar
-          listOnly={listOnly} viewMode={viewMode} language={language} onViewModeChange={setViewMode}
-          showBackgroundEvents={showBackgroundEvents} onToggleBackground={handleToggleShowBackground}
-          unplacedCount={rawModel.unplacedBlocks.length} onOpenAutoPlace={() => setConfirmSheetOpen(true)}
-          canCascade={cascade.canCascade} onOpenCascade={() => { haptic('tick'); cascade.openSheet(); }}
-        />
-
-        <UnplacedTray {...trayProps} />
-
+        {endOfDayNotice}
+        {!listOnly && <UnplacedTray {...trayProps} />}
         {mode === 'grid' ? (
           <TimeGrid
             model={viewModel} language={language} nowMinutes={nowMinutes} showBackgroundEvents={showBackgroundEvents}
@@ -206,10 +186,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
               return handleCommitBlockChange(item, { startMin, durationMin, mode, scope: 'today' });
             }}
           />
+        ) : listNodes.length === 0 ? (
+          !endOfDayNotice && <EmptyState icon={CalendarDays} title={listOnly ? 'لا عناصر منتهية اليوم' : 'لا مواعيد متبقية اليوم'} />
         ) : (
           <TimelineNodes nodes={listNodes} language={language} nowMinutes={nowMinutes} onToggleMovable={handleToggleMovable} onRestoreItem={onRestoreItem} onDeleteItem={onDeleteEventBlock} onEditItem={setEditingItem} />
         )}
-
         <TimelineSheets
           language={language}
           confirmSheetOpen={confirmSheetOpen} isSyncingAutoPlace={isSyncingAutoPlace} placeableItems={placeableItems}
@@ -225,9 +206,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask} calendarConnected={calendarConnected} onUpdateEventDetails={onUpdateEventDetails}
           onSave={async (item, next) => { setIsApplyingMove(true); try { await handleCommitBlockChange(item, next); setEditingItem(null); } finally { setIsApplyingMove(false); } }}
         />
-
         <UnplacedDragGhost drag={externalDrag} />
-
         <RippleShiftToast count={rippleToast.count} onUndo={() => void handleUndo()} />
         <CascadeReplanSheet
           open={cascade.open} isApplying={cascade.isApplying} plan={cascade.plan} language={language} shiftMin={cascade.shiftMin} onShiftChange={cascade.setShiftMin}

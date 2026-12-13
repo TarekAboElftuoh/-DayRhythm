@@ -1,92 +1,84 @@
 import React from 'react';
-import { Trash2, ExternalLink } from 'lucide-react';
+import { CalendarDays, Trash2, ExternalLink } from 'lucide-react';
+import { EmptyState } from '../ui/EmptyState';
 import { formatIsoTo12h } from '../../engines/prayerEngine';
 import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
 import type { DashboardController } from './useDashboardController';
 
-/** المميز tab: non-routine events of the next 7 days. غداً renders TomorrowTimeline. */
+/** المميز tab: non-routine events of the next 7 days. غدًا renders TomorrowTimeline. */
 export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, calendarConnected, calendarUserEmail, activeTimeZone, todayCairoIso, setConfirmDeleteGoogleEv, tomorrowCairoIso, nonRoutineUpcomingEvents, getEventCairoDateIso, formatCairoDayHeading, resolveCalendarEventText,
   } = d;
+  if (!calendarConnected || nonRoutineUpcomingEvents.length === 0) {
+    return (
+      <EmptyState
+        icon={CalendarDays}
+        title={calendarConnected ? 'لا مواعيد مميزة خلال 7 أيام' : 'اربط التقويم لعرض المواعيد المميزة'}
+      />
+    );
+  }
+
   return (
-    <>
-      {/* Non-Routine / Special Upcoming Events (7 days) */}
-              <div className="mt-4">
-                {nonRoutineUpcomingEvents.length === 0 || !calendarConnected ? (
-                  <div className="py-3 text-center text-xs text-[var(--text-muted)]">
-                    {calendarConnected ? 'لا مواعيد مميزة خلال الأيام السبعة المقبلة.' : 'تظهر هنا المواعيد المميزة من التقويم.'}
-                  </div>
-                ) : (
-                  <div className="divide-y divide-white/[0.06]">
-                    {nonRoutineUpcomingEvents.map((ev) => {
-                      const { title, detail } = resolveCalendarEventText(ev);
-                      const evDateIso = getEventCairoDateIso(ev.start);
-                      const dayLabel =
-                        evDateIso === todayCairoIso
-                          ? 'اليوم'
-                          : evDateIso === tomorrowCairoIso
-                            ? 'غداً'
-                            : formatCairoDayHeading(evDateIso);
-                      return (
-                        <div
-                          key={`sp-${ev.calendarId ?? 'primary'}-${ev.id}`}
-                          className="py-3 flex items-start justify-between gap-3 text-xs"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span
-                                className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: ev.calendarColor || 'var(--dr-aqua)' }}
-                              />
-                              <span className="font-semibold text-[var(--text-primary)] break-words">{title}</span>
-                              <span className="text-xs font-medium text-[var(--text-muted)]">
-                                · {dayLabel}
-                              </span>
-                              {ev.calendarTitle && ev.calendarTitle !== calendarUserEmail && (
-                                <span className="text-xs text-[var(--text-muted)]">· {ev.calendarTitle}</span>
-                              )}
-                            </div>
-                            <div className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed line-clamp-2">
-                              {resolveDisplayEventDescription(title, detail)}
-                            </div>
-                            <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] mt-1 whitespace-nowrap">
-                              {ev.isAllDay
-                                ? 'طوال اليوم'
-                                : `${formatIsoTo12h(ev.start, language, { timeZone: activeTimeZone })}${
-                                    ev.end
-                                      ? ` – ${formatIsoTo12h(ev.end, language, { includeDate: false, timeZone: activeTimeZone })}`
-                                      : ''
-                                  }`}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {ev.htmlLink && (
-                              <a
-                                href={ev.htmlLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--dr-success)] hover:bg-white/10"
-                                title="فتح في Google Calendar"
-                              >
-                                <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
-                              </a>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteGoogleEv(ev)}
-                              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-                              title="حذف"
-                            >
-                              <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+    <div className="mt-4 divide-y divide-[var(--border-subtle)]">
+      {nonRoutineUpcomingEvents.map((event) => {
+        const { title, detail } = resolveCalendarEventText(event);
+        const date = getEventCairoDateIso(event.start);
+        const dayLabel = date === todayCairoIso ? 'اليوم'
+          : date === tomorrowCairoIso ? 'غدًا' : formatCairoDayHeading(date);
+        return (
+          <div key={`sp-${event.calendarId ?? 'primary'}-${event.id}`} className="flex items-start justify-between gap-3 py-3 text-xs">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: event.calendarColor || 'var(--dr-aqua)' }}
+                  aria-hidden="true"
+                />
+                <span className="break-words font-semibold text-[var(--text-primary)]">{title}</span>
+                <span className="text-[var(--text-muted)]">· {dayLabel}</span>
+                {event.calendarTitle && event.calendarTitle !== calendarUserEmail && (
+                  <span className="text-[var(--text-muted)]">· <bdi>{event.calendarTitle}</bdi></span>
                 )}
               </div>
-    </>
+              <div className="mt-1 line-clamp-2 leading-relaxed text-[var(--text-muted)]">
+                {resolveDisplayEventDescription(title, detail)}
+              </div>
+              <div className="mt-1 font-mono-tabular text-[var(--dr-aqua)]">
+                {event.isAllDay ? 'طوال اليوم' : (
+                  <>
+                    <bdi>{formatIsoTo12h(event.start, language, { timeZone: activeTimeZone })}</bdi>
+                    {event.end && <> – <bdi>{formatIsoTo12h(event.end, language, { includeDate: false, timeZone: activeTimeZone })}</bdi></>}
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {event.htmlLink && (
+                <a
+                  href={event.htmlLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex size-11 items-center justify-center rounded-xl text-[var(--dr-success)] hover:bg-[var(--bg-locked)]"
+                  aria-label="فتح في التقويم"
+                  title="فتح في التقويم"
+                >
+                  <ExternalLink strokeWidth={1.75} className="size-4" aria-hidden="true" />
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteGoogleEv(event)}
+                className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-[var(--status-danger)]"
+                aria-label="حذف الموعد"
+                title="حذف الموعد"
+              >
+                <Trash2 strokeWidth={1.75} className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 };

@@ -1,5 +1,7 @@
 import React from 'react';
-import { glassSurface } from '../ui/sheetTokens';
+import { CalendarDays } from 'lucide-react';
+import { EmptyState } from '../ui/EmptyState';
+import { ScheduleViewTools } from './ScheduleFilterBar';
 import { DayTimelineView } from '../DayTimelineView';
 import { MedDoseToggleContext } from '../timeline/MedDoseButtons';
 import { isBackgroundTimelineItem } from '../timeline/types';
@@ -42,13 +44,12 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     && dayTimelineModel.placedBlocks.every(isBackgroundTimelineItem);
   return (
     <MedDoseToggleContext.Provider value={d.onToggleMedication}>
-    {dayDone && (
-      <div role="status" dir="rtl" className={`mt-3 rounded-xl border px-4 py-3 text-center text-xs ${glassSurface}`}>
-        <span className="text-[var(--text-muted)]">لا مواعيد متبقية اليوم. يمكنك مراجعة جدول الغد.</span>
-      </div>
-    )}
     <DayTimelineView
       listOnly={timelineFilter === 'done'}
+      renderToolbar={(tools) => <ScheduleViewTools d={d}>{tools}</ScheduleViewTools>}
+      endOfDayNotice={dayDone && (
+        <EmptyState icon={CalendarDays} title="لا مواعيد متبقية اليوم" actionLabel="عرض الغد" onAction={() => d.setTimelineFilter('tomorrow')} />
+      )}
       model={dayTimelineModel}
       occupiedPlacedBlocks={d.todayPlaced}
       prayers={prayers}

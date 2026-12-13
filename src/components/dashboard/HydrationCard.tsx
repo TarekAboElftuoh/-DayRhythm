@@ -49,6 +49,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
     nowMinutes, lowEnergyActive, waterPaused,
   } = props;
   // Burst only when this view sees the goal reached from below (not when cloud sync lands at 100%).
+  const hasCups = scheduledHydrationSlots.length > 0 || hydrationToday.slots.some(Boolean);
   const prevWaterPctRef = useRef(waterPct);
   const [celebrateWater, setCelebrateWater] = useState(false);
   useEffect(() => {
@@ -87,7 +88,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
 
         {/* Clean Next-Cup Reminder Line */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
-          <div className="flex items-center gap-1.5 text-[var(--text-primary)] min-w-0">
+          {hasCups && <div className="flex items-center gap-2 text-[var(--text-primary)] min-w-0">
             <Bell strokeWidth={1.75}
               className={`w-4 h-4 shrink-0 ${
                 waterRemindersEnabled
@@ -101,18 +102,18 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                   <div className="truncate font-mono-tabular">
                     <span className="text-[var(--dr-aqua)] font-semibold">{nextCup.slot.silent ? 'كوب الإفطار' : 'كوب الاستيقاظ'} · أملاح</span> ·{' '}
                     <strong className="text-[var(--dr-aqua)]">
-                      {formatMinutes12h(nextCup.slot.timeMinutes, language)}
+                      <bdi>{formatMinutes12h(nextCup.slot.timeMinutes, language)}</bdi>
                     </strong>
                   </div>
                   {nextCup.slot.noteAr ? (
-                    <div className="truncate text-[11px] text-[var(--text-muted)] mt-0.5">{nextCup.slot.noteAr}</div>
+                    <div className="truncate text-[11px] text-[var(--text-muted)] mt-1">{nextCup.slot.noteAr}</div>
                   ) : null}
                 </div>
               ) : (
                 <span className="truncate font-mono-tabular">
                   الكوب <bdi dir="ltr">{nextCup.slot.cupIndex}</bdi> ·{' '}
                   <strong className="text-[var(--dr-aqua)]">
-                    {formatMinutes12h(nextCup.slot.timeMinutes, language)}
+                    <bdi>{formatMinutes12h(nextCup.slot.timeMinutes, language)}</bdi>
                   </strong>
                 </span>
               )
@@ -121,9 +122,9 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
             ) : (
               <span className="text-[var(--dr-success)] font-semibold">حققت هدف اليوم</span>
             )}
-          </div>
+          </div>}
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="ms-auto flex items-center gap-2 shrink-0">
             <span id="hydration-reminders-label" className="sr-only">تذكيرات شرب الماء</span>
             <GlassSwitch
               ariaLabelledBy="hydration-reminders-label"
@@ -151,8 +152,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           setShowChart={setShowWaterChart}
         />
 
-        {/* Read-only cup times */}
-        <div className="pt-1.5 border-t border-[var(--border-subtle)] text-xs">
+        {hydrationSlots.length > 0 && <div className="pt-2 border-t border-[var(--border-subtle)] text-xs">
           <button
             type="button"
             aria-expanded={showHydrationSchedule}
@@ -166,9 +166,9 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
               <ChevronDown strokeWidth={1.75} className="w-4 h-4" />
             )}
           </button>
-        </div>
+        </div>}
 
-        {showHydrationSchedule && (
+        {showHydrationSchedule && hydrationSlots.length > 0 && (
           <ul className="grid grid-cols-2 gap-2 max-h-44 overflow-y-auto pt-1">
             {hydrationSlots.map((slot, idx) => {
               const done = hydrationToday.slots[idx];
@@ -183,15 +183,15 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1 font-mono-tabular">
-                    <span className="font-bold truncate">
-                      {done ? '✓ ' : ''}
-                      {isWake ? (slot.silent ? 'أملاح الإفطار' : 'أملاح الاستيقاظ') : `كوب ${slot.cupIndex}`}
+                    <span className="font-semibold truncate">
+                      {isWake ? (slot.silent ? 'أملاح الإفطار' : 'أملاح الاستيقاظ') : <>كوب <bdi dir="ltr">{slot.cupIndex}</bdi></>}
+                      {done && <span className="sr-only"> · مسجّل</span>}
                     </span>
-                    <span className="shrink-0">{formatMinutes12h(slot.timeMinutes, language)}</span>
+                    <bdi className="shrink-0">{formatMinutes12h(slot.timeMinutes, language)}</bdi>
                   </div>
-                  {slot.windowAr ? <div className="text-xs text-[var(--text-muted)] truncate mt-0.5">{slot.windowAr}</div> : null}
+                  {slot.windowAr ? <div className="text-xs text-[var(--text-muted)] truncate mt-1">{slot.windowAr}</div> : null}
                   {isWake && slot.noteAr ? (
-                    <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">{slot.noteAr}</div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate mt-1">{slot.noteAr}</div>
                   ) : null}
                 </li>
               );

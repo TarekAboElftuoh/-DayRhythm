@@ -1,6 +1,6 @@
 import React from 'react';
 import { glassSurface } from '../ui/sheetTokens';
-import { CheckCircle2, Plus, Pencil } from 'lucide-react';
+import { ListTodo, Plus, Pencil } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { countDueHabits, orderHabitsForDisplay } from '../../engines/rhythm/habitDisplayOrder';
@@ -10,7 +10,6 @@ import { magnetLabelAr } from '../../engines/rhythm/habitMagnet';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { useCompletionHold } from '../../hooks/useCompletionHold';
 import { EmojiText } from '../EmojiText';
-import { FluentEmoji } from '../FluentEmoji';
 import { EmptyState } from '../ui/EmptyState';
 import { GlassButton } from '../ui/GlassButton';
 import { HabitRow } from './HabitRow';
@@ -57,12 +56,12 @@ export const HabitsSection = React.memo(function HabitsSection({
   const orderedHabits = orderHabitsForDisplay(resolvedHabits, wakeMin, held);
 
   return (
-    <ErrorBoundary sectionTitle="عادات" compact>
+    <ErrorBoundary sectionTitle="العادات" compact>
       <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 transition-colors duration-200 focus-within:border-[var(--border-active)] ${glassSurface}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-          <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-            <span>عادات</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+          <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+            <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+            <span>العادات</span>
             {dueCount.total > 0 && (
               <span className="font-mono-tabular text-xs font-medium text-[var(--text-muted)]">
                 · <bdi dir="ltr">{dueCount.done}/{dueCount.total}</bdi>
@@ -77,7 +76,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                 onClick={() => setShowPlannedHabits((v) => !v)}
                 aria-pressed={showPlannedHabits}
               >
-                مستقبلية ({plannedHabits.length})
+                عادات مستقبلية (<bdi dir="ltr">{plannedHabits.length}</bdi>)
               </GlassButton>
             )}
             {canAddHabit && (
@@ -91,8 +90,8 @@ export const HabitsSection = React.memo(function HabitsSection({
 
         {resolvedHabits.length === 0 ? (
           <EmptyState
-            icon={CheckCircle2}
-            title="لا عادات مجدولة اليوم."
+            icon={ListTodo}
+            title="لا عادات مجدولة اليوم"
           />
         ) : (
           <MotionMaxScope>
@@ -114,7 +113,7 @@ export const HabitsSection = React.memo(function HabitsSection({
         )}
 
         {showPlannedHabits && plannedHabits.length > 0 && (
-          <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2">
+          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
             <div className="text-xs font-semibold text-[var(--text-muted)]">
               عادات بانتظار التفعيل
             </div>
@@ -128,18 +127,10 @@ export const HabitsSection = React.memo(function HabitsSection({
                         <EmojiText text={ph.title} size={14} />
                       </div>
                       <div className="text-xs text-[var(--text-muted)]">
-                        <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
-                        {ph.magnet ? (
-                          <>
-                            <FluentEmoji emoji="🧲" size={13} className="align-[-2px] me-1" />
-                            {magnetLabelAr(ph.magnet)}
-                          </>
-                        ) : (
-                          anchorMeta.labelAr
-                        )} · {ph.reminderOnly ? reminderLabelAr() : formatDurationAr(ph.durationMin)}
+                        {ph.magnet ? magnetLabelAr(ph.magnet) : anchorMeta.labelAr} · {ph.reminderOnly ? reminderLabelAr() : formatDurationAr(ph.durationMin)}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-2 shrink-0">
                       {canToggleHabitStatus && (
                         <GlassButton variant="primary" size="sm" onClick={() => onToggleHabitStatus?.(ph.id)}>
                           تفعيل

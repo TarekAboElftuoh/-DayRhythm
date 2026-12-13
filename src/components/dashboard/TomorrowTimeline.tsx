@@ -12,7 +12,10 @@ import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../../uti
 import { TimeGrid } from '../timeline/TimeGrid';
 import { withSystemTasks } from '../timeline/gridVisibility';
 import { useShowSystemEvents, useTimelineViewMode } from '../timeline/useTimelineViewMode';
-import { TimelineViewModeToggle } from '../timeline/TimelineViewModeToggle';
+import { TimelineFilterBar } from '../timeline/TimelineFilterBar';
+import { CalendarDays } from 'lucide-react';
+import { EmptyState } from '../ui/EmptyState';
+import { ScheduleViewTools } from './ScheduleFilterBar';
 import { TimelineNodes } from '../timeline/TimelineNodes';
 import { UnplacedTray } from '../timeline/UnplacedTray';
 import { UnplacedDragGhost } from '../timeline/UnplacedDragGhost';
@@ -127,29 +130,26 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   const toggleSystem = () => setShowSystem((prev) => !prev);
 
   return (
-    <div className="mt-3.5 space-y-3" dir="rtl">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs font-semibold text-[var(--text-primary)]">{formatCairoDayHeading(tomorrowCairoIso)}</div>
+    <div className="space-y-4" dir="rtl">
+      <ScheduleViewTools d={d}>
+        <TimelineFilterBar
+          embedded listOnly={false} viewMode={viewMode} language={language} onViewModeChange={setViewMode}
+          showBackgroundEvents={showSystem} onToggleBackground={toggleSystem}
+        />
         <button
           type="button"
-          onClick={() => onOpenAssistantWithPrompt(`راجع مواعيد الغد (${tomorrowCairoIso}) من تقويمي وساعدني في التجهيز المسبق وترتيب الأولويات بهدوء.`)}
-          className="inline-flex items-center min-h-[44px] px-1 text-xs text-[var(--dr-aqua)] font-semibold hover:underline cursor-pointer whitespace-nowrap"
+          onClick={() => onOpenAssistantWithPrompt(`راجع مواعيد الغد (${tomorrowCairoIso}) من تقويمي وساعدني في ترتيب الأولويات`)}
+          className="inline-flex min-h-11 items-center gap-1 px-2 text-xs font-medium text-[var(--dr-aqua)] hover:underline cursor-pointer"
         >
-          جهّز الغد مع <bdi dir="ltr">Gemini</bdi> ←
+          جهّز الغد مع <bdi dir="ltr">Gemini</bdi>
         </button>
-      </div>
+      </ScheduleViewTools>
 
-      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 rounded-xl border glass-card px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs">
-        <TimelineViewModeToggle viewMode={viewMode} language={language} onChange={setViewMode} />
-        <button type="button" aria-pressed={showSystem} onClick={toggleSystem} className={`glass-pill inline-flex items-center px-2.5 sm:px-3 py-1 max-sm:min-h-[44px] whitespace-nowrap font-medium cursor-pointer ${showSystem ? 'text-[var(--dr-aqua)]' : ''}`}>
-          {language === 'ar' ? 'مواعيد النظام' : 'System items'}
-        </button>
-      </div>
-
+      <p className="text-xs text-[var(--text-muted)]">{formatCairoDayHeading(tomorrowCairoIso)}</p>
       {allDayEvents.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {allDayEvents.map((ev) => (
-            <span key={`${ev.calendarId ?? 'primary'}-${ev.id}`} className="rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-white/[0.03] [html.theme-sun_&]:bg-[var(--sun-hover)] px-2.5 py-1 text-xs text-[var(--text-primary)]">
+            <span key={`${ev.calendarId ?? 'primary'}-${ev.id}`} className="rounded-full border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-white/[0.03] [html.theme-sun_&]:bg-[var(--sun-hover)] px-2 py-1 text-xs text-[var(--text-primary)]">
               {d.resolveCalendarEventText(ev).title} · طوال اليوم
             </span>
           ))}
@@ -171,6 +171,8 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
           externalDrag={externalDrag} gridHandleRef={gridHandleRef}
           onSelectFreeGap={picker.openGap}
         />
+      ) : nodes.length === 0 && allDayEvents.length === 0 && rawModel.unplacedBlocks.length === 0 ? (
+        <EmptyState icon={CalendarDays} title="لا مواعيد غدًا" />
       ) : (
         <TimelineNodes nodes={nodes} language={language} nowMinutes={-1} onEditItem={setEditingItem} />
       )}
