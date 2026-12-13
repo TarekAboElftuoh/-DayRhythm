@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, Moon } from 'lucide-react';
+import { Moon } from 'lucide-react';
 import type { DailyRhythmPlan, LifeProfile } from '../../types/dayrhythm';
 import type { WorkDayNapPolicy } from '../../types/rhythm/profile';
 import { ARABIC_WEEKDAYS, formatDurationAr } from '../../engines/lifeRhythmEngine';
@@ -7,6 +7,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { SEASONAL_SLEEP_CONSTANTS, fastingWakeLeadMin } from '../../engines/rhythm/seasonalSleep';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { GlassSwitch } from '../ui/GlassSwitch';
+import { GlassAccordion } from '../ui/GlassAccordion';
 import { haptic } from '../../services/hapticBridge';
 import { SettingsCard } from './SettingsCard';
 import { SLEEP_HOURS_MAX, SLEEP_HOURS_MIN, applySleepHours, sleepHoursOf } from './draftState';
@@ -103,12 +104,7 @@ export const SleepFastingSection: React.FC<{
         </div>
       </div>
 
-      <details className="glass-card group rounded-xl border border-hairline px-3 py-2 text-start">
-        <summary className="min-h-[44px] flex items-center justify-between cursor-pointer list-none text-[var(--text-muted)] font-semibold select-none">
-          <span>خيارات القيلولة</span>
-          <ChevronDown strokeWidth={1.75} className="w-4 h-4 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="mt-2 pb-1 space-y-3">
+      <GlassAccordion title="خيارات القيلولة" className="text-start">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-ink font-semibold">قيلولة أيام العمل</span>
             <div className="flex gap-2">
@@ -145,8 +141,7 @@ export const SleepFastingSection: React.FC<{
               }}
             />
           </label>
-        </div>
-      </details>
+      </GlassAccordion>
 
       <p className="text-[var(--text-muted)] leading-relaxed text-start">
         الاستيقاظ قبل الفجر بـ {SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN} د (و{fastingWakeLeadMin(draft.suhoorLeadMinutes)} د للصيام)، مع قيلولة تعويضية عند قصر الليل
