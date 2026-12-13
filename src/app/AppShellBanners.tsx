@@ -1,6 +1,6 @@
 import React from 'react';
 import { CalendarDays, ListTodo, X } from 'lucide-react';
-import { formatTime24To12h } from '../engines/prayer/formatting';
+import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayer/formatting';
 import { GlassButton } from '../components/ui/GlassButton';
 import { isPermanentLinkAvailable } from '../services/googleOfflineAccess';
 import type { AppControllerModel } from './useAppController';
@@ -12,18 +12,13 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     handleRefreshWorkspaceToken, isRefreshingWorkspaceToken, setPermanentLinkHintDismissed,
     queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
   } = a;
-  const lastSyncTime24 = (() => {
+  const lastSyncTimeLabel = (() => {
     const iso = googleLastSyncedIso || gmailLastSyncedIso;
     if (!iso) return '';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
-    try {
-      return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: activeTimeZone }).format(d);
-    } catch {
-      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    }
+    return formatMinutes12h(getNowMinutesInTimeZone(activeTimeZone, d));
   })();
-  const lastSyncTimeLabel = formatTime24To12h(lastSyncTime24, 'ar');
   const showOfflineBanner = Boolean(authUser && !needsAuth && googleLinkState === 'offline');
   const showRevokedBanner = Boolean(authUser && !needsAuth && googleLinkState === 'revoked');
   const showLinkHintBanner = Boolean(authUser && !needsAuth && googleLinkState === 'online' && !permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed);
@@ -32,7 +27,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     <>
       {showOfflineBanner && (
         <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs text-[var(--text-muted)]">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)]">
             لا يوجد اتصال بالإنترنت
             {lastSyncTimeLabel && <> · آخر مزامنة <bdi dir="ltr">{lastSyncTimeLabel}</bdi></>}
           </div>
@@ -42,7 +37,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       {(showRevokedBanner || showLinkHintBanner) && (
         <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
           <div
-            className={`rounded-xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${
+            className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[13px] ${
               showRevokedBanner
                 ? 'border-amber-400/35 bg-amber-400/[0.06]'
                 : 'border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/[0.04]'
@@ -50,8 +45,8 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
           >
             <span className={showRevokedBanner ? 'text-[var(--dr-warning)] font-semibold' : 'text-[var(--text-muted)]'}>
               {showRevokedBanner
-                ? 'انتهى ربط حساب Google وتوقفت مزامنة التقويم والمهام'
-                : 'فعّل الربط الدائم مع Google لاستمرار المزامنة'}
+                ? <>توقف ربط <bdi>Google</bdi> ومزامنة التقويم والمهام</>
+                : <>فعّل الربط الدائم مع <bdi>Google</bdi> لاستمرار المزامنة</>}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {isPermanentLinkAvailable() && !permanentLinkActive && (
@@ -60,7 +55,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
                   onClick={() => void handleStartPermanentLink()}
                   disabled={isStartingPermanentLink}
                 >
-                  {isStartingPermanentLink ? 'جارٍ الانتقال إلى Google…' : 'ربط دائم'}
+                  {isStartingPermanentLink ? 'جارٍ فتح صفحة الربط' : 'ربط دائم'}
                 </GlassButton>
               )}
               {showRevokedBanner && (
@@ -69,7 +64,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
                   disabled={isRefreshingWorkspaceToken}
                   className="border-amber-400/40 text-[var(--dr-warning)] font-semibold hover:bg-amber-400/10"
                 >
-                  {isRefreshingWorkspaceToken ? 'جارٍ التجديد…' : 'تجديد الربط'}
+                  {isRefreshingWorkspaceToken ? 'جارٍ التجديد' : 'تجديد الربط'}
                 </GlassButton>
               )}
               {!showRevokedBanner && (
@@ -96,16 +91,16 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
 
       {queuedGoogleOpsCount > 0 && (
         <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs text-[var(--text-muted)]">
-            بانتظار الاتصال لمزامنة التعديلات مع Google (<bdi dir="ltr">{queuedGoogleOpsCount}</bdi>)
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)]">
+            بانتظار الاتصال لمزامنة التعديلات مع <bdi>Google</bdi> (<bdi dir="ltr">{queuedGoogleOpsCount}</bdi>)
           </div>
         </div>
       )}
 
       {failedGoogleOps.length > 0 && (
         <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
-          <div className="rounded-xl border border-rose-400/35 bg-rose-400/[0.06] px-4 py-2.5 text-xs text-[var(--dr-danger)] space-y-1.5">
-            <div className="font-semibold">تعذرت مزامنة تعديلات Google (<bdi dir="ltr">{failedGoogleOps.length}</bdi>)</div>
+          <div className="rounded-xl border border-rose-400/35 bg-rose-400/[0.06] px-4 py-3 text-[13px] text-[var(--dr-danger)] space-y-2">
+            <div className="font-semibold">تعذرت مزامنة تعديلات <bdi>Google</bdi> (<bdi dir="ltr">{failedGoogleOps.length}</bdi>)</div>
             {failedGoogleOps.map((op) => (
               <div key={op.id} className="flex flex-wrap items-center justify-between gap-2 text-[var(--text-primary)]">
                 <div className="flex min-w-0 items-start gap-2">

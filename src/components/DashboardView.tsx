@@ -24,7 +24,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const split = useScheduleSplit();
 
   return (
-    <div className="mx-auto max-w-[1380px] px-3 sm:px-5 py-4 sm:py-5 space-y-3 sm:space-y-5 overflow-x-clip text-sm md:text-base">
+    <div className="mx-auto max-w-[1380px] px-7 sm:px-5 py-4 sm:py-5 space-y-3 sm:space-y-5 overflow-x-clip text-sm md:text-base">
       <ContextBar d={d} />
       <DashboardStatusStrip d={d} />
       <PriorityAlertsStrip d={d} />
@@ -63,7 +63,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
             <CreativeAndGmailSection d={d} />
           </div>
         </div>
-        <div className={split.isSplit ? 'contents lg:grid lg:col-span-12 lg:grid-cols-3 lg:items-start lg:gap-5' : 'contents lg:block lg:col-span-5 lg:space-y-5'}>
+        <div className={split.isSplit ? 'contents lg:grid lg:col-span-12 lg:grid-cols-3 lg:items-start lg:gap-5' : 'contents lg:block lg:col-span-5 lg:space-y-5 lg:sticky lg:bottom-5 lg:self-end'}>
           <div className="order-2 lg:order-none min-w-0 empty:hidden">
             <HabitsSection
               language={d.language}

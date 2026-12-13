@@ -21,9 +21,9 @@ function formatRemainingTime(minutes: number | null | undefined): string | null 
   if (rounded >= 60) {
     const hours = Math.floor(rounded / 60);
     const mins = rounded % 60;
-    return mins > 0 ? `~${hours} س ${mins} د` : `~${hours} س`;
+    return mins > 0 ? `${hours} س ${mins} د` : `${hours} س`;
   }
-  return `~${rounded} د`;
+  return `${rounded} د`;
 }
 
 /** Minimalist AMOLED live phone charging card (slotted into ContextBar on desktop, full-width on mobile). */
@@ -40,46 +40,45 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
     Boolean(phoneBattery.thermalGuard) || (typeof temperatureC === 'number' && temperatureC > 41);
 
   const etaLabel = formatRemainingTime(phoneBattery.chargeTimeRemainingMin);
-  const etaText = etaLabel ? `متبقي ${etaLabel}` : 'جاري الحساب...';
-  const accent = 'text-[var(--dr-aqua)] [html.theme-sun_&]:text-[#0a7a61]';
-  const muted = 'text-[#eef1f4]/55 [html.theme-sun_&]:text-[#0b0d10]/55';
+  const accent = 'text-[var(--dr-aqua)]';
+  const muted = 'text-[var(--text-muted)]';
 
   return (
     <section
       aria-label="حالة شحن الهاتف"
-      className="w-full md:w-fit md:min-w-[280px] md:max-w-sm shrink-0 rounded-xl border border-white/10 bg-transparent px-4 py-3 text-xs text-[var(--text-primary)] [html.theme-sun_&]:border-[var(--sun-hairline)]"
+      className="w-full md:w-fit md:min-w-[280px] md:max-w-sm shrink-0 rounded-xl border border-[var(--border-subtle)] bg-transparent px-4 py-3 text-xs text-[var(--text-primary)]"
     >
       {/* Meta row: quiet icon + device label, optional inline flags */}
-      <div className={`flex items-center gap-1.5 min-w-0 text-[11px] ${muted}`}>
-        <BatteryCharging strokeWidth={1.75} aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 animate-pulse ${accent}`} />
-        <span className="truncate">{phoneBattery.deviceLabel || 'الهاتف'}</span>
+      <div className={`flex items-center gap-2 min-w-0 text-[11px] ${muted}`}>
+        <BatteryCharging strokeWidth={1.75} aria-hidden="true" className={`w-4 h-4 shrink-0 ${accent}`} />
+        <bdi className="truncate text-[13px]">{phoneBattery.deviceLabel || 'الهاتف'}</bdi>
         {fastCharging && (
-          <span className={`ms-auto inline-flex items-center gap-0.5 font-mono-tabular tabular-nums ${accent}`}>
+          <span className={`ms-auto inline-flex items-center gap-1 font-mono-tabular tabular-nums ${accent}`}>
             <Zap strokeWidth={2} className="w-3 h-3 shrink-0" />
-            <span>100W</span>
+            <bdi dir="ltr">100W</bdi>
           </span>
         )}
         {thermalGuard && (
-          <span
+          <bdi
             dir="ltr"
             title={typeof temperatureC === 'number' ? `${temperatureC}°C` : '> 41°C'}
-            className={`inline-flex items-center gap-0.5 font-mono-tabular tabular-nums ${fastCharging ? '' : 'ms-auto'}`}
+            className={`inline-flex items-center gap-1 font-mono-tabular tabular-nums ${fastCharging ? '' : 'ms-auto'}`}
           >
             <Thermometer strokeWidth={1.75} className="w-3 h-3 shrink-0" />
             {typeof temperatureC === 'number' ? `${Math.round(temperatureC)}°C` : '> 41°C'}
-          </span>
+          </bdi>
         )}
       </div>
 
       {/* Hero: dominant % + subtle target, single-line ETA */}
       <div className="mt-2 flex items-baseline justify-between gap-3">
-        <div className="flex items-baseline gap-1.5" dir="ltr">
-          <span className={`font-mono-tabular tabular-nums text-2xl font-semibold leading-none tracking-tight ${accent}`}>
+        <div className="flex items-baseline gap-2" dir="ltr">
+          <bdi dir="ltr" className={`font-mono-tabular tabular-nums text-2xl font-semibold leading-none ${accent}`}>
             {levelPct}%
-          </span>
-          <span className={`font-mono-tabular tabular-nums text-xs ${muted}`}>→ {limitPct}%</span>
+          </bdi>
+          <bdi dir="ltr" className={`font-mono-tabular tabular-nums text-xs ${muted}`}>/ {limitPct}%</bdi>
         </div>
-        <span className={`text-[11px] ${muted}`}>{etaText}</span>
+        <span className={`text-[13px] ${muted}`}>{etaLabel ? <>المتبقي نحو <bdi>{etaLabel}</bdi></> : 'جارٍ الحساب'}</span>
       </div>
 
       {/* Hairline progress with limit tick */}
@@ -92,7 +91,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
         className="relative mt-3 h-1 w-full rounded-full bg-white/10 [html.theme-sun_&]:bg-[var(--sun-track)]"
       >
         <div
-          className="h-full origin-left rounded-full bg-[var(--dr-aqua)] motion-safe:transition-transform motion-safe:duration-500 rtl:origin-right [html.theme-sun_&]:bg-[#0a7a61]"
+          className="h-full origin-left rounded-full bg-[var(--dr-aqua)] motion-safe:transition-transform motion-safe:duration-500 rtl:origin-right"
           style={{ transform: `scaleX(${levelPct / 100})` }}
         />
         {limitPct < 100 && (

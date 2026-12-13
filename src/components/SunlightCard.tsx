@@ -1,9 +1,8 @@
 import React, { useCallback, useMemo } from 'react';
-import { Cloud, Clock } from 'lucide-react';
+import { Cloud, Clock, Sun } from 'lucide-react';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { useVisibleTick } from '../hooks/useVisibleTick';
-import { FluentEmoji } from './FluentEmoji';
 
 interface SunlightCardProps {
   sessions: ComputedSunlightSession[];
@@ -71,49 +70,49 @@ export const SunlightCard: React.FC<SunlightCardProps> = ({
     <section
       dir="rtl"
       aria-label="الأشعة المفيدة"
-      className={`rounded-2xl border px-3.5 py-3 transition-colors ${cardSurface}`}
+      className={`rounded-2xl border px-4 py-3 transition-colors ${cardSurface}`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <FluentEmoji emoji={currentSession.emoji} size={18} className="shrink-0" />
+          <Sun size={18} strokeWidth={1.5} className="shrink-0 text-[var(--dr-warning)]" aria-hidden="true" />
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <h2 className="text-sm font-bold text-white truncate leading-tight">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate leading-tight">
                 {currentSession.labelAr}
               </h2>
               {isActive && !currentSession.isCloudBlocked && (
-                <span className="inline-flex items-center rounded-full border border-emerald-400/35 bg-emerald-400/12 px-1.5 py-px text-xs font-semibold text-emerald-300 leading-tight">
+                <span className="inline-flex items-center rounded-full border border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 px-2 text-[13px] font-semibold text-[var(--dr-success)] leading-tight">
                   الآن
                 </span>
               )}
             </div>
             {currentSession.isCloudBlocked ? (
-              <div className="flex items-center gap-1 mt-0.5 text-xs text-zinc-500">
+              <div className="flex items-center gap-1 mt-1 text-[13px] text-[var(--text-muted)]">
                 <Cloud strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{isActive ? 'غيوم كثيفة' : 'توقع غيوم'}</span>
+                <span>{isActive ? 'غيوم كثيفة' : 'غيوم متوقعة'}</span>
               </div>
             ) : (
-              <p className="text-xs text-zinc-500 mt-0.5 truncate">{currentSession.descAr}</p>
+              <p className="text-[13px] text-[var(--text-muted)] mt-1 truncate">{currentSession.descAr}</p>
             )}
           </div>
         </div>
 
         <div className="shrink-0 text-start">
           <div
-            className={`font-mono-tabular text-base font-bold tracking-tight flex items-center gap-1 ${
+            className={`font-mono-tabular text-base font-semibold flex items-center gap-1 ${
               currentSession.isCloudBlocked
-                ? 'text-zinc-500'
+                ? 'text-[var(--text-muted)]'
                 : isActive
-                  ? 'text-emerald-300'
+                  ? 'text-[var(--dr-success)]'
                   : 'text-[var(--dr-aqua)]'
             }`}
             aria-label={isActive ? 'الوقت المتبقي للجلسة' : 'الوقت المتبقي لبداية الجلسة'}
           >
             <Clock strokeWidth={1.75} className="w-4 h-4 opacity-60" aria-hidden="true" />
-            <span>{formatCountdown(remainingSec)}</span>
+            <bdi dir="ltr">{formatCountdown(remainingSec)}</bdi>
           </div>
-          <div className="text-xs text-zinc-400 font-mono-tabular text-start leading-tight">
-            {isActive ? 'للانتهاء' : 'يبدأ خلال'}
+          <div className="text-[13px] text-[var(--text-muted)] font-mono-tabular text-start leading-tight">
+            {isActive ? 'حتى النهاية' : 'حتى البداية'}
           </div>
         </div>
       </div>

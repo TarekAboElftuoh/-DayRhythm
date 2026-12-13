@@ -13,12 +13,12 @@ export function ChargeCompleteBanner({ d }: { d: ChargeProps }) {
   if (!smartChargeAudioActive && (!atLimit || phoneChargeAlertDismissed)) return null;
 
   return (
-    <div className="rounded-xl border border-[var(--dr-success)]/45 bg-[var(--dr-success)]/10 px-4 py-2.5 text-xs text-emerald-100 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-2.5 min-w-0">
+    <div className="rounded-xl border border-[var(--dr-success)]/45 bg-[var(--dr-success)]/10 px-4 py-3 text-[13px] flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0">
         <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
         <span className="font-medium text-[var(--text-primary)]">
           اكتمال الشحن (<bdi dir="ltr">{phoneBattery?.levelPct ?? phoneChargeLimitPct}%</bdi>) · افصل الشاحن عن{' '}
-          {phoneBattery?.deviceLabel || 'الهاتف'}
+          <bdi>{phoneBattery?.deviceLabel || 'الهاتف'}</bdi>
         </span>
       </div>
       <GlassButton

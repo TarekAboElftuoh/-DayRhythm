@@ -1,8 +1,8 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Pressable } from '../ui/Pressable';
 import { PomodoroHeroButton } from './PomodoroHeroButton';
-import { Check } from 'lucide-react';
+import { CalendarClock } from 'lucide-react';
 import { SunlightCard } from '../SunlightCard';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -58,112 +58,91 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     nextAlarmBlock, upNextSecond, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct,
   } = props;
-  const heroEmoji = nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair;
-  // rect cached on enter so pointermove only writes CSS vars (no layout reads per frame)
-  const heroRect = useRef<DOMRect | null>(null);
+  const heroEmoji = nextAlarmBlock && !nextAlarmBlock.isAnchor ? nextAlarmBlock.emojiPair : null;
   return (
     <MotionMaxScope>
-      {/* 3. FOCAL HERO COMMAND CENTER — Swiss-Watch Hero + Ultra-Thin Progress + 5 Prayers */}
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
-      <section
-        className="glass-card glass-spotlight rounded-2xl border p-4 sm:p-5 space-y-4"
-        onPointerEnter={(e) => {
-          if (e.pointerType !== 'mouse') return;
-          heroRect.current = e.currentTarget.getBoundingClientRect();
-        }}
-        onPointerMove={(e) => {
-          if (e.pointerType !== 'mouse') return;
-          const r = heroRect.current ?? (heroRect.current = e.currentTarget.getBoundingClientRect());
-          e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
-          e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
-        }}
-        onPointerLeave={() => { heroRect.current = null; }}
-      >
-          {/* Primary Focus: Current / Next Event + Oversized Tabular Countdown */}
-          <div className="flex flex-col gap-4 min-w-0">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-6">
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      isNextBlockHappeningNow ? 'bg-[var(--dr-aqua)] animate-pulse' : 'bg-[var(--dr-aqua)]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span className="text-[var(--dr-aqua)] font-semibold">
-                    {isNextBlockHappeningNow
-                      ? 'الآن'
-                      : language === 'ar'
-                        ? 'القادم'
-                        : 'Up Next'}
-                  </span>
-                </div>
+        <section className="glass-card rounded-2xl border p-4 sm:p-5 space-y-4">
+          <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-x-6">
+            <div className="min-w-0 flex-1 space-y-2">
+              {(nextAlarmBlock || guestNextPrayer) && (
+                <p className="text-[13px] text-[var(--dr-aqua)] font-semibold">
+                  {isNextBlockHappeningNow
+                    ? 'الآن'
+                    : language === 'ar'
+                      ? 'القادم'
+                      : 'Up Next'}
+                </p>
+              )}
 
-                <div className="flex items-start gap-3">
-                  {heroEmoji && (
-                    <FluentEmoji emoji={heroEmoji} size={32} className="shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3">
+                {heroEmoji ? (
+                  <FluentEmoji emoji={heroEmoji} size={32} className="shrink-0 mt-1" />
+                ) : (nextAlarmBlock || guestNextPrayer) && (
+                  <CalendarClock size={24} strokeWidth={1.5} className="shrink-0 mt-1 text-[var(--text-muted)]" aria-hidden="true" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] leading-snug break-words text-balance">
+                    {nextAlarmBlock
+                      ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers)
+                      : guestNextPrayer
+                        ? language === 'ar'
+                          ? `أذان ${guestNextPrayer.prayer.nameAr}`
+                          : `${guestNextPrayer.prayer.nameEn} adhan`
+                        : language === 'ar' ? 'نظرة على اليوم' : 'Today'}
+                  </h2>
+                  {nextAlarmBlock && nextAlarmDisplay.detail && (
+                    <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed line-clamp-1">
+                      {nextAlarmDisplay.detail}
+                    </p>
                   )}
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-snug break-words text-balance">
-                      {nextAlarmBlock
-                        ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers)
-                        : guestNextPrayer
-                          ? language === 'ar'
-                            ? `أذان ${guestNextPrayer.prayer.nameAr}`
-                            : `${guestNextPrayer.prayer.nameEn} adhan`
-                          : language === 'ar' ? 'نظرة على اليوم' : 'Today'}
-                    </h2>
-                    {nextAlarmBlock && nextAlarmDisplay.detail && (
-                      <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed line-clamp-1">
-                        {nextAlarmDisplay.detail}
-                      </p>
-                    )}
-                    <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-1">
+                  {(nextAlarmBlock || guestNextPrayer) && (
+                    <div className="font-mono-tabular text-[13px] text-[var(--text-muted)] mt-1">
                       {nextAlarmBlock
                         ? nextAlarmBlock.isAllDay
                           ? 'طوال اليوم'
                           : <>
-                            <bdi>{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi>
+                            <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi>
                             {nextAlarmBlock.durationMin !== 0 && (
-                              <> – <bdi>{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
+                              <> – <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
                             )}
                             {nextAlarmBlock.durationMin > 0 && ` · ${formatDurationAr(nextAlarmBlock.durationMin)}`}
                           </>
                         : guestNextPrayer
                           ? <>
-                            <bdi>{formatMinutes12h(guestNextPrayer.prayer.adhanMinutes, language)}</bdi>
+                            <bdi dir="ltr">{formatMinutes12h(guestNextPrayer.prayer.adhanMinutes, language)}</bdi>
                             {guestNextPrayer.prayer.alarmMinutes !== guestNextPrayer.prayer.adhanMinutes && (
-                              <> · {language === 'ar' ? 'التنبيه' : 'alarm'} <bdi>{formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)}</bdi></>
+                              <> · {language === 'ar' ? 'التنبيه' : 'alarm'} <bdi dir="ltr">{formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)}</bdi></>
                             )}
                           </>
                           : null}
                     </div>
-                    {upNextSecond && (
-                      <div className="flex items-center gap-1.5 min-w-0 text-xs text-[var(--text-muted)] mt-1">
-                        <FluentEmoji emoji={upNextSecond.emoji} size={14} className="shrink-0" />
-                        <span className="truncate">
-                          {formatHeroPrayerLabel(upNextSecond.title, prayers)} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationAr(upNextSecond.inMin)}` : 'الآن'}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                  )}
+                  {upNextSecond && (
+                    <div className="flex items-center gap-2 min-w-0 text-[13px] text-[var(--text-muted)] mt-1">
+                      <FluentEmoji emoji={upNextSecond.emoji} size={14} className="shrink-0" />
+                      <span className="truncate">
+                        {formatHeroPrayerLabel(upNextSecond.title, prayers)} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationAr(upNextSecond.inMin)}` : 'الآن'}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
-
-              <HeroCountdownClock
-                activeTimeZone={activeTimeZone}
-                language={language}
-                calendarConnected={calendarConnected}
-                nextAlarmBlock={nextAlarmBlock}
-                isNextBlockHappeningNow={isNextBlockHappeningNow}
-                guestNextPrayer={guestNextPrayer}
-              />
             </div>
 
-            {/* Ultra-Thin Swiss-Watch Progress Bar */}
+            <HeroCountdownClock
+              activeTimeZone={activeTimeZone}
+              language={language}
+              calendarConnected={calendarConnected}
+              nextAlarmBlock={nextAlarmBlock}
+              isNextBlockHappeningNow={isNextBlockHappeningNow}
+              guestNextPrayer={guestNextPrayer}
+            />
+
             <div
-              className="h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 [html.theme-sun_&]:bg-[var(--sun-track)] overflow-hidden"
+              className="sm:col-span-2 lg:col-span-3 lg:row-start-2 h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 [html.theme-sun_&]:bg-[var(--sun-track)] overflow-hidden"
               role="progressbar"
+              aria-label={language === 'ar' ? 'تقدم الحدث' : 'Event progress'}
               aria-valuenow={heroProgressPct}
               aria-valuemin={0}
               aria-valuemax={100}
@@ -174,17 +153,14 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
               />
             </div>
 
-            {/* Single Primary Accent CTA + Quiet Secondary Controls */}
-            <div className="grid grid-flow-col auto-cols-fr md:auto-cols-max md:justify-start items-stretch gap-1.5 sm:gap-2">
-              {/* Fixed-time items (prayers/anchors) can never be marked done */}
+            <div className="grid grid-flow-col auto-cols-fr sm:col-span-2 sm:auto-cols-max sm:justify-start lg:col-span-1 lg:col-start-3 lg:row-start-1 items-stretch gap-2">
               {nextAlarmBlock && !nextAlarmBlock.isAnchor && (
                 <Pressable
                   type="button"
                   onClick={() => setConfirmHeroCompleteId(nextAlarmBlock.id)}
-                  className="glass-btn glass-btn--primary min-h-[44px] px-2 sm:px-4 py-1.5 rounded-xl text-xs sm:text-xs md:text-sm font-bold cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5"
+                  className="glass-btn glass-btn--primary min-h-[44px] px-2 sm:px-4 py-2 rounded-xl text-[13px] md:text-sm font-semibold cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
                 >
-                  <Check size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
-                  <span>تم الإنجاز</span>
+                  {language === 'ar' ? 'إنجاز المهمة' : 'Mark done'}
                 </Pressable>
               )}
 
@@ -200,7 +176,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
             nextObligatoryPrayerId={nextObligatoryPrayerId}
             locationResolutionState={locationResolutionState}
           />
-      </section>
+        </section>
       </ErrorBoundary>
 
       <SunlightCard
