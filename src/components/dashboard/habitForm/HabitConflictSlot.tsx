@@ -18,7 +18,7 @@ export const HabitConflictSlot: React.FC<{
           <button
             type="button"
             onClick={onJump}
-            className="shrink-0 min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 rounded-full border text-[11px] font-bold whitespace-nowrap cursor-pointer"
+            className="dr-press dr-press--chip shrink-0 min-h-[44px] sm:min-h-0 sm:h-8 px-2.5 rounded-full border text-[11px] font-bold whitespace-nowrap cursor-pointer"
             style={{ borderColor: `${CONFLICT}88`, color: CONFLICT, background: `${CONFLICT}1a` }}
           >
             ← {suggestionAr}

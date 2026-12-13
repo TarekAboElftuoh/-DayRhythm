@@ -43,8 +43,8 @@ export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone
       aria-modal="true"
       dir="rtl"
     >
-      <div className="w-full max-w-sm rounded-2xl border bg-[var(--dr-modal-surface)] border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] p-5 text-center text-[var(--text-primary)]">
-        <p className="text-base font-bold text-[var(--text-primary)] mb-4">غداً يوم {name} — هل تنوي الصيام؟</p>
+      <div className="w-full max-w-sm rounded-2xl border bg-[var(--dr-modal-surface)] border-hairline p-5 text-center text-ink">
+        <p className="text-base font-bold text-ink mb-4">غداً يوم {name} — هل تنوي الصيام؟</p>
         <div className="flex gap-3">
           <GlassButton
             variant="primary"
@@ -57,7 +57,7 @@ export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone
           <button
             type="button"
             onClick={() => saveSpecialFastDecision(target.tomorrowIso, 'normal')}
-            className="flex-1 min-h-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)] font-semibold hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] cursor-pointer transition-colors"
+            className="dr-press flex-1 min-h-[44px] rounded-xl border border-hairline text-ink font-semibold hover:bg-track sun:hover:bg-[var(--sun-hover)] cursor-pointer transition-colors"
           >
             لا
           </button>

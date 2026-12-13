@@ -33,7 +33,7 @@ export const HabitTitleField: React.FC<HabitTitleFieldProps> = ({
         value={habitTitle}
         onChange={(e) => setHabitTitle(e.target.value)}
         placeholder="مثال: مشي صباحي أو قراءة 20 صفحة"
-        className="w-full min-h-11 rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] ps-11 pe-12 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]/50"
+        className="w-full min-h-11 rounded-xl border border-hairline bg-[var(--bg-surface)] ps-11 pe-12 py-2 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]/50"
       />
       <button
         type="button"
@@ -41,10 +41,10 @@ export const HabitTitleField: React.FC<HabitTitleFieldProps> = ({
         aria-label="تخطي أيام الصيام"
         title="تخطي أيام الصيام"
         onClick={onToggleSkipFasting}
-        className={`absolute end-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 rounded-xl flex items-center justify-center text-sm cursor-pointer transition-colors ${
+        className={`dr-press absolute end-1 top-1/2 -translate-y-1/2 min-h-11 min-w-11 rounded-xl flex items-center justify-center text-sm cursor-pointer transition-colors ${
           skipsFasting
             ? 'bg-[var(--dr-aqua)]/20 ring-1 ring-[var(--dr-aqua)]/50 text-[var(--dr-ink-on-wash)]'
-            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            : 'text-[var(--text-muted)] hover:text-ink'
         }`}
       >
         <Moon size={16} strokeWidth={1.5} aria-hidden="true" />

@@ -105,12 +105,12 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
   }, [data]);
 
   return (
-    <div className="mt-4 pt-4 border-t border-white/10 space-y-3">
+    <div className="mt-4 pt-4 border-t border-hairline space-y-3">
       {/* Header & Weekly Commitment KPIs */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-          <h3 className="text-xs font-bold text-white">
+          <h3 className="text-xs font-bold text-ink">
             تطور استهلاك الماء الأسبوعي ومقارنة الحرارة
           </h3>
         </div>
@@ -123,7 +123,7 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
         </div>
       </div>
 
-      <div className="rounded-xl border border-white/[0.08] bg-black/45 p-2.5 relative">
+      <div className="rounded-xl border border-hairline/80 bg-veil/45 sun:bg-well p-2.5 relative">
       <WeeklyHydrationSvg
         data={data}
         maxCupsAxis={maxCupsAxis}
@@ -158,7 +158,7 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
 
       {/* Daily Commitment & Temperature Exceedance Comparison Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-        <div className="rounded-xl border border-white/[0.08] bg-black/45 px-3 py-2 flex items-center justify-between gap-2">
+        <div className="rounded-xl border border-hairline/80 bg-veil/45 sun:bg-well px-3 py-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-zinc-300">
             <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
             <span>الالتزام بالأهداف اليومية</span>
@@ -172,7 +172,7 @@ export const HydrationWeeklyChart: React.FC<HydrationWeeklyChartProps> = ({
           className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${
             heatComparison.hotCount > 0
               ? 'border-orange-400/35 bg-orange-500/[0.08]'
-              : 'border-white/[0.08] bg-black/45'
+              : 'border-hairline/80 bg-veil/45 sun:bg-well'
           }`}
         >
           {heatComparison.hotCount > 0 ? (

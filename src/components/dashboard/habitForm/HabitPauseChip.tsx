@@ -22,8 +22,8 @@ const KINDS: ReadonlyArray<{ id: HabitPauseKind; label: string }> = (['travel', 
 const DAY_LABEL = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const dayLabel = (iso: string) => DAY_LABEL.format(new Date(`${iso}T00:00:00Z`));
 
-const BUTTON = 'min-h-11 cursor-pointer rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] px-3 text-[var(--text-primary)] transition-colors hover:border-[var(--dr-aqua)]';
-const CHIP = 'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-start text-xs font-medium transition-colors';
+const BUTTON = 'dr-press min-h-11 cursor-pointer rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 text-ink transition-colors hover:border-[var(--dr-aqua)]';
+const CHIP = 'dr-press dr-press--chip flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-start text-xs font-medium transition-colors';
 
 /** One 44px chip for the profile-wide habit pause; the options open underneath it. */
 export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: HabitPauseControlsProps) {
@@ -40,7 +40,7 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
     : state === 'skipped' ? 'تم تخطي اليوم' : 'توقف العادات';
   const chipTone = active
     ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-    : `border-[var(--dr-hairline)] bg-[var(--bg-surface)] ${state === 'skipped' ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)]'}`;
+    : `border-hairline bg-[var(--bg-surface)] ${state === 'skipped' ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)]'}`;
   const setPause = (next: HabitPause | null) => {
     onHabitDayAction({ kind: 'set-pause', pause: next });
     haptic('tick');
@@ -59,7 +59,7 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
             <m.div
               initial={{ opacity: 0, y: reduced ? 0 : -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -4 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="space-y-2 rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] p-3"
+              className="space-y-2 rounded-xl border border-hairline bg-[var(--bg-surface)] p-3"
             >
               {active ? (
                 <>

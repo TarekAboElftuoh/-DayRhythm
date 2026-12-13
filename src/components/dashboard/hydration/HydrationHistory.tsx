@@ -24,7 +24,7 @@ export const HydrationHistory: React.FC<{
         type="button"
         aria-expanded={showChart}
         onClick={() => setShowChart((v) => !v)}
-        className="w-full min-h-[44px] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer"
+        className="dr-press w-full min-h-[44px] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer"
       >
         <span className="flex items-center gap-1">
           {showChart ? <ChevronUp strokeWidth={1.75} className="w-4 h-4" /> : <BarChart3 strokeWidth={1.75} className="w-4 h-4" />}
@@ -44,7 +44,7 @@ export const HydrationHistory: React.FC<{
           type="button"
           aria-label="عرض تفاصيل آخر 7 أيام"
           onClick={() => setShowChart(true)}
-          className="block w-full cursor-pointer"
+          className="dr-press dr-press--card block w-full cursor-pointer"
         >
           <span className="grid grid-cols-7 gap-1 min-w-0">
             {week.map((day, idx, arr) => {
@@ -60,7 +60,7 @@ export const HydrationHistory: React.FC<{
                       ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10'
                       : isTodayCell
                         ? 'border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/[0.07]'
-                        : 'border-[var(--border-subtle)] bg-white/[0.02]'
+                        : 'border-[var(--border-subtle)] bg-track/20 sun:bg-veil/2'
                   }`}
                 >
                   <span
@@ -70,7 +70,7 @@ export const HydrationHistory: React.FC<{
                   >
                     {isTodayCell ? 'اليوم' : day.labelAr}
                   </span>
-                  <span className="block h-1.5 w-full rounded-full bg-white/[0.08] [html.theme-sun_&]:bg-[var(--sun-track)] overflow-hidden my-0.5">
+                  <span className="block h-1.5 w-full rounded-full bg-track/80 sun:bg-track overflow-hidden my-0.5">
                     <span
                       className={`block h-full w-full rounded-full transition-transform duration-300 ${
                         language === 'ar' ? 'origin-right' : 'origin-left'
@@ -83,7 +83,7 @@ export const HydrationHistory: React.FC<{
                       hitGoal
                         ? 'text-[var(--dr-success)]'
                         : day.cupsLogged > 0
-                          ? 'text-[var(--text-primary)]'
+                          ? 'text-ink'
                           : 'text-[var(--text-muted)]'
                     }`}
                   >

@@ -3,7 +3,7 @@ import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { FluentEmoji } from '../FluentEmoji';
 import { suggestionLabelAr, type HabitYearResult } from '../../engines/rhythm/habitYearCheck';
 
-const BTN = 'min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer';
+const BTN = 'dr-press dr-press--chip min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer';
 
 /** Asked once, when the habit's time meets Suhoor on any day of the year. */
 export const SuhoorAsk: React.FC<{
@@ -15,8 +15,8 @@ export const SuhoorAsk: React.FC<{
     <p className="text-center text-xs font-bold text-amber-200">يوجد سحور في هذا الوقت ({days} يوماً في السنة)</p>
     <div className="flex justify-center gap-1.5">
       <button type="button" onClick={() => onChoose('allow')} className={`${BTN} border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]`}>اسمح</button>
-      <button type="button" onClick={() => onChoose('skip-fasting')} className={`${BTN} border-white/10 text-zinc-300`}>تخطَّ أيام الصيام</button>
-      <button type="button" onClick={onCancel} className={`${BTN} border-white/10 text-zinc-400`}>إلغاء</button>
+      <button type="button" onClick={() => onChoose('skip-fasting')} className={`${BTN} border-hairline text-zinc-300`}>تخطَّ أيام الصيام</button>
+      <button type="button" onClick={onCancel} className={`${BTN} border-hairline text-zinc-400`}>إلغاء</button>
     </div>
   </div>
 );
@@ -46,7 +46,7 @@ export const HabitYearNote: React.FC<{
           )}
         </>
       ) : year?.failDays ? (
-        <span className="min-w-0 truncate text-amber-300 [html.theme-sun_&]:text-amber-700" title={formatBlockerBreakdown(year)}>
+        <span className="min-w-0 truncate text-amber-300 sun:text-amber-700" title={formatBlockerBreakdown(year)}>
           {year.topBlockerLabel ? (
             <>
               <bdi dir="ltr">{year.failDays}</bdi> يوم تتعارض مع {year.topBlockerLabel}
@@ -58,14 +58,14 @@ export const HabitYearNote: React.FC<{
           )}
         </span>
       ) : year?.habitClashAr ? (
-        <span className="truncate text-amber-300 [html.theme-sun_&]:text-amber-700">{year.habitClashAr}</span>
+        <span className="truncate text-amber-300 sun:text-amber-700">{year.habitClashAr}</span>
       ) : year && year.dueDays > 0 ? (
         year.shrunkDays > 0 ? (
-          <span className="min-w-0 truncate text-amber-300 [html.theme-sun_&]:text-amber-700">
+          <span className="min-w-0 truncate text-amber-300 sun:text-amber-700">
             تعمل طوال السنة — تتقلص مرونياً في <bdi dir="ltr">{year.shrunkDays}</bdi> يوم (بحد أدنى <bdi dir="ltr">{year.minShrunkDuration}</bdi> د)
           </span>
         ) : (
-          <span className="min-w-0 truncate text-[var(--dr-aqua)] [html.theme-sun_&]:text-teal-700">
+          <span className="min-w-0 truncate text-[var(--dr-aqua)] sun:text-teal-700">
             تعمل بكامل مدتها طوال السنة (<bdi dir="ltr">{year.dueDays}/{year.dueDays}</bdi> يوم)
           </span>
         )

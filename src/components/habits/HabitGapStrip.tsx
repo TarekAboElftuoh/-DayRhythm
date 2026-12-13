@@ -77,14 +77,14 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
         const jump = gap === 0 && (dx > 0) !== (magnet.edge === 'before') ? FLIP_MIN + 1 : 1;
         apply(dragGap({ edge: magnet.edge, gap }, dx * jump, allowed));
       }}
-      className={`${CHIP} cursor-grab border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]`}
+      className={`${CHIP} dr-press dr-press--flat cursor-grab border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]`}
     >
       <FluentEmoji emoji={habitEmoji} size={14} />
       <span className="truncate">{habitName}</span>
     </div>
   );
   const anchor = (
-    <div key="anchor" className={`${CHIP} border-white/10 bg-black text-zinc-300`}>
+    <div key="anchor" className={`${CHIP} border-hairline bg-well text-zinc-300`}>
       <FluentEmoji emoji={anchorEmoji} size={14} />
       <span className="truncate">{anchorLabelAr}</span>
     </div>
@@ -98,7 +98,7 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
           data-nodrag
           aria-label="اكتب المسافة بالدقائق"
           onClick={() => setTyping(String(gap))}
-          className="min-h-[44px] min-w-[44px] rounded-xl font-mono-tabular text-xs font-bold text-white cursor-text"
+          className="dr-press dr-press--flat min-h-[44px] min-w-[44px] rounded-xl font-mono-tabular text-xs font-bold text-ink cursor-text"
         >
           {gap} د
         </button>
@@ -112,7 +112,7 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
           onChange={(e) => setTyping(e.target.value.replace(/\D/g, '').slice(0, 2))}
           onBlur={commitTyped}
           onKeyDown={(e) => e.key === 'Enter' && commitTyped()}
-          className="w-11 min-h-[36px] rounded-xl border border-[var(--dr-aqua)]/50 bg-black text-center text-xs text-white focus:outline-none"
+          className="w-11 min-h-[36px] rounded-xl border border-[var(--dr-aqua)]/50 bg-well text-center text-xs text-ink focus:outline-none"
         />
       )}
       <span aria-hidden className="flex-1 border-t border-dotted border-current" />

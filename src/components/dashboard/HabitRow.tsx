@@ -20,13 +20,11 @@ export interface HabitRowProps {
   language: AppLanguage;
   canUpdateHabit: boolean;
   onToggleToday?: (habitId: string) => void;
-  onCompleted?: (habitId: string) => void;
-  onReopened?: (habitId: string) => void;
   onEdit: (habit: DynamicHabit) => void;
 }
 
 export const HabitRow: React.FC<HabitRowProps> = ({
-  item, language, canUpdateHabit, onToggleToday, onCompleted, onReopened, onEdit,
+  item, language, canUpdateHabit, onToggleToday, onEdit,
 }) => {
   const { habit, dueToday, completedToday, skippedReasonAr, slot, isFallbackSlot, isFlexibleUnplaced } = item;
   const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[item.activeAnchor ?? habit.anchor];
@@ -36,12 +34,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
   const handleToggle = () => {
     toggledRef.current = true;
     haptic('click');
-    if (!completedToday) {
-      fireSweep();
-      onCompleted?.(habit.id);
-    } else {
-      onReopened?.(habit.id);
-    }
+    if (!completedToday) fireSweep();
     onToggleToday?.(habit.id);
   };
 
@@ -75,7 +68,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
           </m.span>
         </GlassButton>
         <div className="min-w-0 flex-1">
-          <div className={`font-medium truncate ${completedToday ? 'line-through text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}`}>
+          <div className={`font-medium truncate ${completedToday ? 'line-through text-[var(--text-muted)]' : 'text-ink'}`}>
             <EmojiText text={habit.title} size={14} />
           </div>
           <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-1.5 mt-0.5">
@@ -107,7 +100,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
                 {isFallbackSlot ? ' (بديل متاح)' : ''}
               </span>
             ) : isFlexibleUnplaced ? (
-              <span className="text-amber-300 [html.theme-sun_&]:text-amber-800">· {skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
+              <span className="text-amber-300 sun:text-amber-800">· {skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
             ) : null}
           </div>
         </div>

@@ -39,14 +39,14 @@ export const HydrationCupGrid: React.FC<{
             title={description}
             className={`relative min-h-11 min-w-11 basis-[calc((100%_-_16px)/5)] lg:min-w-0 rounded-xl border font-mono-tabular text-sm font-semibold cursor-pointer transition-colors ${
               filled
-                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-black [html.theme-sun_&]:bg-[var(--dr-aqua-strong)] [html.theme-sun_&]:text-white'
+                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-on-accent sun:bg-[var(--dr-aqua-strong)]'
                 : isWakeElectrolyte
                   ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink hover:border-[var(--dr-aqua)]'
             }`}
           >
             <bdi dir="ltr">{idx + 1}</bdi>
-            {late && <span aria-hidden="true" className="absolute top-1 end-1 size-2 rounded-full bg-amber-400 [html.theme-sun_&]:bg-amber-700" />}
+            {late && <span aria-hidden="true" className="absolute top-1 end-1 size-2 rounded-full bg-amber-400 sun:bg-amber-700" />}
           </Pressable>
         );
       })}

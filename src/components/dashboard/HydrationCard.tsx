@@ -88,7 +88,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
 
         {/* Clean Next-Cup Reminder Line */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
-          {hasCups && <div className="flex items-center gap-2 text-[var(--text-primary)] min-w-0">
+          {hasCups && <div className="flex items-center gap-2 text-ink min-w-0">
             <Bell strokeWidth={1.75}
               className={`w-4 h-4 shrink-0 ${
                 waterRemindersEnabled
@@ -135,7 +135,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
               <button
                 type="button"
                 onClick={() => void onRequestNotificationPermission()}
-                className="min-h-[44px] px-3 sm:px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
+                className="dr-press dr-press--chip min-h-[44px] px-3 sm:px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 cursor-pointer"
               >
                 الإشعارات
               </button>
@@ -157,7 +157,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
             type="button"
             aria-expanded={showHydrationSchedule}
             onClick={() => setShowHydrationSchedule((v) => !v)}
-            className="min-h-[44px] min-w-[44px] text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+            className="dr-press min-h-[44px] min-w-[44px] text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
           >
             <span>مواعيد الأكواب</span>
             {showHydrationSchedule ? (
@@ -179,7 +179,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                   className={`rounded-xl border px-2 py-2 text-start text-xs ${
                     done
                       ? 'border-[var(--dr-success)]/35 bg-[var(--dr-success)]/10 text-[var(--dr-success)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink'
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1 font-mono-tabular">

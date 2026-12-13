@@ -64,7 +64,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     <>
       <div
         ref={dialRef}
-        className="relative shrink-0 self-center w-[min(86vw,340px)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-[var(--dr-modal-surface)] lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
+        className="dr-press dr-press--flat relative shrink-0 self-center w-[min(86vw,340px)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-[var(--dr-modal-surface)] lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -94,7 +94,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
               aria-pressed={s.key === activeKey}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => snapSector(s)}
-              className="absolute flex items-center justify-center min-w-11 min-h-11 rounded-full cursor-pointer -translate-x-1/2 -translate-y-1/2 lg:[&>*]:scale-[1.7]"
+              className="dr-press dr-press--chip absolute flex items-center justify-center min-w-11 min-h-11 rounded-full cursor-pointer -translate-x-1/2 -translate-y-1/2 lg:[&>*]:scale-[1.7]"
               style={{ left: pct(mid.x), top: pct(mid.y), width: '9%', height: '9%', opacity: anyFree ? 0.4 : 1 }}
             >
               <FluentEmoji emoji={meta.emoji} size={16} />
@@ -104,7 +104,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
 
         <div
           onPointerDown={(e) => e.stopPropagation()}
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-modal-surface)] border border-[var(--dr-hairline)] flex flex-col items-center justify-center gap-1 md:gap-2 px-2 overflow-hidden"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-modal-surface)] border border-hairline flex flex-col items-center justify-center gap-1 md:gap-2 px-2 overflow-hidden"
           style={{ width: pct(R_HUB * 2), height: pct(R_HUB * 2) }}
         >
           <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-lg sm:text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-semibold ${anyFree ? 'text-[var(--text-muted)]' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
@@ -113,7 +113,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             <span className={`inline-block w-[1.2em] text-center ${anyFree ? 'invisible' : ''}`}>{meridiem}</span>
           </span>
           <span
-            className="inline-flex items-center gap-1 px-2 md:px-3 py-1 rounded-full whitespace-nowrap max-w-[92%] truncate text-[11px] md:text-sm lg:text-base font-semibold border border-[var(--dr-hairline)] text-[var(--text-primary)]"
+            className="inline-flex items-center gap-1 px-2 md:px-3 py-1 rounded-full whitespace-nowrap max-w-[92%] truncate text-[11px] md:text-sm lg:text-base font-semibold border border-hairline text-ink"
           >
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
             {linkedLabel ?? activeMeta.labelAr}
@@ -132,19 +132,19 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             onPointerUp={onDurUp}
             onPointerCancel={onDurUp}
             onKeyDown={onDurKey}
-            className="flex min-h-11 min-w-11 items-center gap-1 md:gap-2 px-2 md:px-4 rounded-full border border-[var(--dr-hairline)] cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+            className="dr-press dr-press--flat flex min-h-11 min-w-11 items-center gap-1 md:gap-2 px-2 md:px-4 rounded-full border border-hairline cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
             style={{ touchAction: 'none' }}
           >
             <span className="text-[11px] md:text-sm text-[var(--text-muted)]" aria-hidden="true">‹</span>
-            <span className="font-mono-tabular text-xs md:text-sm lg:text-base font-semibold text-[var(--text-primary)] min-w-[34px] md:min-w-[42px] lg:min-w-[52px] text-center"><bdi dir="ltr">{habitDurationMin}</bdi> د</span>
+            <span className="font-mono-tabular text-xs md:text-sm lg:text-base font-semibold text-ink min-w-[34px] md:min-w-[42px] lg:min-w-[52px] text-center"><bdi dir="ltr">{habitDurationMin}</bdi> د</span>
             <span className="text-[11px] md:text-sm text-[var(--text-muted)]" aria-hidden="true">›</span>
           </div>}
           <button
             type="button"
             aria-pressed={reminderOnly}
             onClick={onToggleReminder}
-            className={`relative whitespace-nowrap rounded-full border px-2 py-1 text-[11px] md:text-sm font-semibold cursor-pointer transition-colors after:absolute after:top-1/2 after:-translate-y-1/2 after:inset-x-0 after:min-h-11 after:content-[''] ${
-              reminderOnly ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]' : 'border-[var(--dr-hairline)] text-[var(--text-muted)]'
+            className={`dr-press dr-press--chip relative whitespace-nowrap rounded-full border px-2 py-1 text-[11px] md:text-sm font-semibold cursor-pointer transition-colors after:absolute after:top-1/2 after:-translate-y-1/2 after:inset-x-0 after:min-h-11 after:content-[''] ${
+              reminderOnly ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]' : 'border-hairline text-[var(--text-muted)]'
             }`}
           >
             تذكير فقط
@@ -154,7 +154,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             {linkedLabel ? (
               <span className="text-[11px] lg:text-xs font-semibold text-[var(--dr-aqua)]">مربوط</span>
             ) : bound ? (
-              <span className="text-[11px] lg:text-xs font-semibold text-[var(--text-primary)]">
+              <span className="text-[11px] lg:text-xs font-semibold text-ink">
                 {SUN_START_LABEL[bound.key] ?? DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr}
               </span>
             ) : null}

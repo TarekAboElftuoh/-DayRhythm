@@ -28,7 +28,9 @@ export const MorningCarryCard: React.FC<{
                 type="button"
                 onClick={() => onChoose(t, c.id)}
                 aria-label={`${c.label}: ${t.title}`}
-                className="min-h-11 px-3 rounded-xl border border-white/10 text-xs font-medium text-zinc-300 hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer"
+                className={`dr-press dr-press--chip min-h-11 px-3 rounded-xl border border-hairline text-xs text-zinc-300 hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] cursor-pointer ${
+                  c.id === 'today' ? 'font-semibold' : 'font-medium'
+                }`}
               >
                 {c.label}
               </button>

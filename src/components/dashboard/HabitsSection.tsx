@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { glassSurface } from '../ui/sheetTokens';
 import { ListTodo, Plus, Pencil } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { countDueHabits, orderHabitsForDisplay } from '../../engines/rhythm/habitDisplayOrder';
 import type { AppLanguage, DynamicHabit, ResolvedHabitPlacement } from '../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS, formatDurationAr } from '../../engines/lifeRhythmEngine';
@@ -50,16 +49,30 @@ export const HabitsSection = React.memo(function HabitsSection({
   onOpenNewHabitModal,
   onOpenEditHabitModal,
 }: HabitsSectionProps) {
-  const { held, hold, release } = useCompletionHold();
+  const { held, hold, touch } = useCompletionHold();
+  const [heldOrder, setHeldOrder] = useState<ReadonlyMap<string, number>>(() => new Map());
   const plannedHabits = habits.filter((h) => h.status === 'planned');
   const dueCount = countDueHabits(resolvedHabits);
-  const orderedHabits = orderHabitsForDisplay(resolvedHabits, wakeMin, held);
+  const orderedHabits = orderHabitsForDisplay(resolvedHabits, wakeMin);
+  if (held.size > 0) {
+    const end = heldOrder.size;
+    orderedHabits.sort((a, b) => (heldOrder.get(a.habit.id) ?? end) - (heldOrder.get(b.habit.id) ?? end));
+  }
+
+  const toggleHabitToday = onToggleHabitToday && ((id: string) => {
+    if (held.size === 0) {
+      setHeldOrder(new Map(orderedHabits.map(({ habit }, index) => [habit.id, index])));
+    }
+    hold(id);
+    touch();
+    onToggleHabitToday(id);
+  });
 
   return (
     <ErrorBoundary sectionTitle="العادات" compact>
       <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 transition-colors duration-200 focus-within:border-[var(--border-active)] ${glassSurface}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
-          <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+          <h2 className="text-base font-semibold text-ink flex items-center gap-2">
             <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>العادات</span>
             {dueCount.total > 0 && (
@@ -94,22 +107,18 @@ export const HabitsSection = React.memo(function HabitsSection({
             title="لا عادات مجدولة اليوم"
           />
         ) : (
-          <MotionMaxScope>
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {orderedHabits.map((item) => (
-                <HabitRow
-                  key={item.habit.id}
-                  item={item}
-                  language={language}
-                  canUpdateHabit={canUpdateHabit}
-                  onToggleToday={onToggleHabitToday}
-                  onCompleted={hold}
-                  onReopened={release}
-                  onEdit={onOpenEditHabitModal}
-                />
-              ))}
-            </div>
-          </MotionMaxScope>
+          <div className="divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
+            {orderedHabits.map((item) => (
+              <HabitRow
+                key={item.habit.id}
+                item={item}
+                language={language}
+                canUpdateHabit={canUpdateHabit}
+                onToggleToday={toggleHabitToday}
+                onEdit={onOpenEditHabitModal}
+              />
+            ))}
+          </div>
         )}
 
         {showPlannedHabits && plannedHabits.length > 0 && (
@@ -117,13 +126,13 @@ export const HabitsSection = React.memo(function HabitsSection({
             <div className="text-xs font-semibold text-[var(--text-muted)]">
               عادات بانتظار التفعيل
             </div>
-            <div className="divide-y divide-[var(--border-subtle)]">
+            <div className="divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
               {plannedHabits.map((ph) => {
                 const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[ph.anchor];
                 return (
                   <div key={ph.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <div className="text-[var(--text-primary)] font-medium truncate">
+                      <div className="text-ink font-medium truncate">
                         <EmojiText text={ph.title} size={14} />
                       </div>
                       <div className="text-xs text-[var(--text-muted)]">

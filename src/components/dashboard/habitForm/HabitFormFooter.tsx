@@ -112,7 +112,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
       <button
         type="button"
         onClick={onCancel}
-        className="min-h-[44px] py-2 px-4 rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-sm sm:text-xs text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
+        className="dr-press min-h-[44px] py-2 px-4 rounded-xl border border-hairline bg-[var(--bg-surface)] text-sm sm:text-xs text-ink hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
       >
         إلغاء
       </button>

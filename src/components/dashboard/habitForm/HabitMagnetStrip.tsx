@@ -11,9 +11,9 @@ import { edgeChoice } from './habitChoiceConflict';
 import { MagnetRangePicker } from './MagnetRangePicker';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 
-const CHIP = 'shrink-0 snap-start min-h-[44px] px-3 py-1 rounded-xl border cursor-pointer text-xs font-semibold transition-colors duration-[190ms]';
+const CHIP = 'dr-press dr-press--chip shrink-0 snap-start min-h-[44px] px-3 py-1 rounded-xl border cursor-pointer text-xs font-semibold transition-colors duration-[190ms]';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]';
-const OFF = 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]';
+const OFF = 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink';
 
 const PERIOD_EMOJI: Record<HabitMagnetPeriod, string> = {
   fajr: '🕌', dhuhr: '🕌', asr: '🕌', maghrib: '🕌', isha: '🕌',
@@ -122,7 +122,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
           <button
             type="button"
             onClick={onDetach}
-            className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline cursor-pointer min-h-[44px] px-3 py-2"
+            className="dr-press text-xs text-[var(--text-muted)] hover:text-ink underline cursor-pointer min-h-[44px] px-3 py-2"
           >
             فك الربط
           </button>
