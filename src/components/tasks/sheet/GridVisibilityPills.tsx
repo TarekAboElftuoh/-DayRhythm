@@ -55,10 +55,10 @@ export const GridVisibilityPills: React.FC<GridVisibilityPillsProps> = ({ value,
             if (!silent) haptic('tick');
             onChange(opt.value);
           }}
-          className={inTaskSheet ? sheetPill(selected) : `flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs transition-[background-color,border-color,color] duration-150 ${
+          className={inTaskSheet ? sheetPill(selected) : `dr-press flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-lg border px-2 text-xs transition-[background-color,border-color,color] duration-150 ${
             selected
               ? 'border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/12 font-semibold text-[var(--dr-aqua)]'
-              : 'border-transparent bg-[var(--bg-card-elevated)] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              : 'border-transparent bg-[var(--bg-card-elevated)] font-medium text-[var(--text-muted)] hover:text-ink'
           }`}
         >
           <span className="min-w-0 truncate">{opt.label}</span>

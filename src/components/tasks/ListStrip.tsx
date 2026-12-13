@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { m } from 'framer-motion';
-import { MotionMaxScope } from '../ui/MotionMaxScope';
 import { Pencil, Plus } from 'lucide-react';
 import { haptic } from '../../services/hapticBridge';
 import { DEFAULT_LISTS } from '../dashboard/useDayTasks';
@@ -102,34 +101,32 @@ export const ListStrip: React.FC<{
   }
 
   return (
-    <MotionMaxScope>
-      <div className="no-scrollbar flex items-center gap-1 overflow-x-auto" dir="rtl">
-        {pill('all', 'الكل', total)}
-        {lists.map((l) => pill(l, l, counts[l] ?? 0))}
-        {adding === null ? (
-          <button
-            type="button"
-            onClick={() => { cancelledRef.current = false; setAdding(''); }}
-            aria-label="قائمة جديدة"
-            className={listPill(false)}
-          >
-            <Plus strokeWidth={1.75} className="h-4 w-4" />
-          </button>
-        ) : (
-          <m.input
-            autoFocus
-            maxLength={24}
-            initial={{ width: 44, opacity: 0 }}
-            animate={{ width: 130, opacity: 1 }}
-            value={adding}
-            onChange={(e) => setAdding(e.target.value)}
-            onBlur={commitAdd}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitAdd(); } else if (e.key === 'Escape') { e.preventDefault(); cancelledRef.current = true; setAdding(null); } }}
-            placeholder="اسم القائمة"
-            className="min-h-[44px] shrink-0 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] focus:border-[var(--dr-aqua)] px-3 text-xs text-[var(--text-primary)] focus:outline-none"
-          />
-        )}
-      </div>
-    </MotionMaxScope>
+    <div className="no-scrollbar flex items-center gap-1 overflow-x-auto" dir="rtl">
+      {pill('all', 'الكل', total)}
+      {lists.map((l) => pill(l, l, counts[l] ?? 0))}
+      {adding === null ? (
+        <button
+          type="button"
+          onClick={() => { cancelledRef.current = false; setAdding(''); }}
+          aria-label="قائمة جديدة"
+          className={listPill(false)}
+        >
+          <Plus strokeWidth={1.75} className="h-4 w-4" />
+        </button>
+      ) : (
+        <m.input
+          autoFocus
+          maxLength={24}
+          initial={{ width: 44, opacity: 0 }}
+          animate={{ width: 130, opacity: 1 }}
+          value={adding}
+          onChange={(e) => setAdding(e.target.value)}
+          onBlur={commitAdd}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitAdd(); } else if (e.key === 'Escape') { e.preventDefault(); cancelledRef.current = true; setAdding(null); } }}
+          placeholder="اسم القائمة"
+          className="min-h-[44px] shrink-0 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] focus:border-[var(--dr-aqua)] px-3 text-xs text-ink focus:outline-none"
+        />
+      )}
+    </div>
   );
 };

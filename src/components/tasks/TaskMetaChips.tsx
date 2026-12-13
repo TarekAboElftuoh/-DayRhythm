@@ -20,7 +20,7 @@ export const TaskMetaChips: React.FC<{ task: DayTask; todayIso: string; tomorrow
   const dateLabel = date === todayIso ? 'اليوم' : date === tomorrowIso ? 'غدًا' : date ? <bdi dir="ltr">{date.slice(5)}</bdi> : null;
   return (
     <span className="mt-1 flex min-w-0 items-center gap-1 overflow-hidden text-xs text-[var(--text-muted)]">
-      {showList && <span className="truncate rounded-full bg-white/[0.06] [html.theme-sun_&]:bg-[var(--sun-hover)] px-1">{task.listId}</span>}
+      {showList && <span className="truncate rounded-full bg-ink/6 sun:bg-veil/5 px-1">{task.listId}</span>}
       {date && (
         <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">
           {dateLabel}{time && <> <bdi>{formatTime24To12h(time, 'ar')}</bdi></>}
@@ -36,16 +36,16 @@ export const TaskMetaChips: React.FC<{ task: DayTask; todayIso: string; tomorrow
       {durationMin ? <span className="shrink-0"><bdi dir="ltr" className="font-mono-tabular">{durationMin}</bdi> د</span> : null}
       {task.recurrence && <Repeat strokeWidth={1.75} role="img" aria-label="متكررة" className="h-3 w-3 shrink-0" />}
       {task.gridVisibility === 'hidden' && (
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] [html.theme-sun_&]:bg-[var(--sun-hover)] px-1 text-[var(--text-muted)]">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink/6 sun:bg-veil/5 px-1 text-[var(--text-muted)]">
           <EyeOff strokeWidth={1.75} className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span>مخفية</span>
         </span>
       )}
       {task.gridVisibility === 'system' && (
-        <span className="shrink-0 rounded-full bg-white/[0.06] [html.theme-sun_&]:bg-[var(--sun-hover)] px-1 text-[var(--text-muted)]">مع النظام</span>
+        <span className="shrink-0 rounded-full bg-ink/6 sun:bg-veil/5 px-1 text-[var(--text-muted)]">مع النظام</span>
       )}
       {!task.completed && (late > 0 || task.rolledOver) && (
-        <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-1 text-amber-300 [html.theme-sun_&]:text-amber-700">
+        <span className="shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-1 text-amber-300 sun:text-amber-700">
           {late > 0 ? <OverdueLabel days={late} /> : 'مُرحّلة'}
         </span>
       )}

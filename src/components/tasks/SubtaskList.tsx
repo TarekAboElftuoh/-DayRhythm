@@ -6,7 +6,7 @@ import { toggleSubtask } from '../dashboard/subtaskOps';
 import { ArmedDeleteButton } from './ArmedDeleteButton';
 import { taskSheetTokens } from './sheet/taskSheetTokens';
 
-const btn = 'flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] cursor-pointer disabled:opacity-25 disabled:cursor-default';
+const btn = 'dr-press flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-[var(--text-muted)] cursor-pointer disabled:opacity-25 disabled:cursor-default';
 
 export const SubtaskList: React.FC<{ subtasks: Subtask[]; onChange: (next: Subtask[]) => void }> = ({ subtasks, onChange }) => {
   const [draft, setDraft] = useState('');
@@ -53,7 +53,7 @@ export const SubtaskList: React.FC<{ subtasks: Subtask[]; onChange: (next: Subta
                   className={`${taskSheetTokens.field} flex-1 text-xs`}
                 />
               ) : (
-                <button type="button" onClick={() => setEditing({ id: s.id, title: s.title })} className={`min-h-11 min-w-0 flex-1 truncate px-1 text-start text-xs cursor-text ${s.done ? 'text-[var(--text-muted)] line-through' : 'text-[var(--text-primary)]'}`}>
+                <button type="button" onClick={() => setEditing({ id: s.id, title: s.title })} className={`dr-press min-h-11 min-w-0 flex-1 truncate px-1 text-start text-xs cursor-text ${s.done ? 'text-[var(--text-muted)] line-through' : 'text-ink'}`}>
                   {s.title}
                 </button>
               )}

@@ -14,7 +14,7 @@ const countLabel = (n: number): React.ReactNode => {
   return <><bdi dir="ltr">{n}</bdi> {n <= 10 ? 'مهام مُرحّلة' : 'مهمة مُرحّلة'}</>;
 };
 
-const action = 'min-h-[44px] min-w-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] px-3 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:border-[var(--dr-aqua)]';
+const action = 'dr-press min-h-[44px] min-w-[44px] rounded-xl border border-hairline bg-well px-3 text-xs text-ink cursor-pointer transition-colors hover:border-[var(--dr-aqua)]';
 
 /** One calm line for tasks that rolled over; the deadline (`dueDate`) is never moved. */
 export const RolloverTriageBar: React.FC<{
@@ -32,10 +32,10 @@ export const RolloverTriageBar: React.FC<{
   };
 
   return (
-    <div className="glass-card rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-primary)]">
+    <div className="bg-well rounded-2xl border border-hairline text-ink">
       <div className="flex items-center gap-1 p-1">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 px-2 text-start text-xs text-[var(--text-primary)] cursor-pointer">
-          <TriangleAlert strokeWidth={1.75} className="h-4 w-4 shrink-0 text-amber-300 [html.theme-sun_&]:text-amber-700" />
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="dr-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 px-2 text-start text-xs text-ink cursor-pointer">
+          <TriangleAlert strokeWidth={1.75} className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-700" />
           <span className="truncate">{countLabel(rolled.length)}</span>
           <ChevronDown strokeWidth={1.75} className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
@@ -45,17 +45,17 @@ export const RolloverTriageBar: React.FC<{
       </div>
 
       {open && (
-        <ul className="max-h-[40dvh] overflow-y-auto border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
+        <ul className="max-h-[40dvh] overflow-y-auto border-t border-hairline">
           {rolled.map((task) => {
             const late = overdueDays(task, todayIso);
             return (
               <li key={task.id} className="space-y-1 px-3 py-2">
-                <p className="truncate text-sm text-[var(--text-primary)]">
+                <p className="truncate text-sm text-ink">
                   {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
                   <EmojiText text={task.title} size={15} />
                 </p>
                 <div className="flex flex-wrap items-center gap-1">
-                  <span className="me-auto text-xs text-amber-300 [html.theme-sun_&]:text-amber-700">{late > 0 && <OverdueLabel days={late} />}</span>
+                  <span className="me-auto text-xs text-amber-300 sun:text-amber-700">{late > 0 && <OverdueLabel days={late} />}</span>
                   <button type="button" onClick={() => { haptic('tick'); move(task, todayIso); }} className={action}>اليوم</button>
                   <button type="button" onClick={() => { haptic('tick'); move(task, tomorrowIso); }} className={action}>غدًا</button>
                   <button type="button" onClick={() => { haptic('tick'); move(task, undefined); }} className={action}>إلى الوارد</button>

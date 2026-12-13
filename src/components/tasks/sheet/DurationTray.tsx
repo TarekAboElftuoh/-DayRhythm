@@ -49,11 +49,11 @@ export const DurationTray: React.FC<DurationTrayProps> = ({ value, onChange }) =
           aria-label="إنقاص 5 دقائق"
           disabled={!value}
           onClick={() => set(value && value > STEP ? value - STEP : undefined)}
-          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)] disabled:cursor-default disabled:opacity-35"
+          className="dr-press flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-[var(--text-muted)] transition-colors duration-150 hover:text-ink disabled:cursor-default disabled:opacity-35"
         >
           <Minus strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         </button>
-        <span className="text-xs font-medium text-[var(--text-primary)]">
+        <span className="text-xs font-medium text-ink">
           <bdi dir="ltr" className="font-mono-tabular">{value ?? 0}</bdi> د
         </span>
         <button
@@ -61,7 +61,7 @@ export const DurationTray: React.FC<DurationTrayProps> = ({ value, onChange }) =
           aria-label="زيادة 5 دقائق"
           disabled={(value ?? 0) >= MAX_MIN}
           onClick={() => set(Math.min(MAX_MIN, (value ?? 0) + STEP))}
-          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)] disabled:cursor-default disabled:opacity-35"
+          className="dr-press flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-[var(--text-muted)] transition-colors duration-150 hover:text-ink disabled:cursor-default disabled:opacity-35"
         >
           <Plus strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         </button>

@@ -43,7 +43,7 @@ export interface TaskSheetModalProps {
   onAddList?: (name: string) => void;
 }
 
-const bodyClassName = 'flex-1 min-h-0 overflow-y-auto overflow-x-clip px-5 sm:px-4 divide-y divide-white/10 [html.theme-sun_&]:divide-[var(--sun-hairline)]';
+const bodyClassName = 'flex-1 min-h-0 overflow-y-auto overflow-x-clip px-5 sm:px-4 divide-y divide-hairline';
 
 /** Unified Add/Edit Task Sheet hosted inside a single PcModalFrame. */
 export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
@@ -90,10 +90,10 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
       onClose={onClose} onEscape={onClose} onBack={onClose}
       backdropClassName={taskSheetTokens.backdrop} panelClassName={sheetPanel}
     >
-      <div className={`${taskSheetTokens.handle} [html.theme-sun_&]:bg-[var(--sun-track)]`} aria-hidden="true" />
+      <div className={`${taskSheetTokens.handle} sun:bg-track`} aria-hidden="true" />
 
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-1 sm:px-4">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <ListTodo strokeWidth={1.75} className="size-4 text-[var(--dr-aqua)]" aria-hidden="true" />
           {heading}
         </h2>
@@ -171,7 +171,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
               haptic('tick');
               requestPinAndroidWidget('tasks', task.id);
             }}
-            className={`${taskSheetTokens.chip} [html.theme-sun_&]:hover:bg-[var(--sun-hover)]`}
+            className={`${taskSheetTokens.chip} sun:hover:bg-veil/5`}
             aria-label="تثبيت المهمة على الشاشة الرئيسية"
             title="تثبيت المهمة على الشاشة الرئيسية"
           >

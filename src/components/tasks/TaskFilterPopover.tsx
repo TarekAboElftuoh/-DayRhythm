@@ -69,7 +69,7 @@ export const TaskFilterPopover: React.FC<{
             first?.focus();
           }
         }}
-        className="fixed z-[41] max-h-[calc(100dvh-56px)] w-[min(24rem,calc(100vw-56px))] space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] p-3 text-[var(--text-primary)] outline-none"
+        className="fixed z-[41] max-h-[calc(100dvh-56px)] w-[min(24rem,calc(100vw-56px))] space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] p-3 text-ink outline-none"
       >
         <div className="flex items-center gap-2">
           <h2 id="task-filter-heading" className="text-sm font-semibold">تصفية المهام وترتيبها</h2>
@@ -85,8 +85,8 @@ export const TaskFilterPopover: React.FC<{
                 role="radio"
                 aria-checked={on}
                 onClick={() => { haptic('tick'); onChange({ priority }); }}
-                className={`flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1 rounded-xl border text-xs cursor-pointer transition-colors ${
-                  on ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                className={`dr-press flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1 rounded-xl border text-xs cursor-pointer transition-colors ${
+                  on ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
                 }`}
               >
                 {priority && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: PRIORITY_HEX[priority] }} />}
@@ -118,12 +118,12 @@ export const TaskFilterPopover: React.FC<{
                   aria-checked={on}
                   disabled={sortDisabled}
                   onClick={() => { haptic('tick'); onSort(item.value); }}
-                  className={`flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-xl border px-1 text-xs transition-colors ${
+                  className={`dr-press flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-xl border px-1 text-xs transition-colors ${
                     sortDisabled
                       ? 'cursor-not-allowed border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] opacity-40'
                       : on
                         ? 'cursor-pointer border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]'
-                        : 'cursor-pointer border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                        : 'cursor-pointer border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
                   }`}
                 >
                   {item.label}

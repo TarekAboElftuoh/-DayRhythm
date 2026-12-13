@@ -5,17 +5,17 @@ import type { UpcomingGroup } from './taskTypes';
 
 /** Date sections for the القادم lens. */
 export const UpcomingGroups: React.FC<{ groups: UpcomingGroup[]; renderTask: (task: DayTask) => React.ReactNode }> = ({ groups, renderTask }) => (
-  <>
+  <AnimatePresence initial={false} propagate>
     {groups.map((group) => (
       <section key={group.dateIso} aria-label={group.labelAr} className="space-y-1.5">
-        <h3 className="flex items-center gap-2 px-1 pt-1 text-xs font-bold text-[var(--text-primary)]">
+        <h3 className="flex items-center gap-2 px-1 pt-1 text-xs font-bold text-ink">
           <span>{group.labelAr}</span>
           <bdi dir="ltr" className="font-mono-tabular font-normal text-[var(--text-muted)]">{group.dateIso.slice(5)}</bdi>
-          <span aria-hidden="true" className="h-px flex-1 bg-white/10 [html.theme-sun_&]:bg-[var(--sun-hairline)]" />
+          <span aria-hidden="true" className="h-px flex-1 bg-hairline" />
           <span className="font-mono-tabular font-normal text-[var(--text-muted)]">{group.tasks.length}</span>
         </h3>
-        <AnimatePresence initial={false}>{group.tasks.map(renderTask)}</AnimatePresence>
+        <AnimatePresence initial={false} propagate>{group.tasks.map(renderTask)}</AnimatePresence>
       </section>
     ))}
-  </>
+  </AnimatePresence>
 );

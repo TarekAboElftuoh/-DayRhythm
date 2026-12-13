@@ -30,7 +30,7 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
       return (
         <div
           key={task.id}
-          className="glass-card flex items-center gap-2 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-3 py-2"
+          className="bg-well flex items-center gap-2 rounded-2xl border border-hairline px-3 py-2"
         >
           <div className="min-w-0 flex-1 space-y-1">
             <p className="truncate text-sm font-medium text-[var(--text-muted)] line-through">
@@ -52,7 +52,7 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
             aria-label={`إعادة فتح ${task.title}`}
             title="إعادة فتح"
             onClick={() => { haptic('click'); onReopen(task); }}
-            className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black [html.theme-sun_&]:bg-[#ffffff] text-[var(--text-muted)] transition-colors hover:border-[var(--dr-aqua)] hover:text-[var(--dr-aqua)]"
+            className="dr-press flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-hairline bg-well text-[var(--text-muted)] transition-colors hover:border-[var(--dr-aqua)] hover:text-[var(--dr-aqua)]"
           >
             <RotateCcw strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
           </button>
