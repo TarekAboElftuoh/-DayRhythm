@@ -90,7 +90,7 @@ export function buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState, 
   const safety: MedSafetyViewModel = {
     earliestSafeDoseAtMs: computeEarliestSafeDoseAtMs({ med }),
     minimumDoseIntervalMinutes: med.minimumDoseIntervalMinutes,
-    refillAlert: computeRefillAlertState(med),
+    refillAlert: computeRefillAlertState(med, med.refillAlertDays ?? 3),
     ledgerEntries: listDoseLedgerEntries(med, 4),
     timeZone,
   };
