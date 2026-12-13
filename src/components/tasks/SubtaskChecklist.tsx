@@ -1,10 +1,10 @@
 import React from 'react';
 import { m, useReducedMotion } from 'framer-motion';
-import { CheckCircle2, Circle } from 'lucide-react';
 import { haptic } from '../../services/hapticBridge';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { orderSubtasksForDisplay, toggleSubtask } from '../dashboard/subtaskOps';
 import { ArmedDeleteButton } from './ArmedDeleteButton';
+import { GlassCheckbox } from '../ui/GlassCheckbox';
 
 export interface SubtaskChecklistProps {
   task: DayTask;
@@ -51,17 +51,12 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
             transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 38 }}
             className="flex items-center gap-1"
           >
-            <button
-              type="button"
-              onClick={() => handleToggle(sub.id)}
-              aria-label={sub.done ? `إعادة فتح ${sub.title}` : `إتمام ${sub.title}`}
-              aria-pressed={sub.done}
-              className="dr-press flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors hover:text-ink"
-            >
-              {sub.done
-                ? <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-success)]" aria-hidden="true" />
-                : <Circle strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />}
-            </button>
+            <GlassCheckbox
+              tone="success"
+              checked={sub.done}
+              onChange={() => handleToggle(sub.id)}
+              ariaLabel={`إتمام ${sub.title}`}
+            />
 
             <span
               className={`min-w-0 flex-1 truncate text-xs ${
