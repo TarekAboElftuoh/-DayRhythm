@@ -1,5 +1,4 @@
 import React from 'react';
-import { X } from 'lucide-react';
 import type { DailyRhythmPlan, LifeProfile } from '../../types/dayrhythm';
 import { SunlightSettingsSection } from '../SunlightSettingsSection';
 import type { LifeProfileModalProps } from './types';
@@ -14,6 +13,7 @@ import { LocationSection } from './LocationSection';
 import { GeminiMemorySection } from './GeminiMemorySection';
 import { AccountSection } from './AccountSection';
 import { SettingsPanes, type SettingsPane } from './SettingsPanes';
+import { ModalCloseButton } from '../ui/ModalCloseButton';
 
 /** Header plus the eight cross-platform Settings sections, in fixed order. */
 export const SettingsLayout: React.FC<{
@@ -156,14 +156,7 @@ export const SettingsLayout: React.FC<{
             تُحفظ بياناتك في حسابك، بينما يبقى المظهر واللغة على هذا الجهاز
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
-          aria-label="إغلاق"
-        >
-          <X strokeWidth={1.75} className="w-5 h-5" />
-        </button>
+        <ModalCloseButton onClose={onClose} />
       </div>
       <SettingsPanes sections={sections} twoPane={twoPane} />
     </>

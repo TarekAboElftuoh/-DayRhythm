@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { FocusSanctuaryConflict } from '../../engines/focus/focusSanctuary';
 import type { FocusOutcome, FocusSession } from '../../types/dayrhythm';
@@ -28,10 +28,10 @@ export const FocusSanctuaryBanner: React.FC<FocusSanctuaryBannerProps> = ({
       <div className="font-semibold text-amber-300 [html.theme-sun_&]:text-amber-700">
         {conflict.minutesUntilStart === 0
           ? `${conflict.labelAr} نشطة الآن`
-          : `تتعارض الجلسة مع ${conflict.labelAr} (بعد ${conflict.minutesUntilStart} د)`}
+          : <>تتعارض الجلسة مع {conflict.labelAr} (بعد <bdi dir="ltr">{conflict.minutesUntilStart}</bdi> د)</>}
       </div>
       <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-        لا يتم تجاوز أوقات الصلاة أو النوم — اختر تقليص الجلسة أو البدء بعد انتهاء الوقت.
+        لا تتجاوز الجلسة أوقات الصلاة أو النوم، قلّصها أو ابدأ بعد انتهاء الوقت
       </p>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         {conflict.canShortenToFit && (
@@ -40,7 +40,7 @@ export const FocusSanctuaryBanner: React.FC<FocusSanctuaryBannerProps> = ({
             onClick={() => onShortenToFit(conflict.shortenedMinutes)}
             className="flex-1"
           >
-            تقليص إلى {conflict.shortenedMinutes} د
+            تقليص إلى <bdi dir="ltr">{conflict.shortenedMinutes}</bdi> د
           </GlassButton>
         )}
         <button
@@ -89,7 +89,6 @@ export const FocusActiveStrip: React.FC<FocusActiveStripProps> = ({
         variant="primary"
         onClick={onComplete}
       >
-        <Check className="h-3.5 w-3.5" />
         إنهاء
       </GlassButton>
     </div>
@@ -106,7 +105,7 @@ export const FocusOutcomeStrip: React.FC<FocusOutcomeStripProps> = ({ session, o
     <div className="flex items-center justify-between gap-2">
       <span className="truncate font-semibold text-[var(--text-primary)]">{session.title}</span>
       <span className="font-mono-tabular shrink-0 text-[11px] text-[var(--dr-aqua)]">
-        الفعلي: {session.elapsedMinutes} د
+        الفعلي: <bdi dir="ltr">{session.elapsedMinutes}</bdi> د
       </span>
     </div>
     <div className="mt-2 grid grid-cols-3 gap-1.5">

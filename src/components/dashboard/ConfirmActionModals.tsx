@@ -1,11 +1,14 @@
 import React from 'react';
-import { Check, CheckCircle2, Calendar, Mail, Palette } from 'lucide-react';
+import { CheckCircle2, Mail, Palette } from 'lucide-react';
 import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
-import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { GlassButton } from '../ui/GlassButton';
+import { dashSheetBackdrop } from '../ui/sheetTokens';
+
+const PANEL =
+  'w-full max-w-md max-h-full overflow-y-auto rounded-[28px] sm:rounded-2xl border bg-[var(--dr-modal-surface)] text-[var(--text-primary)] p-4 sm:p-5';
 
 export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -20,8 +23,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
         isOpen={heroOpen}
         onClose={() => setConfirmHeroCompleteId(null)}
         ariaLabel="تأكيد إنجاز المهمة الحالية"
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4 text-sm md:text-base"
-        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--dr-aqua)]/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
+        backdropClassName={dashSheetBackdrop}
+        panelClassName={`${PANEL} border-[var(--dr-aqua)]/40 space-y-4`}
       >
         {heroOpen && nextAlarmBlock && (
           <>
@@ -29,17 +32,17 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>تأكيد إنجاز المهمة الحالية؟</span>
             </h3>
-            <div className="rounded-xl border border-white/10 bg-black/50 p-3.5 text-xs md:text-sm space-y-1">
-              <div className="font-bold text-white flex items-center gap-2">
+            <div className="rounded-xl border border-white/10 bg-[var(--bg-surface)] p-3.5 text-xs md:text-sm space-y-1">
+              <div className="font-bold text-[var(--text-primary)] flex items-center gap-2">
                 <FluentEmoji emoji={nextAlarmBlock.emojiPair} size={16} />
                 <span>{nextAlarmDisplay.title}</span>
               </div>
-              <div className="font-mono-tabular text-xs md:text-xs text-zinc-400">
+              <div className="font-mono-tabular text-xs text-[var(--text-muted)]">
                 {nextAlarmBlock.isAllDay
                   ? 'طوال اليوم'
                   : nextAlarmBlock.durationMin === 0
-                    ? formatMinutes12h(nextAlarmBlock.startMin, language)
-                    : `${formatMinutes12h(nextAlarmBlock.startMin, language)} – ${formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}`}
+                    ? <bdi>{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi>
+                    : <><bdi>{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi> – <bdi>{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>}
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -55,7 +58,6 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                   else onToggleComplete(id, true);
                 }}
               >
-                <Check size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
                 <span>نعم، تم الإنجاز</span>
               </GlassButton>
               <GlassButton size="sm" onClick={() => setConfirmHeroCompleteId(null)}>
@@ -70,16 +72,17 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={Boolean(confirmDeleteGoogleEv)}
         onClose={() => setConfirmDeleteGoogleEv(null)}
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4 text-sm md:text-base"
-        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-rose-500/40 glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-3"
+        ariaLabel="تأكيد حذف الحدث من التقويم"
+        backdropClassName={dashSheetBackdrop}
+        panelClassName={`${PANEL} border-rose-500/40 space-y-3`}
       >
         {confirmDeleteGoogleEv && (
           <>
             <h3 className="text-sm font-bold text-rose-300">
-              تأكيد حذف الحدث من Google Calendar
+              تأكيد حذف الحدث من <bdi dir="ltr">Google Calendar</bdi>
             </h3>
-            <p className="text-xs text-zinc-300 leading-relaxed">
-              هل أنت متأكد من حذف «{confirmDeleteGoogleEv.summary}» نهائياً من Google Calendar؟
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              هل تريد حذف «<bdi>{confirmDeleteGoogleEv.summary}</bdi>» نهائياً من <bdi dir="ltr">Google Calendar</bdi>؟
             </p>
             <div className="flex items-center gap-2">
               <GlassButton
@@ -89,7 +92,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 disabled={syncLoading}
                 onClick={handleConfirmDeleteGoogleEvent}
               >
-                {syncLoading ? 'جارٍ الحذف...' : 'تأكيد الحذف'}
+                {syncLoading ? 'جارٍ الحذف' : 'تأكيد الحذف'}
               </GlassButton>
               <GlassButton size="sm" onClick={() => setConfirmDeleteGoogleEv(null)}>
                 إلغاء
@@ -103,25 +106,26 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={Boolean(pendingGmailEventConfirm)}
         onClose={() => setPendingGmailEventConfirm(null)}
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4 text-sm md:text-base"
-        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
+        ariaLabel="تأكيد إضافة موعد إلى التقويم"
+        backdropClassName={dashSheetBackdrop}
+        panelClassName={`${PANEL} border-[var(--dr-hairline)] space-y-4`}
       >
         {pendingGmailEventConfirm && (
           <>
             <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
               <Mail strokeWidth={1.75} className="w-4 h-4" />
-              <span>تأكيد إضافة موعد من Gmail إلى Google Calendar</span>
+              <span>تأكيد إضافة موعد من <bdi dir="ltr">Gmail</bdi> إلى <bdi dir="ltr">Google Calendar</bdi></span>
             </h3>
-            <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 text-xs space-y-1.5">
-              <div className="font-bold text-white">
+            <div className="rounded-xl border border-white/10 bg-[var(--bg-surface)] p-3.5 text-xs space-y-1.5">
+              <div className="font-bold text-[var(--text-primary)]">
                 {pendingGmailEventConfirm.suggestedAction.title}
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
-                {pendingGmailEventConfirm.dateIso} ·{' '}
-                {formatTime24To12h(pendingGmailEventConfirm.startTime24, language)} (
-                {pendingGmailEventConfirm.durationMinutes ?? 45} دقيقة)
+                <bdi dir="ltr">{pendingGmailEventConfirm.dateIso}</bdi> ·{' '}
+                <bdi>{formatTime24To12h(pendingGmailEventConfirm.startTime24, language)}</bdi> (
+                <bdi dir="ltr">{pendingGmailEventConfirm.durationMinutes ?? 45}</bdi> دقيقة)
               </div>
-              <div className="text-zinc-400 leading-relaxed">
+              <div className="text-[var(--text-muted)] leading-relaxed">
                 {pendingGmailEventConfirm.summaryAr}
               </div>
             </div>
@@ -133,7 +137,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 disabled={syncLoading}
                 onClick={handleConfirmAddGmailEvent}
               >
-                {syncLoading ? 'جارٍ الإضافة...' : 'تأكيد الإضافة إلى التقويم'}
+                {syncLoading ? 'جارٍ الإضافة' : 'تأكيد الإضافة إلى التقويم'}
               </GlassButton>
               <GlassButton size="sm" onClick={() => setPendingGmailEventConfirm(null)}>
                 إلغاء
@@ -147,28 +151,29 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={creativeOpen}
         onClose={() => setPendingCreativeCalendarConfirm(null)}
-        backdropClassName="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--backdrop-scrim)] p-2 sm:p-4 text-sm md:text-base"
-        panelClassName="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border glass-elevated p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5 space-y-4"
+        ariaLabel="تأكيد تثبيت النشاط في التقويم"
+        backdropClassName={dashSheetBackdrop}
+        panelClassName={`${PANEL} border-[var(--dr-hairline)] space-y-4`}
       >
         {pendingCreativeCalendarConfirm && pendingCreativeCalendarConfirm.suggestedSlot && (
           <>
             <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
               <Palette strokeWidth={1.75} className="w-4 h-4" />
-              <span>تأكيد تثبيت النشاط الإبداعي في Google Calendar</span>
+              <span>تأكيد تثبيت النشاط الإبداعي في <bdi dir="ltr">Google Calendar</bdi></span>
             </h3>
-            <div className="rounded-xl border border-white/10 bg-black/60 p-3.5 text-xs space-y-1.5">
-              <div className="font-bold text-white">
+            <div className="rounded-xl border border-white/10 bg-[var(--bg-surface)] p-3.5 text-xs space-y-1.5">
+              <div className="font-bold text-[var(--text-primary)]">
                 <FluentEmoji emoji={pendingCreativeCalendarConfirm.activity.emoji} size={16} className="inline-block align-[-2px] me-1" />
                 {pendingCreativeCalendarConfirm.activity.name}
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
-                اليوم ({todayCairoIso}) ·{' '}
-                {formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.startMin, language)} –{' '}
-                {formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.endMin, language)} (
-                {pendingCreativeCalendarConfirm.activity.sessionMinutes} دقيقة)
+                اليوم (<bdi dir="ltr">{todayCairoIso}</bdi>) ·{' '}
+                <bdi>{formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.startMin, language)}</bdi> –{' '}
+                <bdi>{formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.endMin, language)}</bdi> (
+                <bdi dir="ltr">{pendingCreativeCalendarConfirm.activity.sessionMinutes}</bdi> دقيقة)
               </div>
-              <div className="text-zinc-400 leading-relaxed">
-                تم اختيار هذه الفترة تلقائياً من أوقاتك الفاضية بعيداً عن الصلوات والنوم وأحداث التقويم المسجلة.
+              <div className="text-[var(--text-muted)] leading-relaxed">
+                اختيرت من أوقات فراغك بعيداً عن الصلوات والنوم ومواعيد التقويم
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -179,7 +184,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 disabled={syncLoading}
                 onClick={() => void handleConfirmScheduleCreative()}
               >
-                {syncLoading ? 'جارٍ التثبيت...' : 'تأكيد التثبيت في التقويم'}
+                {syncLoading ? 'جارٍ التثبيت' : 'تأكيد التثبيت في التقويم'}
               </GlassButton>
               <GlassButton size="sm" onClick={() => setPendingCreativeCalendarConfirm(null)}>
                 إلغاء

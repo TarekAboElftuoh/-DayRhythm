@@ -2,11 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Drawer } from 'vaul';
 import { TravelDeferrableCategory, TravelDurationMode } from '../types/dayrhythm';
 import { HOME_LOCATION } from '../engines/prayerEngine';
-import { addDaysIso, normalizeDurationMode, useIsMobileViewport, type TravelModeModalProps } from './travel/constants';
+import {
+  addDaysIso, keepOpenUnlessOverlayTap, normalizeDurationMode, useIsMobileViewport, type TravelModeModalProps,
+} from './travel/constants';
 import { TravelSections } from './travel/TravelSections';
 import { TravelModalFooter, TravelModalHeader, TravelStatusBanners } from './travel/TravelModalChrome';
 import { PcModalFrame } from './ui/PcModalFrame';
-import { glassSurface } from './ui/sheetTokens';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 export const TravelModeModal: React.FC<TravelModeModalProps> = ({
@@ -132,16 +133,18 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
     </>
   );
 
-  const surfaceClass = `${glassSurface} bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] text-[var(--text-primary)]`;
+  const surfaceClass = 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)]';
 
   if (isMobile) {
     return (
       <Drawer.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/[0.82]" />
+          <Drawer.Overlay className="fixed inset-0 z-50 bg-[var(--backdrop-scrim)]" />
           <Drawer.Content
             dir="rtl"
             aria-describedby={undefined}
+            aria-modal="true"
+            onPointerDownOutside={keepOpenUnlessOverlayTap}
             aria-label="وضع السفر"
             className={`${surfaceClass} fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] flex-col overflow-hidden rounded-[28px] border outline-none`}
           >
@@ -163,7 +166,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       onClose={onClose}
       dir="rtl"
       ariaLabel="وضع السفر"
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
       panelClassName={`${surfaceClass} flex w-full max-w-xl max-h-[90dvh] flex-col overflow-hidden rounded-2xl border`}
     >
       {renderContent(<h2 className="text-lg font-bold text-[var(--text-primary)]">وضع السفر</h2>)}

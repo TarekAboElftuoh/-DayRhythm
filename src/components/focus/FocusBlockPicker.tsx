@@ -1,8 +1,10 @@
 import React from 'react';
+import { Timer } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { FocusBlockKind, FocusBlockOption } from '../../engines/focus/focusBlocks';
 import type { FocusOutcome } from '../../types/dayrhythm';
 import { EmojiText } from '../EmojiText';
+import { EmptyState } from '../ui/EmptyState';
 
 const KIND_LABEL_AR: Record<FocusBlockKind, string> = {
   task: 'مهمة',
@@ -33,12 +35,15 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
 }) => {
   const isFree = selectedBlockId === null;
 
+  // Nothing to link: one state, the start button already runs a free session.
+  if (blocks.length === 0) return <EmptyState icon={Timer} title="لا كتل مناسبة اليوم، الجلسة حرة" />;
+
   return (
     <div className="mb-4 rounded-2xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-2.5">
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
         <span className="text-xs font-semibold text-[var(--text-primary)]">ربط التركيز بكتل اليوم</span>
         <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
-          {blocks.length > 0 ? `${blocks.length} كتل اليوم` : 'تركيز حر'}
+          <bdi dir="ltr">{blocks.length}</bdi> كتل اليوم
         </span>
       </div>
 
@@ -54,12 +59,8 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
           } ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
         >
           <span>تركيز حر (غير مرتبط بكتلة)</span>
-          <span className="font-mono-tabular text-[11px] opacity-75">25 / 50 د</span>
+          <span className="font-mono-tabular text-[11px] opacity-75"><bdi dir="ltr">25 / 50</bdi> د</span>
         </button>
-
-        {blocks.length === 0 && (
-          <p className="px-2 py-1 text-[11px] text-[var(--text-muted)]">لا توجد كتل 40 د أو أكثر اليوم</p>
-        )}
 
         {blocks.map((block) => {
           const selected = selectedBlockId === block.blockId;
@@ -87,12 +88,12 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                   </span>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
-                  <span className="font-mono-tabular">{timeLabel}</span>
-                  <span className="font-mono-tabular">{block.durationMin} د</span>
+                  <span className="font-mono-tabular"><bdi>{timeLabel}</bdi></span>
+                  <span className="font-mono-tabular"><bdi dir="ltr">{block.durationMin}</bdi> د</span>
                   <span>{KIND_LABEL_AR[block.kind]}</span>
                   {block.result && (
                     <span className="font-mono-tabular text-[var(--dr-aqua)]">
-                      فعلي {block.result.actualMinutes} د · {OUTCOME_LABEL_AR[block.result.outcome]}
+                      فعلي <bdi dir="ltr">{block.result.actualMinutes}</bdi> د · {OUTCOME_LABEL_AR[block.result.outcome]}
                     </span>
                   )}
                 </div>

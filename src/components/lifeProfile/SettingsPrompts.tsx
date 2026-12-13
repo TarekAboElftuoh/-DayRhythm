@@ -4,7 +4,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
 
 // Portaled to <body>, outside the drawer's transform; pointer-events-auto because modal drawers disable them.
-const secondary = 'flex-1 min-h-[44px] rounded-xl border border-white/[0.08] bg-[var(--bg-surface)] text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer';
+const secondary = 'flex-1 min-h-[44px] rounded-xl border border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer';
 
 /** Viewport-pinned Save/Cancel, reachable at any scroll position. */
 export const SettingsDirtyBar: React.FC<{
@@ -44,16 +44,16 @@ export const SettingsClosePrompt: React.FC<{
       role="alertdialog"
       aria-modal="true"
       aria-label="تغييرات غير محفوظة"
-      className="pointer-events-auto fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4"
+      className="pointer-events-auto fixed inset-0 z-[70] flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
       onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onKeepEditing(); }}
     >
-      <div className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#18181B] p-4 space-y-3">
-        <p className="text-sm font-bold text-white">فيه تغييرات لسه ما اتحفظتش</p>
+      <div className="w-full max-w-sm rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] p-4 space-y-3">
+        <p className="text-sm font-bold text-[var(--text-primary)]">لديك تغييرات غير محفوظة</p>
         <div className="flex items-center gap-2">
           <GlassButton variant="primary" size="md" onClick={onSave} className="flex-1 text-xs">حفظ</GlassButton>
           <button type="button" onClick={onDiscard} className={secondary}>تجاهل التغييرات</button>
         </div>
-        <button type="button" onClick={onKeepEditing} className="w-full min-h-[44px] sm:min-h-[36px] text-xs text-zinc-400 hover:text-white cursor-pointer">
+        <button type="button" onClick={onKeepEditing} className="w-full min-h-[44px] sm:min-h-[36px] text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer">
           متابعة التعديل
         </button>
       </div>

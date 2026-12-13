@@ -4,7 +4,7 @@ import { Drawer } from 'vaul';
 import { AnimatePresence, m } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
 import { useModalMotion } from '../ui/modalMotion';
-import { floatingGlassSurface } from '../ui/sheetTokens';
+import { keepOpenUnlessOverlayTap } from '../travel/constants';
 import { useSheetSweep } from '../timeline/useSheetSweep';
 
 export const LifeProfileModalShell: React.FC<{
@@ -23,14 +23,16 @@ export const LifeProfileModalShell: React.FC<{
       <Drawer.Root open={isOpen} dismissible={dismissible} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
           <Drawer.Overlay
-            className="fixed inset-0 z-50 bg-black/80"
+            className="fixed inset-0 z-50 bg-[var(--backdrop-scrim)]"
             onClick={dismissible ? undefined : onClose}
           />
           <Drawer.Content
             dir="rtl"
             aria-describedby={undefined}
+            aria-modal="true"
+            onPointerDownOutside={keepOpenUnlessOverlayTap}
             aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
-            className={`${floatingGlassSurface} bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] md:max-w-2xl md:mx-auto flex-col overflow-hidden rounded-[28px] border text-[var(--text-primary)] outline-none`}
+            className={`bg-[var(--dr-modal-surface)] border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] md:max-w-2xl md:mx-auto flex-col overflow-hidden rounded-[28px] border text-[var(--text-primary)] outline-none`}
           >
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
@@ -38,7 +40,7 @@ export const LifeProfileModalShell: React.FC<{
             {renderFormContent(
               <Drawer.Title className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
                 <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-                <span>الإعدادات والثوابت وذاكرة Gemini</span>
+                <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
               </Drawer.Title>,
               true
             )}
@@ -57,7 +59,7 @@ export const LifeProfileModalShell: React.FC<{
           key="life-profile-backdrop"
           dir="rtl"
           {...motion.backdrop}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
           role="dialog"
           aria-modal="true"
           aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
@@ -73,7 +75,7 @@ export const LifeProfileModalShell: React.FC<{
             {renderFormContent(
               <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
                 <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-                <span>الإعدادات والثوابت وذاكرة Gemini</span>
+                <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
               </h2>,
               false
             )}

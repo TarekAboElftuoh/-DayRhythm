@@ -1,20 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  X,
-  Plane,
-  MapPin,
-  Droplets,
-  Sun,
-  Calendar,
-  CheckSquare,
-  Pill,
-  PauseCircle,
-  PlayCircle,
-  RotateCcw,
-  Clock,
-} from 'lucide-react';
-import { Drawer } from 'vaul';
-import {
+import React, { useEffect, useState } from 'react';
+import { Droplets, Sun, Calendar, CheckSquare } from 'lucide-react';
+import type {
   GeoLocation,
   MedicationItem,
   DynamicHabit,
@@ -23,8 +9,12 @@ import {
   TravelDurationMode,
   TravelState,
 } from '../../types/dayrhythm';
-import { HOME_LOCATION } from '../../engines/prayerEngine';
 
+/** Vaul content guard: only a tap on the drawer's own backdrop may dismiss, never one on a layer portaled above it. */
+export function keepOpenUnlessOverlayTap(e: CustomEvent<{ originalEvent: PointerEvent }>): void {
+  const target = e.detail.originalEvent.target;
+  if (!(target instanceof Element) || !target.closest('[data-vaul-overlay]')) e.preventDefault();
+}
 
 export function useIsMobileViewport(): boolean {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
@@ -61,19 +51,19 @@ export const CATEGORY_ITEMS: ReadonlyArray<{
   descAr: string;
   Icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { id: 'water', labelAr: 'الماية', descAr: 'تنبيهات أكواب الماء', Icon: Droplets },
+  { id: 'water', labelAr: 'الماء', descAr: 'تنبيهات أكواب الماء', Icon: Droplets },
   { id: 'sunlight', labelAr: 'الأشعة المفيدة', descAr: 'جلسات التعرّض للشمس', Icon: Sun },
   { id: 'calendar', labelAr: 'التقويم', descAr: 'مواعيد تقويم Google', Icon: Calendar },
   { id: 'tasks', labelAr: 'المهام', descAr: 'مهام Google المجدولة', Icon: CheckSquare },
 ];
 
 export const DURATION_CHIPS: ReadonlyArray<{ id: TravelDurationMode; label: string }> = [
-  { id: 'until_return', label: 'مفتوح (لحد ما أرجع)' },
+  { id: 'until_return', label: 'مفتوح حتى العودة' },
   { id: '1d', label: 'يوم' },
-  { id: '2d', label: 'يومين' },
+  { id: '2d', label: 'يومان' },
   { id: '7d', label: 'أسبوع' },
-  { id: '14d', label: 'أسبوعين' },
-  { id: 'custom_date', label: 'تاريخ محدد 📅' },
+  { id: '14d', label: 'أسبوعان' },
+  { id: 'custom_date', label: 'تاريخ محدد' },
 ];
 
 export { addDaysIso, normalizeDurationMode } from '../../engines/schedule/travelPause';

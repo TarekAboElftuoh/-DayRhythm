@@ -3,50 +3,8 @@ import { Clock, PauseCircle, Pill, PlayCircle, Repeat, ShieldCheck } from 'lucid
 import type { DynamicHabit, MedicationItem, TravelDeferrableCategory, TravelDurationMode } from '../../types/dayrhythm';
 import { CATEGORY_ITEMS, DURATION_CHIPS } from './constants';
 import { GlassButton } from '../ui/GlassButton';
-
-const DURATION_LABEL_MSA: Partial<Record<TravelDurationMode, string>> = {
-  until_return: 'مفتوح حتى العودة',
-  '1d': 'يوم',
-  '2d': 'يومان',
-  '7d': 'أسبوع',
-  '14d': 'أسبوعان',
-  custom_date: 'تاريخ محدد',
-};
-
-const CATEGORY_LABEL_MSA: Partial<Record<TravelDeferrableCategory, string>> = {
-  water: 'الماء',
-};
-
-const TravelItemRow: React.FC<{
-  icon: React.ReactNode;
-  title: string;
-  subtitle?: string;
-  actionLabel: string;
-  deferred?: boolean;
-  onClick: () => void;
-}> = ({ icon, title, subtitle, actionLabel, deferred = false, onClick }) => (
-  <GlassButton
-    variant="default"
-    size="md"
-    onClick={onClick}
-    className={`w-full min-h-[44px] justify-between! gap-3 px-3 text-start ${
-      deferred
-        ? 'border-amber-400/30 [html.theme-sun_&]:border-amber-600/30 bg-amber-400/10 [html.theme-sun_&]:bg-amber-500/[0.08] hover:bg-emerald-400/10 hover:border-emerald-400/40'
-        : 'hover:border-amber-400/40 hover:bg-amber-400/[0.05]'
-    }`}
-  >
-    <span className="flex items-center gap-2 min-w-0">
-      {icon}
-      <span className="min-w-0">
-        <span className={`block text-xs font-medium truncate ${deferred ? 'text-amber-100' : 'text-[var(--text-primary)]'}`}>
-          {title}
-        </span>
-        {subtitle && <span className="block text-xs text-[var(--text-muted)] truncate">{subtitle}</span>}
-      </span>
-    </span>
-    <span className={`text-xs shrink-0 ${deferred ? 'text-emerald-300' : 'text-amber-300'}`}>{actionLabel}</span>
-  </GlassButton>
-);
+import { EmptyState } from '../ui/EmptyState';
+import { TravelItemRow } from './TravelItemRow';
 
 export const TravelSections: React.FC<{
   durationMode: TravelDurationMode;
@@ -82,7 +40,7 @@ export const TravelSections: React.FC<{
           <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-[var(--text-primary)]">مدة السفر</h3>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {DURATION_CHIPS.map((chip) => {
             const selected = durationMode === chip.id;
             return (
@@ -92,9 +50,9 @@ export const TravelSections: React.FC<{
                 size="md"
                 aria-pressed={selected}
                 onClick={() => setDurationMode(chip.id)}
-                className="min-h-[44px] px-3 text-xs font-medium"
+                className="min-h-[44px] px-2 text-xs font-medium leading-tight"
               >
-                {DURATION_LABEL_MSA[chip.id] ?? chip.label}
+                {chip.label}
               </GlassButton>
             );
           })}
@@ -139,9 +97,8 @@ export const TravelSections: React.FC<{
             <TravelItemRow
               key={id}
               icon={<Icon className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />}
-              title={CATEGORY_LABEL_MSA[id] ?? labelAr}
+              title={labelAr}
               subtitle={descAr}
-              actionLabel="تأجيل"
               onClick={() => toggleCategory(id)}
             />
           ))}
@@ -152,7 +109,6 @@ export const TravelSections: React.FC<{
               icon={<Pill strokeWidth={1.75} className="w-4 h-4 text-sky-300 shrink-0" />}
               title={med.name}
               subtitle={med.doseNote || undefined}
-              actionLabel="تأجيل"
               onClick={() => toggleMed(med.id)}
             />
           ))}
@@ -162,15 +118,12 @@ export const TravelSections: React.FC<{
               key={habit.id}
               icon={<Repeat strokeWidth={1.75} className="w-4 h-4 text-violet-300 shrink-0" />}
               title={habit.title}
-              actionLabel="تأجيل"
               onClick={() => toggleHabit(habit.id)}
             />
           ))}
 
           {activeCategories.length === 0 && activeMeds.length === 0 && activeHabits.length === 0 && (
-            <p className="text-xs text-[var(--text-muted)] text-center py-2">
-              جميع العناصر القابلة للتأجيل مؤجلة حالياً
-            </p>
+            <EmptyState icon={PauseCircle} title="كل العناصر مؤجلة" />
           )}
         </div>
       </div>
@@ -182,7 +135,7 @@ export const TravelSections: React.FC<{
             <span>مؤجل في السفر</span>
             {totalDeferredCount > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 text-xs font-mono-tabular">
-                {totalDeferredCount}
+                <bdi dir="ltr">{totalDeferredCount}</bdi>
               </span>
             )}
           </h3>
@@ -191,17 +144,14 @@ export const TravelSections: React.FC<{
 
         <div className="rounded-2xl border border-amber-400/25 [html.theme-sun_&]:border-amber-600/30 bg-amber-400/[0.04] [html.theme-sun_&]:bg-amber-500/[0.06] p-3 space-y-2">
           {totalDeferredCount === 0 ? (
-            <p className="text-xs text-[var(--text-muted)] text-center py-2">
-              لا توجد عناصر مؤجلة حالياً
-            </p>
+            <EmptyState icon={PlayCircle} title="لا عناصر مؤجلة" />
           ) : (
             <>
               {pausedCategories.map(({ id, labelAr, Icon }) => (
                 <TravelItemRow
                   key={id}
                   icon={<Icon className="w-4 h-4 text-amber-300 shrink-0" />}
-                  title={CATEGORY_LABEL_MSA[id] ?? labelAr}
-                  actionLabel="استعادة"
+                  title={labelAr}
                   deferred
                   onClick={() => toggleCategory(id)}
                 />
@@ -212,7 +162,6 @@ export const TravelSections: React.FC<{
                   key={med.id}
                   icon={<Pill strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />}
                   title={med.name}
-                  actionLabel="استعادة"
                   deferred
                   onClick={() => toggleMed(med.id)}
                 />
@@ -223,7 +172,6 @@ export const TravelSections: React.FC<{
                   key={habit.id}
                   icon={<Repeat strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />}
                   title={habit.title}
-                  actionLabel="استعادة"
                   deferred
                   onClick={() => toggleHabit(habit.id)}
                 />

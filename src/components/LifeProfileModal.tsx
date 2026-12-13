@@ -41,7 +41,7 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = (props) => {
       className={
         isSheet
           ? `flex-1 overflow-y-auto px-4 pt-2 ${isDirty ? 'pb-24' : 'pb-6'} text-[var(--text-primary)] space-y-3`
-          : 'w-full max-w-3xl h-[min(680px,84dvh)] flex flex-col overflow-hidden rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] p-5 text-[var(--text-primary)] shadow-2xl gap-3'
+          : 'w-full max-w-3xl max-h-[84dvh] flex flex-col overflow-hidden rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)] p-5 text-[var(--text-primary)] shadow-2xl gap-3'
       }
     >
       <SettingsLayout

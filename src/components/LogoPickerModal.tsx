@@ -1,9 +1,10 @@
 import React from 'react';
-import { Check, Monitor, Palette, Smartphone, X } from 'lucide-react';
+import { Monitor, Palette, Smartphone } from 'lucide-react';
 import { DEFAULT_LOGO_ID, LOGO_CONCEPTS } from './logoRegistry';
 import { PcModalFrame } from './ui/PcModalFrame';
 import { GlassButton } from './ui/GlassButton';
-import { glassSurface, sheetBackdrop, sheetHandle } from './ui/sheetTokens';
+import { sheetBackdrop, sheetFooter, sheetHandle } from './ui/sheetTokens';
+import { ModalCloseButton } from './ui/ModalCloseButton';
 
 interface LogoPickerModalProps {
   isOpen: boolean;
@@ -25,8 +26,8 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
     onClose={onClose}
     dir="rtl"
     ariaLabel="تغيير شعار برنامج إيقاع اليوم"
-    backdropClassName={sheetBackdrop}
-    panelClassName={`${glassSurface} bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] flex w-full max-w-4xl max-h-[min(92dvh,100%)] sm:max-h-[90dvh] flex-col overflow-hidden rounded-[28px] sm:rounded-2xl border text-[var(--text-primary)]`}
+    backdropClassName={`${sheetBackdrop} pointer-events-auto`}
+    panelClassName={`border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)] flex w-full max-w-4xl max-h-[min(92dvh,100%)] sm:max-h-[90dvh] flex-col overflow-hidden rounded-[28px] sm:rounded-2xl border text-[var(--text-primary)]`}
   >
     <div className={sheetHandle} />
     <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6 border-b border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)]">
@@ -39,18 +40,11 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
             شعار برنامج «إيقاع اليوم»
           </h2>
           <p className="mt-0.5 text-xs text-[var(--text-muted)] truncate">
-            الشعار الافتراضي هو «أفق الشروق الزجاجي (<bdi dir="ltr">#1</bdi>)»، ويمكنك التبديل في أي وقت.
+            الافتراضي: أفق الشروق الزجاجي <bdi dir="ltr">#1</bdi>
           </p>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={onClose}
-        className="flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 [html.theme-sun_&]:hover:bg-[var(--sun-hover)] cursor-pointer shrink-0 transition-colors"
-        aria-label="إغلاق"
-      >
-        <X strokeWidth={1.75} className="w-5 h-5" />
-      </button>
+      <ModalCloseButton onClose={onClose} />
     </header>
 
     <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 sm:px-6">
@@ -63,7 +57,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
               className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
                 isSelected
                   ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
-                  : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[#000000] [html.theme-sun_&]:bg-[#ffffff]'
+                  : 'border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)]'
               }`}
             >
               <div className="space-y-3">
@@ -78,9 +72,8 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                     <bdi dir="ltr">#{logo.number}</bdi>
                   </span>
                   {isSelected && (
-                    <span className="absolute top-2.5 start-2.5 rounded-xl bg-[var(--dr-aqua)] px-2 py-0.5 text-xs font-bold text-black flex items-center gap-1">
-                      <Check strokeWidth={1.75} className="w-4 h-4" />
-                      <span>نشط</span>
+                    <span className="absolute top-2.5 start-2.5 rounded-xl bg-[var(--dr-aqua)] px-2 py-0.5 text-xs font-bold text-black">
+                      نشط
                     </span>
                   )}
                 </div>
@@ -114,7 +107,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                   <span className="h-7 w-px bg-white/10 [html.theme-sun_&]:bg-[var(--sun-hairline)]" />
 
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1 rounded-xl bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-2 py-1.5">
+                    <div className="flex items-center gap-1 rounded-xl bg-[var(--dr-modal-surface)] border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] px-2 py-1.5">
                       <img
                         src={logo.src}
                         alt=""
@@ -143,8 +136,8 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                 {isSelected
                   ? logo.id === DEFAULT_LOGO_ID
                     ? 'الشعار الافتراضي النشط'
-                    : `الشعار النشط (#${logo.number})`
-                  : `تفعيل التصميم #${logo.number}`}
+                    : <>الشعار النشط <bdi dir="ltr">#{logo.number}</bdi></>
+                  : <>تفعيل التصميم <bdi dir="ltr">#{logo.number}</bdi></>}
               </GlassButton>
             </div>
           );
@@ -152,7 +145,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
       </div>
     </div>
 
-    <footer className="shrink-0 flex items-center gap-2 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] px-5 py-3 sm:px-6 text-xs">
+    <footer className={`${sheetFooter} sm:px-6 text-xs`}>
       <GlassButton variant="primary" size="md" onClick={onClose} className="flex-1 sm:flex-none min-h-[44px] px-6 text-xs">
         تم
       </GlassButton>

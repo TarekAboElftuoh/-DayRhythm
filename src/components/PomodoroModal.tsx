@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Play, Pause, RotateCcw, Timer, X } from 'lucide-react';
+import { Play, Pause, RotateCcw, Timer } from 'lucide-react';
 import { Drawer } from 'vaul';
 import { MotionMaxScope } from './ui/MotionMaxScope';
 import { PcModalFrame } from './ui/PcModalFrame';
 import { GlassButton } from './ui/GlassButton';
-import { glassSurface } from './ui/sheetTokens';
+import { ModalCloseButton } from './ui/ModalCloseButton';
+import { keepOpenUnlessOverlayTap, useIsMobileViewport } from './travel/constants';
+import { PomodoroDial } from './focus/PomodoroDial';
 import type { PomodoroState } from '../types/dayrhythm';
 import { usePomodoroRemainingSeconds } from '../app/pomodoroTickStore';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
@@ -15,20 +17,6 @@ import { computeElapsedMinutes } from '../engines/focus/focusSession';
 import { FocusBlockPicker } from './focus/FocusBlockPicker';
 import { FocusActiveStrip, FocusOutcomeStrip, FocusSanctuaryBanner } from './focus/FocusSessionPanels';
 
-function useIsMobileViewport(): boolean {
-  const [isMobile, setIsMobile] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
-  );
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(max-width: 767px)');
-    const onChange = () => setIsMobile(mq.matches);
-    onChange();
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-  return isMobile;
-}
 interface PomodoroModalProps {
   isOpen: boolean; onClose: () => void; state: PomodoroState; focus?: FocusController;
   onToggleRun: () => void; onReset: () => void; onSelectPreset: (minutes: 25 | 50 | 5) => void;
@@ -54,12 +42,8 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
   const selectedBlock = pickerBlocks.find((b) => b.blockId === selectedBlockId) ?? null;
   const isFocus = state.phase === 'focus';
   const accentHex = isFocus ? 'var(--accent-primary)' : 'var(--status-success)';
-  const mins = Math.floor(remainingSeconds / 60);
-  const secs = remainingSeconds % 60;
-  const progress = state.totalSeconds > 0 ? 1 - remainingSeconds / state.totalSeconds : 0;
-  const radius = 86;
-  const circumference = 2 * Math.PI * radius;
-  const dashOffset = circumference * (1 - Math.min(1, Math.max(0, progress)));
+  /** Engine breaks are fixed at 5 min; while on one, show its real length. */
+  const breakMinutes = isFocus ? 5 : Math.max(1, Math.round(state.totalSeconds / 60));
 
   const handlePrimaryPlayPause = () => {
     setPendingConflict(null);
@@ -92,38 +76,22 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
           <div className="min-w-0">
             {headerTitle}
             <p className="text-xs text-[var(--text-muted)] mt-1 truncate">
-              {isFocus ? 'جلسة تركيز تليها استراحة 5 دقائق' : 'استراحة قصيرة قبل الجلسة التالية'}
+              {isFocus
+                ? <>جلسة تركيز تليها استراحة <bdi dir="ltr">{breakMinutes}</bdi> دقائق</>
+                : <>استراحة <bdi dir="ltr">{breakMinutes}</bdi> دقائق قبل الجلسة التالية</>}
             </p>
           </div>
         </div>
-        <GlassButton variant="ghost" size="icon" onClick={onClose} className="min-h-[44px] min-w-[44px] shrink-0" aria-label="إغلاق">
-          <X strokeWidth={1.75} className="w-5 h-5" />
-        </GlassButton>
+        <ModalCloseButton onClose={onClose} />
       </div>
 
-      <div className="my-3 flex flex-col items-center">
-        <div className="relative w-44 h-44 flex items-center justify-center">
-          <svg className="w-full h-full -rotate-90" viewBox="0 0 200 200">
-            <circle cx="100" cy="100" r={radius} fill="none" stroke="var(--border-subtle)" strokeWidth="10" />
-            <circle
-              cx="100" cy="100" r={radius} fill="none" stroke={accentHex} strokeWidth="10"
-              strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={dashOffset}
-              className="motion-safe:transition-[stroke-dashoffset] motion-safe:duration-500"
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-xs font-semibold mb-1" style={{ color: accentHex }}>
-              {isFocus ? 'تركيز' : 'استراحة'}
-            </span>
-            <span className="font-mono-tabular text-4xl font-semibold text-[var(--text-primary)]">
-              <bdi dir="ltr">{String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}</bdi>
-            </span>
-            <span className="font-mono-tabular text-xs text-[var(--text-muted)] mt-1">
-              الدورات المكتملة: {state.completedCycles}
-            </span>
-          </div>
-        </div>
-      </div>
+      <PomodoroDial
+        remainingSeconds={remainingSeconds}
+        totalSeconds={state.totalSeconds}
+        isFocus={isFocus}
+        accent={accentHex}
+        completedCycles={state.completedCycles}
+      />
 
       {focus && activeSession && (
         <FocusActiveStrip
@@ -155,11 +123,11 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         />
       )}
       <div className="grid grid-cols-3 gap-2 mb-3 p-1 rounded-2xl border border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)]">
-        {([{ min: 25, label: '25 د قياسي' }, { min: 50, label: '50 د ممتد' }, { min: 5, label: '5 د استراحة' }] as const).map((p) => {
+        {([{ min: 25, label: 'د قياسي' }, { min: 50, label: 'د ممتد' }, { min: 5, label: 'د استراحة' }] as const).map((p) => {
           const active = p.min === 5 ? !isFocus : state.presetMinutes === p.min && isFocus;
           return (
             <GlassButton key={p.min} variant={active ? 'pill-active' : 'pill'} size="sm" aria-pressed={active} className="min-h-[44px]" onClick={() => { setPendingConflict(null); onSelectPreset(p.min); }}>
-              <span className="font-mono-tabular">{p.label}</span>
+              <span className="font-mono-tabular"><bdi dir="ltr">{p.min}</bdi> {p.label}</span>
             </GlassButton>
           );
         })}
@@ -185,15 +153,16 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
     </>
   );
 
-  const surfaceClass = `${glassSurface} border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] text-[var(--text-primary)]`;
+  const surfaceClass = 'border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)]';
 
   if (isMobile) {
     return (
       <Drawer.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-black/[0.82]" />
+          <Drawer.Overlay className="fixed inset-0 z-50 bg-[var(--backdrop-scrim)]" />
           <Drawer.Content
-            dir="rtl" aria-describedby={undefined} aria-label="مؤقت التركيز"
+            dir="rtl" aria-describedby={undefined} aria-label="مؤقت التركيز" aria-modal="true"
+            onPointerDownOutside={keepOpenUnlessOverlayTap}
             className={`${surfaceClass} fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom))] flex-col overflow-hidden rounded-[28px] border outline-none`}
           >
             <div className="pt-2 pb-1 flex justify-center shrink-0">
@@ -215,7 +184,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
   return (
     <PcModalFrame
       isOpen={isOpen} onClose={onClose} dir="rtl" ariaLabel="مؤقت التركيز" focusOnMount onEscape={onClose}
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/[0.82] p-4"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
       panelClassName={`${surfaceClass} w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border p-5`}
     >
       <MotionMaxScope>

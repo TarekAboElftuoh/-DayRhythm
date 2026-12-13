@@ -1,8 +1,8 @@
 import React from 'react';
-import { glassSurface, sheetBackdrop } from '../ui/sheetTokens';
-import { Trash2, Calendar, X, Pill } from 'lucide-react';
+import { dashSheetBackdrop } from '../ui/sheetTokens';
+import { ModalCloseButton } from '../ui/ModalCloseButton';
+import { Trash2, Pill } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
-import { t } from '../../engines/i18n';
 import type { DashboardController } from './useDashboardController';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { GlassButton } from '../ui/GlassButton';
@@ -21,8 +21,8 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
       isOpen={Boolean(pendingDeleteMed)}
       ariaLabel="تأكيد حذف العلاج على مرحلتين"
       onBack={cancel}
-      backdropClassName={`${sheetBackdrop} text-sm md:text-base`}
-      panelClassName={`w-full max-w-md max-h-full overflow-y-auto rounded-[28px] sm:rounded-2xl border p-4 sm:p-5 space-y-4 text-[var(--text-primary)] ${glassSurface}`}
+      backdropClassName={dashSheetBackdrop}
+      panelClassName={`w-full max-w-md max-h-full overflow-y-auto rounded-[28px] sm:rounded-2xl border p-4 sm:p-5 space-y-4 text-[var(--text-primary)] bg-[var(--dr-modal-surface)] border-[var(--dr-hairline)] [html.theme-sun_&]:border-[var(--sun-hairline)]`}
     >
       {pendingDeleteMed && (
         <>
@@ -32,26 +32,18 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                   <Trash2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
                   <span>
                     {deleteMedStep === 1
-                      ? 'تأكيد حذف العلاج — المرحلة 1 من 2'
-                      : 'التأكيد النهائي — المرحلة 2 من 2'}
+                      ? <>تأكيد حذف العلاج — المرحلة <bdi dir="ltr">1</bdi> من <bdi dir="ltr">2</bdi></>
+                      : <>التأكيد النهائي — المرحلة <bdi dir="ltr">2</bdi> من <bdi dir="ltr">2</bdi></>}
                   </span>
                 </h3>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  حماية ضد الحذف بالخطأ من قائمتك اليومية والسحابة.
+                  حماية من الحذف غير المقصود
                 </p>
               </div>
-              <GlassButton
-                variant="ghost"
-                size="icon"
-                onClick={cancel}
-                className="shrink-0"
-                aria-label="إغلاق"
-              >
-                <X strokeWidth={1.75} className="w-4 h-4" />
-              </GlassButton>
+              <ModalCloseButton onClose={cancel} />
             </div>
 
-            <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-black p-3.5 text-xs space-y-1.5">
+            <div className="rounded-xl border border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[var(--bg-surface)] p-3.5 text-xs space-y-1.5">
               <div className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
                 <Pill size={16} strokeWidth={1.5} className="shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
                 <span>{pendingDeleteMed.name}</span>
@@ -65,14 +57,17 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                       : [];
                 return times.length > 0 ? (
                   <div className="font-mono-tabular text-xs text-[var(--text-primary)]">
-                    المواعيد: {times.map((t24) => formatTime24To12h(t24, language)).join(' · ')}
+                    المواعيد:{' '}
+                    {times.map((t24, i) => (
+                      <React.Fragment key={`${i}-${t24}`}>{i > 0 && ' · '}<bdi>{formatTime24To12h(t24, language)}</bdi></React.Fragment>
+                    ))}
                   </div>
                 ) : null;
               })()}
               {typeof pendingDeleteMed.remainingDoses === 'number' &&
                 pendingDeleteMed.remainingDoses >= 0 && (
                   <div className="font-mono-tabular text-xs text-[var(--text-muted)]">
-                    الجرعات المتبقية المسجلة: {pendingDeleteMed.remainingDoses}
+                    الجرعات المتبقية المسجلة: <bdi dir="ltr">{pendingDeleteMed.remainingDoses}</bdi>
                   </div>
                 )}
             </div>
@@ -80,7 +75,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             {deleteMedStep === 1 ? (
               <div className="space-y-2.5">
                 <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-                  هل تريد حذف هذا العلاج نهائياً وإيقاف جميع تنبيهاته اليومية؟ يمكنك أيضاً ترك شات Gemini يراجع الحذف ويزيل حدثه من التقويم معك.
+                  هل تريد حذف هذا العلاج نهائياً وإيقاف تنبيهاته؟ يمكن أيضاً أن يراجع <bdi dir="ltr">Gemini</bdi> الحذف ويزيل حدثه من التقويم
                 </p>
                 <div className="flex flex-col gap-2">
                   <GlassButton
@@ -91,7 +86,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                     }}
                     className="w-full text-xs font-bold"
                   >
-                    متابعة للحذف (المرحلة 1 من 2) ←
+                    متابعة للحذف
                   </GlassButton>
                   <GlassButton
                     variant="primary"
@@ -106,15 +101,11 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                     }}
                     className="w-full text-xs"
                   >
-                    اطلب من شات Gemini الحذف والمراجعة
+                    اطلب من <bdi dir="ltr">Gemini</bdi> الحذف والمراجعة
                   </GlassButton>
                   <GlassButton
                     variant="default"
-                    onClick={() => {
-                      setPendingDeleteMed(null);
-                      setDeleteMedStep(1);
-                      setDeleteMedConfirmed(false);
-                    }}
+                    onClick={cancel}
                     className="w-full text-xs"
                   >
                     إلغاء — الاحتفاظ بالعلاج
@@ -131,7 +122,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                     className="mt-0.5 h-4 w-4 accent-rose-500 cursor-pointer shrink-0"
                   />
                   <span className="text-xs text-[var(--text-primary)] leading-relaxed">
-                    نعم، أؤكد حذف <strong className="text-[var(--text-primary)]">«{pendingDeleteMed.name}»</strong> نهائياً من قائمتي والسحابة ولن يتم التذكير به مجدداً.
+                    نعم، أؤكد حذف <strong className="text-[var(--text-primary)]">«<bdi>{pendingDeleteMed.name}</bdi>»</strong> نهائياً من قائمتي والسحابة وإيقاف التذكير به
                   </span>
                 </label>
 

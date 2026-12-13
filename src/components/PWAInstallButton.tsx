@@ -45,7 +45,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ language }) 
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border border-white/15 bg-white/[0.04] text-zinc-200 hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+          className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border border-white/15 bg-white/[0.04] text-[var(--text-primary)] hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
         >
           <Download strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
           <span className="sm:hidden">{language === 'ar' ? 'تثبيت' : 'Install'}</span>
@@ -54,20 +54,22 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ language }) 
 
         {showIOSGuide && typeof document !== 'undefined' && createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby={guideTitleId}
             dir={language === 'ar' ? 'rtl' : 'ltr'}
           >
-            <div className="w-full max-w-sm rounded-2xl border border-[var(--dr-aqua)]/40 glass-elevated p-5 space-y-3 text-xs">
-              <h3 id={guideTitleId} className="text-sm font-bold text-white">
-                {language === 'ar' ? 'تثبيت إيقاع اليوم على iPhone / iPad' : 'Install on iPhone / iPad'}
-              </h3>
-              <p className="text-zinc-300 leading-relaxed">
+            <div className="w-full max-w-sm rounded-2xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-modal-surface)] p-5 space-y-3 text-xs">
+              <h3 id={guideTitleId} className="text-sm font-bold text-[var(--text-primary)]">
                 {language === 'ar'
-                  ? '1. اضغط زر المشاركة (Share) أسفل متصفح Safari.\n2. اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).'
-                  : '1. Tap the Share button in Safari.\n2. Tap Add to Home Screen.'}
+                  ? <>تثبيت إيقاع اليوم على <bdi dir="ltr">iPhone / iPad</bdi></>
+                  : 'Install on iPhone / iPad'}
+              </h3>
+              <p className="text-[var(--text-muted)] leading-relaxed whitespace-pre-line">
+                {language === 'ar'
+                  ? <><bdi dir="ltr">1</bdi>. اضغط زر المشاركة <bdi dir="ltr">(Share)</bdi> أسفل متصفح <bdi dir="ltr">Safari</bdi>{'\n'}<bdi dir="ltr">2</bdi>. اختر «إضافة إلى الشاشة الرئيسية» <bdi dir="ltr">(Add to Home Screen)</bdi></>
+                  : '1. Tap the Share button in Safari\n2. Tap Add to Home Screen'}
               </p>
               <GlassButton
                 variant="primary"
@@ -75,7 +77,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ language }) 
                 onClick={closeIOSGuide}
                 className="w-full"
               >
-                {language === 'ar' ? 'حسناً' : 'Close'}
+                {language === 'ar' ? 'إغلاق' : 'Close'}
               </GlassButton>
             </div>
           </div>,

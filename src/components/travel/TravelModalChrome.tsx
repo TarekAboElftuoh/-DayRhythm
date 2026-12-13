@@ -1,7 +1,9 @@
 import React from 'react';
-import { MapPin, Plane, RotateCcw, X } from 'lucide-react';
+import { MapPin, Plane, RotateCcw } from 'lucide-react';
 import type { TravelState } from '../../types/dayrhythm';
 import { GlassButton } from '../ui/GlassButton';
+import { ModalCloseButton } from '../ui/ModalCloseButton';
+import { sheetFooter } from '../ui/sheetTokens';
 
 export const TravelModalHeader: React.FC<{
   active: boolean;
@@ -28,15 +30,7 @@ export const TravelModalHeader: React.FC<{
         </p>
       </div>
     </div>
-    <GlassButton
-      variant="ghost"
-      size="icon"
-      onClick={onClose}
-      className="min-h-[44px] min-w-[44px] shrink-0"
-      aria-label="إغلاق"
-    >
-      <X strokeWidth={1.75} className="w-5 h-5" />
-    </GlassButton>
+    <ModalCloseButton onClose={onClose} />
   </header>
 );
 
@@ -55,13 +49,13 @@ export const TravelStatusBanners: React.FC<{
             {travelState.returnDate ? (
               <>ينتهي تلقائياً بتاريخ <bdi dir="ltr">{travelState.returnDate}</bdi></>
             ) : (
-              'مفتوح حتى تضغط رجعت من السفر'
+              'مفتوح حتى تضغط «عدت من السفر»'
             )}
           </div>
         </div>
         <GlassButton variant="primary" size="md" onClick={onReturnNow} className="min-h-[44px] text-xs">
           <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
-          <span>رجعت من السفر</span>
+          <span>عدت من السفر</span>
         </GlassButton>
       </div>
     )}
@@ -78,7 +72,7 @@ export const TravelStatusBanners: React.FC<{
         {adhanLeadMinutes > 0 ? (
           <>مواقيت <bdi dir="ltr">GPS</bdi> · تنبيه <bdi dir="ltr">-{adhanLeadMinutes}</bdi> د</>
         ) : (
-          <>مواقيت <bdi dir="ltr">GPS</bdi> دقيقة</>
+          <>مواقيت دقيقة عبر <bdi dir="ltr">GPS</bdi></>
         )}
       </span>
     </div>
@@ -90,7 +84,7 @@ export const TravelModalFooter: React.FC<{
   onConfirm: () => void;
   onClose: () => void;
 }> = ({ active, onConfirm, onClose }) => (
-  <footer className="shrink-0 border-t border-white/10 [html.theme-sun_&]:border-[var(--sun-hairline)] bg-[#000000] [html.theme-sun_&]:bg-[#ffffff] px-5 py-3 flex items-center gap-2">
+  <footer className={sheetFooter}>
     <GlassButton variant="primary" size="md" className="flex-1 min-h-[44px] text-xs" onClick={onConfirm}>
       {active ? 'حفظ التعديلات' : 'تفعيل وضع السفر'}
     </GlassButton>
