@@ -1,17 +1,11 @@
 # DayRhythm
 
-## Theme & Mobile (OnePlus 12R/OxygenOS 16)
-- AMOLED: `#000000` canvas/cards/bars/tasks (`#09090B` max ONLY for elevated modals/sheets; ZERO green/teal tints); Mint `#7FFFD4` accent/1px rim only.
-- Sun: `#EEF1F4` canvas, `#FFFFFF` cards, `#0A7A61` accent (`>=4.5:1`).
-- RTL Arabic, 12h, 5m grid; `421x926`, 28px edge guard, Predictive Back, safe areas, >=44px targets, no heavy `backdrop-filter`.
-- 0 Arabic `letter-spacing`, `<bdi dir="ltr">` Latin/nums, logical CSS, 4px steps, named transitions (no `transition-all`/glow/emoji).
-- Portal modals to `document.body`; 200ms post-entrance sweep; `@layer components`: static `overflow-x: clip` (no reflow).
-
-## Engineering & Git
-- Files <=240L. Never touch `adhanMinutes`/`prayerDurations`. No local builds (CI). Push `main`; never stage `dev-dist/`.
-- React 19 + TypeScript 7 strict (no `any`/blind `as`), `localStorage` writes on user action/accepted sync only, Spirc WS + Firestore, 90% battery alerts, audio sanctuary.
-
-## Workflow & Handoff
-- `caveman` English. Verify: targeted `vitest` + `tsc --noEmit`.
-- Start: read `.handoff/progress.md` + `.handoff/task_plan.md` (first 50L).
-- Stop: update `.handoff/progress.md` (5-line summary) before ending.
+- Live CSS tokens in `src/index.css` and `src/styles/` are the single source of truth. Sun: `#F3F1EC` canvas, `#FAF9F6`/`#F7FAFB` cards, `#0B6E58` accent. AMOLED: `#000000` canvas, live glass surfaces.
+- Never add global selectors matching Tailwind classes or unlayered rules overriding utilities.
+- High risk: `glass*.css`, token files, `sheetTokens.ts`, `press.css`, `GlassButton`, `PcModalFrame`. Change at most one per commit.
+- Never edit visual/theme tests in the same commit just to force a visual change to pass.
+- RTL Arabic, 12h/5m, 421x926, 28px guard, safe areas, 44px targets, Predictive Back. Zero Arabic tracking, LTR `bdi`, logical CSS, 4px steps. Named transitions, no glow/emoji/heavy blur.
+- Portal to body, 200ms sweep, static `overflow-x: clip` in components layer.
+- <=240 lines/file. Protect `adhanMinutes`/`prayerDurations`. React 19/TS 7 strict. Storage on action/sync only. Spirc/Firestore, 90% battery alerts, audio sanctuary.
+- No local builds. Targeted Vitest + tsc. Push main. Never stage dev-dist.
+- Caveman English. Read first 50 lines of handoff progress/plan. End with five-line progress update.

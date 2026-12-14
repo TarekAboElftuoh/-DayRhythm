@@ -2,13 +2,18 @@
 
 ## Living Horizon + Ambient Glass
 
-Use opaque surfaces and hairline borders to define layers. Give the current
+Use glass surfaces and hairline borders to define layers. Give the current
 rhythm, primary action, and active navigation the clearest visual emphasis.
+
+The live CSS token files are the single source of truth. See
+`src/index.css` and `src/styles/tokens.css` for AMOLED tokens,
+`src/styles/glass*.css` for glass treatments, and
+`src/styles/theme-sun-tokens.css` and `src/styles/theme-sun.css` for Sun.
 
 | Token | AMOLED | Sun |
 |---|---|---|
 | Canvas | `#000000` | `#F3F1EC` |
-| Opaque surfaces | `#000000`, `#09090B`, `#18181B` | `#FAF9F6` for cards, `#FDFCFA` for elevated surfaces and modals |
+| Card surfaces | Smoked glass via `--bg-card` and `--bg-card-elevated` | `#FAF9F6` base card token, `#F7FAFB` glass cards |
 | Tracks and locked surfaces | `--dr-track`, `--bg-locked` | `#EAE7E0` |
 | Primary and muted text | `#FFFFFF`, `#94B8B2` | `#181A1F`, `#4A5058` |
 | Surface boundaries | 1px hairline borders | 1px hairline borders |
@@ -35,6 +40,9 @@ Emoji that come from data (prayer, session, habit, task and alert glyphs) render
 
 ## Motion and implementation
 
+- Never add global selectors matching Tailwind classes or unlayered rules that override utilities.
+- Treat `glass*.css`, token files, `sheetTokens.ts`, `press.css`, `GlassButton`, and `PcModalFrame` as high risk. Change at most one of these per commit.
+- Never edit a visual or theme test in the same commit just to force a visual change to pass.
 - Use named transition properties. Wildcard transitions and CSS backdrop effects, including blur, are prohibited.
 - Use motion for spatial continuity and interaction feedback. Keep entrances short and respect reduced-motion preferences.
 - Derive clock and countdown displays from timestamps. Display updates must never use repeating interval timers.
