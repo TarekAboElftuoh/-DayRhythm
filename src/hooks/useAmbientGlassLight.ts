@@ -8,7 +8,10 @@ export interface AmbientPickerState { active: ReadonlySet<HTMLElement>; cooldown
 
 export const AMBIENT_GLASS_SELECTOR = [
   '.glass-card', '.glass-elevated:not(.glass-bar)',
-  '[aria-modal="true"]:not(.inset-0)', '[aria-modal="true"].inset-0 > [class*="border"]', '[data-vaul-drawer]',
+  '[aria-modal="true"]:not(.inset-0):not(.dr-sheet-backdrop)',
+  '[aria-modal="true"].inset-0 > [class*="border"]',
+  '[aria-modal="true"].dr-sheet-backdrop > [class*="border"]',
+  '[data-vaul-drawer]',
   '[data-ambient-glass]:not([data-ambient-glass="off"])',
 ].join(', ');
 
@@ -32,7 +35,7 @@ export function sampleAmbientDelayMs(rng: () => number = Math.random): number {
 }
 
 export function classifyGlassTier(el: Element, width: number): AmbientGlassTier {
-  if (el.getAttribute('data-ambient-glass') === 'hero' || el.matches(HERO_SURFACE) || Boolean(el.parentElement?.matches('[aria-modal="true"].inset-0'))) return 'hero';
+  if (el.getAttribute('data-ambient-glass') === 'hero' || el.matches(HERO_SURFACE) || Boolean(el.parentElement?.matches('[aria-modal="true"].inset-0, [aria-modal="true"].dr-sheet-backdrop'))) return 'hero';
   if (el.classList.contains('glass-btn--primary')) return 'cta';
   return width >= 140 && !el.classList.contains('glass-pill') ? 'card' : 'micro';
 }

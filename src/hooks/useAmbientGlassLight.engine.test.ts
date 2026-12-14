@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sheetBackdrop } from '../components/ui/sheetTokens';
 import { cancelAmbientPass, startAmbientGlassEngine } from './useAmbientGlassLight';
 import { MockEl, asEl, stubEngineEnv } from './ambientGlassTestDom';
 
@@ -58,14 +59,15 @@ describe('ambient glass engine', () => {
     stopReduced();
   });
 
-  it('sweeps open modal panels instead of pausing the ambient engine', () => {
+  it('sweeps open modal panels and excludes the sheet backdrop', () => {
     vi.useFakeTimers();
     const body = new MockEl(), card = body.append(new MockEl(['glass-card']));
-    const modal = body.append(new MockEl(['fixed', 'inset-0'], { 'aria-modal': 'true' }));
+    const modal = body.append(new MockEl(sheetBackdrop.split(/\s+/), { 'aria-modal': 'true' }));
     const panel = modal.append(new MockEl(['border', 'rounded-2xl']));
     stubEngineEnv(body);
     const stop = startAmbientGlassEngine(() => 0);
     vi.advanceTimersByTime(1400);
+    expect(modal.getAttribute('data-ambient-sweep')).toBeNull();
     expect(panel.getAttribute('data-ambient-sweep')).toBe('rtl');
     expect(panel.style.getPropertyValue('--dr-amb-dur')).toBe('3000ms');
     expect(card.getAttribute('data-ambient-sweep')).toBeNull();

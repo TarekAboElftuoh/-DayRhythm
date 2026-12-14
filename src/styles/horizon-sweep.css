@@ -53,7 +53,7 @@
 /* Sweep hosts are static (never toggled); utilities (fixed/absolute/overflow-*) win by layer order.
    x-only clip: light is contained, vertical popovers (TaskFilterPopover, MedRow menu) stay visible. */
 @layer components {
-  :where(.glass-card, .glass-elevated:not(.glass-bar), .glass-btn, .glass-pill, [aria-modal="true"]:not(.inset-0), [aria-modal="true"].inset-0 > [class*="border"], [data-vaul-drawer], [data-ambient-glass]:not([data-ambient-glass="off"]), [data-sweep-scope="modal"]) {
+  :where(.glass-card, .glass-elevated:not(.glass-bar), .glass-btn, .glass-pill, [aria-modal="true"]:not(.inset-0):not(.dr-sheet-backdrop), [aria-modal="true"].inset-0 > [class*="border"], [aria-modal="true"].dr-sheet-backdrop > [class*="border"], [data-vaul-drawer], [data-ambient-glass]:not([data-ambient-glass="off"]), [data-sweep-scope="modal"]) {
     position: relative;
     overflow-x: clip;
   }

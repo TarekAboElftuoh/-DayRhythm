@@ -12,7 +12,7 @@ final class BridgeUiCalls {
     }
 
     static void applyThemeChrome(MainActivity activity, boolean sun) {
-        int c = sun ? Color.parseColor("#EEF1F4") : Color.BLACK;
+        int c = sun ? Color.parseColor("#F3F1EC") : Color.BLACK;
         WebView webView = activity.webView();
         if (webView != null) {
             webView.setBackgroundColor(c);
