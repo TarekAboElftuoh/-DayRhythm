@@ -1,7 +1,46 @@
 import React from 'react';
-import { Leaf, AlertCircle, ShoppingBag } from 'lucide-react';
+import { Leaf, AlertCircle, ShoppingBag, X } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
+import type { TomorrowAlertInfo } from '../../types/dayrhythm';
+import { saveFlag } from '../../utils/persistedSetter';
+
+function EarlyReminder({ alert }: { alert: TomorrowAlertInfo }) {
+  const key = `dr.earlyReminder.dismissed.${alert.tomorrowIso}`;
+  const [dismissed, setDismissed] = React.useState(() => {
+    try { return localStorage.getItem(key) === '1'; }
+    catch { return false; }
+  });
+  React.useEffect(() => {
+    const syncDismissal = (event: StorageEvent) => {
+      if (event.key === key && event.newValue === '1') setDismissed(true);
+    };
+    window.addEventListener('storage', syncDismissal);
+    return () => window.removeEventListener('storage', syncDismissal);
+  }, [key]);
+  if (dismissed) return null;
+
+  return (
+    <div dir="rtl" className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.04] px-4 py-3 text-[13px]">
+      <div className="flex items-start gap-2">
+        <AlertCircle size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+        <div className="min-w-0 flex-1 space-y-1 wrap-anywhere leading-relaxed">
+          <p className="font-semibold text-ink">{alert.headlineAr}</p>
+          <p className="text-[var(--text-muted)]">{alert.detailAr}</p>
+        </div>
+        <GlassButton
+          variant="ghost" size="icon" className="shrink-0" aria-label="إخفاء التذكير لهذا اليوم"
+          onClick={() => {
+            saveFlag(key)(true);
+            setDismissed(true);
+          }}
+        >
+          <X size={16} aria-hidden="true" />
+        </GlassButton>
+      </div>
+    </div>
+  );
+}
 
 export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -178,28 +217,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
         </div>
       )}
 
-      {tomorrowAlert && (
-        <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.04] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[13px]">
-          <div className="flex items-center gap-3 min-w-0">
-            <AlertCircle strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-            <div className="min-w-0 truncate">
-              <span className="font-semibold text-ink">{tomorrowAlert.headlineAr}</span>
-              <span className="text-[var(--text-muted)]"> · {tomorrowAlert.detailAr.trimEnd().replace(/[.۔]+$/, '')}</span>
-            </div>
-          </div>
-          <GlassButton
-            variant="primary" size="sm"
-            onClick={() =>
-              onOpenAssistantWithPrompt(
-                `غدًا ${tomorrowAlert.weekdayAr} (${tomorrowAlert.tomorrowIso}) عندي: ${tomorrowAlert.detailAr} — ساعدني أرتّب جدول الغد مع مراعاة الصلاة والنوم`
-              )
-            }
-            className="shrink-0 whitespace-nowrap"
-          >
-            رتّب الغد
-          </GlassButton>
-        </div>
-      )}
+      {tomorrowAlert && <EarlyReminder key={tomorrowAlert.tomorrowIso} alert={tomorrowAlert} />}
     </>
   );
 };
