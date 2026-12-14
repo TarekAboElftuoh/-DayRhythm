@@ -11,7 +11,6 @@ import { formatDurationAr } from '../../engines/rhythm/constants';
 import { HeroCountdownClock } from './HeroCountdownClock';
 import { HeroPrayerStrip } from './HeroPrayerStrip';
 import { FluentEmoji } from '../FluentEmoji';
-import { useIsMobileViewport } from '../lifeProfile/types';
 
 const EMPTY_SUNLIGHT_SESSIONS: ComputedSunlightSession[] = [];
 
@@ -59,23 +58,18 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     guestNextPrayer, heroProgressPct,
   } = props;
   const heroEmoji = nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? null;
-  const isMobile = useIsMobileViewport();
   const canComplete = Boolean(nextAlarmBlock && !nextAlarmBlock.isAnchor);
   return (
     <>
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
         <section className="glass-card rounded-2xl border p-4 sm:p-5 space-y-4">
-          <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-x-6">
+          <div className={`grid min-w-0 gap-4 lg:items-center ${canComplete
+            ? 'lg:grid-cols-[minmax(0,1fr)_auto_auto]' : 'lg:grid-cols-[minmax(0,1fr)_auto]'}`}>
             <div className="min-w-0 flex-1 space-y-2">
-              {(isMobile || nextAlarmBlock || guestNextPrayer) && (
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[13px] text-[var(--dr-aqua)] font-semibold">
-                    {nextAlarmBlock || guestNextPrayer
-                      ? isNextBlockHappeningNow ? 'الآن' : language === 'ar' ? 'القادم' : 'Up Next'
-                      : ''}
-                  </p>
-                  {isMobile && <PomodoroHeroButton compact pomodoro={pomodoro} onOpenPomodoro={onOpenPomodoro} />}
-                </div>
+              {(nextAlarmBlock || guestNextPrayer) && (
+                <p className="text-[13px] text-[var(--dr-aqua)] font-semibold">
+                  {isNextBlockHappeningNow ? 'الآن' : language === 'ar' ? 'القادم' : 'Up Next'}
+                </p>
               )}
 
               <div className="flex items-start gap-3">
@@ -133,17 +127,20 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
               </div>
             </div>
 
-            <HeroCountdownClock
-              activeTimeZone={activeTimeZone}
-              language={language}
-              calendarConnected={calendarConnected}
-              nextAlarmBlock={nextAlarmBlock}
-              isNextBlockHappeningNow={isNextBlockHappeningNow}
-              guestNextPrayer={guestNextPrayer}
-            />
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:w-fit sm:justify-self-end">
+              <HeroCountdownClock
+                activeTimeZone={activeTimeZone}
+                language={language}
+                calendarConnected={calendarConnected}
+                nextAlarmBlock={nextAlarmBlock}
+                isNextBlockHappeningNow={isNextBlockHappeningNow}
+                guestNextPrayer={guestNextPrayer}
+              />
+              <PomodoroHeroButton pomodoro={pomodoro} onOpenPomodoro={onOpenPomodoro} />
+            </div>
 
             <div
-              className="sm:col-span-2 lg:col-span-3 lg:row-start-2 h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 sun:bg-track overflow-hidden"
+              className="col-span-full lg:row-start-2 h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 sun:bg-track overflow-hidden"
               role="progressbar"
               aria-label={language === 'ar' ? 'تقدم الحدث' : 'Event progress'}
               aria-valuenow={heroProgressPct}
@@ -156,19 +153,14 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
               />
             </div>
 
-            {(!isMobile || canComplete) && (
-            <div className="grid grid-cols-2 max-md:grid-cols-1 sm:col-span-2 sm:w-72 lg:col-span-1 lg:col-start-3 lg:row-start-1 items-stretch gap-2">
-              {!isMobile && <PomodoroHeroButton pomodoro={pomodoro} onOpenPomodoro={onOpenPomodoro} />}
-              {nextAlarmBlock && !nextAlarmBlock.isAnchor && (
-                <Pressable
-                  type="button"
-                  onClick={() => setConfirmHeroCompleteId(nextAlarmBlock.id)}
-                  className="col-start-2 max-md:col-start-auto glass-btn glass-btn--primary min-h-[44px] px-2 sm:px-4 py-2 rounded-xl text-[13px] md:text-sm font-semibold cursor-pointer whitespace-nowrap flex items-center justify-center gap-2"
-                >
-                  {language === 'ar' ? 'إنجاز المهمة' : 'Mark done'}
-                </Pressable>
-              )}
-            </div>
+            {nextAlarmBlock && canComplete && (
+              <Pressable
+                type="button"
+                onClick={() => setConfirmHeroCompleteId(nextAlarmBlock.id)}
+                className="lg:col-start-3 lg:row-start-1 glass-btn glass-btn--primary min-h-11 px-2 sm:px-4 py-2 rounded-xl text-[13px] md:text-sm font-semibold cursor-pointer whitespace-nowrap flex items-center justify-center"
+              >
+                {language === 'ar' ? 'إنجاز المهمة' : 'Mark done'}
+              </Pressable>
             )}
           </div>
 
