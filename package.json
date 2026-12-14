@@ -12,7 +12,8 @@
     "build:native": "node scripts/build-native-web.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && pnpm run lint:eslint",
+    "lint:eslint": "eslint . --ignore-pattern \"dev-dist/**\"",
     "test": "vitest run",
     "test:watch": "vitest",
     "verify": "pnpm run lint && pnpm test && pnpm run build:native"

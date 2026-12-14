@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Color;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -33,7 +34,24 @@ public class MainActivity extends ComponentActivity {
     public static volatile boolean isInForeground = false;
     public static final String EXTRA_WIDGET_ACTION = "dayrhythm_widget_action";
     static final String APP_HOST = "gen-lang-client-0625331922.web.app";
+    static final String APP_FIREBASE_HOST = "gen-lang-client-0625331922.firebaseapp.com";
     static final String APP_ORIGIN = "https://gen-lang-client-0625331922.web.app/index.html";
+
+    static boolean isTrustedAppOrigin(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        int port = uri.getPort();
+        return "https".equalsIgnoreCase(scheme)
+                && APP_HOST.equalsIgnoreCase(host)
+                && (port == -1 || port == 443)
+                && uri.getUserInfo() == null;
+    }
+
+    static boolean isTrustedAppOrigin(String origin) {
+        if (origin == null || origin.isEmpty()) return false;
+        return isTrustedAppOrigin(Uri.parse(origin));
+    }
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView webView;

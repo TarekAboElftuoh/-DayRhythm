@@ -33,6 +33,9 @@ jobs:
       - name: TypeScript type check
         run: pnpm exec tsc --noEmit
 
+      - name: ESLint
+        run: pnpm run lint:eslint
+
       - name: Unit tests
         run: pnpm test
 

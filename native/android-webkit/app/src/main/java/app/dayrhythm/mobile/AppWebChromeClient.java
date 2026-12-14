@@ -48,12 +48,21 @@ final class AppWebChromeClient extends WebChromeClient {
 
     @Override
     public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+        if (!MainActivity.isTrustedAppOrigin(origin)) {
+            callback.invoke(origin, false, false);
+            return;
+        }
         permissions.requestLocationIfMissing();
         callback.invoke(origin, true, true);
     }
 
     @Override
     public void onPermissionRequest(PermissionRequest request) {
+        if (request == null) return;
+        if (!MainActivity.isTrustedAppOrigin(request.getOrigin())) {
+            request.deny();
+            return;
+        }
         request.grant(request.getResources());
     }
 

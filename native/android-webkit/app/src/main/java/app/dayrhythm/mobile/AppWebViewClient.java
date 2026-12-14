@@ -85,24 +85,39 @@ final class AppWebViewClient extends WebViewClient {
         return super.shouldInterceptRequest(view, request);
     }
 
+    private static boolean isDomainOrSubdomain(String host, String domain) {
+        return host.equals(domain) || host.endsWith("." + domain);
+    }
+
+    static boolean isAllowedInAppUri(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase(java.util.Locale.ROOT) : "";
+        String host = uri.getHost() != null ? uri.getHost().toLowerCase(java.util.Locale.ROOT) : "";
+        if (host.isEmpty()) return false;
+        if (("http".equals(scheme) || "https".equals(scheme))
+                && (host.equals("localhost") || host.equals("127.0.0.1"))) {
+            return true;
+        }
+        if (!"https".equals(scheme)) return false;
+        return host.equals(MainActivity.APP_HOST)
+                || host.equals(MainActivity.APP_FIREBASE_HOST)
+                || isDomainOrSubdomain(host, "google.com")
+                || isDomainOrSubdomain(host, "googleapis.com")
+                || isDomainOrSubdomain(host, "googleusercontent.com")
+                || isDomainOrSubdomain(host, "gstatic.com");
+    }
+
     @Override
     public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-        Uri uri = request.getUrl();
-        String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
-        if (host.equals(MainActivity.APP_HOST)
-                || host.equals("localhost")
-                || host.equals("127.0.0.1")
-                || host.endsWith("google.com")
-                || host.endsWith("googleapis.com")
-                || host.endsWith("googleusercontent.com")
-                || host.endsWith("gstatic.com")
-                || host.endsWith("firebaseapp.com")
-                || host.endsWith("web.app")) {
+        Uri uri = request != null ? request.getUrl() : null;
+        if (isAllowedInAppUri(uri)) {
             return false;
         }
-        try {
-            activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
-        } catch (Exception ignored) {
+        if (uri != null) {
+            try {
+                activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            } catch (Exception ignored) {
+            }
         }
         return true;
     }
