@@ -15,46 +15,32 @@
         var(--glass-peak) 76%,
         transparent 98%
       ) top / 100% 1px no-repeat,
-      radial-gradient(
-        ellipse 85% 100% at 88% -24%,
-        var(--glass-light) 0%,
-        transparent 62%
-      ),
-      radial-gradient(
-        ellipse 65% 55% at 5% 115%,
-        var(--glass-return) 0%,
-        transparent 60%
-      ),
       var(--glass-base);
-    border: 1px solid rgb(127 255 212 / 16%);
+    border: 1px solid rgb(255 255 255 / 8%);
   }
 
   .glass-card {
-    --glass-base: #071010;
-    --glass-light: rgb(127 255 212 / 13%);
-    --glass-return: rgb(127 255 212 / 4.5%);
+    --glass-base: #000000;
     --glass-peak: rgb(224 255 246 / 68%);
-    border-top-color: rgb(127 255 212 / 32%);
+    border-top-color: rgb(127 255 212 / 24%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 11%),
-      inset 0 -1px 0 rgb(127 255 212 / 7%),
+      inset 0 -1px 0 rgb(255 255 255 / 4%),
       inset 1px 0 0 rgb(255 255 255 / 3%);
   }
 
   .glass-elevated {
-    --glass-base: #0D191A;
-    --glass-light: rgb(127 255 212 / 17%);
-    --glass-return: rgb(127 255 212 / 6%);
+    --glass-base: #09090B;
     --glass-peak: rgb(235 255 249 / 78%);
-    border-top-color: rgb(127 255 212 / 40%);
+    border-top-color: rgb(127 255 212 / 32%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 13%),
-      inset 0 -1px 0 rgb(127 255 212 / 9%),
+      inset 0 -1px 0 rgb(255 255 255 / 5%),
       inset 1px 0 0 rgb(255 255 255 / 3%),
       0 16px 36px -20px rgb(0 0 0 / 80%);
   }
 
-  /* Top/bottom navigation bars: opaque depth gradient + illuminated 1px edge */
+  /* Top/bottom navigation bars: pure AMOLED black + illuminated 1px edge */
   .glass-bar,
   .glass-elevated.glass-bar {
     --bar-edge: bottom;
@@ -67,13 +53,8 @@
         rgb(224 255 246 / 58%) 76%,
         transparent 96%
       ) var(--bar-edge) / 100% 1px no-repeat,
-      radial-gradient(
-        ellipse 80% 100% at 85% -20%,
-        rgb(127 255 212 / 12%) 0%,
-        transparent 65%
-      ),
-      linear-gradient(180deg, #091313 0%, #030707 100%);
-    border-color: rgb(127 255 212 / 17%);
+      #000000;
+    border-color: rgb(255 255 255 / 8%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
   }
 
@@ -82,7 +63,7 @@
     --bar-edge: top;
   }
 
-  /* Event and Task sheets: opaque crystal glass, layered so Sun overrides win */
+  /* Event and Task sheets: opaque neutral glass, layered so Sun overrides win */
   .aqua-sheet {
     --dr-tick: color-mix(in srgb, var(--accent-primary) 32%, transparent);
     background:
@@ -94,22 +75,12 @@
         rgb(235 255 249 / 78%) 76%,
         transparent 98%
       ) top / 100% 1px no-repeat,
-      radial-gradient(
-        ellipse 90% 45% at 82% -8%,
-        rgb(127 255 212 / 16%) 0%,
-        transparent 64%
-      ),
-      radial-gradient(
-        ellipse 70% 40% at 8% 110%,
-        rgb(127 255 212 / 5%) 0%,
-        transparent 62%
-      ),
-      #091313;
+      #09090B;
     border-color: var(--border-subtle);
     border-top-color: var(--border-active);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 13%),
-      inset 0 -1px 0 rgb(127 255 212 / 8%),
+      inset 0 -1px 0 rgb(255 255 255 / 5%),
       0 -8px 32px -16px rgb(0 0 0 / 75%);
   }
 
@@ -122,29 +93,25 @@
     background: #94b8b2;
   }
 
-  /* Nested glass: recessed crystal well instead of flat surface collapse */
+  /* Nested glass: recessed neutral well instead of flat surface collapse */
   :is(.glass-card, .glass-elevated, .settings-card) :is(.glass-card, .glass-elevated) {
-    background:
-      linear-gradient(155deg, rgb(127 255 212 / 6%), transparent 52%),
-      #080F10;
-    border-color: rgb(127 255 212 / 12%);
+    background: #000000;
+    border-color: rgb(255 255 255 / 8%);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 5%),
-      inset 0 -1px 0 rgb(127 255 212 / 4%);
+      inset 0 -1px 0 rgb(255 255 255 / 3%);
   }
 
-  /* Task rows/cards: light-weight crystal surface + opacity-only press/hover veil */
+  /* Task rows/cards: neutral dark surface + opacity-only press/hover veil */
   .glass-task {
-    --glass-task-veil: rgb(127 255 212 / 6%);
+    --glass-task-veil: rgb(255 255 255 / 5%);
     position: relative;
     overflow-x: clip;
-    background:
-      linear-gradient(160deg, rgb(127 255 212 / 7%), transparent 55%),
-      #0A1213;
-    border: 1px solid rgb(127 255 212 / 15%);
+    background: #070708;
+    border: 1px solid rgb(255 255 255 / 9%);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 8%),
-      inset 0 -1px 0 rgb(127 255 212 / 5%);
+      inset 0 1px 0 rgb(255 255 255 / 7%),
+      inset 0 -1px 0 rgb(255 255 255 / 3%);
   }
 
   .glass-task::before {
