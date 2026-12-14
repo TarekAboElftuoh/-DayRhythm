@@ -108,7 +108,7 @@ export const HabitsSection = React.memo(function HabitsSection({
             title="لا عادات مجدولة اليوم"
           />
         ) : (
-          <div className="max-h-[16.25rem] overflow-y-auto overscroll-auto divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
+          <div className="divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
             {orderedHabits.map((item) => (
               <HabitRow
                 key={item.habit.id}
@@ -130,8 +130,8 @@ export const HabitsSection = React.memo(function HabitsSection({
                 return (
                   <div key={ph.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <div className="text-ink font-medium truncate">
-                        <EmojiText text={ph.title} size={14} />
+                      <div className="text-ink font-medium leading-5 [overflow-wrap:anywhere]">
+                        <bdi dir="auto"><EmojiText text={ph.title} size={14} /></bdi>
                       </div>
                       <div className="text-xs text-[var(--text-muted)]">
                         {ph.magnet ? magnetLabelAr(ph.magnet) : anchorMeta.labelAr} · {ph.reminderOnly ? reminderLabelAr() : formatDurationAr(ph.durationMin)}

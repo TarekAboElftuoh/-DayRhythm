@@ -6,7 +6,7 @@ export function ModalCloseButton({ onClose }: { onClose: () => void }) {
     <GlassButton
       variant="ghost"
       size="icon"
-      className="dr-press--chip ms-auto size-11 shrink-0"
+      className="dr-press--chip ms-auto size-11 shrink-0 focus-visible:-outline-offset-4"
       aria-label="إغلاق"
       onClick={onClose}
     >

@@ -21,6 +21,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         {activeTab === 'dashboard' && (
           <m.div
             key="tab-dashboard"
+            className="min-w-0 [&_:focus]:scroll-mt-[calc(72px+env(safe-area-inset-top))] [&_:focus]:scroll-mb-[calc(80px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px)+var(--dr-ime-bottom,0px))] md:[&_:focus]:scroll-mb-8"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}

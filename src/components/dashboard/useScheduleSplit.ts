@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useMinWidth } from '../../hooks/useMinWidth';
 
 const KEY = 'dr.scheduleSplit.v1';
+// Dashboard switches to twelve columns at lg. Leave a usable timeline beside the task rail.
+const SPLIT_MIN_WIDTH = 1024;
 /** Just past the panel's 240ms slide, for when `transitionend` never fires (reduced motion). */
 const CLOSE_FALLBACK_MS = 260;
 
@@ -17,7 +19,7 @@ const readSplit = (): boolean => {
 
 /** Desktop-only Split View preference; written only when the user toggles it. */
 export function useScheduleSplit() {
-  const canSplit = useMinWidth(1024);
+  const canSplit = useMinWidth(SPLIT_MIN_WIDTH);
   const [panel, setPanel] = useState<SplitPanel>(() => (readSplit() ? 'open' : 'closed'));
   const finishClose = useCallback(() => setPanel((p) => (p === 'closing' ? 'closed' : p)), []);
   useEffect(() => {
@@ -32,7 +34,8 @@ export function useScheduleSplit() {
     } catch {
       // Blocked storage: the choice lasts for this session only.
     }
-    setPanel(next ? 'open' : 'closing');
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    setPanel(next ? 'open' : reduced ? 'closed' : 'closing');
   }, [panel]);
   // Keep the wide layout mounted through exit. The header follows the live panel state.
   const isSplit = canSplit && panel !== 'closed';

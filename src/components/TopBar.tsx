@@ -8,7 +8,6 @@ import type { UpdateCheckResult } from '../services/updateCheckService';
 import { TopBarUpdateBanner } from './TopBarUpdateBanner';
 import { SyncPulseDot } from './ui/SyncPulseDot';
 import { resolveNavPlatform } from '../services/platform';
-import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
 import { WindowControls, postWindowMessage, supportsBorderlessWindow } from './WindowControls';
 import { TopBarDesktopNav } from './TopBarDesktopNav';
 
@@ -16,6 +15,7 @@ const NO_DRAG = 'button, a, input, [role="button"]';
 
 interface TopBarProps {
   activeTab: ActiveTab;
+  isMobileKeyboardOpen: boolean;
   onSelectTab: (tab: ActiveTab) => void;
   language: AppLanguage;
   quietMode: QuietModeType;
@@ -31,6 +31,7 @@ interface TopBarProps {
 
 export const TopBar: React.FC<TopBarProps> = ({
   activeTab,
+  isMobileKeyboardOpen,
   onSelectTab,
   language,
   quietMode,
@@ -44,6 +45,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   syncPulseSeq = 0,
 }) => {
   const isMobileEnv = resolveNavPlatform() === 'mobile';
+  const navLabel = language === 'ar' ? 'التنقل الرئيسي' : 'Main navigation';
   const hasBorderlessWindow = supportsBorderlessWindow();
   const onDragDown = (e: React.MouseEvent) => {
     if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest(NO_DRAG)) return;
@@ -53,7 +55,6 @@ export const TopBar: React.FC<TopBarProps> = ({
     if (!(e.target instanceof Element) || e.target.closest(NO_DRAG)) return;
     postWindowMessage('window-toggle-maximize');
   };
-  const isMobileKeyboardOpen = useMobileKeyboardOpen();
 
   // Platform-aware navigation: centre slot is intentionally Today/Dashboard; zero cross-platform clutter
   const navItems: Array<{
@@ -71,16 +72,18 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const brandLockup = (
     <div
-      className={hasBorderlessWindow ? 'flex items-center justify-start gap-2 ps-4 min-w-0' : 'flex items-center gap-2 shrink-0 min-w-0'}
+      className={hasBorderlessWindow ? 'flex items-center gap-1 ps-2 sm:ps-4 min-w-0' : 'flex items-center gap-1 min-w-0'}
       dir={hasBorderlessWindow ? 'ltr' : undefined}
     >
       <button
         type="button"
         onClick={() => onSelectTab('dashboard')}
+        aria-label={t(language, 'brand')}
+        dir={language === 'ar' ? 'rtl' : 'ltr'}
         className={
           hasBorderlessWindow
-            ? 'text-[14px] font-semibold text-ink whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] dr-press cursor-pointer h-8 inline-flex items-center gap-2'
-            : 'text-sm sm:text-base font-bold text-ink whitespace-nowrap shrink-0 hover:text-[var(--dr-aqua)] dr-press cursor-pointer min-h-[44px] flex items-center gap-2'
+            ? 'text-sm font-semibold text-ink hover:text-[var(--dr-aqua)] dr-press cursor-pointer min-h-11 min-w-11 inline-flex items-center justify-center gap-2'
+            : 'text-sm sm:text-base font-bold text-ink hover:text-[var(--dr-aqua)] dr-press cursor-pointer min-h-11 min-w-11 flex items-center gap-2'
         }
       >
         {brandLogoSrc && (
@@ -91,8 +94,13 @@ export const TopBar: React.FC<TopBarProps> = ({
             className={hasBorderlessWindow ? 'w-6 h-6 rounded-[6px] object-cover ring-1 ring-hairline shrink-0' : 'w-7 h-7 rounded-xl object-cover ring-1 ring-hairline shrink-0'}
           />
         )}
-        <span className="sm:hidden">{language === 'ar' ? 'إيقاع اليوم' : 'DayRhythm'}</span>
-        <span className="hidden sm:inline">{t(language, 'brand')}</span>
+        {hasBorderlessWindow && !brandLogoSrc && <LayoutDashboard aria-hidden="true" className="size-5 min-[520px]:hidden" />}
+        <span className={`truncate lg:hidden ${hasBorderlessWindow ? 'max-[520px]:hidden' : ''}`}>
+          {language === 'ar' ? 'إيقاع اليوم' : <bdi dir="ltr">DayRhythm</bdi>}
+        </span>
+        <span className="hidden lg:inline truncate">
+          {language === 'ar' ? <>إيقاع اليوم · <bdi dir="ltr">DayRhythm</bdi></> : <><bdi dir="ltr">DayRhythm</bdi> · إيقاع اليوم</>}
+        </span>
       </button>
       <SyncPulseDot pulseSeq={syncPulseSeq} sunMode={sunMode} />
     </div>
@@ -100,6 +108,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const desktopNav = (
     <TopBarDesktopNav
+      label={navLabel}
       items={navItems}
       activeTab={activeTab}
       onSelectTab={onSelectTab}
@@ -128,18 +137,18 @@ export const TopBar: React.FC<TopBarProps> = ({
           onMouseDown={onDragDown}
           onDoubleClick={onDragDouble}
           dir="ltr"
-          className="relative z-40 shrink-0 h-12 w-full border-b glass-bar grid grid-cols-[1fr_auto_1fr] items-stretch select-none cursor-default"
+          className="relative z-40 shrink-0 h-12 w-full border-b glass-bar grid grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[1fr_auto_1fr] items-stretch select-none cursor-default"
         >
           {brandLockup}
-          <div className="flex items-center justify-center">{desktopNav}</div>
-          <div className="flex items-stretch justify-end min-w-0">
+          <div className="hidden md:flex items-center justify-center px-2">{desktopNav}</div>
+          <div className="flex items-stretch justify-end">
             <div className="flex items-center me-2">{actions}</div>
             <WindowControls sunMode={sunMode} />
           </div>
         </header>
       ) : (
         <header className="sticky top-0 z-40 isolate flex items-stretch border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]">
-          <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-3 sm:gap-6 px-7 sm:px-6 h-[60px]">
+          <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-2 lg:gap-6 px-7 sm:px-6 h-[60px]">
             {brandLockup}
             {desktopNav}
             {actions}
@@ -148,17 +157,19 @@ export const TopBar: React.FC<TopBarProps> = ({
       )}
 
       {availableUpdate?.hasUpdate && (
-        <TopBarUpdateBanner
-          language={language}
-          availableUpdate={availableUpdate}
-          isMobileEnv={isMobileEnv}
-          onDismissUpdate={onDismissUpdate}
-        />
+        <div className="contents [&_a]:min-h-11 [&_button]:min-h-11 [&_button]:min-w-11">
+          <TopBarUpdateBanner
+            language={language}
+            availableUpdate={availableUpdate}
+            isMobileEnv={isMobileEnv}
+            onDismissUpdate={onDismissUpdate}
+          />
+        </div>
       )}
 
       {/* Mobile Bottom Thumb-Zone Navigation (hidden while soft keyboard is open) */}
       <nav
-        aria-label="Mobile navigation"
+        aria-label={navLabel}
         inert={isMobileKeyboardOpen}
         className={`md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar glass-bar--bottom px-7 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate] duration-200 ease-out motion-reduce:transition-none ${
           isMobileKeyboardOpen ? 'translate-y-full pointer-events-none' : 'translate-y-0'

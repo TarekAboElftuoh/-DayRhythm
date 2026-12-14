@@ -26,7 +26,13 @@ const EMPTY: Record<TaskView, string> = {
 const TASK_LAYOUT_TRANSITION = { layout: { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.9 } };
 const TASK_EXIT = { opacity: 0, scale: 0.98, transition: { duration: 0.18 } };
 
-export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (task: DayTask) => void }> = ({ d, onDeleteTask }) => {
+interface TasksTabPanelProps {
+  d: DashboardController;
+  onDeleteTask?: (task: DayTask) => void;
+  onSchedule?: (id: string) => void;
+}
+
+export const TasksTabPanel: React.FC<TasksTabPanelProps> = ({ d, onDeleteTask, onSchedule }) => {
   const { todayCairoIso: today, tomorrowCairoIso: tomorrow } = d;
   const { tasks, lists, patch, remove, addList, renameList, removeList, rolloverMode, setRolloverMode } = d.dayTasks;
   const { view, sort, filters, activeFilterCount, setView, setSort, setFilters, setQuery, clearFilters } = useTasksView(lists);
@@ -77,12 +83,13 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
       transition={TASK_LAYOUT_TRANSITION}
       exit={TASK_EXIT}
       data-task-id={task.id}
-      className="shrink-0 scroll-my-24"
+      className="min-w-0 shrink-0 scroll-my-4"
     >
       <TaskCard
         task={task} todayIso={today} tomorrowIso={tomorrow}
         showList={filters.listId === null} onPatch={patch} onRemove={deleteTask}
         onOpen={(id) => openEditor?.(id)}
+        onSchedule={onSchedule}
         subtasksOpen={isSubtasksOpen(task)} onToggleSubtasks={toggleSubtasks}
         showDefer={view === 'today' && (!task.completed || held.has(task.id))} onStartGridDrag={onStartGridDrag}
         completionHeld={held.has(task.id)}
@@ -92,7 +99,7 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
   );
 
   return (
-    <div className="space-y-3" dir="rtl">
+    <div className="min-w-0 space-y-3" dir="rtl">
       <TasksHeader
         view={view} counts={counts}
         onView={(next) => { setToggledSubtasks(new Set()); setView(next); }}
@@ -122,7 +129,11 @@ export const TasksTabPanel: React.FC<{ d: DashboardController; onDeleteTask?: (t
 
       <AnimatePresence initial={false} onExitComplete={() => { if (!hasMatching) setListPresent(false); }}>
         {hasMatching && (
-          <m.div key="task-list" layoutScroll className="flex max-h-[55dvh] flex-col gap-2 overflow-y-auto overflow-x-clip sm:max-h-[360px]">
+          <m.div
+            key="task-list"
+            layoutScroll={Boolean(startGridDrag)}
+            className={`flex min-w-0 flex-col gap-2 ${startGridDrag ? 'max-h-[clamp(280px,52dvh,640px)] overflow-y-auto overflow-x-clip scroll-py-3' : ''}`}
+          >
             {view === 'done' ? (
               <DoneTaskList tasks={matching} onReopen={(t) => patch(t.id, { completed: false })} onDelete={deleteTask} />
             ) : groups ? (

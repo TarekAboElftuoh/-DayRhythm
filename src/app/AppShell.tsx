@@ -9,6 +9,7 @@ import { AppMainTabs } from './AppMainTabs';
 import { AppShellBanners } from './AppShellBanners';
 import { PullIndicator } from '../components/PullIndicator';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
 import type { AppControllerModel } from './useAppController';
 
 export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
@@ -40,7 +41,31 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const { pullPx, refreshing } = usePullToRefresh(a.activeTab === 'dashboard', () => a.refreshWorkspace());
   const handleToggleLanguage = () => setLanguage((l: 'ar' | 'en') => (l === 'ar' ? 'en' : 'ar'));
   const borderless = supportsBorderlessWindow();
-  const mainPadClass = activeTab === 'assistant' ? 'md:pb-8' : 'pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-8';
+  const keyboardOpen = useMobileKeyboardOpen();
+  // Chrome may shrink only the visual viewport. Android adjustResize already shrinks the layout.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!keyboardOpen || !viewport) return;
+    const root = document.documentElement;
+    const sync = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      root.style.setProperty('--dr-ime-bottom', `${covered}px`);
+      root.style.setProperty('--dr-ime-top', `${viewport.offsetTop}px`);
+    };
+    sync();
+    viewport.addEventListener('resize', sync);
+    viewport.addEventListener('scroll', sync);
+    return () => {
+      viewport.removeEventListener('resize', sync);
+      viewport.removeEventListener('scroll', sync);
+      root.style.removeProperty('--dr-ime-bottom');
+      root.style.removeProperty('--dr-ime-top');
+    };
+  }, [keyboardOpen]);
+
+  const mainPadClass = activeTab === 'assistant' ? 'md:pb-8' : keyboardOpen
+    ? 'pb-[calc(16px+var(--dr-ime-bottom,0px))]'
+    : 'pb-[calc(72px+max(8px,env(safe-area-inset-bottom))+var(--dr-alert-space,0px))] md:pb-[calc(32px+var(--dr-alert-h,0px))]';
 
   const scrollTimer = useRef<number>(0);
   useEffect(() => () => window.clearTimeout(scrollTimer.current), []);
@@ -77,6 +102,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         />
       )}
       <TopBar
+        isMobileKeyboardOpen={keyboardOpen}
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         language={language}
@@ -96,7 +122,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       {toastMessage && <Toast message={toastMessage} tone={toastTone} onDismiss={() => showToast('')} />}
       <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />
 
-      <main className={borderless ? `flex-1 min-h-0 overflow-y-auto ${mainPadClass}` : mainPadClass} onScroll={borderless ? onMainScroll : undefined}>
+      <main className={borderless ? `flex-1 min-h-0 overflow-y-auto overflow-x-clip ${mainPadClass}` : mainPadClass} onScroll={borderless ? onMainScroll : undefined}>
         <AppShellBanners a={a} />
 
         <AppMainTabs a={a} />

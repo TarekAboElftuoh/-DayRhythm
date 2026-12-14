@@ -6,6 +6,15 @@ export const PRIORITY_LABEL: Record<TaskPriority, string> = { high: 'عالية'
 export const PRIORITY_HEX: Record<TaskPriority, string> = { high: '#f43f5e', medium: '#fbbf24', low: '#71717a' };
 
 export const PRIORITY_PX = 18;
+const EDGE_GUARD_PX = 28;
+/** Leave Android's back gesture free, including on the priority and grid handles. */
+export function canStartTaskGesture(
+  event: Pick<PointerEvent, 'isPrimary' | 'button' | 'clientX'>, width: number,
+): boolean {
+  return event.isPrimary && event.button === 0
+    && event.clientX >= EDGE_GUARD_PX && event.clientX <= width - EDGE_GUARD_PX;
+}
+
 /** Vertical drag: up raises priority, down lowers it. */
 export function scrubPriority(start: TaskPriority, dy: number): TaskPriority {
   const steps = Math.round(-dy / PRIORITY_PX);

@@ -32,14 +32,14 @@ export const TopBarActions: React.FC<{
     : settingsLabel;
   const stroke = borderless ? 1.5 : 1.75;
   const iconBtnClass = borderless
-    ? `relative size-11 sm:size-8 rounded-lg flex items-center justify-center dr-press dr-press--chip cursor-pointer shrink-0 ${
+    ? `relative size-11 rounded-lg flex items-center justify-center dr-press dr-press--chip cursor-pointer shrink-0 ${
         sunMode
           ? 'text-[#4b4b55] hover:text-[#18181b] hover:bg-veil/5'
           : 'text-zinc-400 hover:text-zinc-100 hover:bg-ink/6'
       }`
     : topBarIconClass();
   const meetingWrapClass = borderless
-    ? `contents [&>div>button]:size-11 [&>div>button]:rounded-lg sm:[&>div>button]:min-w-8 sm:[&>div>button]:min-h-8 sm:[&>div>button]:w-8 sm:[&>div>button]:h-8 [&>div>button>svg]:[stroke-width:1.5] ${
+    ? `contents [&>div>button]:size-11 [&>div>button]:rounded-lg [&>div>button>svg]:[stroke-width:1.5] ${
         quietMode === 'normal'
           ? sunMode
             ? '[&>div>button]:text-[#4b4b55] [&>div>button]:hover:text-[#18181b] [&>div>button]:hover:bg-veil/5'
@@ -53,7 +53,11 @@ export const TopBarActions: React.FC<{
       label={language === 'ar' ? 'أدوات الشريط العلوي' : 'Top bar tools'}
       className={borderless ? 'gap-1 shrink-0' : 'gap-1.5 sm:gap-2 shrink-0'}
     >
-      <PWAInstallButton language={language} />
+      {!borderless && (
+        <div className="contents max-lg:[&>button]:size-11 max-lg:[&>button]:justify-center max-lg:[&>button>span]:sr-only">
+          <PWAInstallButton language={language} />
+        </div>
+      )}
       <div className={meetingWrapClass}>
         <MeetingModeButton quietMode={quietMode} onSetQuietMode={onSetQuietMode} />
       </div>

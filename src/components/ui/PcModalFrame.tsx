@@ -10,8 +10,12 @@ const FOCUSABLE_SELECTOR =
 
 const getFocusable = (container: HTMLElement): HTMLElement[] =>
   Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => el.getAttribute('aria-hidden') !== 'true' && el.getClientRects().length > 0
+    (el) => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert],[aria-hidden="true"]')
+      && el.getClientRects().length > 0
   );
+
+// A calendar or another modal may be portaled above this frame.
+const activeModal = () => Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([inert])')).at(-1);
 
 export interface PcModalFrameProps {
   isOpen: boolean;
@@ -46,6 +50,7 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
   const panelRef = useRef<HTMLDivElement | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
+  const backdropPress = useRef(false);
   const focusOnMountRef = useRef(focusOnMount);
   focusOnMountRef.current = focusOnMount;
 
@@ -61,14 +66,37 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
     if (!isOpen) return;
 
     const backdrop = backdropRef.current;
-    if (backdrop && !backdrop.contains(document.activeElement)) {
+    if (!backdrop) return;
+    backdrop.inert = false;
+    const focusInside = () => {
       if (focusOnMountRef.current) {
-        backdrop.focus();
+        backdrop.focus({ preventScroll: true });
       } else {
         const focusables = getFocusable(panelRef.current ?? backdrop);
-        (focusables[0] ?? backdrop).focus();
+        (focusables[0] ?? backdrop).focus({ preventScroll: true });
       }
-    }
+    };
+    const containFocus = () => {
+      if (activeModal() === backdrop && !backdrop.contains(document.activeElement)) focusInside();
+    };
+    containFocus();
+    document.addEventListener('focusin', containFocus);
+
+    // The inline date picker mounts a sibling portal without its own focus manager.
+    let opener: HTMLElement | null = null;
+    const portals = new MutationObserver(() => {
+      const top = activeModal();
+      const active = document.activeElement;
+      if (top === backdrop && opener) {
+        if (active === document.body && opener.isConnected) opener.focus({ preventScroll: true });
+        opener = null;
+      } else if (top && top !== backdrop && active instanceof HTMLElement && backdrop.contains(active)
+        && active.matches('[aria-haspopup="dialog"][aria-expanded="true"]')) {
+        opener = active;
+        getFocusable(top)[0]?.focus({ preventScroll: true });
+      }
+    });
+    portals.observe(document.body, { childList: true });
 
     const panel = panelRef.current;
     const sweepTimer = window.setTimeout(() => {
@@ -76,24 +104,29 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
     }, 200);
 
     return () => {
+      portals.disconnect();
+      document.removeEventListener('focusin', containFocus);
       window.clearTimeout(sweepTimer);
       cancelSweep(panel);
+      const restore = activeModal() === backdrop || !backdrop.isConnected;
+      backdrop.inert = true;
       const prev = prevFocusRef.current;
-      prevFocusRef.current = null;
-      if (prev && prev.isConnected) prev.focus();
+      if (restore && prev?.isConnected) prev.focus({ preventScroll: true });
     };
   }, [isOpen]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.defaultPrevented) return;
-    if (e.key === 'Escape' && onEscape) {
-      onEscape();
+    if (e.defaultPrevented || e.nativeEvent.isComposing || (e.key !== 'Tab' && e.key !== 'Escape')) return;
+    const top = activeModal();
+    if (!top) return;
+    if (e.key === 'Escape') {
+      if (top !== e.currentTarget) return;
+      e.preventDefault();
+      e.stopPropagation();
+      (onEscape ?? onClose)?.();
       return;
     }
-    if (e.key !== 'Tab') return;
-
-    const container = panelRef.current ?? backdropRef.current;
-    if (!container) return;
+    const container = top === e.currentTarget ? (panelRef.current ?? top) : top;
 
     const focusables = getFocusable(container);
     if (focusables.length === 0) {
@@ -135,7 +168,12 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
           aria-label={ariaLabel}
           tabIndex={-1}
           onKeyDown={handleKeyDown}
-          onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined}
+          onPointerDownCapture={(e) => { backdropPress.current = e.target === e.currentTarget; }}
+          onPointerCancel={() => { backdropPress.current = false; }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && backdropPress.current) onClose?.();
+            backdropPress.current = false;
+          }}
         >
           <m.div
             key="pc-modal-panel"

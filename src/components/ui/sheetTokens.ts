@@ -1,6 +1,6 @@
 /** Global floating mobile sheet tokens (8px side/bottom inset, 28px corner radius, single safe-area owner). */
 export const sheetBackdrop =
-  'fixed inset-0 z-50 flex items-end justify-center bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] sm:items-center sm:p-4 md:pb-[calc(20px+var(--dr-alert-h,0px))]';
+  'fixed inset-x-0 top-[var(--dr-ime-top,0px)] bottom-[var(--dr-ime-bottom,0px)] z-50 flex items-end justify-center overscroll-contain bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] sm:items-center sm:px-4 sm:pb-[calc(16px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] md:pb-[calc(20px+env(safe-area-inset-bottom)+var(--dr-alert-h,0px))]';
 
 export const dashSheetBackdrop = `${sheetBackdrop} text-sm md:text-base`;
 
@@ -11,7 +11,7 @@ export const glassSurface = `glass-card ${glassBase}`;
 export const floatingGlassSurface = `glass-elevated border-hairline bg-[var(--dr-floating-surface)] [html:not(.theme-sun)_&]:bg-none [html:not(.theme-sun)_&]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_60px_-24px_rgba(0,0,0,0.95)]`;
 
 export const sheetPanel =
-  'flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border border-hairline bg-[var(--dr-modal-surface)] text-ink sm:max-h-[88dvh] sm:rounded-2xl';
+  'flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border border-hairline bg-[var(--dr-modal-surface)] text-ink sm:max-h-[min(100%,88dvh)] sm:rounded-2xl';
 
 export const sheetHandle =
   'mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[var(--text-muted)]/40 sm:hidden';

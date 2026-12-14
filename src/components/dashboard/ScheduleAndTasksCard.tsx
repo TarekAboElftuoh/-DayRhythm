@@ -22,7 +22,7 @@ import { TomorrowTimeline } from './TomorrowTimeline';
 import type { DashboardController } from './useDashboardController';
 import type { useScheduleSplit } from './useScheduleSplit';
 
-type SheetState = { mode: 'add'; seed?: TaskSheetSeed } | { mode: 'edit'; id: string } | null;
+type SheetState = { mode: 'add'; seed?: TaskSheetSeed } | { mode: 'edit'; id: string; schedule?: boolean } | null;
 
 interface Props {
   d: DashboardController;
@@ -72,7 +72,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
 
   return (
     <ErrorBoundary sectionTitle="جدول اليوم والمهام" compact>
-      <section className={`relative rounded-2xl border flex-1 ${cardSurface} p-4 sm:p-5 ${isSplit || scheduleCardMode === 'tasks' ? 'space-y-3' : ''}`}>
+      <section className={`relative min-w-0 rounded-2xl border flex-1 ${cardSurface} p-3 sm:p-5 ${isSplit || scheduleCardMode === 'tasks' ? 'space-y-3' : ''}`}>
         <ScheduleCardHeader
           d={d} canSplit={canSplit} panel={panel} onToggleSplit={toggleSplit}
           onAddTask={() => setSheet({ mode: 'add' })}
@@ -90,10 +90,12 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
                   {isSplit && (
                     <aside
                       data-state={panel}
+                      aria-label="المهام"
+                      inert={panel === 'closing'}
                       onTransitionEnd={(e) => { if (e.target === e.currentTarget) finishClose(); }}
-                      className="w-[380px] shrink-0 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
+                      className="min-w-0 w-[clamp(368px,36%,472px)] shrink-0 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
                     >
-                      <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />
+                      <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} onSchedule={(id) => setSheet({ mode: 'edit', id, schedule: true })} />
                     </aside>
                   )}
                 </div>
@@ -104,6 +106,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
           <TaskSheetModal
             isOpen={sheet !== null && (sheet.mode === 'add' || Boolean(editTask))}
             task={editTask}
+            focusSchedule={sheet?.mode === 'edit' && sheet.schedule}
             seed={sheet?.mode === 'add' ? sheet.seed : undefined}
             lists={d.dayTasks.lists}
             dates={dates}

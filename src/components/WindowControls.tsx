@@ -45,7 +45,7 @@ export const WindowControls: React.FC<{ sunMode?: boolean }> = ({ sunMode = fals
   if (!webView) return null;
 
   const base =
-    'w-[46px] h-12 flex items-center justify-center dr-press dr-press--flat cursor-pointer select-none';
+    'size-12 shrink-0 flex items-center justify-center dr-press dr-press--flat cursor-pointer select-none focus-visible:-outline-offset-4';
   const idle = sunMode ? 'text-[#4b4b55]' : 'text-[var(--text-muted)]';
   const minMax = sunMode
     ? `${idle} hover:text-[#18181b] hover:bg-veil/5 active:bg-veil/3`

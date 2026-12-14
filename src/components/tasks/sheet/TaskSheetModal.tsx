@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ListTodo, Pin } from 'lucide-react';
 import type { AnchorLike } from '../../../engines/rhythm/dayTaskTimeline';
 import type { PrayerAnchorContext } from '../../../engines/rhythm/prayerAnchorResolver';
@@ -13,7 +13,7 @@ import { sheetPanel } from '../../ui/sheetTokens';
 import { PcModalFrame } from '../../ui/PcModalFrame';
 import { ArmedDeleteButton } from '../ArmedDeleteButton';
 import type { BusySpan } from '../taskScrub';
-import type { TaskSheetSeed } from '../taskSheetDraft';
+import { draftFromTask, emptyDraft, type TaskSheetDraft, type TaskSheetSeed } from '../taskSheetDraft';
 import { useTaskSheetDraft } from '../useTaskSheetDraft';
 import { DurationTray } from './DurationTray';
 import { ListTray } from './ListTray';
@@ -27,6 +27,7 @@ import { taskSheetTokens } from './taskSheetTokens';
 
 export interface TaskSheetModalProps {
   isOpen: boolean;
+  focusSchedule?: boolean;
   /** Absent/null = Add mode; DayTask = Edit mode. */
   task?: DayTask | null;
   seed?: TaskSheetSeed;
@@ -43,22 +44,54 @@ export interface TaskSheetModalProps {
   onAddList?: (name: string) => void;
 }
 
-const bodyClassName = 'flex-1 min-h-0 overflow-y-auto overflow-x-clip px-5 sm:px-4 divide-y divide-hairline';
+const snapshot = (draft: TaskSheetDraft) => JSON.stringify({ ...draft, prayerAnchor: draft.prayerAnchor ?? undefined });
 
 /** Unified Add/Edit Task Sheet hosted inside a single PcModalFrame. */
 export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
-  isOpen, task, seed, lists, dates, todayIso, anchors, prayerCtx, busy,
+  isOpen, task, seed, lists, dates, todayIso, anchors, prayerCtx, busy, focusSchedule,
   onClose, onCreate, onPatch, onDelete, onAddList,
 }) => {
   const { draft, isEdit, update, setDate, setTime, setPrayerAnchor, setRecurrence, dismissEmoji, planSave } =
     useTaskSheetDraft({ isOpen, task, lists, todayIso, seed });
   const [tray, setTray] = useState<TaskSheetTrayId | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const initial = useRef('');
+  const body = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
 
   const autoActive = isOpen && !isEdit && !draft.emoji && !draft.emojiDismissed;
   const { emoji: autoEmoji, dismiss: dismissAuto } = useAutoEmoji(draft.title, { active: autoActive });
   const shownEmoji = draft.emojiDismissed ? '' : (draft.emoji || (!isEdit ? autoEmoji : ''));
 
-  useEffect(() => { setTray(null); }, [isOpen, task?.id, seed?.scheduledDate, seed?.scheduledTime]);
+  // Match the draft session. Changes from sync must not move the comparison baseline.
+  useEffect(() => {
+    setTray(null);
+    setConfirmDiscard(false);
+    returnFocus.current = null;
+    if (!isOpen) return;
+    initial.current = snapshot(task ? draftFromTask(task) : emptyDraft(lists, seed));
+    if (focusSchedule) body.current?.querySelector<HTMLElement>('[role="slider"]')?.focus();
+  }, [isOpen, task?.id, seed?.scheduledDate, seed?.scheduledTime]);
+
+  useLayoutEffect(() => {
+    if (confirmDiscard || !isOpen || !returnFocus.current) return;
+    const prev = returnFocus.current;
+    returnFocus.current = null;
+    if (prev.isConnected && prev !== document.body) prev.focus({ preventScroll: true });
+    else body.current?.querySelector('input')?.focus();
+  }, [confirmDiscard, isOpen]);
+
+  const requestClose = () => {
+    if (confirmDiscard) { setConfirmDiscard(false); return; }
+    // List and subtask inputs keep unsubmitted text outside the sheet draft.
+    const pending = body.current?.querySelectorAll<HTMLInputElement>(
+      ':scope > div input:is([data-esc-local],[enterkeyhint="done"])',
+    );
+    const pendingText = Array.from(pending ?? []).some((input) => input.value.trim());
+    if (!pendingText && snapshot(draft) === initial.current) { onClose(); return; }
+    returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setConfirmDiscard(true);
+  };
 
   const toggleTray = (id: TaskSheetTrayId) => {
     haptic('tick');
@@ -87,20 +120,20 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
   return (
     <PcModalFrame
       isOpen={isOpen} dir="rtl" ariaLabel={heading}
-      onClose={onClose} onEscape={onClose} onBack={onClose}
+      onClose={requestClose} onEscape={requestClose} onBack={requestClose}
       backdropClassName={taskSheetTokens.backdrop} panelClassName={sheetPanel}
     >
       <div className={`${taskSheetTokens.handle} sun:bg-track`} aria-hidden="true" />
 
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-1 sm:px-4">
+      <header inert={confirmDiscard} className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-1 sm:px-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <ListTodo strokeWidth={1.75} className="size-4 text-[var(--dr-aqua)]" aria-hidden="true" />
           {heading}
         </h2>
-        <ModalCloseButton onClose={onClose} />
+        <ModalCloseButton onClose={requestClose} />
       </header>
 
-      <div className={bodyClassName}>
+      <div ref={body} data-task-editor-overlay="" inert={confirmDiscard} className={taskSheetTokens.body}>
         <section className="py-3">
           <TaskSheetTitleRow
             title={draft.title}
@@ -157,29 +190,39 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
         <SubtasksTray subtasks={draft.subtasks} open={tray === 'subtasks'} onChange={(subtasks) => update({ subtasks })} />
       </div>
 
-      <div className={taskSheetTokens.footer}>
-        <button
-          type="button" onClick={handleSave} disabled={!draft.title.trim()}
-          className={`${taskSheetTokens.chipOn} flex-1 disabled:cursor-not-allowed disabled:opacity-45`}
-        >
-          {isEdit ? 'حفظ' : 'إضافة'}
-        </button>
-        {isEdit && task && isAndroidNative() && (
-          <button
-            type="button"
-            onClick={() => {
-              haptic('tick');
-              requestPinAndroidWidget('tasks', task.id);
-            }}
-            className={`${taskSheetTokens.chip} sun:hover:bg-veil/5`}
-            aria-label="تثبيت المهمة على الشاشة الرئيسية"
-            title="تثبيت المهمة على الشاشة الرئيسية"
-          >
-            <Pin strokeWidth={1.75} className="w-4 h-4" />
+      {confirmDiscard ? (
+        <div role="alertdialog" aria-label="تجاهل التغييرات غير المحفوظة؟" className={taskSheetTokens.footer}>
+          <p className="w-full text-sm font-medium">تجاهل التغييرات غير المحفوظة؟</p>
+          <button type="button" autoFocus className={`${taskSheetTokens.chipOn} flex-1`} onClick={requestClose}>
+            متابعة التعديل
           </button>
-        )}
-        {isEdit && task && onDelete && <ArmedDeleteButton label="حذف المهمة" onConfirm={() => onDelete(task)} />}
-      </div>
+          <button type="button" className={taskSheetTokens.chip} onClick={onClose}>تجاهل التغييرات</button>
+        </div>
+      ) : (
+        <div className={taskSheetTokens.footer}>
+          <button
+            type="button" onClick={handleSave} disabled={!draft.title.trim()}
+            className={`${taskSheetTokens.chipOn} flex-1 disabled:cursor-not-allowed disabled:opacity-45`}
+          >
+            {isEdit ? 'حفظ' : 'إضافة'}
+          </button>
+          {isEdit && task && isAndroidNative() && (
+            <button
+              type="button"
+              onClick={() => {
+                haptic('tick');
+                requestPinAndroidWidget('tasks', task.id);
+              }}
+              className={`${taskSheetTokens.chip} sun:hover:bg-veil/5`}
+              aria-label="تثبيت المهمة على الشاشة الرئيسية"
+              title="تثبيت المهمة على الشاشة الرئيسية"
+            >
+              <Pin strokeWidth={1.75} className="w-4 h-4" />
+            </button>
+          )}
+          {isEdit && task && onDelete && <ArmedDeleteButton label="حذف المهمة" onConfirm={() => onDelete(task)} />}
+        </div>
+      )}
     </PcModalFrame>
   );
 };
