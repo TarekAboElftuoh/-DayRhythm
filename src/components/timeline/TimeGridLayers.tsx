@@ -98,23 +98,38 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
   );
 });
 
+export const isMinuteInsideFoldedRange = (
+  min: number,
+  foldedRanges?: ReadonlyArray<{ startMin: number; endMin: number }>
+): boolean => Boolean(foldedRanges?.some((r) => min > r.startMin && min < r.endMin));
+
 export const TimeGridHourLines = React.memo(function TimeGridHourLines({
   yMap,
   activeTicks,
+  foldedRanges,
 }: {
   yMap: DayYMapper;
   activeTicks: FocusTick[];
+  foldedRanges?: ReadonlyArray<{ startMin: number; endMin: number }>;
 }) {
   return (
     <>
       {HOURS.map((hour) => {
-        const top = yMap.minToY(hour * 60);
-        const h = yMap.minToY((hour + 1) * 60) - top;
+        const hourMin = hour * 60;
+        const top = yMap.minToY(hourMin);
+        const h = yMap.minToY(hourMin + 60) - top;
         if (h < HOUR_LINE_MIN_PX) return null;
+        const hideHourLine = isMinuteInsideFoldedRange(hourMin, foldedRanges);
+        const showHalfHour = h >= 36 && !isMinuteInsideFoldedRange(hourMin + 30, foldedRanges);
+        if (hideHourLine && !showHalfHour) return null;
         return (
-          <div key={hour} style={{ top: `${top}px`, height: `${h}px` }} className="pointer-events-none absolute inset-x-0 border-t border-hairline">
-            {h >= 36 && (
-              <div style={{ top: `${yMap.minToY(hour * 60 + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-hairline" />
+          <div
+            key={hour}
+            style={{ top: `${top}px`, height: `${h}px` }}
+            className={`pointer-events-none absolute inset-x-0 ${hideHourLine ? '' : 'border-t border-hairline'}`}
+          >
+            {showHalfHour && (
+              <div style={{ top: `${yMap.minToY(hourMin + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-hairline" />
             )}
           </div>
         );

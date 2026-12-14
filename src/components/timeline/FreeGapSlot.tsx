@@ -27,6 +27,10 @@ interface FreeGapSlotProps {
   expanded?: boolean;
   /** A past gap folded into a slim strip; tapping it unfolds through onSelectGap. */
   folded?: boolean;
+  /** True when another folded gap touches this slot's top edge. */
+  adjacentFoldedTop?: boolean;
+  /** True when another folded gap touches this slot's bottom edge. */
+  adjacentFoldedBottom?: boolean;
   /** Px the label is pushed down to clear the now line and overlay pills. */
   labelOffsetPx?: number;
   /** Set only on the window holding now. */
@@ -43,6 +47,8 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   dataGapKey,
   expanded = false,
   folded = false,
+  adjacentFoldedTop = false,
+  adjacentFoldedBottom = false,
   labelOffsetPx = 0,
   nowMin,
 }: FreeGapSlotProps) {
@@ -119,6 +125,10 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   );
 
   if (folded) {
+    const foldedEdge = [
+      adjacentFoldedTop ? 'rounded-t-none border-t-0' : 'rounded-t-lg',
+      adjacentFoldedBottom ? 'rounded-b-none border-b-0' : 'rounded-b-lg',
+    ].join(' ');
     return (
       <button
         type="button"
@@ -126,9 +136,16 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         style={{ top: `${topPx}px`, height: `${heightPx}px` }}
         aria-label={rangeText}
         aria-expanded={false}
-        className="dr-press group absolute inset-x-1 z-10 flex items-center px-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
+        className={`dr-press group absolute inset-x-1 z-10 flex items-stretch ${
+          adjacentFoldedTop ? 'pt-0' : 'pt-0.5'
+        } ${adjacentFoldedBottom ? 'pb-0' : 'pb-0.5'} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer`}
       >
-        <span aria-hidden="true" className="h-px flex-1 bg-[var(--border-locked)] transition-colors group-hover:bg-[var(--dr-aqua)]/50" />
+        <span
+          aria-hidden="true"
+          className={`flex flex-1 items-center border border-dashed border-[var(--border-locked)] bg-well/40 px-3 transition-colors group-hover:border-[var(--dr-aqua)]/50 ${foldedEdge}`}
+        >
+          <span className="h-px flex-1 bg-[var(--border-locked)] opacity-60 transition-colors group-hover:bg-[var(--dr-aqua)]/50" />
+        </span>
       </button>
     );
   }
