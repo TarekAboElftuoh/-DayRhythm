@@ -115,7 +115,10 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           isFastingToday={isFastingToday}
         />
 
-        <WeekBars history={hydrationHistory} />
+        <WeekBars
+          history={hydrationHistory}
+          cupSizeMl={scheduledTargetCups > 0 && targetMl > 0 ? Math.round(targetMl / scheduledTargetCups) : 250}
+        />
       </section>
     </ErrorBoundary>
   );
