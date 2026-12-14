@@ -159,14 +159,13 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     <TimelineFilterBar
       embedded={Boolean(renderToolbar)} listOnly={listOnly} viewMode={viewMode} language={language} onViewModeChange={setViewMode}
       showBackgroundEvents={showBackgroundEvents} onToggleBackground={handleToggleShowBackground}
-      unplacedCount={rawModel.unplacedBlocks.length} onOpenAutoPlace={() => setConfirmSheetOpen(true)}
       canCascade={cascade.canCascade} onOpenCascade={() => { haptic('tick'); cascade.openSheet(); }}
     />
   );
   return (
     <>
-      {renderToolbar ? renderToolbar(tools) : tools}
-      <div className="mt-4 space-y-4" dir="rtl">
+      {tools && (renderToolbar ? renderToolbar(tools) : tools)}
+      <div className="mt-3 space-y-3 sm:space-y-4" dir="rtl">
         {endOfDayNotice}
         {!listOnly && <UnplacedTray {...trayProps} />}
         {mode === 'grid' ? (

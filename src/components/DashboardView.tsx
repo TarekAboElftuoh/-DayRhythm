@@ -8,6 +8,7 @@ import { DashboardStatusStrip } from './dashboard/DashboardStatusStrip';
 import { PriorityAlertsStrip } from './dashboard/PriorityAlertsStrip';
 import { LowStockAlertBanner } from './dashboard/LowStockAlertBanner';
 import { FocalHeroCard } from './dashboard/FocalHeroCard';
+import { SunlightCard } from './SunlightCard';
 import { ScheduleAndTasksCard } from './dashboard/ScheduleAndTasksCard';
 import { useScheduleSplit } from './dashboard/useScheduleSplit';
 import { HabitsSection } from './dashboard/HabitsSection';
@@ -23,14 +24,17 @@ const HabitFormModal = lazy(() => import('./dashboard/HabitFormModal').then((m) 
 export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const d = useDashboardController(props);
   const split = useScheduleSplit();
+  // Heat warnings can live in the charging card. Keep the inbox trigger next to its open panel.
+  const priorityContext = d.phoneBattery?.thermalGuard || (d.phoneBattery?.temperatureC ?? 0) > 41
+    || d.showSilentInbox || d.silentNotifications.length > 0;
+  const lowStock = d.lowStockMedications.length > 0;
 
   return (
-    <div className="mx-auto max-w-[1380px] px-7 sm:px-5 py-4 sm:py-5 space-y-3 sm:space-y-5 overflow-x-clip text-sm md:text-base">
-      <ContextBar d={d} />
-      <DashboardStatusStrip d={d} />
+    <div className="mx-auto max-w-[1380px] px-7 sm:px-5 py-3 sm:py-4 space-y-3 sm:space-y-4 overflow-x-clip text-sm md:text-base">
+      {priorityContext && <ContextBar d={d} />}
       <PriorityAlertsStrip d={d} />
-      <LowStockAlertBanner d={d} />
-      <DashboardRituals d={d} />
+      <DashboardStatusStrip d={d} />
+      {lowStock && <LowStockAlertBanner d={d} />}
       <FocalHeroCard
         language={d.language}
         prayers={d.prayers}
@@ -40,9 +44,6 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         prayersReady={d.prayersReady}
         locationResolutionState={d.locationResolutionState}
         activeTimeZone={d.activeTimeZone}
-        sunlightSessions={d.sunlightSessions}
-        sunlightEnabled={d.sunlightEnabled}
-        cardSurface={d.cardSurface}
         setConfirmHeroCompleteId={d.setConfirmHeroCompleteId}
         nowMinutes={d.nowMinutes}
         nextAlarmBlock={d.nextAlarmBlock}
@@ -65,6 +66,14 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
           </div>
         </div>
         <div className={split.isSplit ? 'contents lg:grid lg:col-span-12 lg:grid-cols-2 xl:grid-cols-3 lg:items-start lg:gap-5' : 'contents lg:block lg:col-span-5 lg:space-y-5'}>
+          <div className="order-2 lg:order-none min-w-0 empty:hidden space-y-3 lg:[&>header]:flex-col lg:[&>header]:items-stretch lg:[&>header>div]:flex-wrap">
+            {!priorityContext && <ContextBar d={d} />}
+            {!lowStock && <LowStockAlertBanner d={d} />}
+            <DashboardRituals d={d} />
+            {d.sunlightEnabled && d.sunlightSessions && (
+              <SunlightCard sessions={d.sunlightSessions} enabled activeTimeZone={d.activeTimeZone} cardSurface={d.cardSurface} />
+            )}
+          </div>
           <div className="order-2 lg:order-none min-w-0 empty:hidden">
             <HabitsSection
               language={d.language}

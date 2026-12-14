@@ -1,4 +1,4 @@
-import { createContext, useContext, type PropsWithChildren, type RefCallback } from 'react';
+import { Children, createContext, useContext, type PropsWithChildren, type RefCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { GlassButtonGroup } from '../ui/GlassButtonGroup';
 
@@ -8,18 +8,19 @@ export function ScheduleToolbarSlot({ setTarget }: { setTarget: RefCallback<HTML
   return (
     <div
       ref={setTarget}
-      className="flex h-11 min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0"
+      className="min-w-0 empty:hidden overflow-x-auto [scrollbar-width:none]"
     />
   );
 }
 
 export function ScheduleViewTools({ children }: PropsWithChildren) {
   const target = useContext(ScheduleToolbarTarget);
+  if (!target || Children.toArray(children).length === 0) return null;
   // Inside the portal: React key events bubble here, never to the slot's parents.
-  return target ? createPortal(
+  return createPortal(
     <GlassButtonGroup label="أدوات العرض" className="w-max min-w-full gap-2 [&>*]:shrink-0">
       {children}
     </GlassButtonGroup>,
     target,
-  ) : null;
+  );
 }
