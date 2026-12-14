@@ -1,42 +1,36 @@
-/*
- * DayRhythm design tokens: brand/status colors and AMOLED defaults.
- *
- * Sun-mode semantic overrides live in theme-sun-tokens.css.
- */
+/* Shared aliases follow the palette on the root element. */
 :root {
-  --dr-bg-canvas: #000000;
-  --dr-bg-surface: rgba(0, 0, 0, 0.75);
-  --dr-modal-surface: #000000;
+  --dr-bg-canvas: var(--bg-canvas);
+  --dr-bg-surface: var(--bg-surface);
+  --dr-bg-card: var(--bg-card);
+  --dr-bg-card-elevated: var(--bg-card-elevated);
+  --dr-bg-locked: var(--bg-locked);
   --dr-floating-surface: var(--bg-surface);
-  --grid-past-veil: rgba(0, 0, 0, 0.28);
-  --dr-veil: var(--dr-bg-canvas);
-  --dr-well: var(--dr-bg-canvas);
-  --dr-track: var(--dr-hairline);
-  --dr-on-accent: var(--dr-bg-canvas);
-  --backdrop-scrim: rgba(0, 0, 0, 0.82);
+  --dr-modal-surface: var(--bg-surface);
   --dr-modal-footer-surface: var(--dr-modal-surface);
   --dr-modal-footer-border: var(--dr-hairline);
-  --dr-bg-card: rgba(5, 20, 20, 0.65);
-  --dr-bg-card-elevated: rgba(5, 20, 20, 0.82);
-  --dr-bg-locked: rgba(5, 20, 20, 0.5);
-  --dr-border-subtle: rgba(127, 255, 212, 0.18);
-  --dr-border-active: rgba(127, 255, 212, 0.38);
-  --dr-border-locked: rgba(127, 255, 212, 0.1);
-  --dr-text-primary: #ffffff;
-  --dr-text-muted: #94b8b2;
+  --grid-past-veil: transparent;
+  --dr-veil: var(--bg-canvas);
+  --dr-well: var(--bg-surface);
+  --dr-track: var(--dr-hairline);
+  --dr-on-accent: var(--bg-surface);
+  --backdrop-scrim: rgba(0, 0, 0, 0.82);
+  --dr-border-subtle: var(--border-subtle);
+  --dr-border-active: var(--border-active);
+  --dr-border-locked: var(--border-locked);
+  --dr-text-primary: var(--text-primary);
+  --dr-text-muted: var(--text-muted);
 
-  /* Aquamarine accent (dark-mode primary accent) */
-  --dr-aqua: #7fffd4;
-  --dr-ink-on-wash: #7fffd4;
-  --dr-hairline: rgba(255, 255, 255, 0.1);
-  /* 1px specular line along the top of buttons and selected pills */
-  --dr-control-rim: color-mix(in srgb, var(--dr-aqua) 42%, transparent);
-  --dr-aqua-strong: #66eec2;
-  --dr-aqua-secondary: #2dd4bf;
-
-  /* Habit dial: prayer notch and rim (light values in theme-sun-tokens.css) */
-  --dr-dial-notch: #000000;
-  --dr-dial-rim: #7fffd4;
+  --dr-aqua: #7FFFD4;
+  --dr-aqua-strong: var(--dr-aqua);
+  --dr-aqua-secondary: var(--dr-aqua);
+  --dr-ink-on-wash: var(--dr-aqua);
+  --dr-hairline: rgba(255, 255, 255, 0.12);
+  --dr-hairline-strong: rgba(255, 255, 255, 0.24);
+  --dr-control-boundary: var(--dr-hairline);
+  --dr-control-rim: var(--dr-aqua);
+  --dr-dial-notch: var(--bg-canvas);
+  --dr-dial-rim: var(--dr-aqua);
 
   /* Status: success */
   --dr-success: #4ade80;
@@ -53,11 +47,10 @@
   --dr-danger-ink: var(--dr-danger);
 }
 
-@media (max-width: 767px), (hover: none) and (pointer: coarse) {
-  :root {
-    --dr-modal-surface: #09090B;
-    --dr-floating-surface: var(--dr-modal-surface);
-  }
+/* Floating chips and toasts also use the modal token. Elevate only in dialog contexts. */
+html:not(.theme-sun) :where([aria-modal="true"], [data-vaul-drawer], [data-sweep-scope="modal"], .aqua-sheet) {
+  --dr-modal-surface: #09090B;
+  --dr-modal-footer-surface: var(--dr-modal-surface);
 }
 
 @theme inline {

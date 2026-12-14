@@ -26,8 +26,23 @@ function contrast(a: number[], b: number[]) {
 }
 
 describe('Sun contrast', () => {
-  it.each(['bg-canvas', 'bg-card', 'dr-modal-surface', 'sun-input-bg'])('keeps text legible on %s', (surface) => {
-    for (const ink of ['text-primary', 'text-muted', 'dr-aqua']) {
+  const whiteSurfaces = [
+    'bg-card', 'bg-surface', 'bg-card-elevated', 'bg-locked', 'chrome-bg',
+    'dr-kind-bg', 'dr-well', 'dr-modal-surface', 'sun-input-bg',
+  ];
+
+  it('locks the Sun canvas, surfaces, accent and primary button ink', () => {
+    expect(tokens.get('bg-canvas')).toBe('#EEF1F4');
+    for (const surface of [...whiteSurfaces, 'dr-on-accent']) {
+      expect(tokens.get(surface), surface).toBe('#FFFFFF');
+    }
+    for (const accent of ['dr-aqua', 'accent-primary', 'dr-dial-rim']) {
+      expect(tokens.get(accent), accent).toBe('#0A7A61');
+    }
+  });
+
+  it.each(['bg-canvas', ...whiteSurfaces])('keeps text legible on %s', (surface) => {
+    for (const ink of ['text-primary', 'text-muted', 'dr-aqua', 'dr-ink-on-wash']) {
       expect(contrast(rgb(ink), rgb(surface))).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -45,8 +60,11 @@ describe('Sun contrast', () => {
 
   it('distinguishes control boundaries and selected labels', () => {
     const paper = rgb('dr-well');
+    expect(tokens.get('dr-hairline')).toBe('rgb(24 26 31 / 12%)');
     expect(tokens.get('dr-control-boundary')).toBe('rgb(24 26 31 / 50%)');
     expect(contrast(mix(rgb('text-primary'), 0.5, paper), paper)).toBeGreaterThanOrEqual(3);
     expect(contrast(rgb('dr-ink-on-wash'), mix(rgb('dr-aqua'), 0.16, paper))).toBeGreaterThanOrEqual(4.5);
+    expect(tokens.get('border-active')).toBe('var(--sun-accent-line)');
+    expect(tokens.get('sun-accent-line')).toBe('var(--dr-aqua)');
   });
 });

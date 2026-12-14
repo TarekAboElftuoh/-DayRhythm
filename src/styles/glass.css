@@ -1,171 +1,146 @@
-/* ───────────────────────────────────────────────────────────────────────────
-   Option B — Crystal Depth: pure-CSS Liquid Glass materials (AMOLED dark).
-   Layered inside @layer components so utility classes and Sun overrides win.
-   Static gradients and inset bevels only; zero blur, zero extra transforms.
-   ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
   .glass-card,
-  .glass-elevated {
-    background:
-      linear-gradient(
-        90deg,
-        transparent 3%,
-        rgb(127 255 212 / 12%) 22%,
-        var(--dr-rim) 58%,
-        var(--glass-peak) 76%,
-        transparent 98%
-      ) top / 100% 1px no-repeat,
-      var(--glass-base);
-    border: 1px solid rgb(255 255 255 / 8%);
-  }
-
-  .glass-card {
-    --glass-base: #000000;
-    --glass-peak: rgb(224 255 246 / 68%);
-    border-top-color: rgb(127 255 212 / 24%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 11%),
-      inset 0 -1px 0 rgb(255 255 255 / 4%),
-      inset 1px 0 0 rgb(255 255 255 / 3%);
-  }
-
-  .glass-elevated {
-    --glass-base: #09090B;
-    --glass-peak: rgb(235 255 249 / 78%);
-    border-top-color: rgb(127 255 212 / 32%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 13%),
-      inset 0 -1px 0 rgb(255 255 255 / 5%),
-      inset 1px 0 0 rgb(255 255 255 / 3%),
-      0 16px 36px -20px rgb(0 0 0 / 80%);
-  }
-
-  /* Top/bottom navigation bars: pure AMOLED black + illuminated 1px edge */
-  .glass-bar,
-  .glass-elevated.glass-bar {
-    --bar-edge: bottom;
-    background:
-      linear-gradient(
-        90deg,
-        transparent 5%,
-        rgb(127 255 212 / 12%) 22%,
-        var(--dr-rim) 58%,
-        rgb(224 255 246 / 58%) 76%,
-        transparent 96%
-      ) var(--bar-edge) / 100% 1px no-repeat,
-      #000000;
-    border-color: rgb(255 255 255 / 8%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
-  }
-
-  .glass-bar--bottom,
-  .glass-elevated.glass-bar--bottom {
-    --bar-edge: top;
-  }
-
-  /* Event and Task sheets: opaque neutral glass, layered so Sun overrides win */
-  .aqua-sheet {
-    --dr-tick: color-mix(in srgb, var(--accent-primary) 32%, transparent);
-    background:
-      linear-gradient(
-        90deg,
-        transparent 3%,
-        rgb(127 255 212 / 14%) 22%,
-        var(--dr-rim) 58%,
-        rgb(235 255 249 / 78%) 76%,
-        transparent 98%
-      ) top / 100% 1px no-repeat,
-      #09090B;
-    border-color: var(--border-subtle);
-    border-top-color: var(--border-active);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 13%),
-      inset 0 -1px 0 rgb(255 255 255 / 5%),
-      0 -8px 32px -16px rgb(0 0 0 / 75%);
-  }
-
-  .aqua-sheet :where(.glass-switch[aria-checked="false"]) {
-    background: rgba(127, 255, 212, 0.08);
-    border-color: rgba(127, 255, 212, 0.18);
-  }
-
-  .aqua-sheet :where(.glass-switch[aria-checked="false"]) .glass-switch__thumb {
-    background: #94b8b2;
-  }
-
-  /* Nested glass: recessed neutral well instead of flat surface collapse */
-  :is(.glass-card, .glass-elevated, .settings-card) :is(.glass-card, .glass-elevated) {
-    background: #000000;
-    border-color: rgb(255 255 255 / 8%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 5%),
-      inset 0 -1px 0 rgb(255 255 255 / 3%);
-  }
-
-  /* Task rows/cards: neutral dark surface + opacity-only press/hover veil */
+  .glass-elevated:not(.glass-bar),
   .glass-task {
-    --glass-task-veil: rgb(255 255 255 / 5%);
+    background: var(--bg-card);
+    border: 1px solid var(--dr-hairline);
+  }
+
+  .glass-bar {
+    background: var(--chrome-bg);
+    border-block-end: 1px solid var(--chrome-line);
+  }
+
+  .glass-bar--bottom {
+    border-block-end: 0;
+    border-block-start: 1px solid var(--chrome-line);
+  }
+
+  .aqua-sheet {
+    --dr-tick: var(--dr-hairline-strong);
+    background: var(--dr-modal-surface);
+    border: 1px solid var(--dr-hairline);
+  }
+
+  .glass-task {
     position: relative;
     overflow-x: clip;
-    background: #070708;
-    border: 1px solid rgb(255 255 255 / 9%);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 7%),
-      inset 0 -1px 0 rgb(255 255 255 / 3%);
   }
 
-  .glass-task::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: var(--glass-task-veil);
-    opacity: 0;
-    transition: opacity 140ms ease-out;
+  .glass-btn,
+  .glass-pill,
+  .glass-pill-active {
+    background: var(--bg-surface);
+    border: 1px solid var(--dr-control-boundary);
+    color: var(--text-muted);
   }
+
+  .glass-btn,
+  .glass-pill {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .glass-pill { border-radius: 999px; }
+  .glass-btn--ghost { background: transparent; border-color: transparent; }
+
+  .glass-btn--primary,
+  .glass-pill-active,
+  :is(.glass-card, .glass-task, .glass-pill, .glass-btn):is([aria-selected="true"], [aria-pressed="true"]) {
+    border-color: var(--dr-control-rim);
+    color: var(--dr-aqua);
+  }
+
+  .glass-btn--danger { color: var(--dr-danger-ink); border-color: currentColor; }
+  .glass-btn--success { color: var(--dr-success-ink); border-color: currentColor; }
+
+  .glass-btn--primary:disabled {
+    border-color: var(--dr-hairline);
+    color: var(--text-muted);
+  }
+
+  .glass-switch,
+  .glass-switch[aria-checked="true"] {
+    background: var(--bg-surface);
+    border-color: var(--dr-control-boundary);
+    box-shadow: none;
+  }
+
+  .glass-switch[aria-checked="true"] { border-color: var(--dr-control-rim); }
+  .glass-switch__thumb { background: var(--text-muted); }
+  .glass-switch[aria-checked="true"] .glass-switch__thumb { background: var(--dr-aqua); }
+  .dr-rim { border-width: 1px; }
+  .glass-pill-active:not(.glass-pill) { background: transparent; }
 
   @media (hover: hover) and (pointer: fine) {
-    .glass-task:hover::before {
-      opacity: 0.5;
-      transition: opacity 160ms ease-out;
+    .glass-task:hover,
+    :is(.glass-btn, .glass-pill):enabled:hover {
+      border-color: var(--dr-control-rim);
     }
+    .glass-btn--ghost:enabled:hover { color: var(--text-primary); }
   }
 
-  .glass-task:active:not(:disabled, [aria-disabled="true"])::before {
-    opacity: 1;
-    transition: opacity 80ms ease-out;
+  .glass-task:active:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--border-active);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .glass-task, .glass-btn, .glass-pill {
+      transition: border-color 140ms ease-out, color 140ms ease-out;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .glass-task::before,
-    .glass-task:hover::before,
-    .glass-task:active:not(:disabled, [aria-disabled="true"])::before {
-      transition-duration: 0ms;
-    }
+    .glass-switch, .glass-input, .glass-check__box { transition: none; }
+    .glass-switch:active:not(:disabled) { --switch-squash: 1; }
   }
+}
 
-  /* Pointer spotlight: --mx/--my set from onPointerMove, paint-only */
-  .glass-spotlight {
-    position: relative;
-  }
+/* Convert existing selection utilities to edges without changing layout. */
+:is([class~="bg-[var(--dr-aqua)]/10"], [class~="bg-[var(--dr-aqua)]/12"],
+    [class~="bg-[var(--dr-aqua)]/15"], [class~="bg-[var(--dr-aqua)]/20"],
+    [class~="bg-[var(--dr-aqua)]/[0.05]"], [class~="bg-[var(--dr-aqua)]/[0.06]"]),
+[class~="[&_button]:bg-[var(--dr-aqua)]/15"] button {
+  background-color: var(--bg-surface);
+  border-color: var(--dr-control-rim);
+}
 
-  .glass-spotlight::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: radial-gradient(
-      380px circle at var(--mx, 50%) var(--my, 0%),
-      rgba(127, 255, 212, 0.09),
-      transparent 65%
-    );
-  }
+html:not(.theme-sun) button:is([class~="bg-[var(--dr-aqua)]"], [aria-pressed="true"][class~="aria-pressed:bg-[var(--dr-aqua)]"]) {
+  background-color: var(--bg-surface);
+  border-color: var(--dr-control-rim);
+  color: var(--dr-aqua);
+}
 
-  @media (hover: none) and (pointer: coarse) {
-    .glass-spotlight::after {
-      display: none;
-    }
+html:not(.theme-sun) button[class~="bg-[var(--dr-aqua)]"]:not(.border) {
+  box-shadow: inset 0 0 0 1px var(--dr-control-rim);
+}
+
+/* An absolutely positioned selection outline must leave its label and grid visible. */
+.absolute.pointer-events-none:is([class~="bg-[var(--dr-aqua)]/12"], [class~="bg-[var(--dr-aqua)]/15"]) {
+  background-color: transparent;
+  border-width: 1px;
+}
+
+:is(button, [role="button"], [role="option"])[class~="bg-[var(--dr-aqua)]/15"]:not(.border) {
+  box-shadow: inset 0 0 0 1px var(--dr-control-rim);
+}
+
+/* Keep the thin progress track visible on its card. */
+[class~="h-[2px]"][class~="bg-[var(--dr-aqua)]/10"] {
+  background-color: var(--dr-track);
+}
+
+/* Keep the duration slider's value visible along the bottom of its track. */
+.origin-left[class~="bg-[var(--dr-aqua)]/20"] {
+  background-color: transparent;
+  border-block-end: 1px solid var(--dr-control-rim);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is([class~="hover:bg-[var(--dr-aqua)]/10"], [class~="hover:bg-[var(--dr-aqua)]/[0.06]"]):hover,
+  .group:hover [class~="group-hover:bg-[var(--dr-aqua)]/15"] {
+    background-color: transparent;
+    border-color: var(--dr-control-rim);
   }
 }
