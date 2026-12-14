@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import type { HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../../engines/lifeRhythmEngine';
 import { anchorSides, type AnchorSide } from '../../../engines/rhythm/anchorMatrix';
@@ -9,9 +10,10 @@ import { FluentEmoji } from '../../FluentEmoji';
 import { HabitGapStrip } from '../../habits/HabitGapStrip';
 import { edgeChoice } from './habitChoiceConflict';
 import { MagnetRangePicker } from './MagnetRangePicker';
+import { CALM_REVEAL_EASE, useCalmDialReveal } from './useCalmDialReveal';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 
-const CHIP = 'dr-press dr-press--chip shrink-0 snap-start min-h-[44px] px-3 py-1 rounded-xl border cursor-pointer text-xs font-semibold transition-colors duration-[190ms]';
+const CHIP = 'dr-press dr-press--chip shrink-0 snap-start min-h-[44px] px-3 py-1 rounded-xl border cursor-pointer text-xs font-semibold transition-colors duration-[220ms] ease-out';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]';
 const OFF = 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink';
 
@@ -51,7 +53,16 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
   periods, magnet, slot, sideReason, habitName, habitEmoji, anyFree, isDragging = false, onLink, onDetach, onAnyFree,
 }) => {
   const picked: HabitMagnetPeriod | null = magnet?.period ?? null;
+  const reduced = useReducedMotion();
   const rowRef = useRef<HTMLDivElement>(null);
+  const liveMagnet = magnet && !anyFree ? magnet : null;
+  const liveKey = liveMagnet ? `${liveMagnet.period}:${liveMagnet.edge}` : '';
+  const revealed = useCalmDialReveal({ magnet: liveMagnet, slot }, liveKey, isDragging);
+  const shownMagnet = revealed.magnet;
+  const shownSlot = revealed.slot;
+  const drawerTransition = { duration: reduced ? 0 : 0.28, ease: CALM_REVEAL_EASE };
+  const rangeTransition = { duration: reduced ? 0 : 0.24, ease: CALM_REVEAL_EASE };
+  const yOffset = reduced ? 0 : -4;
   // Keep the picked chip visible in the phone's sideways row, without scrolling mid-drag or scrolling the modal itself.
   useEffect(() => {
     if (isDragging) return;
@@ -73,13 +84,13 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
     onLink(edgeChoice(magnet, period, edge));
     haptic('click');
   };
-  const label = periods.find((p) => p.period === picked)?.labelAr ?? '';
-  const result = !slot
+  const label = periods.find((p) => p.period === shownMagnet?.period)?.labelAr ?? '';
+  const result = !shownSlot
     ? '—'
-    : slot.blocked
-      ? slot.blocked.reasonAr
+    : shownSlot.blocked
+      ? shownSlot.blocked.reasonAr
       // A reminder has no length: one time, not a range.
-      : `${slot.afterNapAr ? `${slot.afterNapAr} · ` : ''}${formatMinutes12h(slot.startMin, 'ar')}${slot.endMin > slot.startMin ? ` – ${formatMinutes12h(slot.endMin, 'ar')}` : ''}`;
+      : `${shownSlot.afterNapAr ? `${shownSlot.afterNapAr} · ` : ''}${formatMinutes12h(shownSlot.startMin, 'ar')}${shownSlot.endMin > shownSlot.startMin ? ` – ${formatMinutes12h(shownSlot.endMin, 'ar')}` : ''}`;
 
   return (
     <div className="w-full space-y-2" dir="rtl">
@@ -102,33 +113,64 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
         </button>
       </div>
 
-      {magnet && !anyFree && <MagnetRangePicker magnet={magnet} periods={periods} slot={slot} onChange={onLink} />}
-
-      <div className={`flex flex-col items-center justify-center ${magnet ? 'pt-1' : 'py-1'}`}>
-        {magnet ? (
-          <HabitGapStrip
-            magnet={magnet}
-            habitEmoji={habitEmoji}
-            habitName={habitName}
-            anchorEmoji={PERIOD_EMOJI[magnet.period]}
-            anchorLabelAr={label}
-            resultAr={result}
-            blocked={Boolean(slot?.blocked)}
-            sideReason={(edge) => (anchorSides(magnet.period).includes(edge) ? sideReason(magnet.period, edge) : 'لا تتاح هذه الجهة لهذا الوقت')}
-            onChange={onLink}
-          />
-        ) : (
-          <p className="text-xs text-[var(--text-muted)]">اختر وقتاً لربط العادة به</p>
-        )}
-        {magnet && (
-          <button
-            type="button"
-            onClick={onDetach}
-            className="dr-press text-xs text-[var(--text-muted)] hover:text-ink underline cursor-pointer min-h-[44px] px-3 py-2"
+      <AnimatePresence initial={false}>
+        {shownMagnet && (
+          <m.div
+            key="magnet-range-drawer"
+            initial={{ opacity: 0, height: 0, y: yOffset }}
+            animate={{ opacity: 1, height: 'auto', y: 0 }}
+            exit={{ opacity: 0, height: 0, y: yOffset }}
+            transition={rangeTransition}
+            className="overflow-hidden"
           >
-            فك الربط
-          </button>
+            <MagnetRangePicker magnet={shownMagnet} periods={periods} slot={shownSlot} onChange={onLink} />
+          </m.div>
         )}
+      </AnimatePresence>
+
+      <div className={`flex flex-col items-center justify-center ${shownMagnet ? 'pt-1' : 'py-1'}`}>
+        <AnimatePresence initial={false} mode="wait">
+          {shownMagnet ? (
+            <m.div
+              key="magnet-gap-drawer"
+              initial={{ opacity: 0, height: 0, y: yOffset }}
+              animate={{ opacity: 1, height: 'auto', y: 0 }}
+              exit={{ opacity: 0, height: 0, y: yOffset }}
+              transition={drawerTransition}
+              className="w-full overflow-hidden flex flex-col items-center"
+            >
+              <HabitGapStrip
+                magnet={shownMagnet}
+                habitEmoji={habitEmoji}
+                habitName={habitName}
+                anchorEmoji={PERIOD_EMOJI[shownMagnet.period]}
+                anchorLabelAr={label}
+                resultAr={result}
+                blocked={Boolean(shownSlot?.blocked)}
+                sideReason={(edge) => (anchorSides(shownMagnet.period).includes(edge) ? sideReason(shownMagnet.period, edge) : 'لا تتاح هذه الجهة لهذا الوقت')}
+                onChange={onLink}
+              />
+              <button
+                type="button"
+                onClick={onDetach}
+                className="dr-press text-xs text-[var(--text-muted)] hover:text-ink underline cursor-pointer min-h-[44px] px-3 py-2 transition-colors duration-200"
+              >
+                فك الربط
+              </button>
+            </m.div>
+          ) : (
+            <m.p
+              key="magnet-hint"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={rangeTransition}
+              className="text-xs text-[var(--text-muted)]"
+            >
+              اختر وقتاً لربط العادة به
+            </m.p>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

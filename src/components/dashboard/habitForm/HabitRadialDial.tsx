@@ -47,6 +47,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     onMove,
     onUp,
     onCancel,
+    onDialKey,
     onDurDown,
     onDurMove,
     onDurUp,
@@ -64,12 +65,14 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     <>
       <div
         ref={dialRef}
-        className="dr-press dr-press--flat relative shrink-0 self-center w-[min(86vw,340px,100%)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none bg-[var(--dr-modal-surface)] lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
+        tabIndex={0}
+        className="dr-press dr-press--flat relative shrink-0 self-center w-[min(86vw,340px,100%)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none rounded-full bg-[var(--dr-modal-surface)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onCancel}
+        onKeyDown={onDialKey}
         role="slider"
         aria-label="وقت العادة"
         aria-valuemin={0}

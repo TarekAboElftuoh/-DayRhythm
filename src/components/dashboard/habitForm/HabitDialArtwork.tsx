@@ -1,4 +1,4 @@
-import { m as motion } from 'framer-motion';
+import { m as motion, useReducedMotion } from 'framer-motion';
 import { HabitDialPrayerLayer } from './HabitDialPrayerLayer';
 import {
   arcPath, C, CONFLICT, durationArc, HOUR_LABELS, pt, R_HANDLE, R_HUB, R_IN,
@@ -14,6 +14,7 @@ export function HabitDialArtwork({
   activeKey, anyFree, bound, conflicting, dailyRhythmPlan, habitDurationMin, habitMagnet,
   handle, magnetState, reminderOnly, sectors, snapPulse,
 }: HabitDialArtworkProps) {
+  const reduced = useReducedMotion();
   const handleColor = conflicting ? CONFLICT : 'var(--dr-aqua)';
   const hdeg = handle.min / 4;
   const hp = pt(R_HANDLE, hdeg);
@@ -36,6 +37,7 @@ export function HabitDialArtwork({
               stroke={on && conflicting ? CONFLICT : tint}
               strokeOpacity={on ? 0.95 : 0.3}
               strokeWidth={on ? 1.5 : 0.75}
+              style={reduced ? undefined : { transition: 'fill-opacity 220ms ease-out, stroke-opacity 220ms ease-out' }}
             />
           );
         })}
@@ -80,8 +82,8 @@ export function HabitDialArtwork({
           <path d={durationArc(handle.min, habitDurationMin, handle.side)} strokeWidth="3" />
         </g>
       )}
-      {linked && snapPulse > 0 && (
-        <motion.circle key={snapPulse} cx={hp.x} cy={hp.y} fill="none" stroke={handleColor} strokeWidth="2" initial={{ r: 9, opacity: 0.8 }} animate={{ r: 22, opacity: 0 }} transition={{ duration: 0.4 }} />
+      {linked && snapPulse > 0 && !reduced && (
+        <motion.circle key={snapPulse} cx={hp.x} cy={hp.y} fill="none" stroke={handleColor} strokeWidth="2" initial={{ r: 9, opacity: 0.75 }} animate={{ r: 22, opacity: 0 }} transition={{ duration: 0.42, ease: 'easeOut' }} />
       )}
       <g opacity={anyFree ? 0.3 : 1}>
         <line x1={hl.x} y1={hl.y} x2={hp.x} y2={hp.y} stroke={handleColor} strokeOpacity="0.45" strokeWidth="1.5" />

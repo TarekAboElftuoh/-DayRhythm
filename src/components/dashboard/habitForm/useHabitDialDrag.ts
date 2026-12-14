@@ -201,6 +201,14 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     e.preventDefault();
     setDur(habitDurationMin + (up ? DUR_MIN : -DUR_MIN));
   };
+  const onDialKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const up = e.key === 'ArrowRight' || e.key === 'ArrowUp';
+    const down = e.key === 'ArrowLeft' || e.key === 'ArrowDown';
+    if (!up && !down) return;
+    e.preventDefault();
+    const step = e.shiftKey ? 30 : SNAP;
+    setTime(wrapDayMin(curMin + (up ? step : -step)));
+  };
   const selectAnyFree = () => {
     setHabitMagnet(null);
     setHabitAnchor('any-free-slot');
@@ -211,7 +219,7 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
 
   return {
     magnetState, dialRef, isDragging, snapPulse, conflict, magnets, sectors, anyFree, bound, curMin,
-    handle, activeKey, activeMeta, snapSector, jumpToSuggestion, onDown, onMove, onUp, onCancel,
+    handle, activeKey, activeMeta, snapSector, jumpToSuggestion, onDown, onMove, onUp, onCancel, onDialKey,
     onDurDown, onDurMove, onDurUp, onDurKey, selectAnyFree,
   };
 }
