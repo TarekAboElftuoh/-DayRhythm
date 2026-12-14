@@ -23,6 +23,7 @@ final class UpdateBannerController {
     private static String autoApkAttemptedTag = "";
     private final MainActivity activity;
     private final ExecutorService executor;
+    private final UpdateCheckGate checkGate = new UpdateCheckGate();
     private LinearLayout updateBar;
     private TextView updateBarText;
     private String pendingUpdateTag = "";
@@ -147,7 +148,9 @@ final class UpdateBannerController {
         }
     }
 
-    void checkUpdatesOnLaunch() {
+    /** Called on every resume, which includes the one right after launch. */
+    void checkUpdatesOnResume() {
+        if (!checkGate.tryEnter(android.os.SystemClock.elapsedRealtime())) return;
         executor.execute(() -> {
             GitHubUpdater.UpdateInfo info = GitHubUpdater.checkLatestRelease(activity);
             if (info == null) return;

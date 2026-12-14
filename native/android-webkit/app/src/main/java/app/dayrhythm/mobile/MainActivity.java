@@ -141,7 +141,6 @@ public class MainActivity extends ComponentActivity {
 
         getOnBackPressedDispatcher().addCallback(this, webBack);
         updates.handleIncomingUpdateIntent(getIntent());
-        updates.checkUpdatesOnLaunch();
     }
 
     @Override
@@ -211,6 +210,7 @@ public class MainActivity extends ComponentActivity {
         super.onResume();
         isInForeground = true;
         ambientLight.start();
+        updates.checkUpdatesOnResume();
         // Silence background native ringtone cleanly without auto-dismissing the in-app alert card.
         ReminderAlarmReceiver.stopRinging();
         if (webView != null) {
