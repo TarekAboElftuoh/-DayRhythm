@@ -1,35 +1,111 @@
 import React from 'react';
-import { Droplet } from 'lucide-react';
+import { Check, Clock, Droplet, Pause, Plus, Sparkles } from 'lucide-react';
 import { EmptyState } from '../../ui/EmptyState';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { cupViewCount } from '../../../engines/hydration/hydrationDays';
 import type { AppLanguage, DailyRhythmPlan, HydrationDayLog } from '../../../types/dayrhythm';
 import { Pressable } from '../../ui/Pressable';
-import { isCupLate, type CupRules } from './cupState';
+import {
+  cupStateLabelAr,
+  resolveCupVisualState,
+  type CupRules,
+  type CupVisualState,
+} from './cupState';
 
-/** Compact cup grid (44px minimum target); cups logged past a lowered target stay visible so they can be unticked. */
+const TILE_BASE =
+  'relative min-h-[54px] min-w-11 px-1.5 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]';
+
+const TILE_TONE: Record<CupVisualState, string> = {
+  logged:
+    'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-on-accent sun:bg-[var(--dr-aqua-strong)]',
+  'logged-extra':
+    'border-dashed border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/18 text-[var(--dr-ink-on-wash)]',
+  late:
+    'border-amber-400/60 bg-amber-400/10 text-ink sun:border-[var(--dr-warning)]/60 sun:bg-[var(--dr-warning)]/10',
+  paused:
+    'border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[var(--text-muted)]',
+  elapsed:
+    'border-[var(--border-subtle)] bg-[var(--bg-locked)] text-[var(--text-muted)] hover:border-[var(--border-active)]',
+  next:
+    'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/14 text-ink ring-1 ring-[var(--dr-aqua)]/45',
+  upcoming:
+    'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink hover:border-[var(--border-active)]',
+  unscheduled:
+    'border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]',
+};
+
+const SUB_TONE: Record<CupVisualState, string> = {
+  logged: 'text-on-accent/85',
+  'logged-extra': 'text-[var(--dr-ink-on-wash)]/85',
+  late: 'text-amber-400 sun:text-[var(--dr-warning-ink)] font-semibold',
+  paused: 'text-[var(--text-muted)]/80',
+  elapsed: 'text-[var(--text-muted)]/85',
+  next: 'text-[var(--dr-aqua)] sun:text-[var(--dr-ink-on-wash)] font-semibold',
+  upcoming: 'text-[var(--text-muted)]',
+  unscheduled: 'text-[var(--text-muted)]',
+};
+
+/** Refined cup tile grid (>=44px touch target); cups logged past a lowered target stay visible so they can be unticked. */
 export const HydrationCupGrid: React.FC<{
   language: AppLanguage;
   slots: HydrationDayLog['slots'];
   scheduledSlots: DailyRhythmPlan['hydrationSlots'];
   onToggleWaterSlot: (index: number) => void;
   nextIndex?: number;
-} & CupRules> = ({ language, slots, scheduledSlots, onToggleWaterSlot, nextIndex, nowMinutes, lowEnergyActive, waterPaused }) => {
+  isFastingToday?: boolean;
+  isHistorical?: boolean;
+} & CupRules> = ({
+  language,
+  slots,
+  scheduledSlots,
+  onToggleWaterSlot,
+  nextIndex,
+  nowMinutes,
+  lowEnergyActive,
+  waterPaused,
+  isFastingToday = false,
+  isHistorical = false,
+}) => {
   if (scheduledSlots.length === 0 && !slots.some(Boolean)) {
     return (
-      <EmptyState icon={Droplet} title="لا أكواب مجدولة اليوم" actionLabel="تسجيل كوب" onAction={() => onToggleWaterSlot(0)} />
+      <EmptyState
+        icon={Droplet}
+        title="لا أكواب مجدولة اليوم"
+        actionLabel="تسجيل كوب"
+        onAction={() => onToggleWaterSlot(0)}
+      />
     );
   }
 
+  const rules: CupRules = { nowMinutes, lowEnergyActive, waterPaused };
+  const totalTiles = cupViewCount(scheduledSlots.length, slots);
+
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-2">
-      {Array.from({ length: cupViewCount(scheduledSlots.length, slots) }, (_, idx) => {
+    <div className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 gap-2" dir="rtl">
+      {Array.from({ length: totalTiles }, (_, idx) => {
         const filled = Boolean(slots[idx]);
         const plan = scheduledSlots[idx];
-        const late = isCupLate(scheduledSlots, slots, idx, { nowMinutes, lowEnergyActive, waterPaused });
+        const state = resolveCupVisualState({
+          scheduled: scheduledSlots,
+          logged: slots,
+          idx,
+          rules,
+          nextIndex,
+          isHistorical,
+        });
         const isWakeElectrolyte = plan?.kind === 'wake_electrolyte';
-        const label = isWakeElectrolyte ? (plan.silent ? 'كوب الإفطار' : 'كوب الاستيقاظ') : `كوب ${idx + 1}`;
-        const description = `${label} · ${plan ? formatMinutes12h(plan.timeMinutes, language) : 'إضافي'}${late ? ' · متأخر' : ''}`;
+        const wakeTone =
+          isWakeElectrolyte && (state === 'upcoming' || state === 'next')
+            ? 'border-[var(--dr-aqua)]/65 bg-[var(--dr-aqua)]/10'
+            : '';
+        const label = isWakeElectrolyte
+          ? plan.silent || isFastingToday
+            ? 'كوب الإفطار'
+            : 'كوب الاستيقاظ'
+          : `كوب ${idx + 1}`;
+        const timeText = plan ? formatMinutes12h(plan.timeMinutes, language) : 'إضافي';
+        const description = `${label} · ${timeText} · ${cupStateLabelAr(state)}`;
+
         return (
           <Pressable
             key={idx}
@@ -38,16 +114,31 @@ export const HydrationCupGrid: React.FC<{
             aria-pressed={filled}
             aria-label={description}
             title={description}
-            className={`relative h-11 min-w-11 ${idx === nextIndex && !filled ? 'ring-2 ring-[var(--dr-aqua)]' : ''} rounded-xl border font-mono-tabular text-sm font-semibold cursor-pointer transition-colors ${
-              filled
-                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-on-accent sun:bg-[var(--dr-aqua-strong)]'
-                : isWakeElectrolyte
-                  ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink hover:border-[var(--dr-aqua)]'
-            }`}
+            className={`${TILE_BASE} ${TILE_TONE[state]} ${wakeTone}`}
           >
-            <bdi dir="ltr">{idx + 1}</bdi>
-            {late && <span aria-hidden="true" className="absolute top-1 end-1 size-2 rounded-full bg-amber-400 sun:bg-amber-700" />}
+            <span className="inline-flex items-center justify-center gap-1 leading-none">
+              <bdi dir="ltr" className="font-mono-tabular text-sm font-bold">
+                {idx + 1}
+              </bdi>
+              {state === 'logged' && <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />}
+              {state === 'logged-extra' && <Plus className="w-3 h-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />}
+              {state === 'paused' && <Pause className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />}
+              {state === 'elapsed' && <Clock className="w-3 h-3 shrink-0 opacity-75" strokeWidth={2} aria-hidden="true" />}
+              {isWakeElectrolyte && state !== 'logged' && state !== 'paused' && (
+                <Sparkles className="w-3 h-3 shrink-0 text-[var(--dr-aqua)]" strokeWidth={2} aria-hidden="true" />
+              )}
+            </span>
+
+            <span className={`font-mono-tabular text-[11px] leading-none whitespace-nowrap ${SUB_TONE[state]}`}>
+              {plan ? <bdi dir="ltr">{timeText}</bdi> : 'إضافي'}
+            </span>
+
+            {state === 'late' && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1.5 end-1.5 size-2 rounded-full bg-amber-400 sun:bg-[var(--dr-warning)]"
+              />
+            )}
           </Pressable>
         );
       })}

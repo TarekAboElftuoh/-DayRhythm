@@ -59,24 +59,40 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         />
 
         {hasCups && (
-          <div className="min-w-0 text-xs font-mono-tabular text-ink">
-            {next ? (
-              <>
-                <div className="truncate">
-                  التالي:{' '}
-                  {isWakeNext ? (
-                    <span>{next.silent ? 'كوب الإفطار' : 'كوب الاستيقاظ'} · أملاح</span>
-                  ) : (
-                    <span>كوب <bdi dir="ltr">{next.cupIndex}</bdi></span>
-                  )}{' '}
-                  · <strong className="text-[var(--dr-aqua)]"><bdi>{formatMinutes12h(next.timeMinutes, language)}</bdi></strong>
-                </div>
-                {isWakeNext && next.noteAr ? <div className="truncate text-[11px] text-[var(--text-muted)] mt-1">{next.noteAr}</div> : null}
-              </>
-            ) : nextCup.kind === 'remaining' ? (
-              <span className="text-[var(--text-muted)]">أكواب غير مسجلة <bdi dir="ltr">{nextCup.count}</bdi></span>
-            ) : (
-              <span className="text-[var(--dr-success)] font-semibold">حققت هدف اليوم</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 text-xs font-mono-tabular text-ink">
+            <div className="min-w-0">
+              {next ? (
+                <>
+                  <div className="truncate">
+                    التالي:{' '}
+                    {isWakeNext ? (
+                      <span>{next.silent ? 'كوب الإفطار' : 'كوب الاستيقاظ'} · أملاح</span>
+                    ) : (
+                      <span>كوب <bdi dir="ltr">{next.cupIndex}</bdi></span>
+                    )}{' '}
+                    · <strong className="text-[var(--dr-aqua)]"><bdi>{formatMinutes12h(next.timeMinutes, language)}</bdi></strong>
+                  </div>
+                  {isWakeNext && next.noteAr ? <div className="truncate text-[11px] text-[var(--text-muted)] mt-1">{next.noteAr}</div> : null}
+                </>
+              ) : nextCup.kind === 'remaining' ? (
+                <span className="text-[var(--text-muted)]">أكواب غير مسجلة <bdi dir="ltr">{nextCup.count}</bdi></span>
+              ) : (
+                <span className="text-[var(--dr-success)] font-semibold">حققت هدف اليوم</span>
+              )}
+            </div>
+            {(waterPaused || displayedCupsLogged > scheduledTargetCups) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {waterPaused && (
+                  <span className="px-2 py-0.5 rounded-full border border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[11px] text-[var(--text-muted)]">
+                    مؤجل · سفر
+                  </span>
+                )}
+                {displayedCupsLogged > scheduledTargetCups && (
+                  <span className="px-2 py-0.5 rounded-full border border-dashed border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 text-[11px] text-[var(--dr-ink-on-wash)]">
+                    <bdi dir="ltr">+{displayedCupsLogged - scheduledTargetCups}</bdi> فوق الهدف
+                  </span>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -96,6 +112,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           nowMinutes={nowMinutes}
           lowEnergyActive={lowEnergyActive}
           waterPaused={waterPaused}
+          isFastingToday={isFastingToday}
         />
 
         <WeekBars history={hydrationHistory} />

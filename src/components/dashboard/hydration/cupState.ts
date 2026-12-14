@@ -36,3 +36,68 @@ export function resolveNextCup(scheduled: Slot[], logged: Logged, nowMinutes: nu
   const slot = open.find((s) => s.timeMinutes >= nowMinutes);
   return slot ? { kind: 'next', slot } : { kind: 'remaining', count: open.length };
 }
+
+export type CupVisualState =
+  | 'logged'
+  | 'logged-extra'
+  | 'late'
+  | 'paused'
+  | 'elapsed'
+  | 'next'
+  | 'upcoming'
+  | 'unscheduled';
+
+export interface CupVisualInput {
+  scheduled: Slot[];
+  logged: Logged;
+  idx: number;
+  rules: CupRules;
+  nextIndex?: number;
+  /** True when rendering a past/historical day (no upcoming or late states). */
+  isHistorical?: boolean;
+  /** Optional target count override for historical days without per-cup schedules. */
+  historicalTarget?: number;
+}
+
+/** Resolves the single visual state of a cup tile across live, paused, lowered-target, and historical days. */
+export function resolveCupVisualState({
+  scheduled,
+  logged,
+  idx,
+  rules,
+  nextIndex,
+  isHistorical = false,
+  historicalTarget,
+}: CupVisualInput): CupVisualState {
+  const filled = Boolean(logged[idx]);
+  const slot = scheduled[idx];
+
+  if (isHistorical) {
+    if (filled) {
+      const target = historicalTarget ?? scheduled.length;
+      return target > 0 && idx >= target ? 'logged-extra' : 'logged';
+    }
+    return 'elapsed';
+  }
+
+  if (filled) return slot ? 'logged' : 'logged-extra';
+  if (!slot) return 'unscheduled';
+  if (isCupLate(scheduled, logged, idx, rules)) return 'late';
+  if (rules.waterPaused) return 'paused';
+  if (idx === nextIndex) return 'next';
+  if (slot.timeMinutes < rules.nowMinutes) return 'elapsed';
+  return 'upcoming';
+}
+
+const STATE_LABEL_AR: Record<CupVisualState, string> = {
+  logged: 'مُسجّل',
+  'logged-extra': 'إضافي مُسجّل',
+  late: 'متأخر',
+  paused: 'مؤجل',
+  elapsed: 'فات وقته',
+  next: 'التالي',
+  upcoming: 'قادم',
+  unscheduled: 'إضافي',
+};
+
+export const cupStateLabelAr = (state: CupVisualState): string => STATE_LABEL_AR[state];
