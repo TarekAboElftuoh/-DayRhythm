@@ -4,6 +4,7 @@ import type { DashboardController } from './useDashboardController';
 import { ChargingStatusCard } from './DashboardStatusStrip';
 import { DesktopClock } from './DesktopClock';
 import { useIsMobileViewport } from '../lifeProfile/types';
+import { isMobileDevice, isWindowsNative } from '../../services/platform';
 
 export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -135,7 +136,9 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
         </div>
       </div>
       <div className="max-md:contents md:flex md:items-center md:gap-4">
-        {!isMobile && <DesktopClock nowMinutes={d.nowMinutes} prayers={d.prayers} language={language} />}
+        {(isWindowsNative() || (!isMobile && !isMobileDevice())) && (
+          <DesktopClock nowMinutes={d.nowMinutes} prayers={d.prayers} language={language} />
+        )}
         <ChargingStatusCard d={d} />
       </div>
     </header>
