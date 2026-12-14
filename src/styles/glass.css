@@ -1,37 +1,70 @@
 @layer components {
   .glass-card,
-  .glass-elevated:not(.glass-bar),
-  .glass-task {
-    background: var(--bg-card);
+  .glass-elevated:not(.glass-bar) {
+    background:
+      var(--dr-glass-rim) top / 100% 1px no-repeat,
+      var(--bg-card);
     border: 1px solid var(--dr-hairline);
+    border-block-start-color: var(--dr-edge-top);
+    box-shadow: var(--dr-edge-bevel);
+  }
+
+  .glass-elevated:not(.glass-bar) {
+    border-block-start-color: var(--dr-edge-top-strong);
+    box-shadow: var(--dr-edge-bevel-elevated);
   }
 
   .glass-bar {
-    background: var(--chrome-bg);
+    --bar-edge: bottom;
+    background:
+      var(--dr-glass-rim) var(--bar-edge) / 100% 1px no-repeat,
+      var(--chrome-bg);
     border-block-end: 1px solid var(--chrome-line);
+    box-shadow: var(--dr-edge-bevel-soft);
   }
 
   .glass-bar--bottom {
+    --bar-edge: top;
     border-block-end: 0;
     border-block-start: 1px solid var(--chrome-line);
   }
 
   .aqua-sheet {
     --dr-tick: var(--dr-hairline-strong);
-    background: var(--dr-modal-surface);
+    background:
+      var(--dr-glass-rim) top / 100% 1px no-repeat,
+      var(--dr-modal-surface);
     border: 1px solid var(--dr-hairline);
+    border-block-start-color: var(--dr-edge-top-strong);
+    box-shadow: var(--dr-edge-bevel-sheet);
+  }
+
+  /* Nested glass: quiet recessed well without stacked outer elevation. */
+  :is(.glass-card, .glass-elevated, .settings-card) :is(.glass-card, .glass-elevated) {
+    background: var(--bg-card);
+    border-color: var(--dr-hairline);
+    box-shadow: var(--dr-edge-bevel-soft);
   }
 
   .glass-task {
     position: relative;
     overflow-x: clip;
+    background:
+      var(--dr-glass-rim-subtle) top / 100% 1px no-repeat,
+      var(--bg-card);
+    border: 1px solid var(--dr-hairline);
+    border-block-start-color: var(--dr-edge-top);
+    box-shadow: var(--dr-edge-bevel-soft);
   }
 
   .glass-btn,
   .glass-pill,
   .glass-pill-active {
-    background: var(--bg-surface);
+    background:
+      var(--dr-glass-rim-subtle) top / 100% 1px no-repeat,
+      var(--bg-surface);
     border: 1px solid var(--dr-control-boundary);
+    box-shadow: var(--dr-edge-bevel-soft);
     color: var(--text-muted);
   }
 
@@ -43,11 +76,14 @@
   }
 
   .glass-pill { border-radius: 999px; }
-  .glass-btn--ghost { background: transparent; border-color: transparent; }
+  .glass-btn--ghost { background: transparent; border-color: transparent; box-shadow: none; }
 
   .glass-btn--primary,
   .glass-pill-active,
   :is(.glass-card, .glass-task, .glass-pill, .glass-btn):is([aria-selected="true"], [aria-pressed="true"]) {
+    background:
+      var(--dr-glass-rim) top / 100% 1px no-repeat,
+      var(--bg-surface);
     border-color: var(--dr-control-rim);
     color: var(--dr-aqua);
   }
@@ -56,7 +92,9 @@
   .glass-btn--success { color: var(--dr-success-ink); border-color: currentColor; }
 
   .glass-btn--primary:disabled {
+    background: var(--bg-surface);
     border-color: var(--dr-hairline);
+    box-shadow: none;
     color: var(--text-muted);
   }
 
@@ -64,14 +102,27 @@
   .glass-switch[aria-checked="true"] {
     background: var(--bg-surface);
     border-color: var(--dr-control-boundary);
-    box-shadow: none;
+    box-shadow: var(--dr-edge-bevel-soft);
   }
 
   .glass-switch[aria-checked="true"] { border-color: var(--dr-control-rim); }
   .glass-switch__thumb { background: var(--text-muted); }
   .glass-switch[aria-checked="true"] .glass-switch__thumb { background: var(--dr-aqua); }
-  .dr-rim { border-width: 1px; }
-  .glass-pill-active:not(.glass-pill) { background: transparent; }
+
+  .dr-rim {
+    border-width: 1px;
+    background-image: var(--dr-glass-rim-subtle);
+    background-position: top;
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+  }
+
+  .glass-pill-active:not(.glass-pill) {
+    background:
+      var(--dr-glass-rim) top / 100% 1px no-repeat,
+      transparent;
+    box-shadow: none;
+  }
 
   @media (hover: hover) and (pointer: fine) {
     .glass-task:hover,

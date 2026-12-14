@@ -14,6 +14,35 @@ html.theme-sun :is(.text-\[\#FF6B6B\], .text-\[var\(--dr-danger\)\]) { color: va
 html.theme-sun .text-orange-400 { color: #c2410c; }
 html.theme-sun .text-violet-300 { color: #6d28d9; }
 
+/* Darken active/selected accent text on white cards for clear legibility. */
+html.theme-sun :is([aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])) :is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\], [data-segment-label]),
+html.theme-sun :is([aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])):is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\]) {
+  color: var(--dr-ink-on-wash);
+}
+
+/* Porcelain glass depth on locked #FFFFFF surfaces (zero surface washes). */
+@layer components {
+  html.theme-sun .glass-bar {
+    box-shadow: var(--sun-inset), var(--sun-elev-1);
+  }
+
+  html.theme-sun .glass-task {
+    border-color: var(--dr-hairline);
+    border-block-start-color: var(--dr-edge-top);
+    box-shadow: var(--sun-inset), var(--sun-elev-1);
+  }
+
+  html.theme-sun .aqua-sheet {
+    --dr-tick: color-mix(in srgb, var(--dr-aqua) 28%, transparent);
+  }
+
+  html.theme-sun :is(.glass-card, .glass-elevated, .settings-card) :is(.glass-card, .glass-elevated) {
+    background: var(--bg-card);
+    border-color: var(--dr-hairline-strong);
+    box-shadow: var(--dr-edge-bevel-soft);
+  }
+}
+
 html.theme-sun ::selection {
   background: var(--dr-aqua);
   color: var(--dr-on-accent);

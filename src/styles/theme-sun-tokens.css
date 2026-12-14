@@ -56,6 +56,18 @@ html.theme-sun {
   --sun-hover: var(--bg-surface);
   --sun-hairline: var(--dr-hairline);
   --sun-hairline-strong: var(--dr-hairline-strong);
+  --sun-elev-1: 0 1px 2px rgb(24 26 31 / 5%), 0 6px 18px -12px rgb(24 26 31 / 12%);
+  --sun-elev-2: 0 1px 2px rgb(24 26 31 / 6%), 0 14px 32px -14px rgb(24 26 31 / 18%);
+  --sun-inset: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(10 122 97 / 8%);
+  --sun-rim: linear-gradient(90deg, transparent 4%, rgb(10 122 97 / 14%) 24%, var(--dr-rim) 58%, var(--dr-rim-peak) 78%, transparent 98%);
+  --dr-edge-top: rgb(255 255 255 / 92%);
+  --dr-edge-top-strong: rgb(255 255 255 / 98%);
+  --dr-edge-bevel: var(--sun-inset), var(--sun-elev-1);
+  --dr-edge-bevel-elevated: var(--sun-inset), var(--sun-elev-2);
+  --dr-edge-bevel-soft: inset 0 1px 0 rgb(255 255 255 / 92%), inset 0 -1px 0 rgb(24 26 31 / 5%);
+  --dr-edge-bevel-sheet: var(--sun-inset), var(--sun-elev-2);
+  --dr-glass-rim: var(--sun-rim);
+  --dr-glass-rim-subtle: linear-gradient(90deg, transparent 10%, rgb(10 122 97 / 24%) 50%, transparent 90%);
 
   --color-zinc-50: #181A1F;
   --color-zinc-100: #181A1F;

@@ -1,6 +1,36 @@
-/* The rim follows the active palette throughout the day. */
+/* Static directional rim tokens by solar phase; sweep stays one-shot. */
 :root {
+  --dr-rim: rgb(127 255 212 / 36%);
+  --dr-rim-peak: rgb(224 255 246 / 62%);
+  --dr-rim-core: var(--dr-aqua);
   --dr-sweep-dur: 600ms;
   --dr-sweep-modal-dur: 1200ms;
   --dr-sweep-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-solar-phase="dawn"] {
+  --dr-rim: rgb(127 255 212 / 44%);
+  --dr-rim-peak: rgb(235 255 249 / 70%);
+}
+
+html[data-solar-phase="day"] {
+  --dr-rim: rgb(127 255 212 / 40%);
+  --dr-rim-peak: rgb(228 255 247 / 66%);
+}
+
+html[data-solar-phase="dusk"] {
+  --dr-rim: rgb(127 255 212 / 38%);
+  --dr-rim-peak: rgb(224 255 246 / 64%);
+}
+
+html[data-solar-phase="night"] {
+  --dr-rim: rgb(127 255 212 / 32%);
+  --dr-rim-peak: rgb(214 255 241 / 56%);
+}
+
+html.theme-sun,
+html.theme-sun[data-solar-phase] {
+  --dr-rim: rgb(10 122 97 / 24%);
+  --dr-rim-peak: rgb(255 255 255 / 96%);
+  --dr-rim-core: var(--dr-aqua);
 }

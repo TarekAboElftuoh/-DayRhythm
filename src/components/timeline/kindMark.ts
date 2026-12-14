@@ -30,16 +30,24 @@ export interface KindSurface {
   bar?: { className: string; style?: CSSProperties };
 }
 
-// Shape distinguishes kinds on the same opaque surface in both themes.
-const baseSurface = {
-  bgClass: 'bg-[var(--dr-kind-bg)]',
-  borderClass: 'border-[var(--dr-kind-border)]',
-};
+// Solid opaque surface in both themes; directional rim and bar shape distinguish kinds.
+const baseBg = 'bg-[var(--dr-kind-bg)]';
 
 export const KIND_SURFACE: Record<Kind, KindSurface> = {
-  event: { ...baseSurface, bar: { className: KIND_MARKS.event.barClass } },
-  habit: { ...baseSurface, bar: { className: KIND_MARKS.habit.barClass, style: KIND_MARKS.habit.barStyle } },
-  task: baseSurface,
+  event: {
+    bgClass: baseBg,
+    borderClass: 'border-[var(--dr-aqua)]/35 border-t-[var(--dr-edge-top-strong)] shadow-[var(--dr-edge-bevel-soft)]',
+    bar: { className: KIND_MARKS.event.barClass },
+  },
+  habit: {
+    bgClass: baseBg,
+    borderClass: 'border-[var(--dr-aqua)]/25 border-t-[var(--dr-edge-top)] shadow-[var(--dr-edge-bevel-soft)]',
+    bar: { className: KIND_MARKS.habit.barClass, style: KIND_MARKS.habit.barStyle },
+  },
+  task: {
+    bgClass: baseBg,
+    borderClass: 'border-[var(--dr-kind-border)] border-t-[var(--dr-hairline-strong)] shadow-[var(--dr-edge-bevel-soft)]',
+  },
 };
 
 /** The kind mark of a grid card: a checkbox for tasks, an icon for habits and events. */

@@ -159,38 +159,58 @@ describe('visual foundation', () => {
   const sweep = readStyle('horizon-sweep');
   const widget = readStyle('widget-glass-shimmer');
   const press = readStyle('press');
+  const themeSun = readStyle('theme-sun');
   const styles = [
     index, glass, sweep, widget, press, readStyle('horizon'), readStyle('tokens'),
-    readStyle('theme-sun'), readStyle('theme-sun-controls'), readStyle('theme-sun-tokens'),
+    themeSun, readStyle('theme-sun-controls'), readStyle('theme-sun-tokens'),
   ].join('\n');
 
   it('reserves the elevated shade for dark sheets and dialogs', () => {
     expect(styles.match(/#09090b/gi)).toHaveLength(1);
     expect(readStyle('tokens')).toMatch(/html:not\(\.theme-sun\) :where\(\[aria-modal="true"\][^{]*\.aqua-sheet\)\s*{\s*--dr-modal-surface:\s*#09090B;/);
-    expect(styles).not.toMatch(/#(?:070708|060e0c|071110|f3f1ec|faf9f6|f7fafb|0b6e58)\b|rgba?\(\s*5[,\s]+20[,\s]+20\b/i);
+    expect(styles).not.toMatch(/#(?:070708|060e0c|071110|f3f1ec|faf9f6|f7fafb|edf5f3|0b6e58)\b|rgba?\(\s*5[,\s]+20[,\s]+20\b/i);
     expect(styles).toContain('--grid-past-veil: transparent;');
   });
 
-  it('keeps opaque glass surfaces and hairline borders across themes', () => {
+  it('keeps opaque glass surfaces and allows only controlled 1px edge/rim gradients', () => {
     expect(index).toContain('@import "./styles/glass.css"');
     expect(index).not.toContain('glass-buttons.css');
-    expect(glass).toMatch(/\.glass-card,[^{]*\.glass-task\s*{\s*background: var\(--bg-card\);\s*border: 1px solid var\(--dr-hairline\)/);
-    expect(glass).toMatch(/\.glass-bar\s*{\s*background: var\(--chrome-bg\);\s*border-block-end: 1px solid var\(--chrome-line\)/);
+    expect(glass).toMatch(/\.glass-card,\s*\.glass-elevated:not\(\.glass-bar\)\s*{[^}]*var\(--dr-glass-rim\)\s+top\s*\/\s*100%\s+1px\s+no-repeat,\s*var\(--bg-card\);[^}]*border:\s*1px solid var\(--dr-hairline\)/);
+    expect(glass).toMatch(/\.glass-bar\s*{[^}]*var\(--dr-glass-rim\)\s+var\(--bar-edge\)\s*\/\s*100%\s+1px\s+no-repeat,\s*var\(--chrome-bg\);[^}]*border-block-end:\s*1px solid var\(--chrome-line\)/);
     expect(glass).toContain('border: 1px solid var(--dr-control-boundary)');
     expect(glass).toContain('border-color: var(--dr-control-rim)');
     expect(widget).toContain('background: var(--bg-surface)');
-    expect(styles).not.toMatch(/gradient\(|background(?:-color)?:\s*color-mix\(/i);
-    for (const [, selector, fill] of (glass + widget).matchAll(/([^{}]+){[^{}]*?background(?:-color)?:\s*([^;]+)/g)) {
-      if (selector.trim().endsWith('.glass-switch__thumb')) continue;
-      expect(fill, selector.trim()).toMatch(/^(?:transparent|var\(--(?:bg-card|chrome-bg|bg-surface|dr-modal-surface|dr-track)\))$/);
+    expect(styles).not.toMatch(/(?:radial|conic|repeating-linear|repeating-radial)-gradient\(|background(?:-color)?:\s*color-mix\(/i);
+
+    const rimTokenRe = /^--(?:dr-glass-rim(?:-subtle)?|sun-rim):\s*linear-gradient\(90deg,\s*transparent\b[^;]+transparent\b[^;]*\);$/;
+    const gradientDecls = Array.from(styles.matchAll(/(?:^|[;{\s])([\w-]+\s*:[^;]*gradient\([^;]+;)/gi), (m) => m[1].replace(/\s+/g, ' ').trim());
+    expect(gradientDecls.length).toBeGreaterThan(0);
+    for (const decl of gradientDecls) {
+      expect(decl, 'only controlled 1px horizontal rim gradient tokens are allowed').toMatch(rimTokenRe);
+    }
+
+    const edgePrefixRe = /^var\(--(?:dr-glass-rim(?:-subtle)?|sun-rim)\)\s+(?:top|bottom|var\(--bar-edge\))\s*\/\s*100%\s+1px\s+no-repeat,\s*/;
+    for (const [, selector, fill] of (glass + widget + themeSun).matchAll(/([^{}]+){[^{}]*?background(?:-color)?:\s*([^;]+)/g)) {
+      const sel = selector.trim();
+      if (sel.endsWith('.glass-switch__thumb') || sel.includes('::selection') || sel.includes('[data-kind-glyph="done"]')) continue;
+      const base = fill.replace(/\s+/g, ' ').trim().replace(edgePrefixRe, '');
+      expect(base, sel).toMatch(/^(?:transparent|var\(--(?:bg-canvas|bg-card|chrome-bg|bg-surface|dr-modal-surface|dr-track)\))$/);
+    }
+    expect(glass).toMatch(/\.dr-rim\s*{[^}]*background-image:\s*var\(--dr-glass-rim-subtle\);[^}]*background-size:\s*100%\s+1px;[^}]*background-repeat:\s*no-repeat;/);
+    for (const [, block] of (glass + widget + themeSun).matchAll(/[^{}]+\{([^}]*background-image:[^}]*)\}/g)) {
+      expect(block).toMatch(/background-image:\s*var\(--(?:dr-glass-rim(?:-subtle)?|sun-rim)\);/);
+      expect(block).toMatch(/background-size:\s*100%\s+1px;/);
+      expect(block).toMatch(/background-repeat:\s*no-repeat;/);
     }
   });
 
-  it('keeps all timeline kinds on the same solid base with distinct markers', () => {
+  it('keeps all timeline kinds on the same solid base with distinct rim hierarchy', () => {
     for (const surface of Object.values(KIND_SURFACE)) {
       expect(surface.bgClass).toBe('bg-[var(--dr-kind-bg)]');
-      expect(surface.borderClass).toBe('border-[var(--dr-kind-border)]');
+      expect(surface.borderClass).toContain('shadow-[var(--dr-edge-bevel-soft)]');
+      expect(surface.borderClass).not.toContain('color-mix');
     }
+    expect(new Set(Object.values(KIND_SURFACE).map((s) => s.borderClass)).size).toBe(3);
     expect(KIND_SURFACE.event.bar?.className).toBe('bg-[var(--dr-aqua)]');
     expect(KIND_SURFACE.habit.bar?.style?.backgroundImage).toContain('repeating-linear-gradient');
     expect(KIND_SURFACE.task.bar).toBeUndefined();

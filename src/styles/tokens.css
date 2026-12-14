@@ -32,6 +32,16 @@
   --dr-dial-notch: var(--bg-canvas);
   --dr-dial-rim: var(--dr-aqua);
 
+  /* Static directional rim and inset bevels (AMOLED surfaces stay #000000). */
+  --dr-edge-top: rgb(127 255 212 / 22%);
+  --dr-edge-top-strong: rgb(127 255 212 / 32%);
+  --dr-edge-bevel: inset 0 1px 0 rgb(255 255 255 / 11%), inset 0 -1px 0 rgb(255 255 255 / 4%), inset 1px 0 0 rgb(255 255 255 / 3%), inset -1px 0 0 rgb(255 255 255 / 3%);
+  --dr-edge-bevel-elevated: inset 0 1px 0 rgb(255 255 255 / 13%), inset 0 -1px 0 rgb(255 255 255 / 5%), inset 1px 0 0 rgb(255 255 255 / 3%), inset -1px 0 0 rgb(255 255 255 / 3%), 0 16px 36px -20px rgb(0 0 0 / 82%);
+  --dr-edge-bevel-soft: inset 0 1px 0 rgb(255 255 255 / 7%), inset 0 -1px 0 rgb(255 255 255 / 3%);
+  --dr-edge-bevel-sheet: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 -1px 0 rgb(255 255 255 / 5%), 0 -8px 28px -16px rgb(0 0 0 / 78%);
+  --dr-glass-rim: linear-gradient(90deg, transparent 4%, rgb(127 255 212 / 14%) 24%, var(--dr-rim) 58%, var(--dr-rim-peak) 76%, transparent 98%);
+  --dr-glass-rim-subtle: linear-gradient(90deg, transparent 10%, rgb(127 255 212 / 24%) 50%, transparent 90%);
+
   /* Status: success */
   --dr-success: #4ade80;
 
