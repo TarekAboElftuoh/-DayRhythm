@@ -19,6 +19,23 @@ import { collapseGapSystemSlices, SYSTEM_PILL_PX } from './collapseGapSystemSlic
 const EMPTY_TICKS: FocusTick[] = [];
 export const isBackgroundLockedBlock = (blk: DayTimelineLockedBlock): boolean => isSystemBlockId(blk.id);
 
+/**
+ * True when a system appointment has passed and should be hidden from today's grid.
+ * Untaken medication doses stay visible after their due minute until logged.
+ * Tomorrow / future views pass `nowMinutes = null` so nothing is hidden.
+ */
+export function isExpiredGridSystemItem(
+  item: Pick<BackgroundGridItem, 'id' | 'title' | 'startMin' | 'endMin' | 'med'>,
+  nowMinutes: number | null
+): boolean {
+  if (nowMinutes === null) return false;
+  if (!isSystemBlockId(item.id) && isDawnAnchorTitle(item.title)) return false;
+  if (item.med?.doses.some((d) => !d.taken)) return false;
+  const nowMin = ((Math.floor(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const { startMin, endMin } = item;
+  return endMin === startMin ? startMin <= nowMin : endMin > startMin && endMin <= nowMin;
+}
+
 export function useTimeGridSlices({
   model,
   hardLockedBlocks,
@@ -44,6 +61,7 @@ export function useTimeGridSlices({
   const gridHeightPx = yMap.gridHeightPx;
   // -1 / far off-grid: no slice matches "now" and no ruler label is hidden for it.
   const clampedNow = nowMinutes === null ? -1 : ((Math.round(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const floorNow = nowMinutes === null ? null : ((Math.floor(nowMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
   const nowTopPx = nowMinutes === null ? -1000 : yMap.minToY(clampedNow);
 
   const bgItems = useMemo<BackgroundGridItem[]>(() => [
@@ -53,7 +71,7 @@ export function useTimeGridSlices({
     ...model.placedBlocks.filter(isBackgroundTimelineItem).map((p) => ({
       id: p.id, title: p.title, emoji: p.emoji, startMin: p.startMin, endMin: p.endMin, durationMin: p.durationMin, subtitleAr: p.subtitleAr,
     })),
-  ], [model.lockedBlocks, model.placedBlocks]);
+  ].filter((item) => !isExpiredGridSystemItem(item, floorNow)), [model.lockedBlocks, model.placedBlocks, floorNow]);
 
   const bgSlices = useMemo(
     // Suhoor / wake anchors stay visible even while system items are hidden.
