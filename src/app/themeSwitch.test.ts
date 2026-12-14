@@ -55,7 +55,7 @@ describe('themeSwitch', () => {
 
     expect(usedVT).toBe(false);
     expect(classes.has('theme-sun')).toBe(true);
-    expect(metaContent).toBe('#F3F1EC');
+    expect(metaContent).toBe('#EEF1F4');
     expect(commit).not.toHaveBeenCalled();
     expect(setThemeChrome).not.toHaveBeenCalled();
 

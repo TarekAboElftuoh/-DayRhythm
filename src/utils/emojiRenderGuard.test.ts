@@ -45,9 +45,10 @@ describe('emojiRenderGuard source scan', () => {
     expect(violations).toEqual([]);
   });
 
-  it('keeps the prayer strip glyphs on FluentEmoji', () => {
+  it('keeps decorative emoji out of the prayer strip', () => {
     const src = fs.readFileSync(path.join(ROOT, 'components', 'dashboard', 'HeroPrayerStrip.tsx'), 'utf8');
-    expect(src).toContain('<FluentEmoji');
+    expect(src).not.toContain('<FluentEmoji');
+    expect(src).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
   it('has zero raw literal 🧲 JSX text in HabitsSection and HabitRow', () => {
