@@ -13,6 +13,33 @@ export interface GapTapInfo {
 /** Height of the stacked label block, so the active window's offset never pushes it out. */
 export const STACKED_CONTENT_PX = 52;
 
+/**
+ * Computes the tapped/activated slot inside an expanded free gap.
+ * For an active (in-progress) period, clamps the start to `nowMin` so only remaining
+ * time is offered on both touch and keyboard activation (including < 5 min remaining).
+ */
+export function resolveExpandedGapSelection(
+  gap: FreeWindow,
+  heightPx: number,
+  offsetY: number,
+  isKeyboard: boolean,
+  nowMin?: number
+): FreeWindow {
+  const isActive = nowMin !== undefined && nowMin >= gap.startMin && nowMin < gap.endMin;
+  const minStart = isActive ? nowMin : gap.startMin;
+  const ratio = !isKeyboard && heightPx > 0 ? Math.max(0, Math.min(1, offsetY / heightPx)) : 0;
+  const rawMin = isKeyboard ? minStart : Math.max(minStart, gap.startMin + ratio * (gap.endMin - gap.startMin));
+  const remaining = gap.endMin - minStart;
+  const snappedStart = remaining < 5
+    ? minStart
+    : Math.max(minStart, Math.min(gap.endMin - 5, Math.round(rawMin / 5) * 5));
+  return {
+    ...gap,
+    startMin: snappedStart,
+    durationMin: Math.max(1, gap.endMin - snappedStart),
+  };
+}
+
 interface FreeGapSlotProps {
   gap: FreeWindow;
   topPx: number;
@@ -53,7 +80,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   nowMin,
 }: FreeGapSlotProps) {
   const reducedMotion = useReducedMotion();
-  const rangeText = `${formatMinutes12h(gap.startMin, language)} – ${formatMinutes12h(gap.endMin, language)}`;
+  const isActive = nowMin !== undefined && nowMin >= gap.startMin && nowMin < gap.endMin;
+  const displayStartMin = expanded && isActive ? nowMin : gap.startMin;
+  const rangeText = `${formatMinutes12h(displayStartMin, language)} – ${formatMinutes12h(gap.endMin, language)}`;
   const label = freeGapLabel(gap, language, nowMin);
   const stacked = heightPx >= STACKED_CONTENT_PX + labelOffsetPx;
   const offsetPx = stacked ? labelOffsetPx : labelOffsetPx || (heightPx - 20) / 2;
@@ -71,20 +100,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
       return;
     }
     // The label ignores pointer events, so offsetY is relative to the slot's padding edge.
-    const offsetY = e.detail === 0 ? 0 : e.nativeEvent.offsetY + 1; // Include the 1px top border.
-    const ratio = heightPx > 0 ? Math.max(0, Math.min(1, offsetY / heightPx)) : 0;
-    const rawMin = gap.startMin + ratio * (gap.endMin - gap.startMin);
-    const maxStart = Math.max(gap.startMin, gap.endMin - 5);
-    const snappedStart = Math.max(gap.startMin, Math.min(maxStart, Math.round(rawMin / 5) * 5));
-    const availableDur = Math.max(1, gap.endMin - snappedStart);
-    onSelectGap(
-      {
-        ...gap,
-        startMin: snappedStart,
-        durationMin: availableDur,
-      },
-      tap
-    );
+    const isKeyboard = e.detail === 0;
+    const offsetY = isKeyboard ? 0 : e.nativeEvent.offsetY + 1; // Include the 1px top border.
+    onSelectGap(resolveExpandedGapSelection(gap, heightPx, offsetY, isKeyboard, nowMin), tap);
   };
 
   const content = (

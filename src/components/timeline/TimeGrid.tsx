@@ -157,13 +157,17 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               />
             );
           })}
-          {focusRange && (
-            <FreeGapSlot
-              gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language}
-              dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={selectFocusedGap}
-              labelOffsetPx={freeLabelOffset(!futureDay && clampedNow >= focusRange.startMin && clampedNow < focusRange.endMin ? nowTopPx - focusTopPx + 8 : 0, pooledBackgroundSlices.map((b) => b.topPx - focusTopPx), 20, STACKED_CONTENT_PX)}
-            />
-          )}
+          {focusRange && (() => {
+            const isFocusCurrent = !futureDay && clampedNow >= focusRange.startMin && clampedNow < focusRange.endMin;
+            return (
+              <FreeGapSlot
+                gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language}
+                dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={selectFocusedGap}
+                nowMin={isFocusCurrent ? clampedNow : undefined}
+                labelOffsetPx={freeLabelOffset(isFocusCurrent ? nowTopPx - focusTopPx + 8 : 0, pooledBackgroundSlices.map((b) => b.topPx - focusTopPx), 20, STACKED_CONTENT_PX)}
+              />
+            );
+          })()}
           {pooledBackgroundSlices.map((slice) => (
             <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
