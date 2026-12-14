@@ -1,8 +1,9 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
+@import "./styles/glass.css";
+@import "./styles/glass-buttons.css";
 @import "./styles/glass-switch.css";
 @import "./styles/glass-forms.css";
-@import "./styles/glass.css";
 @import "./styles/horizon.css";
 @import "./styles/horizon-sweep.css";
 @import "./styles/theme-sun.css";
@@ -34,30 +35,39 @@
     --font-en: "Plus Jakarta Sans", system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-    color-scheme: dark;
+    /* Smoked-aquamarine AMOLED: #000 canvas, smoked glass cards, aqua hairlines, cool text */
     --bg-canvas: #000000;
     --chrome-bg: #000000;
-    --chrome-line: var(--dr-hairline);
-    --bg-surface: #000000;
-    --bg-card: #000000;
-    --bg-card-elevated: #000000;
-    --bg-locked: #000000;
-    --dr-kind-bg: #000000;
-    --dr-kind-border: var(--dr-hairline);
-    /* Static and docked timeline pills still use Tailwind's teal border utilities. */
-    --color-teal-300: var(--dr-aqua);
-    --color-teal-800: var(--dr-hairline);
-    --color-teal-900: var(--dr-hairline);
-    --border-subtle: var(--dr-hairline);
-    --border-active: var(--dr-aqua);
-    --border-locked: var(--dr-hairline);
-    --text-primary: #FFFFFF;
-    --text-muted: #A1A1AA;
-    --accent-primary: var(--dr-aqua);
-    --accent-secondary: var(--dr-aqua);
-    --status-success: var(--dr-success);
-    --status-warning: var(--dr-warning);
-    --status-danger: var(--dr-danger);
+    --chrome-line: rgba(255, 255, 255, 0.06);
+    --bg-surface: rgba(0, 0, 0, 0.75);
+    --bg-card: rgba(5, 20, 20, 0.65);
+    --bg-card-elevated: rgba(5, 20, 20, 0.82);
+    --bg-locked: rgba(5, 20, 20, 0.5);
+    --border-subtle: rgba(127, 255, 212, 0.18);
+    --border-active: rgba(127, 255, 212, 0.38);
+    --border-locked: rgba(127, 255, 212, 0.1);
+    --text-primary: #ffffff;
+    --text-muted: #94b8b2;
+    --accent-primary: #7fffd4;
+    --accent-secondary: #2dd4bf;
+    --status-success: #4ade80;
+    --status-warning: #fbbf24;
+    --status-danger: #fb7185;
+    /* cool-tinted neutrals replace Tailwind's gray zinc ramp */
+    --color-zinc-50: #f4fbfa;
+    --color-zinc-100: #eaf6f4;
+    --color-zinc-200: #d3e6e3;
+    --color-zinc-300: #b4cfcb;
+    --color-zinc-400: #8fb0ab;
+    --color-zinc-500: #6b8a86;
+    --color-zinc-600: #3f5552;
+    --color-zinc-700: #243634;
+    --color-zinc-800: #12201f;
+    --color-zinc-900: #071110;
+    --color-zinc-950: #020605;
+    /* Timeline block surfaces */
+    --dr-kind-bg: #060E0C;
+    --dr-kind-border: rgba(127, 255, 212, 0.30);
   }
 
   html {
@@ -93,7 +103,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--accent-primary);
+    outline: 2px solid rgba(127, 255, 212, 0.65);
     outline-offset: 2px;
   }
 
@@ -111,22 +121,27 @@
   *::-webkit-scrollbar-thumb {
     background-color: rgba(255, 255, 255, 0.14);
     border-radius: 999px;
-    @media (prefers-reduced-motion: no-preference) {
-      transition: background-color 0.2s ease;
-    }
+    transition: background-color 0.2s ease;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(127, 255, 212, 0.45);
   }
 
   html.theme-sun *::-webkit-scrollbar-thumb {
     background-color: var(--dr-hairline-strong);
   }
 
-  html.win-borderless *::-webkit-scrollbar-thumb { background-color: transparent; }
-  html.win-borderless .is-scrolling::-webkit-scrollbar-thumb { background-color: var(--dr-hairline-strong); }
-  html *::-webkit-scrollbar-thumb:hover,
-  html.win-borderless *::-webkit-scrollbar-thumb:hover,
   html.theme-sun *::-webkit-scrollbar-thumb:hover {
-    background-color: var(--accent-primary);
+    background-color: rgba(11, 110, 88, 0.45);
   }
+
+  /* Borderless Windows: hidden at rest, aqua thumb only while scrolling/hovering */
+  html.win-borderless *::-webkit-scrollbar-thumb { background-color: transparent; }
+  html.win-borderless .is-scrolling::-webkit-scrollbar-thumb { background-color: rgba(127, 255, 212, 0.30); }
+  html.win-borderless *::-webkit-scrollbar-thumb:hover { background-color: rgba(127, 255, 212, 0.55); }
+  html.win-borderless.theme-sun .is-scrolling::-webkit-scrollbar-thumb { background-color: rgba(11, 110, 88, 0.28); }
+  html.win-borderless.theme-sun *::-webkit-scrollbar-thumb:hover { background-color: rgba(11, 110, 88, 0.50); }
 
   /* Keep scroll chaining inside lists/panels so a long drag can't pull the whole page */
   [class*="overflow-y-auto"],

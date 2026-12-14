@@ -1,26 +1,26 @@
 html.theme-sun {
   color-scheme: light;
-  --bg-canvas: #EEF1F4;
-  --chrome-bg: #FFFFFF;
+  --bg-canvas: #F3F1EC;
+  --chrome-bg: #F3F1EC;
   --chrome-line: var(--dr-hairline);
-  --bg-surface: #FFFFFF;
-  --bg-card: #FFFFFF;
-  --dr-well: #FFFFFF;
-  --dr-kind-bg: #FFFFFF;
-  --sun-input-bg: #FFFFFF;
-  --bg-card-elevated: #FFFFFF;
-  --dr-modal-surface: #FFFFFF;
-  --dr-floating-surface: var(--bg-surface);
-  --dr-on-accent: #FFFFFF;
-  --dr-track: #DDE2E7;
-  --bg-locked: #FFFFFF;
+  --bg-surface: #FAF9F6;
+  --bg-card: #FAF9F6;
+  --dr-well: #FAF9F6;
+  --dr-kind-bg: #FAF9F6;
+  --sun-input-bg: #FAF9F6;
+  --bg-card-elevated: #FDFCFA;
+  --dr-modal-surface: #FDFCFA;
+  --dr-floating-surface: var(--dr-modal-surface);
+  --dr-on-accent: #FDFCFA;
+  --dr-track: #EAE7E0;
+  --bg-locked: #EAE7E0;
   --text-primary: #181A1F;
   --dr-veil: #181A1F;
   --text-muted: #4A5058;
 
-  --dr-aqua: #0A7A61;
-  --accent-primary: #0A7A61;
-  --dr-dial-rim: #0A7A61;
+  --dr-aqua: #0B6E58;
+  --accent-primary: #0B6E58;
+  --dr-dial-rim: #0B6E58;
   --dr-dial-notch: var(--bg-canvas);
   --dr-aqua-strong: #085846;
   --dr-ink-on-wash: #085846;
@@ -28,8 +28,10 @@ html.theme-sun {
   --dr-aqua-secondary: var(--dr-aqua);
   --accent-secondary: var(--dr-aqua-secondary);
   --sun-accent-ink: var(--dr-ink-on-wash);
-  --sun-accent-line: var(--dr-aqua);
-  --sun-focus-ring: 0 0 0 2px var(--dr-aqua);
+  --sun-accent-wash: rgb(11 110 88 / 11%);
+  --sun-accent-wash-strong: rgb(11 110 88 / 16%);
+  --sun-accent-line: rgb(11 110 88 / 38%);
+  --sun-focus-ring: 0 0 0 3px #0B6E58;
 
   --status-success: #157347;
   --status-warning: #A15C07;
@@ -43,7 +45,8 @@ html.theme-sun {
   --dr-warning-soft: var(--dr-warning-ink);
   --dr-danger-soft: var(--dr-danger-ink);
 
-  --dr-hairline: rgb(24 26 31 / 12%);
+  --dr-hairline: rgb(24 26 31 / 10%);
+  --dr-control-rim: color-mix(in srgb, var(--dr-aqua) 28%, transparent);
   --dr-hairline-strong: rgb(24 26 31 / 16%);
   --dr-control-boundary: rgb(24 26 31 / 50%);
   --dr-kind-border: var(--dr-hairline);
@@ -51,23 +54,24 @@ html.theme-sun {
   --border-active: var(--sun-accent-line);
   --border-locked: var(--dr-hairline);
   --backdrop-scrim: rgb(24 26 31 / 36%);
+  --grid-past-veil: rgb(24 26 31 / 5%);
+  --sun-elev-1: 0 1px 2px rgb(24 26 31 / 6%), 0 8px 24px -14px rgb(24 26 31 / 14%);
+  --sun-elev-2: 0 1px 2px rgb(24 26 31 / 7%), 0 16px 40px -16px rgb(24 26 31 / 22%);
 
   --sun-track: var(--dr-track);
-  --sun-hover: var(--bg-surface);
+  --sun-hover: var(--grid-past-veil);
   --sun-hairline: var(--dr-hairline);
   --sun-hairline-strong: var(--dr-hairline-strong);
-  --sun-elev-1: 0 1px 2px rgb(24 26 31 / 5%), 0 6px 18px -12px rgb(24 26 31 / 12%);
-  --sun-elev-2: 0 1px 2px rgb(24 26 31 / 6%), 0 14px 32px -14px rgb(24 26 31 / 18%);
-  --sun-inset: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(10 122 97 / 8%);
-  --sun-rim: linear-gradient(90deg, transparent 4%, rgb(10 122 97 / 14%) 24%, var(--dr-rim) 58%, var(--dr-rim-peak) 78%, transparent 98%);
-  --dr-edge-top: rgb(255 255 255 / 92%);
-  --dr-edge-top-strong: rgb(255 255 255 / 98%);
-  --dr-edge-bevel: var(--sun-inset), var(--sun-elev-1);
-  --dr-edge-bevel-elevated: var(--sun-inset), var(--sun-elev-2);
-  --dr-edge-bevel-soft: inset 0 1px 0 rgb(255 255 255 / 92%), inset 0 -1px 0 rgb(24 26 31 / 5%);
-  --dr-edge-bevel-sheet: var(--sun-inset), var(--sun-elev-2);
-  --dr-glass-rim: var(--sun-rim);
-  --dr-glass-rim-subtle: linear-gradient(90deg, transparent 10%, rgb(10 122 97 / 24%) 50%, transparent 90%);
+  --dr-bg-canvas: var(--bg-canvas);
+  --dr-bg-surface: var(--bg-surface);
+  --dr-bg-card: var(--bg-card);
+  --dr-bg-card-elevated: var(--bg-card-elevated);
+  --dr-bg-locked: var(--bg-locked);
+  --dr-text-primary: var(--text-primary);
+  --dr-text-muted: var(--text-muted);
+  --dr-border-subtle: var(--border-subtle);
+  --dr-border-active: var(--border-active);
+  --dr-border-locked: var(--border-locked);
 
   --color-zinc-50: #181A1F;
   --color-zinc-100: #181A1F;
@@ -77,9 +81,9 @@ html.theme-sun {
   --color-zinc-500: #4A5058;
   --color-zinc-600: #4A5058;
   --color-zinc-700: rgb(24 26 31 / 24%);
-  --color-zinc-800: #DDE2E7;
-  --color-zinc-900: #EEF1F4;
-  --color-zinc-950: #FFFFFF;
+  --color-zinc-800: #EAE7E0;
+  --color-zinc-900: #F3F1EC;
+  --color-zinc-950: #FAF9F6;
   --color-amber-100: #92400e;
   --color-amber-200: #92400e;
   --color-amber-300: var(--dr-warning);

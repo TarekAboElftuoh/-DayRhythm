@@ -1,4 +1,7 @@
 import React from 'react';
+import { Check } from 'lucide-react';
+import { FluentEmoji } from '../FluentEmoji';
+import { formatDurationAr } from '../../engines/rhythm/constants';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { AppLanguage, PrayerTimeItem } from '../../types/dayrhythm';
 
@@ -15,60 +18,73 @@ export interface HeroPrayerStripProps {
 export function HeroPrayerStrip({
   language, prayers, showLivePrayer, nowMinutes, nextObligatoryPrayerId, locationResolutionState,
 }: HeroPrayerStripProps) {
-  const ar = language === 'ar';
-  const obligatory = prayers.filter((p) => p.isObligatory);
-  const showAlerts = showLivePrayer && obligatory.some((p) => p.alarmMinutes !== p.adhanMinutes);
-  const adhanLabel = ar ? 'الأذان' : 'Adhan';
-  const alertLabel = ar ? 'التنبيه' : 'Alert';
-
   return (
-    <div className="min-w-0">
-      <div
-        className={`grid grid-cols-[auto_repeat(5,minmax(0,1fr))] gap-x-1 sm:gap-x-2 text-center text-[11px] min-[384px]:text-xs sm:text-sm leading-5 ${
-          showAlerts ? 'grid-rows-[auto_auto_auto]' : 'grid-rows-[auto_auto]'
-        }`}
-      >
-        <div aria-hidden="true" className="row-span-full grid grid-rows-subgrid text-start text-[var(--text-muted)] py-1 border-y border-transparent">
-          <span className="row-start-2">{adhanLabel}</span>
-          {showAlerts && <span className="row-start-3">{alertLabel}</span>}
-        </div>
-        {obligatory.map((p) => {
-          const next = showLivePrayer && p.id === nextObligatoryPrayerId;
-          const muted = !showLivePrayer || (p.adhanMinutes < nowMinutes && !next);
-          return (
-            <div
-              key={p.id}
-              aria-current={next ? 'true' : undefined}
-              className={`row-span-full grid grid-rows-subgrid min-w-0 rounded-lg border py-1 ${
-                next ? 'border-[var(--dr-aqua)] font-semibold text-[var(--dr-aqua)]'
-                  : `border-transparent ${muted ? 'text-[var(--text-muted)]' : 'text-ink'}`
-              }`}
-            >
-              <span className="sm:text-base [overflow-wrap:anywhere]">
-                {next && <span className="sr-only">{ar ? 'الصلاة القادمة ' : 'Next prayer '}</span>}
-                {ar ? p.nameAr : <bdi dir="ltr">{p.nameEn}</bdi>}
-              </span>
-              <span className="font-mono-tabular">
-                <span className="sr-only">{adhanLabel} </span>
-                <bdi dir="ltr">{showLivePrayer ? formatMinutes12h(p.adhanMinutes, language) : '--:--'}</bdi>
-              </span>
-              {showAlerts && p.alarmMinutes !== p.adhanMinutes && (
-                <span className="font-mono-tabular text-[11px] sm:text-xs font-normal text-[var(--text-muted)]">
-                  <span className="sr-only">{alertLabel} </span>
-                  <bdi dir="ltr">{formatMinutes12h(p.alarmMinutes, language)}</bdi>
-                </span>
-              )}
-            </div>
-          );
-        })}
+    <div className="border-t border-[var(--border-subtle)] pt-4 min-w-0">
+      <div className="grid grid-cols-5 gap-1 sm:gap-2 text-center">
+        {prayers
+          .filter((p) => p.isObligatory)
+          .map((p) => {
+            const isNextPrayer = showLivePrayer && p.id === nextObligatoryPrayerId;
+            const isPassed = showLivePrayer && p.adhanMinutes < nowMinutes && !isNextPrayer;
+            const untilMin = isNextPrayer ? (p.adhanMinutes - Math.floor(nowMinutes) + 1440) % 1440 : 0;
+            return (
+              <div
+                key={p.id}
+                aria-current={isNextPrayer ? 'true' : undefined}
+                className={`relative min-w-0 rounded-xl border px-1 py-2 sm:px-2 ${
+                  isNextPrayer
+                    ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
+                    : 'border-transparent'
+                }`}
+              >
+                {isPassed && <Check aria-label="انتهت" strokeWidth={2} className="absolute end-1 top-1 size-3 text-[var(--text-muted)]" />}
+                <FluentEmoji
+                  emoji={p.emojiPair.split(' ')[1] ?? p.emojiPair}
+                  size={22}
+                  className={`mx-auto block size-[18px] sm:size-[22px] ${isPassed ? 'opacity-55' : ''}`}
+                />
+                <div
+                  className={`mt-1 truncate text-[13px] ${
+                    isNextPrayer ? 'font-bold text-ink' : isPassed ? 'font-medium text-[var(--text-muted)]' : 'font-medium text-ink'
+                  }`}
+                >
+                  {language === 'ar' ? p.nameAr : p.nameEn}
+                </div>
+                <div
+                  className={`mt-1 whitespace-nowrap font-mono-tabular text-xs sm:text-sm font-semibold ${
+                    showLivePrayer
+                      ? isNextPrayer
+                        ? 'text-[var(--dr-aqua)]'
+                        : isPassed ? 'text-[var(--text-muted)]' : 'text-ink'
+                      : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  <bdi dir="ltr">{showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}</bdi>
+                </div>
+                {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
+                  <div className="mt-1 whitespace-nowrap font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                    <bdi dir="ltr">{formatMinutes12h(p.adhanMinutes, language)}</bdi>
+                  </div>
+                )}
+                {isNextPrayer && (
+                  <>
+                    <div className="mt-1 text-[13px] font-semibold text-[var(--dr-aqua)] sm:hidden">القادمة</div>
+                    <div className="mt-1 hidden truncate text-[13px] font-semibold text-[var(--dr-aqua)] sm:block">
+                      بعد {formatDurationAr(untilMin)}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
       </div>
 
       {!showLivePrayer && (
-        <p className="mt-2 text-[13px] text-[var(--text-muted)] text-center">
+        <div className="mt-2 text-[13px] text-[var(--text-muted)] text-center">
           {locationResolutionState === 'resolving_gps'
-            ? ar ? 'جارٍ تحديد الموقع لحساب المواقيت' : 'Finding your location for prayer times'
-            : ar ? 'بانتظار تحديد الموقع' : 'Waiting for your location'}
-        </p>
+            ? 'جارٍ تحديد الموقع لحساب المواقيت'
+            : 'بانتظار تحديد الموقع'}
+        </div>
       )}
     </div>
   );

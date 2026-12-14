@@ -1,33 +1,127 @@
-/* Keep positioning and clipping stable while the one-shot rim runs. */
+@keyframes dr-sweep {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(110%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes dr-sweep-rtl {
+  0% {
+    transform: translate3d(110%, 0, 0);
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes dr-amb-sweep-ltr {
+  0% { transform: translate3d(-130%, 0, 0); opacity: 0; }
+  18% { opacity: calc(0.55 * var(--dr-amb-gain, 1)); }
+  42% { opacity: var(--dr-amb-gain, 1); }
+  58% { opacity: var(--dr-amb-gain, 1); }
+  82% { opacity: calc(0.55 * var(--dr-amb-gain, 1)); }
+  100% { transform: translate3d(130%, 0, 0); opacity: 0; }
+}
+
+@keyframes dr-amb-sweep-rtl {
+  0% { transform: translate3d(130%, 0, 0); opacity: 0; }
+  18% { opacity: calc(0.55 * var(--dr-amb-gain, 1)); }
+  42% { opacity: var(--dr-amb-gain, 1); }
+  58% { opacity: var(--dr-amb-gain, 1); }
+  82% { opacity: calc(0.55 * var(--dr-amb-gain, 1)); }
+  100% { transform: translate3d(-130%, 0, 0); opacity: 0; }
+}
+
+/* Sweep hosts are static (never toggled); utilities (fixed/absolute/overflow-*) win by layer order.
+   x-only clip: light is contained, vertical popovers (TaskFilterPopover, MedRow menu) stay visible. */
 @layer components {
-  :where(.glass-card, .glass-elevated:not(.glass-bar), .glass-btn, .glass-pill,
-    [aria-modal="true"]:not(.inset-0), [aria-modal="true"].inset-0 > [class*="border"],
-    [data-vaul-drawer], [data-sweep-scope="modal"]) {
+  :where(.glass-card, .glass-elevated:not(.glass-bar), .glass-btn, .glass-pill, [aria-modal="true"]:not(.inset-0), [aria-modal="true"].inset-0 > [class*="border"], [data-vaul-drawer], [data-ambient-glass]:not([data-ambient-glass="off"]), [data-sweep-scope="modal"]) {
     position: relative;
     overflow-x: clip;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    [data-sweep="run"]::after {
-      content: "";
-      position: absolute;
-      pointer-events: none;
-      inset-block-start: 0;
-      inset-inline: 0;
-      block-size: 1px;
-      background: var(--dr-control-rim);
-      animation: dr-sweep var(--dr-sweep-dur) var(--dr-sweep-ease) 1 both;
-    }
+  [data-sweep="run"]::after,
+  [data-ambient-sweep="ltr"]::after,
+  [data-ambient-sweep="rtl"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    will-change: transform, opacity;
+  }
 
-    [data-sweep="run"]:dir(rtl)::after { animation-direction: reverse; }
-    [data-sweep-scope="modal"][data-sweep="run"]::after {
-      animation-duration: var(--dr-sweep-modal-dur);
-    }
+  [data-sweep="run"]::after {
+    background: linear-gradient(105deg, transparent 24%, var(--dr-sweep-tint) 46%, var(--dr-sweep-peak) 52%, var(--dr-sweep-tint) 58%, transparent 76%);
+    animation: dr-sweep var(--dr-sweep-dur) var(--dr-sweep-ease) 1 forwards;
+  }
+
+  html.theme-sun .glass-btn--primary::after { z-index: -1; }
+
+  [dir="rtl"] [data-sweep="run"]::after,
+  [data-sweep="run"][dir="rtl"]::after {
+    animation-name: dr-sweep-rtl;
+  }
+
+  /* Modal open glide: slower, symmetric ease; scoped to the pseudo so inner GlassButtons keep 600ms */
+  [data-sweep-scope="modal"][data-sweep="run"]::after {
+    animation-duration: var(--dr-sweep-modal-dur);
+    animation-timing-function: var(--dr-sweep-modal-ease);
+  }
+
+  [data-ambient-sweep="ltr"]::after,
+  [data-ambient-sweep="rtl"]::after {
+    background: linear-gradient(
+      var(--dr-amb-angle, 248deg),
+      transparent 22%,
+      var(--dr-amb-halo) 38%,
+      var(--dr-amb-tint) 46.5%,
+      var(--dr-amb-core) 50%,
+      var(--dr-amb-tint) 53.5%,
+      var(--dr-amb-trail) 63%,
+      transparent 78%
+    );
+  }
+
+  [data-ambient-sweep="ltr"]::after {
+    --dr-amb-angle: calc(90deg + var(--dr-amb-tilt, 22deg));
+    animation: dr-amb-sweep-ltr var(--dr-amb-dur, 2900ms) var(--dr-amb-ease) 1 forwards;
+  }
+
+  [data-ambient-sweep="rtl"]::after {
+    --dr-amb-angle: calc(270deg - var(--dr-amb-tilt, 22deg));
+    animation: dr-amb-sweep-rtl var(--dr-amb-dur, 2900ms) var(--dr-amb-ease) 1 forwards;
+  }
+
+  html.theme-sweeping [data-ambient-sweep]::after {
+    animation: none;
+    opacity: 0;
   }
 }
 
-@keyframes dr-sweep {
-  0% { transform: translateX(-100%); opacity: 0; }
-  50% { opacity: 1; }
-  100% { transform: translateX(100%); opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  [data-sweep]::after,
+  [data-ambient-sweep]::after {
+    animation: none;
+    opacity: 0;
+  }
 }

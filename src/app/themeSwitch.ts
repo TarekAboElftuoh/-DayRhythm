@@ -63,7 +63,7 @@ function syncNativeThemeChrome(nextSun: boolean) {
 }
 
 export function setThemeColorMeta(nextSun: boolean) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nextSun ? '#EEF1F4' : '#000000');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nextSun ? '#F3F1EC' : '#000000');
 }
 
 export function applyThemeSwitch(
