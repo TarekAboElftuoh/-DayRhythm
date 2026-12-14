@@ -1,5 +1,4 @@
 import React from 'react';
-import { Check } from 'lucide-react';
 import { FluentEmoji } from '../FluentEmoji';
 import { formatDurationAr } from '../../engines/rhythm/constants';
 import { formatMinutes12h } from '../../engines/prayerEngine';
@@ -37,7 +36,6 @@ export function HeroPrayerStrip({
                     : 'border-transparent'
                 }`}
               >
-                {isPassed && <Check aria-label="انتهت" strokeWidth={2} className="absolute end-1 top-1 size-3 text-[var(--text-muted)]" />}
                 <FluentEmoji
                   emoji={p.emojiPair.split(' ')[1] ?? p.emojiPair}
                   size={22}
