@@ -49,3 +49,6 @@ graphify-out/
 *serviceAccount*.json
 *-firebase-adminsdk-*.json
 
+# Local multi-agent shared memory (never commit)
+.handoff/
+
