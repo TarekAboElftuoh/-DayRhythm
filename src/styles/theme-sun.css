@@ -40,6 +40,7 @@ html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [ari
 
   html.theme-sun .glass-card {
     --sun-glass-base: #F7FAFB;
+    background-size: 67% 1px, auto;
     box-shadow: var(--sun-inset), var(--sun-elev-1);
   }
 
@@ -63,7 +64,7 @@ html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [ari
   html.theme-sun .glass-task {
     --glass-task-veil: rgb(10 122 97 / 6%);
     background:
-      var(--sun-rim) top / 100% 1px no-repeat,
+      var(--sun-rim) top / 45% 1px no-repeat,
       radial-gradient(ellipse 70% 28% at 90% -14%, rgb(10 122 97 / 3%) 0%, transparent 60%),
       #F7FAFB;
     border-color: var(--dr-hairline);
