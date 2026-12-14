@@ -3,8 +3,7 @@ import { isAndroidNativeApp, isMobileDevice } from './platform';
 
 export const GITHUB_REPO = 'TarekAboElftuoh/-DayRhythm';
 export const GITHUB_RELEASES_LATEST_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
-export const UPDATE_CHECK_CACHE_KEY = 'dayrhythm_update_check_v1';
-export const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const UPDATE_CHECK_COOLDOWN_MS = 5 * 60 * 1000;
 
 export interface UpdateCheckResult {
   hasUpdate: boolean;
@@ -103,48 +102,11 @@ export function extractReleaseAssets(assets: unknown): {
   };
 }
 
-function readCachedUpdateCheck(currentVersion: string, nowMs: number): UpdateCheckResult | null {
-  try {
-    if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(UPDATE_CHECK_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<UpdateCheckResult>;
-    if (
-      typeof parsed.checkedAtMs !== 'number' ||
-      nowMs - parsed.checkedAtMs >= ONE_DAY_MS ||
-      typeof parsed.latestVersion !== 'string' ||
-      typeof parsed.downloadUrl !== 'string'
-    ) {
-      return null;
-    }
-    return {
-      hasUpdate: isNewerVersion(parsed.latestVersion, currentVersion),
-      currentVersion,
-      latestVersion: parsed.latestVersion,
-      releaseName: typeof parsed.releaseName === 'string' ? parsed.releaseName : parsed.latestVersion,
-      releaseNotes: typeof parsed.releaseNotes === 'string' ? parsed.releaseNotes : '',
-      releasePageUrl:
-        typeof parsed.releasePageUrl === 'string'
-          ? parsed.releasePageUrl
-          : `https://github.com/${GITHUB_REPO}/releases`,
-      apkUrl: typeof parsed.apkUrl === 'string' ? parsed.apkUrl : null,
-      exeUrl: typeof parsed.exeUrl === 'string' ? parsed.exeUrl : null,
-      downloadUrl: parsed.downloadUrl,
-      checkedAtMs: parsed.checkedAtMs,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedUpdateCheck(result: UpdateCheckResult): void {
-  try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(UPDATE_CHECK_CACHE_KEY, JSON.stringify(result));
-  } catch {
-    // ignore storage quota errors
-  }
-}
+let lastCheck: {
+  currentVersion: string;
+  checkedAtMs: number;
+  result: Promise<UpdateCheckResult | null>;
+} | undefined;
 
 export async function checkForGitHubReleaseUpdate(options?: {
   currentVersion?: string;
@@ -154,16 +116,22 @@ export async function checkForGitHubReleaseUpdate(options?: {
 }): Promise<UpdateCheckResult | null> {
   const currentVersion = options?.currentVersion || APP_VERSION;
   const nowMs = options?.nowMs ?? Date.now();
-  const force = Boolean(options?.force);
-
-  if (!force) {
-    const cached = readCachedUpdateCheck(currentVersion, nowMs);
-    if (cached) return cached;
-  }
-
   const fetchFn = options?.fetchImpl ?? (typeof fetch !== 'undefined' ? fetch : null);
   if (!fetchFn) return null;
+  if (!options?.force && lastCheck?.currentVersion === currentVersion) {
+    const elapsed = nowMs - lastCheck.checkedAtMs;
+    if (elapsed >= 0 && elapsed < UPDATE_CHECK_COOLDOWN_MS) return lastCheck.result;
+  }
+  const result = fetchRelease(currentVersion, nowMs, fetchFn);
+  lastCheck = { currentVersion, checkedAtMs: nowMs, result };
+  return result;
+}
 
+async function fetchRelease(
+  currentVersion: string,
+  nowMs: number,
+  fetchFn: typeof fetch,
+): Promise<UpdateCheckResult | null> {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
 
@@ -183,7 +151,6 @@ export async function checkForGitHubReleaseUpdate(options?: {
       html_url?: unknown;
       assets?: unknown;
     };
-
     const latestVersion = typeof data.tag_name === 'string' ? data.tag_name.trim() : '';
     if (!latestVersion) return null;
 
@@ -197,7 +164,7 @@ export async function checkForGitHubReleaseUpdate(options?: {
       ? apkUrl || exeUrl || releasePageUrl
       : exeUrl || apkUrl || releasePageUrl;
 
-    const result: UpdateCheckResult = {
+    return {
       hasUpdate: isNewerVersion(latestVersion, currentVersion),
       currentVersion,
       latestVersion,
@@ -210,8 +177,6 @@ export async function checkForGitHubReleaseUpdate(options?: {
       checkedAtMs: nowMs,
     };
 
-    writeCachedUpdateCheck(result);
-    return result;
   } catch {
     return null;
   } finally {

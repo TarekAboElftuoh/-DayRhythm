@@ -39,6 +39,7 @@ public class UpdateCheckWorker extends Worker {
                 1,
                 TimeUnit.HOURS
         )
+                .setInitialDelay(1, TimeUnit.HOURS)
                 .setConstraints(constraints)
                 .build();
 

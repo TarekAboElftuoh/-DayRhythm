@@ -17,6 +17,10 @@ namespace DayRhythm
     {
         private readonly HttpClient _http;
         private readonly CancellationTokenSource _cts = new CancellationTokenSource();
+        private readonly CancellationToken _updateToken;
+        private const long UpdateCheckCooldownMs = 5 * 60_000L;
+        private readonly object _updateCheckLock = new object();
+        private long _lastAutomaticUpdateCheckMs = -UpdateCheckCooldownMs;
         private readonly Action<string> _onWsStatusChanged;
         private readonly Action<string> _onWsMessageReceived;
         private readonly Action<ReleaseUpdateInfo> _onUpdateAvailable;
@@ -34,6 +38,7 @@ namespace DayRhythm
             _onWsMessageReceived = onWsMessageReceived;
             _onUpdateAvailable = onUpdateAvailable;
             _onNetworkRecovered = onNetworkRecovered;
+            _updateToken = _cts.Token;
 
             _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("DayRhythm-Windows/" + AppConfig.GetVersionString());
@@ -43,9 +48,35 @@ namespace DayRhythm
         public void Start(string remoteWsUrl, string uid)
         {
             HookSystemRecoveryEvents();
-            _ = Task.Run(() => RunPeriodicUpdateLoopAsync(_cts.Token));
+            RequestAutomaticUpdateCheck();
+            _ = RunPeriodicUpdateLoopAsync();
 
             SetSpircAccount(remoteWsUrl, uid);
+        }
+
+        public void RequestAutomaticUpdateCheck() => _ = CheckForUpdatesAutomaticallyAsync();
+
+        private Task CheckForUpdatesAutomaticallyAsync()
+        {
+            lock (_updateCheckLock)
+            {
+                long now = Environment.TickCount64;
+                if (_updateToken.IsCancellationRequested || now - _lastAutomaticUpdateCheckMs < UpdateCheckCooldownMs)
+                    return Task.CompletedTask;
+                _lastAutomaticUpdateCheckMs = now;
+            }
+            return CheckForUpdateAsync(token: _updateToken);
+        }
+
+        private async Task RunPeriodicUpdateLoopAsync()
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(_updateToken).ConfigureAwait(false))
+                    await CheckForUpdatesAutomaticallyAsync().ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (_updateToken.IsCancellationRequested) { }
         }
 
         private void HookSystemRecoveryEvents()
@@ -84,6 +115,7 @@ namespace DayRhythm
             }
             else if (e.Mode == PowerModes.Resume)
             {
+                RequestAutomaticUpdateCheck();
                 TriggerImmediateAutoRecovery();
             }
         }

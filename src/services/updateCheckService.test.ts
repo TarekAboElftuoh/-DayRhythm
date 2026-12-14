@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   checkForGitHubReleaseUpdate,
   compareSemver,
@@ -60,5 +60,24 @@ describe('updateCheckService', () => {
       }) as unknown as typeof fetch,
     });
     expect(failed).toBeNull();
+  });
+
+  it('checks the canonical repo immediately and shares attempts within five minutes', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 503 }));
+    const options = { currentVersion: '2.0.126', fetchImpl, nowMs: 10_000 };
+
+    const startup = checkForGitHubReleaseUpdate(options);
+    const resume = checkForGitHubReleaseUpdate({ ...options, nowMs: 10_001 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'https://api.github.com/repos/TarekAboElftuoh/-DayRhythm/releases/latest',
+      expect.any(Object),
+    );
+    await expect(Promise.all([startup, resume])).resolves.toEqual([null, null]);
+
+    await checkForGitHubReleaseUpdate({ ...options, nowMs: 309_999 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    await checkForGitHubReleaseUpdate({ ...options, nowMs: 310_000 });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });

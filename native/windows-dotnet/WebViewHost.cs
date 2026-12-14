@@ -56,6 +56,7 @@ namespace DayRhythm
             }
 
             _bgServices.Start(_settings.RemoteWsUrl, _settings.SyncUid);
+            Activated += (_, _) => _bgServices.RequestAutomaticUpdateCheck();
             try
             {
                 await BindWebViewAsync();

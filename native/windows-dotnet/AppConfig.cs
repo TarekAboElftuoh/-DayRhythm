@@ -25,7 +25,7 @@ namespace DayRhythm
 
     internal static class AppConfig
     {
-        public const string GithubRepo = "DAYRHYTHM_GITHUB_OWNER/DAYRHYTHM_GITHUB_REPO";
+        public const string GithubRepo = "TarekAboElftuoh/-DayRhythm";
         public const string AppVersion = "DAYRHYTHM_APP_VERSION";
         public const string DefaultRemoteWsUrl = "DAYRHYTHM_REMOTE_WS_URL";
 
@@ -56,15 +56,6 @@ namespace DayRhythm
                 }
             }
             return "";
-        }
-
-        public static string GetGithubRepo()
-        {
-            if (string.IsNullOrWhiteSpace(GithubRepo) || GithubRepo.Contains("DAYRHYTHM_GITHUB", StringComparison.Ordinal))
-            {
-                return "";
-            }
-            return GithubRepo.Trim();
         }
 
         public static string GetDataDir()

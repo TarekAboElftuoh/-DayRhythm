@@ -24,31 +24,11 @@ namespace DayRhythm
     {
         public ReleaseUpdateInfo LatestUpdate { get; private set; }
 
-        private async Task RunPeriodicUpdateLoopAsync(CancellationToken token)
-        {
-            await CheckForUpdateAsync(notifyCallback: true, token: token).ConfigureAwait(false);
-            while (!token.IsCancellationRequested)
-            {
-                try
-                {
-                    await Task.Delay(TimeSpan.FromMinutes(30), token).ConfigureAwait(false);
-                }
-                catch
-                {
-                    break;
-                }
-                await CheckForUpdateAsync(notifyCallback: true, token: token).ConfigureAwait(false);
-            }
-        }
-
         public async Task<ReleaseUpdateInfo> CheckForUpdateAsync(bool notifyCallback = true, CancellationToken token = default)
         {
-            string repo = AppConfig.GetGithubRepo();
-            if (string.IsNullOrEmpty(repo) || !repo.Contains('/')) return null;
-
             try
             {
-                string url = $"https://api.github.com/repos/{repo}/releases/latest";
+                string url = $"https://api.github.com/repos/{AppConfig.GithubRepo}/releases/latest";
                 using (HttpResponseMessage resp = await _http.GetAsync(url, token).ConfigureAwait(false))
                 {
                     if (!resp.IsSuccessStatusCode) return null;

@@ -26,6 +26,7 @@ import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { DEFAULT_CREATIVE_ACTIVITIES, DEFAULT_DEVICE_SETTINGS, DEFAULT_HABITS, DEFAULT_MEDICATIONS, DEFAULT_MEMORIES, type OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
 import { signInWithGoogleCalendar, signOutGoogleCalendar } from '../services/googleCalendarAuth';
+import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 import { checkForGitHubReleaseUpdate, type UpdateCheckResult } from '../services/updateCheckService';
 import { buildInitialHydrationHistory } from '../utils/appHelpers/hydration';
 import { clearAllPersonalLocalStorage, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
@@ -88,13 +89,25 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
   }, [p.setAvailableUpdate, p.setIsCheckingUpdates, p.showToast]);
 
   useEffect(() => {
+    if (getAndroidBridge()?.checkForUpdates || getWindowsWebView()?.postMessage) return;
+
     let cancelled = false;
-    const timerId = window.setTimeout(() => {
-      void checkForGitHubReleaseUpdate({ force: false }).then((res) => {
-        if (!cancelled && res?.hasUpdate) p.setAvailableUpdate(res);
+    const check = () => {
+      void checkForGitHubReleaseUpdate().then((res) => {
+        if (!cancelled && res) p.setAvailableUpdate(res.hasUpdate ? res : null);
       });
-    }, 2500);
-    return () => { cancelled = true; window.clearTimeout(timerId); };
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    check();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    const intervalId = window.setInterval(check, 60 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.clearInterval(intervalId);
+    };
   }, [p.setAvailableUpdate]);
 
   const handleCheckAppUpdates = useCallback(() => {
