@@ -9,6 +9,7 @@ import { subtaskProgress } from '../dashboard/subtaskOps';
 import { EmojiText } from '../EmojiText';
 import { FluentEmoji } from '../FluentEmoji';
 import { useSweep } from '../../hooks/useSweep';
+import { GlassCounter } from '../ui/GlassCounter';
 import { QuickDeferRow } from './QuickDeferRow';
 import { SubtaskChecklist } from './SubtaskChecklist';
 import { TaskMetaChips } from './TaskMetaChips';
@@ -81,7 +82,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean }> = 
           // 28px edge zone belongs to the system back gesture.
           if (e.clientX >= 28 && e.clientX <= window.innerWidth - 28) controls.start(e);
         }}
-        className="dr-press dr-press--flat relative touch-pan-y rounded-2xl border border-hairline bg-well text-ink"
+        className="dr-press dr-press--flat relative touch-pan-y rounded-2xl border glass-task text-ink"
       >
         <div className="flex items-stretch">
           <button
@@ -129,7 +130,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean }> = 
               onClick={() => { haptic('tick'); onToggleSubtasks(task.id); }}
               className="dr-press flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 px-1 text-[var(--text-muted)] transition-colors hover:text-ink"
             >
-              <bdi dir="ltr" className="font-mono-tabular text-[11px]">{progress.done}/{progress.total}</bdi>
+              <GlassCounter text={`${progress.done}/${progress.total}`} className="text-[11px]" />
               <ChevronDown strokeWidth={1.75} className={`h-3.5 w-3.5 transition-transform duration-150 ${subtasksOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
           )}

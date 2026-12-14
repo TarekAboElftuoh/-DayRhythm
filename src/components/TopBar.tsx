@@ -128,7 +128,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           onMouseDown={onDragDown}
           onDoubleClick={onDragDouble}
           dir="ltr"
-          className="relative z-40 shrink-0 h-12 w-full bg-[var(--chrome-bg)] border-b border-[var(--chrome-line)] grid grid-cols-[1fr_auto_1fr] items-stretch select-none cursor-default"
+          className="relative z-40 shrink-0 h-12 w-full border-b glass-bar grid grid-cols-[1fr_auto_1fr] items-stretch select-none cursor-default"
         >
           {brandLockup}
           <div className="flex items-center justify-center">{desktopNav}</div>
@@ -160,7 +160,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <nav
         aria-label="Mobile navigation"
         inert={isMobileKeyboardOpen}
-        className={`md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar px-7 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate] duration-200 ease-out motion-reduce:transition-none ${
+        className={`md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar glass-bar--bottom px-7 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate] duration-200 ease-out motion-reduce:transition-none ${
           isMobileKeyboardOpen ? 'translate-y-full pointer-events-none' : 'translate-y-0'
         }`}
       >
