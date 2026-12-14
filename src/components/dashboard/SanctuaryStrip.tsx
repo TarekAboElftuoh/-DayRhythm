@@ -1,14 +1,71 @@
-import { VolumeX } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { ChevronDown, VolumeX } from 'lucide-react';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
+import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
+
+function MobilePrayerSilence({ d }: { d: DashboardController }) {
+  const [view, setView] = useState<'rest' | 'details' | 'confirm'>('rest');
+  const trigger = useRef<HTMLButtonElement>(null);
+  const endButton = useRef<HTMLButtonElement>(null);
+  const detailsId = useId();
+  const expanded = view !== 'rest';
+  const back = () => {
+    if (view === 'confirm') {
+      setView('details');
+      requestAnimationFrame(() => endButton.current?.focus());
+    } else {
+      setView('rest');
+      trigger.current?.focus();
+    }
+  };
+  useBackPressHandler(expanded, back, 'tab');
+
+  return (
+    <div dir="rtl" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 text-[13px] text-[var(--dr-warning)]">
+      <button
+        ref={trigger} type="button" aria-expanded={expanded} aria-controls={detailsId}
+        onClick={() => setView(expanded ? 'rest' : 'details')}
+        className="dr-press flex min-h-11 w-full items-center gap-2 text-start font-medium"
+      >
+        <VolumeX size={16} aria-hidden="true" />
+        <span>صامت · وقت الصلاة</span>
+        {d.activeSanctuary.endsAtMin !== undefined && (
+          <span className="ms-auto whitespace-nowrap">حتى <bdi dir="ltr">{formatMinutes12h(d.activeSanctuary.endsAtMin, d.language)}</bdi></span>
+        )}
+        <ChevronDown size={16} aria-hidden="true" className={expanded ? 'rotate-180' : ''} />
+      </button>
+      <div id={detailsId} hidden={!expanded} className="space-y-2 pb-2">
+        <p>{view === 'confirm' ? 'هل تريد إنهاء الصمت المؤقت؟' : d.activeSanctuary.labelAr}</p>
+        <div className="flex flex-wrap gap-2">
+          <GlassButton ref={endButton} variant="danger" size="sm" onClick={() => {
+            if (view === 'details') setView('confirm');
+            else {
+              setView('rest');
+              d.onCancelActiveSanctuaryEarly?.();
+            }
+          }}>
+            {view === 'confirm' ? 'تأكيد إنهاء الصمت' : 'إنهاء الصمت'}
+          </GlassButton>
+          <GlassButton variant="ghost" size="sm" onClick={back}>تراجع</GlassButton>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function SanctuaryStrip({ d }: { d: DashboardController }) {
   const {
     language, activeSanctuary, onSetQuietMode, onCancelActiveSanctuaryEarly,
     confirmCancelSanctuary, setConfirmCancelSanctuary,
   } = d;
+  const isMobile = useIsMobileViewport();
   if (activeSanctuary.type === 'none') return null;
+  if (isMobile && activeSanctuary.type === 'prayer') {
+    return <MobilePrayerSilence key={activeSanctuary.endsAtMin} d={d} />;
+  }
 
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[13px] text-[var(--dr-warning)] flex flex-wrap items-center justify-between gap-2">
