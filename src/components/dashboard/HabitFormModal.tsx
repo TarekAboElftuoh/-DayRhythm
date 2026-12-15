@@ -206,8 +206,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             year={year}
             blocked={blocked}
             onApply={(s) => {
-              if (s.magnet) { setHabitMagnet(s.magnet); setHabitAnchor(magnetBackupAnchor(s.magnet)); }
-              if (s.fixedTime24) setHabitFixedTime24(s.fixedTime24);
+              if (s.magnet) { setHabitMagnet(s.magnet); setHabitAnchor(magnetBackupAnchor(s.magnet)); setHabitFixedTime24(''); }
+              if (s.fixedTime24) { setHabitMagnet(null); setHabitFixedTime24(s.fixedTime24); }
             }}
           />
         )}

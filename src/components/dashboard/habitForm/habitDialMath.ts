@@ -23,20 +23,25 @@ export function wrapDayMin(raw: number): number {
 }
 
 /**
- * Dial minute of a linked anchor. An unavailable sun session (off, or missing today) carries a
- * placeholder slot at minute 0, which used to park the pointer on 12:00 ص: fall back to the
- * session's own time instead.
+ * Dial start minute of a linked anchor. An unavailable sun session (cloudy, off, or paused today)
+ * carries a placeholder slot at minute 0..dur: fall back to the session's nominal boundary so the
+ * clock face shows the real start time and `dialHandle` pins the handle onto the sun dot.
  */
 export function linkedDialMin(
-  slot: { startMin: number; blocked?: { kind: string } | null } | undefined,
-  magnet: Pick<HabitMagnet, 'period' | 'edge'> | null,
-  sessions: ReadonlyArray<{ id: string; startMinutes: number; endMinutes?: number }>
+  slot: { startMin: number; endMin?: number; blocked?: { kind: string } | null } | undefined,
+  magnet: Pick<HabitMagnet, 'period' | 'edge' | 'offsetMin'> | null,
+  sessions: ReadonlyArray<{ id: string; startMinutes: number; endMinutes?: number; snoozeMin?: number }>
 ): number | null {
   if (!slot) return null;
   if (slot.blocked?.kind !== 'anchor_unavailable') return wrapDayMin(slot.startMin);
   const sun = magnet?.period.startsWith('sun-') ? sessions.find((x) => x.id === magnet.period.slice(4)) : undefined;
   if (!sun) return null;
-  return wrapDayMin(magnet!.edge === 'before' ? sun.startMinutes : sun.endMinutes ?? sun.startMinutes);
+  const offset = magnet!.offsetMin ?? 0;
+  const dur = Math.max(0, (slot.endMin ?? slot.startMin) - slot.startMin);
+  if (magnet!.edge === 'before') {
+    return wrapDayMin(sun.startMinutes - (sun.snoozeMin ?? 0) - offset - dur);
+  }
+  return wrapDayMin((sun.endMinutes ?? sun.startMinutes) + offset);
 }
 
 export function buildDialMagnets(

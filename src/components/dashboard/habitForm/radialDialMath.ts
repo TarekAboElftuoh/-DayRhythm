@@ -113,10 +113,14 @@ export const holdsDialLink = (period: HabitMagnetPeriod | undefined, downMin: nu
  */
 export const nearestEdge = (handle: number, edges: ReadonlyArray<DialEdge>, heldKey: string | null): DialEdge | null => {
   const dist = (e: DialEdge) => clockDistance(handle, e.min);
-  const held = edges.find((e) => edgeKey(e) === heldKey);
-  if (held && dist(held) <= EDGE_RELEASE) return held;
   let found: DialEdge | null = null;
   for (const e of edges) if (dist(e) <= MAGNET && (!found || dist(e) < dist(found))) found = e;
+  const held = edges.find((e) => edgeKey(e) === heldKey);
+  if (held && dist(held) <= EDGE_RELEASE) {
+    // Hand off cleanly when the pointer reaches a distinct adjacent edge strictly closer than the held one.
+    if (found && edgeKey(found) !== heldKey && dist(found) < dist(held)) return found;
+    return held;
+  }
   return found;
 };
 

@@ -1,14 +1,15 @@
 import { useMemo } from 'react';
-import type { HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
+import type { HabitMagnet, HabitMagnetPeriod, HabitSunSession, HabitSunSessions } from '../../../types/dayrhythm';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
 import { FRIDAY_WEEKDAY, isPrayerDayUsableForLinks, resolvePrayerWindows, weekdayOfIso } from '../../../engines/prayer/prayerWindows';
-import { anchorSides, type AnchorSide } from '../../../engines/rhythm/anchorMatrix';
+import { anchorSides, isSunPeriod, type AnchorSide, type MagnetDayContext } from '../../../engines/rhythm/anchorMatrix';
 import { dayDawnMin } from '../../../engines/rhythm/dawnGuard';
-import { detachTime24, magnetBackupAnchor, magnetPeriodLabelAr, resolveMagnetEdge } from '../../../engines/rhythm/habitMagnet';
+import { detachTime24, magnetBackupAnchor, magnetPeriodLabelAr, resolveMagnetEdge, type HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { computeDailySunlightSessions } from '../../../engines/sunlightEngine';
 import { haptic } from '../../../services/hapticBridge';
 import type { DashboardController } from '../useDashboardController';
+import { linkedDialMin, wrapDayMin } from './habitDialMath';
 import { dialAnchorAt, edgeKey, type DialEdge } from './radialDialMath';
 
 export type HabitMagnetProps = Pick<
@@ -48,6 +49,48 @@ export function buildMagnetPeriods(
   return [wake, ...timed.map((x) => x.opt), sleep];
 }
 
+/**
+ * Dial magnet snap edges. When a sun session is temporarily cloudy/off today, fall back to its
+ * nominal start/end boundary so dragging to the start or end of a sunlight period still snaps.
+ */
+export function resolveDialEdges(
+  periods: ReadonlyArray<Pick<MagnetPeriodOption, 'period'>>,
+  sessions: ReadonlyArray<HabitSunSession>,
+  ctx: MagnetDayContext,
+): DialEdge[] {
+  return periods.flatMap(({ period }) =>
+    anchorSides(period).flatMap((edge) => {
+      let min = resolveMagnetEdge({ period, edge }, ctx);
+      if (min === null && isSunPeriod(period)) {
+        const s = sessions.find((x) => x.id === period.slice(4));
+        const fallback = s && (edge === 'before' ? s.startMinutes - (s.snoozeMin ?? 0) : s.endMinutes);
+        if (typeof fallback === 'number') min = wrapDayMin(fallback);
+      }
+      return min === null ? [] : [{ period, edge, min }];
+    }),
+  );
+}
+
+/**
+ * Why a side cannot be chosen for a recurring habit. Today's temporary sun weather/off-state
+ * never locks out "قبل" or "بعد": re-check structural fit against the nominal sun window instead.
+ */
+export function evaluateSideReason(
+  period: HabitMagnetPeriod,
+  edge: AnchorSide,
+  preview: (magnet: HabitMagnet, sunSessionsOverride?: HabitSunSessions) => HabitMagnetSlot | undefined,
+  sessions: ReadonlyArray<HabitSunSession>,
+): string | null {
+  let blocked = preview({ period, edge })?.blocked;
+  if (blocked?.kind === 'anchor_unavailable' && isSunPeriod(period) && sessions.length > 0) {
+    const nominal = sessions.map((s) => ({ ...s, enabled: true, isCloudBlocked: false, offReasonAr: undefined }));
+    blocked = preview({ period, edge }, nominal)?.blocked;
+  }
+  return blocked && blocked.kind !== 'suhoor' && blocked.kind !== 'habit' && blocked.kind !== 'anchor_unavailable'
+    ? blocked.reasonAr
+    : null;
+}
+
 /** Periods, dial arcs, drag edges and the bind / detach actions of the habit magnet. */
 export function useHabitMagnets({
   habitMagnet, setHabitMagnet, previewHabitMagnet, setHabitAnchor, setHabitFixedTime24,
@@ -71,26 +114,25 @@ export function useHabitMagnets({
 
   const baseEdges = useMemo<DialEdge[]>(() => {
     const ctx = { todayIso: todayCairoIso, weekday, prayers, plan: dailyRhythmPlan, profile: lifeProfile, sunSessions: sessions };
-    return periods.flatMap(({ period }) =>
-      anchorSides(period).flatMap((edge) => {
-        const min = resolveMagnetEdge({ period, edge }, ctx);
-        return min === null ? [] : [{ period, edge, min }];
-      })
-    );
+    return resolveDialEdges(periods, sessions, ctx);
   }, [periods, todayCairoIso, weekday, prayers, dailyRhythmPlan, lifeProfile, sessions]);
 
   // A linked prayer or sun edge sits where the habit really is (offset and stacking included); wake and sleep never move.
+  // Never overwrite with a placeholder 0..dur slot when today's sun is temporarily unavailable.
   const edges = habitMagnet && slot && habitMagnet.period !== 'wake' && habitMagnet.period !== 'sleep'
-    ? baseEdges.map((e) =>
-        edgeKey(e) === edgeKey(habitMagnet) ? { ...e, min: e.edge === 'before' ? slot.endMin : slot.startMin } : e
-      ).map((e) => (habitMagnet.untilPeriod && !slot.blocked && edgeKey(e) === edgeKey({ period: habitMagnet.untilPeriod, edge: 'before' }) ? { ...e, min: slot.endMin } : e))
+    ? baseEdges.map((e) => {
+        if (edgeKey(e) !== edgeKey(habitMagnet)) return e;
+        if (slot.blocked?.kind === 'anchor_unavailable') {
+          const offset = habitMagnet.offsetMin ?? 0;
+          return { ...e, min: wrapDayMin(e.edge === 'before' ? e.min - offset : e.min + offset) };
+        }
+        return { ...e, min: e.edge === 'before' ? slot.endMin : slot.startMin };
+      }).map((e) => (habitMagnet.untilPeriod && !slot.blocked && edgeKey(e) === edgeKey({ period: habitMagnet.untilPeriod, edge: 'before' }) ? { ...e, min: slot.endMin } : e))
     : baseEdges;
 
-  /** Why a side has no room today (Suhoor is asked about instead, never disabled). */
-  const sideReason = (period: HabitMagnetPeriod, edge: AnchorSide): string | null => {
-    const blocked = previewHabitMagnet({ period, edge })?.blocked;
-    return blocked && blocked.kind !== 'suhoor' && blocked.kind !== 'habit' ? blocked.reasonAr : null;
-  };
+  /** Why a side has no room (Suhoor is asked about; temporary sun cloud/off never locks out a side). */
+  const sideReason = (period: HabitMagnetPeriod, edge: AnchorSide): string | null =>
+    evaluateSideReason(period, edge, previewHabitMagnet, sessions);
 
   const link = (magnet: HabitMagnet) => {
     setHabitMagnet(magnet);
@@ -101,7 +143,8 @@ export function useHabitMagnets({
   /** Keeps today's time as a fixed one. */
   const detach = () => {
     if (!habitMagnet) return;
-    const time24 = detachTime24(habitMagnet, slot?.startMin ?? 0);
+    const startMin = linkedDialMin(slot, habitMagnet, sessions) ?? slot?.startMin ?? 0;
+    const time24 = detachTime24(habitMagnet, startMin);
     const [h, m] = time24.split(':').map(Number);
     setHabitMagnet(null);
     setHabitFixedTime24(time24);

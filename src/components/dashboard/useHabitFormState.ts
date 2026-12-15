@@ -6,6 +6,7 @@ import type {
   DynamicHabitStatus,
   HabitCadence,
   HabitMagnet,
+  HabitSunSessions,
   LifeProfile,
   PrayerTimeItem,
   ScheduleBlock,
@@ -100,10 +101,10 @@ export function useHabitFormState({
   }, [todayCairoIso]);
 
   const previewHabitMagnet = useCallback(
-    (magnet: HabitMagnet) =>
+    (magnet: HabitMagnet, sunSessionsOverride?: HabitSunSessions) =>
       previewMagnetSlot(editingHabitId, magnet, habitDurationMin, habits, {
         todayIso: todayCairoIso, weekday: weekdayOfIso(todayCairoIso), prayers, plan: dailyRhythmPlan,
-        profile: lifeProfile, sunSessions: sunlightSessions,
+        profile: lifeProfile, sunSessions: sunSessionsOverride ?? sunlightSessions,
       }, habitSuhoorPolicy, habitReminderOnly, habitLockMerge),
     [editingHabitId, habitDurationMin, habits, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitSuhoorPolicy, habitReminderOnly, habitLockMerge]
   );
