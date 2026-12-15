@@ -1,11 +1,12 @@
 import React from 'react';
-import { Pill } from 'lucide-react';
+import { Check, Circle, Minus, Pill } from 'lucide-react';
 import { EmptyState } from '../../ui/EmptyState';
 
 export interface DoseChip {
   id: string;
   /** Pre-formatted 12h time. */
   timeLabel: string;
+  originalLabel?: string;
   taken: boolean;
   /** Fasting policy 'skip' removed this dose today. */
   skipped?: boolean;
@@ -28,16 +29,21 @@ export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTod
           : d.taken
             ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
             : 'border-hairline bg-[var(--bg-surface)] text-ink';
+        const Icon = d.skipped ? Minus : d.taken ? Check : Circle;
         return (
           <button
             key={d.id}
             type="button"
             disabled={d.skipped}
+            aria-label={`${d.skipped ? 'جرعة متخطاة' : d.taken ? 'إلغاء تسجيل جرعة' : 'تسجيل جرعة'} ${d.timeLabel}${d.originalLabel ? `، الموعد الأصلي ${d.originalLabel}` : ''}`}
             aria-pressed={d.taken}
             onClick={() => onToggle(d.id)}
             className={`dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border px-4 text-sm cursor-pointer disabled:cursor-default ${tone}`}
           >
-            <bdi className="tabular-nums">{d.timeLabel}</bdi>
+            <Icon aria-hidden="true" className="size-4 shrink-0" />
+            <span className="grid text-start"><bdi dir="ltr" className="tabular-nums">{d.timeLabel}</bdi>
+              {d.originalLabel && <span className="text-xs">الأصل <bdi dir="ltr">{d.originalLabel}</bdi></span>}
+            </span>
             {(d.skipped || d.taken) && (
               <span className="text-xs">{d.skipped ? 'متخطى' : 'تم'}</span>
             )}

@@ -50,16 +50,17 @@ export function buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState, 
   const todayIso = today?.dateIso ?? '';
   const resolved = resolveMedicationDosesForDay(med, ctx);
   const keys = medDoseKeys(med);
-  const timedKeys = keys.filter((k) => k !== NO_TIME_DOSE_KEY);
+  const active = isMedActiveOn(med, todayIso, travelState);
   const skipped = skippedDoseKeys(med, ctx);
   const takenToday = isDayComplete(med, todayIso, skipped);
   const allSkipped = keys.length > 0 && skipped.length >= keys.length;
 
-  const todayDoses: DoseChip[] = timedKeys.map((key) => {
+  const todayDoses: DoseChip[] = (active ? keys : []).map((key) => {
     const dose = resolved.doses.find((d) => d.originalTime24 === key);
     return {
       id: key,
-      timeLabel: formatTime24To12h(dose?.effectiveTime24 ?? key, 'ar'),
+      timeLabel: key === NO_TIME_DOSE_KEY ? 'دون وقت محدد' : formatTime24To12h(dose?.effectiveTime24 ?? key, 'ar'),
+      originalLabel: dose?.collides ? formatTime24To12h(key, 'ar') : undefined,
       taken: isDoseTakenOn(med, todayIso, key),
       skipped: skipped.includes(key),
     };
@@ -78,12 +79,13 @@ export function buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState, 
   const stock: MedRowStock | null = gauge.remaining < 0 ? null : {
     remaining: gauge.remaining,
     total: gauge.total,
+    isLow: gauge.isLow,
     daysLeft: computeMedicationDaysLeft(gauge.remaining, keys.length || 1, med.daysOfWeek),
   };
 
   const due = resolved.doses.some((d) => d.effectiveMin <= nowMin && !isDoseTakenOn(med, todayIso, d.originalTime24));
   const badgeState: MedBadgeState = takenToday ? 'taken'
-    : allSkipped || !isMedActiveOn(med, todayIso, travelState) ? 'skipped'
+    : allSkipped || !active ? 'skipped'
     : due ? 'due'
     : gauge.isLow ? 'low-stock' : 'upcoming';
 

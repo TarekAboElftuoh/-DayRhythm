@@ -98,11 +98,11 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
           >
             <header className="shrink-0 flex items-center justify-between gap-3 px-7 py-3 lg:px-6 lg:py-4 border-b border-hairline">
               <div className="min-w-0">
-                <h2 id="med-sheet-shell-title" className="text-base font-semibold truncate">
+                <h2 id="med-sheet-shell-title" className="text-base font-semibold [overflow-wrap:anywhere]">
                   {title}
                 </h2>
                 {subtitle && (
-                  <div className="text-xs text-[var(--text-muted)] truncate mt-1">
+                  <div className="text-xs text-[var(--text-muted)] [overflow-wrap:anywhere] mt-1">
                     {subtitle}
                   </div>
                 )}

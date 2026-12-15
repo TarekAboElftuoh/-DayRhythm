@@ -37,7 +37,7 @@ function CellStateMark({ state }: { state: WeekCellState }): React.ReactElement 
 export function WeekStrip({ cells, onToggle, className = '' }: WeekStripProps): React.ReactElement {
   if (cells.length === 0) return <EmptyState icon={CalendarDays} title="لا سجل لهذا الأسبوع" />;
   return (
-    <div dir="rtl" className={`grid grid-cols-7 gap-1 ${className}`.trim()}>
+    <div dir="rtl" className={`grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1 ${className}`.trim()}>
       {cells.slice(0, 7).map((c) => (
         <button
           key={c.dateIso}

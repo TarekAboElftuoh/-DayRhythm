@@ -34,6 +34,22 @@ describe('buildMedRowModel', () => {
     expect(done.badgeState).toBe('taken');
   });
 
+  it('keeps colliding fasting times distinguishable by their original dose keys', () => {
+    const medWithTimes = med({ times24: ['08:00', '14:00'], fastingPolicy: 'after-maghrib' });
+    const fastingDays = [{ ...days[1], ctx: { ...ctx, isFastingToday: true } }];
+    const row = buildMedRowModel({ ...input(medWithTimes, 1200), days: fastingDays });
+    expect(row.todayDoses.map(d => d.id)).toEqual(['08:00', '14:00']);
+    expect(row.todayDoses[0].timeLabel).toBe(row.todayDoses[1].timeLabel);
+    expect(row.todayDoses[0].originalLabel).not.toBe(row.todayDoses[1].originalLabel);
+    const skipped = buildMedRowModel({ ...input({ ...medWithTimes, fastingPolicy: 'skip' }, 1200), days: fastingDays });
+    expect(skipped.todayDoses.every(d => d.skipped)).toBe(true);
+  });
+
+  it('exposes an explicit untimed dose key and no dose controls on off days', () => {
+    expect(buildMedRowModel(input(med({ time24: '' }), 500)).todayDoses[0].id).toBe('day');
+    expect(buildMedRowModel(input(med({ daysOfWeek: [1] }), 500)).todayDoses).toEqual([]);
+  });
+
   it('maps week cells with off/pending/missed states', () => {
     const row = buildMedRowModel(input(med({ daysOfWeek: [3] }), 400));
     expect(row.weekCells.map((c) => c.state)).toEqual(['off', 'pending']);

@@ -35,26 +35,21 @@ export const MedicationItemCard = React.memo(function MedicationItemCard({
     .map((med) => ({ med, row: buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState, timeZone }) }))
     .sort((a, b) => rank(a.row) - rank(b.row));
   const shown = rows.find((r) => r.med.id === shownId);
-  const takeNext = (med: MedicationItem, row: MedRowModel) =>
-    onToggleMedication(med.id, row.todayDoses.find((d) => !d.taken && !d.skipped)?.id);
   const closeThen = (action: () => void) => () => {
     setOpen(false);
     action();
   };
 
   return (
-    <div className="flex flex-col">
+    <div className="grid gap-2">
       {rows.map(({ med, row }) => (
         <MedRow
           key={med.id}
           name={med.name}
-          subtitle={row.subtitle}
-          badgeState={row.badgeState}
-          takenToday={row.takenToday}
-          untimed={row.todayDoses.length === 0}
+          row={row}
           onOpen={() => { setShownId(med.id); setOpen(true); }}
-          onTake={() => takeNext(med, row)}
-          stock={row.stock}
+          onStock={() => onEditMedication(med.id, 'stock')}
+          onToggle={(doseKey) => onToggleMedication(med.id, doseKey)}
         />
       ))}
       {shown && (
