@@ -52,3 +52,7 @@ graphify-out/
 # Local multi-agent shared memory (never commit)
 .handoff/
 
+# Playwright E2E test outputs
+playwright-report/
+test-results/
+
