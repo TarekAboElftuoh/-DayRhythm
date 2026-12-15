@@ -9,7 +9,7 @@
     border: 1px solid rgba(127, 255, 212, 0.12);
     border-top-color: rgba(127, 255, 212, 0.24);
     color: #94b8b2;
-    transition: border-color 200ms ease, color 200ms ease;
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .glass-pill {
@@ -116,7 +116,7 @@
 
   .glass-btn:focus-visible,
   .glass-pill:focus-visible,
-  .glass-switch:focus-visible { outline: 2px solid #7fffd4; outline-offset: 2px; }
+  .glass-switch:focus-visible { outline: 2px solid var(--dr-aqua); outline-offset: 2px; }
 
   /* active glider behind tabs/filters (layoutId) */
   .glass-pill-active {
