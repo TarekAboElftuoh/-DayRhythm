@@ -24,12 +24,12 @@
   .no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 }
 
-/* Room phone bottom sheets leave for a live alert (--dr-alert-h is set by useAlertSpace). */
-@media (max-width: 767px) {
-  :root { --dr-alert-space: var(--dr-alert-h, 0px); }
-}
-
 @layer base {
+  /* Room phone bottom sheets leave for a live alert (--dr-alert-h is set by useAlertSpace). */
+  @media (max-width: 767px) {
+    :root { --dr-alert-space: var(--dr-alert-h, 0px); }
+  }
+
   :root {
     --font-ar: "Cairo", system-ui, sans-serif;
     --font-en: "Plus Jakarta Sans", system-ui, sans-serif;
@@ -159,41 +159,47 @@
       font-size: 16px;
     }
   }
+  time,
+  [data-clock],
+  [data-countdown],
+  [data-metric] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* JetBrains Mono only for big clocks and countdowns */
+  [data-clock],
+  [data-countdown] {
+    font-family: var(--font-mono);
+  }
 }
 
-.font-mono-tabular,
-.tabular-nums,
-time,
-[data-clock],
-[data-countdown],
-[data-metric],
-.font-digits {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
+@layer components {
+  .font-mono-tabular,
+  .font-digits {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .font-mono-tabular { font-family: var(--font-ar); }
+
+  .font-digits {
+    unicode-bidi: plaintext;
+    white-space: nowrap;
+  }
+
+  .font-en { font-family: var(--font-en); }
 }
-
-.font-mono-tabular { font-family: var(--font-ar); }
-
-/* JetBrains Mono only for big clocks and countdowns */
-[data-clock],
-[data-countdown] {
-  font-family: var(--font-mono);
-}
-
-.font-digits {
-  unicode-bidi: plaintext;
-  white-space: nowrap;
-}
-
-.font-en { font-family: var(--font-en); }
 
 @supports (position-anchor: --dr) and (top: anchor(bottom)) and (position-try-fallbacks: flip-block) {
-  /* The 28px margin participates in overflow checks. Keep an 8px trigger gap. */
-  .dr-anchored-popover {
-    margin: 28px;
-    right: max(0px, anchor(right) - 28px);
-    top: max(0px, anchor(bottom) + 8px - 28px);
-    position-try-fallbacks: flip-block, --dr-align-left, --dr-align-left flip-block, --dr-fit;
+  @layer components {
+    /* The 28px margin participates in overflow checks. Keep an 8px trigger gap. */
+    .dr-anchored-popover {
+      margin: 28px;
+      right: max(0px, anchor(right) - 28px);
+      top: max(0px, anchor(bottom) + 8px - 28px);
+      position-try-fallbacks: flip-block, --dr-align-left, --dr-align-left flip-block, --dr-fit;
+    }
   }
 
   @position-try --dr-align-left {
