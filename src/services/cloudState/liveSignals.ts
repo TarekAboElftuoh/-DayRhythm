@@ -75,8 +75,9 @@ export async function broadcastAlertDismiss(
     };
 
     await Promise.allSettled([
-      setDoc(liveDocRef, payload, { merge: true }),
-      setDoc(userDocRef, { syncSignal, updatedAt: serverTimestamp() }, { merge: true }),
+      // Full replace (like the native writer): no stale nested `extra` survives.
+      setDoc(liveDocRef, { ...payload, opId: String(extra?.opId || syncSignal.opId) }),
+      setDoc(userDocRef, { syncSignal, updatedAt: serverTimestamp() }, { mergeFields: ['syncSignal', 'updatedAt'] }),
       dismissActiveAlarmInCloud(uid, alertId || 'all', senderDeviceId, typeof extra?.medicationId === 'string'
         ? { medicationId: extra.medicationId, doseTime24: typeof extra.doseTime24 === 'string' ? extra.doseTime24 : undefined }
         : undefined),
@@ -103,7 +104,7 @@ export async function emitCloudLiveSignal(
     await setDoc(liveDocRef, {
       ...signal,
       serverTime: serverTimestamp(),
-    }, { merge: true });
+    });
     return true;
   } catch (err) {
     console.warn('[CloudLiveSync] Failed emitting live signal:', err);

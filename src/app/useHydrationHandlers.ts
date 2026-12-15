@@ -187,10 +187,14 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       if (!alreadyFulfilled && todayIso === waterDayKey()) closeWaterAlert();
       else if (alertSlotAlreadyFilled && todayIso === waterDayKey()) closeWaterAlert();
       if (persisted && !alreadyFulfilled && !options?.fromRemote) {
+        // Send the slot the cup really landed in, so a fresh value always overwrites a stale one.
+        const savedDay = p.hydrationHistoryRef.current.find((d) => d.dateKey === (targetDay ? targetDay.dateKey : todayIso));
+        const placed = savedDay?.slotOpIds?.indexOf(opId) ?? -1;
+        const sentSlot = placed >= 0 ? placed : slotIndex;
         p.emitCrossDeviceSync('alarm_dismiss', 'water_confirmed', undefined, {
           alertId: 'water', waterOpId: opId, hydrationDateKey: todayIso,
           ...(options?.alertKey ? { occurrenceKey: options.alertKey } : {}),
-          ...(slotIndex !== undefined ? { slotIndex } : {}),
+          ...(sentSlot !== undefined ? { slotIndex: sentSlot } : {}),
         });
       }
       if (persisted && alertSlotAlreadyFilled) return true;

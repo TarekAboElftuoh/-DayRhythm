@@ -3,6 +3,8 @@ import { applyAppSettingsPatch, type ApplyAppSettingsCtx } from './applyAppSetti
 import { buildExactAlarmBatch, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { useAppMiscHandlers, type UseAppMiscHandlersParams } from './useAppMiscHandlers';
 import { useHydrationHandlers } from './useHydrationHandlers';
+import { applyRemoteAlertConfirmation } from './remoteAlertSignals';
+import { addCupToDay, emptyHydrationDay } from '../engines/hydration/hydrationDays';
 import { useScheduleAndTravelHandlers } from './useScheduleAndTravelHandlers';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
 import { DEFAULT_DEVICE_SETTINGS } from '../firebase/typesAndDefaults';
@@ -135,6 +137,29 @@ describe('water reminder Done', () => {
     expect(logged.slotOpIds?.[3]).toBe('cup-four');
     expect(emitCrossDeviceSync).toHaveBeenCalledWith('alarm_dismiss', 'water_confirmed', undefined,
       expect.objectContaining({ occurrenceKey: alertKey, slotIndex: 3 }));
+  });
+});
+
+describe('water signal carries the real slot', () => {
+  it('T1: a position-less log emits the slot it landed in', () => {
+    const { emitCrossDeviceSync, handleLogWaterCup } = setupWater(0);
+    handleLogWaterCup();
+    expect(emitCrossDeviceSync).toHaveBeenCalledWith('alarm_dismiss', 'water_confirmed', undefined,
+      expect.objectContaining({ slotIndex: 0 }));
+  });
+
+  it('T2: a stale merged slotIndex cannot move the receiver off the sender cup', () => {
+    const { emitCrossDeviceSync, handleLogWaterCup } = setupWater(0);
+    handleLogWaterCup();
+    const extra = (emitCrossDeviceSync.mock.calls[0] as unknown[])[3] as Record<string, unknown>;
+    const merged = { slotIndex: 6, waterOpId: 'old', ...extra }; // simulates the old Firestore merge
+    let received = emptyHydrationDay('d', 'x', 7);
+    applyRemoteAlertConfirmation({
+      action: 'water_confirmed', extra: merged, fallbackOpId: 'fb', alertId: 'water',
+      logWaterCup: (o) => { received = addCupToDay(received, o!.waterOpId!, o!.slotIndex); },
+      toggleMedication: () => {},
+    });
+    expect(received.slots.flatMap((s, i) => (s ? [i + 1] : []))).toEqual([1]);
   });
 });
 
