@@ -1,14 +1,16 @@
-html.theme-sun :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):not(.bg-transparent) {
-  background-color: var(--sun-input-bg);
-  border-color: var(--dr-control-boundary);
+@layer base {
+  html.theme-sun :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) {
+    background-color: var(--sun-input-bg);
+    border-color: var(--dr-control-boundary);
+  }
+  html.theme-sun :is(input, textarea, select):focus-visible {
+    border-color: var(--dr-aqua);
+    box-shadow: var(--sun-focus-ring);
+    outline: none;
+  }
+  html.theme-sun ::placeholder { color: var(--text-muted); opacity: 1; }
+  html.theme-sun *:focus-visible { outline-color: var(--dr-aqua); }
 }
-html.theme-sun :is(input, textarea, select):focus-visible {
-  border-color: var(--dr-aqua);
-  box-shadow: var(--sun-focus-ring);
-  outline: none;
-}
-html.theme-sun ::placeholder { color: var(--text-muted); opacity: 1; }
-html.theme-sun *:focus-visible { outline-color: var(--dr-aqua); }
 
 @layer components {
   html.theme-sun .glass-btn,
