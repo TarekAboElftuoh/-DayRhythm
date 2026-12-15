@@ -44,12 +44,14 @@ test.describe('Hydration & Medications flows', () => {
     const doseBtn = medCard.locator('button[aria-label^="تسجيل جرعة"]').first();
     await expect(doseBtn).toBeVisible();
     await expect(doseBtn).toHaveAttribute('aria-pressed', 'false');
+    const doseTimeText = (await doseBtn.locator('bdi').first().innerText()).trim();
 
     await doseBtn.click();
 
     const loggedDoseBtn = medCard.locator('button[aria-label^="إلغاء تسجيل جرعة"]').first();
     await expect(loggedDoseBtn).toBeVisible();
     await expect(loggedDoseBtn).toHaveAttribute('aria-pressed', 'true');
-    await expect(loggedDoseBtn).toContainText('تم');
+    await expect(loggedDoseBtn.locator('svg.lucide-check')).toBeVisible();
+    await expect(loggedDoseBtn).toContainText(doseTimeText);
   });
 });
