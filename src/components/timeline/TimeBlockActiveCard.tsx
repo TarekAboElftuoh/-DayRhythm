@@ -152,7 +152,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           )}
           <span
             aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}
-            className={`truncate min-w-0 ${isMicro ? 'flex-1 text-[11px] leading-4' : 'text-[13px]'} ${denseTitle} font-semibold ${
+            className={`block max-w-full truncate whitespace-nowrap min-w-0 ${isMicro ? 'flex-1 text-[11px] leading-4' : 'text-[13px]'} ${denseTitle} font-semibold ${
               item.completed ? 'line-through text-[var(--text-muted)]' : 'text-ink'
             }`}
           >

@@ -42,7 +42,7 @@ export function TimeBlockDetails({ item, language, className = '' }: Pick<MetaPr
       <span className="font-mono-tabular truncate">
         <bdi dir="ltr">{formatMinutes12h(item.startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(item.endMin, language)}</bdi>
       </span>
-      {item.subtitleAr && <span className="truncate"><bdi>{item.subtitleAr}</bdi></span>}
+      {item.subtitleAr && !item.subtitleAr.includes('@') && <span className="truncate"><bdi>{item.subtitleAr}</bdi></span>}
     </div>
   );
 }

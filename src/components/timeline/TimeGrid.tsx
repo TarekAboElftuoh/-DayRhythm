@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { glassSurface } from '../ui/sheetTokens';
 import type { FreeWindow } from '../../types/dayrhythm';
+import { scrollGapIntoView } from './scrollGapIntoView';
 import { FreeGapSlot, STACKED_CONTENT_PX } from './FreeGapSlot';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
@@ -114,8 +115,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     if (!focusRange) return;
     const id = requestAnimationFrame(() => {
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      rootRef.current?.querySelector(`[data-gap-key="${FOCUS_DOM_KEY}"]`)
-        ?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+      scrollGapIntoView(rootRef.current?.querySelector<HTMLElement>(`[data-gap-key="${FOCUS_DOM_KEY}"]`), reduce);
     });
     return () => cancelAnimationFrame(id);
   }, [focusRange]);
