@@ -124,7 +124,7 @@ export const HydrationCupGrid: React.FC<{
             onContextMenu={press.onContextMenu}
             aria-pressed={filled}
             aria-label={description}
-            className={`${TILE_BASE} ${TILE_TONE[state]} ${wakeTone}`}
+            className={`group ${TILE_BASE} ${TILE_TONE[state]} ${wakeTone}`}
           >
             <span className="inline-flex items-center justify-center gap-1 leading-none">
               <bdi dir="ltr" className="font-mono-tabular text-sm font-bold">
@@ -140,17 +140,11 @@ export const HydrationCupGrid: React.FC<{
 
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute bottom-full inset-x-0 z-20 mx-auto mb-1 w-max whitespace-nowrap rounded-lg border border-[var(--border-active)] bg-[var(--bg-surface)] px-2 py-1 font-mono-tabular text-[11px] leading-4 text-ink transition-opacity duration-200 ease-out motion-reduce:transition-none ${revealed === idx ? 'opacity-100' : 'opacity-0'}`}
+              className={`pointer-events-none absolute bottom-full inset-x-0 z-20 mx-auto mb-1 w-max whitespace-nowrap rounded-lg border border-[var(--border-active)] bg-[var(--bg-surface)] px-2 py-1 font-mono-tabular text-[11px] leading-4 text-ink transition-opacity duration-200 ease-out motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 ${revealed === idx ? 'opacity-100' : 'opacity-0'}`}
             >
               {plan ? <bdi dir="ltr">{timeText}</bdi> : timeText}
             </span>
 
-            {state === 'late' && (
-              <span
-                aria-hidden="true"
-                className="absolute top-1.5 end-1.5 size-2 rounded-full bg-amber-400 sun:bg-[var(--dr-warning)]"
-              />
-            )}
           </Pressable>
         );
       })}
