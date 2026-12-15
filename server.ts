@@ -131,6 +131,21 @@ export class ErrorOverlay extends HTMLElement {}
     });
   }
 
+  // Final Express 5 error handler: rejected async handlers get clean JSON, not Express's HTML 500.
+  app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const rawStatus = (err as { status?: unknown } | null)?.status;
+    const status = typeof rawStatus === 'number' && rawStatus >= 400 && rawStatus <= 599 ? rawStatus : 500;
+    console.error(`[server] ${status} error:`, err);
+    res.status(status).json({
+      error: status >= 500 ? 'Internal server error' : 'Request failed',
+      status,
+    });
+  });
+
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`DayRhythm server listening on http://0.0.0.0:${PORT}`);
   });
