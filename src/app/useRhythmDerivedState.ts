@@ -23,6 +23,7 @@ import { useDayTaskViews } from './useDayTaskViews';
 import { weekdayOfIso } from '../engines/prayer/prayerWindows';
 import { persistedSetter } from '../utils/persistedSetter';
 import { saveChats } from './saveChats';
+import { bootCalendarEvents, bootCalendarList, bootGmailDigest, bootGmailScanned } from './workspaceBootCache';
 
 export interface UseRhythmDerivedStateParams {
   lifeProfile: LifeProfile;
@@ -41,14 +42,14 @@ export interface UseRhythmDerivedStateParams {
 }
 
 export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
-  const [calendarList, setCalendarList] = useState<GoogleCalendarInfo[]>([]);
-  const [calendarEvents, setCalendarEvents] = useState<GoogleCalendarEventItem[]>([]);
+  const [calendarList, setCalendarList] = useState<GoogleCalendarInfo[]>(bootCalendarList);
+  const [calendarEvents, setCalendarEvents] = useState<GoogleCalendarEventItem[]>(bootCalendarEvents);
   const recentlyCreatedEventIdsRef = useRef<Set<string>>(new Set());
   const [loadingEvents, setLoadingEvents] = useState(false);
 
   const [weatherInfo, setWeatherInfo] = useState<WeatherHydrationInfo | null>(() => loadCachedWeather());
-  const [gmailDigest, setGmailDigest] = useState<GmailDigestItem[]>([]);
-  const [gmailScannedCount, setGmailScannedCount] = useState<number>(0);
+  const [gmailDigest, setGmailDigest] = useState<GmailDigestItem[]>(bootGmailDigest);
+  const [gmailScannedCount, setGmailScannedCount] = useState<number>(bootGmailScanned);
   const [loadingGmail, setLoadingGmail] = useState(false);
   const [gmailNeedsReauth, setGmailNeedsReauth] = useState(false);
   const [gmailError, setGmailError] = useState('');

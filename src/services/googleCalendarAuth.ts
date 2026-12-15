@@ -13,6 +13,7 @@ import {
 import { auth } from '../firebase/core';
 import { clearPermanentLink, hasPermanentLink } from './googleOfflineAccess';
 import { refreshAccessTokenSilently } from './googleOfflineRefresh';
+import { clearAuthHint } from './authHint';
 import {
   CALENDAR_SCOPES,
   CORE_CALENDAR_SCOPES,
@@ -221,5 +222,6 @@ export async function getOrRefreshCalendarAccessToken(): Promise<string | null> 
 export async function signOutGoogleCalendar(): Promise<void> {
   clearStoredAccessToken();
   clearPermanentLink();
+  clearAuthHint();
   await auth.signOut();
 }

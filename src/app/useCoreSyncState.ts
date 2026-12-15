@@ -10,10 +10,11 @@ import type { UserSettingsPayload } from '../services/cloudState/types';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { resolveMyDeviceId } from '../utils/deviceHelpers';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
+import { deriveAuthStatus, readAuthHint } from '../services/authHint';
 
 /** Auth, Firebase/Drive sync status, cloud-write bookkeeping and cross-device refs. */
 export function useCoreSyncState() {
-  const [needsAuth, setNeedsAuth] = useState(true);
+  const [needsAuth, setNeedsAuth] = useState(() => !readAuthHint());
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [firestoreReady, setFirestoreReady] = useState(false);
@@ -93,7 +94,7 @@ export function useCoreSyncState() {
 
   return {
     account, setAccountUid,
-    needsAuth, setNeedsAuth, authUser, setAuthUser, firebaseUser, setFirebaseUser,
+    needsAuth, setNeedsAuth, authStatus: deriveAuthStatus(needsAuth, Boolean(authUser)), authUser, setAuthUser, firebaseUser, setFirebaseUser,
     firestoreReady, setFirestoreReady, firestoreSynced, setFirestoreSynced,
     googleDriveSynced, setGoogleDriveSynced, isSyncingGoogleDrive, setIsSyncingGoogleDrive,
     syncPulseSeq, triggerSyncPulse,
