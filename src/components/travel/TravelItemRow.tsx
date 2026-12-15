@@ -1,5 +1,5 @@
 import React from 'react';
-import { PauseCircle, RotateCcw } from 'lucide-react';
+import { CirclePause, RotateCcw } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 
 /** One tappable travel item. The section header names the action once; the row carries it for screen readers. */
@@ -10,7 +10,7 @@ export const TravelItemRow: React.FC<{
   deferred?: boolean;
   onClick: () => void;
 }> = ({ icon, title, subtitle, deferred = false, onClick }) => {
-  const ActionIcon = deferred ? RotateCcw : PauseCircle;
+  const ActionIcon = deferred ? RotateCcw : CirclePause;
   return (
     <GlassButton
       variant="default"

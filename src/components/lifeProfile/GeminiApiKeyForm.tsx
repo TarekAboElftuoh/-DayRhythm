@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Check, Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 
 export interface GeminiApiKeyFormProps {
@@ -71,7 +71,7 @@ export const GeminiApiKeyForm: React.FC<GeminiApiKeyFormProps> = ({
             disabled={isBusy}
             className="text-xs whitespace-nowrap shrink-0"
           >
-            {isBusy ? <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />}
+            {isBusy ? <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Check strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />}
             <span>{isBusy ? 'جارٍ الحفظ...' : 'حفظ المفتاح'}</span>
           </GlassButton>
         </div>

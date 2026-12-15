@@ -3,9 +3,9 @@ import { PillGroup } from '../ui/scrub/PillGroup';
 import { AnimatePresence, m } from 'framer-motion';
 import {
   BatteryCharging,
-  CheckCircle2,
+  CircleCheck,
   ExternalLink,
-  AlertTriangle,
+  TriangleAlert,
   Clock,
   Sparkles,
 } from 'lucide-react';
@@ -68,7 +68,7 @@ export const LiveAlertsSection: React.FC<{
       {isAndroid && promotedGranted === false && (
         <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <AlertTriangle strokeWidth={1.75} className="w-4 h-4 text-amber-300 sun:text-amber-700 shrink-0 mt-1" aria-hidden="true" />
+            <TriangleAlert strokeWidth={1.75} className="w-4 h-4 text-amber-300 sun:text-amber-700 shrink-0 mt-1" aria-hidden="true" />
             <div className="text-xs text-ink leading-relaxed">
               <span className="font-semibold block text-amber-300 sun:text-amber-700">
                 إذن النظام مطلوب لإظهار <bdi dir="ltr">Live Alerts</bdi>
@@ -90,7 +90,7 @@ export const LiveAlertsSection: React.FC<{
       {isAndroid && promotedGranted === true && deviceSettings.liveAlertsEnabled && (
         <div className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-4 py-3 flex items-center justify-between gap-3">
           <span className="text-xs text-[var(--dr-success)] sun:text-emerald-700 font-semibold flex items-center gap-2">
-            <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <CircleCheck strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               إذن <bdi dir="ltr">Live Alerts</bdi> مفعّل في النظام
             </span>

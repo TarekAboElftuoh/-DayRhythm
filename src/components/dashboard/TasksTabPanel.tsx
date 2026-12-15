@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { CheckSquare } from 'lucide-react';
+import { SquareCheckBig } from 'lucide-react';
 import { useAnchoredPopover } from '../ui/useAnchoredPopover';
 import { EmptyState } from '../ui/EmptyState';
 import { useCompletionHold } from '../../hooks/useCompletionHold';
@@ -146,8 +146,8 @@ export const TasksTabPanel: React.FC<TasksTabPanelProps> = ({ d, onDeleteTask, o
       </AnimatePresence>
       {!listPresent && !hasMatching && (
         filters.query || activeFilterCount > 0
-          ? <EmptyState icon={CheckSquare} title="لا نتائج مطابقة" actionLabel="مسح التصفية" onAction={clearFilters} />
-          : <EmptyState icon={CheckSquare} title={EMPTY[view]} />
+          ? <EmptyState icon={SquareCheckBig} title="لا نتائج مطابقة" actionLabel="مسح التصفية" onAction={clearFilters} />
+          : <EmptyState icon={SquareCheckBig} title={EMPTY[view]} />
       )}
     </div>
   );

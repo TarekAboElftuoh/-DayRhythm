@@ -1,6 +1,6 @@
 import React from 'react';
 import { glassSurface } from '../ui/sheetTokens';
-import { AlertTriangle, FastForward, Layers } from 'lucide-react';
+import { TriangleAlert, FastForward, Layers } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { TimelineViewModeToggle } from './TimelineViewModeToggle';
 import type { TimelineViewMode } from './useTimelineViewMode';
@@ -37,7 +37,7 @@ export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
         aria-label={`تحتاج توظيفًا: ${unplacedCount}`}
         className="dr-press dr-press--chip inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border border-amber-400/30 bg-amber-400/10 px-2 text-xs font-semibold text-amber-300 sm:gap-2 sm:px-3 sun:text-amber-800"
       >
-        <AlertTriangle strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <TriangleAlert strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span className="max-sm:hidden">تحتاج توظيفًا</span>
         <span className="font-mono-tabular"><span className="max-sm:hidden">· </span><bdi dir="ltr">{unplacedCount}</bdi></span>
       </button>

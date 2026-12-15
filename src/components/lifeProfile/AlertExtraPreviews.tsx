@@ -2,7 +2,7 @@ import React from 'react';
 import {
   AlarmClock,
   Bell,
-  CheckCircle2,
+  CircleCheck,
   Droplets,
   Moon,
   Sparkles,
@@ -51,7 +51,7 @@ const PREVIEWS: Preview[] = [
   { label: 'جلسة الشمس (ظهر)', Icon: Sun, emoji: '🌤️', title: 'ابدأ جلسة شمس الظهيرة الآن', category: 'general', soundFamily: 'noon_sun', source: 'الأشعة المفيدة' },
   { label: 'الشمس الحمراء / الغروب', Icon: Sunset, emoji: '🌇', title: 'الشمس الحمراء · الساعة الذهبية', category: 'general', soundFamily: 'sunset', source: 'مواقيت شمسية' },
   { label: 'انتهاء جلسة الشمس', Icon: Sparkles, emoji: '✨', title: 'انتهت جلسة الشمس', category: 'general', soundFamily: 'sunlight_end', description: 'اكتملت مدة التعرّض للشمس اليوم', source: 'الأشعة المفيدة' },
-  { label: 'عادة يومية', Icon: CheckCircle2, emoji: '✅', title: 'عادة يومية', category: 'walk_health', soundFamily: 'habit_done', source: 'العادات' },
+  { label: 'عادة يومية', Icon: CircleCheck, emoji: '✅', title: 'عادة يومية', category: 'walk_health', soundFamily: 'habit_done', source: 'العادات' },
 ];
 
 function fire(trigger: Trigger, p: Preview): void {

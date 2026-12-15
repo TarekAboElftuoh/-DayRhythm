@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, AlertTriangle, Check, Loader2, X } from 'lucide-react';
+import { CircleAlert, TriangleAlert, Check, LoaderCircle, X } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type { PersistedChatMessage, SettingsDiffItem } from '../../types/dayrhythm';
 
@@ -31,7 +31,7 @@ export const ProposalSettingsDiffPanel: React.FC<{
       <div className="pt-1 border-t border-amber-400/20 text-amber-300 sun:text-amber-700 space-y-1">
         {displayedWarnings.map((w, idx) => (
           <div key={`warn-${idx}`} className="flex items-start gap-1.5">
-            <AlertTriangle strokeWidth={1.75} className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+            <TriangleAlert strokeWidth={1.75} className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
             <span>{w}</span>
           </div>
         ))}
@@ -41,7 +41,7 @@ export const ProposalSettingsDiffPanel: React.FC<{
       <div className="pt-1 border-t border-rose-400/20 text-rose-300 sun:text-rose-700 space-y-1">
         {displayedErrors.map((errMsg, idx) => (
           <div key={`err-${idx}`} className="flex items-start gap-1.5">
-            <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+            <CircleAlert strokeWidth={1.75} className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
             <span>{errMsg}</span>
           </div>
         ))}
@@ -80,7 +80,7 @@ export const ProposalFooterActions: React.FC<{
           className="flex-1 sm:min-h-[40px] text-xs"
         >
           {isExecuting ? (
-            <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin" aria-hidden="true" />
+            <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin" aria-hidden="true" />
           ) : (
             <Check strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
           )}

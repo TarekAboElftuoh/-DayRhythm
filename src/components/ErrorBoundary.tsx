@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, ChevronDown, RefreshCw } from 'lucide-react';
+import { TriangleAlert, ChevronDown, RefreshCw } from 'lucide-react';
 import { reportError } from '../services/errorTracking';
 import { GlassButton } from './ui/GlassButton';
 
@@ -68,7 +68,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       >
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-[var(--dr-aqua)]/10 border border-[var(--dr-aqua)]/35 flex items-center justify-center shrink-0 text-[var(--dr-aqua)]">
-            <AlertTriangle strokeWidth={1.75} className="w-4 h-4" />
+            <TriangleAlert strokeWidth={1.75} className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <h2 className="text-sm sm:text-base font-bold text-zinc-100">

@@ -3,7 +3,7 @@ import { m } from 'framer-motion';
 import {
   BookOpen,
   Calendar,
-  CheckSquare,
+  SquareCheckBig,
   LogOut,
   RefreshCw,
   SlidersHorizontal,
@@ -74,7 +74,7 @@ export const WorkspaceSidebar: React.FC<{
         [
           { id: 'memories', label: `الذاكرة (${memories.length})`, Icon: BookOpen },
           { id: 'events', label: `التقويم (${calendarEvents.length})`, Icon: Calendar },
-          { id: 'tasks', label: `المهام (${pendingTasks.length})`, Icon: CheckSquare },
+          { id: 'tasks', label: `المهام (${pendingTasks.length})`, Icon: SquareCheckBig },
         ] as const
       ).map(({ id, label, Icon }) => {
         const active = sidebarTab === id;

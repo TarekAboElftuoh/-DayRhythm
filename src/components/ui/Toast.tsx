@@ -3,14 +3,14 @@ import { observeViewportRect } from './useAnchoredPopover';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { shouldDismiss } from './swipeDismiss';
-import { CheckCircle2, AlertTriangle, XCircle, Info } from 'lucide-react';
+import { CircleCheck, TriangleAlert, CircleX, Info } from 'lucide-react';
 
 export type ToastTone = 'success' | 'error' | 'warning' | 'info';
 
 const TONE: Record<ToastTone, { Icon: typeof Info; iconClass: string }> = {
-  success: { Icon: CheckCircle2, iconClass: 'text-[var(--dr-success)]' },
-  error: { Icon: XCircle, iconClass: 'text-[var(--dr-danger)]' },
-  warning: { Icon: AlertTriangle, iconClass: 'text-[var(--dr-warning)]' },
+  success: { Icon: CircleCheck, iconClass: 'text-[var(--dr-success)]' },
+  error: { Icon: CircleX, iconClass: 'text-[var(--dr-danger)]' },
+  warning: { Icon: TriangleAlert, iconClass: 'text-[var(--dr-warning)]' },
   info: { Icon: Info, iconClass: 'text-[var(--dr-aqua)]' },
 };
 

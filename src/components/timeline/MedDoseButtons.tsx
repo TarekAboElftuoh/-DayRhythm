@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from 'react';
-import { CheckCircle2, Circle } from 'lucide-react';
+import { CircleCheck, Circle } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import type { TimelineMedSlot } from '../../engines/rhythm/timelineTypes';
 
@@ -12,7 +12,7 @@ export const MedDoseButtons: React.FC<{ med: TimelineMedSlot; title: string; com
   return (
     <div className="flex shrink-0 items-center gap-1">
       {med.doses.map((dose) => {
-        const Icon = dose.taken ? CheckCircle2 : Circle;
+        const Icon = dose.taken ? CircleCheck : Circle;
         return (
           <button
             key={dose.key}

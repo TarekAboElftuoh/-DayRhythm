@@ -1,5 +1,5 @@
 import React from 'react';
-import { Droplets, Sun, Calendar, CheckSquare } from 'lucide-react';
+import { Droplets, Sun, Calendar, SquareCheckBig } from 'lucide-react';
 import type {
   GeoLocation,
   MedicationItem,
@@ -41,7 +41,7 @@ export const CATEGORY_ITEMS: ReadonlyArray<{
   { id: 'water', labelAr: 'الماء', descAr: 'تنبيهات أكواب الماء', Icon: Droplets },
   { id: 'sunlight', labelAr: 'الأشعة المفيدة', descAr: 'جلسات التعرّض للشمس', Icon: Sun },
   { id: 'calendar', labelAr: 'التقويم', descAr: 'مواعيد تقويم Google', Icon: Calendar },
-  { id: 'tasks', labelAr: 'المهام', descAr: 'مهام Google المجدولة', Icon: CheckSquare },
+  { id: 'tasks', labelAr: 'المهام', descAr: 'مهام Google المجدولة', Icon: SquareCheckBig },
 ];
 
 export const DURATION_CHIPS: ReadonlyArray<{ id: TravelDurationMode; label: string }> = [

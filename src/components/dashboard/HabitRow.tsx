@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { m } from 'framer-motion';
-import { CheckCircle2, Circle, Pencil } from 'lucide-react';
+import { CircleCheck, Circle, Pencil } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { magnetLabelAr } from '../../engines/rhythm/habitMagnet';
@@ -61,7 +61,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
             className="inline-flex"
           >
             {completedToday ? (
-              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)]" />
+              <CircleCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)]" />
             ) : (
               <Circle strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] hover:text-[var(--dr-aqua)]" />
             )}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Leaf, AlertCircle, ShoppingBag } from 'lucide-react';
+import { Leaf, CircleAlert, ShoppingBag } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
 import { NoticeBanner } from '../ui/NoticeBanner';
@@ -15,7 +15,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
       <NoticeBanner tone="warning" show={lowStockMedications.length > 0} className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[var(--dr-warning)] font-semibold">
-              <AlertCircle strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-warning)] shrink-0" />
+              <CircleAlert strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-warning)] shrink-0" />
               <span>مخزون أدوية منخفض <bdi dir="ltr">({lowStockMedications.length})</bdi></span>
             </div>
           </div>

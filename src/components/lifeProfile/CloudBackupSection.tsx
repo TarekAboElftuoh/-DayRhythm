@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { AlertTriangle, Check, Cloud, Download, ExternalLink, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
+import { TriangleAlert, Check, Cloud, Download, ExternalLink, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
 import { getDriveApiStatus } from '../../services/googleDriveStorage';
 import { SyncDiagnosticsButton } from './SyncDiagnosticsButton';
 
@@ -124,7 +124,7 @@ export const CloudBackupSection: React.FC<{
         </div>
         {driveSyncNotice && (
           <div className="text-xs text-ink bg-[var(--bg-surface)] border border-[var(--dr-aqua)]/30 rounded-xl p-3 space-y-2">
-            <p className="flex items-start gap-2"><AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-700" /><span>{driveSyncNotice}</span></p>
+            <p className="flex items-start gap-2"><TriangleAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-700" /><span>{driveSyncNotice}</span></p>
             {driveEnableUrl && (
               <div>
                 <a href={driveEnableUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 sun:text-emerald-700 font-semibold text-xs hover:bg-emerald-500/30 transition-colors">

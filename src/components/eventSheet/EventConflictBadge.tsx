@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, MessageSquare } from 'lucide-react';
+import { TriangleAlert, MessageSquare } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { FormSection } from '../medications/form/FormSection';
@@ -49,7 +49,7 @@ export const EventConflictBadge: React.FC<EventConflictBadgeProps> = ({
               onClick={() => setExpandedKey(expanded ? null : warningText)}
               className="dr-press dr-press--flat flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg text-start text-xs text-[var(--dr-warning-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]"
             >
-              <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-warning)]" aria-hidden="true" />
+              <TriangleAlert strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-warning)]" aria-hidden="true" />
               <span className={expanded ? 'leading-5' : 'line-clamp-2 leading-5'}>
                 {warningText}
               </span>

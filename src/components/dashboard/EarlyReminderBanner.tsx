@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, X } from 'lucide-react';
+import { CircleAlert, X } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import { NoticeBanner } from '../ui/NoticeBanner';
 import type { TomorrowAlertInfo } from '../../types/dayrhythm';
@@ -22,7 +22,7 @@ export function EarlyReminderBanner({ alert }: { alert: TomorrowAlertInfo }) {
   return (
     <NoticeBanner tone="info" show={!dismissed}>
       <div className="flex items-start gap-2">
-        <AlertCircle size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+        <CircleAlert size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
         <div className="min-w-0 flex-1 space-y-1 wrap-anywhere leading-relaxed">
           <p className="font-semibold text-ink">{alert.headlineAr}</p>
           <p className="text-[var(--text-muted)]">{alert.detailAr}</p>

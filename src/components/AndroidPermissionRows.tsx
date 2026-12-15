@@ -1,9 +1,9 @@
 import React from 'react';
 import {
-  AlertTriangle,
+  TriangleAlert,
   BatteryCharging,
   Bell,
-  CheckCircle2,
+  CircleCheck,
   Clock,
   ExternalLink,
   MapPin,
@@ -134,12 +134,12 @@ export const AndroidPermissionRows: React.FC<{
                 </span>
                 {item.granted ? (
                   <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-medium shrink-0">
-                    <CheckCircle2 strokeWidth={1.75} className="w-3.5 h-3.5" />
+                    <CircleCheck strokeWidth={1.75} className="w-3.5 h-3.5" />
                     مفعل
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-xs text-amber-400 font-medium shrink-0">
-                    <AlertTriangle strokeWidth={1.75} className="w-3.5 h-3.5" />
+                    <TriangleAlert strokeWidth={1.75} className="w-3.5 h-3.5" />
                     غير مفعل
                   </span>
                 )}

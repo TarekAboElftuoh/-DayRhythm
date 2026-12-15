@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { m, useDragControls } from 'framer-motion';
-import { CalendarClock, CheckCircle2, ChevronDown, Circle, GripVertical, Trash2 } from 'lucide-react';
+import { CalendarClock, CircleCheck, ChevronDown, Circle, GripVertical, Trash2 } from 'lucide-react';
 import { previewFamilyBurst } from '../../engines/audio/tones';
 import { haptic } from '../../services/hapticBridge';
 import type { TaskPriority } from '../../types/rhythm/dayTask';
@@ -63,7 +63,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
   return (
     <div ref={sweepRef} className="@container relative min-w-0 shrink-0 overflow-hidden rounded-2xl">
       <div aria-hidden="true" className={`absolute inset-0 flex items-center gap-2 px-4 text-xs font-semibold transition-colors ${rtlSwipeRevealSide(stage) === 'end' ? 'justify-end' : 'justify-start'} ${bg}`}>
-        {stage === 'done' && <><CheckCircle2 strokeWidth={1.75} className="h-4 w-4" />{task.completed ? 'إعادة فتح' : 'تم'}</>}
+        {stage === 'done' && <><CircleCheck strokeWidth={1.75} className="h-4 w-4" />{task.completed ? 'إعادة فتح' : 'تم'}</>}
         {stage === 'snooze' && <><CalendarClock strokeWidth={1.75} className="h-4 w-4" />تأجيل إلى الغد</>}
         {stage === 'delete' && <><Trash2 strokeWidth={1.75} className="h-4 w-4" />حذف</>}
       </div>
@@ -201,7 +201,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
               transition={{ type: 'spring', stiffness: 700, damping: 24 }}
               className="inline-flex"
             >
-              {task.completed ? <CheckCircle2 strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-success)]" /> : <Circle strokeWidth={1.75} className="h-5 w-5" />}
+              {task.completed ? <CircleCheck strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-success)]" /> : <Circle strokeWidth={1.75} className="h-5 w-5" />}
             </m.span>
           </button>
         </div>

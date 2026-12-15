@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckSquare, Loader2, Mic, Sparkles, X } from 'lucide-react';
+import { SquareCheckBig, LoaderCircle, Mic, Sparkles, X } from 'lucide-react';
 import { EmojiText } from '../components/EmojiText';
 import { FluentEmoji } from '../components/FluentEmoji';
 import { GlassButton } from '../components/ui/GlassButton';
@@ -169,11 +169,11 @@ export const QuickOverlayRoot: React.FC = () => {
 
         <div className="grid grid-cols-2 gap-2">
           <GlassButton variant="primary" size="md" onClick={handleAddTask} disabled={!input.trim()}>
-            <CheckSquare strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+            <SquareCheckBig strokeWidth={1.75} className="w-4 h-4 shrink-0" />
             <span>إضافة مهمة</span>
           </GlassButton>
           <GlassButton variant="pill" size="md" onClick={() => void handleAskToday()} disabled={asking}>
-            {asking ? <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin shrink-0" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />}
+            {asking ? <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin shrink-0" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />}
             <span>اسأل عن يومي</span>
           </GlassButton>
         </div>

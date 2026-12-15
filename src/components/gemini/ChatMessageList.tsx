@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, Loader2, RefreshCw } from 'lucide-react';
+import { ExternalLink, LoaderCircle, RefreshCw } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type {
   AppLanguage,
@@ -201,7 +201,7 @@ export const ChatMessageList: React.FC<{
     {loading && !streamingMsgId && (
       <div className="flex justify-end">
         <div className="rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] px-4 py-3 text-xs text-[var(--text-muted)] flex items-center gap-2.5">
-          <Loader2 strokeWidth={1.75} className="w-4 h-4 animate-spin text-[var(--dr-aqua)]" aria-hidden="true" />
+          <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin text-[var(--dr-aqua)]" aria-hidden="true" />
           <span>{streamStatusText || 'جارٍ إعداد الرد'}</span>
         </div>
       </div>

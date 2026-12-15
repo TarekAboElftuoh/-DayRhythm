@@ -1,7 +1,7 @@
 import { DEFAULT_TZ } from '../engines/prayer/defaultTimeZone';
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { BellRing, CheckCircle2, Cloud } from 'lucide-react';
+import { BellRing, CircleCheck, Cloud } from 'lucide-react';
 import { AndroidPermissionsCard } from './AndroidPermissionsCard';
 import {
   type AndroidPermissionsStatus,
@@ -141,7 +141,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
               onClick={onDismissTwoWay}
               className="dr-press min-h-[44px] px-4 rounded-xl bg-[var(--dr-success)] text-on-accent sun:bg-emerald-700 text-xs font-semibold hover:bg-emerald-300 sun:hover:bg-emerald-800 flex items-center gap-2 cursor-pointer"
             >
-              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <CircleCheck strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>إيقاف التنبيه على الجهازين</span>
             </button>
           </m.div>

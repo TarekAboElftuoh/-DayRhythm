@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Circle, Repeat } from 'lucide-react';
+import { CircleCheck, Circle, Repeat } from 'lucide-react';
 import { haptic } from '../../services/hapticBridge';
 import type { TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
 import { AllowOverlapRow } from '../tasks/AllowOverlapRow';
@@ -58,7 +58,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
                 className="dr-press flex min-h-[44px] w-full cursor-pointer items-center gap-2 text-start text-xs"
               >
                 {s.done
-                  ? <CheckCircle2 strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--dr-success)]" />
+                  ? <CircleCheck strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--dr-success)]" />
                   : <Circle strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />}
                 <span className={`min-w-0 [overflow-wrap:anywhere] ${s.done ? 'text-[var(--text-muted)] line-through' : 'text-ink'}`}>{s.title}</span>
               </button>

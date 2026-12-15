@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, PauseCircle, Pill, PlayCircle, Repeat, ShieldCheck } from 'lucide-react';
+import { Clock, CirclePause, Pill, CirclePlay, Repeat, ShieldCheck } from 'lucide-react';
 import type { DynamicHabit, MedicationItem, TravelDeferrableCategory, TravelDurationMode } from '../../types/dayrhythm';
 import { CATEGORY_ITEMS, DURATION_CHIPS } from './constants';
 import { GlassButton } from '../ui/GlassButton';
@@ -78,7 +78,7 @@ export const TravelSections: React.FC<{
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
           <h3 className="text-sm font-semibold text-emerald-300 flex items-center gap-2">
-            <PlayCircle strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <CirclePlay strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>مستمر في السفر</span>
           </h3>
           <span className="text-xs text-[var(--text-muted)]">اضغط للتأجيل</span>
@@ -123,7 +123,7 @@ export const TravelSections: React.FC<{
           ))}
 
           {activeCategories.length === 0 && activeMeds.length === 0 && activeHabits.length === 0 && (
-            <EmptyState icon={PauseCircle} title="كل العناصر مؤجلة" />
+            <EmptyState icon={CirclePause} title="كل العناصر مؤجلة" />
           )}
         </div>
       </div>
@@ -131,7 +131,7 @@ export const TravelSections: React.FC<{
       <div>
         <div className="flex items-center justify-between gap-2 mb-2">
           <h3 className="text-sm font-semibold text-amber-300 flex items-center gap-2">
-            <PauseCircle strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <CirclePause strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>مؤجل في السفر</span>
             {totalDeferredCount > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 text-xs font-mono-tabular">
@@ -144,7 +144,7 @@ export const TravelSections: React.FC<{
 
         <div className="rounded-2xl border border-amber-400/25 sun:border-amber-600/30 bg-amber-400/[0.04] sun:bg-amber-500/[0.06] p-3 space-y-2">
           {totalDeferredCount === 0 ? (
-            <EmptyState icon={PlayCircle} title="لا عناصر مؤجلة" />
+            <EmptyState icon={CirclePlay} title="لا عناصر مؤجلة" />
           ) : (
             <>
               {pausedCategories.map(({ id, labelAr, Icon }) => (

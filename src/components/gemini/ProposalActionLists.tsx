@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, CheckSquare, Palette, Pill, Sparkles } from 'lucide-react';
+import { Calendar, SquareCheckBig, Palette, Pill, Sparkles } from 'lucide-react';
 import { ARABIC_WEEKDAYS, DYNAMIC_HABIT_ANCHOR_LABELS, MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { FluentEmoji } from '../FluentEmoji';
@@ -145,7 +145,7 @@ export const ProposalActionLists: React.FC<{
         {proposal.taskActions.map((tAct, idx) => (
           <li key={`task-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
-              <CheckSquare strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-indigo-300 sun:text-indigo-700" aria-hidden="true" />
+              <SquareCheckBig strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-indigo-300 sun:text-indigo-700" aria-hidden="true" />
               <bdi className="truncate">{tAct.title}</bdi>
             </span>
             <span className="font-mono-tabular text-indigo-300 sun:text-indigo-700 shrink-0 text-xs">

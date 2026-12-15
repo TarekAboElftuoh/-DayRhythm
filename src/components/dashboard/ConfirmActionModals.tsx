@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { heroConfirmSnapshot, pendingHeroHabit, type HeroConfirmSnapshot } from './heroConfirmSnapshot';
-import { CheckCircle2, Mail, Palette } from 'lucide-react';
+import { CircleCheck, Mail, Palette } from 'lucide-react';
 import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
@@ -52,7 +52,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
         {hero && (
           <>
             <h2 className={`${sheetTitle} flex items-center gap-2`}>
-              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+              <CircleCheck strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>تأكيد إنجاز المهمة الحالية؟</span>
             </h2>
             <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3.5 text-xs md:text-sm space-y-1">

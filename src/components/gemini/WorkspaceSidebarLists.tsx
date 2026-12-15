@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, Check, CheckSquare, Circle, ExternalLink } from 'lucide-react';
+import { Calendar, Check, SquareCheckBig, Circle, ExternalLink } from 'lucide-react';
 import type { AppLanguage, GeoLocation, GoogleCalendarEventItem, DayTask, LifeProfile } from '../../types/dayrhythm';
 import { DEFAULT_TZ, formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanCalendarText } from '../../services/apiClient';
@@ -58,7 +58,7 @@ export const WorkspaceSidebarLists: React.FC<{
   }
 
   if (dayTasks.length === 0) {
-    return <EmptyState icon={CheckSquare} title="لا توجد مهام حالياً" />;
+    return <EmptyState icon={SquareCheckBig} title="لا توجد مهام حالياً" />;
   }
 
   return (
