@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { glassSurface } from '../ui/sheetTokens';
 import type { FreeWindow } from '../../types/dayrhythm';
 import { FreeGapSlot, STACKED_CONTENT_PX } from './FreeGapSlot';
@@ -109,6 +109,17 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     };
   }
 
+  // After a gap expands, bring it into view so the user never hunts for the gap they tapped.
+  useEffect(() => {
+    if (!focusRange) return;
+    const id = requestAnimationFrame(() => {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      rootRef.current?.querySelector(`[data-gap-key="${FOCUS_DOM_KEY}"]`)
+        ?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [focusRange]);
+
   const focusTopPx = focusRange ? yMap.minToY(focusRange.startMin) : 0;
   const focusHeightPx = focusRange ? yMap.minToY(focusRange.endMin) - focusTopPx : 0;
   const foldedRanges = useMemo(() => gapSlices.filter((s) => s.data.folded), [gapSlices]);
@@ -140,16 +151,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         <div ref={gridColumnRef} className="relative min-w-0 flex-1 border-s border-hairline" style={{ height: `${gridHeightPx}px` }}>
           <TimeGridHourLines yMap={yMap} activeTicks={activeTicks} foldedRanges={foldedRanges} />
 
-          {gapSlices.map((slice, idx) => {
+          {gapSlices.map((slice) => {
+            if (slice.data.folded) return null; // Expired gaps take no grid space.
             const isCurrent = clampedNow >= slice.startMin && clampedNow < slice.endMin;
-            const prevGap = idx > 0 ? gapSlices[idx - 1] : null;
-            const nextGap = idx + 1 < gapSlices.length ? gapSlices[idx + 1] : null;
-            const adjacentFoldedTop = Boolean(slice.data.folded && prevGap?.data.folded && prevGap.endMin === slice.startMin);
-            const adjacentFoldedBottom = Boolean(slice.data.folded && nextGap?.data.folded && nextGap.startMin === slice.endMin);
             return (
               <FreeGapSlot
                 key={slice.key} gap={slice.data} topPx={slice.topPx} heightPx={slice.heightPx}
-                folded={slice.data.folded} adjacentFoldedTop={adjacentFoldedTop} adjacentFoldedBottom={adjacentFoldedBottom}
                 language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
                 nowMin={isCurrent ? clampedNow : undefined}
                 // 20px = the system pill height; the label starts below the now line and any pill on it.

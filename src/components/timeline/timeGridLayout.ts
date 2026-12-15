@@ -19,8 +19,6 @@ export const COMPACT_ZOOM_PHONE = 0.5;
 export const COMPACT_ZOOM_PC = 0.6;
 /** Expanded zoom when a gap is focused (120px/h). */
 export const EXPANDED_ZOOM = 1;
-/** A free gap that already ended folds into a strip of this height. */
-export const FOLDED_GAP_PX = 44;
 /** Open unfolded gaps never shrink below this height. */
 export const OPEN_GAP_MIN_PX = 44;
 /** An expanded gap fills this share of the viewport height, whatever its duration. */
@@ -173,10 +171,11 @@ export const overlapsRange = (range: FreeWindow | null, start: number, end: numb
  */
 export function buildSpans(structure: GridStructure, range: FreeWindow | null, t: number, zoom: number, vh: number): PxSpan[] {
   const wakePx = GRID_PX_PER_MIN * zoom;
-  const foldedPx = (durationMin: number) => FOLDED_GAP_PX / durationMin;
+  // A gap that already ended takes no grid height; it is not rendered.
+  const foldedPx = () => ABSORBED_PX_PER_MIN;
   const spans: PxSpan[] = [];
   if (range) {
-    const collapsed = (range as GridGap).folded ? foldedPx(range.durationMin) : Math.max(wakePx, OPEN_GAP_MIN_PX / range.durationMin);
+    const collapsed = (range as GridGap).folded ? foldedPx() : Math.max(wakePx, OPEN_GAP_MIN_PX / range.durationMin);
     // Never below the expanded base scale (GRID_PX_PER_MIN), so expanding a long gap cannot shrink it.
     const expanded = Math.max(GRID_PX_PER_MIN, (GAP_EXPAND_RATIO * vh) / range.durationMin);
     spans.push({ start: range.startMin, end: range.endMin, pxPerMin: collapsed + (expanded - collapsed) * t });
@@ -188,7 +187,7 @@ export function buildSpans(structure: GridStructure, range: FreeWindow | null, t
   for (const g of structure.gaps) {
     if (overlapsRange(range, g.startMin, g.endMin)) continue;
     if (g.folded) {
-      spans.push({ start: g.startMin, end: g.endMin, pxPerMin: foldedPx(g.durationMin) });
+      spans.push({ start: g.startMin, end: g.endMin, pxPerMin: foldedPx() });
     } else if (g.durationMin * wakePx < OPEN_GAP_MIN_PX) {
       spans.push({ start: g.startMin, end: g.endMin, pxPerMin: OPEN_GAP_MIN_PX / g.durationMin });
     }
