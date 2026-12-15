@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -115,6 +116,7 @@ namespace DayRhythm
         }
 
         public NativeAlertPayload Payload => _payload;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         internal bool MaskPrivateText { get; init; }
 
         protected override bool ShowWithoutActivation => true;
