@@ -81,13 +81,14 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.17.0'
-    implementation 'androidx.activity:activity:1.13.0'
+    implementation 'androidx.activity:activity:1.12.2'
     implementation 'androidx.webkit:webkit:1.18.0'
     implementation 'androidx.work:work-runtime:2.12.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 }
 
-// AGP 8.13.2 caps at compileSdk 36; core/core-ktx >=1.18 need newer AGP/compileSdk.
+// AGP 8.13.2 caps at compileSdk 36; core/core-ktx >=1.18 need newer AGP/compileSdk,
+// and activity 1.13+ needs core 1.18+ (PictureInPictureProvider), so activity stays 1.12.x.
 configurations.configureEach {
     resolutionStrategy {
         force 'androidx.core:core:1.17.0', 'androidx.core:core-ktx:1.17.0'
