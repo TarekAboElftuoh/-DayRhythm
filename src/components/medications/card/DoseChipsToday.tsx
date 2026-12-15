@@ -22,7 +22,7 @@ export interface DoseChipsTodayProps {
 export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTodayProps): React.ReactElement {
   if (doses.length === 0) return <EmptyState icon={Pill} title="لا جرعات اليوم" />;
   return (
-    <div dir="rtl" className={`flex flex-wrap gap-2 ${className}`.trim()}>
+    <div dir="rtl" className={`flex flex-wrap gap-1 ${className}`.trim()}>
       {doses.map((d) => {
         const tone = d.skipped
           ? 'border-hairline bg-ink/5 text-[var(--text-muted)]'
@@ -38,9 +38,9 @@ export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTod
             aria-label={`${d.skipped ? 'جرعة متخطاة' : d.taken ? 'إلغاء تسجيل جرعة' : 'تسجيل جرعة'} ${d.timeLabel}${d.originalLabel ? `، الموعد الأصلي ${d.originalLabel}` : ''}`}
             aria-pressed={d.taken}
             onClick={() => onToggle(d.id)}
-            className={`dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border px-4 text-sm cursor-pointer disabled:cursor-default ${tone}`}
+            className={`dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full border px-2 text-xs cursor-pointer disabled:cursor-default ${tone}`}
           >
-            <Icon aria-hidden="true" className="size-4 shrink-0" />
+            <Icon aria-hidden="true" className="size-3 shrink-0" />
             <span className="grid text-start"><bdi dir="ltr" className="tabular-nums">{d.timeLabel}</bdi>
               {d.originalLabel && <span className="text-xs">الأصل <bdi dir="ltr">{d.originalLabel}</bdi></span>}
             </span>

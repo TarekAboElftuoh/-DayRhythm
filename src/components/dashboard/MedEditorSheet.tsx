@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarClock, Package, Pill } from 'lucide-react';
+import { AnimatePresence, useIsPresent } from 'framer-motion';
+import { CalendarClock, Pill } from 'lucide-react';
 import type { MedAnchorMode } from '../medications/form/MedAnchorPicker';
 import { GlassButton } from '../ui/GlassButton';
 import { haptic } from '../../services/hapticBridge';
@@ -31,7 +32,8 @@ const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem; focusSt
   med, focusStock, todayIso, prayers, plan, profile, activeBlocks,
   onAddMedication, onUpdateMedication, onOpenAssistantWithPrompt, showToast, onClose,
 }) => {
-  const [step, selectStep] = useState<MedEditorStep>(focusStock ? 'stock' : 'medicine');
+  const present = useIsPresent();
+  const [step, selectStep] = useState<MedEditorStep>('medicine');
   const [mode, setMode] = useState<MedAnchorMode>('fixed');
   const base = { todayIso, prayers, plan, profile, activeBlocks };
   const form = useMedDraft(med ? { ...base, mode: 'edit', med } : { ...base, mode: 'add' });
@@ -51,15 +53,14 @@ const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem; focusSt
 
   return (
     <MedSheetShell
-      open
+      open={present}
       title={med ? 'تعديل علاج' : 'إضافة علاج'}
       subtitle={med && <bdi>{med.name}</bdi>}
-      className={step === 'schedule' ? '' : 'lg:max-w-xl!'}
       pageKey={step}
       navigation={(
-        <nav aria-label="خطوات إعداد العلاج" className="grid grid-cols-3 gap-2">
+        <nav aria-label="خطوات إعداد العلاج" className="grid grid-cols-2 gap-2">
           {([
-            ['medicine', 'الدواء', Pill], ['schedule', 'الجدول', CalendarClock], ['stock', 'المخزون', Package],
+            ['medicine', 'الدواء والمخزون', Pill], ['schedule', 'الجدول', CalendarClock],
           ] as const).map(([key, label, Icon]) => (
             <GlassButton key={key} size="sm" aria-current={step === key ? 'step' : undefined}
               variant={step === key ? 'pill-active' : 'pill'} onClick={() => selectStep(key)}
@@ -79,9 +80,13 @@ const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem; focusSt
         />
       )}
     >
-      {step === 'medicine' && <MedIdentity form={form} onSuggestAnchor={anchor => { setMode(anchor); selectStep('schedule'); }} />}
+      {step === 'medicine' && (
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          <MedIdentity form={form} onSuggestAnchor={anchor => { setMode(anchor); selectStep('schedule'); }} />
+          <MedFormSmart form={form} focusStock={focusStock} />
+        </div>
+      )}
       {step === 'schedule' && <MedFormCore form={form} mode={mode} setMode={setMode} onOpenAssistantWithPrompt={onOpenAssistantWithPrompt} />}
-      {step === 'stock' && <MedFormSmart form={form} />}
     </MedSheetShell>
   );
 };
@@ -99,6 +104,12 @@ export const MedEditorSheet: React.FC<MedEditorContext & {
     if (missing) onClose();
   }, [missing, onClose]);
 
-  if (!medEditor || missing) return null;
-  return <MedEditorBody key={`${medEditor.mode}:${medEditor.medId ?? ''}`} med={med} focusStock={medEditor.mode === 'edit' && medEditor.section === 'stock'} {...ctx} />;
+  return (
+    <AnimatePresence>
+      {medEditor && !missing && (
+        <MedEditorBody key={`${medEditor.mode}:${medEditor.medId ?? ''}`} med={med}
+          focusStock={medEditor.mode === 'edit' && medEditor.section === 'stock'} {...ctx} />
+      )}
+    </AnimatePresence>
+  );
 };

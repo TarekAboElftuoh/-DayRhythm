@@ -1,3 +1,4 @@
+import { FormSection } from './FormSection';
 import React, { useState } from 'react';
 import { PRAYER_DURATION_LABELS_AR } from '../../../engines/prayer/prayerWindows';
 import { GlassButton } from '../../ui/GlassButton';
@@ -31,7 +32,7 @@ export function PrayerEdgeChoices({ prayer, primary, options, onChoose }: Prayer
             ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-ink-on-wash)]'
             : 'border-hairline bg-[var(--bg-surface)] text-ink'}`}
         >
-          {prayerSideLabel(prayer, side)} <bdi className="font-mono-tabular">{options[side].time}</bdi>
+          {prayerSideLabel(prayer, side)} <bdi dir="ltr" className="font-mono-tabular">{options[side].time}</bdi>
         </button>
       ))}
     </div>
@@ -55,9 +56,17 @@ export interface ConflictPillProps {
 }
 
 /** One-line pill merging soft + locked conflicts; tap to expand details. */
-export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }: ConflictPillProps): React.ReactElement | null {
+export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }: ConflictPillProps): React.ReactElement {
+  return (
+    <FormSection show={conflicts.length > 0} view={conflicts.some(c => c.kind === 'locked') ? 'locked' : 'soft'}
+      size={conflicts.map(c => c.id).join('|')}>
+      {conflicts.length > 0 && <ConflictDetails conflicts={conflicts} onApply={onApply} onAskGemini={onAskGemini} className={className} />}
+    </FormSection>
+  );
+}
+
+function ConflictDetails({ conflicts, onApply, onAskGemini, className }: ConflictPillProps) {
   const [open, setOpen] = useState(false);
-  if (conflicts.length === 0) return null;
   const locked = conflicts.some((c) => c.kind === 'locked');
   const tone = locked
     ? 'border-rose-400/40 text-rose-300 sun:border-rose-700/50 sun:text-rose-800'
@@ -65,7 +74,7 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
   const first = conflicts[0];
   const extra = conflicts.length - 1;
   return (
-    <div className={`flex flex-col gap-2 ${className}`.trim()}>
+    <div className={`flex flex-col ${className ?? ''}`.trim()}>
       <button
         type="button"
         aria-expanded={open}
@@ -78,21 +87,21 @@ export function ConflictPill({ conflicts, onApply, onAskGemini, className = '' }
       {conflicts.map(({ id, prayerChoices }) => prayerChoices && (
         <PrayerEdgeChoices key={id} {...prayerChoices} onChoose={(side) => onApply(id, side)} />
       ))}
-      {open && (
-        <ul className="flex flex-col gap-2 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-3 text-ink">
+      <FormSection show={open}>
+        <ul className="mt-2 flex flex-col gap-2 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-3 text-ink">
           {conflicts.map((c) => (
             <li key={c.id} className="flex flex-col gap-2">
               <p className="text-sm">{c.message}</p>
               {c.suggestion !== undefined && (
                 <GlassButton size="sm" variant="primary" onClick={() => onApply(c.id)}>
-                  ← <bdi className="font-mono-tabular">{c.suggestion}</bdi>
+                  ← <bdi dir="ltr" className="font-mono-tabular">{c.suggestion}</bdi>
                 </GlassButton>
               )}
             </li>
           ))}
           <GlassButton size="sm" onClick={onAskGemini}>اسأل <bdi dir="ltr">Gemini</bdi></GlassButton>
         </ul>
-      )}
+      </FormSection>
     </div>
   );
 }

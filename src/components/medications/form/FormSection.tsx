@@ -1,90 +1,63 @@
-import React, { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'framer-motion';
 
-export interface FormSectionProps {
-  title: string;
-  summary?: React.ReactNode;
-  icon?: React.ReactNode;
-  defaultOpen?: boolean;
-  focusOnMount?: boolean;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children: React.ReactNode;
-  className?: string;
+const ease = [0.25, 0.1, 0.25, 1] as const;
+
+function SectionContent({ children, reduced }: { children: ReactNode; reduced: boolean }) {
+  const present = useIsPresent();
+  return (
+    <m.div inert={!present} aria-hidden={present ? undefined : true}
+      className={present ? 'min-w-0' : 'pointer-events-none absolute inset-x-0 top-0'}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      transition={{ duration: reduced ? 0 : present ? 0.24 : 0.16, ease }}>
+      {children}
+    </m.div>
+  );
 }
 
-/**
- * 56px-tall accordion section on mobile; always expanded on `lg:` desktop.
- */
-export const FormSection: React.FC<FormSectionProps> = ({
-  title,
-  summary,
-  icon,
-  defaultOpen = false, focusOnMount,
-  open: controlledOpen,
-  onOpenChange,
-  children,
-  className = '',
-}) => {
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const isOpen = controlledOpen ?? internalOpen;
+/** Crossfade views and ease between their natural heights. At rest the content sizes itself. */
+export function FormSection({ view = 'content', size, show = true, children }: {
+  view?: string;
+  /** Changes that resize the view in place (no crossfade). */
+  size?: string | number;
+  show?: boolean;
+  children: ReactNode;
+}) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const lastHeight = useRef<number | null>(null);
+  const animation = useRef<Animation | null>(null);
+  const reduced = !!useReducedMotion();
 
-  const section = React.useRef<HTMLElement>(null);
-  React.useEffect(() => {
-    if (!focusOnMount) return;
-    const frame = requestAnimationFrame(() => {
-      section.current?.focus({ preventScroll: true });
-      section.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [focusOnMount]);
+  useLayoutEffect(() => {
+    const box = outer.current, content = inner.current;
+    if (!box || !content) return;
+    const from = animation.current ? box.getBoundingClientRect().height : lastHeight.current;
+    animation.current?.cancel();
+    animation.current = null;
+    const to = content.offsetHeight;
+    if (!reduced && from !== null && Math.abs(to - from) > 1) {
+      const resize = box.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+        duration: 280, easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
+      });
+      animation.current = resize;
+      resize.onfinish = () => { if (animation.current === resize) animation.current = null; };
+    }
+    lastHeight.current = to;
+    const observer = new ResizeObserver(() => { lastHeight.current = content.offsetHeight; });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [show, view, size, reduced]);
 
-  const toggle = () => {
-    const next = !isOpen;
-    if (controlledOpen === undefined) setInternalOpen(next);
-    onOpenChange?.(next);
-  };
+  useLayoutEffect(() => () => animation.current?.cancel(), []);
 
   return (
-    <section ref={section} tabIndex={focusOnMount ? -1 : undefined} aria-label={title}
-      dir="rtl"
-      className={`rounded-2xl border border-hairline bg-well overflow-hidden ${className}`.trim()}
-    >
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={isOpen}
-        className="dr-press dr-press--flat min-h-[56px] w-full flex items-center justify-between gap-3 px-4 py-2 text-start cursor-pointer lg:cursor-default lg:pointer-events-none"
-      >
-        <span className="flex items-center gap-2 min-w-0">
-          {icon && (
-            <span className="shrink-0 text-[var(--dr-aqua)]" aria-hidden="true">
-              {icon}
-            </span>
-          )}
-          <span className="text-sm font-semibold text-ink truncate">
-            {title}
-          </span>
-        </span>
-        <span className="flex items-center gap-2 min-w-0 shrink-0">
-          {summary !== undefined && summary !== null && summary !== '' && (
-            <span className="text-xs font-medium text-[var(--dr-aqua)] truncate max-w-[160px]">
-              <bdi>{summary}</bdi>
-            </span>
-          )}
-          <ChevronDown
-            strokeWidth={1.75}
-            aria-hidden="true"
-            className={`w-4 h-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 lg:hidden ${
-              isOpen ? 'rotate-180' : ''
-            }`}
-          />
-        </span>
-      </button>
-
-      <div className={`${isOpen ? 'block' : 'hidden'} lg:block px-4 pb-4 pt-1 space-y-3 border-t border-hairline`}>
-        {children}
+    <div ref={outer} className="min-w-0 overflow-clip">
+      <div ref={inner} className="relative flow-root min-w-0">
+        <AnimatePresence initial={false}>
+          {show && <SectionContent key={view} reduced={reduced}>{children}</SectionContent>}
+        </AnimatePresence>
       </div>
-    </section>
+    </div>
   );
-};
+}

@@ -1,3 +1,4 @@
+import { FormSection } from './FormSection';
 import { useId } from 'react';
 import { NumberScrub } from '../../ui/scrub/NumberScrub';
 import { GlassButton } from '../../ui/GlassButton';
@@ -19,9 +20,9 @@ export function MedIdentity({ form, onSuggestAnchor }: {
   const id = useId();
   const { name, doseNote } = form.draft;
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3">
       <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-name`} className="text-base font-medium">اسم الدواء</label>
+        <label htmlFor={`${id}-name`} className="text-sm font-medium">اسم الدواء</label>
         <input
           id={`${id}-name`}
           type="text"
@@ -67,6 +68,7 @@ export function MedFormCore({ form, mode, setMode, onOpenAssistantWithPrompt }: 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <div className="grid min-w-0 gap-4">
+        <div className="min-w-0">
         <div role="group" aria-label="مواعيد الجرعات" className="space-y-3">
           <div className="min-w-0">
             {form.anchorCtx ? (
@@ -82,6 +84,7 @@ export function MedFormCore({ form, mode, setMode, onOpenAssistantWithPrompt }: 
               />
             ) : track}
           </div>
+          <FormSection view={times24.length ? 'doses' : 'empty'} size={times24.length}>
           <DoseChipList
             times24={times24}
             doseAnchors={doseAnchors}
@@ -90,17 +93,22 @@ export function MedFormCore({ form, mode, setMode, onOpenAssistantWithPrompt }: 
             maxDoses={MAX_DOSES}
             emptyText={form.allowUntimed ? 'بلا موعد محدد' : 'اختر وقت الجرعة ثم اضغط على أضف'}
           />
+          </FormSection>
         </div>
         <ConflictPill
+          className="pt-3"
           conflicts={form.conflicts}
           onApply={form.applySuggestion}
           onAskGemini={() => onOpenAssistantWithPrompt(getMedGeminiPrompt(form, true))}
         />
+        </div>
         <div className="grid gap-2">
           <span className="text-sm font-medium">أقل فاصل حسب الوصفة</span>
+          <div className="min-w-0">
           <NumberScrub min={0} max={2880} step={5} value={Number(form.draft.minimumDoseIntervalMinutes) || 0}
             label="الفاصل بين الجرعات" unit="دقيقة" onChange={n => form.changeField('minimumDoseIntervalMinutes', n ? String(n) : '')} />
-          {!form.draft.minimumDoseIntervalMinutes && <span className="text-xs text-[var(--text-muted)]">بلا فاصل محدد</span>}
+          <FormSection show={!form.draft.minimumDoseIntervalMinutes}><span className="block pt-2 text-xs text-[var(--text-muted)]">بلا فاصل محدد</span></FormSection>
+          </div>
         </div>
       </div>
       <div className="grid min-w-0 gap-4">

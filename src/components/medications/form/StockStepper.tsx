@@ -1,3 +1,4 @@
+import { FormSection } from './FormSection';
 import React, { useState } from 'react';
 import { Settings2 } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
@@ -47,8 +48,8 @@ export const StockStepper: React.FC<StockStepperProps> = ({
   };
 
   return (
-    <div dir="rtl" className={`space-y-3 ${className}`.trim()}>
-      <div className="flex items-center justify-between gap-3">
+    <div dir="rtl" className={`min-w-0 ${className}`.trim()}>
+      <div className="flex min-h-11 items-center justify-between gap-3">
         <span className="text-xs font-medium text-[var(--text-muted)]">
           تتبّع المخزون
         </span>
@@ -62,8 +63,8 @@ export const StockStepper: React.FC<StockStepperProps> = ({
         />
       </div>
 
-      {!isUntracked && (
-        <div className="space-y-2.5">
+      <FormSection show={!isUntracked}>
+        <div className="space-y-2 pt-2">
           <NumberScrub
             value={safeValue}
             min={MIN_STOCK}
@@ -75,6 +76,7 @@ export const StockStepper: React.FC<StockStepperProps> = ({
             onChange={(n) => onChange(clampStock(n))}
           />
 
+          <div className="min-w-0">
           <div className="flex items-center gap-2">
             <div className="grid flex-1 grid-cols-4 gap-1.5">
               <button type="button" disabled={safeValue <= MIN_STOCK} onClick={() => addAmount(-1)} className={CHIP}>
@@ -105,8 +107,8 @@ export const StockStepper: React.FC<StockStepperProps> = ({
             )}
           </div>
 
-          {sizesOpen && canEditSizes && (
-            <div className="space-y-2 rounded-2xl border border-hairline p-3">
+          <FormSection show={sizesOpen && canEditSizes}>
+            <div className="mt-2 space-y-2 rounded-2xl border border-hairline p-3">
               {onChangePackSize && (
                 <NumberScrub value={packSize} min={1} max={MAX_PACK} unit="علبة" label="حجم العلبة" onChange={onChangePackSize} />
               )}
@@ -114,9 +116,10 @@ export const StockStepper: React.FC<StockStepperProps> = ({
                 <NumberScrub value={stripSize} min={1} max={MAX_STRIP} unit="شريط" label="حجم الشريط" onChange={onChangeStripSize} />
               )}
             </div>
-          )}
+          </FormSection>
+          </div>
         </div>
-      )}
+      </FormSection>
     </div>
   );
 };

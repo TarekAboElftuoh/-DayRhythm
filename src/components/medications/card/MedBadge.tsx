@@ -13,8 +13,8 @@ const states = {
 export function MedBadge({ state }: { state: MedBadgeState }) {
   const { icon: Icon, label } = states[state];
   return (
-    <span className={`inline-flex items-center gap-2 text-xs ${state === 'due' ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)]'}`}>
-      <Icon aria-hidden="true" className="size-4" />
+    <span className={`inline-flex items-center gap-1 text-xs ${state === 'due' ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)]'}`}>
+      <Icon aria-hidden="true" className="size-3 shrink-0" />
       {label}
     </span>
   );

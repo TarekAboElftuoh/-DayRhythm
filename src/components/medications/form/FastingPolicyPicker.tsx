@@ -1,3 +1,4 @@
+import { FormSection } from './FormSection';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
 import { resolveMedicationDosesForDay } from '../../../engines/rhythm/medicationSchedule';
 import type { MedicationFastingPolicy } from '../../../types/dayrhythm';
@@ -21,6 +22,7 @@ export function FastingPolicyPicker({ form }: { form: MedDraftForm }) {
   return (
     <section aria-label="أيام الصيام" className="grid gap-3 rounded-2xl border border-hairline bg-well p-4">
       <h3 className="text-sm font-semibold">أيام الصيام</h3>
+      <div className="min-w-0">
       <div role="group" aria-label="سياسة الصيام" className="flex flex-wrap gap-2">
         {options.map(([policy, label]) => (
           <GlassButton key={policy} size="sm" variant={draft.fastingPolicy === policy ? 'pill-active' : 'pill'}
@@ -29,8 +31,8 @@ export function FastingPolicyPicker({ form }: { form: MedDraftForm }) {
           </GlassButton>
         ))}
       </div>
-      {draft.times24.length > 0 && (
-        <div aria-live="polite" className="grid gap-2 border-t border-hairline pt-3 text-xs">
+      <FormSection show={draft.times24.length > 0} view={draft.fastingPolicy} size={draft.times24.length}>
+        <div aria-live="polite" className="mt-3 grid gap-2 border-t border-hairline pt-3 text-xs">
           <h4 className="font-medium text-[var(--text-muted)]">معاينة يوم صيام بمواقيت اليوم</h4>
           {draft.times24.map(key => {
             const dose = schedule.doses.find(d => d.originalTime24 === key);
@@ -45,7 +47,8 @@ export function FastingPolicyPicker({ form }: { form: MedDraftForm }) {
             );
           })}
         </div>
-      )}
+      </FormSection>
+      </div>
     </section>
   );
 }

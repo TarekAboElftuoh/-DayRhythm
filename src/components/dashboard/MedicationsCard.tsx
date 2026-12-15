@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Plus, Pill } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { ChevronDown, Plus, Pill } from 'lucide-react';
 import { subscribeWidgetDeepLink } from '../../services/widgetDeepLinkBus';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { GlassButton } from '../ui/GlassButton';
 import { EmptyState } from '../ui/EmptyState';
 import { AdherenceRing } from '../medications/card/AdherenceRing';
 import { AdherenceStrip14 } from '../medications/AdherenceStrip14';
+import { FormSection } from '../medications/form/FormSection';
 import { MedEditorSheet } from './MedEditorSheet';
 import { MedicationItemCard } from './MedicationItemCard';
 import type { DashboardController } from './useDashboardController';
@@ -29,6 +30,8 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
     setDeleteMedConfirmed(false);
   };
 
+  const historyId = useId();
+  const [historyOpen, setHistoryOpen] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => subscribeWidgetDeepLink((link) => {
@@ -39,15 +42,17 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
 
   return (
     <ErrorBoundary sectionTitle="العلاجات" compact>
-      <section dir="rtl" ref={sectionRef} className={`min-w-0 space-y-4 rounded-2xl border p-4 sm:p-5 ${cardSurface}`}>
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="grid gap-1">
-            <h2 className="text-lg font-semibold text-ink">العلاجات</h2>
+      <section dir="rtl" ref={sectionRef} className={`min-w-0 rounded-2xl border px-3 py-2 sm:px-4 ${cardSurface}`}>
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-semibold text-ink">العلاجات</h2>
             {medications.length > 0 && (
-              <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                <span>جرعات اليوم</span>
+              <button type="button" aria-label={`سجل الالتزام، جرعات اليوم ${medAdherenceSummary.todayTakenDoses} من ${medAdherenceSummary.todayDueDoses}`} aria-expanded={historyOpen} aria-controls={historyId}
+                onClick={() => setHistoryOpen(open => !open)}
+                className="dr-press dr-press--flat flex min-h-11 min-w-11 items-center gap-1 rounded-xl">
                 <AdherenceRing taken={medAdherenceSummary.todayTakenDoses} due={medAdherenceSummary.todayDueDoses} />
-              </div>
+                <ChevronDown aria-hidden="true" className={`size-3 text-[var(--text-muted)] transition-transform duration-200 motion-reduce:transition-none ${historyOpen ? 'rotate-180' : ''}`} />
+              </button>
             )}
           </div>
           {medications.length > 0 && (
@@ -57,6 +62,12 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
           )}
         </header>
 
+        <div id={historyId}>
+          <FormSection show={historyOpen && medications.length > 0}>
+            <AdherenceStrip14 medications={medications} todayCairoIso={todayCairoIso} />
+          </FormSection>
+        </div>
+        <div className="mt-1">
         {medications.length === 0 ? (
           <EmptyState
             icon={Pill}
@@ -78,13 +89,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
             onRequestDelete={requestDelete}
           />
         )}
-
-        {medications.length > 0 && (
-          <details className="border-t border-hairline">
-            <summary className="min-h-11 cursor-pointer content-center text-sm font-medium text-ink">سجل الالتزام</summary>
-            <AdherenceStrip14 medications={medications} todayCairoIso={todayCairoIso} />
-          </details>
-        )}
+        </div>
       </section>
 
       <MedEditorSheet

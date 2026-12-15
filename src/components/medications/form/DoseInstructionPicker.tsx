@@ -1,3 +1,4 @@
+import { FormSection } from './FormSection';
 import React, { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
@@ -134,6 +135,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           </button>
         ))}
       </div>
+      <div className="min-w-0">
       <div role="group" aria-label="تعليمات الجرعة" className="grid grid-cols-6 gap-2">
         {DOSE_INSTRUCTIONS.map((ins, index) => (
           <button
@@ -148,16 +150,19 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
         ))}
       </div>
 
+      <FormSection show={!!anchor && !!onSuggestAnchor} view={anchor ?? ''}>
       {anchor && onSuggestAnchor && (
         <button
           type="button"
           onClick={() => onSuggestAnchor(anchor)}
-          className="dr-press dr-press--chip self-start inline-flex min-h-[44px] items-center rounded-full border border-dashed border-[var(--dr-aqua)]/40 px-4 text-xs text-[var(--dr-aqua)] cursor-pointer"
+          className="dr-press dr-press--chip mt-2 inline-flex min-h-[44px] items-center rounded-full border border-dashed border-[var(--dr-aqua)]/40 px-4 text-xs text-[var(--dr-aqua)] cursor-pointer"
         >
           {anchor === 'wake' ? 'ربط بالاستيقاظ' : 'ربط بالنوم'}
         </button>
       )}
-
+      </FormSection>
+      </div>
+      <FormSection view={noteOpen ? 'note' : 'add-note'}>
       {noteOpen ? (
         <input
           id={id}
@@ -171,7 +176,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           }}
           placeholder="ملاحظة"
           aria-label="ملاحظة الجرعة"
-          className="min-h-[44px] rounded-xl border border-hairline sun:border-[var(--dr-control-boundary)] bg-[var(--bg-surface)] px-3 text-sm text-ink"
+          className="min-h-[44px] w-full rounded-xl border border-hairline sun:border-[var(--dr-control-boundary)] bg-[var(--bg-surface)] px-3 text-sm text-ink"
         />
       ) : (
         <button type="button" onClick={() => setNoteOpen(true)} className="dr-press self-start inline-flex min-h-[44px] items-center gap-1 px-2 text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer">
@@ -179,6 +184,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           <span>ملاحظة</span>
         </button>
       )}
+      </FormSection>
     </div>
   );
 }

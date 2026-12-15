@@ -1,3 +1,4 @@
+import { FormSection } from './FormSection';
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { AppLanguage, MedAnchorRef, MedDoseAnchor } from '../../../types/dayrhythm';
@@ -86,6 +87,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
   return (
     <div dir="rtl" className={`space-y-3 [letter-spacing:0] ${className}`.trim()}>
       <AnchorModeTabs mode={mode} onSelect={selectMode} />
+      <FormSection view={mode}>
       {mode === 'fixed' ? (
         fixedContent ?? (
           <p className="rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-3 text-xs text-[var(--text-muted)]">
@@ -94,6 +96,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
         )
       ) : (
         <div className="space-y-3 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-3">
+          <div className="min-w-0">
           <MedAnchorChipControls
             mode={mode}
             prayerRef={prayerRef}
@@ -104,8 +107,9 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
             onSelectEdge={setPrayerEdge}
             onSelectOffset={setOffsetMin}
           />
+          <FormSection show={!!collision && !!prayer && prayer !== 'sunrise'}>
           {collision && prayer && prayer !== 'sunrise' && (
-            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-2 text-sm text-ink">
+            <div className="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-2 text-sm text-ink">
               <p>
                 يتعارض مع {REF_LABEL[prayer]} · الموعد المقترح {prayerSideLabel(prayer, collision.chosenSide)}{' '}
                 <bdi dir="ltr" className="font-mono-tabular">{resolvedTime12}</bdi>
@@ -121,6 +125,8 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
               />
             </div>
           )}
+          </FormSection>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-hairline">
             <div className="min-w-0 text-xs text-[var(--text-muted)] truncate">
               {anchor && resolvedTime12 ? (
@@ -148,6 +154,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
           </div>
         </div>
       )}
+      </FormSection>
     </div>
   );
 };

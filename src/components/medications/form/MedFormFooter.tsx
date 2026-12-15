@@ -1,9 +1,10 @@
 import { formatTime24To12h } from '../../../engines/prayerEngine';
+import { FormSection } from './FormSection';
 import { medicationIdentityIssue } from './medDraftSession';
 import { GlassButton } from '../../ui/GlassButton';
 import type { MedDraftForm } from './useMedDraft';
 
-export type MedEditorStep = 'medicine' | 'schedule' | 'stock';
+export type MedEditorStep = 'medicine' | 'schedule';
 
 export function getMedGeminiPrompt(form: MedDraftForm, discussConflict = false): string {
   const name = form.draft.name.trim();
@@ -26,20 +27,20 @@ export function MedFormFooter({ form, step, selectStep, onSave, editable, onOpen
   onSave: () => void;
   onOpenAssistantWithPrompt: (prompt: string) => void;
 }) {
-  const isFinal = step === 'stock' || form.mode === 'edit';
+  const isFinal = step === 'schedule' || form.mode === 'edit';
   const issue = step === 'medicine' && !isFinal ? medicationIdentityIssue(form.draft) : form.issue;
   return (
-    <div className="grid gap-2">
-      {(issue || !editable) && <p role="status" className="text-xs text-[var(--dr-warning-ink)]">
+    <div className="min-w-0">
+      <FormSection show={!!issue || !editable} view={issue}><p role="status" className="pb-2 text-xs text-[var(--dr-warning-ink)]">
         {editable ? issue.split(/(\d+)/).map((part, i) => i % 2 ? <bdi key={i} dir="ltr">{part}</bdi> : part) : 'التعديل غير متاح'}
-      </p>}
+      </p></FormSection>
       <div className="flex items-center gap-2">
         <GlassButton size="sm" variant="ghost" onClick={() => onOpenAssistantWithPrompt(getMedGeminiPrompt(form))}>
           اسأل <bdi dir="ltr">Gemini</bdi>
         </GlassButton>
-        {step !== 'medicine' && <GlassButton size="sm" onClick={() => selectStep(step === 'stock' ? 'schedule' : 'medicine')}>السابق</GlassButton>}
+        {step !== 'medicine' && <GlassButton size="sm" onClick={() => selectStep('medicine')}>السابق</GlassButton>}
         <GlassButton className="ms-auto" variant="primary" disabled={!!issue || !editable}
-          onClick={isFinal ? onSave : () => selectStep(step === 'medicine' ? 'schedule' : 'stock')}>
+          onClick={isFinal ? onSave : () => selectStep('schedule')}>
           {isFinal ? 'حفظ' : 'التالي'}
         </GlassButton>
       </div>
