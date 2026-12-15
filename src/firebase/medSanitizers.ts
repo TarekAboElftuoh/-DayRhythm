@@ -59,7 +59,7 @@ import {
 import { DEFAULT_LIFE_PROFILE, DEFAULT_MEMORIES } from '../engines/lifeRhythmEngine';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 
-import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { DEFAULT_TZ, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { allowedMedAnchorEdges } from '../engines/rhythm/medAnchorEdge';
 import { DOSE_LOG_DAYS, materializeDoseLog } from '../engines/rhythm/medDayContext';
 import { addDaysIso } from '../engines/schedule/travelPause';
@@ -186,7 +186,7 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>, previous?: 
     }
   }
   // Rolling window of Cairo dates. Today's partial log (takenDateKey) is not a full day.
-  const todayIso = getDateIsoInTimeZone('Africa/Cairo');
+  const todayIso = getDateIsoInTimeZone(DEFAULT_TZ);
   const cutoffIso = addDaysIso(todayIso, -(DOSE_LOG_DAYS - 1));
   if (takenDateKey && (times24.length <= 1 || times24.every((t) => takenDosesToday.includes(t)))) {
     takenDatesSet.add(takenDateKey);

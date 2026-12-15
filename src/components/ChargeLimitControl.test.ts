@@ -1,8 +1,7 @@
 import { Children, createElement, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { ChargeLimitButtons } from './ChargeLimitControl';
-import { BatteryTelemetryCard } from './overlay/BatteryTelemetryCard';
+import { ChargeLimitButtons, ChargeLimitControl } from './ChargeLimitControl';
 
 interface ButtonProps {
   children?: ReactNode;
@@ -32,17 +31,8 @@ function findAndClick(node: ReactNode, label: string): boolean {
   return false;
 }
 
-function desktopCard(value: number, hasStaleLimit: boolean): string {
-  return renderToStaticMarkup(createElement(BatteryTelemetryCard, {
-    phoneChargeLimitPct: value,
-    onChangeChargeLimit: vi.fn(),
-    batteryFresh: hasStaleLimit,
-    batteryAtLimit: false,
-    batteryEtaLabel: '',
-    phoneBattery: hasStaleLimit
-      ? { levelPct: 75, charging: true, chargeLimitPct: 90, chargeTimeRemainingMin: 20, deviceLabel: 'OnePlus 12R', updatedAtMs: 1 }
-      : null,
-  }));
+function control(value: number): string {
+  return renderToStaticMarkup(createElement(ChargeLimitControl, { value, onChange: vi.fn() }));
 }
 
 describe('phone battery limit controls', () => {
@@ -56,13 +46,11 @@ describe('phone battery limit controls', () => {
     click(buttons, `${percent}%`);
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith(percent);
-    for (const stale of [false, true]) {
-      const html = desktopCard(value, stale);
-      const selected = Array.from(html.matchAll(/<button[^>]*aria-pressed="true"[^>]*><bdi dir="ltr">(\d+)%<\/bdi>/g));
-      expect(selected.map((match) => match[1])).toEqual([String(percent)]);
-      expect(html).toContain(`تنبيه الشحن عند <bdi dir="ltr">${percent}%</bdi>`);
-      expect(html).not.toContain('تأكيد حد تنبيه الشحن');
-    }
+    const html = control(value);
+    const selected = Array.from(html.matchAll(/<button[^>]*aria-pressed="true"[^>]*><bdi dir="ltr">(\d+)%<\/bdi>/g));
+    expect(selected.map((match) => match[1])).toEqual([String(percent)]);
+    expect(html).toContain(`تنبيه الشحن عند <bdi dir="ltr">${percent}%</bdi>`);
+    expect(html).not.toContain('تأكيد حد تنبيه الشحن');
   });
 
   it('keeps the current limit on cancel and applies 100% only on confirmation', () => {

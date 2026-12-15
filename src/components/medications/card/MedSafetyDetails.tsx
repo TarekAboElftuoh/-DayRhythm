@@ -1,6 +1,6 @@
 import React from 'react';
 import { Clock, History, PackageCheck } from 'lucide-react';
-import { formatMinutes12h, getNowMinutesInTimeZone } from '../../../engines/prayerEngine';
+import { DEFAULT_TZ, formatMinutes12h, getNowMinutesInTimeZone } from '../../../engines/prayerEngine';
 import {
   isDoseBeforeEarliestSafe,
   type MedicationRefillAlertState,
@@ -30,7 +30,7 @@ function formatLedgerDateShort(dateKey: string): string {
  * earliest safe dose line (only when user spacing is set), 5-day refill badge, and timestamped dose ledger.
  */
 export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ safety }) => {
-  const tz = safety.timeZone || 'Africa/Cairo';
+  const tz = safety.timeZone || DEFAULT_TZ;
   const showEarliestSafe =
     typeof safety.minimumDoseIntervalMinutes === 'number' &&
     safety.minimumDoseIntervalMinutes > 0 &&

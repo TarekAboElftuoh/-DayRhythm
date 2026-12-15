@@ -1,4 +1,4 @@
-import { calculateEgyptianPrayerTimes, formatMinutes12h } from '../../engines/prayerEngine';
+import { DEFAULT_TZ, calculateEgyptianPrayerTimes, formatMinutes12h } from '../../engines/prayerEngine';
 import { computeDailyRhythmPlan, formatDurationAr } from '../../engines/lifeRhythmEngine';
 import type { ChatRequestPayload } from './config';
 import { sleepContextFor } from '../../app/sleepContext';
@@ -25,7 +25,7 @@ export function buildProtectedAndFreeWindowsBlock(payload: ChatRequestPayload, t
   let protectedWindowsLines = '';
   if (payload.settingsSnapshot?.lifeProfile) {
     const lp = payload.settingsSnapshot.lifeProfile;
-    const tz = lp.currentTimeZone || 'Africa/Cairo';
+    const tz = lp.currentTimeZone || DEFAULT_TZ;
     const location = {
       id: 'active',
       nameAr: lp.currentCityName,

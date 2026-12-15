@@ -1,3 +1,4 @@
+import { DEFAULT_TZ } from './defaultTimeZone';
 import { TodayCalendarMeta } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone, getWeekdayInTimeZone, zonedFormatter } from './formatting';
 
@@ -24,14 +25,14 @@ export interface SpecialFastDay {
  */
 export function getSpecialFastDay(
   dateIso: string,
-  timeZone = 'Africa/Cairo',
+  timeZone = DEFAULT_TZ,
   _options?: { whiteDaysEnabled?: boolean }
 ): SpecialFastDay | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return null;
   // Noon UTC keeps the calendar date stable across time zones.
   const date = new Date(`${dateIso}T12:00:00Z`);
   try {
-    const parts = fastDayFormat(timeZone || 'Africa/Cairo').formatToParts(date);
+    const parts = fastDayFormat(timeZone || DEFAULT_TZ).formatToParts(date);
     const day = Number(parts.find((p) => p.type === 'day')?.value);
     const month = Number(parts.find((p) => p.type === 'month')?.value);
     if (month === 9) return { id: 'ramadan', nameAr: 'شهر رمضان', emoji: '🌙' };
@@ -50,7 +51,7 @@ export function getSpecialFastDay(
  * and detects the 3 mid-month Full Moon White Days (13, 14, 15 Hijri).
  */
 export function getTodayCalendarMeta(
-  timeZone = 'Africa/Cairo',
+  timeZone = DEFAULT_TZ,
   date: Date = new Date()
 ): {
   weekdayAr: string;
@@ -65,7 +66,7 @@ export function getTodayCalendarMeta(
   isRamadan: boolean;
   isFullMoonWhiteDay: boolean;
 } {
-  const safeTz = timeZone || 'Africa/Cairo';
+  const safeTz = timeZone || DEFAULT_TZ;
   const weekdayAr = new Intl.DateTimeFormat('ar-EG', {
     timeZone: safeTz,
     weekday: 'long',

@@ -25,7 +25,7 @@ import {
   pickScientificFreeSlot,
 } from '../../engines/lifeRhythmEngine';
 import {
-  calculateEgyptianPrayerTimes,
+  DEFAULT_TZ, calculateEgyptianPrayerTimes,
   formatMinutes12h,
   getCairoNowMinutes,
   getCairoTodayIso,
@@ -41,7 +41,7 @@ export function validateGeminiScheduleProposal(
   context: GeminiScheduleGuardContext
 ): GeminiScheduleGuardResult {
   const profile = context.lifeProfile ?? DEFAULT_LIFE_PROFILE;
-  const tz = context.timeZone ?? profile.currentTimeZone ?? 'Africa/Cairo';
+  const tz = context.timeZone ?? profile.currentTimeZone ?? DEFAULT_TZ;
   const todayIso = context.todayIso ?? getCairoTodayIso();
   const nowMinutes = context.nowMinutes ?? getCairoNowMinutes();
 

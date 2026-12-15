@@ -1,8 +1,8 @@
+import { DEFAULT_TZ } from './defaultTimeZone';
 import { getDateIsoInTimeZone } from './formatting';
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 import { GeoLocation, PrayerTimeItem } from '../../types/dayrhythm';
-
 function julianDay(date: Date, timeZone?: string): number {
   let y = date.getFullYear();
   let m = date.getMonth() + 1;
@@ -36,7 +36,7 @@ function fixAngle(angle: number): number {
 }
 
 export function getTimeZoneUtcOffsetHours(
-  timeZone: string = 'Africa/Cairo',
+  timeZone: string = DEFAULT_TZ,
   date: Date = new Date()
 ): number {
   try {
@@ -60,11 +60,11 @@ export function getTimeZoneUtcOffsetHours(
 }
 
 function getCairoUtcOffsetHours(date: Date = new Date()): number {
-  return getTimeZoneUtcOffsetHours('Africa/Cairo', date);
+  return getTimeZoneUtcOffsetHours(DEFAULT_TZ, date);
 }
 
 export function getTimeZoneOffsetString(
-  timeZone: string = 'Africa/Cairo',
+  timeZone: string = DEFAULT_TZ,
   date: Date = new Date()
 ): string {
   try {
@@ -96,9 +96,9 @@ export function computeEventRangeInTimeZone(
   dateIso?: string,
   startTime24?: string,
   durationMinutes?: number,
-  timeZone: string = 'Africa/Cairo'
+  timeZone: string = DEFAULT_TZ
 ): { startDateTime: string; endDateTime: string } {
-  const safeTz = timeZone || 'Africa/Cairo';
+  const safeTz = timeZone || DEFAULT_TZ;
   const baseDate = dateIso && /^\d{4}-\d{2}-\d{2}$/.test(dateIso) ? dateIso : getDateIsoInTimeZone(safeTz);
   const timeMatch = startTime24?.match(/^(\d{1,2}):(\d{2})$/);
   const hh = timeMatch ? Math.min(23, Math.max(0, Number(timeMatch[1]))) : 9;

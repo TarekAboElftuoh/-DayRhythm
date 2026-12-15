@@ -9,7 +9,7 @@ import {
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 import {
-  calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
+  DEFAULT_TZ, calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
@@ -123,7 +123,7 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
 
   // 7. Fixed Google Calendar events (when passed directly)
   if (calendarEvents.length > 0) {
-    const tz = input.timeZone ?? profile?.currentTimeZone ?? 'Africa/Cairo';
+    const tz = input.timeZone ?? profile?.currentTimeZone ?? DEFAULT_TZ;
     for (const ev of calendarEvents) {
       if (ev.isAllDay || !ev.start) continue;
       const startInfo = parseIsoToTimeZoneInfo(ev.start, tz);

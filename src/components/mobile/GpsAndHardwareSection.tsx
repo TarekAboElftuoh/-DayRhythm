@@ -1,3 +1,4 @@
+import { DEFAULT_TZ } from '../../engines/prayer/defaultTimeZone';
 import React from 'react';
 import {
   BatteryCharging,
@@ -169,7 +170,7 @@ export const PhoneGpsCard: React.FC<PhoneGpsCardProps> = ({
         activeLocation ? (
           <bdi dir="ltr" className="font-mono-tabular">
             {activeLocation.lat.toFixed(4)}, {activeLocation.lng.toFixed(4)} ·{' '}
-            {activeLocation.timeZone || 'Africa/Cairo'}
+            {activeLocation.timeZone || DEFAULT_TZ}
           </bdi>
         ) : (
           'هاتفك هو مصدر الموقع الرئيسي — يتم تحديث موقع الكمبيوتر ومواقيت الصلاة والطقس منه تلقائياً'

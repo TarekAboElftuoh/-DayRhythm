@@ -1,3 +1,4 @@
+import { DEFAULT_TZ } from '../prayer/defaultTimeZone';
 import { DEFAULT_SOUND_REPEATS } from '../audioEngine';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
@@ -57,7 +58,7 @@ export const DEFAULT_LIFE_PROFILE: LifeProfile = {
   workDays: [0, 1, 2, 3, 4], // Sun-Thu
   autoLocationSync: true,
   currentCityName: 'الضهرية · شربين (الدقهلية)',
-  currentTimeZone: 'Africa/Cairo',
+  currentTimeZone: DEFAULT_TZ,
   currentLat: 31.227,
   currentLng: 31.6148,
   priorityOrderAr:

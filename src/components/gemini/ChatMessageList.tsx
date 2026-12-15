@@ -16,7 +16,7 @@ import type {
   SettingsSnapshotContext,
   TaskActionProposal,
 } from '../../types/dayrhythm';
-import { formatIsoTo12h } from '../../engines/prayerEngine';
+import { DEFAULT_TZ, formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanDisplayMessageText } from '../../services/geminiClient';
 import { ProposalConfirmBlock } from './ProposalConfirmBlock';
 import { ChatMessageExtras } from './ChatMessageExtras';
@@ -106,7 +106,7 @@ export const ChatMessageList: React.FC<{
                   <bdi>
                     {formatIsoTo12h(m.createdAtIso, language, {
                       includeDate: false,
-                      timeZone: activeLocation.timeZone || lifeProfile.currentTimeZone || 'Africa/Cairo',
+                      timeZone: activeLocation.timeZone || lifeProfile.currentTimeZone || DEFAULT_TZ,
                     })}
                   </bdi>
                 </span>

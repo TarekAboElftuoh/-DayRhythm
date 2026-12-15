@@ -1,3 +1,4 @@
+import { DEFAULT_TZ } from './defaultTimeZone';
 import { haversineDistanceKm, OFFLINE_CITY_CATALOG, PRESET_LOCATIONS } from './locations';
 
 export interface CityMatch {
@@ -16,7 +17,7 @@ const COUNTRY_TIME_ZONES: Record<string, string> = {
 
 // Everything else in the catalog is Egyptian (governorate suffixes).
 const catalogTimeZone = (nameAr: string): string =>
-  COUNTRY_TIME_ZONES[nameAr.split('·').pop()!.trim()] ?? 'Africa/Cairo';
+  COUNTRY_TIME_ZONES[nameAr.split('·').pop()!.trim()] ?? DEFAULT_TZ;
 
 const allCities = (): CityMatch[] =>
   OFFLINE_CITY_CATALOG.map((c) => ({ ...c, timeZone: catalogTimeZone(c.nameAr) }));
@@ -39,7 +40,7 @@ export function findCityByName(name: string): CityMatch | null {
   const entries: Array<{ keys: string[]; city: CityMatch }> = [
     ...PRESET_LOCATIONS.map((l) => ({
       keys: [normalize(l.nameAr), normalize(l.nameEn)],
-      city: { nameAr: l.nameAr, lat: l.lat, lng: l.lng, timeZone: l.timeZone ?? 'Africa/Cairo' },
+      city: { nameAr: l.nameAr, lat: l.lat, lng: l.lng, timeZone: l.timeZone ?? DEFAULT_TZ },
     })),
     ...allCities().map((city) => ({ keys: [normalize(city.nameAr)], city })),
   ];

@@ -1,7 +1,7 @@
 import type { DailyRhythmPlan, GeoLocation, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { computeDailyRhythmPlan } from '../../engines/lifeRhythmEngine';
 import {
-  calculateEgyptianPrayerTimes,
+  DEFAULT_TZ, calculateEgyptianPrayerTimes,
   getDateIsoInTimeZone,
   getTimeZoneUtcOffsetHours,
   getWeekdayInTimeZone,
@@ -18,7 +18,7 @@ export function computeProfilePreviewPlan(
   opts: { travelActive?: boolean; now?: Date } = {},
 ): DailyRhythmPlan {
   const now = opts.now ?? new Date();
-  const timeZone = draft.currentTimeZone || 'Africa/Cairo';
+  const timeZone = draft.currentTimeZone || DEFAULT_TZ;
   const todayW = getWeekdayInTimeZone(timeZone, now);
   const todayIso = getDateIsoInTimeZone(timeZone, now);
   const location: GeoLocation = {

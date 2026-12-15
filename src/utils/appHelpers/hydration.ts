@@ -19,7 +19,7 @@ import { sanitizeCreativeActivityItem, sanitizeDynamicHabit } from '../../fireba
 import { sanitizeMemoryItem } from '../../firebase/memoriesRepo';
 import { MEDS_STORAGE_KEY } from '../../hooks/useMedications';
 import {
-  getDateIsoInTimeZone,
+  DEFAULT_TZ, getDateIsoInTimeZone,
   getNowMinutesInTimeZone,
   getTimeZoneOffsetString,
   parseIsoToTimeZoneInfo,
@@ -33,7 +33,7 @@ import {
   withRealDateKeys,
 } from '../../engines/hydration/hydrationDays';
 
-export function getLast7DayLabels(timeZone = 'Africa/Cairo'): string[] {
+export function getLast7DayLabels(timeZone = DEFAULT_TZ): string[] {
   const now = new Date();
   const map: Record<string, string> = {
     Sun: 'الأحد',
@@ -55,7 +55,7 @@ export function getLast7DayLabels(timeZone = 'Africa/Cairo'): string[] {
       }).format(d);
     } catch {
       weekdayEn = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Africa/Cairo',
+        timeZone: DEFAULT_TZ,
         weekday: 'short',
       }).format(d);
     }
@@ -65,7 +65,7 @@ export function getLast7DayLabels(timeZone = 'Africa/Cairo'): string[] {
 
 export function buildInitialHydrationHistory(
   targetCups: number,
-  timeZone = 'Africa/Cairo'
+  timeZone = DEFAULT_TZ
 ): HydrationDayLog[] {
   const labels = getLast7DayLabels(timeZone);
   const todayIso = getDateIsoInTimeZone(timeZone);
@@ -76,7 +76,7 @@ export function buildInitialHydrationHistory(
 export function rollOverHydrationHistoryIfNeeded(
   history: HydrationDayLog[],
   targetCups: number,
-  timeZone = 'Africa/Cairo'
+  timeZone = DEFAULT_TZ
 ): HydrationDayLog[] {
   const todayIso = getDateIsoInTimeZone(timeZone);
   const labels = getLast7DayLabels(timeZone);
@@ -101,7 +101,7 @@ export function rollOverHydrationHistoryIfNeeded(
 export function syncTodayHydration(
   history: HydrationDayLog[],
   targetCups: number,
-  timeZone = 'Africa/Cairo'
+  timeZone = DEFAULT_TZ
 ): HydrationDayLog[] {
   const rolled = rollOverHydrationHistoryIfNeeded(history, targetCups, timeZone);
   const today = rolled[rolled.length - 1];

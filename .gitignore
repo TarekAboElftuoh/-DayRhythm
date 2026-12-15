@@ -56,3 +56,5 @@ graphify-out/
 playwright-report/
 test-results/
 
+# Local UI screenshot scratch
+.tmp-ui-shots/

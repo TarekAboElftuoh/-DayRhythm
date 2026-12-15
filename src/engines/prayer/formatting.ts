@@ -1,3 +1,5 @@
+import { DEFAULT_TZ } from './defaultTimeZone';
+
 export function formatMinutes12h(
   totalMin: number,
   lang: 'ar' | 'en' = 'ar'
@@ -38,7 +40,7 @@ const dateFormat = zonedFormatter('en-CA', { year: 'numeric', month: '2-digit', 
 const minuteFormat = zonedFormatter('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 export function getDateIsoInTimeZone(
-  timeZone: string = 'Africa/Cairo',
+  timeZone: string = DEFAULT_TZ,
   date: Date = new Date()
 ): string {
   try {
@@ -53,7 +55,7 @@ export function getDateIsoInTimeZone(
 }
 
 export function getWeekdayInTimeZone(
-  timeZone: string = 'Africa/Cairo',
+  timeZone: string = DEFAULT_TZ,
   date: Date = new Date()
 ): number {
   const map: Record<string, number> = {
@@ -77,7 +79,7 @@ export function getWeekdayInTimeZone(
 }
 
 export function getNowMinutesInTimeZone(
-  timeZone: string = 'Africa/Cairo',
+  timeZone: string = DEFAULT_TZ,
   date: Date = new Date()
 ): number {
   try {
@@ -92,7 +94,7 @@ export function getNowMinutesInTimeZone(
 }
 
 export function formatNow12hInTimeZone(
-  timeZone: string = 'Africa/Cairo',
+  timeZone: string = DEFAULT_TZ,
   lang: 'ar' | 'en' = 'ar',
   date: Date = new Date()
 ): string {
@@ -100,22 +102,22 @@ export function formatNow12hInTimeZone(
 }
 
 export function getCairoTodayIso(date: Date = new Date()): string {
-  return getDateIsoInTimeZone('Africa/Cairo', date);
+  return getDateIsoInTimeZone(DEFAULT_TZ, date);
 }
 
 export function getCairoNowMinutes(date: Date = new Date()): number {
-  return getNowMinutesInTimeZone('Africa/Cairo', date);
+  return getNowMinutesInTimeZone(DEFAULT_TZ, date);
 }
 
 export function parseIsoToTimeZoneInfo(
   isoStr?: string,
-  timeZone: string = 'Africa/Cairo'
+  timeZone: string = DEFAULT_TZ
 ): {
   dateIso: string;
   minutesSinceMidnight: number;
   isAllDay: boolean;
 } {
-  const safeTz = timeZone || 'Africa/Cairo';
+  const safeTz = timeZone || DEFAULT_TZ;
   if (!isoStr) {
     return { dateIso: getDateIsoInTimeZone(safeTz), minutesSinceMidnight: 9 * 60, isAllDay: true };
   }
@@ -162,7 +164,7 @@ export function formatIsoTo12h(
   options?: { includeDate?: boolean; timeZone?: string }
 ): string {
   if (!isoStr) return '';
-  const safeTz = options?.timeZone || 'Africa/Cairo';
+  const safeTz = options?.timeZone || DEFAULT_TZ;
   const info = parseIsoToTimeZoneInfo(isoStr, safeTz);
   const todayIso = getDateIsoInTimeZone(safeTz);
   const tomorrowIso = getDateIsoInTimeZone(safeTz, new Date(Date.now() + 86_400_000));

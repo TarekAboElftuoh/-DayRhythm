@@ -24,6 +24,7 @@ export function useAppBaseState() {
 
   const hydrationBattery = useHydrationAndBatteryStates({
     lifeProfile: core.lifeProfile,
+    activeTimeZone: rhythm.activeTimeZone,
     dailyRhythmPlan: rhythm.dailyRhythmPlan,
     includePrayerAnchors: rhythm.includePrayerAnchors,
     language: core.language,

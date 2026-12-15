@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type { LifeProfile, TravelState } from '../types/dayrhythm';
 import {
-  PRESET_LOCATIONS,
+  DEFAULT_TZ, PRESET_LOCATIONS,
   resolveOfflineCityName,
   reverseGeocodeCityName,
 } from '../engines/prayerEngine';
@@ -73,7 +73,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
   }, []);
 
   const handleDetectGpsLocation = useCallback(async () => {
-    const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo';
+    const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TZ;
     const isMobileClient = detectIsMobileDeviceClient();
 
     const tryIpGeolocationFallback = async (): Promise<boolean> => {
@@ -255,7 +255,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
         window.clearTimeout(hardTimeoutId);
         const lat = Math.round(pos.coords.latitude * 10000) / 10000;
         const lng = Math.round(pos.coords.longitude * 10000) / 10000;
-        const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || p.lifeProfile.currentTimeZone || 'Africa/Cairo';
+        const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || p.lifeProfile.currentTimeZone || DEFAULT_TZ;
         const offlineCityName = resolveOfflineCityName(lat, lng, browserTz);
         lastCoordsRef.current = { lat, lng };
         const fix: GpsFix = { lat, lng, cityName: offlineCityName, timeZone: browserTz };

@@ -8,7 +8,7 @@ import { sleepContextFor, storedSunGate } from './sleepContext';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
 import {
-  calculateEgyptianPrayerTimes, getDateIsoInTimeZone, getSpecialFastDay,
+  DEFAULT_TZ, calculateEgyptianPrayerTimes, getDateIsoInTimeZone, getSpecialFastDay,
   getTimeZoneUtcOffsetHours, getTodayCalendarMeta, getWeekdayInTimeZone,
 } from '../engines/prayerEngine';
 import { fetchOpenMeteoWeather, loadCachedWeather } from '../engines/weatherEngine';
@@ -81,8 +81,8 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
 
   const activeLocation = p.travelState.active ? p.travelState.location : profileLocation;
   const activeTimeZone = useMemo(() => {
-    const browserTz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'Africa/Cairo';
-    return activeLocation.timeZone || p.lifeProfile.currentTimeZone || browserTz || 'Africa/Cairo';
+    const browserTz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : DEFAULT_TZ;
+    return activeLocation.timeZone || p.lifeProfile.currentTimeZone || browserTz || DEFAULT_TZ;
   }, [activeLocation.timeZone, p.lifeProfile.currentTimeZone]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,7 +114,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const todayCalendarMeta: TodayCalendarMeta = useMemo(() => getTodayCalendarMeta(activeTimeZone), [activeTimeZone, todayCairoIso]);
 
   const tomorrowInfo = useMemo(() => {
-    const tz = activeLocation.timeZone ?? p.lifeProfile.currentTimeZone ?? 'Africa/Cairo';
+    const tz = activeLocation.timeZone ?? p.lifeProfile.currentTimeZone ?? DEFAULT_TZ;
     const todayW = weekdayOfIso(todayCairoIso) ?? getWeekdayInTimeZone(tz);
     const base = new Date(`${todayCairoIso}T12:00:00Z`);
     const nextIso = Number.isNaN(base.getTime()) ? '' : new Date(base.getTime() + 86_400_000).toISOString().slice(0, 10);

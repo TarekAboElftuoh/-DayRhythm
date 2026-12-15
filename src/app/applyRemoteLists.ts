@@ -11,7 +11,7 @@ import {
   MEDS_STORAGE_KEY,
   MEDS_UPDATED_AT_STORAGE_KEY,
 } from '../hooks/useMedications';
-import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { DEFAULT_TZ, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { filterDeletedHabits, isStaleHabitList, mergeDeletedHabitIds, storeHabitsUpdatedAt } from '../utils/deletedHabits';
 import { applyRemoteHydration } from '../engines/hydration/hydrationRemoteDays';
 import { syncSavedCloudApiUrlFromRemote } from '../services/api/transport';
@@ -211,7 +211,7 @@ export function applyRemoteListsAndHydration(
   }
 
   if (typeof remote.cupsLogged === 'number') {
-    const remoteTz = remote.lifeProfile?.currentTimeZone || ctx.activeTimeZone || 'Africa/Cairo';
+    const remoteTz = remote.lifeProfile?.currentTimeZone || ctx.activeTimeZone || DEFAULT_TZ;
     const labels = getLast7DayLabels(remoteTz);
     const todayIso = getDateIsoInTimeZone(remoteTz);
     const cups = {

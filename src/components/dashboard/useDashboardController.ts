@@ -8,7 +8,7 @@ import type {
   MedicationActionProposal,
   TaskSoundCategory,
 } from '../../types/dayrhythm';
-import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { DEFAULT_TZ, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { isMedActiveOn } from '../../engines/rhythm/medDayContext';
 import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { DashboardViewProps } from './types';
@@ -26,7 +26,7 @@ import { localBlockMovesSnapshot, setAutoPlacedBlockDurations, setAutoPlacedBloc
 import { buildCreateEventAction } from '../eventSheet/buildCreateEventAction';
 
 export function useDashboardController(props: DashboardViewProps) {
-  const activeTimeZone = props.activeTimeZone ?? 'Africa/Cairo';
+  const activeTimeZone = props.activeTimeZone ?? DEFAULT_TZ;
   const todayCairoIso = getDateIsoInTimeZone(activeTimeZone);
 
   const [showTrash, setShowTrash] = useState(false);

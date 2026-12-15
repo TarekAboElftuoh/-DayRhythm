@@ -3,7 +3,7 @@ import type { LifeProfile, TravelState } from '../types/dayrhythm';
 import { DEFAULT_DEVICE_SETTINGS, type OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
-import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { DEFAULT_TZ, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { readMigratedStorageBundle, TRAVEL_STATE_STORAGE_KEY } from './coreStorage';
@@ -52,20 +52,19 @@ export function useCoreProfileState() {
       return next.value === prev.value && next.dateKey === prev.dateKey ? prev : next;
     });
   }, []);
+  const activeZone = (travelState.active && travelState.location.timeZone) || lifeProfile.currentTimeZone || DEFAULT_TZ;
   // nowTickMin re-renders each minute, so the override drops at midnight while the app is open.
   const fastingOverride = resolveFastingOverride(
     fasting.value,
     fasting.dateKey,
-    getDateIsoInTimeZone((travelState.active && travelState.location.timeZone) || lifeProfile.currentTimeZone || 'Africa/Cairo')
+    getDateIsoInTimeZone(activeZone)
   );
   const [isLifeProfileModalOpen, setIsLifeProfileModalOpen] = useState(false);
   const [isDetectingGps, setIsDetectingGps] = useState(false);
   const [locationResolutionState, setLocationResolutionState] = useState<
     'idle' | 'resolving_gps' | 'gps_locked' | 'timezone_fallback'
   >('idle');
-  const [nowTickMin, setNowTickMin] = useState<number>(() =>
-    getNowMinutesInTimeZone(lifeProfile.currentTimeZone || 'Africa/Cairo')
-  );
+  const [nowTickMin, setNowTickMin] = useState<number>(() => getNowMinutesInTimeZone(activeZone));
 
   return {
     travelState, setTravelState, deviceSettings, setDeviceSettings, lifeProfile, setLifeProfile,

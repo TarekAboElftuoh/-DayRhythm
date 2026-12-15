@@ -14,7 +14,7 @@ import type {
   ResolvedHabitPlacement,
   SettingsSnapshotContext,
 } from '../../types/dayrhythm';
-import { formatMinutes12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { DEFAULT_TZ, formatMinutes12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { toWireTask } from '../../ai/wireTask';
 import {
   apiFetchJson,
@@ -68,7 +68,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
   const chatHistory = buildNormalizedHistory(messages);
   const timeBucket10m = Math.floor(Date.now() / (10 * 60_000));
   const contextDependent = isContextDependentChatQuery(query);
-  const activeTz = activeLocation.timeZone || lifeProfile.currentTimeZone || 'Africa/Cairo';
+  const activeTz = activeLocation.timeZone || lifeProfile.currentTimeZone || DEFAULT_TZ;
   const todayLocalIso = getDateIsoInTimeZone(activeTz);
   const localReadState = { day: args.dayState, calendarEvents, dayTasks, medications, habits, resolvedHabits };
   const wireTasks = dayTasks.slice(0, 30).map(toWireTask);

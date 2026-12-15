@@ -21,18 +21,18 @@ import { sendEntity } from '../services/spircClient';
 import { scheduleAfterPaint } from './themeSwitch';
 import type { TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudState/types';
-import { calculateEgyptianPrayerTimes, getWeekdayInTimeZone, HOME_LOCATION } from '../engines/prayerEngine';
+import { DEFAULT_TZ, calculateEgyptianPrayerTimes, getWeekdayInTimeZone, HOME_LOCATION } from '../engines/prayerEngine';
 import { buildBaseSchedule } from '../engines/scheduleEngine';
-import { loadSavedMedications } from '../hooks/medications/storage';
+import { loadSavedMedications, MEDS_STORAGE_KEY } from '../hooks/medications/storage';
 import { buildInitialHydrationHistory, rollOverHydrationHistoryIfNeeded, syncTodayHydration } from '../utils/appHelpers/hydration';
 import { INITIAL_TOMBSTONES } from '../utils/appHelpers/misc';
 import { CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY, loadSavedCreativeActivities, loadSavedHabits, SMART_CHARGE_KEEP_KEY, STORAGE_KEY, WATER_REMINDER_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { readMigratedStorageBundle } from './useCoreStates';
-import { MEDS_STORAGE_KEY } from '../hooks/medications/storage';
 import { persistedSetter, saveFlag, saveJson, writeStorage } from '../utils/persistedSetter';
 
 export interface UseHydrationAndBatteryStatesParams {
   lifeProfile: LifeProfile;
+  activeTimeZone: string;
   dailyRhythmPlan: DailyRhythmPlan;
   includePrayerAnchors: boolean;
   language?: AppLanguage;
@@ -47,9 +47,9 @@ export interface UseHydrationAndBatteryStatesParams {
 export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesParams) {
   const [offlineBlocks, setOfflineBlocks] = useState<ScheduleBlock[]>(() =>
     buildBaseSchedule('normal', calculateEgyptianPrayerTimes(HOME_LOCATION), {
-      isFriday: getWeekdayInTimeZone(HOME_LOCATION.timeZone) === FRIDAY_WEEKDAY,
+      isFriday: getWeekdayInTimeZone(p.activeTimeZone) === FRIDAY_WEEKDAY,
       includeBiweeklyPcCleanup: true,
-      weekday: getWeekdayInTimeZone(HOME_LOCATION.timeZone),
+      weekday: getWeekdayInTimeZone(p.activeTimeZone),
       prayerProfile: p.lifeProfile,
     })
   );
@@ -120,7 +120,7 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
 
   const targetCups = p.dailyRhythmPlan.hydrationSlots.length || p.dailyRhythmPlan.activeTargetCups;
   const [hydrationHistory, setHydrationHistory] = useState<HydrationDayLog[]>(() => {
-    const initialTz = p.lifeProfile.currentTimeZone || 'Africa/Cairo';
+    const initialTz = p.lifeProfile.currentTimeZone || DEFAULT_TZ;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -138,7 +138,7 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
 
   // Day rollover and the plan's target for today; past days stay as they were.
   useEffect(() => {
-    const tz = p.lifeProfile.currentTimeZone || 'Africa/Cairo';
+    const tz = p.lifeProfile.currentTimeZone || DEFAULT_TZ;
     const sync = () => setHydrationHistory((prev) => syncTodayHydration(prev, targetCups, tz));
     sync();
     const timerId = window.setInterval(sync, 60_000);

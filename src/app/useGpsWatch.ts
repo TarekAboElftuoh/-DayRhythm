@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type React from 'react';
-import { haversineDistanceKm, resolveOfflineCityName } from '../engines/prayerEngine';
+import { DEFAULT_TZ, haversineDistanceKm, resolveOfflineCityName } from '../engines/prayerEngine';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
 import { hasSavedPreciseCoords, shouldAcceptFix, WATCH_MAX_AGE_MS, WATCH_MIN_MOVE_KM } from './gpsGuards';
 import type { GpsFix, GpsRoute } from './travelGps';
@@ -10,7 +10,7 @@ interface Params {
   lastCoordsRef: React.MutableRefObject<{ lat: number; lng: number }>;
   applyFix: (fix: GpsFix, precise: boolean) => GpsRoute;
   refineCityName: (fix: GpsFix, route: GpsRoute) => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 /** Mobile auto-watch: >=1 km moves only; coarse/stale fixes never overwrite precise coords. */
@@ -19,6 +19,7 @@ export function useGpsWatch(p: Params) {
     if (!p.enabled || !detectIsMobileDeviceClient()) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) return;
     let watchId: number | null = null;
+    let failureShown = false;
     const startWatch = () => {
       watchId = navigator.geolocation.watchPosition(
         (pos) => {
@@ -33,7 +34,7 @@ export function useGpsWatch(p: Params) {
             { id: 'curr', nameAr: '', nameEn: '', lat, lng, tzOffsetHours: 2 }
           );
           if (movedKm < WATCH_MIN_MOVE_KM) return;
-          const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo';
+          const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TZ;
           const cityName = resolveOfflineCityName(lat, lng, browserTz);
           p.lastCoordsRef.current = { lat, lng };
           const fix: GpsFix = { lat, lng, cityName, timeZone: browserTz };
@@ -42,7 +43,12 @@ export function useGpsWatch(p: Params) {
           p.showToast(`📍 انتقلت ${movedKm.toFixed(1)} كم — تم تحديث المواقيت: ${cityName}`);
           p.refineCityName(fix, route);
         },
-        () => {},
+        (err) => {
+          // Timeouts repeat every few seconds; report a real failure once per watch.
+          if (failureShown || err.code === err.TIMEOUT) return;
+          failureShown = true;
+          p.showToast('تعذر تتبع الموقع تلقائياً — تأكد من تفعيل الموقع', 'error');
+        },
         { enableHighAccuracy: true, maximumAge: 60_000, timeout: 12_000 }
       );
     };

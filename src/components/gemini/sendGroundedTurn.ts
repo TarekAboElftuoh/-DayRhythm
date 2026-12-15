@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { GeoLocation, LifeProfile, MemoryItem, PersistedChatMessage } from '../../types/dayrhythm';
-import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { DEFAULT_TZ, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import {
   apiFetchJson,
   apiFetchStream,
@@ -37,7 +37,7 @@ export async function sendGroundedTurn(args: SendGroundedTurnArgs): Promise<void
     onChangeMessages, setStreamStatus, setStreamingMsgId, setGeminiStatus,
   } = args;
 
-  const activeTz = activeLocation.timeZone || lifeProfile.currentTimeZone || 'Africa/Cairo';
+  const activeTz = activeLocation.timeZone || lifeProfile.currentTimeZone || DEFAULT_TZ;
   const isMaps = mode === 'maps';
   const clientCacheKey = buildClientGeminiCacheKey(
     isMaps

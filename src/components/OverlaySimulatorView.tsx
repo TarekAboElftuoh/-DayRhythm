@@ -1,3 +1,4 @@
+import { DEFAULT_TZ } from '../engines/prayer/defaultTimeZone';
 import React, { useEffect, useState } from 'react';
 import { BatteryCharging, Cloud } from 'lucide-react';
 import { getWindowsWebView } from '../services/nativeBridgeTypes';
@@ -25,7 +26,7 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
   firestoreSynced = false,
   bedtimeMin = 23 * 60,
   wakeMin = 7 * 60,
-  timeZone = 'Africa/Cairo',
+  timeZone = DEFAULT_TZ,
   nowTickMin = 0,
   onCheckAppUpdates,
   isCheckingUpdates = false,

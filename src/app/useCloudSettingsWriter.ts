@@ -25,7 +25,7 @@ import { persistCloudSettingsPatch } from './persistCloudSettingsPatch';
 import { eventOverlapSnapshot } from '../engines/rhythm/eventOverlapPrefs';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
-import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { DEFAULT_TZ, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { getSavedCloudApiUrl } from '../services/api/transport';
 import { persistToNativeSqlite, SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHandle } from '../services/spircClient';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
@@ -143,7 +143,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       } else {
         const todayEntry = p.hydrationHistory[p.hydrationHistory.length - 1];
         const currentProfile = p.lifeProfileRef.current || p.lifeProfile;
-        const todayIso = getDateIsoInTimeZone(currentProfile.currentTimeZone || 'Africa/Cairo');
+        const todayIso = getDateIsoInTimeZone(currentProfile.currentTimeZone || DEFAULT_TZ);
         const storedQuiet = readStoredQuiet();
         const quietFields = storedQuiet.mode === p.quietMode && storedQuiet.untilTs === p.quietUntilTs
           ? readQuietSyncFields({
@@ -175,7 +175,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           // A non-auto override is by definition today's (see resolveFastingOverride).
           ...(p.fastingOverride !== 'auto' && {
             fastingOverrideDateKey: getDateIsoInTimeZone(
-              (p.travelState.active && p.travelState.location.timeZone) || currentProfile.currentTimeZone || 'Africa/Cairo'
+              (p.travelState.active && p.travelState.location.timeZone) || currentProfile.currentTimeZone || DEFAULT_TZ
             ),
           }),
           includeBiweeklyPcCleanup: p.includeBiweeklyPcCleanup,

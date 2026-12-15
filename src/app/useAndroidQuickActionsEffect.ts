@@ -79,7 +79,7 @@ export async function persistQuickAction(item: QuickAction | WaveTwoQuickAction,
   if (isWaveTwoQuickAction(item)) {
     const todayIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(item.timestampMs));
     const status = applyUnifiedQuickActionWithStatus(item, {
-      tasks: [], patchTask: () => {}, upsertTask: p.onUpsertDayTask, habits: [], toggleHabitToday: () => {}, todayIso,
+      upsertTask: p.onUpsertDayTask, todayIso,
       logWaterCup: (opts) => p.handleLogWaterCup(opts),
       confirmMedication: ({ medicationId, doseTime24, undo, tappedAtMs }) => {
         const targetId = medicationId || p.nextMedicationQuick?.id;

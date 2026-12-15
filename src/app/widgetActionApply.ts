@@ -34,11 +34,11 @@ export {
 export type QuickActionApplyStatus = 'applied' | 'noop' | 'routed' | 'deferred';
 
 export interface UnifiedQuickActionDeps {
-  tasks: readonly DayTask[];
-  patchTask: (id: string, changes: Partial<DayTask>) => void;
+  tasks?: readonly DayTask[];
+  patchTask?: (id: string, changes: Partial<DayTask>) => void;
   upsertTask?: (task: DayTask) => void;
-  habits: readonly DynamicHabit[];
-  toggleHabitToday: (habitId: string) => void;
+  habits?: readonly DynamicHabit[];
+  toggleHabitToday?: (habitId: string) => void;
   todayIso: string;
   logWaterCup?: (opts?: { waterOpId?: string; dateKey?: string; requirePersistence?: boolean; cups?: number; source?: QuickActionSource }) => boolean | void;
   confirmMedication?: (opts: { medicationId?: string; doseTime24?: string; occurrenceKey?: string; undo?: boolean; atMs: number; tappedAtMs: number }) => boolean | void;
@@ -51,7 +51,10 @@ export interface UnifiedQuickActionDeps {
   toggleQuiet?: (opts: { enabled?: boolean; minutes?: number; atMs: number }) => boolean | void;
 }
 
-export interface DrainWidgetActionsDeps extends UnifiedQuickActionDeps {
+type TimelineKey = 'tasks' | 'patchTask' | 'habits' | 'toggleHabitToday';
+
+/** The widget drain edits tasks and habits, so it must receive them. */
+export interface DrainWidgetActionsDeps extends Omit<UnifiedQuickActionDeps, TimelineKey>, Required<Pick<UnifiedQuickActionDeps, TimelineKey>> {
   bridge: Pick<AndroidNativeBridge, 'consumePendingWidgetActions' | 'ackWidgetAction'>;
 }
 
@@ -73,7 +76,7 @@ export function applyUnifiedQuickActionWithStatus(
       durationMinutes: entry.durationMinutes,
       dueDate: entry.dueDate,
     });
-    if (deps.tasks.some((t) => t.id === task.id && !t.deleted)) return 'noop';
+    if (deps.tasks?.some((t) => t.id === task.id && !t.deleted)) return 'noop';
     deps.upsertTask(task);
     return 'applied';
   }
@@ -130,17 +133,17 @@ export function applyUnifiedQuickActionWithStatus(
     return deps.toggleQuiet({ enabled: entry.enabled, minutes: entry.minutes, atMs: entry.timestampMs }) !== false ? 'applied' : 'deferred';
   }
   if (entry.kind === 'toggle_task' && entry.taskId) {
-    const task = deps.tasks.find((t) => t.id === entry.taskId && !t.deleted);
-    if (task && task.completed !== entry.completed) {
+    const task = deps.tasks?.find((t) => t.id === entry.taskId && !t.deleted);
+    if (task && deps.patchTask && task.completed !== entry.completed) {
       deps.patchTask(task.id, { completed: entry.completed });
       return 'applied';
     }
     return 'noop';
   }
   if (entry.kind === 'toggle_subtask' && entry.taskId && entry.subtaskId) {
-    const task = deps.tasks.find((t) => t.id === entry.taskId && !t.deleted);
+    const task = deps.tasks?.find((t) => t.id === entry.taskId && !t.deleted);
     const sub = task?.subtasks.find((s) => s.id === entry.subtaskId);
-    if (task && sub && sub.done !== entry.completed) {
+    if (task && deps.patchTask && sub && sub.done !== entry.completed) {
       const atMs = entry.timestampMs ?? Date.now();
       deps.patchTask(task.id, {
         subtasks: task.subtasks.map((s) =>
@@ -152,8 +155,8 @@ export function applyUnifiedQuickActionWithStatus(
     return 'noop';
   }
   if (entry.kind === 'toggle_habit' && entry.habitId) {
-    const habit = deps.habits.find((h) => h.id === entry.habitId);
-    if (habit && habit.completedDates.includes(deps.todayIso) !== entry.completed) {
+    const habit = deps.habits?.find((h) => h.id === entry.habitId);
+    if (habit && deps.toggleHabitToday && habit.completedDates.includes(deps.todayIso) !== entry.completed) {
       deps.toggleHabitToday(habit.id);
       return 'applied';
     }

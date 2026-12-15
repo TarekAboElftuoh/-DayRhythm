@@ -1,7 +1,7 @@
 import { loadRolloverMode } from '../components/dashboard/rolloverMode';
 import { selectTimedDayTasksOn } from '../engines/rhythm/dayTaskTimeline';
 import {
-  calculateEgyptianPrayerTimes, computeEventRangeInTimeZone, formatMinutes24h, getDateIsoInTimeZone,
+  DEFAULT_TZ, calculateEgyptianPrayerTimes, computeEventRangeInTimeZone, formatMinutes24h, getDateIsoInTimeZone,
   getSpecialFastDay,
 } from '../engines/prayerEngine';
 import { addDaysIso, withRealDateKeys } from '../engines/hydration/hydrationDays';
@@ -24,7 +24,7 @@ export function dateOf(value: unknown): Date | undefined {
 
 export function getReadDate(payload: ChatRequestPayload, now: Date) {
   const day = payload.localReadState?.day;
-  const timeZone = day?.timeZone ?? payload.settingsSnapshot?.lifeProfile?.currentTimeZone ?? 'Africa/Cairo';
+  const timeZone = day?.timeZone ?? payload.settingsSnapshot?.lifeProfile?.currentTimeZone ?? DEFAULT_TZ;
   return { timeZone, todayIso: day?.dateIso ?? getDateIsoInTimeZone(timeZone, now) };
 }
 

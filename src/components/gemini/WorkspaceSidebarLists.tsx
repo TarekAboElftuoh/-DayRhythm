@@ -1,7 +1,7 @@
 import React from 'react';
 import { Calendar, Check, CheckSquare, Circle, ExternalLink } from 'lucide-react';
 import type { AppLanguage, GeoLocation, GoogleCalendarEventItem, DayTask, LifeProfile } from '../../types/dayrhythm';
-import { formatIsoTo12h } from '../../engines/prayerEngine';
+import { DEFAULT_TZ, formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
 import { EmptyState } from '../ui/EmptyState';
@@ -22,7 +22,7 @@ export const WorkspaceSidebarLists: React.FC<{
       <ul className="divide-y divide-hairline max-h-[420px] overflow-y-auto ps-1">
         {calendarEvents.map((ev) => {
           const descClean = cleanCalendarText(ev.description);
-          const tz = activeLocation.timeZone || lifeProfile.currentTimeZone || 'Africa/Cairo';
+          const tz = activeLocation.timeZone || lifeProfile.currentTimeZone || DEFAULT_TZ;
           return (
             <li key={`${ev.calendarId ?? 'primary'}-${ev.id}`} className="py-2.5 first:pt-0 text-xs space-y-1">
               <div className="flex items-start justify-between gap-2">

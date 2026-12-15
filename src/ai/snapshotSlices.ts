@@ -1,5 +1,5 @@
 /** Core live-snapshot slices built from the chat payload. Feature modules may add more via registerSnapshotSlice. */
-import { calculateEgyptianPrayerTimes, getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { DEFAULT_TZ, calculateEgyptianPrayerTimes, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { registerSnapshotSlice, type SnapshotContext } from './liveSnapshot';
 import { currentWater } from './localReadState';
 import { pendingMedDoses } from './snapshotMeds';
@@ -7,7 +7,7 @@ import { pendingMedDoses } from './snapshotMeds';
 const hhmm = (min: number) =>
   `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min) % 60).padStart(2, '0')}`;
 
-const tzOf = (c: SnapshotContext) => c.payload.settingsSnapshot?.lifeProfile?.currentTimeZone || 'Africa/Cairo';
+const tzOf = (c: SnapshotContext) => c.payload.settingsSnapshot?.lifeProfile?.currentTimeZone || DEFAULT_TZ;
 
 function localParts(date: Date, tz: string): { hm: string; weekday: number } {
   const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short' });

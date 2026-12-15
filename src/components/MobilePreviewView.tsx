@@ -1,3 +1,4 @@
+import { DEFAULT_TZ } from '../engines/prayer/defaultTimeZone';
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { BellRing, CheckCircle2, Cloud } from 'lucide-react';
@@ -61,7 +62,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   onToggleSmartChargeAlertEnabled,
   bedtimeMin = 23 * 60,
   wakeMin = 7 * 60,
-  timeZone = 'Africa/Cairo',
+  timeZone = DEFAULT_TZ,
   nowTickMin = 0,
   onCheckAppUpdates,
   isCheckingUpdates = false,

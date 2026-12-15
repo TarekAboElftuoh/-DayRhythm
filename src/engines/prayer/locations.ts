@@ -1,3 +1,4 @@
+import { DEFAULT_TZ } from './defaultTimeZone';
 import { getTimeZoneUtcOffsetHours } from './astronomy';
 import { GeoLocation } from '../../types/dayrhythm';
 
@@ -165,7 +166,7 @@ export const OFFLINE_CITY_CATALOG: ReadonlyArray<OfflineCityEntry> = [
 export function resolveOfflineCityName(
   lat: number,
   lng: number,
-  browserTz: string = 'Africa/Cairo'
+  browserTz: string = DEFAULT_TZ
 ): string {
   const probe: GeoLocation = {
     id: 'gps',
