@@ -78,7 +78,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     [hardLockedBlocks, wakePx, structure, focusRange, zoom, vh]
   );
 
-  anchorCallbacksRef.current = useGridScrollAnchor(gridColumnRef, yMap, focusRange, vh);
+  anchorCallbacksRef.current = useGridScrollAnchor(gridColumnRef, yMap, focusRange);
 
   const { dragState, wallsOf, shiftById, stableStartMove, stableStartResize, stablePointerMove, stablePointerEnd, handleSelectActive } =
     useTimeGridDragBridge({ model, hardLockedBlocks, yMap, liveStructureRef, frozenStructureRef, handleCommitDrag, onSelectActiveItem });
@@ -110,18 +110,22 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     };
   }
 
-  // After a gap expands, bring it into view so the user never hunts for the gap they tapped.
+  const focusTopPx = focusRange ? yMap.minToY(focusRange.startMin) : 0;
+  const focusHeightPx = focusRange ? yMap.minToY(focusRange.endMin) - focusTopPx : 0;
+  const focusGeomRef = useRef({ topPx: focusTopPx, heightPx: focusHeightPx });
+  focusGeomRef.current = { topPx: focusTopPx, heightPx: focusHeightPx };
+
+  // After a gap expands, bring it into view using layout coords (immune to child FLIP translate).
   useEffect(() => {
     if (!focusRange) return;
     const id = requestAnimationFrame(() => {
       const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      scrollGapIntoView(rootRef.current?.querySelector<HTMLElement>(`[data-gap-key="${FOCUS_DOM_KEY}"]`), reduce);
+      const { topPx, heightPx } = focusGeomRef.current;
+      scrollGapIntoView(gridColumnRef.current, topPx, heightPx, reduce);
     });
     return () => cancelAnimationFrame(id);
   }, [focusRange]);
 
-  const focusTopPx = focusRange ? yMap.minToY(focusRange.startMin) : 0;
-  const focusHeightPx = focusRange ? yMap.minToY(focusRange.endMin) - focusTopPx : 0;
   const foldedRanges = useMemo(() => gapSlices.filter((s) => s.data.folded), [gapSlices]);
 
   return (
@@ -168,6 +172,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             const isFocusCurrent = !futureDay && clampedNow >= focusRange.startMin && clampedNow < focusRange.endMin;
             return (
               <FreeGapSlot
+                key={`focus-${focusRange.startMin}-${focusRange.endMin}`}
                 gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language}
                 dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={selectFocusedGap}
                 nowMin={isFocusCurrent ? clampedNow : undefined}

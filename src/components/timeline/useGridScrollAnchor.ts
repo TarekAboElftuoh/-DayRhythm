@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { FreeWindow } from '../../types/dayrhythm';
 import type { DayYMapper } from './dayYMapper';
+import { findScrollContainer, getScrollContainerBounds, scrollContainerBy } from './scrollGapIntoView';
 
 export interface ScrollAnchorPoint {
   minute: number;
@@ -59,8 +60,7 @@ export function computeScrollAnchorDelta(
 export function useGridScrollAnchor(
   columnRef: RefObject<HTMLDivElement | null>,
   yMap: DayYMapper,
-  focusRange: FreeWindow | null,
-  vh: number
+  focusRange: FreeWindow | null
 ) {
   const pendingRef = useRef<ScrollAnchorPoint | null>(null);
   const yMapRef = useRef(yMap);
@@ -82,8 +82,10 @@ export function useGridScrollAnchor(
     if (!col) return;
     const rect = col.getBoundingClientRect();
     const map = yMapRef.current;
-    pendingRef.current = computeCenterAnchor(rect.top, map.gridHeightPx, vh, map.yToMin);
-  }, [columnRef, vh]);
+    const bounds = getScrollContainerBounds(findScrollContainer(col));
+    const centerY = (bounds.top + bounds.bottom) / 2;
+    pendingRef.current = computeCenterAnchor(rect.top, map.gridHeightPx, centerY * 2, map.yToMin);
+  }, [columnRef]);
 
   useLayoutEffect(() => {
     const anchor = pendingRef.current;
@@ -97,7 +99,7 @@ export function useGridScrollAnchor(
       anchor.clientY
     );
     if (Math.abs(delta) >= 0.5) {
-      window.scrollBy({ top: delta, behavior: 'instant' });
+      scrollContainerBy(findScrollContainer(col), delta, 'instant');
     }
   }, [focusRange, columnRef]);
 
