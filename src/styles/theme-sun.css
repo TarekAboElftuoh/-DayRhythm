@@ -1,23 +1,31 @@
-html.theme-sun body,
-html.theme-sun .app-root {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
+@layer base {
+  html.theme-sun body,
+  html.theme-sun .app-root {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  html.theme-sun ::selection {
+    background: var(--sun-accent-wash-strong);
+    color: var(--dr-ink-on-wash);
+  }
 }
 
-html.theme-sun [data-kind-glyph] { border-color: var(--dr-aqua); }
-html.theme-sun [data-kind-glyph="done"] { background-color: var(--dr-aqua); }
+@layer utilities {
+  html.theme-sun [data-kind-glyph] { border-color: var(--dr-aqua); }
+  html.theme-sun [data-kind-glyph="done"] { background-color: var(--dr-aqua); }
 
-html.theme-sun .text-\[\#7FFFD4\] { color: var(--dr-aqua); }
-html.theme-sun :is(.text-\[\#FBBF24\], .text-amber-400, .text-amber-400\/80, .text-\[var\(--dr-warning\)\]) { color: var(--dr-warning-ink); }
-html.theme-sun :is(.text-emerald-400, .text-\[var\(--dr-success\)\]) { color: var(--dr-success-ink); }
-html.theme-sun :is(.text-\[\#FF6B6B\], .text-\[var\(--dr-danger\)\]) { color: var(--dr-danger-ink); }
-html.theme-sun .text-orange-400 { color: #c2410c; }
-html.theme-sun .text-violet-300 { color: #6d28d9; }
+  html.theme-sun .text-\[\#7FFFD4\] { color: var(--dr-aqua); }
+  html.theme-sun :is(.text-amber-400, .text-\[var\(--dr-warning\)\]) { color: var(--dr-warning-ink); }
+  html.theme-sun :is(.text-emerald-400, .text-\[var\(--dr-success\)\]) { color: var(--dr-success-ink); }
+  html.theme-sun :is(.text-\[\#FF6B6B\], .text-\[var\(--dr-danger\)\]) { color: var(--dr-danger-ink); }
+  html.theme-sun .text-violet-300 { color: #6d28d9; }
 
-/* Active/selected wash text: darker ink so it clears 4.5:1 on the wash */
-html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])) :is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\], [data-segment-label]),
-html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])):is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\]) {
-  color: var(--dr-ink-on-wash);
+  /* Active/selected wash text: darker ink so it clears 4.5:1 on the wash */
+  html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])) :is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\], [data-segment-label]),
+  html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])):is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\]) {
+    color: var(--dr-ink-on-wash);
+  }
 }
 
 /* Option B — Crystal Depth: polished porcelain glass for Sun theme */
@@ -93,9 +101,4 @@ html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [ari
   }
 
   html.theme-sun .glass-spotlight::after { display: none; }
-}
-
-html.theme-sun ::selection {
-  background: var(--sun-accent-wash-strong);
-  color: var(--dr-ink-on-wash);
 }
