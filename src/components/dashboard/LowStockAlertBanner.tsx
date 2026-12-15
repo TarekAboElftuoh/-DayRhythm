@@ -1,46 +1,9 @@
 import React from 'react';
-import { Leaf, AlertCircle, ShoppingBag, X } from 'lucide-react';
+import { Leaf, AlertCircle, ShoppingBag } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
-import type { TomorrowAlertInfo } from '../../types/dayrhythm';
-import { saveFlag } from '../../utils/persistedSetter';
-
-function EarlyReminder({ alert }: { alert: TomorrowAlertInfo }) {
-  const key = `dr.earlyReminder.dismissed.${alert.tomorrowIso}`;
-  const [dismissed, setDismissed] = React.useState(() => {
-    try { return localStorage.getItem(key) === '1'; }
-    catch { return false; }
-  });
-  React.useEffect(() => {
-    const syncDismissal = (event: StorageEvent) => {
-      if (event.key === key && event.newValue === '1') setDismissed(true);
-    };
-    window.addEventListener('storage', syncDismissal);
-    return () => window.removeEventListener('storage', syncDismissal);
-  }, [key]);
-  if (dismissed) return null;
-
-  return (
-    <div dir="rtl" className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.04] px-4 py-3 text-[13px]">
-      <div className="flex items-start gap-2">
-        <AlertCircle size={16} strokeWidth={1.75} className="mt-1 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-        <div className="min-w-0 flex-1 space-y-1 wrap-anywhere leading-relaxed">
-          <p className="font-semibold text-ink">{alert.headlineAr}</p>
-          <p className="text-[var(--text-muted)]">{alert.detailAr}</p>
-        </div>
-        <GlassButton
-          variant="ghost" size="icon" className="shrink-0" aria-label="إخفاء التذكير لهذا اليوم"
-          onClick={() => {
-            saveFlag(key)(true);
-            setDismissed(true);
-          }}
-        >
-          <X size={16} aria-hidden="true" />
-        </GlassButton>
-      </div>
-    </div>
-  );
-}
+import { NoticeBanner } from '../ui/NoticeBanner';
+import { EarlyReminderBanner } from './EarlyReminderBanner';
 
 export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -48,15 +11,14 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
   } = d;
   return (
     <>
-      {lowStockMedications.length > 0 && (
-        <div className="rounded-xl border border-amber-400/35 bg-amber-400/[0.06] px-4 py-3 text-[13px] space-y-2">
+      <NoticeBanner tone="warning" show={lowStockMedications.length > 0} className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[var(--dr-warning)] font-semibold">
               <AlertCircle strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-warning)] shrink-0" />
               <span>مخزون أدوية منخفض <bdi dir="ltr">({lowStockMedications.length})</bdi></span>
             </div>
           </div>
-          <div className="divide-y divide-amber-400/15">
+          <div className="divide-y divide-[var(--dr-warning)]/15">
             {lowStockMedications.map(({ med, remainingDoses, daysLeftRounded, dailyRate, defaultPackSize }) => {
               const isOpen = purchaseMedId === med.id;
               const enteredQty = Math.max(0, Math.min(500, Math.round(Number(purchaseAddDoses) || 0)));
@@ -187,11 +149,9 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
               );
             })}
           </div>
-        </div>
-      )}
+      </NoticeBanner>
 
-      {lowEnergyActive && (
-        <div className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.04] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink">
+      <NoticeBanner tone="success" show={lowEnergyActive} className="text-ink flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Leaf strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
             <span>اليوم الهادئ مفعّل · الأولوية للصلاة والنوم</span>
@@ -214,10 +174,9 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
               إنهاء
             </GlassButton>
           </div>
-        </div>
-      )}
+      </NoticeBanner>
 
-      {tomorrowAlert && <EarlyReminder key={tomorrowAlert.tomorrowIso} alert={tomorrowAlert} />}
+      {tomorrowAlert && <EarlyReminderBanner key={tomorrowAlert.tomorrowIso} alert={tomorrowAlert} />}
     </>
   );
 };

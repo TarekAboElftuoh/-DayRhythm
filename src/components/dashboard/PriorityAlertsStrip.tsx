@@ -1,6 +1,7 @@
 import React from 'react';
 import { BatteryLow, Bell } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
+import { NoticeBanner } from '../ui/NoticeBanner';
 import type { DashboardController } from './useDashboardController';
 import { ChargeCompleteBanner } from './ChargeCompleteBanner';
 import { SanctuaryStrip } from './SanctuaryStrip';
@@ -13,29 +14,27 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
     activeAudioAlert, hasPersistentAlert, onAcknowledgeAudioAlert, lastDeletedWorkspaceItem,
     onUndoWorkspaceDelete, onDismissWorkspaceUndo,
   } = d;
+  const audioAlert = activeAudioAlert && !hasPersistentAlert ? activeAudioAlert : null;
   return (
     <>
-      {activeAudioAlert && !hasPersistentAlert && (
-        <div
-          className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
-            activeAudioAlert.isContinuous
-              ? 'border-amber-400/50 bg-amber-400/12'
-              : 'border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/10'
-          }`}
-        >
+      <NoticeBanner
+        tone={audioAlert?.isContinuous ? 'warning' : 'info'} show={audioAlert !== null}
+        className="flex flex-wrap items-center justify-between gap-3"
+      >
+      {audioAlert && (<>
           <div className="flex items-center gap-2 text-sm">
             <Bell size={16} strokeWidth={1.5} className="shrink-0 text-[var(--dr-warning)]" aria-hidden="true" />
-            {activeAudioAlert.title && <bdi className="min-w-0 break-words">{activeAudioAlert.title}</bdi>}
+            {audioAlert.title && <bdi className="min-w-0 break-words">{audioAlert.title}</bdi>}
             <span className="text-[13px] font-medium text-[var(--text-muted)]">
-              {activeAudioAlert.category === 'water'
+              {audioAlert.category === 'water'
                 ? 'تأكيد شرب الكوب'
-                : activeAudioAlert.isContinuous
+                : audioAlert.isContinuous
                   ? 'رنين نشط'
                   : 'تنبيه'}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            {activeAudioAlert.category === 'water' ? (
+            {audioAlert.category === 'water' ? (
               <>
                 <GlassButton
                   variant="primary" size="sm"
@@ -55,24 +54,22 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
               </>
             ) : (
               <GlassButton
-                variant={activeAudioAlert.isContinuous ? 'danger' : 'ghost'} size="sm"
+                variant={audioAlert.isContinuous ? 'danger' : 'ghost'} size="sm"
                 onClick={onAcknowledgeAudioAlert}
               >
-                {activeAudioAlert.isContinuous ? 'إيقاف الرنين' : 'إغلاق'}
+                {audioAlert.isContinuous ? 'إيقاف الرنين' : 'إغلاق'}
               </GlassButton>
             )}
           </div>
-        </div>
-      )}
+      </>)}
+      </NoticeBanner>
 
       {!hasPersistentAlert && <ChargeCompleteBanner d={d} />}
 
-      {batteryGuard.bedtimeGuardTriggered && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-[13px] text-[var(--dr-danger)] flex items-center gap-2">
-          <BatteryLow size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
-          <span>بطارية الهاتف <bdi dir="ltr">{batteryGuard.levelPct}%</bdi> · اشحنه قبل النوم</span>
-        </div>
-      )}
+      <NoticeBanner tone="danger" show={batteryGuard.bedtimeGuardTriggered} className="flex items-center gap-2 text-[var(--dr-danger)]">
+        <BatteryLow size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
+        <span>بطارية الهاتف <bdi dir="ltr">{batteryGuard.levelPct}%</bdi> · اشحنه قبل النوم</span>
+      </NoticeBanner>
 
       <UndoPill
         id={lastDeletedWorkspaceItem?.opId ?? null}

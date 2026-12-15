@@ -4,6 +4,8 @@ import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { GlassButton } from '../ui/GlassButton';
+import { NoticeBanner } from '../ui/NoticeBanner';
+import { FormSection } from '../medications/form/FormSection';
 import type { DashboardController } from './useDashboardController';
 
 function MobilePrayerSilence({ d }: { d: DashboardController }) {
@@ -24,7 +26,7 @@ function MobilePrayerSilence({ d }: { d: DashboardController }) {
   useBackPressHandler(expanded, back, 'tab');
 
   return (
-    <div dir="rtl" className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 text-[13px] text-[var(--dr-warning)]">
+    <NoticeBanner tone="warning" alert={false} flush className="text-[var(--dr-warning)]">
       <button
         ref={trigger} type="button" aria-expanded={expanded} aria-controls={detailsId}
         onClick={() => setView(expanded ? 'rest' : 'details')}
@@ -35,9 +37,11 @@ function MobilePrayerSilence({ d }: { d: DashboardController }) {
         {d.activeSanctuary.endsAtMin !== undefined && (
           <span className="ms-auto whitespace-nowrap">حتى <bdi dir="ltr">{formatMinutes12h(d.activeSanctuary.endsAtMin, d.language)}</bdi></span>
         )}
-        <ChevronDown size={16} aria-hidden="true" className={expanded ? 'rotate-180' : ''} />
+        <ChevronDown size={16} aria-hidden="true" className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} />
       </button>
-      <div id={detailsId} hidden={!expanded} className="space-y-2 pb-2">
+      <div id={detailsId}>
+      <FormSection show={expanded} size={view}>
+      <div className="space-y-2 pb-3">
         <p>{view === 'confirm' ? 'هل تريد إنهاء الصمت المؤقت؟' : d.activeSanctuary.labelAr}</p>
         <div className="flex flex-wrap gap-2">
           <GlassButton ref={endButton} variant="danger" size="sm" onClick={() => {
@@ -52,7 +56,9 @@ function MobilePrayerSilence({ d }: { d: DashboardController }) {
           <GlassButton variant="ghost" size="sm" onClick={back}>تراجع</GlassButton>
         </div>
       </div>
-    </div>
+      </FormSection>
+      </div>
+    </NoticeBanner>
   );
 }
 
@@ -62,13 +68,15 @@ export function SanctuaryStrip({ d }: { d: DashboardController }) {
     confirmCancelSanctuary, setConfirmCancelSanctuary,
   } = d;
   const isMobile = useIsMobileViewport();
-  if (activeSanctuary.type === 'none') return null;
   if (isMobile && activeSanctuary.type === 'prayer') {
     return <MobilePrayerSilence key={activeSanctuary.endsAtMin} d={d} />;
   }
 
   return (
-    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[13px] text-[var(--dr-warning)] flex flex-wrap items-center justify-between gap-2">
+    <NoticeBanner
+      tone="warning" alert={false} show={activeSanctuary.type !== 'none'}
+      className="text-[var(--dr-warning)] flex flex-wrap items-center justify-between gap-2"
+    >
       <div className="flex items-center gap-2 min-w-0">
         <VolumeX strokeWidth={1.75} className="w-4 h-4 shrink-0" />
         <span className="font-medium">
@@ -98,7 +106,7 @@ export function SanctuaryStrip({ d }: { d: DashboardController }) {
               إنهاء الصمت
             </GlassButton>
           ) : (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/40 bg-[var(--bg-surface)] px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--dr-warning)]/40 bg-[var(--bg-surface)] px-3 py-2">
               <span className="text-[13px] text-ink">
                 هل تريد إنهاء الصمت المؤقت؟
               </span>
@@ -121,6 +129,6 @@ export function SanctuaryStrip({ d }: { d: DashboardController }) {
           )}
         </div>
       )}
-    </div>
+    </NoticeBanner>
   );
 }
