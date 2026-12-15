@@ -32,6 +32,7 @@ public class UpdateCheckWorker extends Worker {
     public static void schedulePeriodicCheck(Context context) {
         Constraints constraints = new Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiresBatteryNotLow(true)
                 .build();
 
         PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(

@@ -74,6 +74,7 @@ final class QuickOverlayWeb {
                 return true;
             }
         });
+        RenderGuard.attach(webView);
         return webView;
     }
 }
