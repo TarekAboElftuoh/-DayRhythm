@@ -87,8 +87,8 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     const next = !appSettingsRef.current.waterRemindersEnabled;
     showToast(
       next
-        ? 'تم تفعيل تنبيهات كل كوب ماء تلقائياً حسب جدولك العلمي'
-        : 'تم إيقاف تنبيهات أكواب الماء مؤقتاً'
+        ? 'تم تفعيل تنبيهات الماء'
+        : 'أُوقفت تنبيهات الماء مؤقتاً'
     );
     updateAppSettings({ waterRemindersEnabled: next });
   }, [appSettingsRef, showToast, updateAppSettings]);
@@ -96,7 +96,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
   const handleRequestNotificationPermission = useCallback(async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
       setNotificationPermission('unsupported');
-      showToast('المتصفح لا يدعم إشعارات النظام — ستعمل التنبيهات الصوتية داخل التطبيق', 'warning');
+      showToast('المتصفح لا يدعم الإشعارات — التنبيهات الصوتية مستمرة', 'warning');
       return;
     }
     try {
@@ -104,12 +104,12 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
       setNotificationPermission(perm);
       if (perm === 'granted') {
         setWaterRemindersEnabled(true);
-        showToast('تم تفعيل إشعارات النظام لكل كوب ماء وجرعة علاج بنجاح ✓', 'success');
+        showToast('تم تفعيل إشعارات الماء والعلاج ✓', 'success');
       } else {
-        showToast('تم رفض إشعارات المتصفح — ستظل التنبيهات الصوتية تعمل داخل التطبيق', 'warning');
+        showToast('رُفضت إشعارات المتصفح — التنبيهات الصوتية مستمرة', 'warning');
       }
     } catch {
-      showToast('تعذر طلب صلاحية الإشعارات — ستعمل التنبيهات الصوتية داخل التطبيق', 'error');
+      showToast('تعذر طلب إذن الإشعارات — التنبيهات الصوتية مستمرة', 'error');
     }
   }, [setNotificationPermission, setWaterRemindersEnabled, showToast]);
 
@@ -122,7 +122,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     setPersistentAlert(null);
     setAlarmRinging(false);
     emitCrossDeviceSync('alarm_dismiss', 'dismiss');
-    showToast('تم الإيقاف المتزامن على الموبايل والكمبيوتر في نفس اللحظة ✓', 'success');
+    showToast('تم الإيقاف على كل أجهزتك ✓', 'success');
   }, [emitCrossDeviceSync, setActiveAudioAlert, setAlarmRinging, setPersistentAlert, setSmartChargeAudioActive, showToast]);
 
   const runLaunchAction = useCallback((raw: string | null | undefined) => dispatchLaunchAction(raw, {
@@ -131,13 +131,13 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
       setActiveTab('assistant');
       if (autoVoice) {
         setAutoStartVoice(true);
-        showToast('🎙️ اختصار سريع: فتح شات Gemini بالصوت');
+        showToast('🎙️ فتح محادثة Gemini الصوتية');
       }
     },
     logWaterShortcut: () => {
       handleLogWaterCup({ deferDriveBackup: true });
       triggerHapticWaveform('water_cup');
-      showToast('💧 اختصار سريع: تم تسجيل +1 كوب ماء بنجاح ✓', 'success');
+      showToast('💧 تم تسجيل كوب ماء ✓', 'success');
     },
     enableMeetingQuiet: () => {
       handleSetQuietMode('vibrate_only', 30);

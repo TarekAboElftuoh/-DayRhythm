@@ -94,7 +94,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
         const roundedLat = Math.round(lat * 10000) / 10000;
         const roundedLng = Math.round(lng * 10000) / 10000;
         if (hasSavedPreciseCoords(homeRef.current.currentLat, homeRef.current.currentLng)) {
-          p.showToast('📍 تم الإبقاء على موقع GPS الدقيق المحفوظ من موبايلك');
+          p.showToast('📍 أبقينا موقع GPS الدقيق من هاتفك');
           return true;
         }
         const tz = geo.timezone || browserTz;
@@ -106,8 +106,8 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
         p.setLocationResolutionState('gps_locked');
         p.showToast(
           route === 'skip'
-            ? '✈️ وضع السفر مفعّل — موقعك الأساسي محفوظ ولن يتغيّر'
-            : `🌐 تم تحديد موقعك التقريبي (${displayCity}) — وموقع GPS الموبايل يتزامن تلقائياً`
+            ? '✈️ وضع السفر مفعّل — موقعك الأساسي محفوظ'
+            : `🌐 موقعك التقريبي: ${displayCity}`
         );
         refineCityName(fix, route);
         return true;
@@ -119,7 +119,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
     const commit = (lat: number, lng: number, accuracy: number | null): void => {
       const saved = hasSavedPreciseCoords(homeRef.current.currentLat, homeRef.current.currentLng);
       if (!shouldAcceptFix({ isMobile: isMobileClient, precise: isMobileClient, accuracyM: accuracy, hasSavedPrecise: saved })) {
-        p.showToast('📍 إشارة الموقع ضعيفة حالياً — تم الإبقاء على موقعك الدقيق المحفوظ');
+        p.showToast('📍 إشارة الموقع ضعيفة — أبقينا موقعك المحفوظ');
         return;
       }
       const offlineCityName = resolveOfflineCityName(lat, lng, browserTz);
@@ -129,10 +129,10 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
       p.setLocationResolutionState('gps_locked');
       p.showToast(
         route === 'skip'
-          ? '✈️ وضع السفر مفعّل — موقعك الأساسي محفوظ ولن يتغيّر'
+          ? '✈️ وضع السفر مفعّل — موقعك الأساسي محفوظ'
           : isMobileClient
-            ? `📍 تم تحديد موقعك بالـ GPS (${offlineCityName}) ومزامنته تلقائياً للكمبيوتر ✓`
-            : `📍 تم تحديد موقعك بالـ GPS وحساب المواقيت بدقة: ${offlineCityName}`
+            ? `📍 تم تحديد موقعك ومزامنته: ${offlineCityName} ✓`
+            : `📍 تم تحديد موقعك: ${offlineCityName}`
       );
       refineCityName(fix, route);
     };
@@ -144,7 +144,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
       if (nat.status !== 'unavailable') {
         p.setIsDetectingGps(false);
         if (nat.status === 'approximate') {
-          p.showToast('📍 الموقع التقريبي فقط مسموح — فعّل "الموقع الدقيق" للتطبيق. تم الإبقاء على موقعك المحفوظ.');
+          p.showToast('📍 فعّل «الموقع الدقيق» — أبقينا موقعك المحفوظ');
         } else {
           commit(round4(nat.lat), round4(nat.lng), nat.accuracy);
         }
@@ -156,7 +156,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
       p.setIsDetectingGps(true);
       const ok = !isMobileClient ? await tryIpGeolocationFallback() : false;
       p.setIsDetectingGps(false);
-      if (!ok) p.showToast('📱 افتح التطبيق على الموبايل لتحديث GPS وسيتزامن الموقع تلقائياً للكمبيوتر');
+      if (!ok) p.showToast('📱 حدّث الموقع من الهاتف وسيتزامن تلقائياً');
       return;
     }
 
@@ -174,14 +174,14 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
       if (!isMobileClient) {
         const ipOk = await tryIpGeolocationFallback();
         if (ipOk) return;
-        p.showToast('📱 الكمبيوتر لا يملك GPS مباشر — سيتبع تلقائياً آخر موقع GPS من موبايلك');
+        p.showToast('📱 لا يتوفر GPS — سيُستخدم آخر موقع من هاتفك');
         return;
       }
       const geoErr = err as { code?: number } | null;
       p.showToast(
         geoErr?.code === 1
-          ? '⚠️ يرجى السماح بصلاحية الموقع (GPS) من إعدادات التطبيق على الموبايل لتحديد مدينتك الفعلية.'
-          : 'تعذر التقاط إشارة GPS حالياً — تأكد من تفعيل الموقع (Location) على الموبايل.'
+          ? '⚠️ اسمح بالوصول إلى الموقع من إعدادات التطبيق'
+          : 'تعذر التقاط إشارة GPS — تأكد من تفعيل الموقع'
       );
     } finally {
       p.setIsDetectingGps(false);
@@ -205,7 +205,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
       p.updateLifeProfileLocal((prev) =>
         sanitizeLifeProfile({ ...prev, currentCityName: tzPreset.nameAr, currentTimeZone: browserTz, currentLat: tzPreset.lat, currentLng: tzPreset.lng })
       );
-      p.showToast(`🌍 تم اكتشاف منطقة زمنية جديدة (${tzPreset.nameAr}) وتحديث المواقيت والنوم تلقائياً`);
+      p.showToast(`🌍 منطقة زمنية جديدة (${tzPreset.nameAr}) — تم تحديث المواقيت والنوم`);
       return;
     }
 

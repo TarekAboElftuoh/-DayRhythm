@@ -126,7 +126,7 @@ describe('persistQuickAction Wave 2 unified routing (2A0)', () => {
       tappedAtMs: 1000, earliestSafeDoseAtMs: 5000, timestampMs: 1000,
     }, params)).toBe(true);
     expect(handleToggleMedication).not.toHaveBeenCalled();
-    expect(showToast).toHaveBeenCalledWith(expect.stringContaining('الجرعة مبكرة'), 'warning');
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining('جرعة مبكرة'), 'warning');
 
     expect(await persistQuickAction({
       actionId: 'q2', kind: 'quiet_toggle', source: 'qs_tile', enabled: true, minutes: 45, timestampMs: 1_700_000_000_003,

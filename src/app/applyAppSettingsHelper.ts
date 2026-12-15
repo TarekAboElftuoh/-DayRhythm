@@ -60,5 +60,5 @@ export function applyAppSettingsPatch(patch: AppSettingsPatch, ctx: ApplyAppSett
       ctx.handleUpdateSoundRepeat(category as TaskSoundCategory, setting);
     }
   }
-  ctx.showToast('⚙️ تم تطبيق الإعدادات من Gemini ✓', 'success');
+  ctx.showToast('⚙️ تم تطبيق إعدادات Gemini ✓', 'success');
 }

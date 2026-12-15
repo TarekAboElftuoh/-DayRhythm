@@ -124,13 +124,13 @@ export function useMedicationDoseActions(params: {
       const alertLeadDays = Math.max(1, Math.min(14, target.refillAlertDays ?? 3));
       if (isEarlyDose && earliestSafeAtMs !== undefined) {
         const safeTime = formatMinutes12h(getNowMinutesInTimeZone(activeTimeZone, new Date(earliestSafeAtMs)), 'ar');
-        showToast(`⚠️ تم تسجيل «${target.name}» مبكراً عن الفاصل الآمن (أقرب وقت آمن: ${safeTime})`, 'warning');
+        showToast(`⚠️ تم تسجيل «${target.name}» قبل الوقت الآمن (${safeTime})`, 'warning');
       } else if (action === 'take' && remaining >= 0 && daysLeft <= alertLeadDays) {
         const roundedDays = Math.ceil(daysLeft);
         showToast(
           remaining === 0
-            ? `⚠️ نفدت جرعات «${target.name}» — حان وقت شراء عبوة جديدة`
-            : `💊 تنبيه مخزون: متبقٍ ${remaining} جرعة من «${target.name}» (تكفي ~${roundedDays} ${roundedDays === 1 ? 'يوم' : 'أيام'}) — جهّز شراء جرعات جديدة`
+            ? `⚠️ نفدت جرعات «${target.name}» — اشترِ عبوة جديدة`
+            : `💊 متبقٍ ${remaining} جرعة من «${target.name}» (تكفي ~${roundedDays} ${roundedDays === 1 ? 'يوم' : 'أيام'})`
         );
       } else if (!doseTime24 && action === 'take' && isDayComplete(updated, dateIso, skippedKeys)) {
         showToast(`تم تسجيل «${target.name}» لليوم${remaining >= 0 ? ` (متبقٍ ${remaining})` : ''}`);

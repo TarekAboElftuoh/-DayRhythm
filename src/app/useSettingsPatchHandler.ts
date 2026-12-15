@@ -222,8 +222,8 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
 
       if (Object.keys(cloudPatch).length > 0) void p.saveCloudUserSettingsImmediately(cloudPatch);
       void p.pushFullCloudBackupImmediately(undefined, driveOverrides);
-      if (travelRejected) p.showToast(`⚠️ لم يُفعَّل وضع السفر: تعذر تحديد موقع «${validated.travelStatePatch?.cityName ?? ''}». أرسل الإحداثيات أو فعّله من شاشة السفر.`, 'warning');
-      else p.showToast('⚙️ تم تطبيق التغييرات وحفظها ومزامنتها ✓', 'success');
+      if (travelRejected) p.showToast(`⚠️ لم يُفعَّل وضع السفر: تعذر تحديد «${validated.travelStatePatch?.cityName ?? ''}» — فعّله من شاشة السفر`, 'warning');
+      else p.showToast('⚙️ تم حفظ التغييرات ✓', 'success');
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [

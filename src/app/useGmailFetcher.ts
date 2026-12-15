@@ -260,7 +260,7 @@ export function useGmailAndWorkspace({
         setGmailNeedsReauth(false);
         setGmailError('');
         await refreshWorkspace(res.accessToken, { forceGmail: true });
-        showToast('🔄 تم تجديد ربط Google Workspace بنجاح ومزامنة التقويم والمهام ✓', 'success');
+        showToast('🔄 تم تجديد ربط Google ومزامنة التقويم والمهام ✓', 'success');
       }
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'تعذر تجديد رمز Google Workspace الآن.', 'error');

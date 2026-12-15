@@ -128,7 +128,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       try { window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, id); } catch { /* ignore */ }
       syncUiPrefsCloud(id);
       const picked = getLogoConceptById(id);
-      if (picked) p.showToast(`تم تفعيل ومزامنة شعار «${picked.titleAr}» على أجهزتك ✓`, 'success');
+      if (picked) p.showToast(`تم تفعيل شعار «${picked.titleAr}» ✓`, 'success');
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.showToast, syncUiPrefsCloud]
@@ -139,7 +139,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
     p.selectedLogoIdRef.current = DEFAULT_LOGO_ID;
     try { window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, DEFAULT_LOGO_ID); } catch { /* ignore */ }
     syncUiPrefsCloud(DEFAULT_LOGO_ID);
-    p.showToast('تمت العودة للشعار الافتراضي (أفق الشروق الزجاجي) ومزامنته ✓', 'success');
+    p.showToast('تمت العودة للشعار الافتراضي ✓', 'success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.showToast, syncUiPrefsCloud]);
 
@@ -194,7 +194,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, lifeProfile: nextProfile }));
       } catch { /* ignore */ }
       setVibrateSoundFamilies(nextProfile.vibrateSoundFamilies ?? DEFAULT_VIBRATE_SOUND_FAMILIES);
-      p.showToast('تم حفظ وتحديث «الدستور الشخصي» ومزامنته سحابياً ✓', 'success');
+      p.showToast('تم حفظ «الدستور الشخصي» ✓', 'success');
       void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
       sendEntity('setting', 'lifeProfile', { value: nextProfile });
       void p.pushToTasksVaultImmediately({ lifeProfile: nextProfile });
@@ -215,7 +215,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
         const current = currentRaw ? JSON.parse(currentRaw) : {};
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, lifeProfile: nextProfile }));
       } catch { /* ignore */ }
-      p.showToast(`⚖️ تم تحديث الوزن إلى ${clamped} كجم وإعادة حساب الماء تلقائياً`);
+      p.showToast(`⚖️ الوزن ${clamped} كجم — تم تحديث هدف الماء`);
       void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
       sendEntity('setting', 'lifeProfile', { value: nextProfile });
       void p.pushToTasksVaultImmediately({ lifeProfile: nextProfile });
@@ -235,7 +235,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
     void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
     p.showToast(
       nextActive
-        ? '🕊️ تم تفعيل «اليوم الهادئ»: الصيام والصلوات وأساسياتك محفوظة وخُفّفت التنبيهات'
+        ? '🕊️ «اليوم الهادئ» مفعّل — أساسياتك محفوظة والتنبيهات أخف'
         : '✓ تم إنهاء وضع اليوم الهادئ وعاد الإيقاع العادي'
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps

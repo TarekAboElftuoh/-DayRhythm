@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarDays, FlaskConical } from 'lucide-react';
+import { CalendarDays, FlaskConical, X } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
 import { ScheduleViewTools } from './ScheduleToolbarSlot';
 import { GlassButton } from '../ui/GlassButton';
@@ -18,6 +18,8 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     timelineFilter, restoreTimelineItem, dayTasks, onDeleteDayTask, calendarConnected, handleUpdateEventDetails,
   } = d;
   const picker = useFreeGapPicker(nowMinutes);
+  const demoLabel = d.useOfflineDemo ? 'إنهاء العرض التجريبي' : 'عرض جدول تجريبي';
+  const DemoIcon = d.useOfflineDemo ? X : FlaskConical;
   // Always flip the LIVE store value: the timeline item may be a stale/filtered projection.
   const toggleDayTask = (item: DayTimelinePlacedItem) => {
     if (!item.dayTaskId) return;
@@ -50,13 +52,13 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       renderToolbar={(tools) => (
         <ScheduleViewTools>
           {tools}
-          {timelineFilter === 'today' && !calendarConnected && !d.useOfflineDemo && (
+          {timelineFilter === 'today' && (d.useOfflineDemo || !calendarConnected) && (
             <GlassButton
-                variant="pill" size="sm" onClick={d.onToggleOfflineDemo} aria-label="عرض جدول تجريبي" title="عرض جدول تجريبي"
+                variant="pill" size="sm" onClick={d.onToggleOfflineDemo} aria-label={demoLabel} title={demoLabel}
                 className="-order-1 h-11 min-w-11 rounded-full! whitespace-nowrap max-sm:w-11 max-sm:px-0"
               >
-                <FlaskConical strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
-                <span className="max-sm:hidden">عرض جدول تجريبي</span>
+                <DemoIcon strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
+                <span className="max-sm:hidden">{demoLabel}</span>
               </GlassButton>
           )}
         </ScheduleViewTools>

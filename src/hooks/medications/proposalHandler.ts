@@ -54,7 +54,7 @@ export function useMedicationProposalExecutor(params: {
               next = next.filter((m) => m.id !== target.id);
               removedIds.push(target.id);
               results.push({ name: target.name, operation: 'remove', status: 'removed', id: target.id });
-              showToast(`🗑️ تم حذف «${target.name}» من قائمة العلاجات والمكملات`);
+              showToast(`🗑️ تم حذف «${target.name}»`);
             }
           } else if (op === 'mark_taken') {
             const target = next.find(

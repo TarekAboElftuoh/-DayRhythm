@@ -36,6 +36,6 @@ export function routeEarlyDoseConfirmation(
     getNowMinutesInTimeZone(timeZone, new Date(detail.earliestSafeDoseAtMs)),
     'ar',
   );
-  showToast(`⚠️ الجرعة مبكرة عن الفاصل الآمن — أكّدها يدوياً من بطاقة العلاجات (أقرب وقت آمن: ${safeClock})`, 'warning');
+  showToast(`⚠️ جرعة مبكرة — أكّدها من بطاقة العلاجات (الوقت الآمن: ${safeClock})`, 'warning');
   return true;
 }

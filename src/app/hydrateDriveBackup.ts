@@ -233,7 +233,7 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
     try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(backup.chatMessages.slice(-100))); } catch { /* ignore */ }
   }
   ctx.setGoogleDriveSynced(true);
-  ctx.showToast('✓ تمت استعادة إعدادات ودستور حساب Google بالكامل', 'success');
+  ctx.showToast('✓ تمت استعادة إعداداتك ودستورك من Google', 'success');
   ctx.hasHydratedGoogleDriveRef.current = true;
   return true;
 }

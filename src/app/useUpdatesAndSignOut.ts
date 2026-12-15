@@ -123,7 +123,7 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
         p.setNeedsAuth(false);
         p.setUseOfflineDemo(false);
         await p.refreshWorkspace(result.accessToken, { forceGmail: true });
-        p.showToast('تم ربط حساب Google Calendar و Tasks و Gmail والسحابة بنجاح ✓', 'success');
+        p.showToast('تم ربط حساب Google ✓', 'success');
       }
     } catch (err: unknown) {
       p.showToast(err instanceof Error ? err.message : 'تعذر تسجيل الدخول بحساب Google.', 'error');
@@ -171,7 +171,7 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
     p.setPersistentAlert(null);
     p.setStreaks({ dailyCommitmentDays: 0, dailyCommitmentDoneToday: false, waterTargetDays: 0, waterTargetDoneToday: false });
     p.setHydrationHistory(buildInitialHydrationHistory(10, p.activeTimeZone));
-    p.showToast('تم تسجيل الخروج وتنظيف جميع البيانات الشخصية من هذا الجهاز ✓', 'success');
+    p.showToast('تم تسجيل الخروج ومسح بياناتك من هذا الجهاز ✓', 'success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.activeTimeZone, p.showToast, p.clearGmailRetryTimers]);
 

@@ -39,7 +39,7 @@ export function useGpsWatch(p: Params) {
           const fix: GpsFix = { lat, lng, cityName, timeZone: browserTz };
           const route = p.applyFix(fix, true);
           if (route === 'skip') return;
-          p.showToast(`📍 تم رصد انتقالك تلقائياً (${movedKm.toFixed(1)} كم) وتحديث المواقيت أوفلاين: ${cityName}`);
+          p.showToast(`📍 انتقلت ${movedKm.toFixed(1)} كم — تم تحديث المواقيت: ${cityName}`);
           p.refineCityName(fix, route);
         },
         () => {},

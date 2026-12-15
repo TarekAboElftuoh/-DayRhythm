@@ -104,7 +104,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
     });
     showToast(
       ok
-        ? `💾 تم تنزيل النسخة الاحتياطية الكاملة (dayrhythm-backup-${todayIso}.json) ✓`
+        ? `💾 تم تنزيل النسخة الاحتياطية ✓`
         : 'تعذر تنزيل ملف النسخة الاحتياطية — حاول مرة أخرى'
     );
   }, [
@@ -214,7 +214,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
         });
         void pushFullCloudBackupImmediately();
 
-        const summaryAr = `تم استرجاع النسخة الاحتياطية بنجاح ✓ (${nextMeds.length} علاج · ${nextMems.length} قاعدة ذاكرة · ${nextCreative.length} نشاط إبداعي)`;
+        const summaryAr = `تم استرجاع النسخة الاحتياطية ✓ (${nextMeds.length} علاج · ${nextMems.length} قاعدة ذاكرة · ${nextCreative.length} نشاط إبداعي)`;
         showToast(summaryAr);
         return { ok: true, summaryAr };
       } catch {

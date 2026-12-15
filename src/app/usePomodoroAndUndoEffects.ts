@@ -71,7 +71,7 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     p.setLastDeletedBlock(null);
     p.setShakeUndoSecondsLeft(0);
     triggerHapticWaveform('shake_undo');
-    p.showToast(`تم التراجع واسترجاع الحدث بنجاح (${p.lastDeletedBlock.emojiPair})`);
+    p.showToast(`تم استرجاع الحدث (${p.lastDeletedBlock.emojiPair})`);
   }, [p.lastDeletedBlock, p.setLastDeletedBlock, p.setOfflineBlocks, p.setShakeUndoSecondsLeft, p.shakeUndoSecondsLeft, p.showToast]);
 
   const shakeUndoActive = p.shakeUndoSecondsLeft > 0;

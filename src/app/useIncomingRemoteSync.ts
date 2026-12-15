@@ -83,7 +83,7 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
           p.acknowledgedBlockIdsRef.current.add(extraDismiss.blockId);
           p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(getCairoTodayIso(), extraDismiss.blockId!)]: true }));
         }
-        if (matches) p.showToast('🔕 تم إيقاف التنبيه تلقائياً من جهازك الآخر ✓', 'success');
+        if (matches) p.showToast('🔕 أُوقف التنبيه من جهازك الآخر ✓', 'success');
         return;
       }
 

@@ -95,7 +95,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     p.setTravelState(resetTravel);
     try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(resetTravel)); } catch { /* ignore */ }
     p.rebuildOfflineSchedule(p.effectiveDayMode, resetTravel, p.includeBiweeklyPcCleanup);
-    p.showToast('تم إنهاء وضع السفر واستعادة جميع التنبيهات ✓', 'success');
+    p.showToast('انتهى وضع السفر وعادت التنبيهات ✓', 'success');
     sendEntity('travel', '', resetTravel);
     void p.saveCloudUserSettingsImmediately({ travelState: resetTravel });
   };
@@ -136,7 +136,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
         return next;
       });
       p.appendChangelog('Web/PC', `تسجيل إتمام المهمة الدورية (${id})`, `Completed periodic ritual ${id}`);
-      p.showToast('تم تسجيل إنجاز المهمة الدورية وتصفير العداد ✓', 'success');
+      p.showToast('تم إنجاز المهمة الدورية ✓', 'success');
     },
     [p.activeTimeZone, p.appendChangelog, p.pushToTasksVaultImmediately, p.setPeriodicRituals, p.showToast]
   );

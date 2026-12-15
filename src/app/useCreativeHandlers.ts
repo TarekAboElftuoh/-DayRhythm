@@ -83,7 +83,7 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
   const handleScheduleCreativeInCalendar = useCallback(
     async (placement: CreativeActivityPlacement) => {
       if (!placement.suggestedSlot) {
-        p.showToast('لا يكفي الوقت اليوم، يمكنك جدولة النشاط غدًا عبر محادثة Gemini', 'warning');
+        p.showToast('لا يكفي وقت اليوم — جدوِله غدًا عبر Gemini', 'warning');
         return;
       }
       const action: CalendarActionProposal = {

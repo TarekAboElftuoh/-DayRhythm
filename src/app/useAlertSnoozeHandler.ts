@@ -102,9 +102,9 @@ export function useAlertSnoozeHandler(p: {
       snoozeTimersRef.current.push(timerId);
       if (!options?.localOnly) {
         triggerHapticWaveform('water_cup');
-        showToast(`⏰ تم تأجيل «${alertItem.title}» لمدة ${safeMin} دقيقة وإيقافه على أجهزتك`);
+        showToast(`⏰ تم تأجيل «${alertItem.title}» ${safeMin} دقيقة على أجهزتك`);
       } else {
-        showToast(`⏰ لم يتم الرد خلال دقيقة — سيتم إعادة التنبيه لـ «${alertItem.title}» بعد ${safeMin} دقائق`, 'warning');
+        showToast(`⏰ لا يوجد رد — سيتكرر تنبيه «${alertItem.title}» بعد ${safeMin} دقائق`, 'warning');
       }
     },
     [

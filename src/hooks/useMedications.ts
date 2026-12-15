@@ -125,7 +125,7 @@ export function useMedicationActions({
     const extraCount = lowMeds.length > 2 ? ` +${lowMeds.length - 2}` : '';
 
     showToast(
-      `💊 تنبيه استباقي: مخزون ${namesSummary}${extraCount} قارب على الانتهاء (خلال 3 أيام) — استخدم «إضافة شراء جديد»`
+      `💊 مخزون ${namesSummary}${extraCount} ينتهي خلال 3 أيام`
     );
   }, [activeTimeZone, medications, showToast]);
 
@@ -223,7 +223,7 @@ export function useMedicationActions({
         persistAndSyncMedications(next);
         return next;
       });
-      showToast(`💊 تمت إضافة «${med.name}» إلى قائمة العلاجات والمكملات`);
+      showToast(`💊 تمت إضافة «${med.name}»`);
       return med;
     },
     [activeTimeZone, persistAndSyncMedications, setMedications, showToast]

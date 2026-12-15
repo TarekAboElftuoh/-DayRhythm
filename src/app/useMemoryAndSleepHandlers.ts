@@ -57,7 +57,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
       if (mode === 'reset') {
         p.updateLifeProfileLocal((prev) => sanitizeLifeProfile({ ...prev, sleepDebtMinutes: 0, sleepDebtLogDateKey: todayIso }));
         triggerHapticWaveform('water_cup');
-        p.showToast('😴 تم تصفير رصيد النوم — نومك متوازن الآن ✓', 'success');
+        p.showToast('😴 تم تصفير رصيد النوم ✓', 'success');
         return;
       }
       if (mode === 'good') {
@@ -69,8 +69,8 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         p.showToast(
           paidBack > 0
             ? nextDebt === 0
-              ? '✨ ممتاز! تم تعويض رصيد النوم بالكامل وعاد نومك لوضعه الطبيعي ✓'
-              : `✨ ممتاز! تم تعويض ${paidBack} د من رصيد النوم — المتبقي ${nextDebt} د`
+              ? '✨ تم تعويض رصيد النوم بالكامل ✓'
+              : `✨ تم تعويض ${paidBack} د — المتبقي ${nextDebt} د`
             : '✨ ممتاز! نومك متوازن اليوم (صفر عجز) ✓'
         );
         return;
@@ -79,7 +79,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
       const nextDebt = Math.min(480, p.lifeProfile.sleepDebtMinutes + addMin);
       p.updateLifeProfileLocal((prev) => sanitizeLifeProfile({ ...prev, sleepDebtMinutes: nextDebt, sleepDebtLogDateKey: todayIso }));
       triggerHapticWaveform('water_cup');
-      p.showToast(`🌙 سُجّل نقص ${addMin} د (الإجمالي ${nextDebt} د) — سيُبكّر موعد نوم الليلة تلقائياً للتعويض بهدوء`);
+      p.showToast(`🌙 نقص ${addMin} د (الإجمالي ${nextDebt} د) — سيُبكَّر نوم الليلة`);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.activeTimeZone, p.dailyRhythmPlan.nightlyRecoveryMin, p.lifeProfile.sleepDebtMinutes, p.showToast]
@@ -111,7 +111,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      p.showToast('🧠 تم حفظ القاعدة في ذاكرة Gemini الدائمة (Google Cloud) ✓', 'success');
+      p.showToast('🧠 تم حفظ القاعدة في ذاكرة Gemini ✓', 'success');
     },
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories, p.showToast]
   );
@@ -127,7 +127,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      p.showToast('تم حذف القاعدة من ذاكرة Gemini الدائمة', 'success');
+      p.showToast('تم حذف القاعدة من ذاكرة Gemini', 'success');
     },
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories, p.showToast]
   );
@@ -147,7 +147,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      p.showToast('✏️ تم حفظ تعديل القاعدة في ذاكرة Gemini الدائمة ✓', 'success');
+      p.showToast('✏️ تم تعديل القاعدة ✓', 'success');
     },
     [p.memories, p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories, p.showToast]
   );

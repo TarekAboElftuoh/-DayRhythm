@@ -77,7 +77,7 @@ export function useAuthAndWorkspaceInit(p: UseAuthAndWorkspaceInitParams): void 
     if (result.ok) {
       p.setPermanentLinkActive(true);
       p.onWorkspaceOnline();
-      p.showToast('🔗 تم الربط الدائم مع Google — مش هتحتاج تجدد الربط تاني على الجهاز ده ✓', 'success');
+      p.showToast('🔗 تم الربط الدائم مع Google على هذا الجهاز ✓', 'success');
       void p.hydrateGoogleDriveOnce();
     } else if (result.error) {
       p.showToast(result.error);
