@@ -191,8 +191,6 @@ public class MainActivity extends ComponentActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        String oauthReturn = ConsentTabLauncher.callbackUrl(intent);
-        if (oauthReturn != null && webView != null) webView.loadUrl(oauthReturn);
         updates.handleIncomingUpdateIntent(intent);
         voice.handleWidgetIntent(intent, true);
     }
@@ -307,8 +305,6 @@ public class MainActivity extends ComponentActivity {
         ImeVisibilityHelper.attach(root, () -> webView);
         setContentView(root);
         String widgetAction = VoiceAndWidgetHandler.readWidgetAction(getIntent());
-        String oauthReturn = ConsentTabLauncher.callbackUrl(getIntent());
-        webView.loadUrl(oauthReturn != null ? oauthReturn
-                : widgetAction != null ? APP_ORIGIN + "?action=" + widgetAction : APP_ORIGIN);
+        webView.loadUrl(widgetAction != null ? APP_ORIGIN + "?action=" + widgetAction : APP_ORIGIN);
     }
 }
