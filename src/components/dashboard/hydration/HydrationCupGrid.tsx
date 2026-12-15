@@ -15,7 +15,7 @@ import {
 import { useCupLongPress } from './useCupLongPress';
 
 const TILE_BASE =
-  'relative min-h-[54px] min-w-11 px-1.5 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
+  'relative min-h-11 min-w-11 px-1 py-0.5 rounded-lg border flex flex-col items-center justify-center cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
 
 const TILE_TONE: Record<CupVisualState, string> = {
   logged:
@@ -85,7 +85,7 @@ export const HydrationCupGrid: React.FC<{
   };
 
   return (
-    <div className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 gap-2" dir="rtl">
+    <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-8 gap-1.5" dir="rtl">
       {Array.from({ length: totalTiles }, (_, idx) => {
         const filled = Boolean(slots[idx]);
         const plan = scheduledSlots[idx];

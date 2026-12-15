@@ -56,8 +56,8 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
             )}
           </div>
           {medications.length > 0 && (
-            <GlassButton size="sm" onClick={openAddMed} aria-haspopup="dialog" icon={<Plus className="size-4" />}>
-              إضافة علاج
+            <GlassButton variant="primary" size="icon" onClick={openAddMed} aria-haspopup="dialog" aria-label="إضافة علاج" title="إضافة علاج">
+              <Plus strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
             </GlassButton>
           )}
         </header>
