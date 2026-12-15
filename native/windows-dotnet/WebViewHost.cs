@@ -130,12 +130,15 @@ namespace DayRhythm
             };
             await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;");
             _webView.CoreWebView2.Navigate(VirtualAppUrl);
+            ApplyWebViewMemoryTarget();
         }
 
         private void OnWebViewProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
         {
             bool browserExited = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
-            if (!browserExited && e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited) return;
+            bool hung = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive;
+            if (!browserExited && !hung && e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited) return;
+            if (hung && !ShouldRecreateHungRenderer()) return;
             _appWebReady = false;
             if (_isQuitting || Disposing || IsDisposed || !IsHandleCreated) return;
             var failed = _webView;
@@ -144,7 +147,7 @@ namespace DayRhythm
                 if (_isQuitting || IsDisposed || failed != _webView) return;
                 try
                 {
-                    if (!browserExited)
+                    if (!browserExited && !hung)
                     {
                         try { failed.CoreWebView2.Reload(); return; }
                         catch (InvalidOperationException) { /* The browser exited during renderer recovery. */ }

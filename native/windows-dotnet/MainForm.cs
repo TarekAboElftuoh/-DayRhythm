@@ -81,6 +81,7 @@ namespace DayRhythm
             InitializeWebViewControl();
 
             Load += async (_, __) => { InitializeWindowsInteractions(); await OnFormLoadedAsync(); };
+            VisibleChanged += (_, _) => ApplyWebViewMemoryTarget();
             Resize += OnMainFormResize;
             Resize += (_, __) =>
             {
