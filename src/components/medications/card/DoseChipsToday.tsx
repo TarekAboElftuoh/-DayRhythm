@@ -44,9 +44,7 @@ export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTod
             <span className="grid text-start"><bdi dir="ltr" className="tabular-nums">{d.timeLabel}</bdi>
               {d.originalLabel && <span className="text-[11px] text-[var(--text-muted)]">الأصل <bdi dir="ltr">{d.originalLabel}</bdi></span>}
             </span>
-            {(d.skipped || d.taken) && (
-              <span className="text-xs">{d.skipped ? 'متخطى' : 'تم'}</span>
-            )}
+            {d.skipped && <span className="text-xs">متخطى</span>}
           </button>
         );
       })}

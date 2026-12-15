@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { m, useReducedMotion } from 'framer-motion';
 import type { ResolveMedicationDosesOptions } from '../../engines/rhythm/medicationSchedule';
 import type { MedicationItem, TravelState } from '../../types/dayrhythm';
 import { MedDetailSheet, buyLabelFor } from '../medications/card/MedDetailSheet';
@@ -28,6 +29,7 @@ export const MedicationItemCard = React.memo(function MedicationItemCard({
   medications, days, fallbackCtx, nowMin, timeZone, travelState,
   onToggleMedication, onToggleMedicationDate, onEditMedication, onRequestDelete,
 }: MedicationItemCardProps) {
+  const reduced = !!useReducedMotion();
   const [open, setOpen] = useState(false);
   // Kept after closing so the sheet can animate out with its content.
   const [shownId, setShownId] = useState<string | null>(null);
@@ -43,14 +45,16 @@ export const MedicationItemCard = React.memo(function MedicationItemCard({
   return (
     <div className="grid gap-2">
       {rows.map(({ med, row }) => (
-        <MedRow
-          key={med.id}
-          name={med.name}
-          row={row}
-          onOpen={() => { setShownId(med.id); setOpen(true); }}
-          onStock={() => onEditMedication(med.id, 'stock')}
-          onToggle={(doseKey) => onToggleMedication(med.id, doseKey)}
-        />
+        <m.div key={med.id} layout={reduced ? false : 'position'}
+          transition={{ layout: { duration: 0.2, ease: 'easeOut' } }}>
+          <MedRow
+            name={med.name}
+            row={row}
+            onOpen={() => { setShownId(med.id); setOpen(true); }}
+            onStock={() => onEditMedication(med.id, 'stock')}
+            onToggle={(doseKey) => onToggleMedication(med.id, doseKey)}
+          />
+        </m.div>
       ))}
       {shown && (
         <MedDetailSheet

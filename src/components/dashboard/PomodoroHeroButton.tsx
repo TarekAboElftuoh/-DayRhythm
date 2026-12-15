@@ -22,7 +22,7 @@ export const PomodoroHeroButton: React.FC<{
       onClick={onOpenPomodoro}
       aria-label={running ? `مؤقت التركيز ${time}` : 'تركيز'}
       title="مؤقت التركيز"
-      className={`glass-pill flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 sm:px-4 font-mono-tabular text-xs md:text-sm font-medium ${running ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
+      className={`glass-pill flex min-h-11 min-w-[5.5rem] sm:min-w-[6.5rem] cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 sm:px-4 font-mono-tabular text-xs md:text-sm font-medium ${running ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
     >
       {running ? (
         <span className="relative flex size-6 shrink-0 items-center justify-center">

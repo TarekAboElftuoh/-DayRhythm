@@ -88,8 +88,8 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                           : `${guestNextPrayer.prayer.nameEn} adhan`
                         : language === 'ar' ? 'نظرة على اليوم' : 'Today'}
                   </h2>
-                  {nextAlarmBlock && nextAlarmDisplay.detail && (
-                    <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed line-clamp-1">
+                  {nextAlarmBlock && (
+                    <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed line-clamp-1 min-h-[21px]">
                       {nextAlarmDisplay.detail}
                     </p>
                   )}
@@ -115,12 +115,14 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                           : null}
                     </div>
                   )}
-                  {upNextSecond && (
-                    <div className="flex items-center gap-2 min-w-0 text-[13px] text-[var(--text-muted)] mt-1">
-                      <FluentEmoji emoji={upNextSecond.emoji} size={14} className="shrink-0" />
-                      <span className="truncate">
-                        {formatHeroPrayerLabel(upNextSecond.title, prayers)} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationAr(upNextSecond.inMin)}` : 'الآن'}
-                      </span>
+                  {(nextAlarmBlock || guestNextPrayer) && (
+                    <div className="flex items-center gap-2 min-w-0 min-h-5 text-[13px] text-[var(--text-muted)] mt-1">
+                      {upNextSecond && (<>
+                        <FluentEmoji emoji={upNextSecond.emoji} size={14} className="shrink-0" />
+                        <span className="truncate">
+                          {formatHeroPrayerLabel(upNextSecond.title, prayers)} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationAr(upNextSecond.inMin)}` : 'الآن'}
+                        </span>
+                      </>)}
                     </div>
                   )}
                 </div>

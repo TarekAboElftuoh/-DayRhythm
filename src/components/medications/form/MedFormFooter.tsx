@@ -38,7 +38,8 @@ export function MedFormFooter({ form, step, selectStep, onSave, editable, onOpen
         <GlassButton size="sm" variant="ghost" onClick={() => onOpenAssistantWithPrompt(getMedGeminiPrompt(form))}>
           اسأل <bdi dir="ltr">Gemini</bdi>
         </GlassButton>
-        {step !== 'medicine' && <GlassButton size="sm" onClick={() => selectStep('medicine')}>السابق</GlassButton>}
+        <GlassButton size="sm" className={step === 'medicine' ? 'invisible' : undefined}
+          onClick={() => selectStep('medicine')}>السابق</GlassButton>
         <GlassButton className="ms-auto" variant="primary" disabled={!!issue || !editable}
           onClick={isFinal ? onSave : () => selectStep('schedule')}>
           {isFinal ? 'حفظ' : 'التالي'}
