@@ -44,7 +44,7 @@ export const DockedSystemPills: React.FC<{ pills?: DockedSystemView[]; language:
           <FluentEmoji emoji={d.item.emoji} size={12} className="shrink-0" />
         )}
         <span className="shrink-0 font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)] whitespace-nowrap">
-          <bdi>{formatMinutes12h(d.item.startMin, language)}</bdi>
+          <bdi dir="ltr">{formatMinutes12h(d.item.startMin, language)}</bdi>
         </span>
       </div>
     ))}

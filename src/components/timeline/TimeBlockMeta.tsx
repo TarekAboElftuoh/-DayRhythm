@@ -24,7 +24,7 @@ export function TimeBlockMeta({ item, language, compact, micro }: MetaProps) {
     <>
       {compact && (
         <span className="hidden @[280px]:inline shrink-0 font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)]">
-          <bdi>{compactRange(item.startMin, item.endMin, language)}</bdi>
+          <bdi dir="ltr">{compactRange(item.startMin, item.endMin, language)}</bdi>
         </span>
       )}
       <span className={`hidden @[160px]:inline shrink-0 rounded-full border border-[var(--border-locked)] font-mono-tabular font-digits font-semibold text-[var(--text-muted)] ${
@@ -40,7 +40,7 @@ export function TimeBlockDetails({ item, language, className = '' }: Pick<MetaPr
   return (
     <div className={`mt-1 hidden @[120px]:flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] ${className}`}>
       <span className="font-mono-tabular truncate">
-        <bdi>{formatMinutes12h(item.startMin, language)}</bdi> – <bdi>{formatMinutes12h(item.endMin, language)}</bdi>
+        <bdi dir="ltr">{formatMinutes12h(item.startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(item.endMin, language)}</bdi>
       </span>
       {item.subtitleAr && <span className="truncate"><bdi>{item.subtitleAr}</bdi></span>}
     </div>

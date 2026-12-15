@@ -33,9 +33,9 @@ export const AppearanceCard: React.FC<{
             تبديل تلقائي مع الشمس
           </span>
           <span className="text-[var(--text-muted)] block leading-relaxed">
-            النهار عند <bdi className="font-mono-tabular text-ink">{sunrise12h}</bdi>
+            النهار عند <bdi dir="ltr" className="font-mono-tabular text-ink">{sunrise12h}</bdi>
             {' · '}
-            الليل عند <bdi className="font-mono-tabular text-ink">{maghrib12h}</bdi>
+            الليل عند <bdi dir="ltr" className="font-mono-tabular text-ink">{maghrib12h}</bdi>
           </span>
         </div>
         <GlassSwitch

@@ -79,7 +79,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           <span className={`whitespace-nowrap font-mono-tabular font-digits text-[11px] sm:text-xs leading-4 ${
             focused ? 'text-[var(--accent-primary)]' : 'font-medium text-[var(--text-muted)]'
           }`}>
-            <bdi>{text}</bdi>
+            <bdi dir="ltr">{text}</bdi>
           </span>
         </div>
       ))}
@@ -90,7 +90,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           className="pointer-events-none absolute inset-x-0 z-[38] flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
           <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1 py-0.5 font-mono-tabular font-digits text-[11px] font-bold leading-4 text-on-accent">
-            <bdi>{formatMinutes12h(clampedNow, language)}</bdi>
+            <bdi dir="ltr">{formatMinutes12h(clampedNow, language)}</bdi>
           </span>
         </div>
       )}
@@ -207,8 +207,8 @@ export function TimeGridDragPreview({
         } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-[var(--dr-modal-surface)] px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span>
-          <bdi>{formatMinutes12h(dragState.startMin, language)}</bdi>
-          {!point && <> – <bdi>{formatMinutes12h(end, language)}</bdi></>}
+          <bdi dir="ltr">{formatMinutes12h(dragState.startMin, language)}</bdi>
+          {!point && <> – <bdi dir="ltr">{formatMinutes12h(end, language)}</bdi></>}
         </span>
         {!point && <span className="text-[var(--text-muted)]">·</span>}
         {!point && <span className="font-digits text-ink">{formatDurationAr(dragState.durationMin)}</span>}

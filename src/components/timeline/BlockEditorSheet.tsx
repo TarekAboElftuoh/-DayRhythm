@@ -81,9 +81,9 @@ export const BlockEditorSheet: React.FC<{
     dialogRef.current = node;
     if (!isEvent) panelRef.current = node;
   };
-  const timeLabel = reminder ? <>تذكير · <bdi>{formatMinutes12h(startMin, language)}</bdi></>
-    : point ? <bdi>{formatMinutes12h(startMin, language)}</bdi>
-      : <><bdi>{formatMinutes12h(startMin, language)}</bdi> – <bdi>{formatMinutes12h(startMin + durationMin, language)}</bdi> · {formatDurationAr(durationMin)}</>;
+  const timeLabel = reminder ? <>تذكير · <bdi dir="ltr">{formatMinutes12h(startMin, language)}</bdi></>
+    : point ? <bdi dir="ltr">{formatMinutes12h(startMin, language)}</bdi>
+      : <><bdi dir="ltr">{formatMinutes12h(startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(startMin + durationMin, language)}</bdi> · {formatDurationAr(durationMin)}</>;
 
   if (typeof document === 'undefined') return null;
   return createPortal(

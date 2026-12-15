@@ -83,8 +83,8 @@ const PlacedRow = React.memo<{
             <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-x-2.5 gap-y-1 flex-wrap">
               <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
               <span className="text-[var(--dr-aqua)]/90">
-                {item.habit?.reminderOnly ? <>تذكير · <bdi>{formatMinutes12h(item.startMin, language)}</bdi></> : (
-                  <><bdi>{formatMinutes12h(item.startMin, language)}</bdi> – <bdi>{formatMinutes12h(item.endMin, language)}</bdi></>
+                {item.habit?.reminderOnly ? <>تذكير · <bdi dir="ltr">{formatMinutes12h(item.startMin, language)}</bdi></> : (
+                  <><bdi dir="ltr">{formatMinutes12h(item.startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(item.endMin, language)}</bdi></>
                 )}
               </span>
               {!item.habit?.reminderOnly && <span className="text-[var(--text-muted)]">{formatDurationAr(item.durationMin)}</span>}

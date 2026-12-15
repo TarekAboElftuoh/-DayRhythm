@@ -23,7 +23,7 @@ export const TaskMetaChips: React.FC<{ task: DayTask; todayIso: string; tomorrow
       {showList && <span className="truncate rounded-full bg-ink/6 sun:bg-veil/5 px-1">{task.listId}</span>}
       {date && (
         <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">
-          {dateLabel}{time && <> <bdi>{formatTime24To12h(time, 'ar')}</bdi></>}
+          {dateLabel}{time && <> <bdi dir="ltr">{formatTime24To12h(time, 'ar')}</bdi></>}
         </span>
       )}
       {anchorLabel && (

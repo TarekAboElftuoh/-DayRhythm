@@ -101,7 +101,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
           <EventSheetFooter
             primaryLabel={
               busy ? 'جارٍ الإضافة' : newEventConflict.hasConflict ? 'مراجعة التعارض' : (
-                <>إضافة الحدث · <bdi>{formatTime24To12h(newEventTime24, language)}</bdi></>
+                <>إضافة الحدث · <bdi dir="ltr">{formatTime24To12h(newEventTime24, language)}</bdi></>
               )
             }
             onPrimary={() => { if (newEventConflict.hasConflict) setNewEvConfirmStep(true); else void createEvent(); }}

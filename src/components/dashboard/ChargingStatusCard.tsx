@@ -78,7 +78,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
           </bdi>
           <bdi dir="ltr" className={`font-mono-tabular tabular-nums text-xs ${muted}`}>/ {limitPct}%</bdi>
         </div>
-        <span className={`text-[13px] ${muted}`}>{etaLabel ? <>المتبقي نحو <bdi>{etaLabel}</bdi></> : 'جارٍ الحساب'}</span>
+        <span className={`text-[13px] ${muted}`}>{etaLabel ? <>المتبقي نحو <bdi dir="ltr">{etaLabel}</bdi></> : 'جارٍ الحساب'}</span>
       </div>
 
       {/* Hairline progress with limit tick */}

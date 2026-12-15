@@ -57,7 +57,7 @@ const ReminderPin: React.FC<PinHandlers & {
         <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
         <span className={`truncate font-semibold ${item.completed ? 'line-through' : ''}`}><bdi>{item.title}</bdi></span>
         {merged && <span className="font-bold text-[var(--dr-aqua)]"><bdi dir="ltr">{pinExtraLabel(group.items.length)}</bdi></span>}
-        <span className="shrink-0 font-mono-tabular text-[var(--text-muted)]"><bdi>{time}</bdi></span>
+        <span className="shrink-0 font-mono-tabular text-[var(--text-muted)]"><bdi dir="ltr">{time}</bdi></span>
       </button>
       {merged && open && typeof document !== 'undefined' && createPortal(
         <div

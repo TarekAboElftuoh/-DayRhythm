@@ -42,11 +42,11 @@ export const WorkspaceSidebarLists: React.FC<{
               </div>
               <p className="text-xs text-[var(--text-muted)] line-clamp-2">{resolveDisplayEventDescription(ev.summary, descClean)}</p>
               <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] whitespace-nowrap">
-                <bdi>{formatIsoTo12h(ev.start, language, { timeZone: tz })}</bdi>
+                <bdi dir="ltr">{formatIsoTo12h(ev.start, language, { timeZone: tz })}</bdi>
                 {ev.end && !ev.isAllDay ? (
                   <>
                     {' – '}
-                    <bdi>{formatIsoTo12h(ev.end, language, { includeDate: false, timeZone: tz })}</bdi>
+                    <bdi dir="ltr">{formatIsoTo12h(ev.end, language, { includeDate: false, timeZone: tz })}</bdi>
                   </>
                 ) : null}
               </div>

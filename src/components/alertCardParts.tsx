@@ -88,7 +88,7 @@ export const AlertMetaRow: React.FC<{
     {data.time12h && (
       <>
         <span className="text-[var(--text-muted)]">·</span>
-        <bdi className="font-mono-tabular font-semibold text-ink">{data.time12h}</bdi>
+        <bdi dir="ltr" className="font-mono-tabular font-semibold text-ink">{data.time12h}</bdi>
       </>
     )}
     {countdownText && !data.isContinuous && (

@@ -70,8 +70,8 @@ export const QuickHealthRow: React.FC<{
           <div className="min-w-0 flex items-center gap-2 text-xs">
             <Pill strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
             <div className="min-w-0">
-              <div>الجرعة التالية · <bdi>{nextDose.time12h}</bdi></div>
-              {tooEarly && <div className="text-[var(--text-muted)]">آمنة بعد <bdi>{safeClock}</bdi></div>}
+              <div>الجرعة التالية · <bdi dir="ltr">{nextDose.time12h}</bdi></div>
+              {tooEarly && <div className="text-[var(--text-muted)]">آمنة بعد <bdi dir="ltr">{safeClock}</bdi></div>}
             </div>
           </div>
           {(!nextDose.taken || canUndo) && (

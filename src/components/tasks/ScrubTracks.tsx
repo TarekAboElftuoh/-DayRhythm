@@ -105,7 +105,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
               className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.wakeMin) * 100}%`, transform: 'translateX(4px)' }}
             >
-              <bdi>{shortClockAr(scale.wakeMin)}</bdi>
+              <bdi dir="ltr">{shortClockAr(scale.wakeMin)}</bdi>
             </span>
           )}
           {scale.bedMin !== null && (
@@ -113,7 +113,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
               className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.bedMin) * 100}%`, transform: 'translateX(calc(-100% - 4px))' }}
             >
-              <bdi>{shortClockAr(scale.bedMin)}</bdi>
+              <bdi dir="ltr">{shortClockAr(scale.bedMin)}</bdi>
             </span>
           )}
           <bdi className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">

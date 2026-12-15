@@ -47,8 +47,8 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
               <div className="mt-1 font-mono-tabular text-[var(--dr-aqua)]">
                 {event.isAllDay ? 'طوال اليوم' : (
                   <>
-                    <bdi>{formatIsoTo12h(event.start, language, { timeZone: activeTimeZone })}</bdi>
-                    {event.end && <> – <bdi>{formatIsoTo12h(event.end, language, { includeDate: false, timeZone: activeTimeZone })}</bdi></>}
+                    <bdi dir="ltr">{formatIsoTo12h(event.start, language, { timeZone: activeTimeZone })}</bdi>
+                    {event.end && <> – <bdi dir="ltr">{formatIsoTo12h(event.end, language, { includeDate: false, timeZone: activeTimeZone })}</bdi></>}
                   </>
                 )}
               </div>

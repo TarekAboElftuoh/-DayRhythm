@@ -79,7 +79,7 @@ export const ScreenShieldSettingsCard: React.FC<{
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>
-                إلغاء التجاوز المؤقت (حتى <bdi>{formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)}</bdi>)
+                إلغاء التجاوز المؤقت (حتى <bdi dir="ltr">{formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)}</bdi>)
               </span>
             </button>
           )}

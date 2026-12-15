@@ -90,14 +90,14 @@ export const SleepFastingSection: React.FC<{
       <div className="glass-card flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline px-3 py-3 text-start">
         <div className="flex items-center gap-2 font-mono-tabular text-ink">
           <span>
-            <bdi>{formatMinutes12h(previewPlan.bedtimeMin)}</bdi> ← <bdi>{formatMinutes12h(previewPlan.wakeMin)}</bdi>
+            <bdi dir="ltr">{formatMinutes12h(previewPlan.bedtimeMin)}</bdi> ← <bdi dir="ltr">{formatMinutes12h(previewPlan.wakeMin)}</bdi>
           </span>
           <span className="text-[var(--text-muted)]">({formatDurationAr(previewPlan.totalSleepMin)})</span>
         </div>
         <div className="flex items-center gap-2">
           {napDuration > 0 && napStart !== null && (
             <span className="font-mono-tabular text-amber-300 sun:text-amber-700">
-              قيلولة <bdi>{formatMinutes12h(napStart)}</bdi> ({napDuration} د)
+              قيلولة <bdi dir="ltr">{formatMinutes12h(napStart)}</bdi> ({napDuration} د)
             </span>
           )}
           <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-1 font-semibold text-[var(--dr-ink-on-wash)]">{modeLabel}</span>

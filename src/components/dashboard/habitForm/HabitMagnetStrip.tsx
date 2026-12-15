@@ -104,7 +104,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
             className={`${CHIP} flex flex-col items-center justify-center leading-snug ${picked === p.period ? ON : OFF}`}
           >
             <span>{p.labelAr}</span>
-            <bdi className="text-[11px] font-mono-tabular font-medium text-[var(--text-muted)] whitespace-nowrap">{p.rangeAr}</bdi>
+            <bdi dir="ltr" className="text-[11px] font-mono-tabular font-medium text-[var(--text-muted)] whitespace-nowrap">{p.rangeAr}</bdi>
           </button>
         ))}
         <button type="button" aria-pressed={anyFree} onClick={onAnyFree} className={`${CHIP} inline-flex items-center gap-2 ${anyFree ? ON : OFF}`}>

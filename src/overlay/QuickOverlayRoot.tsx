@@ -140,7 +140,7 @@ export const QuickOverlayRoot: React.FC = () => {
               {nowCard && (
                 <div className="text-xs text-[var(--text-muted)] truncate">
                   <EmojiText text={nowCard.title} size={12} />
-                  {nowCard.time12h ? <span className="font-mono-tabular"> · <bdi>{nowCard.time12h}</bdi></span> : null}
+                  {nowCard.time12h ? <span className="font-mono-tabular"> · <bdi dir="ltr">{nowCard.time12h}</bdi></span> : null}
                 </div>
               )}
             </div>

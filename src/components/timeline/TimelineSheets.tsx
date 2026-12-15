@@ -74,8 +74,8 @@ export const TimelineSheets: React.FC<{
                         </span>
                         {item.suggestedSlot && (
                           <span className="font-mono-tabular text-[var(--dr-aqua)] font-semibold shrink-0">
-                            <bdi>{formatMinutes12h(item.suggestedSlot.startMin, language)}</bdi> –{' '}
-                            <bdi>{formatMinutes12h(item.suggestedSlot.endMin, language)}</bdi>
+                            <bdi dir="ltr">{formatMinutes12h(item.suggestedSlot.startMin, language)}</bdi> –{' '}
+                            <bdi dir="ltr">{formatMinutes12h(item.suggestedSlot.endMin, language)}</bdi>
                           </span>
                         )}
                       </div>

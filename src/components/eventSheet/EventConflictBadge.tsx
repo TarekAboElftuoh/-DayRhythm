@@ -57,7 +57,7 @@ export const EventConflictBadge: React.FC<EventConflictBadgeProps> = ({
             {conflict.suggestedTime24 && onApplySuggested && (
               <GlassButton variant="pill" size="sm" onClick={onApplySuggested} className="min-h-11 shrink-0">
                 <span>
-                  الوقت المقترح <bdi>{formatTime24To12h(conflict.suggestedTime24, language)}</bdi>
+                  الوقت المقترح <bdi dir="ltr">{formatTime24To12h(conflict.suggestedTime24, language)}</bdi>
                 </span>
               </GlassButton>
             )}

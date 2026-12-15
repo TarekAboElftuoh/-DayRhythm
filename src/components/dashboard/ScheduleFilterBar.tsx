@@ -75,7 +75,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
             {deletedBlocks.map((b) => (
               <GlassButton key={b.id} size="sm" onClick={() => onRestoreBlock(b.id)}>
                 <FluentEmoji emoji={b.emojiPair} size={16} />
-                <bdi className="font-mono-tabular text-[var(--text-muted)]">{formatMinutes12h(b.startMin, language)}</bdi>
+                <bdi dir="ltr" className="font-mono-tabular text-[var(--text-muted)]">{formatMinutes12h(b.startMin, language)}</bdi>
                 <RotateCcw strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
               </GlassButton>
             ))}

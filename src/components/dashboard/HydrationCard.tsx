@@ -70,7 +70,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                     ) : (
                       <span>كوب <bdi dir="ltr">{next.cupIndex}</bdi></span>
                     )}{' '}
-                    · <strong className="text-[var(--dr-aqua)]"><bdi>{formatMinutes12h(next.timeMinutes, language)}</bdi></strong>
+                    · <strong className="text-[var(--dr-aqua)]"><bdi dir="ltr">{formatMinutes12h(next.timeMinutes, language)}</bdi></strong>
                   </div>
                   {isWakeNext && next.noteAr ? <div className="truncate text-[11px] text-[var(--text-muted)] mt-1">{next.noteAr}</div> : null}
                 </>

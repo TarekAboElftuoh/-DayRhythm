@@ -61,7 +61,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                   <div className="font-mono-tabular text-xs text-ink">
                     المواعيد:{' '}
                     {times.map((t24, i) => (
-                      <React.Fragment key={`${i}-${t24}`}>{i > 0 && ' · '}<bdi>{formatTime24To12h(t24, language)}</bdi></React.Fragment>
+                      <React.Fragment key={`${i}-${t24}`}>{i > 0 && ' · '}<bdi dir="ltr">{formatTime24To12h(t24, language)}</bdi></React.Fragment>
                     ))}
                   </div>
                 ) : null;

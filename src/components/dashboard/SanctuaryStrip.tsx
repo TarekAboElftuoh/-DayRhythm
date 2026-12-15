@@ -82,7 +82,7 @@ export function SanctuaryStrip({ d }: { d: DashboardController }) {
         <span className="font-medium">
           {activeSanctuary.type === 'sleep' ? 'وقت النوم' : activeSanctuary.labelAr}
           {activeSanctuary.endsAtMin !== undefined
-            ? <> · حتى <bdi>{formatMinutes12h(activeSanctuary.endsAtMin, language)}</bdi></>
+            ? <> · حتى <bdi dir="ltr">{formatMinutes12h(activeSanctuary.endsAtMin, language)}</bdi></>
             : null}
         </span>
       </div>

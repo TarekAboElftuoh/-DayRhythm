@@ -83,7 +83,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                         onClick={() => setPendingCreativeCalendarConfirm(placement)}
                         className="min-h-[44px] sm:min-h-[34px] px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 dr-press dr-press--chip cursor-pointer"
                       >
-                        تثبيت <bdi>{formatMinutes12h(suggestedSlot.startMin, language)}</bdi>
+                        تثبيت <bdi dir="ltr">{formatMinutes12h(suggestedSlot.startMin, language)}</bdi>
                       </button>
                     )}
                     <button

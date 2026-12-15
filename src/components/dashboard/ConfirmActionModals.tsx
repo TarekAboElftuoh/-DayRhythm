@@ -64,8 +64,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 {hero.isAllDay
                   ? 'طوال اليوم'
                   : hero.durationMin === 0
-                    ? <bdi>{formatMinutes12h(hero.startMin, language)}</bdi>
-                    : <><bdi>{formatMinutes12h(hero.startMin, language)}</bdi> – <bdi>{formatMinutes12h(hero.startMin + hero.durationMin, language)}</bdi></>}
+                    ? <bdi dir="ltr">{formatMinutes12h(hero.startMin, language)}</bdi>
+                    : <><bdi dir="ltr">{formatMinutes12h(hero.startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(hero.startMin + hero.durationMin, language)}</bdi></>}
               </div>
             </div>
             <ConfirmFooter
@@ -125,7 +125,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
                 <bdi dir="ltr">{pendingGmailEventConfirm.dateIso}</bdi> ·{' '}
-                <bdi>{formatTime24To12h(pendingGmailEventConfirm.startTime24, language)}</bdi> (
+                <bdi dir="ltr">{formatTime24To12h(pendingGmailEventConfirm.startTime24, language)}</bdi> (
                 <bdi dir="ltr">{pendingGmailEventConfirm.durationMinutes ?? 45}</bdi> دقيقة)
               </div>
               <div className="text-[var(--text-muted)] leading-relaxed">
@@ -164,8 +164,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
                 اليوم (<bdi dir="ltr">{todayCairoIso}</bdi>) ·{' '}
-                <bdi>{formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.startMin, language)}</bdi> –{' '}
-                <bdi>{formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.endMin, language)}</bdi> (
+                <bdi dir="ltr">{formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.startMin, language)}</bdi> –{' '}
+                <bdi dir="ltr">{formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.endMin, language)}</bdi> (
                 <bdi dir="ltr">{pendingCreativeCalendarConfirm.activity.sessionMinutes}</bdi> دقيقة)
               </div>
               <div className="text-[var(--text-muted)] leading-relaxed">

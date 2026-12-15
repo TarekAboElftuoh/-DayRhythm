@@ -71,7 +71,7 @@ export const FreeGapActionSheet: React.FC<Props> = ({ d, dateIso, slot, onClose 
               <div className="min-w-0">
                 <h2 id="free-gap-sheet-title" className={sheetTitle}>وقت متاح · {formatDurationAr(slot.lengthMin)}</h2>
                 <div className="text-xs text-[var(--text-muted)]">
-                  من <bdi>{formatMinutes12h(slot.startMin, d.language)}</bdi> إلى <bdi>{formatMinutes12h(slot.startMin + slot.lengthMin, d.language)}</bdi>
+                  من <bdi dir="ltr">{formatMinutes12h(slot.startMin, d.language)}</bdi> إلى <bdi dir="ltr">{formatMinutes12h(slot.startMin + slot.lengthMin, d.language)}</bdi>
                 </div>
               </div>
               <ModalCloseButton onClose={onClose} />

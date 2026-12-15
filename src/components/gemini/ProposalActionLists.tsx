@@ -28,11 +28,11 @@ export const ProposalActionLists: React.FC<{
                   تعديل
                   {act.dateIso ? <> <bdi dir="ltr">{act.dateIso}</bdi></> : null}
                   {' · '}
-                  <bdi>{formatTime24To12h(act.startTime24, language)}</bdi>
+                  <bdi dir="ltr">{formatTime24To12h(act.startTime24, language)}</bdi>
                 </>
               ) : (
                 <>
-                  <bdi>{formatTime24To12h(act.startTime24 ?? '09:00', language)}</bdi> ({act.durationMinutes ?? 30} د)
+                  <bdi dir="ltr">{formatTime24To12h(act.startTime24 ?? '09:00', language)}</bdi> ({act.durationMinutes ?? 30} د)
                 </>
               )}
             </span>
@@ -67,7 +67,7 @@ export const ProposalActionLists: React.FC<{
                   doseTimes.map((t24, i) => (
                     <React.Fragment key={`${t24}-${i}`}>
                       {i > 0 && ' · '}
-                      <bdi>{formatTime24To12h(t24, language)}</bdi>
+                      <bdi dir="ltr">{formatTime24To12h(t24, language)}</bdi>
                     </React.Fragment>
                   ))
                 ) : (
