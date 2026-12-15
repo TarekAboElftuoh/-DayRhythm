@@ -22,6 +22,7 @@ import { buildConflictAssistPrompt } from '../eventSheet/buildConflictAssistProm
 import { eventSheetTokens } from '../eventSheet/eventSheetTokens';
 import { FormSection } from '../medications/form/FormSection';
 import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
+import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 
 const EMOJI_WAIT_MS = 1000;
 
@@ -38,6 +39,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   const { emoji: evEmoji, dismiss } = useAutoEmoji(newEvTitle, { active: newEventModalOpen });
   const [settling, setSettling] = useState(false);
   const settlingRef = useRef(false);
+  const isMobile = useIsMobileViewport();
   const [scrubbing, setScrubbing] = useState(false);
 
   // Reset duration/overlap on close so pre-filled gap durations survive opening, while + defaults to 5.
@@ -114,7 +116,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
             <div className="space-y-3">
               <EventTitleField
                 value={newEvTitle} onChange={setNewEvTitle} emoji={evEmoji} onDismissEmoji={dismiss}
-                autoFocus placeholder="عنوان الحدث" ariaLabel="عنوان الحدث"
+                autoFocus={!isMobile} placeholder="عنوان الحدث" ariaLabel="عنوان الحدث"
               />
               <EventTimeStrip
                 startMin={startMin} durationMin={newEvDuration} language={language}

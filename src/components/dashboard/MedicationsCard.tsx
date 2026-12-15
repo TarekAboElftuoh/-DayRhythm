@@ -36,7 +36,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
 
   useEffect(() => subscribeWidgetDeepLink((link) => {
     if (link.kind !== 'next_dose') return false;
-    sectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    sectionRef.current?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
     return true;
   }), []);
 

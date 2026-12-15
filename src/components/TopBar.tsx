@@ -148,7 +148,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </header>
       ) : (
         <header className="sticky top-0 z-40 isolate flex items-stretch border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]">
-          <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-2 lg:gap-6 px-7 sm:px-6 h-[60px]">
+          <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-2 lg:gap-6 px-7 md:px-5 h-[60px]">
             {brandLockup}
             {desktopNav}
             {actions}
@@ -186,7 +186,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onClick={() => onSelectTab(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={`relative min-h-[48px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-1 dr-press cursor-pointer select-none ${
-                  active ? 'text-[var(--dr-aqua)] font-bold' : 'text-[var(--text-muted)] hover:text-zinc-200'
+                  active ? 'text-[var(--dr-aqua)] font-semibold' : 'text-[var(--text-muted)] font-semibold hover:text-zinc-200'
                 }`}
               >
                 {active && (

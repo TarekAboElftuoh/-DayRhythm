@@ -83,7 +83,7 @@ describe('QuickOverlayRoot Sun theme, edge guard & shimmer', () => {
     expect(htmlVisible).toContain('pb-[max(28px,env(safe-area-inset-bottom))]');
     expect(htmlVisible).toContain('dr-widget-shimmer');
     expect(htmlVisible).toContain('data-shimmer-paused="false"');
-    expect(htmlVisible).toContain('<bdi>03:30 م</bdi>');
+    expect(htmlVisible).toContain('<bdi dir="ltr">03:30 م</bdi>');
     expect(htmlVisible).toContain('<bdi dir="ltr">+1</bdi>');
     expect(htmlVisible).toContain('bg-[var(--bg-locked)]');
     expect(htmlVisible).toContain('border-[var(--border-subtle)]');

@@ -7,6 +7,7 @@ import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
 import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
+import { useModalMotion } from '../ui/modalMotion';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
@@ -40,7 +41,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   useHabitEditRequest(habitList, openEditHabitModal);
   const isMobile = useIsMobileViewport();
   // Phones fade only: scaling a tall sheet while it lays out reads as a shake.
-  const panelHidden = isMobile ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 };
+  const motion = useModalMotion();
+  const panelMotion = isMobile ? motion.backdrop : motion.panel;
   const isEditing = Boolean(editingHabitId);
   const saved = habitList.find((h) => h.id === editingHabitId);
   const emoji = useHabitEmoji(habitTitle, habitModalOpen, saved?.title);
@@ -129,15 +131,14 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     <AnimatePresence>
       {habitModalOpen && (
         <m.div
-          key="habit-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: 0.19, ease: 'easeOut' }} className={dashSheetBackdrop}
+          key="habit-modal-backdrop" {...motion.backdrop}
+          className={dashSheetBackdrop}
           role="dialog" aria-modal="true" aria-label={isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}
           onPointerDown={(e) => { pressOnBackdropRef.current = e.target === e.currentTarget; }}
           onClick={() => { if (pressOnBackdropRef.current) attemptClose(true); pressOnBackdropRef.current = false; }}
         >
           <m.div
-            key="habit-modal-panel" ref={panelRef} data-sweep-scope="modal" initial={panelHidden} animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={panelHidden} transition={{ duration: 0.19, ease: 'easeOut' }}
+            key="habit-modal-panel" ref={panelRef} data-sweep-scope="modal" {...panelMotion}
             onClick={(e) => e.stopPropagation()}
             onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.

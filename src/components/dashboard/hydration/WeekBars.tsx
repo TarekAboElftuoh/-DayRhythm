@@ -1,12 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { FormSection } from '../../medications/form/FormSection';
 import { CalendarDays, Check, ChevronDown, Flame } from 'lucide-react';
 import { cupViewCount } from '../../../engines/hydration/hydrationDays';
 import type { HydrationDayLog } from '../../../types/dayrhythm';
 import { resolveCupVisualState } from './cupState';
 import { buildHydrationWeekSummary, type HydrationDayTone } from './hydrationLogModel';
-
-const DROPDOWN_EASE = [0.22, 1, 0.36, 1] as const;
 
 const TONE_BADGE: Record<HydrationDayTone, string> = {
   exceeded: 'border-[var(--dr-success)]/50 bg-[var(--dr-success)]/12 text-[var(--dr-success)]',
@@ -35,7 +33,6 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
   cupSizeMl = 250,
 }) => {
   const summary = useMemo(() => buildHydrationWeekSummary(history), [history]);
-  const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string>('');
 
@@ -53,7 +50,6 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
   const selectedTotalSlots = cupViewCount(selected.targetCups, selected.slots);
   const selectedMl = selected.cupsLogged * cupSizeMl;
   const selectedTargetMl = selected.targetCups * cupSizeMl;
-  const panelTransition = { duration: reduced ? 0 : 0.26, ease: DROPDOWN_EASE };
 
   return (
     <div className="pt-2.5 border-t border-[var(--border-subtle)]" dir="rtl">
@@ -91,18 +87,8 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
         </span>
       </button>
 
-      <AnimatePresence initial={false}>
-        {open && (
-          <m.div
-            id="hydration-log-dropdown"
-            key="hydration-log-panel"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={panelTransition}
-            className="overflow-hidden"
-          >
-            <div className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] p-2.5 sm:p-3 space-y-3">
+      <FormSection show={open}>
+            <div id="hydration-log-dropdown" className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] p-2.5 sm:p-3 space-y-3">
               <ul className="grid grid-cols-7 gap-1 sm:gap-1.5" aria-label="سجل الترطيب لآخر 7 أيام">
                 {summary.days.map((day) => {
                   const isSelected = day.dateKey === selected.dateKey;
@@ -212,9 +198,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                 </div>
               </div>
             </div>
-          </m.div>
-        )}
-      </AnimatePresence>
+      </FormSection>
     </div>
   );
 };

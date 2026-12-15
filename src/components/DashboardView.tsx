@@ -25,7 +25,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const split = useScheduleSplit();
 
   return (
-    <div className="mx-auto max-w-[1380px] px-7 sm:px-5 py-4 sm:py-5 space-y-3 sm:space-y-5 overflow-x-clip text-sm md:text-base">
+    <div className="mx-auto max-w-[1380px] px-7 md:px-5 py-4 sm:py-5 space-y-3 sm:space-y-5 overflow-x-clip text-sm md:text-base">
       <ContextBar d={d} />
       <DashboardStatusStrip d={d} />
       <PriorityAlertsStrip d={d} />

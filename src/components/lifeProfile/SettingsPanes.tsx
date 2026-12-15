@@ -22,9 +22,9 @@ export const SettingsPanes: React.FC<{ sections: SettingsPane[]; twoPane: boolea
           <button
             key={s.id}
             type="button"
-            aria-current={s.id === activeId ? 'page' : undefined}
+            aria-current={s.id === activeId ? 'true' : undefined}
             onClick={() => { setActiveId(s.id); paneRef.current?.scrollTo(0, 0); }}
-            className={`dr-press w-full min-h-[44px] px-3 rounded-xl text-start text-xs font-semibold cursor-pointer transition-colors ${
+            className={`dr-press w-full min-h-[44px] px-3 rounded-xl text-start text-[13px] font-semibold cursor-pointer transition-colors ${
               s.id === activeId ? 'bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-ink'
             }`}
           >

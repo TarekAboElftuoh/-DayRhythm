@@ -2,7 +2,8 @@ import React, { useEffect, useId, useRef } from 'react';
 import { useSheetSweep } from '../../timeline/useSheetSweep';
 import { createPortal } from 'react-dom';
 import { FormSection } from './FormSection';
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
+import { useModalMotion } from '../../ui/modalMotion';
 import { ModalCloseButton } from '../../ui/ModalCloseButton';
 import { sheetTitle } from '../../ui/sheetTokens';
 import { useBackPressHandler } from '../../../utils/useBackPressHandler';
@@ -43,7 +44,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
   className = '',
 }) => {
   const pressOnBackdropRef = useRef(false);
-  const reduced = useReducedMotion();
+  const motion = useModalMotion();
   const scrollArea = useRef<HTMLDivElement>(null);
   useEffect(() => { if (scrollArea.current) scrollArea.current.scrollTop = 0; }, [pageKey]);
   const titleId = useId();
@@ -87,10 +88,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
     <AnimatePresence propagate>
       {open && (
         <m.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reduced ? 0 : 0.24 }}
+          {...motion.backdrop}
           className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] lg:p-6 lg:pb-[calc(24px+var(--dr-alert-h,0px))]"
           onPointerDown={(e) => {
             pressOnBackdropRef.current = e.target === e.currentTarget;
@@ -121,10 +119,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
               }
             }}
             dir="rtl"
-            initial={{ y: reduced ? 0 : 16, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: reduced ? 0 : 12, opacity: 0 }}
-            transition={{ duration: reduced ? 0 : 0.28, ease: [0.25, 0.1, 0.25, 1] }}
+            {...motion.panel}
             onClick={(e) => e.stopPropagation()}
             className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] text-ink [letter-spacing:0] overflow-hidden outline-none ${className}`.trim()}
           >

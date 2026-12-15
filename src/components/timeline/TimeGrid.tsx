@@ -1,9 +1,8 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { glassSurface } from '../ui/sheetTokens';
 import type { FreeWindow } from '../../types/dayrhythm';
 import { FreeGapSlot, STACKED_CONTENT_PX } from './FreeGapSlot';
 import { TimeBlockCard } from './TimeBlockCard';
-import { TimeGridHeader } from './TimeGridHeader';
 import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
 import { JumpToNowChip } from './JumpToNowChip';
 import { CollapseGridChip } from './CollapseGridChip';
@@ -31,16 +30,13 @@ import { useTimeGridFlip } from './useTimeGridFlip';
 export type { TimeGridHandle } from './useTimeGridCommit';
 
 export const TimeGrid: React.FC<TimeGridProps> = ({
-  model, language, nowMinutes, showBackgroundEvents: controlledShowBg, onToggleBackgroundEvents,
+  model, language, nowMinutes, showBackgroundEvents: controlledShowBg,
   onSelectFreeGap, onSelectActiveItem, onCommitDragOrResize, externalDrag, gridHandleRef, onFocusItem, futureDay = false,
 }) => {
-  const [internalShowBg, setInternalShowBg] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const gridColumnRef = useRef<HTMLDivElement>(null);
   const nowSentinelRef = useRef<HTMLDivElement>(null);
-  const showBackgroundEvents = controlledShowBg ?? internalShowBg;
-  const toggleInternalBg = useCallback(() => setInternalShowBg((prev) => !prev), []);
-  const toggleBg = onToggleBackgroundEvents ?? toggleInternalBg;
+  const showBackgroundEvents = controlledShowBg ?? false;
   const { optimisticOverrides, handleCommitDrag } = useTimeGridCommit(futureDay, onCommitDragOrResize);
 
   const { vh, compactZoom, pillFloorPx, pillMaxMin } = useGridScale();
@@ -93,7 +89,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   const flashInterval = useBoundaryFlash(activePreviewDrag?.blockedInterval);
 
   const {
-    gridHeightPx, clampedNow, nowTopPx, backgroundCount, lockedSlices, activeSlices,
+    gridHeightPx, clampedNow, nowTopPx, lockedSlices, activeSlices,
     pooledBackgroundSlices, columnSlots, dockedSystemsByKey, activeTicks, gapSlices, gapSystemCounts, reminderGroups,
   } = useTimeGridSlices({
     model, hardLockedBlocks, structure, yMap, nowMinutes: futureDay ? null : nowMinutes, showBackgroundEvents, optimisticOverrides, focusRange, ticksVisible,
@@ -132,7 +128,6 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
           <JumpToNowChip visible={!futureDay} direction={nowOutOfView ? nowDirection : null} language={language} onJump={scrollToNow} />
         </div>
       )}
-      <TimeGridHeader language={language} showBackgroundEvents={showBackgroundEvents} backgroundCount={backgroundCount} onToggleBackgroundEvents={toggleBg} />
 
       <div className="relative flex gap-2 px-2 py-3">
         <TimeGridRuler

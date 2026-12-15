@@ -29,7 +29,7 @@ export const TopBarDesktopNav: React.FC<TopBarDesktopNavProps> = ({
   const idleCls = borderless
     ? sunMode ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-veil/4' : 'text-zinc-400 hover:text-zinc-100 hover:bg-ink/4'
     : 'text-zinc-400 hover:text-zinc-100';
-  const activeCls = 'text-[var(--dr-aqua)] font-semibold';
+  const activeCls = 'text-[var(--dr-aqua)]';
   const sizeCls = borderless ? 'px-2 lg:px-3 text-[13px] rounded-lg' : 'px-2 lg:px-4 py-2 text-[13px] rounded-xl';
 
   return (
