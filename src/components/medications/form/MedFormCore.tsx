@@ -2,6 +2,7 @@ import { FormSection } from './FormSection';
 import { useId } from 'react';
 import { NumberScrub } from '../../ui/scrub/NumberScrub';
 import { GlassButton } from '../../ui/GlassButton';
+import { GlassInput } from '../../ui/GlassInput';
 import { DayPaintRow } from '../../dashboard/medForm/WeekdayFastingControls';
 import { FastingPolicyPicker } from './FastingPolicyPicker';
 import { ConflictPill } from './ConflictPill';
@@ -23,16 +24,14 @@ export function MedIdentity({ form, onSuggestAnchor }: {
     <div className="grid gap-3">
       <div className="flex flex-col gap-2">
         <label htmlFor={`${id}-name`} className="text-sm font-medium">اسم الدواء</label>
-        <input
+        <GlassInput
           id={`${id}-name`}
-          type="text"
           dir="auto"
           required
           maxLength={80}
           placeholder="اسم الدواء على العبوة"
           value={name}
-          onChange={(event) => form.changeField('name', event.currentTarget.value)}
-          className="min-h-[44px] rounded-xl border border-hairline sun:border-[var(--dr-control-boundary)] bg-[var(--bg-surface)] px-3 text-start text-base text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--dr-aqua)]"
+          onValueChange={(next) => form.changeField('name', next)}
         />
       </div>
       <DoseInstructionPicker
