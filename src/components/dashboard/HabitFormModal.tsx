@@ -142,7 +142,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             onClick={(e) => e.stopPropagation()}
             onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.
-            className="flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] h-full max-h-full sm:h-auto sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] px-5 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(500px,calc(92dvh_-_230px))]"
+            className="flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-full sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] px-5 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(500px,calc(92dvh_-_230px))]"
           >
         <div className="flex items-center justify-between gap-2">
           <h2 className={`${sheetTitle} flex items-center gap-2`}>
@@ -212,7 +212,6 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           />
         )}
 
-        {/* d) Save: tap = active, hold 450ms = مؤجلة */}
         {confirmDiscard ? (
           <div role="alertdialog" aria-label="تجاهل التغييرات غير المحفوظة؟" className="flex flex-wrap items-center gap-2 border-t border-hairline pt-2 pb-4 sm:pb-0">
             <p className="w-full text-xs font-medium text-ink">تجاهل التغييرات غير المحفوظة؟</p>

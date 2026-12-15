@@ -17,7 +17,7 @@ export const HydrationHeader: React.FC<{
       <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
       <span>{isFastingToday ? 'الماء · الصيام' : t(language, 'hydrationTitle')}</span>
     </h2>
-    <div className="font-mono-tabular text-xs flex items-center gap-2">
+    <div className="font-mono-tabular text-[13px] flex items-center gap-2">
       <span className="font-bold text-[var(--dr-aqua)]">
         <bdi dir="ltr">{cupsLogged}/{targetCups}</bdi>
       </span>

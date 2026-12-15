@@ -101,7 +101,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
     return e.pointerType !== 'mouse' && Boolean(r) && !isInRect(e.clientX, e.clientY, { left: r!.left, right: r!.right, top: r!.bottom - resizeTouchPx, bottom: r!.bottom });
   };
   // One border colour at a time: a clash outranks "now", which outranks the kind.
-  const borderClass = item.taskClash ? 'border-amber-400/70' : isNow ? 'border-[var(--dr-aqua)]/60' : `${surface.borderClass} hover:border-[var(--dr-aqua)]/50`;
+  const borderClass = item.taskClash ? 'border-[var(--dr-warning)]/70' : isNow ? 'border-[var(--dr-aqua)]/60' : `${surface.borderClass} hover:border-[var(--dr-aqua)]/50`;
   const interactive = movable || Boolean(onSelect);
 
   return (

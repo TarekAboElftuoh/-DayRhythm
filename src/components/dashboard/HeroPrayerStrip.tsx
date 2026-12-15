@@ -60,8 +60,11 @@ export function HeroPrayerStrip({
                   <bdi dir="ltr">{showLivePrayer ? formatMinutes12h(p.alarmMinutes, language) : '--:--'}</bdi>
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
-                  <div className="mt-1 whitespace-nowrap font-mono-tabular text-[11px] text-[var(--text-muted)]">
-                    <bdi dir="ltr">{formatMinutes12h(p.adhanMinutes, language)}</bdi>
+                  <div className="mt-1 text-[11px] leading-tight text-[var(--text-muted)]">
+                    <div className="truncate">الأذان</div>
+                    <div className="whitespace-nowrap font-mono-tabular">
+                      <bdi dir="ltr">{formatMinutes12h(p.adhanMinutes, language)}</bdi>
+                    </div>
                   </div>
                 )}
                 {isNextPrayer && (

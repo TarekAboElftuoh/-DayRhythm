@@ -62,14 +62,14 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
       >
         <span className="flex items-center gap-2 min-w-0">
           <CalendarDays className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-xs font-bold text-[var(--text-primary)] truncate">سجل الترطيب</span>
+          <span className="text-[13px] font-bold text-[var(--text-primary)] truncate">سجل الترطيب</span>
         </span>
 
         <span className="flex items-center gap-1.5 font-mono-tabular text-[11px] shrink-0">
-          <span className="text-[var(--text-muted)]">
+          <span className="hidden sm:inline text-[var(--text-muted)]">
             المتوسط <strong className="text-ink"><bdi dir="ltr">{summary.averageCups}</bdi></strong>
           </span>
-          <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
+          <span className="hidden sm:inline text-[var(--text-muted)]" aria-hidden="true">·</span>
           <strong className={summary.metDays > 0 ? 'text-[var(--dr-success)]' : 'text-ink'}>
             <bdi dir="ltr">{summary.metDays}/{summary.totalDays}</bdi>
           </strong>
@@ -142,7 +142,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
               </ul>
 
               <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2" aria-live="polite">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-bold text-[var(--text-primary)]">{selected.isToday ? 'اليوم' : selected.labelAr}</span>
                     <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${TONE_BADGE[selected.tone]}`}>

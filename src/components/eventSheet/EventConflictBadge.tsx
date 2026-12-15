@@ -47,9 +47,9 @@ export const EventConflictBadge: React.FC<EventConflictBadgeProps> = ({
               type="button"
               aria-expanded={expanded}
               onClick={() => setExpandedKey(expanded ? null : warningText)}
-              className="dr-press dr-press--flat flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg text-start text-xs text-amber-200 sun:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]"
+              className="dr-press dr-press--flat flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg text-start text-xs text-[var(--dr-warning-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]"
             >
-              <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-800" aria-hidden="true" />
+              <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-warning)]" aria-hidden="true" />
               <span className={expanded ? 'leading-5' : 'line-clamp-2 leading-5'}>
                 {warningText}
               </span>

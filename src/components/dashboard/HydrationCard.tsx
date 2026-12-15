@@ -59,7 +59,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         />
 
         {hasCups && (
-          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 text-xs font-mono-tabular text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 text-[13px] font-mono-tabular text-ink">
             <div className="min-w-0">
               {next ? (
                 <>
@@ -98,7 +98,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         )}
 
         {weatherInfo && weatherInfo.heatBonusMl > 0 && (
-          <div className="text-xs font-mono-tabular text-[var(--text-muted)]">
+          <div className="text-[13px] font-mono-tabular text-[var(--text-muted)]">
             <bdi dir="ltr">+{weatherInfo.heatBonusMl}</bdi> مل إضافية بسبب الحرارة (<bdi dir="ltr">{weatherInfo.maxTempC}°C</bdi>)
           </div>
         )}
