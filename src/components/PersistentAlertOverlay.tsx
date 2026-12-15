@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, m } from 'framer-motion';
-import { Droplets, Pill } from 'lucide-react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { BellOff, Check, Droplets, Pill } from 'lucide-react';
 import { hasPlayedAlertId, playTaskSignature, unlockAudioContext } from '../engines/audioEngine';
 import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { getAndroidBridge, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
@@ -12,7 +12,7 @@ import { useAlertSpace } from '../hooks/useAlertSpace';
 import { shouldAutoSnooze, type SoundRule } from '../app/alertAudioPolicy';
 import { classifyAlertRole } from '../app/silencePolicy';
 import { isAdhanAlert } from './alertCardParts';
-import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
+import { resolveAlertPrimaryAction, type AlertPrimaryIconKind } from './mobileAlertModel';
 
 export interface PersistentAlertItem extends NativeMedicationSafetyFields {
   id: string;
@@ -55,6 +55,13 @@ interface PersistentAlertOverlayProps {
   onSnoozeAlert?: (alert: PersistentAlertItem, minutes: number) => void;
 }
 
+function primaryIconFor(kind: AlertPrimaryIconKind): React.ReactNode {
+  if (kind === 'water') return <Droplets strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />;
+  if (kind === 'med') return <Pill strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />;
+  if (kind === 'stop') return <BellOff strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />;
+  return <Check strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />;
+}
+
 export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   alert,
   defaultSnoozeMinutes = 5,
@@ -63,10 +70,13 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   onAutoSnooze,
   onSnoozeAlert,
 }) => {
+  const prefersReduced = useReducedMotion();
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const snoozeMin = defaultSnoozeMinutes === 10 || defaultSnoozeMinutes === 15 ? defaultSnoozeMinutes : 5;
+  const instanceKey = alert ? `${alert.id}:${alert.createdAtMs}` : '';
   const alertKey = alert?.occurrenceKey ?? alert?.blockId ?? alert?.id;
   const isAdhan = Boolean(alert && (isAdhanAlert(alert) || classifyAlertRole(alertKey, alert.category) === 'prayer'));
+
   const lastVibratedAlertIdRef = useRef<string | null>(null);
   const lastSoundAlertIdRef = useRef<string | null>(null);
   const onDismissRef = useRef(onDismiss);
@@ -74,6 +84,12 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   const onAutoSnoozeRef = useRef(onAutoSnooze);
   onAutoSnoozeRef.current = onAutoSnooze;
   const autoSnoozedRef = useRef<string | null>(null);
+
+  // Single-fire latch per displayed alert instance: blocks double-taps & taps during exit animation.
+  const actedKeyRef = useRef<string | null>(null);
+  const [actedKey, setActedKey] = useState<string | null>(null);
+  const isActing = Boolean(instanceKey && actedKey === instanceKey);
+
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   useAlertSpace(host);
 
@@ -83,9 +99,6 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
       return;
     }
     setNowMs(Date.now());
-
-    // Only vibrate ONCE per new alert ID, and ONLY if NOT running in Android native APK
-    // (Android native APK already uses hardware Vibrator on STREAM_ALARM channel)
     const isAndroidNative = Boolean(getAndroidBridge());
     const isMobileUa =
       typeof navigator !== 'undefined' &&
@@ -111,7 +124,6 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
       vibratePattern([0, 180, 90, 260, 90, 180]);
     }
 
-    // Keep deadlines running even when the document is hidden.
     const tick = () => {
       const t = Date.now();
       setNowMs(t);
@@ -120,7 +132,8 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
         return;
       }
       const shownKey = `${alert.id}:${alert.createdAtMs}`;
-      if (!isAdhan && autoSnoozedRef.current !== shownKey && onAutoSnoozeRef.current && shouldAutoSnooze(alert, t, isAndroidNative)) {
+      if (!isAdhan && autoSnoozedRef.current !== shownKey && actedKeyRef.current !== shownKey
+        && onAutoSnoozeRef.current && shouldAutoSnooze(alert, t, isAndroidNative)) {
         autoSnoozedRef.current = shownKey;
         onAutoSnoozeRef.current(alert, snoozeMin);
         return;
@@ -135,36 +148,32 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
     };
   }, [alert?.id, alert?.createdAtMs, alert?.durationMs, alert?.isContinuous, isAdhan, snoozeMin, allowVibration]);
 
+  const claimSingleAction = (run: () => void) => {
+    if (!alert || !instanceKey || actedKeyRef.current === instanceKey) return;
+    actedKeyRef.current = instanceKey;
+    setActedKey(instanceKey);
+    run();
+  };
+
   const elapsedMs = alert ? Math.max(0, nowMs - alert.createdAtMs) : 0;
   const remainingSec = alert ? Math.max(0, Math.ceil((alert.durationMs - elapsedMs) / 1000)) : 0;
   const progressPct = !alert
     ? 0
     : alert.isContinuous
       ? 100
-      : Math.max(0, Math.min(100, ((alert.durationMs - elapsedMs) / alert.durationMs) * 100));
+      : Math.max(0, Math.min(100, ((alert.durationMs - elapsedMs) / Math.max(1, alert.durationMs)) * 100));
   const remFormatted = `${String(Math.floor(remainingSec / 60)).padStart(2, '0')}:${String(remainingSec % 60).padStart(2, '0')}`;
-
   const isWater = Boolean(alert && (alert.category === 'water' || alert.isHydration));
-  const isWakeElectrolyte = Boolean(alert?.isWakeElectrolyte);
-  // "تم" completes the underlying item; X only closes. Both carry the exact occurrenceKey.
-  const handleDone = () => {
-    if (alert) onDismiss({ occurrenceKey: alert.occurrenceKey, done: true });
-  };
+  const primary = resolveAlertPrimaryAction(alert, isAdhan);
 
-  // One completion button, named after what it completes.
-  const done = isWater
-    ? isWakeElectrolyte
-      ? { label: 'شربت الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FBBF24] text-on-accent sun:text-ink' }
-      : { label: 'شربت كوبًا من الماء', icon: <Droplets strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#38BDF8] text-on-accent sun:text-ink' }
-    : alert?.medicationId
-      ? { label: 'تناولت الجرعة', icon: <Pill strokeWidth={1.75} className="h-4 w-4" />, className: 'bg-[#FB7185] text-on-accent sun:text-ink' }
-      : alert?.taskId && alert.taskListId
-        ? { label: 'أنجزت المهمة', className: 'bg-[#34D399] text-on-accent sun:text-ink' }
-        : null;
-
-  const canComplete = !isAdhan && Boolean(done || (alert && !alert.isTest && (
-    alert.habitId || alert.blockId || alert.dayTaskId || parseDayTaskAlarmId(alert.occurrenceKey)
-  )));
+  const motionProps = prefersReduced
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.14 } }
+    : {
+        initial: { opacity: 0, y: 14, scale: 0.98 },
+        animate: { opacity: 1, y: 0, scale: 1 },
+        exit: { opacity: 0, y: 10, scale: 0.98 },
+        transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const },
+      };
 
   if (typeof document === 'undefined') return null;
   return createPortal(
@@ -172,19 +181,22 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
       ref={setHost}
       className={[
         'fixed z-[310] grid pointer-events-none inset-x-7 bottom-[calc(4.75rem+env(safe-area-inset-bottom))]',
-        'transition-[translate] duration-200 ease-out motion-reduce:transition-none max-md:[body:has([aria-modal=true])_&]:translate-y-16',
+        'transition-[bottom] duration-200 ease-out motion-reduce:transition-none',
+        'max-md:[body:has([aria-modal=true])_&]:bottom-[max(1rem,env(safe-area-inset-bottom))]',
         'md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
       ].join(' ')}
     >
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {alert && (
           <m.div
-            key={alert.id}
-            initial={{ opacity: 0, y: 10, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.97 }}
-            transition={{ duration: 0.19, ease: 'easeOut' }}
-            className="col-start-1 row-start-1 self-end min-w-0 pointer-events-auto overflow-y-auto overscroll-contain max-h-[calc(100dvh-5.75rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] md:max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]"
+            key={instanceKey}
+            {...motionProps}
+            className={[
+              'col-start-1 row-start-1 self-end min-w-0 overflow-y-auto overscroll-contain',
+              isActing ? 'pointer-events-none' : 'pointer-events-auto',
+              'max-h-[calc(100dvh-5.75rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
+              'md:max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
+            ].join(' ')}
           >
             <AlertCard
               data={{
@@ -195,7 +207,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
                 time12h: alert.time12h,
                 isAdhan,
                 isWater,
-                isWakeElectrolyte,
+                isWakeElectrolyte: Boolean(alert.isWakeElectrolyte),
                 isMedication: alert.category === 'medication',
                 isContinuous: alert.isContinuous,
               }}
@@ -203,12 +215,12 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
               countdownText={remFormatted}
               queuedCount={alert.queuedCount}
               snoozeMinutes={snoozeMin}
-              doneLabel={canComplete ? (done?.label ?? 'تم') : 'إيقاف التنبيه'}
-              doneIcon={canComplete ? done?.icon : undefined}
-              doneClassName={canComplete ? done?.className : undefined}
-              onSnooze={!isAdhan && onSnoozeAlert ? () => onSnoozeAlert(alert, snoozeMin) : undefined}
-              onDone={canComplete ? handleDone : () => onDismiss({ occurrenceKey: alert.occurrenceKey })}
-              onClose={canComplete ? () => onDismiss({ occurrenceKey: alert.occurrenceKey }) : undefined}
+              doneLabel={primary.label}
+              doneIcon={primaryIconFor(primary.iconKind)}
+              disabled={isActing}
+              onSnooze={!isAdhan && onSnoozeAlert ? () => claimSingleAction(() => onSnoozeAlert(alert, snoozeMin)) : undefined}
+              onDone={() => claimSingleAction(() => onDismiss({ occurrenceKey: alert.occurrenceKey, done: primary.canComplete || undefined }))}
+              onClose={() => claimSingleAction(() => onDismiss({ occurrenceKey: alert.occurrenceKey }))}
             />
           </m.div>
         )}

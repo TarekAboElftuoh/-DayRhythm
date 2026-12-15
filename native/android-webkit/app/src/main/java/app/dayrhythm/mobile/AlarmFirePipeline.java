@@ -208,9 +208,11 @@ final class AlarmFirePipeline {
                 AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, fusionJson, alarmId, title, false);
             }
 
-            // Launch desktop-style AlarmActivity card only when screen is off or device is locked
+            // Locked / screen off → full-screen card; unlocked + app open → instant in-app Glass card.
             if (posted && fullScreen) {
                 AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
+            } else if (posted) {
+                AlarmScreen.deliverToForegroundWebView(alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
             }
 
             // Spotify Connect: Ultra-low latency LAN broadcast + cloud trigger (<5ms local)

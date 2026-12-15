@@ -45,6 +45,8 @@ export interface AlertCardProps {
   /** Extra snooze presets (large size shows 5/10/15). */
   snoozePresets?: number[];
   onClose?: () => void;
+  /** Locks action buttons after the first tap to prevent duplicate triggers. */
+  disabled?: boolean;
   /** Footer line (e.g. elapsed time on the big card). */
   footer?: React.ReactNode;
   className?: string;
@@ -99,7 +101,7 @@ export const AlertMetaRow: React.FC<{
       </>
     )}
     {typeof queuedCount === 'number' && queuedCount > 0 && (
-      <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/15 px-2 py-0.5 text-xs font-semibold text-[var(--dr-aqua)] sun:text-[var(--dr-ink-on-wash)]">
+      <span className="rounded-full border border-hairline bg-veil/60 sun:bg-well px-2 py-0.5 text-xs font-semibold text-ink">
         <bdi dir="ltr">+{queuedCount}</bdi> في الانتظار
       </span>
     )}

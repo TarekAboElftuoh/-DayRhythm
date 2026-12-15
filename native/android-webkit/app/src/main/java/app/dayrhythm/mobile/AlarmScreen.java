@@ -113,4 +113,34 @@ final class AlarmScreen {
             if (lock != null && lock.isHeld()) lock.release();
         }
     }
+
+    /** Pushes an unlocked-screen alarm straight into the open WebView so the mobile Glass alert card appears immediately. */
+    static void deliverToForegroundWebView(
+            String alarmId, String kind, String title, String body, String medId,
+            String doseTime, int snoozeMin, String fusionJson
+    ) {
+        MainActivity activity = MainActivity.activeInstance;
+        if (!MainActivity.isInForeground || activity == null || activity.isFinishing()) return;
+        try {
+            org.json.JSONObject detail = new org.json.JSONObject()
+                    .put("alarmId", alarmId != null ? alarmId : "")
+                    .put("kind", kind != null ? kind : "general")
+                    .put("title", title != null ? title : "تنبيه إيقاع اليوم")
+                    .put("body", body != null ? body : "")
+                    .put("medicationId", medId != null ? medId : "")
+                    .put("doseTime24", doseTime != null ? doseTime : "")
+                    .put("snoozeMinutes", ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMin));
+            if (fusionJson != null && !fusionJson.isEmpty()) {
+                org.json.JSONObject f = new org.json.JSONObject(fusionJson);
+                for (String k : new String[]{"occurrenceKey", "sourceLabel", "soundFamily", "habitId", "dayTaskId", "taskId", "taskListId", "blockId"}) {
+                    String v = f.optString(k, "");
+                    if (!v.isEmpty()) detail.put(k, v);
+                }
+            }
+            activity.evaluateJavascriptInWebView(
+                    "window.dispatchEvent(new CustomEvent('dayrhythm:native-alert-fired', { detail: " + detail + " }));"
+            );
+        } catch (Exception ignored) {
+        }
+    }
 }

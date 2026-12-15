@@ -20,6 +20,9 @@ import { commitAlertDone } from './commitAlertDone';
 import { DAYTASK_COMPLETE_EVENT } from './completeAlertItem';
 import { shouldDismissAlarmForQuickAction } from './quickActionAlarmPolicy';
 import { shouldSuppressRemoteHabitOnAndroid } from './remoteAlertSignals';
+import { hasFiredInSession, isOccurrenceDismissed, markFiredInSession } from './alarmOccurrenceGuard';
+import { enqueueAlert, queuedAlertCount } from './alertQueue';
+import { buildUnlockedNativeAlertItem, type NativeFiredAlertDetail } from '../components/mobileAlertModel';
 import { isQuickAction, persistQuickAction, QUICK_ACTION_RECEIPT_KEY, readQuickActionReceipts } from './androidQuickActionHelpers';
 
 export { persistQuickAction };
@@ -164,6 +167,23 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       }
       p.handleAcknowledgeAudioAlert(detail?.occurrenceKey ? { occurrenceKey: detail.occurrenceKey } : undefined);
     };
+    const onNativeAlertFired = (ev: Event) => {
+      const detail = (ev as CustomEvent<NativeFiredAlertDetail>).detail;
+      if (!detail) return;
+      const item = buildUnlockedNativeAlertItem(detail, p.activeTimeZone);
+      const occ = item.occurrenceKey;
+      if (occ && (isOccurrenceDismissed(occ) || hasFiredInSession(occ))) return;
+      if (occ) markFiredInSession(occ);
+      p.setAlarmRinging(true);
+      if (p.persistentAlertRef.current || queuedAlertCount() > 0) {
+        if (!occ || p.persistentAlertRef.current?.occurrenceKey !== occ) {
+          enqueueAlert({ item, isRemoteSignal: true });
+          p.setPersistentAlert((prev) => (prev ? { ...prev, queuedCount: queuedAlertCount() } : prev));
+        }
+        return;
+      }
+      p.setPersistentAlert(item);
+    };
     const onCloudAlertTrigger = (ev: Event) => {
       const detail = (ev as CustomEvent<CloudAlertDetail>).detail;
       if (shouldSuppressRemoteHabitOnAndroid(detail)) return;
@@ -185,6 +205,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       'dayrhythm:alert-snoozed': onAlertSnoozed,
       'dayrhythm:native-quick-actions': onNativeQuickActions,
       'dayrhythm:alert-dismissed': onAlertDismissed,
+      'dayrhythm:native-alert-fired': onNativeAlertFired,
       'dayrhythm:cloud-alert-trigger': onCloudAlertTrigger,
       [DAYTASK_COMPLETE_EVENT]: onDayTaskComplete,
     };

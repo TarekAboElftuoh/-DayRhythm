@@ -52,10 +52,10 @@ final class AlarmCardStyle {
     }
 
     static String doneLabel(String kind) {
-        if ("water".equals(kind)) return "💧 شربت كوب ماء";
-        if ("medication".equals(kind)) return "💊 أخذت الجرعة";
-        if ("charge".equals(kind)) return "🔋 فصلت الشاحن";
-        return "✓ تم";
+        if ("water".equals(kind)) return "شربت كوب ماء";
+        if ("medication".equals(kind)) return "تناولت الجرعة";
+        if ("charge".equals(kind)) return "فصلت الشاحن";
+        return "تم";
     }
 
     /** Keeps the card centred when it fits and scrolls it when a long body or large font does not. */

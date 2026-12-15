@@ -32,37 +32,25 @@ import androidx.core.app.NotificationCompat;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Alarm channel and the interactive alert notification (إيقاف / تم / تأجيل). */
+/** Alarm channel and the unlocked-screen heads-up alert notification (تم / تأجيل / إيقاف). */
 final class AlarmNotifier {
-    private AlarmNotifier() {
-    }
+    private AlarmNotifier() {}
 
     private static final String LEGACY_CHANNEL_ID = "dayrhythm_exact_alarms_v2";
+    private static final int PI_FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
-    // The status bar shrinks setSmallIcon to a plain monochrome silhouette, so a full-color
-    // launcher icon reads as the same indistinct blob for every category — prayer, water, task
-    // and medication all looked identical at a glance. Each category now gets its own simple
-    // shape (crescent, droplet, cross, calendar, check, bolt) so they're tellable apart by sight
-    // the same way per-category tones already made them tellable apart by ear.
     private static int smallIconForKind(String kind) {
         if (kind == null) return R.drawable.ic_notif_default;
         switch (kind) {
-            case "prayer":
-                return R.drawable.ic_notif_prayer;
-            case "water":
-                return R.drawable.ic_notif_water;
-            case "medication":
-                return R.drawable.ic_notif_medication;
+            case "prayer": return R.drawable.ic_notif_prayer;
+            case "water": return R.drawable.ic_notif_water;
+            case "medication": return R.drawable.ic_notif_medication;
             case "event":
-            case "calendar":
-                return R.drawable.ic_notif_calendar;
+            case "calendar": return R.drawable.ic_notif_calendar;
             case "task":
-            case "habit":
-                return R.drawable.ic_notif_task;
-            case "charge":
-                return R.drawable.ic_notif_charge;
-            default:
-                return R.drawable.ic_notif_default;
+            case "habit": return R.drawable.ic_notif_task;
+            case "charge": return R.drawable.ic_notif_charge;
+            default: return R.drawable.ic_notif_default;
         }
     }
 
@@ -70,42 +58,38 @@ final class AlarmNotifier {
         if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-
         try {
             nm.deleteNotificationChannel(LEGACY_CHANNEL_ID);
             nm.deleteNotificationChannel("dayrhythm_keepalive_v2");
             nm.deleteNotificationChannel("dayrhythm_reminders_v3");
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
 
-        NotificationChannel existing = nm.getNotificationChannel(CHANNEL_ID);
-        if (existing != null) return;
-
-        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات إيقاع اليوم",
-                NotificationManager.IMPORTANCE_HIGH);
+        if (nm.getNotificationChannel(CHANNEL_ID) != null) return;
+        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات إيقاع اليوم", NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("تنبيهات الصلاة وشرب الماء والعلاجات والمهام — بصوت التطبيق نفسه لكل نوع");
         ch.enableVibration(true);
         ch.setVibrationPattern(AlarmAudioEngine.VIBRATION_PATTERN);
-        // No channel sound: the app plays its own sound for each category (playNativeAlarmSound).
         ch.setSound(null, null);
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         ch.setBypassDnd(true);
         nm.createNotificationChannel(ch);
     }
 
+    private static Intent baseActionIntent(Context context, String action, int notifId, String alarmId,
+            String kind, String medId, String doseTime, String fusion) {
+        return new Intent(context, ReminderAlarmReceiver.class)
+                .setAction(action)
+                .putExtra(EXTRA_NOTIF_ID, notifId)
+                .putExtra(EXTRA_ALARM_ID, alarmId)
+                .putExtra(EXTRA_KIND, kind)
+                .putExtra(EXTRA_MED_ID, medId)
+                .putExtra(EXTRA_DOSE_TIME, doseTime)
+                .putExtra(EXTRA_FUSION, fusion);
+    }
+
     static boolean showInteractiveNotification(
-            Context context,
-            int notifId,
-            String alarmId,
-            String kind,
-            String title,
-            String body,
-            String medId,
-            String doseTime,
-            int snoozeMin,
-            boolean fullScreen,
-            String fusionJson,
-            boolean silent
+            Context context, int notifId, String alarmId, String kind, String title, String body,
+            String medId, String doseTime, int snoozeMin, boolean fullScreen, String fusionJson, boolean silent
     ) {
         final String fusion = fusionJson != null ? fusionJson : "";
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -120,103 +104,47 @@ final class AlarmNotifier {
             if (group != null && group.isBlocked()) return false;
         }
 
-        Intent openIntent = new Intent(context, MainActivity.class);
-        openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent contentPi = PendingIntent.getActivity(
-                context,
-                notifId,
-                openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        Intent openIntent = new Intent(context, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent contentPi = PendingIntent.getActivity(context, notifId, openIntent, PI_FLAGS);
 
-        Intent doneIntent = new Intent(context, ReminderAlarmReceiver.class);
-        doneIntent.setAction(ACTION_MARK_DONE);
-        doneIntent.putExtra(EXTRA_NOTIF_ID, notifId);
-        doneIntent.putExtra(EXTRA_ALARM_ID, alarmId);
-        doneIntent.putExtra(EXTRA_KIND, kind);
-        doneIntent.putExtra(EXTRA_MED_ID, medId);
-        doneIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
-        doneIntent.putExtra(EXTRA_FUSION, fusion);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        boolean mayNeedConfirmation = "medication".equals(kind)
+        Intent doneIntent = baseActionIntent(context, ACTION_MARK_DONE, notifId, alarmId, kind, medId, doseTime, fusion);
+        boolean mayNeedConfirm = "medication".equals(kind)
                 && MedicationDose.requiresConfirmation(System.currentTimeMillis(), MedicationDose.safeTime(fusion));
-        PendingIntent donePi = mayNeedConfirmation
-                ? PendingIntent.getActivity(context, notifId + 100_000,
-                        doneIntent.setClass(context, MedicationTakenActivity.class), flags)
-                : PendingIntent.getBroadcast(context, notifId + 100_000, doneIntent, flags);
+        PendingIntent donePi = mayNeedConfirm
+                ? PendingIntent.getActivity(context, notifId + 100_000, doneIntent.setClass(context, MedicationTakenActivity.class), PI_FLAGS)
+                : PendingIntent.getBroadcast(context, notifId + 100_000, doneIntent, PI_FLAGS);
 
-        Intent snoozeIntent = new Intent(context, ReminderAlarmReceiver.class);
-        snoozeIntent.setAction(ACTION_SNOOZE);
-        snoozeIntent.putExtra(EXTRA_NOTIF_ID, notifId);
-        snoozeIntent.putExtra(EXTRA_ALARM_ID, alarmId);
-        snoozeIntent.putExtra(EXTRA_KIND, kind);
-        snoozeIntent.putExtra(EXTRA_TITLE, title);
-        snoozeIntent.putExtra(EXTRA_BODY, body);
-        snoozeIntent.putExtra(EXTRA_MED_ID, medId);
-        snoozeIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
-        snoozeIntent.putExtra(EXTRA_SNOOZE_MIN, snoozeMin);
-        snoozeIntent.putExtra(EXTRA_FUSION, fusion);
-        PendingIntent snoozePi = PendingIntent.getBroadcast(
-                context,
-                notifId + 200_000,
-                snoozeIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        Intent snoozeIntent = baseActionIntent(context, ACTION_SNOOZE, notifId, alarmId, kind, medId, doseTime, fusion)
+                .putExtra(EXTRA_TITLE, title).putExtra(EXTRA_BODY, body).putExtra(EXTRA_SNOOZE_MIN, snoozeMin);
+        PendingIntent snoozePi = PendingIntent.getBroadcast(context, notifId + 200_000, snoozeIntent, PI_FLAGS);
 
-        // Locked / screen off → full-screen alert (AlarmActivity). Phone in use → Android shows a
-        // heads-up banner from the top instead, never a full-screen takeover.
-        Intent fsIntent = new Intent(context, AlarmActivity.class);
-        fsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
-        fsIntent.putExtra(EXTRA_NOTIF_ID, notifId);
-        fsIntent.putExtra(EXTRA_ALARM_ID, alarmId);
-        fsIntent.putExtra(EXTRA_KIND, kind);
-        fsIntent.putExtra(EXTRA_TITLE, title);
-        fsIntent.putExtra(EXTRA_BODY, body);
-        fsIntent.putExtra(EXTRA_MED_ID, medId);
-        fsIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
-        fsIntent.putExtra(EXTRA_SNOOZE_MIN, snoozeMin);
-        fsIntent.putExtra(EXTRA_FUSION, fusion);
-        PendingIntent fullScreenPi = PendingIntent.getActivity(
-                context,
-                notifId + 300_000,
-                fsIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        Intent fsIntent = new Intent(context, AlarmActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+                .putExtra(EXTRA_NOTIF_ID, notifId).putExtra(EXTRA_ALARM_ID, alarmId).putExtra(EXTRA_KIND, kind)
+                .putExtra(EXTRA_TITLE, title).putExtra(EXTRA_BODY, body).putExtra(EXTRA_MED_ID, medId)
+                .putExtra(EXTRA_DOSE_TIME, doseTime).putExtra(EXTRA_SNOOZE_MIN, snoozeMin).putExtra(EXTRA_FUSION, fusion);
+        PendingIntent fullScreenPi = PendingIntent.getActivity(context, notifId + 300_000, fsIntent, PI_FLAGS);
 
-        Intent dismissIntent = new Intent(context, ReminderAlarmReceiver.class);
-        dismissIntent.setAction(ACTION_DISMISS);
-        dismissIntent.putExtra(EXTRA_NOTIF_ID, notifId);
-        dismissIntent.putExtra(EXTRA_ALARM_ID, alarmId);
-        dismissIntent.putExtra(EXTRA_KIND, kind);
-        dismissIntent.putExtra(EXTRA_MED_ID, medId);
-        dismissIntent.putExtra(EXTRA_FUSION, fusion);
-        PendingIntent dismissPi = PendingIntent.getBroadcast(
-                context,
-                notifId + 400_000,
-                dismissIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
+        Intent dismissIntent = baseActionIntent(context, ACTION_DISMISS, notifId, alarmId, kind, medId, "", fusion);
+        PendingIntent dismissPi = PendingIntent.getBroadcast(context, notifId + 400_000, dismissIntent, PI_FLAGS);
 
         String doneLabel = AlarmCardStyle.doneLabel(kind);
         String kindLabelAr = AlarmCardStyle.categoryLabel(kind, alarmId, fusion);
-
-        String time12h = new java.text.SimpleDateFormat("hh:mm a", new java.util.Locale("ar")).format(new java.util.Date());
+        String time12h = LiveStatusText.formatClock12hWestern(System.currentTimeMillis());
         String displayTitle = (title != null && !title.isEmpty()) ? title : "تنبيه إيقاع اليوم";
         String summary = displayTitle.contains(kindLabelAr) ? time12h : kindLabelAr + " · " + time12h;
         String baseDesc = (body != null && !body.trim().isEmpty()) ? body.trim() : summary;
         String occurrenceKey = QuickActionProcessor.fusionOccurrenceKey(fusion);
         String nextQueueHint = findNextScheduledSummary(context, alarmId, occurrenceKey);
 
-        // Concise priority-ordered lines: 1) Core detail, 2) Next event
         StringBuilder richSb = new StringBuilder(baseDesc);
         if (doseTime != null && !doseTime.isEmpty() && "medication".equals(kind)) {
             richSb.append(" (").append(doseTime).append(")");
         }
-        if (!nextQueueHint.isEmpty()) {
-            richSb.append("\n⏭ ").append(nextQueueHint);
-        }
-        String shownBody = richSb.toString();
+        if (!nextQueueHint.isEmpty()) richSb.append("\nالتالي: ").append(nextQueueHint);
 
+        boolean isPrayer = "prayer".equals(kind);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, silent ? PrayerSilence.CHANNEL_ID : CHANNEL_ID)
                 .setSmallIcon(smallIconForKind(kind))
                 .setContentTitle(displayTitle)
@@ -225,30 +153,29 @@ final class AlarmNotifier {
                 .setStyle(new NotificationCompat.BigTextStyle()
                         .setBigContentTitle(displayTitle)
                         .setSummaryText(summary)
-                        .bigText(shownBody))
+                        .bigText(richSb.toString()))
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setColor(0xFF7FFFD4)
+                .setColor(0xFF0B6E58)
                 .setVibrate(AlarmAudioEngine.VIBRATION_PATTERN)
-                // Tapping opens the app; the alert stays until an action, a swipe or the 1-minute timer.
                 .setAutoCancel(false)
                 .setContentIntent(contentPi)
-                .setDeleteIntent(dismissPi)
-                .addAction(0, "🔕 إيقاف", dismissPi)
-                .addAction(0, doneLabel, donePi)
-                .addAction(0, "⏰ تأجيل " + snoozeMin + " د", snoozePi);
-        if (fullScreen) {
-            builder.setFullScreenIntent(fullScreenPi, true);
+                .setDeleteIntent(dismissPi);
+
+        if (isPrayer) {
+            builder.addAction(0, "إيقاف التنبيه", dismissPi);
+        } else {
+            builder.addAction(0, doneLabel, donePi)
+                    .addAction(0, "تأجيل " + snoozeMin + " د", snoozePi)
+                    .addAction(0, "إيقاف", dismissPi);
         }
+        if (fullScreen) builder.setFullScreenIntent(fullScreenPi, true);
         if (silent) {
-            // No timer: the user reads this after the prayer.
             builder.setSilent(true).setVibrate(null).setPriority(NotificationCompat.PRIORITY_LOW).setAutoCancel(true);
         }
 
         try {
-            // Its own id, never the service's 1001: the service rewrites 1001 with the countdown
-            // every few seconds, which wiped this alert (and its تم / تأجيل buttons) right away.
             nm.notify(notifId, builder.build());
             ActiveAlertStore.put(context, notifId, new AlertIdentity(occurrenceKey, alarmId, kind, medId));
             lastPrimaryAlertPostedMs = System.currentTimeMillis();
@@ -277,12 +204,10 @@ final class AlarmNotifier {
                 if (tMs > now + 20_000L) {
                     String nextTitle = item.optString("title", "").trim();
                     if (nextTitle.isEmpty()) continue;
-                    String clock = new java.text.SimpleDateFormat("hh:mm a", new java.util.Locale("ar")).format(new java.util.Date(tMs));
-                    return nextTitle + " (" + clock + ")";
+                    return nextTitle + " (" + LiveStatusText.formatClock12hWestern(tMs) + ")";
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
         return "";
     }
 }
