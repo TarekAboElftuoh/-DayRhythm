@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Clock, Droplet, Pause, Plus, Sparkles } from 'lucide-react';
+import { Clock, Droplet, Pause, Plus, Sparkles } from 'lucide-react';
 import { EmptyState } from '../../ui/EmptyState';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { cupViewCount } from '../../../engines/hydration/hydrationDays';
@@ -12,9 +12,10 @@ import {
   type CupRules,
   type CupVisualState,
 } from './cupState';
+import { useCupLongPress } from './useCupLongPress';
 
 const TILE_BASE =
-  'relative min-h-[54px] min-w-11 px-1.5 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
+  'relative min-h-[54px] min-w-11 px-1.5 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
 
 const TILE_TONE: Record<CupVisualState, string> = {
   logged:
@@ -33,17 +34,6 @@ const TILE_TONE: Record<CupVisualState, string> = {
     'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink hover:border-[var(--border-active)]',
   unscheduled:
     'border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]',
-};
-
-const SUB_TONE: Record<CupVisualState, string> = {
-  logged: 'text-on-accent/85',
-  'logged-extra': 'text-[var(--dr-ink-on-wash)]/85',
-  late: 'text-amber-400 sun:text-[var(--dr-warning-ink)] font-semibold',
-  paused: 'text-[var(--text-muted)]/80',
-  elapsed: 'text-[var(--text-muted)]/85',
-  next: 'text-[var(--dr-aqua)] sun:text-[var(--dr-ink-on-wash)] font-semibold',
-  upcoming: 'text-[var(--text-muted)]',
-  unscheduled: 'text-[var(--text-muted)]',
 };
 
 /** Refined cup tile grid (>=44px touch target); cups logged past a lowered target stay visible so they can be unticked. */
@@ -67,6 +57,7 @@ export const HydrationCupGrid: React.FC<{
   isFastingToday = false,
   isHistorical = false,
 }) => {
+  const { revealed, bind } = useCupLongPress();
   if (scheduledSlots.length === 0 && !slots.some(Boolean)) {
     return (
       <EmptyState
@@ -117,23 +108,28 @@ export const HydrationCupGrid: React.FC<{
             : 'كوب الاستيقاظ'
           : `كوب ${idx + 1}`;
         const timeText = plan ? formatMinutes12h(plan.timeMinutes, language) : 'إضافي';
+        const press = bind(idx);
         const description = `${label} · ${timeText} · ${cupStateLabelAr(state)}`;
 
         return (
           <Pressable
             key={idx}
             type="button"
-            onClick={() => handleCupToggle(idx, filled)}
+            onClick={() => { if (!press.consumeClick()) handleCupToggle(idx, filled); }}
+            onPointerDown={press.onPointerDown}
+            onPointerUp={press.onPointerUp}
+            onPointerLeave={press.onPointerLeave}
+            onPointerCancel={press.onPointerCancel}
+            onBlur={press.onBlur}
+            onContextMenu={press.onContextMenu}
             aria-pressed={filled}
             aria-label={description}
-            title={description}
             className={`${TILE_BASE} ${TILE_TONE[state]} ${wakeTone}`}
           >
             <span className="inline-flex items-center justify-center gap-1 leading-none">
               <bdi dir="ltr" className="font-mono-tabular text-sm font-bold">
                 {idx + 1}
               </bdi>
-              {state === 'logged' && <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} aria-hidden="true" />}
               {state === 'logged-extra' && <Plus className="w-3 h-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />}
               {state === 'paused' && <Pause className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />}
               {state === 'elapsed' && <Clock className="w-3 h-3 shrink-0 opacity-75" strokeWidth={2} aria-hidden="true" />}
@@ -142,8 +138,11 @@ export const HydrationCupGrid: React.FC<{
               )}
             </span>
 
-            <span className={`font-mono-tabular text-[11px] leading-none whitespace-nowrap ${SUB_TONE[state]}`}>
-              {plan ? <bdi dir="ltr">{timeText}</bdi> : 'إضافي'}
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute bottom-full inset-x-0 z-20 mx-auto mb-1 w-max whitespace-nowrap rounded-lg border border-[var(--border-active)] bg-[var(--bg-surface)] px-2 py-1 font-mono-tabular text-[11px] leading-4 text-ink transition-opacity duration-200 ease-out motion-reduce:transition-none ${revealed === idx ? 'opacity-100' : 'opacity-0'}`}
+            >
+              {plan ? <bdi dir="ltr">{timeText}</bdi> : timeText}
             </span>
 
             {state === 'late' && (

@@ -11,7 +11,7 @@ import {
 } from './radialDialMath';
 import {
   buildDialMagnets, buildDialSectorRuns, buildDialSectors, computeDurationDragValue,
-  isNearDialHandle, resolveDialTimeTarget, snapDialDuration, wrapDayMin,
+  isNearDialHandle, linkedDialMin, resolveDialTimeTarget, snapDialDuration, wrapDayMin,
 } from './habitDialMath';
 
 export type RadialDialProps = Pick<
@@ -66,7 +66,7 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
   const fixedMin = parseMin(habitFixedTime24);
   const repOfAnchor = sectors.find((s) => s.key === habitAnchor)?.rep ?? 8 * 60;
   const bound = !anyFree && !habitMagnet && fixedMin === null ? magnets.find((m) => m.key === habitAnchor) ?? null : null;
-  const linkedMin = magnetState.slot ? wrapDayMin(magnetState.slot.startMin) : null;
+  const linkedMin = linkedDialMin(magnetState.slot, habitMagnet, magnetState.sessions);
   const curMin = linkedMin ?? fixedMin ?? bound?.min ?? repOfAnchor;
   const activeKey = anyFree ? null : bound ? bound.key : dialAnchorAt(curMin, prayers, dailyRhythmPlan);
   const activeMeta = activeKey ? DYNAMIC_HABIT_ANCHOR_LABELS[activeKey] : DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'];
