@@ -45,6 +45,13 @@ export function waterSlotFromKey(key?: string | null): number | undefined {
   return Number.isSafeInteger(cup) && cup >= 1 ? cup - 1 : undefined;
 }
 
+/** Cup position baked into a grid-tap opId (`w_<time>_<client>_<index>`); undefined for keyed/alert ids. */
+export function waterSlotFromOpId(opId?: string | null): number | undefined {
+  const m = opId && !opId.startsWith('w_occ_') ? /^w_[^_]+_[^_]*_(\d{1,2})$/.exec(opId) : null;
+  const slot = m ? Number(m[1]) : NaN;
+  return slot < MAX_DAY_SLOTS ? slot : undefined;
+}
+
 /** Deterministic cup opId for a keyed hydration alert so multi-path taps converge on one cup. */
 export function waterAlertOpId(alertKey?: string | null): string | undefined {
   const clean = typeof alertKey === 'string' ? alertKey.trim() : '';

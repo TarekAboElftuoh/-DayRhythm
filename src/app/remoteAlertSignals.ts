@@ -1,4 +1,4 @@
-import { waterAlertOpId } from '../engines/hydration/hydrationDays';
+import { waterAlertOpId, waterSlotFromOpId } from '../engines/hydration/hydrationDays';
 import { medDateOfSignal } from '../engines/rhythm/medDayContext';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import type { LogWaterCupOptions } from './useHydrationHandlers';
@@ -55,7 +55,8 @@ export function applyRemoteAlertConfirmation(input: RemoteConfirmationInput): vo
     const waterOpId = explicitOpId || waterAlertOpId(alertKey) || fallbackOpId;
     const dateKey = typeof extra?.hydrationDateKey === 'string' ? extra.hydrationDateKey : undefined;
     const slot = extra?.slotIndex;
-    const slotIndex = typeof slot === 'number' && Number.isInteger(slot) ? slot : undefined;
+    // A sender that drops `slotIndex` must not let the cup fall into the first gap (cup 7 landing on cup 1).
+    const slotIndex = typeof slot === 'number' && Number.isInteger(slot) ? slot : waterSlotFromOpId(waterOpId);
     input.logWaterCup({ fromRemote: true, waterOpId, dateKey, slotIndex, alertKey });
     return;
   }

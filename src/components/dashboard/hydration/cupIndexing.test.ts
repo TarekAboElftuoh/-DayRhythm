@@ -1,0 +1,86 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { applyRemoteAlertConfirmation } from '../../../app/remoteAlertSignals';
+import { addCupToDay, emptyHydrationDay, toggleCupInDay } from '../../../engines/hydration/hydrationDays';
+import { mergeRemoteDay } from '../../../engines/hydration/hydrationRemoteDays';
+import type { HydrationDayLog } from '../../../types/dayrhythm';
+
+type Captured = { 'aria-label': string; onClick: () => void };
+const captured: Captured[] = [];
+vi.mock('../../ui/Pressable', () => ({
+  Pressable: (props: Captured) => {
+    captured.push(props);
+    return React.createElement('button', { 'aria-label': props['aria-label'] });
+  },
+}));
+
+import { HydrationCupGrid } from './HydrationCupGrid';
+
+const TOTAL = 7;
+const KEY = '2026-12-15';
+const rules = { nowMinutes: 600, lowEnergyActive: false, waterPaused: false };
+const plan = Array.from({ length: TOTAL }, (_, i) => ({
+  cupIndex: i + 1, timeMinutes: 480 + i * 60, windowAr: '', noteAr: '',
+}));
+
+/** Renders the grid and returns the handler list in DOM order. */
+function renderGrid(onToggle: (i: number) => void): Captured[] {
+  captured.length = 0;
+  renderToStaticMarkup(
+    React.createElement(HydrationCupGrid, {
+      language: 'ar', slots: Array(TOTAL).fill(false), scheduledSlots: plan, onToggleWaterSlot: onToggle, ...rules,
+    })
+  );
+  return [...captured];
+}
+
+describe('hydration cup grid: tapped cup N toggles cup N', () => {
+  beforeEach(() => { captured.length = 0; });
+
+  it('renders cups in 1..N DOM order and routes each tap to its own index', () => {
+    const calls: number[] = [];
+    const tiles = renderGrid((i) => calls.push(i));
+    expect(tiles).toHaveLength(TOTAL);
+    expect(tiles.map((t) => /كوب (\d+)/.exec(t['aria-label'])?.[1])).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    tiles[0].onClick();
+    tiles[6].onClick();
+    expect(calls).toEqual([0, 6]);
+  });
+});
+
+describe('cross-device sync keeps cup positions (no 1 <-> 7 mirror)', () => {
+  const base = (): HydrationDayLog => ({ ...emptyHydrationDay(KEY, 'x', TOTAL), hydrationUpdatedAtMs: 1 });
+  const remoteOf = (d: HydrationDayLog) => ({
+    cupsLogged: d.cupsLogged, slotOpIds: d.slotOpIds, removedOpIds: d.removedOpIds, updatedAtMs: 9,
+  });
+  /** Receiver replay of the water_confirmed signal; `slotIndex` omitted like an old/native sender. */
+  const receiveSignal = (day: HydrationDayLog, opId: string, slotIndex?: number): HydrationDayLog => {
+    let out = day;
+    applyRemoteAlertConfirmation({
+      action: 'water_confirmed',
+      extra: { alertId: 'water', waterOpId: opId, ...(slotIndex !== undefined ? { slotIndex } : {}) },
+      fallbackOpId: 'fallback',
+      alertId: 'water',
+      logWaterCup: (o) => { out = addCupToDay(out, o!.waterOpId!, o!.slotIndex); },
+      toggleMedication: () => {},
+    });
+    return out;
+  };
+  const only = (d: HydrationDayLog) => d.slots.flatMap((s, i) => (s ? [i + 1] : []));
+
+  it.each([[0, 1], [6, 7]])('PC taps cup %i then mobile shows only cup %i, with or without slotIndex', (idx, cup) => {
+    const sender = toggleCupInDay(base(), idx, `w_mk1abc_x9z1_${idx}`);
+    for (const withIndex of [true, false]) {
+      const viaSignal = receiveSignal(base(), `w_mk1abc_x9z1_${idx}`, withIndex ? idx : undefined);
+      expect(only(viaSignal)).toEqual([cup]);
+      expect(only(mergeRemoteDay(viaSignal, remoteOf(sender)))).toEqual([cup]);
+    }
+  });
+
+  it('un-logging cup 1 removes cup 1 and keeps cup 7', () => {
+    const both = toggleCupInDay(toggleCupInDay(base(), 6, 'w_a_b_6'), 0, 'w_a_b_0');
+    const off = toggleCupInDay(both, 0, 'w_c_d_0');
+    expect(only(mergeRemoteDay(both, remoteOf(off)))).toEqual([7]);
+  });
+});
