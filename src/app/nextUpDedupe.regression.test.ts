@@ -43,3 +43,43 @@ describe('Bug B — same name one minute apart', () => {
     expect(far).toHaveLength(2);
   });
 });
+
+describe('Bug B — Android native notification + alarm screen name guards', () => {
+  it('itemName delegates to the AlertNames key that strips emoji, VS16, tags and clock tails', () => {
+    expect(readJava('LiveStatusText.java')).toMatch(/static String itemName\(String text\)[\s\S]*AlertNames\.key\(text\)/);
+    const names = readJava('AlertNames.java');
+    for (const part of ['\\uFE0F', 'التالي', 'الآن', 'منبه', 'جرعة', 'CLOCK_TAIL', 'NON_WORD', 'toLowerCase']) {
+      expect(names).toContain(part);
+    }
+  });
+
+  it('ongoing notification hides a next line that repeats the current item and echoing notes', () => {
+    const src = readJava('LiveStatusNotificationBuilder.java');
+    expect(src).toContain('itemName(nextUp).equalsIgnoreCase(itemName(cleanSched))');
+    expect(src).toContain('AlertNames.withoutEcho(');
+    expect(src).not.toMatch(/setContentText\(titleLine\)/);
+  });
+
+  it('ScheduleAdvancer skips after-candidates with the same item name even under another id', () => {
+    const src = readJava('ScheduleAdvancer.java');
+    expect(src).toContain('itemName(primary.optString("title", ""))');
+    expect(src).toContain('!name.equalsIgnoreCase(itemName(item.optString("title", "")))');
+  });
+
+  it('alarm notification and alarm screen skip the same name in body, label and next line', () => {
+    const notifier = readJava('AlarmNotifier.java');
+    expect(notifier).toContain('AlertNames.withoutEcho(body, displayTitle)');
+    expect(notifier).toContain('findNextScheduledSummary(context, alarmId, occurrenceKey, displayTitle)');
+    expect(notifier).toContain('name.equalsIgnoreCase(LiveStatusText.itemName(nextTitle))');
+    const screen = readJava('AlarmScreenViewBuilder.java');
+    expect(screen).toContain('AlertNames.within(sourceLabel, cleanTitle)');
+    expect(screen).toContain('AlertNames.withoutEcho(body, cleanTitle)');
+    expect(screen).toContain('findNextScheduledSummary(activity, alarmId, title)');
+  });
+
+  it('every touched Java file stays within 240 lines', () => {
+    for (const f of ['AlertNames', 'LiveStatusText', 'LiveStatusNotificationBuilder', 'ScheduleAdvancer', 'AlarmNotifier', 'AlarmScreenViewBuilder']) {
+      expect(readJava(`${f}.java`).split('\n').length).toBeLessThanOrEqual(240);
+    }
+  });
+});
