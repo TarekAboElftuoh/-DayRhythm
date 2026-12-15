@@ -15,7 +15,6 @@ export function DesktopClock({ nowMinutes, language }: {
   const time = formatMinutes12h(Math.floor(nowMinutes), language);
   const [digits, period] = time.split(' ');
   const ar = language === 'ar';
-  const colonAt = digits.indexOf(':');
 
   return (
     <div data-desktop-clock="" dir={ar ? 'rtl' : 'ltr'}
@@ -27,14 +26,12 @@ export function DesktopClock({ nowMinutes, language }: {
       />
       <div dir="ltr" className="flex items-baseline justify-center gap-3">
         <time dateTime={isoTime} className="sr-only">{time}</time>
-        <bdi dir="ltr" data-clock="" aria-hidden="true" className="font-digits inline-flex items-baseline leading-none tabular-nums">
+        <bdi dir="ltr" data-clock="" aria-hidden="true" className="font-digits font-en inline-flex items-baseline leading-none tabular-nums">
           {Array.from(digits, (digit, slot) => {
             const isColon = digit === ':';
             const tone = isColon
-              ? 'mx-1 -translate-y-0.5 text-[30px] font-extralight text-[var(--text-muted)]'
-              : slot < colonAt
-                ? 'text-[46px] font-semibold text-ink'
-                : 'text-[34px] font-light text-[var(--text-primary)]';
+              ? 'mx-1 -translate-y-0.5 text-[38px] font-normal text-[var(--text-muted)]'
+              : 'text-[40px] font-medium text-ink';
             return (
               <span key={slot} className={`grid ${tone}`}>
                 {isColon || reducedMotion ? digit : (

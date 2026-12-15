@@ -59,7 +59,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
 
   const isFriday = weekdayOfIso(props.todayCairoIso) === FRIDAY_WEEKDAY;
   const linkedLabel = habitMagnet ? magnetLabelAr(habitMagnet, isFriday) : null;
-  const [clock, meridiem] = anyFree ? ['— : —', 'ص'] : formatTime24To12h(to24(curMin), 'ar').split(' ');
+  const [clock, meridiem] = anyFree ? ['', ''] : formatTime24To12h(to24(curMin), 'ar').split(' ');
 
   return (
     <>
@@ -110,10 +110,10 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-modal-surface)] border border-hairline flex flex-col items-center justify-center gap-1 md:gap-2 px-2 overflow-hidden"
           style={{ width: pct(R_HUB * 2), height: pct(R_HUB * 2) }}
         >
-          <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-lg sm:text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-semibold ${anyFree ? 'text-[var(--text-muted)]' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
+          <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-lg sm:text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-semibold ${anyFree ? 'invisible' : 'text-[var(--dr-aqua)]'}`} aria-live="polite" aria-hidden={anyFree}>
             {/* Fixed widths: ص / م and 9:55 / 10:00 never shift the text. */}
             <bdi dir="ltr" className="inline-block w-[5ch] text-center">{clock}</bdi>
-            <span className={`inline-block w-[1.2em] text-center ${anyFree ? 'invisible' : ''}`}>{meridiem}</span>
+            <span className="inline-block w-[1.2em] text-center">{meridiem}</span>
           </span>
           <span
             className="inline-flex items-center gap-1 px-2 md:px-3 py-1 rounded-full whitespace-nowrap max-w-[92%] truncate text-[11px] md:text-sm lg:text-base font-semibold border border-hairline text-ink"

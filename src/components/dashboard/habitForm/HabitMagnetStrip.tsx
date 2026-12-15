@@ -1,12 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import type { HabitMagnet, HabitMagnetPeriod } from '../../../types/dayrhythm';
-import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../../engines/lifeRhythmEngine';
 import { anchorSides, type AnchorSide } from '../../../engines/rhythm/anchorMatrix';
 import type { HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { haptic } from '../../../services/hapticBridge';
-import { FluentEmoji } from '../../FluentEmoji';
 import { HabitGapStrip } from '../../habits/HabitGapStrip';
 import { edgeChoice } from './habitChoiceConflict';
 import { MagnetRangePicker } from './MagnetRangePicker';
@@ -104,12 +102,10 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
             className={`${CHIP} flex flex-col items-center justify-center leading-snug ${picked === p.period ? ON : OFF}`}
           >
             <span>{p.labelAr}</span>
-            <bdi dir="ltr" className="text-[11px] font-mono-tabular font-medium text-[var(--text-muted)] whitespace-nowrap">{p.rangeAr}</bdi>
           </button>
         ))}
-        <button type="button" aria-pressed={anyFree} onClick={onAnyFree} className={`${CHIP} inline-flex items-center gap-2 ${anyFree ? ON : OFF}`}>
-          <FluentEmoji emoji={DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'].emoji} size={14} />
-          {DYNAMIC_HABIT_ANCHOR_LABELS['any-free-slot'].labelAr}
+        <button type="button" aria-pressed={anyFree} onClick={onAnyFree} className={`${CHIP} inline-flex items-center justify-center ${anyFree ? ON : OFF}`}>
+          أي وقت
         </button>
       </div>
 
