@@ -127,7 +127,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
             onClick={(e) => e.stopPropagation()}
             className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] text-ink [letter-spacing:0] overflow-hidden outline-none ${className}`.trim()}
           >
-            <header className="shrink-0 flex items-center justify-between gap-3 px-7 py-2 lg:px-6 border-b border-hairline">
+            <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-2 lg:px-6 border-b border-hairline">
               <div className="min-w-0">
                 <h2 id={titleId} className="text-base font-semibold [overflow-wrap:anywhere]">
                   {title}

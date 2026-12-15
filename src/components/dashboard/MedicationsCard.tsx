@@ -42,7 +42,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
 
   return (
     <ErrorBoundary sectionTitle="العلاجات" compact>
-      <section dir="rtl" ref={sectionRef} className={`min-w-0 rounded-2xl border px-3 py-2 sm:px-4 ${cardSurface}`}>
+      <section dir="rtl" ref={sectionRef} className={`min-w-0 rounded-2xl border p-4 sm:p-5 ${cardSurface}`}>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold text-ink">العلاجات</h2>
@@ -51,7 +51,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
                 onClick={() => setHistoryOpen(open => !open)}
                 className="dr-press dr-press--flat flex min-h-11 min-w-11 items-center gap-1 rounded-xl">
                 <AdherenceRing taken={medAdherenceSummary.todayTakenDoses} due={medAdherenceSummary.todayDueDoses} />
-                <ChevronDown aria-hidden="true" className={`size-3 text-[var(--text-muted)] transition-transform duration-200 motion-reduce:transition-none ${historyOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown aria-hidden="true" className={`size-4 text-[var(--text-muted)] transition-transform duration-200 motion-reduce:transition-none ${historyOpen ? 'rotate-180' : ''}`} />
               </button>
             )}
           </div>

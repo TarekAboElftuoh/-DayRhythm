@@ -3,6 +3,7 @@ import { Leaf, AlertCircle, ShoppingBag } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
 import { NoticeBanner } from '../ui/NoticeBanner';
+import { AR_DAY, AR_DOSE, arCount } from '../../utils/arCount';
 import { EarlyReminderBanner } from './EarlyReminderBanner';
 
 export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d }) => {
@@ -40,7 +41,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                         ·{' '}
                         {remainingDoses === 0
                           ? 'نفد المخزون'
-                          : <>المتبقي <bdi dir="ltr">{remainingDoses}</bdi> جرعة · نحو <bdi dir="ltr">{daysLeftRounded}</bdi> يومًا</>}
+                          : <>المتبقي <bdi>{arCount(remainingDoses, AR_DOSE)}</bdi> · نحو <bdi>{arCount(daysLeftRounded, AR_DAY)}</bdi></>}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -106,7 +107,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           </GlassButton>
                         </div>
                         <span className="font-mono-tabular text-[13px] text-[var(--dr-success)]">
-                          الرصيد <bdi dir="ltr">{previewTotal}</bdi> · نحو <bdi dir="ltr">{previewDays}</bdi> يومًا
+                          الرصيد <bdi dir="ltr">{previewTotal}</bdi> · نحو <bdi>{arCount(previewDays, AR_DAY)}</bdi>
                         </span>
                       </div>
 
@@ -120,7 +121,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                               onClick={() => setPurchaseAlertDays(d)}
                               className="min-w-[44px] sm:min-w-0"
                             >
-                              <bdi dir="ltr">{d}</bdi> يوم
+                              <bdi>{arCount(d, AR_DAY)}</bdi>
                             </GlassButton>
                           ))}
                         </div>

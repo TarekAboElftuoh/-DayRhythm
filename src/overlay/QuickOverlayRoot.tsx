@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckSquare, Loader2, Mic, Send, Sparkles, X } from 'lucide-react';
+import { CheckSquare, Loader2, Mic, Sparkles, X } from 'lucide-react';
 import { EmojiText } from '../components/EmojiText';
 import { FluentEmoji } from '../components/FluentEmoji';
 import { GlassButton } from '../components/ui/GlassButton';
+import { FormSection } from '../components/medications/form/FormSection';
 import { useSweep } from '../hooks/useSweep';
 import type { WidgetSnapshotV1 } from '../app/widgetSnapshotBuilder';
 import '../styles/widget-glass-shimmer.css';
@@ -162,9 +163,6 @@ export const QuickOverlayRoot: React.FC = () => {
             placeholder="أضف مهمة أو اسأل عن يومك"
             className="flex-1 min-w-0 min-h-[44px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] px-4 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] transition-[border-color,box-shadow] duration-150"
           />
-          <GlassButton variant="primary" size="icon" type="submit" disabled={!input.trim()} aria-label="إضافة">
-            <Send strokeWidth={1.75} className="w-4 h-4" />
-          </GlassButton>
         </form>
 
         <QuickCaptureChips payload={payload} value={capture} onChange={setCapture} />
@@ -182,26 +180,35 @@ export const QuickOverlayRoot: React.FC = () => {
 
         <QuickHealthRow payload={payload} snapshot={snapshot} onStatus={setStatusMsg} onDone={fireSweep} />
 
-        {statusMsg && (
-          <div
-            role="status"
-            aria-live="polite"
-            className={`rounded-2xl border px-3 py-2 text-xs flex items-center gap-2 ${
-              statusMsg.tone === 'ok'
-                ? 'border-[var(--status-success)]/30 bg-[var(--status-success)]/10 text-[var(--status-success)]'
-                : 'border-[var(--status-danger)]/30 bg-[var(--status-danger)]/10 text-[var(--status-danger)]'
-            }`}
-          >
-            <FluentEmoji emoji={statusMsg.tone === 'ok' ? '✅' : '⚠️'} size={14} className="shrink-0" />
-            <span>{statusMsg.text}</span>
-          </div>
-        )}
-
-        {answer && (
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] px-4 py-3 text-[13px] leading-relaxed text-ink whitespace-pre-wrap max-h-[34dvh] overflow-y-auto">
-            <EmojiText text={answer} size={14} />
-          </div>
-        )}
+        <div className="-mt-3">
+          <FormSection show={statusMsg !== null} view={statusMsg?.tone}>
+            {statusMsg && (
+              <div className="pt-3">
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className={`rounded-2xl border px-3 py-2 text-xs flex items-center gap-2 ${
+                    statusMsg.tone === 'ok'
+                      ? 'border-[var(--status-success)]/30 bg-[var(--status-success)]/10 text-[var(--status-success)]'
+                      : 'border-[var(--status-danger)]/30 bg-[var(--status-danger)]/10 text-[var(--status-danger)]'
+                  }`}
+                >
+                  <FluentEmoji emoji={statusMsg.tone === 'ok' ? '✅' : '⚠️'} size={14} className="shrink-0" />
+                  <span>{statusMsg.text}</span>
+                </div>
+              </div>
+            )}
+          </FormSection>
+          <FormSection show={answer !== ''} size={answer.length}>
+            {answer && (
+              <div className="pt-3">
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] px-4 py-3 text-[13px] leading-relaxed text-ink whitespace-pre-wrap max-h-[34dvh] overflow-y-auto">
+                  <EmojiText text={answer} size={14} />
+                </div>
+              </div>
+            )}
+          </FormSection>
+        </div>
       </div>
     </div>
   );

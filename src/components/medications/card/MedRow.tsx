@@ -1,6 +1,7 @@
 import { ChevronLeft, Package } from 'lucide-react';
 import type { MedRowModel } from '../../dashboard/medCardModel';
 import { DoseChipsToday } from './DoseChipsToday';
+import { AR_DOSE, arCount } from '../../../utils/arCount';
 import { MedBadge } from './MedBadge';
 
 interface MedRowProps {
@@ -36,7 +37,7 @@ export function MedRow({ name, row, onOpen, onStock, onToggle }: MedRowProps) {
             <span className={stock.isLow ? 'text-[var(--dr-warning-ink)]' : 'text-ink'}>
               {stock.remaining === 0 ? 'نفد المخزون' : <>
                 {stock.isLow ? 'منخفض · ' : 'متبقي '}
-                <bdi dir="ltr" className="font-mono-tabular">{stock.remaining}</bdi> جرعة
+                <bdi className="font-mono-tabular">{arCount(stock.remaining, AR_DOSE)}</bdi>
               </>}
             </span>
           </button>

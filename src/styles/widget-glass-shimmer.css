@@ -99,11 +99,11 @@ html.theme-sun {
 
   html.theme-sun .dr-capsule-surface {
     background:
-      linear-gradient(90deg, transparent 10%, rgba(10, 122, 97, 0.34) 50%, transparent 90%) top / 100% 1px no-repeat,
-      #ffffff;
+      linear-gradient(90deg, transparent 10%, var(--dr-rim) 50%, transparent 90%) top / 100% 1px no-repeat,
+      var(--bg-card-elevated);
     border: 1px solid rgba(15, 23, 42, 0.12);
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    color: #0f172a;
+    color: var(--text-primary);
   }
 }
 

@@ -119,7 +119,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
 
       <PullIndicator pullPx={pullPx} refreshing={refreshing} />
 
-      {toastMessage && <Toast message={toastMessage} tone={toastTone} onDismiss={() => showToast('')} />}
+      <Toast message={toastMessage} tone={toastTone} onDismiss={() => showToast('')} />
       <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />
 
       <main className={borderless ? `flex-1 min-h-0 overflow-y-auto overflow-x-clip ${mainPadClass}` : mainPadClass} onScroll={borderless ? onMainScroll : undefined}>

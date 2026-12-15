@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { observeViewportRect } from './useAnchoredPopover';
 import { createPortal } from 'react-dom';
-import { m } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { shouldDismiss } from './swipeDismiss';
 import { CheckCircle2, AlertTriangle, XCircle, Info } from 'lucide-react';
 
@@ -19,6 +19,7 @@ type ToastProps = { message: string; tone?: ToastTone; onDismiss?: () => void };
 function ToastContent({ message, tone = 'info', onDismiss }: ToastProps) {
   const toastRef = useRef<HTMLDivElement>(null);
   const { Icon, iconClass } = TONE[tone];
+  const reduced = !!useReducedMotion();
 
   useLayoutEffect(() => {
     const toast = toastRef.current;
@@ -68,6 +69,10 @@ function ToastContent({ message, tone = 'info', onDismiss }: ToastProps) {
           if (shouldDismiss(info.offset.x, info.velocity.x)) onDismiss?.();
         }}
         style={{ touchAction: 'pan-y' }}
+        initial={reduced ? { opacity: 0 } : { y: -16, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={reduced ? { opacity: 0 } : { y: -16, opacity: 0 }}
+        transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
         className={`flex items-center gap-2 rounded-xl border border-hairline bg-[var(--dr-modal-surface)] px-4 py-3 text-[13px] font-medium text-ink ${onDismiss ? 'pointer-events-auto' : ''}`}
       >
         <Icon className={`w-4 h-4 shrink-0 ${iconClass}`} strokeWidth={1.75} aria-hidden="true" />
@@ -78,5 +83,10 @@ function ToastContent({ message, tone = 'info', onDismiss }: ToastProps) {
 }
 
 export function Toast(props: ToastProps) {
-  return typeof document === 'undefined' ? null : createPortal(<ToastContent {...props} />, document.body);
+  if (typeof document === 'undefined') return null;
+  // Keep the last message mounted while it exits so the card fades out instead of vanishing.
+  return createPortal(
+    <AnimatePresence>{props.message && <ToastContent key="toast" {...props} />}</AnimatePresence>,
+    document.body,
+  );
 }
