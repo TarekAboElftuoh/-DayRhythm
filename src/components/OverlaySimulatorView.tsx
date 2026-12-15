@@ -6,7 +6,6 @@ import type { CapsuleOrientation, CapsuleSize } from '../types/dayrhythm';
 import type { CapsulePrefs } from './FloatingPiPCapsule';
 import { subscribeCapsuleVisibility } from './pip/capsuleVisibility';
 import { AlertsSyncCard } from './overlay/AlertsSyncCard';
-import { CapsulePreview } from './overlay/CapsulePreview';
 import { CapsuleSettingsCard } from './overlay/CapsuleSettingsCard';
 import { PcShieldGroup } from './overlay/PcShieldGroup';
 import { PcSystemGroup } from './overlay/PcSystemGroup';
@@ -14,7 +13,6 @@ import { formatEtaAr, type OverlaySimulatorViewProps } from './overlay/types';
 import { useWindowsPrefs } from './overlay/useWindowsPrefs';
 
 export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
-  quietMode,
   stealthAudioOnly,
   onToggleStealthAudioOnly,
   alarmRinging,
@@ -87,14 +85,6 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
 
       <div className="grid gap-4 md:grid-cols-2 items-start">
         <div className="space-y-4">
-          <section className="glass-card rounded-2xl border border-hairline p-4 space-y-3">
-            <CapsulePreview
-              orientation={capsulePrefs.orientation}
-              size={capsulePrefs.size}
-              shimmerEnabled={winPrefs.capsuleShimmer ?? true}
-            />
-          </section>
-
           <CapsuleSettingsCard
             isNativeWindowsExe={isNativeWindowsExe}
             capsulePrefs={capsulePrefs}
@@ -117,7 +107,6 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
           <AlertsSyncCard
             capsulePrefs={capsulePrefs}
             updateCapsule={updateCapsule}
-            quietMode={quietMode}
             stealthAudioOnly={stealthAudioOnly}
             onToggleStealthAudioOnly={onToggleStealthAudioOnly}
             secondaryAlerts={winPrefs.secondaryAlerts}

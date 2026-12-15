@@ -129,7 +129,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
               </div>
             </div>
 
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:w-fit sm:justify-self-end">
+            <div className="flex min-w-0 items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)] sm:border-t-0 sm:pt-0 sm:w-fit sm:justify-end sm:justify-self-end sm:gap-4">
               <HeroCountdownClock
                 activeTimeZone={activeTimeZone}
                 language={language}

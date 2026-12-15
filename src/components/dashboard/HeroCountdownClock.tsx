@@ -94,12 +94,11 @@ export const HeroCountdownClock = React.memo(function HeroCountdownClock({
       const startSec = nextAlarmBlock.startMin * 60;
       const diffSec = Math.max(0, startSec - nowSecOfDay);
       clock = formatSecClock(diffSec);
-      caption = language === 'ar' ? 'حتى بداية الحدث' : 'Until the event starts';
     }
   }
 
   return (
-    <div className="min-w-0 text-end sm:text-start shrink-0 flex flex-row sm:flex-col items-baseline sm:items-end justify-between sm:justify-center gap-2 pt-2 sm:pt-0 border-t border-[var(--border-subtle)] sm:border-t-0">
+    <div className="min-w-0 shrink-0 flex flex-col items-start sm:items-end justify-center gap-1">
       <bdi
         dir="ltr"
         data-countdown=""
@@ -107,9 +106,11 @@ export const HeroCountdownClock = React.memo(function HeroCountdownClock({
       >
         {clock}
       </bdi>
-      <div className="text-[13px] font-medium text-[var(--text-muted)]">
-        {caption}
-      </div>
+      {caption && (
+        <div className="text-[13px] font-medium text-[var(--text-muted)]">
+          {caption}
+        </div>
+      )}
     </div>
   );
 });

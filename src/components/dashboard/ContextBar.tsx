@@ -143,10 +143,10 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
         </div>
       </div>
       <div className="max-md:contents md:flex md:items-center md:gap-4">
-        {(isWindowsNative() || (!isMobile && !isMobileDevice())) && (
-          <DesktopClock nowMinutes={d.nowMinutes} prayers={d.prayers} language={language} />
-        )}
         <ChargingStatusCard d={d} />
+        {(isWindowsNative() || (!isMobile && !isMobileDevice())) && (
+          <DesktopClock nowMinutes={d.nowMinutes} language={language} />
+        )}
       </div>
     </div>
   );

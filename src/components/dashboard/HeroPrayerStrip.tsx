@@ -1,6 +1,5 @@
 import React from 'react';
 import { FluentEmoji } from '../FluentEmoji';
-import { formatDurationAr } from '../../engines/rhythm/constants';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { AppLanguage, PrayerTimeItem } from '../../types/dayrhythm';
 
@@ -25,7 +24,6 @@ export function HeroPrayerStrip({
           .map((p) => {
             const isNextPrayer = showLivePrayer && p.id === nextObligatoryPrayerId;
             const isPassed = showLivePrayer && p.adhanMinutes < nowMinutes && !isNextPrayer;
-            const untilMin = isNextPrayer ? (p.adhanMinutes - Math.floor(nowMinutes) + 1440) % 1440 : 0;
             return (
               <div
                 key={p.id}
@@ -66,14 +64,6 @@ export function HeroPrayerStrip({
                       <bdi dir="ltr">{formatMinutes12h(p.adhanMinutes, language)}</bdi>
                     </div>
                   </div>
-                )}
-                {isNextPrayer && (
-                  <>
-                    <div className="mt-1 text-[13px] font-semibold text-[var(--dr-aqua)] sm:hidden">القادمة</div>
-                    <div className="mt-1 hidden truncate text-[13px] font-semibold text-[var(--dr-aqua)] sm:block">
-                      بعد {formatDurationAr(untilMin)}
-                    </div>
-                  </>
                 )}
               </div>
             );

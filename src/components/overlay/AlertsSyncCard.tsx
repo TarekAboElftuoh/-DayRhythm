@@ -1,8 +1,6 @@
 import React from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { BellRing, Play } from 'lucide-react';
-import type { QuietModeType } from '../../types/dayrhythm';
-import { QUIET_MODE_LABELS } from '../../engines/i18n';
 import {
   getDesktopVolume,
   previewFamilyBurst,
@@ -20,7 +18,6 @@ import { SettingsGroup, SettingsRow } from '../ui/SettingsGroup';
 interface AlertsSyncCardProps {
   capsulePrefs: CapsulePrefs;
   updateCapsule: (patch: Partial<CapsulePrefs>) => void;
-  quietMode: QuietModeType;
   stealthAudioOnly: boolean;
   onToggleStealthAudioOnly: () => void;
   secondaryAlerts?: boolean;
@@ -34,7 +31,6 @@ interface AlertsSyncCardProps {
 export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
   capsulePrefs,
   updateCapsule,
-  quietMode,
   stealthAudioOnly,
   onToggleStealthAudioOnly,
   secondaryAlerts,
@@ -130,11 +126,7 @@ export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
         </SettingsRow>
       )}
 
-      <div className="space-y-3 py-3">
-        <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-          <span>وضع الاجتماع الحالي</span>
-          <span className="font-semibold text-ink">{QUIET_MODE_LABELS[quietMode].ar}</span>
-        </div>
+      <div className="py-3">
         <div className="flex flex-wrap gap-2">
           <GlassButton size="md" onClick={onTriggerRing} className="flex-1 text-xs font-bold">
             اختبار التنبيه المتزامن
