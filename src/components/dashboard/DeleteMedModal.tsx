@@ -1,5 +1,5 @@
 import React from 'react';
-import { dashSheetBackdrop } from '../ui/sheetTokens';
+import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
 import { Trash2, Pill } from 'lucide-react';
 import { formatTime24To12h } from '../../engines/prayerEngine';
@@ -30,14 +30,14 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         <>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-rose-400 sun:text-rose-800 flex items-center gap-2">
-                  <Trash2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+                <h2 className={`${sheetTitle} flex items-center gap-2`}>
+                  <Trash2 strokeWidth={1.75} className="w-4 h-4 shrink-0 text-rose-400 sun:text-rose-800" aria-hidden="true" />
                   <span>
                     {deleteMedStep === 1
                       ? <>تأكيد حذف العلاج — المرحلة <bdi dir="ltr">1</bdi> من <bdi dir="ltr">2</bdi></>
                       : <>التأكيد النهائي — المرحلة <bdi dir="ltr">2</bdi> من <bdi dir="ltr">2</bdi></>}
                   </span>
-                </h3>
+                </h2>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
                   حماية من الحذف غير المقصود
                 </p>

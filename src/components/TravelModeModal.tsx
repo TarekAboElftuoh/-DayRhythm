@@ -8,6 +8,7 @@ import {
 import { TravelSections } from './travel/TravelSections';
 import { TravelModalFooter, TravelModalHeader, TravelStatusBanners } from './travel/TravelModalChrome';
 import { PcModalFrame } from './ui/PcModalFrame';
+import { sheetTitle } from './ui/sheetTokens';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 export const TravelModeModal: React.FC<TravelModeModalProps> = ({
@@ -152,7 +153,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
             </div>
             {renderContent(
-              <Drawer.Title className="text-base font-bold text-ink">وضع السفر</Drawer.Title>
+              <Drawer.Title className={sheetTitle}>وضع السفر</Drawer.Title>
             )}
           </Drawer.Content>
         </Drawer.Portal>
@@ -169,7 +170,7 @@ export const TravelModeModal: React.FC<TravelModeModalProps> = ({
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
       panelClassName={`${surfaceClass} flex w-full max-w-xl max-h-[90dvh] flex-col overflow-hidden rounded-2xl border`}
     >
-      {renderContent(<h2 className="text-lg font-bold text-ink">وضع السفر</h2>)}
+      {renderContent(<h2 className={sheetTitle}>وضع السفر</h2>)}
     </PcModalFrame>
   );
 };

@@ -6,7 +6,7 @@ import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { ConfirmFooter } from '../ui/ConfirmFooter';
-import { dashSheetBackdrop } from '../ui/sheetTokens';
+import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
 
 const PANEL =
   'w-full max-w-md max-h-full overflow-y-auto rounded-[28px] sm:rounded-2xl border bg-[var(--dr-modal-surface)] text-ink p-4 sm:p-5';
@@ -51,10 +51,10 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       >
         {hero && (
           <>
-            <h3 className="text-sm md:text-base font-bold text-[var(--dr-aqua)] flex items-center gap-2">
-              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+            <h2 className={`${sheetTitle} flex items-center gap-2`}>
+              <CheckCircle2 strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>تأكيد إنجاز المهمة الحالية؟</span>
-            </h3>
+            </h2>
             <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3.5 text-xs md:text-sm space-y-1">
               <div className="font-bold text-ink flex items-center gap-2">
                 <FluentEmoji emoji={hero.emojiPair} size={16} />
@@ -88,9 +88,9 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       >
         {confirmDeleteGoogleEv && (
           <>
-            <h3 className="text-sm font-bold text-rose-300">
+            <h2 className={sheetTitle}>
               تأكيد حذف الحدث من <bdi dir="ltr">Google Calendar</bdi>
-            </h3>
+            </h2>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               هل تريد حذف «<bdi>{confirmDeleteGoogleEv.summary}</bdi>» نهائياً من <bdi dir="ltr">Google Calendar</bdi>؟
             </p>
@@ -115,10 +115,10 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       >
         {pendingGmailEventConfirm && (
           <>
-            <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
-              <Mail strokeWidth={1.75} className="w-4 h-4" />
+            <h2 className={`${sheetTitle} flex items-center gap-2`}>
+              <Mail strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>تأكيد إضافة موعد من <bdi dir="ltr">Gmail</bdi> إلى <bdi dir="ltr">Google Calendar</bdi></span>
-            </h3>
+            </h2>
             <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3.5 text-xs space-y-1.5">
               <div className="font-bold text-ink">
                 {pendingGmailEventConfirm.suggestedAction.title}
@@ -153,10 +153,10 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       >
         {pendingCreativeCalendarConfirm && pendingCreativeCalendarConfirm.suggestedSlot && (
           <>
-            <h3 className="text-sm font-bold text-[var(--dr-aqua)] flex items-center gap-2">
-              <Palette strokeWidth={1.75} className="w-4 h-4" />
+            <h2 className={`${sheetTitle} flex items-center gap-2`}>
+              <Palette strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>تأكيد تثبيت النشاط الإبداعي في <bdi dir="ltr">Google Calendar</bdi></span>
-            </h3>
+            </h2>
             <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3.5 text-xs space-y-1.5">
               <div className="font-bold text-ink">
                 <FluentEmoji emoji={pendingCreativeCalendarConfirm.activity.emoji} size={16} className="inline-block align-[-2px] me-1" />

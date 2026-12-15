@@ -6,6 +6,7 @@ import { Sparkles } from 'lucide-react';
 import { useModalMotion } from '../ui/modalMotion';
 import { keepOpenUnlessOverlayTap } from '../travel/constants';
 import { useSheetSweep } from '../timeline/useSheetSweep';
+import { sheetTitle } from '../ui/sheetTokens';
 
 export const LifeProfileModalShell: React.FC<{
   isOpen: boolean;
@@ -43,7 +44,7 @@ export const LifeProfileModalShell: React.FC<{
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
             </div>
             {renderFormContent(
-              <Drawer.Title className="text-base font-bold text-ink flex items-center gap-2">
+              <Drawer.Title className={`${sheetTitle} flex items-center gap-2`}>
                 <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
               </Drawer.Title>,
@@ -78,7 +79,7 @@ export const LifeProfileModalShell: React.FC<{
             className="w-full max-w-3xl flex items-center justify-center rounded-2xl overflow-hidden"
           >
             {renderFormContent(
-              <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+              <h2 className={`${sheetTitle} flex items-center gap-2`}>
                 <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
               </h2>,

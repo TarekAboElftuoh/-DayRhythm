@@ -5,7 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
-import { dashSheetBackdrop, sheetHandle } from '../ui/sheetTokens';
+import { dashSheetBackdrop, sheetHandle, sheetTitle } from '../ui/sheetTokens';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
@@ -125,10 +125,10 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           >
         <div className={sheetHandle} aria-hidden />
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+          <h2 className={`${sheetTitle} flex items-center gap-2`}>
             <CheckCircle2 className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
             <span>{isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}</span>
-          </h3>
+          </h2>
           <ModalCloseButton onClose={() => setHabitModalOpen(false)} />
         </div>
 

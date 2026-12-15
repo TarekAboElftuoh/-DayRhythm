@@ -20,7 +20,7 @@ import { EventSheetFooter } from '../eventSheet/EventSheetFooter';
 import { CreateEventConfirmStep } from '../eventSheet/CreateEventConfirmStep';
 import { buildConflictAssistPrompt } from '../eventSheet/buildConflictAssistPrompt';
 import { eventSheetTokens } from '../eventSheet/eventSheetTokens';
-import { dashSheetBackdrop } from '../ui/sheetTokens';
+import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
 
 const EMOJI_WAIT_MS = 1000;
 
@@ -85,10 +85,10 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
         className="bg-[var(--dr-modal-surface)]!"
         header={
           <div className="flex items-center justify-between gap-2">
-            <h3 id="create-event-sheet-title" className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+            <h2 id="create-event-sheet-title" className={`${sheetTitle} flex items-center gap-2`}>
               <Calendar strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>إضافة حدث</span>
-            </h3>
+            </h2>
             <ModalCloseButton onClose={closeModal} />
           </div>
         }

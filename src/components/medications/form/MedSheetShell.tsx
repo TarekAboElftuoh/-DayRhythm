@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { FormSection } from './FormSection';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { ModalCloseButton } from '../../ui/ModalCloseButton';
+import { sheetTitle } from '../../ui/sheetTokens';
 import { useBackPressHandler } from '../../../utils/useBackPressHandler';
 
 export interface MedSheetShellProps {
@@ -129,7 +130,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
           >
             <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-2 lg:px-6 border-b border-hairline">
               <div className="min-w-0">
-                <h2 id={titleId} className="text-base font-semibold [overflow-wrap:anywhere]">
+                <h2 id={titleId} className={`${sheetTitle} [overflow-wrap:anywhere]`}>
                   {title}
                 </h2>
                 {subtitle && (

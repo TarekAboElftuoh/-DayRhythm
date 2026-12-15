@@ -4,6 +4,7 @@ import { Drawer } from 'vaul';
 import { PcModalFrame } from './ui/PcModalFrame';
 import { GlassButton } from './ui/GlassButton';
 import { ModalCloseButton } from './ui/ModalCloseButton';
+import { sheetTitle } from './ui/sheetTokens';
 import { keepOpenUnlessOverlayTap, useIsMobileViewport } from './travel/constants';
 import { PomodoroDial } from './focus/PomodoroDial';
 import type { PomodoroState } from '../types/dayrhythm';
@@ -169,7 +170,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
             </div>
             <div className="overflow-y-auto px-5 pt-2 pb-4">
               {renderBody(
-                <Drawer.Title className="text-base font-semibold text-ink truncate">
+                <Drawer.Title className={`${sheetTitle} truncate`}>
                   مؤقت التركيز
                 </Drawer.Title>
               )}
@@ -187,7 +188,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       panelClassName={`${surfaceClass} w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border p-5`}
     >
       {renderBody(
-        <h2 className="text-base font-semibold text-ink truncate">
+        <h2 className={`${sheetTitle} truncate`}>
           مؤقت التركيز
         </h2>
       )}

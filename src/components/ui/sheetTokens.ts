@@ -16,6 +16,8 @@ export const sheetPanel =
 export const sheetHandle =
   'mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[var(--text-muted)]/40 sm:hidden';
 
+export const sheetTitle = 'text-base font-semibold text-ink';
+
 export const sheetFooter =
   'flex shrink-0 items-center gap-2 border-t border-[var(--dr-modal-footer-border)] bg-[var(--dr-modal-footer-surface)] px-4 py-3';
 

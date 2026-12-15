@@ -19,7 +19,7 @@ import { BlockEditorFooter } from './BlockEditorFooter';
 import { initialDraft, shouldSkipHabitSave, useBlockEditorDraft, willDetachHabitMagnet } from './useBlockEditorDraft';
 import { TaskBlockDetails } from './TaskBlockDetails';
 import { TaskGridVisibilityRow } from './TaskGridVisibilityRow';
-import { sheetBackdrop, sheetPanel } from '../ui/sheetTokens';
+import { sheetBackdrop, sheetPanel, sheetTitle } from '../ui/sheetTokens';
 import { useDayTaskStore } from '../tasks/DayTaskStoreContext';
 import { useTaskEditorHost } from '../tasks/TaskEditorHostContext';
 import { ConfirmCheckButton } from './ConfirmCheckButton';
@@ -108,7 +108,7 @@ export const BlockEditorSheet: React.FC<{
                 onDragHandlePointerDown={(e) => dragControls.start(e)}
                 header={
                   <div className="flex items-center justify-between gap-2">
-                    <h3 id="block-editor-sheet-title" className="text-sm font-bold text-ink">تعديل الحدث</h3>
+                    <h2 id="block-editor-sheet-title" className={sheetTitle}>تعديل الحدث</h2>
                     <div className="flex items-center gap-1 shrink-0">
                       {onToggleComplete && <ConfirmCheckButton key={item.id} completed={item.completed} disabled={saving} onConfirm={() => { onToggleComplete(shown); onClose(); }} />}
                       <fieldset disabled={saving} className="shrink-0"><ModalCloseButton onClose={onClose} /></fieldset>
@@ -145,7 +145,7 @@ export const BlockEditorSheet: React.FC<{
                   <div className="flex items-center gap-2 min-w-0">
                     <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
                     <div className="min-w-0">
-                      <h3 id="block-editor-sheet-title" className="text-sm font-bold text-ink truncate"><bdi>{shown.title}</bdi></h3>
+                      <h2 id="block-editor-sheet-title" className={`${sheetTitle} truncate`}><bdi>{shown.title}</bdi></h2>
                       <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">{timeLabel}</div>
                     </div>
                   </div>

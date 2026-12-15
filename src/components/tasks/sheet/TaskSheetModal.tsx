@@ -9,7 +9,7 @@ import { haptic } from '../../../services/hapticBridge';
 import { requestPinAndroidWidget } from '../../../services/widgetDeepLinkBus';
 import type { DayTask } from '../../../types/rhythm/dayTask';
 import { ModalCloseButton } from '../../ui/ModalCloseButton';
-import { sheetPanel } from '../../ui/sheetTokens';
+import { sheetPanel, sheetTitle } from '../../ui/sheetTokens';
 import { PcModalFrame } from '../../ui/PcModalFrame';
 import { ArmedDeleteButton } from '../ArmedDeleteButton';
 import type { BusySpan } from '../taskScrub';
@@ -126,7 +126,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
       <div className={`${taskSheetTokens.handle} sun:bg-track`} aria-hidden="true" />
 
       <header inert={confirmDiscard} className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-1 sm:px-4">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <h2 className={`${sheetTitle} flex items-center gap-2`}>
           <ListTodo strokeWidth={1.75} className="size-4 text-[var(--dr-aqua)]" aria-hidden="true" />
           {heading}
         </h2>
