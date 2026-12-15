@@ -8,8 +8,7 @@ import org.json.JSONObject;
 
 /** Every path that makes an alert ring: scheduled, live and relayed. */
 final class AlarmFirePipeline {
-    private AlarmFirePipeline() {
-    }
+    private AlarmFirePipeline() {}
 
     private static final java.util.Map<String, Long> RECENT_FIRED_KEYS = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -29,19 +28,25 @@ final class AlarmFirePipeline {
         return prev != null && now - prev < windowMs;
     }
 
-    /**
-     * One ring per occurrence across every fire path. Keyed alarms dedupe by occurrenceKey; the title is
-     * only compared when one of the two fires has no key.
-     */
+    private static String habitSlotKey(String key) {
+        if (key == null || !key.startsWith("habit_")) return "";
+        int last = key.lastIndexOf('_');
+        return last > 6 ? "habit:" + key.substring(0, last) : "";
+    }
+
+    /** One ring per occurrence across every fire path; habits also dedupe by habit+date within KEY_DEDUPE_MS. */
     static synchronized boolean isDuplicateFire(String occurrenceKey, String title) {
         long now = System.currentTimeMillis();
         String t = title != null ? title.replaceAll("\\s+", " ").trim() : "";
         boolean keyed = occurrenceKey != null && !occurrenceKey.isEmpty();
         if (keyed) {
             long window = occurrenceKey.startsWith("sunlight_") ? SUN_DEDUPE_MS : KEY_DEDUPE_MS;
+            String habitKey = habitSlotKey(occurrenceKey);
             if (firedWithin("occ:" + occurrenceKey, window, now)
+                    || (!habitKey.isEmpty() && firedWithin(habitKey, KEY_DEDUPE_MS, now))
                     || firedWithin("unkeyed:" + t, TITLE_DEDUPE_MS, now)) return true;
             RECENT_FIRED_KEYS.put("occ:" + occurrenceKey, now);
+            if (!habitKey.isEmpty()) RECENT_FIRED_KEYS.put(habitKey, now);
         } else {
             if (t.isEmpty()) return false;
             if (firedWithin("title:" + t, TITLE_DEDUPE_MS, now)) return true;
@@ -123,8 +128,7 @@ final class AlarmFirePipeline {
                 }
                 CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis(),
                         new AlertIdentity(QuickActionProcessor.fusionOccurrenceKey(fusionJson), alarmId, kind, medId));
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) {}
         }
     }
 
@@ -150,9 +154,7 @@ final class AlarmFirePipeline {
                         && (alertId.equals(itemId) || alertId.equals(itemOcc))) return false;
             }
             return true;
-        } catch (Exception ignored) {
-            return false;
-        }
+        } catch (Exception ignored) { return false; }
     }
 
     /** Alert relayed from another device: keeps its key, sound family and silence rule. */

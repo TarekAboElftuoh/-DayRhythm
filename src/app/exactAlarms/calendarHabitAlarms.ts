@@ -21,8 +21,9 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
   const deferCalendarAlarm = input.travelState.active && (input.travelState.deferredCategories?.includes('calendar') ?? false);
   for (const block of input.liveBlocks) {
     if (
-      // buildSunlightAlarms owns sun session alerts.
+      // buildSunlightAlarms owns sun session alerts; buildHabitAlarms owns habit alerts.
       block.id.startsWith('sunlight_') ||
+      block.id.startsWith('habit_') ||
       block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
       isFastingWakeDuplicate(block, input.dailyRhythmPlan) ||
@@ -85,6 +86,9 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
     plan: input.dailyRhythmPlan, profile: input.lifeProfile, sunSessions: input.sunlightSessions,
     travelState: input.travelState, resolved: input.resolvedHabits,
   });
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  const seenHabitStarts = new Set<string>();
   for (const { habit, slot, startMin, ledgerId, occurrenceIso, fromToday } of occurrences) {
     const slotKey = `habit_${occurrenceIso}_${ledgerId}`;
     const alarmId = `${slotKey}_${startMin}`;
@@ -94,12 +98,17 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
       const isMagnet = slot?.tier === 'linked';
       const occurrenceKey = isMagnet
         ? magnetOccurrenceKey(ledgerId, occurrenceIso)
-        : buildOccurrenceKey(`habit_${habit.id}`, input.todayCairoIso, startMin);
+        : buildOccurrenceKey(`habit_${ledgerId}`, occurrenceIso, startMin);
+      const habitStartKey = `${habit.id}:${occurrenceIso}:${startMin}`;
+      if (seenIds.has(alarmId) || seenKeys.has(occurrenceKey) || seenHabitStarts.has(habitStartKey)) continue;
       if (isMagnet) {
         const nowMin = startMin - (triggerAtMs - nowMs) / 60_000;
         if (isOccurrenceDismissed(occurrenceKey) || hasMagnetRung(ledgerId, occurrenceIso, startMin, nowMin)) continue;
         if (occurrenceIso === input.todayCairoIso) noteMagnetAlarm(ledgerId, occurrenceIso, startMin);
       }
+      seenIds.add(alarmId);
+      seenKeys.add(occurrenceKey);
+      seenHabitStarts.add(habitStartKey);
       const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);
       alarms.push({
         id: alarmId,

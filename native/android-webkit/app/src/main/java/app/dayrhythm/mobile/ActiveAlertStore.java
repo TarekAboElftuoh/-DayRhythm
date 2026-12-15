@@ -12,7 +12,7 @@ import java.util.List;
 /** Posted alert notifications (notifId → identity), persisted so a dismissal can close exactly one. */
 final class ActiveAlertStore {
     private static final String KEY = "active_alerts_json";
-    private static final long STALE_MS = 2L * 60L * 60_000L;
+    private static final long STALE_MS = 12L * 60L * 60_000L;
 
     static final class Entry {
         final int notifId;

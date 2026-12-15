@@ -7,11 +7,7 @@ import type React from 'react';
 import type { User } from 'firebase/auth';
 import type {
   LifeProfile,
-  CreativeActivityItem,
   DeletedWorkspaceSnapshot,
-  DynamicHabit,
-  MedicationItem,
-  MemoryItem,
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
@@ -23,8 +19,8 @@ import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/au
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { alertRef } from './nativeCard';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
-import { medDateOfSignal } from '../engines/rhythm/medDayContext';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
+import { applyRemoteAlertConfirmation, claimSyncOpId, shouldSuppressRemoteHabitOnAndroid } from './remoteAlertSignals';
 import { readOptBoolean, readOptNumber, readOptString } from './syncBoundaryGuards';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
 import { completedKey } from '../utils/completedStore';
@@ -75,6 +71,17 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
     const { uid } = session;
     const isCurrent = () => p.account.current === session;
 
+    const closeActiveAlert = (stopVib = false) => {
+      stopContinuousAlert();
+      stopSmartChargeCompleteAlert();
+      stopNativeAlerts(alertRef(p.persistentAlertRef.current));
+      if (stopVib) cancelVibration();
+      p.setSmartChargeAudioActive(false);
+      p.setActiveAudioAlert(null);
+      p.setPersistentAlert(null);
+      p.setAlarmRinging(false);
+    };
+
     const unsubscribe = subscribeToUserDocument(
       uid,
       (remote) => {
@@ -92,9 +99,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
               ? true
               : sigTs > 0 && Math.abs(Date.now() - sigTs) <= 300_000;
             const sigOpId = sig.opId || `dism_${sigTs}_${sig.clientId}`;
-            if (isFresh && !p.seenSyncOpIdsRef.current.has(sigOpId)) {
-              p.seenSyncOpIdsRef.current.add(sigOpId);
-              if (p.seenSyncOpIdsRef.current.size > 200) p.seenSyncOpIdsRef.current.clear();
+            if (isFresh && !claimSyncOpId(p.seenSyncOpIdsRef.current, sigOpId)) {
               const extraSig = sig.extra as Record<string, unknown> | undefined;
               const sigAlertId = typeof extraSig?.alertId === 'string' ? extraSig.alertId : undefined;
               const sigOccKey = typeof extraSig?.occurrenceKey === 'string' ? extraSig.occurrenceKey : undefined;
@@ -102,30 +107,17 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
                 occurrenceKey: sigOccKey, alertId: sigAlertId, action: sig.action, timestampMs: sigTs,
                 doseTime24: typeof extraSig?.doseTime24 === 'string' ? extraSig.doseTime24 : undefined,
               });
-              if (shouldDismissActive) {
-                stopContinuousAlert();
-                stopSmartChargeCompleteAlert();
-                stopNativeAlerts(alertRef(p.persistentAlertRef.current));
-                p.setSmartChargeAudioActive(false);
-                p.setActiveAudioAlert(null);
-                p.setPersistentAlert(null);
-                p.setAlarmRinging(false);
-              }
-
-              if (sigOccKey) {
-                addDismissedKeys([sigOccKey]);
-              }
-              if (sig.action === 'water_confirmed' || extraSig?.kind === 'water') {
-                const waterOpId = (typeof extraSig?.waterOpId === 'string' && extraSig.waterOpId) || sigOpId;
-                const dateKey = typeof extraSig?.hydrationDateKey === 'string' ? extraSig.hydrationDateKey : undefined;
-                const slot = extraSig?.slotIndex;
-                const slotIndex = typeof slot === 'number' && Number.isInteger(slot) ? slot : undefined;
-                p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey, slotIndex, alertKey: sigOccKey || sigAlertId });
-              } else if (sig.action === 'medication_confirmed' || sig.action === 'med_confirmed' || extraSig?.kind === 'medication') {
-                const medId = (extraSig?.medId as string) || (extraSig?.medicationId as string);
-                const doseTime = (extraSig?.doseTime as string) || (extraSig?.doseTime24 as string);
-                if (medId) p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true, dateIso: medDateOfSignal(extraSig) });
-              }
+              if (shouldDismissActive) closeActiveAlert();
+              if (sigOccKey) addDismissedKeys([sigOccKey]);
+              applyRemoteAlertConfirmation({
+                action: sig.action,
+                extra: extraSig,
+                fallbackOpId: sigOpId,
+                occurrenceKey: sigOccKey,
+                alertId: sigAlertId,
+                logWaterCup: (opts) => p.handleLogWaterCupRef.current(opts),
+                toggleMedication: (medId, doseTime, opts) => p.handleToggleMedicationRef.current(medId, doseTime, opts),
+              });
             }
           } else {
             p.handleIncomingRemoteSyncRef.current(sig);
@@ -151,14 +143,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           signal.clientId;
         if (rawSender && rawSender === p.clientIdRef.current) return;
         const sigOp = signal.opId || signal.sessionId;
-        if (sigOp) {
-          if (p.seenSyncOpIdsRef.current.has(sigOp)) return;
-          p.seenSyncOpIdsRef.current.add(sigOp);
-          if (p.seenSyncOpIdsRef.current.size > 150) {
-            const oldest = p.seenSyncOpIdsRef.current.values().next().value;
-            if (oldest) p.seenSyncOpIdsRef.current.delete(oldest);
-          }
-        }
+        if (claimSyncOpId(p.seenSyncOpIdsRef.current, sigOp, 150)) return;
 
         if (signal.status === 'dismissed' || signal.type === 'alarm_dismiss') {
           const dismissedBy =
@@ -173,44 +158,26 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           // Keyed dismissals are idempotent (compared by occurrenceKey); only unkeyed ones need the time window.
           if (!dismissedOccKey && (!dismissTs || Math.abs(Date.now() - dismissTs) > 300_000)) return;
           const dismissOpId = signal.opId || `live_dism_${dismissTs}_${dismissedBy}`;
-          if (!sigOp && p.seenSyncOpIdsRef.current.has(dismissOpId)) return;
-          p.seenSyncOpIdsRef.current.add(dismissOpId);
-          if (p.seenSyncOpIdsRef.current.size > 200) p.seenSyncOpIdsRef.current.clear();
+          if (!sigOp && claimSyncOpId(p.seenSyncOpIdsRef.current, dismissOpId)) return;
           const shouldDismissActive = shouldCloseActive(p.persistentAlertRef.current, {
             occurrenceKey: dismissedOccKey, alertId: signal.alertId, action: signal.action || extraDismiss?.action, timestampMs: dismissTs,
           });
-          if (shouldDismissActive) {
-            stopContinuousAlert();
-            stopSmartChargeCompleteAlert();
-            stopNativeAlerts(alertRef(p.persistentAlertRef.current));
-            cancelVibration();
-            p.setSmartChargeAudioActive(false);
-            p.setActiveAudioAlert(null);
-            p.setPersistentAlert(null);
-            p.setAlarmRinging(false);
-          }
+          if (shouldDismissActive) closeActiveAlert(true);
           if (dismissedOccKey) addDismissedKeys([dismissedOccKey]);
           const blockId = signal.blockId || extraDismiss?.blockId || extraDismiss?.extra?.blockId;
           if (blockId) {
             p.acknowledgedBlockIdsRef.current.add(blockId);
             p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(getCairoTodayIso(), blockId)]: true }));
           }
-          const action = signal.action || extraDismiss?.action;
-          if (action === 'water_confirmed') {
-            const extraW = signal.extra as Record<string, unknown> | undefined;
-            const waterOpId = (typeof extraW?.waterOpId === 'string' && extraW.waterOpId) || dismissOpId;
-            const dateKey = typeof extraW?.hydrationDateKey === 'string' ? extraW.hydrationDateKey : undefined;
-            const slot = extraW?.slotIndex;
-            const slotIndex = typeof slot === 'number' && Number.isInteger(slot) ? slot : undefined;
-            p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey, slotIndex, alertKey: dismissedOccKey || signal.alertId });
-          } else if (action === 'medication_confirmed' || action === 'med_confirmed') {
-            const extra = signal.extra as Record<string, unknown> | undefined;
-            const medId = (extra?.medicationId as string) || (extra?.medId as string) || signal.alertId;
-            const doseTime = (extra?.doseTime24 as string) || (extra?.doseTime as string);
-            if (medId && medId !== 'all' && medId !== 'medication') {
-              p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true, dateIso: medDateOfSignal(extra) });
-            }
-          }
+          applyRemoteAlertConfirmation({
+            action: signal.action || extraDismiss?.action,
+            extra: signal.extra as Record<string, unknown> | undefined,
+            fallbackOpId: dismissOpId,
+            occurrenceKey: dismissedOccKey,
+            alertId: signal.alertId,
+            logWaterCup: (opts) => p.handleLogWaterCupRef.current(opts),
+            toggleMedication: (medId, doseTime, opts) => p.handleToggleMedicationRef.current(medId, doseTime, opts),
+          });
           if (shouldDismissActive) p.showToastRef.current('🔕 تم إيقاف التنبيه فورياً من جهازك الآخر ✓');
           return;
         }
@@ -229,29 +196,24 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           if (!startTs || Math.abs(Date.now() - startTs) > 300_000) return;
 
           const opId = signal.opId || signal.sessionId;
-          if (opId) {
-            if (p.seenSyncOpIdsRef.current.has(opId)) return;
-            p.seenSyncOpIdsRef.current.add(opId);
-            if (p.seenSyncOpIdsRef.current.size > 150) {
-              const oldest = p.seenSyncOpIdsRef.current.values().next().value;
-              if (oldest) p.seenSyncOpIdsRef.current.delete(oldest);
-            }
-          }
+          if (!sigOp && claimSyncOpId(p.seenSyncOpIdsRef.current, opId, 150)) return;
 
           const extra = ((signal.extra as { extra?: Record<string, unknown> })?.extra || signal.extra || {}) as Record<string, unknown>;
+          const triggerExtra = {
+            title: signal.title || (extra.title as string) || 'تنبيه إيقاع اليوم',
+            body: signal.body || (extra.body as string) || '',
+            kind: (signal.kind || (extra.kind as string) || 'general') as TaskSoundCategory,
+            blockId: signal.blockId || (extra.blockId as string | undefined),
+            ...extra,
+            occurrenceKey: signal.occurrenceKey || (extra.occurrenceKey as string | undefined),
+            soundFamily: readOptString(signal, 'soundFamily') || extra.soundFamily,
+            muted: readOptBoolean(signal, 'muted') ?? extra.muted,
+          };
+          if (shouldSuppressRemoteHabitOnAndroid({ ...triggerExtra, action: signal.action })) return;
           p.handleIncomingRemoteSyncRef.current({
             scope: 'alarm_trigger',
             action: signal.action || 'ring',
-            extra: {
-              title: signal.title || (extra.title as string) || 'تنبيه إيقاع اليوم',
-              body: signal.body || (extra.body as string) || '',
-              kind: (signal.kind || (extra.kind as string) || 'general') as TaskSoundCategory,
-              blockId: signal.blockId || (extra.blockId as string | undefined),
-              ...extra,
-              occurrenceKey: signal.occurrenceKey || (extra.occurrenceKey as string | undefined),
-              soundFamily: readOptString(signal, 'soundFamily') || extra.soundFamily,
-              muted: readOptBoolean(signal, 'muted') ?? extra.muted,
-            },
+            extra: triggerExtra,
             timestampMs: startTs,
             clientId: signal.clientId,
             opId,

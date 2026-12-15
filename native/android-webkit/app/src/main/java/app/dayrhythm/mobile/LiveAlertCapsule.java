@@ -84,7 +84,8 @@ final class LiveAlertCapsule {
 
         if (focus != null) {
             capsuleEmoji = "";
-            compactPill = focus.paused() ? "متوقف" : "";
+            long focusRemMs = Math.max(0L, focus.end - nowMs);
+            compactPill = focus.paused() ? "متوقف" : formatLivePillCountdown(focusRemMs);
             expandedTitle = focus.title;
             expandedText = focus.summary(nowMs);
             accentColor = 0xFF7FFFD4;
@@ -93,14 +94,14 @@ final class LiveAlertCapsule {
         } else if (inLeadWindow) {
             capsuleEmoji = sanitizeEmojis(s.liveEmoji, 1);
             if (capsuleEmoji.isEmpty()) capsuleEmoji = "📅";
-            // Static critical text takes precedence over SystemUI's ticking chronometer.
-            compactPill = "";
+            // OxygenOS 16 falls back to contentTitle (event name) in the pill if shortCriticalText is empty.
+            compactPill = formatLivePillCountdown(remainingMs);
             String cleanTitle = cleanDisplayTitle(s.liveTitle);
             if (cleanTitle.isEmpty()) cleanTitle = cleanDisplayTitle(s.liveStatusLabel);
             if (cleanTitle.isEmpty()) cleanTitle = "المهمة القادمة";
             expandedTitle = sanitizeEmojis(cleanTitle, 1);
             if (expandedTitle.isEmpty()) expandedTitle = "المهمة القادمة";
-            expandedText = "متبقي " + (1L + (remainingMs - 1L) / 60_000L) + " د";
+            expandedText = "متبقي " + compactPill;
             accentColor = LiveAlertStyleHelper.resolveEmojiAccentColor(capsuleEmoji);
             iconKind = s.liveKind;
             countdownTargetMs = s.liveTargetEpochMs;
@@ -139,7 +140,6 @@ final class LiveAlertCapsule {
                 : Icon.createWithResource(service, LiveAlertStyleHelper.getSmallIconForKind(iconKind));
 
         Bundle liveExtras = new Bundle();
-        boolean ticking = countdownTargetMs > 0;
         Notification.Builder builder = new Notification.Builder(service, DayRhythmSyncService.CHANNEL_LIVE_ALERTS)
                 .setSmallIcon(smallIcon)
                 .setOngoing(true)
@@ -150,12 +150,11 @@ final class LiveAlertCapsule {
                 .setContentText(expandedText)
                 .setSubText(null)
                 .setColor(accentColor)
-                .setShowWhen(ticking)
-                .setUsesChronometer(ticking)
-                .setChronometerCountDown(ticking)
+                .setShowWhen(false)
+                .setUsesChronometer(false)
                 .setCategory(Notification.CATEGORY_PROGRESS);
 
-        if (ticking) builder.setWhen(countdownTargetMs);
+        if (countdownTargetMs > 0L) builder.setWhen(countdownTargetMs);
         if (focus != null) new FocusNotification(service, focus, nowMs).addActions(builder);
 
         applyPlatformLiveAlertFlags(builder, liveExtras, true, compactPill);

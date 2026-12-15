@@ -45,6 +45,12 @@ export function waterSlotFromKey(key?: string | null): number | undefined {
   return Number.isSafeInteger(cup) && cup >= 1 ? cup - 1 : undefined;
 }
 
+/** Deterministic cup opId for a keyed hydration alert so multi-path taps converge on one cup. */
+export function waterAlertOpId(alertKey?: string | null): string | undefined {
+  const clean = typeof alertKey === 'string' ? alertKey.trim() : '';
+  return clean && clean !== 'water' && clean !== 'all' ? `w_occ_${clean}` : undefined;
+}
+
 /** Logs one cup, at `slotIndex` when that cup is free; a repeated (or removed) id returns the same day. */
 export function addCupToDay(day: HydrationDayLog, opId: string, slotIndex?: number): HydrationDayLog {
   if (day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId)) return day;

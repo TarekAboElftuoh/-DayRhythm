@@ -136,6 +136,33 @@ final class LiveStatusText {
         return String.format(Locale.US, "%02d", secs);
     }
 
+    /** Numeric-only countdown (<=7 ASCII chars) for OxygenOS 16 Live Alert shortCriticalText. */
+    static String formatLivePillCountdown(long remainingMs) {
+        if (remainingMs <= 0L) return "0:00";
+        long totalSeconds = (remainingMs + 999L) / 1000L;
+        if (totalSeconds < 3600L) {
+            return String.format(Locale.US, "%d:%02d", totalSeconds / 60L, totalSeconds % 60L);
+        }
+        long hrs = totalSeconds / 3600L;
+        long mins = (totalSeconds % 3600L) / 60L;
+        long secs = totalSeconds % 60L;
+        if (hrs < 10L) {
+            return String.format(Locale.US, "%d:%02d:%02d", hrs, mins, secs);
+        }
+        return String.format(Locale.US, "%d:%02d", hrs, mins);
+    }
+
+    /** 12-hour Arabic clock with western digits (e.g. 09:30 ص). */
+    static String formatClock12hWestern(long epochMs) {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.setTimeInMillis(epochMs);
+        int hour24 = cal.get(java.util.Calendar.HOUR_OF_DAY);
+        int hour12 = hour24 % 12;
+        if (hour12 == 0) hour12 = 12;
+        int min = cal.get(java.util.Calendar.MINUTE);
+        return String.format(Locale.US, "%d:%02d %s", hour12, min, hour24 >= 12 ? "م" : "ص");
+    }
+
     static String formatRtlChip(String emoji, String value) {
         String safeEmoji = sanitizeEmojis(emoji, 1);
         if (safeEmoji.isEmpty()) safeEmoji = "📅";

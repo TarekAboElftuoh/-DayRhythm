@@ -12,8 +12,6 @@ import android.widget.RemoteViews;
 
 import androidx.core.app.NotificationCompat;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.Locale;
 
 import static app.dayrhythm.mobile.LiveStatusText.*;
@@ -119,8 +117,8 @@ final class LiveStatusNotificationBuilder {
             String titleLine = sanitizeEmojis((safeSchedEmoji.isEmpty() ? "" : safeSchedEmoji + " ") + cleanSched, 1);
             String targetClock = !s.schedClockLabel.isEmpty()
                     ? s.schedClockLabel
-                    : new SimpleDateFormat("hh:mm a", new Locale("ar")).format(new Date(s.schedTargetEpochMs));
-            String countdownText = String.format(new Locale("ar"), "%d د", remainingMinutes(schedRemMs));
+                    : formatClock12hWestern(s.schedTargetEpochMs);
+            String countdownText = String.format(Locale.US, "%d د", remainingMinutes(schedRemMs));
             String contentLine = sanitizeEmojis(
                     targetClock.isEmpty() ? countdownText : (targetClock + " · " + countdownText),
                     1

@@ -39,6 +39,14 @@ final class LiveCountdownTicker implements Runnable {
         long nextWake = Math.min(nextMinuteOrTarget(liveRemainingMs), nextMinuteOrTarget(schedRemainingMs));
         FocusSession focus = FocusAlarm.active(service, nowMs);
         if (focus != null && !focus.paused()) nextWake = Math.min(nextWake, nextMinuteOrTarget(focus.end - nowMs));
+        boolean focusTicking = state.liveAlertsEnabled && focus != null && !focus.paused() && focus.end > nowMs;
+        boolean inLead = focus == null && state.liveAlertsEnabled && liveRemainingMs > 0L
+                && (state.liveAlertsAlwaysOn || liveRemainingMs <= state.getEffectiveLeadWindowMs());
+        long capsuleRemMs = focusTicking ? (focus.end - nowMs) : (inLead ? liveRemainingMs : 0L);
+        // Second-precision pill countdown (<10h shows M:SS or H:MM:SS); >=10h shows H:MM on minute boundaries.
+        if (capsuleRemMs > 0L && capsuleRemMs < 36_000_000L) {
+            nextWake = Math.min(nextWake, 1L + (capsuleRemMs - 1L) % 1000L);
+        }
         if (state.liveAlertsEnabled && !state.liveAlertsAlwaysOn) {
             long untilLeadWindow = liveRemainingMs - state.getEffectiveLeadWindowMs();
             if (untilLeadWindow > 0L) nextWake = Math.min(nextWake, untilLeadWindow);

@@ -18,8 +18,9 @@ export function checkLiveBlockReminders(p: UseRemindersEffectParams, ctx: Remind
       block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
       isFastingWakeDuplicate(block, p.dailyRhythmPlan) ||
-      // useSunlightEffects owns sun session alerts; the block card would ring a second (prayer) clip.
+      // useSunlightEffects owns sun alerts; checkHabitReminders owns habit alerts.
       block.id.startsWith('sunlight_') ||
+      block.id.startsWith('habit_') ||
       (deferCalendar && block.source === 'google_calendar') ||
       (p.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar') ||
       p.acknowledgedBlockIdsRef.current.has(block.id)
@@ -71,14 +72,18 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     plan: p.dailyRhythmPlan, profile: p.lifeProfile, sunSessions: p.sunlightSessions,
     travelState: p.travelState, resolved: p.resolvedHabits,
   });
+  const seenHabitKeys = new Set<string>();
   for (const { habit, slot, startMin, ledgerId, occurrenceIso } of occurrences) {
     if (occurrenceIso !== ctx.todayIso) continue;
     const isMagnet = slot?.tier === 'linked';
     if (isMagnet && hasMagnetRung(ledgerId, occurrenceIso, startMin, p.nowTickMin)) continue;
     const occurrenceKeyHabit = isMagnet
       ? magnetOccurrenceKey(ledgerId, occurrenceIso)
-      : buildOccurrenceKey(`habit_${habit.id}`, ctx.todayIso, startMin);
+      : buildOccurrenceKey(`habit_${ledgerId}`, occurrenceIso, startMin);
     const keyHabit = `${occurrenceIso}:habit:${ledgerId}:${startMin}`;
+    if (seenHabitKeys.has(occurrenceKeyHabit) || seenHabitKeys.has(keyHabit)) continue;
+    seenHabitKeys.add(occurrenceKeyHabit);
+    seenHabitKeys.add(keyHabit);
     if (p.firedReminderKeysRef.current.has(keyHabit)) continue;
     if (!ctx.canFireScheduled(occurrenceKeyHabit, startMin, 2)) continue;
     const { emoji: habitEmoji, cleanTitle: habitTitle } = splitLeadingEmoji(habit.title);

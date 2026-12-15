@@ -89,7 +89,7 @@ function writeKeyList(
 
 export function hasFiredInSession(occurrenceKey: string): boolean {
   if (!occurrenceKey || typeof window === 'undefined') return false;
-  return readKeyList(window.sessionStorage, FIRED_KEYS_STORAGE_KEY).includes(occurrenceKey);
+  return matchesKeyWithDrift(readKeyList(window.sessionStorage, FIRED_KEYS_STORAGE_KEY), occurrenceKey);
 }
 
 export function markFiredInSession(occurrenceKey: string): void {
@@ -134,21 +134,24 @@ export function shouldAcceptRemoteTrigger(
   return !isOccurrenceDismissed(occurrenceKey);
 }
 
-/**
- * Checks whether an occurrence key (or a ±120s / ±2m clock-drifted counterpart) was already dismissed.
- */
-export function isOccurrenceDismissed(occurrenceKey?: string): boolean {
-  if (!occurrenceKey) return false;
-  const dismissed = readDismissedKeys();
-  if (dismissed.includes(occurrenceKey)) return true;
+function matchesKeyWithDrift(keys: string[], occurrenceKey: string): boolean {
+  if (keys.includes(occurrenceKey)) return true;
 
   // Legacy Android water key `water_<date>_<cup>`: the tail is a cup number, not a minute.
   if (/^water_\d{4}-\d{2}-\d{2}_\d+$/.test(occurrenceKey)) return false;
   const target = parseOccurrenceKey(occurrenceKey);
   if (!target) return false;
-  return dismissed.some((entry) => {
+  return keys.some((entry) => {
     if (!entry.startsWith(target.prefix)) return false;
     const otherMin = Number(entry.slice(target.prefix.length));
     return Number.isFinite(otherMin) && Math.abs(otherMin - target.minute) <= CLOCK_DRIFT_TOLERANCE_MIN;
   });
+}
+
+/**
+ * Checks whether an occurrence key (or a ±120s / ±2m clock-drifted counterpart) was already dismissed.
+ */
+export function isOccurrenceDismissed(occurrenceKey?: string): boolean {
+  if (!occurrenceKey) return false;
+  return matchesKeyWithDrift(readDismissedKeys(), occurrenceKey);
 }

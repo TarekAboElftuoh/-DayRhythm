@@ -23,8 +23,8 @@ import {
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { alertRef } from './nativeCard';
 import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';
-import { medDateOfSignal } from '../engines/rhythm/medDayContext';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
+import { applyRemoteAlertConfirmation, shouldSuppressRemoteHabitOnAndroid } from './remoteAlertSignals';
 
 export interface UseSpircAndAlarmsListenerParams {
   firebaseUser: User | null;
@@ -108,20 +108,15 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
           if (occurrenceKey) {
             addDismissedKeys([occurrenceKey]);
           }
-          const remoteAction = typeof payload.action === 'string' ? payload.action : '';
-          if (remoteAction === 'water_confirmed') {
-            const waterOpId = (typeof payload.waterOpId === 'string' && payload.waterOpId) || spOpId;
-            const dateKey = typeof payload.hydrationDateKey === 'string' ? payload.hydrationDateKey : undefined;
-            const slot = payload.slotIndex;
-            const slotIndex = typeof slot === 'number' && Number.isInteger(slot) ? slot : undefined;
-            p.handleLogWaterCupRef.current({ fromRemote: true, waterOpId, dateKey, slotIndex, alertKey: occurrenceKey || alertId });
-          } else if (remoteAction === 'medication_confirmed' || remoteAction === 'med_confirmed') {
-            const medId = (payload.medicationId as string) || (payload.medId as string);
-            const doseTime = (payload.doseTime24 as string) || (payload.doseTime as string);
-            if (medId && medId !== 'all' && medId !== 'medication') {
-              p.handleToggleMedicationRef.current(medId, doseTime, { fromRemote: true, dateIso: medDateOfSignal(payload) });
-            }
-          }
+          applyRemoteAlertConfirmation({
+            action: typeof payload.action === 'string' ? payload.action : undefined,
+            extra: payload,
+            fallbackOpId: spOpId,
+            occurrenceKey,
+            alertId,
+            logWaterCup: (opts) => p.handleLogWaterCupRef.current(opts),
+            toggleMedication: (medId, doseTime, opts) => p.handleToggleMedicationRef.current(medId, doseTime, opts),
+          });
           if (matches) p.showToastRef.current('🔕 تم إيقاف التنبيه فورياً من جهازك الآخر ✓');
         }
         return;
@@ -135,6 +130,7 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
         if (senderId === p.clientIdRef.current) return;
         // A relayed alert without an occurrenceKey cannot be deduped: only explicit test rings pass.
         if (!payload.occurrenceKey && payload.action !== 'test_ring' && !payload.bypassSanctuary) return;
+        if (shouldSuppressRemoteHabitOnAndroid(payload)) return;
         if (typeof payload.occurrenceKey === 'string' && isOccurrenceDismissed(payload.occurrenceKey)) return;
         const startedMs = Number(payload.startedAtMs || frame.timestampMs || Date.now());
         if (Math.abs(Date.now() - startedMs) <= 300_000) {

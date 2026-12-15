@@ -12,7 +12,7 @@ import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { sendEntity } from '../services/spircClient';
 import { alertRef } from './nativeCard';
 import { isActiveWaterAlert, type ActiveAlertRef } from './alertMatch';
-import { addCupToDay, dayCupIds, sameHydrationDay, toggleCupInDay, waterSlotFromKey } from '../engines/hydration/hydrationDays';
+import { addCupToDay, dayCupIds, sameHydrationDay, toggleCupInDay, waterAlertOpId, waterSlotFromKey } from '../engines/hydration/hydrationDays';
 
 export interface LogWaterCupOptions {
   fromRemote?: boolean;
@@ -57,7 +57,10 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       if (prev.length === 0) return false;
 
       const rolled = rollOverHydrationHistoryIfNeeded(prev, p.targetCups, p.activeTimeZone);
-      const index = dateKey ? rolled.findIndex((d) => d.dateKey === dateKey) : rolled.length - 1;
+      let index = dateKey ? rolled.findIndex((d) => d.dateKey === dateKey) : rolled.length - 1;
+      if (index < 0 && dateKey && dateKey === getDateIsoInTimeZone(p.activeTimeZone)) {
+        index = rolled.length - 1;
+      }
       if (index < 0) return false;
       const currentToday = rolled[index];
       const updatedRaw = updater(currentToday);
@@ -157,28 +160,43 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
     (options?: LogWaterCupOptions) => {
       const todayIso = options?.dateKey ?? waterDayKey();
       const slotIndex = options?.slotIndex ?? waterSlotFromKey(options?.alertKey);
+      const alertOpId = waterAlertOpId(options?.alertKey);
 
       const opId =
         options?.waterOpId ||
+        alertOpId ||
         `w_${Date.now().toString(36)}_${p.clientIdRef.current.slice(-4)}_${Math.random().toString(36).slice(2, 5)}`;
 
       const known = p.hydrationHistoryRef.current.some((day) =>
-        day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId));
-      const persisted = updateTodayHydration(
-        (day) => known ? day : addCupToDay(day, opId, slotIndex),
-        options?.fromRemote ? undefined : { scope: 'alarm_dismiss', action: 'water_confirmed' },
-        options?.deferDriveBackup, todayIso, options?.requirePersistence
+        day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId)
+        || (alertOpId !== undefined && (day.slotOpIds?.includes(alertOpId) || day.removedOpIds?.includes(alertOpId))));
+      const targetDay = p.hydrationHistoryRef.current.find((d) => d.dateKey === todayIso)
+        ?? (!options?.dateKey ? p.hydrationHistoryRef.current[p.hydrationHistoryRef.current.length - 1] : undefined);
+      // Keyed water alert "تم" targets one specific cup slot: never spill over into another empty cup if already filled.
+      const alertSlotAlreadyFilled = Boolean(
+        options?.alertKey && slotIndex !== undefined && targetDay?.slots[slotIndex] === true
       );
-      if (!known && todayIso === waterDayKey()) closeWaterAlert();
-      if (persisted && !known && !options?.fromRemote) {
+      const alreadyFulfilled = known || alertSlotAlreadyFilled;
+      const persisted = updateTodayHydration(
+        (day) => alreadyFulfilled ? day : addCupToDay(day, opId, slotIndex),
+        options?.fromRemote ? undefined : { scope: 'alarm_dismiss', action: 'water_confirmed' },
+        options?.deferDriveBackup,
+        targetDay ? targetDay.dateKey : todayIso,
+        options?.requirePersistence
+      );
+      if (!alreadyFulfilled && todayIso === waterDayKey()) closeWaterAlert();
+      else if (alertSlotAlreadyFilled && todayIso === waterDayKey()) closeWaterAlert();
+      if (persisted && !alreadyFulfilled && !options?.fromRemote) {
         p.emitCrossDeviceSync('alarm_dismiss', 'water_confirmed', undefined, {
           alertId: 'water', waterOpId: opId, hydrationDateKey: todayIso,
           ...(options?.alertKey ? { occurrenceKey: options.alertKey } : {}),
           ...(slotIndex !== undefined ? { slotIndex } : {}),
         });
       }
+      if (persisted && alertSlotAlreadyFilled) return true;
       return persisted && p.hydrationHistoryRef.current.some((day) =>
-        day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId));
+        day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId)
+        || (alertOpId !== undefined && (day.slotOpIds?.includes(alertOpId) || day.removedOpIds?.includes(alertOpId))));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.activeTimeZone, updateTodayHydration, p.emitCrossDeviceSync]

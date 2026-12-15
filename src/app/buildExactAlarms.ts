@@ -110,8 +110,18 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
     !(hasFiniteQuietUntil && a.triggerAtMs > (input.quietUntilTs as number)) &&
     !(a.kind === 'prayer' && input.adhanOverrideSilent);
 
-  const kept = alarms
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  const deduped = alarms
     .sort((a, b) => capRank(a, nextDayIds) - capRank(b, nextDayIds) || a.triggerAtMs - b.triggerAtMs)
+    .filter((alarm) => {
+      if (seenIds.has(alarm.id)) return false;
+      if (alarm.occurrenceKey && seenKeys.has(alarm.occurrenceKey)) return false;
+      seenIds.add(alarm.id);
+      if (alarm.occurrenceKey) seenKeys.add(alarm.occurrenceKey);
+      return true;
+    });
+  const kept = deduped
     .slice(0, ALARM_CAP)
     .sort((a, b) => a.triggerAtMs - b.triggerAtMs);
   const decorated = kept.map((alarm) => ({

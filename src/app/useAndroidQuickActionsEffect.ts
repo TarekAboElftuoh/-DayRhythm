@@ -1,50 +1,30 @@
 import { useEffect, useRef } from 'react';
-import type { LogWaterCupOptions } from './useHydrationHandlers';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { DayTask, SoundRepeatMap, TaskSoundCategory } from '../types/dayrhythm';
-import { applyUnifiedQuickActionWithStatus, isWaveTwoQuickAction } from './widgetActionApply';
-import { routeEarlyDoseConfirmation, shouldDismissAlarmForQuickAction } from './quickActionAlarmPolicy';
-import { nativeRingPrefs } from './alertAudioPolicy';
-import { DEFAULT_VIBRATE_SOUND_FAMILIES, getAndroidBridge, setVibrateSoundFamilies, type AlarmFamily, type WaveTwoQuickAction } from '../services/nativeBridgeTypes';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import type { EmitCrossDeviceSync } from '../types/appTypes';
+import type { LogWaterCupOptions } from './useHydrationHandlers';
 import { auth } from '../firebase/core';
 import { dismissActiveAlarmInCloud } from '../services/cloudState/alarms';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
-import { formatNow12hInTimeZone, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
-import { isDoseTakenOn, medDateFromAlert, medDoseKeys } from '../engines/rhythm/medDayContext';
+import { formatNow12hInTimeZone, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { isSoundFamily } from '../engines/audio/soundRegistry';
-import { ACTIVE_UID_STORAGE_KEY, loadSavedHabits, loadSavedCreativeActivities } from '../utils/appHelpers/storage';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
-import { commitAlertDone } from './commitAlertDone';
-import { buildCloudAlertTrigger, type CloudAlertDetail } from './cloudAlertTrigger';
+import { DEFAULT_VIBRATE_SOUND_FAMILIES, getAndroidBridge, setVibrateSoundFamilies, type AlarmFamily } from '../services/nativeBridgeTypes';
+import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers/storage';
+import { nativeRingPrefs } from './alertAudioPolicy';
 import { dismissDecision, shouldCloseActive, type ActiveAlertRef } from './alertMatch';
+import { buildCloudAlertTrigger, type CloudAlertDetail } from './cloudAlertTrigger';
+import { commitAlertDone } from './commitAlertDone';
 import { DAYTASK_COMPLETE_EVENT } from './completeAlertItem';
-import { confirmDateFor, pickDoseKey } from '../hooks/medications/doseMath';
-import { loadSavedMedications } from '../hooks/medications/storage';
-import { storedCompleted, completedKey } from '../utils/completedStore';
-import { NATIVE_FOCUS_ACTION_EVENT, parseNativeFocusAction } from '../engines/focus/focusNativeActions';
-interface QuickAction {
-  kind?: string; action?: string; sessionId?: string;
-  actionId?: string; alarmId?: string; occurrenceKey?: string; habitId?: string; medicationId?: string;
-  doseTime24?: string; waterOpId?: string; hydrationDateKey?: string; timestampMs?: number; zoneKnown?: boolean;
-  dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string;
-}
+import { shouldDismissAlarmForQuickAction } from './quickActionAlarmPolicy';
+import { shouldSuppressRemoteHabitOnAndroid } from './remoteAlertSignals';
+import { isQuickAction, persistQuickAction, QUICK_ACTION_RECEIPT_KEY, readQuickActionReceipts } from './androidQuickActionHelpers';
+
+export { persistQuickAction };
+
 declare global { interface Window { DayRhythmQuickActions?: { postMessage: (data: string) => void } } }
-const receiptKey = 'dr.nativeQuickActionReceipts';
-function readReceipts(): string[] {
-  const data: unknown = JSON.parse(localStorage.getItem(receiptKey) ?? '[]');
-  return Array.isArray(data) ? data.filter((id): id is string => typeof id === 'string') : [];
-}
-function isQuickAction(x: unknown): x is QuickAction {
-  if (isWaveTwoQuickAction(x)) return true;
-  if (!x || typeof x !== 'object') return false;
-  const o = x as Record<string, unknown>;
-  if (typeof o.kind !== 'string' && typeof o.action !== 'string') return false;
-  return Object.entries(o).every(([k, v]) => k === 'timestampMs' ? Number.isFinite(v)
-    : k === 'zoneKnown' ? typeof v === 'boolean' : typeof v === 'string');
-}
 
 export interface UseAndroidQuickActionsEffectParams {
   activeTimeZone: string;
@@ -74,74 +54,6 @@ export interface UseAndroidQuickActionsEffectParams {
   vibrateSoundFamilies?: readonly AlarmFamily[];
 }
 
-export async function persistQuickAction(item: QuickAction | WaveTwoQuickAction, p: UseAndroidQuickActionsEffectParams): Promise<boolean> {
-  if (item.kind === 'snooze_dismiss') return true; // SnoozeStore already scheduled the re-ring.
-  if (isWaveTwoQuickAction(item)) {
-    const todayIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(item.timestampMs));
-    const status = applyUnifiedQuickActionWithStatus(item, {
-      upsertTask: p.onUpsertDayTask, todayIso,
-      logWaterCup: (opts) => p.handleLogWaterCup(opts),
-      confirmMedication: ({ medicationId, doseTime24, undo, tappedAtMs }) => {
-        const targetId = medicationId || p.nextMedicationQuick?.id;
-        if (!targetId) return false;
-        p.handleToggleMedication(targetId, doseTime24 || p.nextMedicationQuick?.doseTime24, { ensureTaken: !undo, dateIso: todayIso, atMs: tappedAtMs });
-        return true;
-      },
-      requireEarlyDoseConfirm: (detail) => routeEarlyDoseConfirmation(detail, p.showToast, p.activeTimeZone),
-      toggleFocus: ({ sessionId }) => { window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: { action: 'focus_toggle', actionId: item.actionId, sessionId: sessionId ?? '' } })); return true; },
-      toggleQuiet: p.onToggleQuiet ?? ((opts) => { window.dispatchEvent(new CustomEvent('dayrhythm:quiet-toggle', { detail: opts })); return true; }),
-    });
-    return status !== 'deferred';
-  }
-  const focusAction = parseNativeFocusAction(item);
-  if (focusAction) { window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: focusAction })); return true; }
-  const at = new Date(item.timestampMs ?? Date.now());
-  const date = getDateIsoInTimeZone(p.activeTimeZone, at);
-  const habit = item.habitId || (item.blockId?.startsWith('habit_') ? item.blockId.slice(6) : '');
-  const dayTask = item.dayTaskId || parseDayTaskAlarmId(item.alarmId) || item.taskId;
-  let saved: () => boolean; let apply: () => void;
-  if (habit) {
-    saved = () => loadSavedHabits().some(h => h.id === habit && h.completedDates.includes(date));
-    apply = () => window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: habit, atMs: at.getTime() } }));
-  } else if (item.kind === 'water') {
-    const dateKey = item.zoneKnown || !item.timestampMs ? item.hydrationDateKey ?? date : date;
-    return p.handleLogWaterCup({
-      waterOpId: item.waterOpId || item.actionId, dateKey, requirePersistence: true,
-      alertKey: item.occurrenceKey || item.alarmId,
-    }) === true;
-  } else if (item.kind === 'medication' && item.medicationId) {
-    const id = item.medicationId;
-    const med = loadSavedMedications().find(m => m.id === id);
-    if (!med) return false;
-    const minute = getNowMinutesInTimeZone(p.activeTimeZone, at);
-    const day = medDateFromAlert(item) ?? confirmDateFor(med, item.doseTime24, date, minute);
-    const keys = medDoseKeys(med);
-    // A retry of an unnamed multi-dose action must confirm the dose chosen on its first attempt.
-    const choice = item.actionId && !item.doseTime24 && keys.length > 1 ? 'dr.quickDose.' + item.actionId : '';
-    const dose = keys.length === 1 ? keys[0] : item.doseTime24 || (choice && localStorage.getItem(choice))
-      || pickDoseKey(med, day, minute, []);
-    if (choice && dose) localStorage.setItem(choice, dose);
-    saved = () => loadSavedMedications().some(m => m.id === id && isDoseTakenOn(m, day, dose ?? undefined));
-    apply = () => p.handleToggleMedication(id, dose || undefined, { ensureTaken: true, dateIso: day, atMs: at.getTime() });
-  } else if (dayTask) {
-    saved = () => { const rows: unknown = JSON.parse(localStorage.getItem('dr.dayTasks.v1') ?? '[]');
-      return Array.isArray(rows) && rows.some(t => t?.id === dayTask && t.completed === true); };
-    apply = () => p.onCompleteDayTask?.(dayTask);
-  } else if (item.blockId) {
-    const id = item.blockId;
-    const today = getDateIsoInTimeZone(p.activeTimeZone);
-    saved = () => id.startsWith('creative_')
-      ? loadSavedCreativeActivities().some(a => a.id === id.slice(9) && a.loggedDates.includes(today))
-      : storedCompleted()[completedKey(today, id)] === true;
-    apply = () => p.onCompleteBlock?.(id);
-  } else return true;
-  if (!saved()) {
-    apply();
-    await new Promise(resolve => setTimeout(resolve, 0));
-  }
-  return saved();
-}
-
 export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectParams): void {
   const latest = useRef(p);
   latest.current = p;
@@ -162,11 +74,12 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     let attempts = 0;
     let disposed = false;
     const retry = () => {
-      if (disposed || retryTimer !== undefined || attempts >= 3) return;
+      if (disposed || retryTimer !== undefined || attempts >= 6) return;
+      const delayMs = Math.min(4000, 300 * 2 ** attempts++);
       retryTimer = window.setTimeout(() => {
         retryTimer = undefined;
         flushAndroidPendingActions();
-      }, 500 * 2 ** attempts++);
+      }, delayMs);
     };
     const processAndroidQuickActions = async (raw?: string | null) => {
       if (!raw || raw === '[]' || latest.current.hydrationLoaded === false) return;
@@ -175,10 +88,11 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       for (const item of rows.filter(isQuickAction)) {
         const id = item.actionId;
         const bridge = window.DayRhythmQuickActions;
-        if (id && (!bridge || processing.current.has(id))) continue;
+        if (id && !bridge) { retry(); continue; }
+        if (id && processing.current.has(id)) continue;
         if (id) processing.current.add(id);
         try {
-          if (!id || !readReceipts().includes(id)) {
+          if (!id || !readQuickActionReceipts().includes(id)) {
             if (!await persistQuickAction(item, latest.current)) { if (id) retry(); continue; }
             if (shouldDismissAlarmForQuickAction(item)) {
               const key = item.kind === 'snooze_dismiss' ? undefined : item.occurrenceKey;
@@ -191,7 +105,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
               if (uid) void dismissActiveAlarmInCloud(uid, item.medicationId || 'all', p.clientIdRef.current, item.medicationId ? { medicationId: item.medicationId, doseTime24: item.doseTime24 } : { skipMedications: true });
               p.emitCrossDeviceSync('alarm_dismiss', 'native_action', undefined, ref);
             }
-            if (id) localStorage.setItem(receiptKey, JSON.stringify([...readReceipts().slice(-255), id]));
+            if (id) localStorage.setItem(QUICK_ACTION_RECEIPT_KEY, JSON.stringify([...readQuickActionReceipts().slice(-255), id]));
           }
           if (id) {
             if (item.kind === 'medication') localStorage.removeItem('dr.quickDose.' + id);
@@ -234,6 +148,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       p.handleSnoozeAlert(alertItem, d?.minutes || 5, { localOnly: Boolean(d?.localOnly) });
     };
     const onNativeQuickActions = (ev: Event) => {
+      attempts = 0;
       const detail = (ev as CustomEvent<string>).detail;
       if (typeof detail === 'string') void processAndroidQuickActions(detail).catch(() => {});
       else flushAndroidPendingActions();
@@ -251,6 +166,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     };
     const onCloudAlertTrigger = (ev: Event) => {
       const detail = (ev as CustomEvent<CloudAlertDetail>).detail;
+      if (shouldSuppressRemoteHabitOnAndroid(detail)) return;
       p.setAlarmRinging(true);
       const t = buildCloudAlertTrigger(detail);
       p.triggerTaskAlert(t.badge, t.kind, t.options);
@@ -259,7 +175,9 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       const id = (ev as CustomEvent<{ dayTaskId?: string }>).detail?.dayTaskId;
       if (id) p.onCompleteDayTask?.(id);
     };
-    const onVisible = () => { if (document.visibilityState === 'visible') flushAndroidPendingActions(); };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') { attempts = 0; flushAndroidPendingActions(); }
+    };
 
     const listeners: Record<string, EventListener> = {
       'dayrhythm:water-confirmed': onWaterConfirmed,

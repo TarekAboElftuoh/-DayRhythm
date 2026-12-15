@@ -40,9 +40,7 @@ final class QuickActionProcessor {
         for (String key : COMPLETION_IDS) hasIds |= !item.optString(key, "").isEmpty();
         if (habitId.isEmpty() && !muted && !meeting && family.isEmpty() && occKey.isEmpty() && source.isEmpty() && !hasIds) return "";
         try {
-            JSONObject o = new JSONObject();
-            o.put("soundFamily", family);
-            o.put("occurrenceKey", occKey);
+            JSONObject o = new JSONObject().put("soundFamily", family).put("occurrenceKey", occKey);
             long safe = MedicationDose.epoch(item.opt(MedicationDose.SAFE));
             if (safe > 0) o.put(MedicationDose.SAFE, safe);
             if (muted) o.put("muted", true);
@@ -51,17 +49,12 @@ final class QuickActionProcessor {
             if (!habitId.isEmpty()) o.put("habitId", habitId);
             copyCompletionIds(item, o);
             return o.toString();
-        } catch (Exception e) {
-            return "";
-        }
+        } catch (Exception e) { return ""; }
     }
 
     private static JSONObject fusion(String json) {
-        try {
-            return json == null || json.isEmpty() ? new JSONObject() : new JSONObject(json);
-        } catch (org.json.JSONException invalid) {
-            return new JSONObject();
-        }
+        try { return json == null || json.isEmpty() ? new JSONObject() : new JSONObject(json); }
+        catch (org.json.JSONException invalid) { return new JSONObject(); }
     }
 
     static String soundFamilyFrom(String json) { return fusion(json).optString("soundFamily", ""); }
@@ -120,13 +113,10 @@ final class QuickActionProcessor {
             CloudSignalClient.sendAlarmDismiss(context, "native_snooze", identity, null, null);
         }
         long snoozeAtMs = System.currentTimeMillis() + (long) snoozeMin * 60_000L;
-        SnoozeStore.schedule(context, notifId,
-                alarmId != null ? alarmId : ("snooze_" + notifId),
-                kind != null ? kind : "general",
-                title != null ? title : "تذكير مؤجّل · إيقاع اليوم",
+        SnoozeStore.schedule(context, notifId, alarmId != null ? alarmId : ("snooze_" + notifId),
+                kind != null ? kind : "general", title != null ? title : "تذكير مؤجّل · إيقاع اليوم",
                 body != null ? body : ("مرّت " + snoozeMin + " دقائق — حان وقت التنفيذ"),
-                medId != null ? medId : "", doseTime != null ? doseTime : "",
-                snoozeAtMs, snoozeMin, fusionJson);
+                medId != null ? medId : "", doseTime != null ? doseTime : "", snoozeAtMs, snoozeMin, fusionJson);
         enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, "", fusionOccurrenceKey(fusionJson), "", System.currentTimeMillis(), null);
         broadcastPendingQueueUpdated(context);
     }
@@ -139,8 +129,12 @@ final class QuickActionProcessor {
         SnoozeStore.cancel(context, notifId);
         CloudSignalClient.noteDismissed(identity.ref());
         boolean water = "water".equals(kind);
-        String waterOpId = water ? intent.getStringExtra(EXTRA_WATER_OP_ID) : null;
-        if (water && (waterOpId == null || waterOpId.isEmpty())) waterOpId = "w_nat_" + java.util.UUID.randomUUID();
+        String waterOpId = null;
+        if (water) {
+            String ref = identity != null ? identity.ref() : "";
+            waterOpId = !ref.isEmpty() ? ("w_occ_" + ref) : intent.getStringExtra(EXTRA_WATER_OP_ID);
+            if (waterOpId == null || waterOpId.isEmpty()) waterOpId = "w_nat_" + java.util.UUID.randomUUID();
+        }
         String dateKey = water ? waterDate(context, atMs) : null;
         enqueuePendingQuickAction(context, kind, alarmId, medId, doseTime, waterOpId,
                 fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson), fusionJson, atMs, dateKey);
@@ -167,15 +161,13 @@ final class QuickActionProcessor {
         MainActivity activity = MainActivity.activeInstance;
         if (activity == null) return;
         try {
-            JSONObject detail = new JSONObject()
-                    .put("remote", true)
+            JSONObject detail = new JSONObject().put("remote", true)
                     .put("occurrenceKey", occurrenceKey != null ? occurrenceKey : "")
                     .put("alertId", alertId != null ? alertId : "")
                     .put("action", action != null ? action : "");
             activity.evaluateJavascriptInWebView(
                     "window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', { detail: " + detail + " }));");
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
     }
 
     private static void broadcastPendingQueueUpdated(Context context) {
@@ -189,20 +181,19 @@ final class QuickActionProcessor {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
             String existing = prefs.getString(KEY_PENDING_ACTIONS, "[]");
             JSONArray arr = new JSONArray(existing != null ? existing : "[]");
-            JSONObject obj = new JSONObject();
-            obj.put("kind", kind != null ? kind : "general");
-            obj.put("alarmId", alarmId != null ? alarmId : "");
-            obj.put("medicationId", medId != null ? medId : "");
-            obj.put("doseTime24", doseTime != null ? doseTime : "");
+            JSONObject obj = new JSONObject()
+                    .put("kind", kind != null ? kind : "general")
+                    .put("alarmId", alarmId != null ? alarmId : "")
+                    .put("medicationId", medId != null ? medId : "")
+                    .put("doseTime24", doseTime != null ? doseTime : "")
+                    .put("actionId", java.util.UUID.randomUUID().toString())
+                    .put("timestampMs", atMs);
             if (habitId != null && !habitId.isEmpty()) obj.put("habitId", habitId);
             if (occurrenceKey != null && !occurrenceKey.isEmpty()) obj.put("occurrenceKey", occurrenceKey);
             if (fusionJson != null && !fusionJson.isEmpty()) copyCompletionIds(new JSONObject(fusionJson), obj);
-            obj.put("actionId", java.util.UUID.randomUUID().toString());
-            obj.put("timestampMs", atMs);
             if ("water".equals(kind)) {
-                obj.put("waterOpId", waterOpId);
-                obj.put("hydrationDateKey", dateKey);
-                obj.put("zoneKnown", prefs.contains("quick_action_zone"));
+                obj.put("waterOpId", waterOpId).put("hydrationDateKey", dateKey)
+                        .put("zoneKnown", prefs.contains("quick_action_zone"));
             }
             SharedPreferences.Editor edit = prefs.edit();
             if ("medication".equals(kind)) {
@@ -240,7 +231,7 @@ final class QuickActionProcessor {
         for (int i = 0; i < queue.length(); i++) {
             if (actionId.equals(queue.getJSONObject(i).optString("actionId"))) {
                 queue.remove(i);
-                prefs.edit().putString(KEY_PENDING_ACTIONS, queue.toString()).apply();
+                prefs.edit().putString(KEY_PENDING_ACTIONS, queue.toString()).commit();
                 return;
             }
         }

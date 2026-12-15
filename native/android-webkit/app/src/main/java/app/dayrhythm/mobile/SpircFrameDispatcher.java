@@ -60,17 +60,21 @@ final class SpircFrameDispatcher {
                 if (Math.abs(nowMs - startedAtMs) > 300_000L) return;
 
                 boolean bypassSanctuary = "test_ring".equals(json.optString("action", ""));
+                String occKey = json.optString("occurrenceKey", "");
                 // Keyless relayed alerts cannot be deduped: only explicit test rings pass.
-                if (!bypassSanctuary && json.optString("occurrenceKey", "").isEmpty()) return;
+                if (!bypassSanctuary && occKey.isEmpty()) return;
+                // The phone's own habit alarm is authoritative; a PC ring may come from a stale slot.
+                if (!bypassSanctuary && ("habit".equals(kind) || occKey.startsWith("habit_") || !json.optString("habitId", "").isEmpty())
+                        && PcScheduleGate.phoneOwnsHabits(service)) return;
                 if (MainActivity.isInForeground && MainActivity.activeInstance != null && !MainActivity.activeInstance.isFinishing()) {
-                    TestRing.expect(bypassSanctuary, json.optString("occurrenceKey", ""), title);
+                    TestRing.expect(bypassSanctuary, occKey, title);
                     JSONObject detail = new JSONObject()
                             .put("title", title)
                             .put("body", body)
                             .put("kind", kind)
                             .put("privacyEmoji", json.optString("privacyEmoji", ""))
                             .put("sourceLabel", json.optString("sourceLabel", ""))
-                            .put("occurrenceKey", json.optString("occurrenceKey", ""))
+                            .put("occurrenceKey", occKey)
                             .put("soundFamily", json.optString("soundFamily", ""))
                             .put("muted", json.optBoolean("muted", false))
                             .put("bypassSanctuary", bypassSanctuary);
@@ -84,7 +88,7 @@ final class SpircFrameDispatcher {
                             body,
                             kind,
                             snoozeMin,
-                            json.optString("occurrenceKey", ""),
+                            occKey,
                             json.optString("alertId", ""),
                             json.optString("soundFamily", ""),
                             json.optBoolean("muted", false), bypassSanctuary
@@ -114,8 +118,14 @@ final class SpircFrameDispatcher {
             JSONObject extra = json.optJSONObject("extra");
             JSONObject data = extra != null ? extra : json;
             boolean testRing = "test_ring".equals(json.optString("action", data.optString("action", "")));
-            if ("alarm_trigger".equals(scope) && data.optString("occurrenceKey", "").isEmpty() && !testRing) {
+            String textOcc = data.optString("occurrenceKey", "");
+            String textKind = data.optString("kind", "general");
+            if ("alarm_trigger".equals(scope) && textOcc.isEmpty() && !testRing) {
                 skipSyncBroadcast = true; // keyless and not a test ring: drop
+            } else if ("alarm_trigger".equals(scope) && !testRing
+                    && ("habit".equals(textKind) || textOcc.startsWith("habit_") || !data.optString("habitId", "").isEmpty())
+                    && PcScheduleGate.phoneOwnsHabits(service)) {
+                skipSyncBroadcast = true; // phone owns its habit alarms
             } else if ("alarm_trigger".equals(scope)) {
                 String title = data.optString("title", "");
                 if (title.isEmpty()) title = "تنبيه إيقاع اليوم";
@@ -123,9 +133,9 @@ final class SpircFrameDispatcher {
                         service,
                         title,
                         data.optString("body", ""),
-                        data.optString("kind", "general"),
+                        textKind,
                         data.optInt("snoozeMinutes", 5),
-                        data.optString("occurrenceKey", ""),
+                        textOcc,
                         data.optString("alertId", ""),
                         data.optString("soundFamily", ""),
                         data.optBoolean("muted", false), testRing
