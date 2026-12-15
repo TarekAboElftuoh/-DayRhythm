@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useId, useRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useCallback, useId, useRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { m } from 'framer-motion';
 import { X } from 'lucide-react';
 
@@ -10,14 +10,14 @@ export interface GlassInputProps extends Omit<InputHTMLAttributes<HTMLInputEleme
   end?: ReactNode;
   clearable?: boolean;
   error?: string;
+  ref?: Ref<HTMLInputElement>;
 }
 
 const SHAKE = [0, -6, 6, -3, 0];
 
 /** 48px text field. 16px type on phones so Android never zooms on focus. */
-export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(function GlassInput(
-  { value, onValueChange, start, end, clearable = false, error, type = 'text', className = '', ...rest },
-  ref,
+export function GlassInput(
+  { value, onValueChange, start, end, clearable = false, error, type = 'text', className = '', ref, ...rest }: GlassInputProps,
 ) {
   const inputRef = useRef<HTMLInputElement>(null);
   const setRefs = useCallback((node: HTMLInputElement | null) => {
@@ -65,4 +65,4 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(function
       {error && <p id={errorId} role="alert" className="text-xs text-[var(--dr-danger-ink)]">{error}</p>}
     </div>
   );
-});
+}
