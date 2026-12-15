@@ -10,6 +10,8 @@ import { pickNextBlock } from '../../engines/rhythm/pickNextBlock';
 import { collectUpNextItems, type UpNextInput } from '../../engines/rhythm/upNextCandidates';
 import { rankUpNext } from '../../engines/rhythm/upNextRank';
 import { resolveNextCup } from './hydration/cupState';
+import { isOccurrenceDismissed } from '../../app/alarmOccurrenceGuard';
+import { useDismissedKeysVersion } from '../../app/useDismissedKeysVersion';
 
 export function useHeroAndWater({
   remainingTodayBlocks,
@@ -35,6 +37,7 @@ export function useHeroAndWater({
   hydrationToday: HydrationDayLog;
 }) {
   const { todayCairoIso, activeTimeZone, lifeProfile, travelState, medications, dayTasks, sunlightSessions } = upNext;
+  const dismissedVersion = useDismissedKeysVersion();
   const ranked = useMemo(
     () =>
       calendarConnected
@@ -43,13 +46,13 @@ export function useHeroAndWater({
               todayCairoIso, activeTimeZone, lifeProfile, travelState, medications, dayTasks, sunlightSessions,
               nowMin: nowMinutes, blocks: remainingTodayBlocks,
               knownBlocks: [...remainingTodayBlocks, ...finishedTodayBlocks],
-              habitBlocks, prayers, dailyRhythmPlan, cupsDone: hydrationToday.slots,
+              habitBlocks, prayers, dailyRhythmPlan, cupsDone: hydrationToday.slots, isOccurrenceDismissed,
             }),
             nowMinutes
           )
         : null,
     [calendarConnected, todayCairoIso, activeTimeZone, lifeProfile, travelState, medications, dayTasks, sunlightSessions,
-      nowMinutes, remainingTodayBlocks, finishedTodayBlocks, habitBlocks, prayers, dailyRhythmPlan, hydrationToday.slots]
+      nowMinutes, remainingTodayBlocks, finishedTodayBlocks, habitBlocks, prayers, dailyRhythmPlan, hydrationToday.slots, dismissedVersion]
   );
 
   const nextAlarmBlock = useMemo(

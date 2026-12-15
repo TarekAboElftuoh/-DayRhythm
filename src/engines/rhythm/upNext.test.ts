@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE } from './constants';
+import { medOccurrenceKey } from './nativeAlarms';
+import { followUpOccurrenceKey } from './medicationSafety';
+import { resolveMedicationDosesForDay } from './medicationSchedule';
+import { buildMedDayContext } from './medDayContext';
 import { collectUpNextItems, type UpNextInput } from './upNextCandidates';
 import { rankUpNext, type UpNextItem, type UpNextKind } from './upNextRank';
 
@@ -103,5 +107,42 @@ describe('Up Next sun sessions', () => {
     expect(kinds({ sunlightSessions: [{ id: 'morning', isCloudBlocked: true } as never] })).toEqual(['sun']);
     expect(kinds({ travelState: { active: true, deferredCategories: ['sunlight'] } as never })).toEqual([]);
     expect(kinds({ lifeProfile: { ...DEFAULT_LIFE_PROFILE, lowEnergyDateKey: TODAY } })).toEqual([]);
+  });
+});
+
+describe('Up Next dismissed dose', () => {
+  const med = { id: 'm', name: 'Medicine', time24: '08:00', doseNote: '', takenDateKey: '', calendarEventId: '' };
+  const event = block('event_9', at(9));
+  const nowMin = at(8, 5);
+  const doseKey = () => {
+    const i = input({ prayers: [], dailyRhythmPlan: plan({ dayStartMin: 0, wakeMin: 0 }) });
+    const day = buildMedDayContext({ dateIso: TODAY, prayers: i.prayers, plan: i.dailyRhythmPlan, profile: i.lifeProfile });
+    return medOccurrenceKey('m', resolveMedicationDosesForDay(med as never, day).doses[0], TODAY);
+  };
+  const mainKind = (isOccurrenceDismissed?: (k: string) => boolean) =>
+    rank({
+      nowMin, medications: [med], blocks: [{ ...event, source: 'google_calendar' } as ScheduleBlock], prayers: [],
+      dailyRhythmPlan: plan({ dayStartMin: 0, wakeMin: 0 }), isOccurrenceDismissed,
+    }).main?.kind;
+
+  it('keeps the dose as main until it is dismissed', () => {
+    expect(mainKind()).toBe('dose');
+    expect(mainKind(() => false)).toBe('dose');
+  });
+  it('drops a dose whose occurrence key was dismissed', () => {
+    const key = doseKey();
+    expect(mainKind((k) => k === key)).not.toBe('dose');
+  });
+  it('drops a dose whose follow-up key was dismissed', () => {
+    const follow = followUpOccurrenceKey(doseKey());
+    expect(mainKind((k) => k === follow)).not.toBe('dose');
+  });
+});
+
+describe('Up Next duplicate block ids', () => {
+  it('lists a habit that arrives twice once', () => {
+    const habit = { ...block('habit_walk', at(9)) } as ScheduleBlock;
+    const items = collectUpNextItems(input({ nowMin: at(8), blocks: [habit], habitBlocks: [habit], prayers: [] }));
+    expect(items.filter((i) => i.block.id === 'habit_walk')).toHaveLength(1);
   });
 });

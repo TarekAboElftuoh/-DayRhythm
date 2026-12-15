@@ -70,6 +70,7 @@ export function collectCapsuleCandidates(args: {
   dayTasks?: TimedDayTask[];
   untimedDayTasks?: UntimedDayTask[];
   habitBlocks?: ScheduleBlock[];
+  isOccurrenceDismissed?: (occurrenceKey: string) => boolean;
 }): { candidates: UnifiedCapsuleCandidate[]; untimedTaskFallback: UntimedDayTask | null; calmDay: boolean } {
   const { nowSecOfDay, todayCairoIso, travelState, lifeProfile, hydrationHistory, untimedDayTasks } = args;
   const calmDay = lifeProfile.lowEnergyDateKey === todayCairoIso;

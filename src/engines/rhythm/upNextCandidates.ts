@@ -14,6 +14,8 @@ import { isDoneOn } from '../../utils/completedStore';
 import { isDoseInDueWindow } from './doseDueWindow';
 import { resolveMedicationDosesForDay } from './medicationSchedule';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn } from './medDayContext';
+import { followUpOccurrenceKey } from './medicationSafety';
+import { medOccurrenceKey } from './nativeAlarms';
 import type { TimedDayTask } from './dayTaskTimeline';
 import { blockKind, SOON_MIN, type UpNextItem, type UpNextKind } from './upNextRank';
 
@@ -95,6 +97,8 @@ export interface UpNextInput {
   cupsDone?: boolean[];
   sunlightSessions?: ComputedSunlightSession[];
   acknowledgedBlockIds?: Set<string>;
+  /** Injected so the engine stays free of `app/` imports: a dismissed dose leaves "القادم". */
+  isOccurrenceDismissed?: (occurrenceKey: string) => boolean;
 }
 
 const point = (
@@ -126,6 +130,7 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
   const {
     nowMin, todayCairoIso: today, blocks, prayers, dailyRhythmPlan: plan, lifeProfile, travelState,
     medications, dayTasks, cupsDone, acknowledgedBlockIds: ack,
+    isOccurrenceDismissed: isDismissed,
   } = input;
   const calm = lifeProfile.lowEnergyDateKey === today;
   const paused = (c: TravelDeferrableCategory) => travelState.active && (travelState.deferredCategories?.includes(c) ?? false);
@@ -159,6 +164,8 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
     if (!isMedActiveOn(med, today, travelState)) continue;
     for (const dose of resolveMedicationDosesForDay(med, medDay).doses) {
       if (!isDoseInDueWindow(dose.effectiveMin, nowMin) || isDoseTakenOn(med, today, dose.originalTime24)) continue;
+      const key = medOccurrenceKey(med.id, dose, today);
+      if (isDismissed?.(key) || isDismissed?.(followUpOccurrenceKey(key))) continue;
       items.push(point('dose', `dose_${med.id}_${dose.originalTime24}`, '💊', med.name, dose.effectiveMin, today));
     }
   }
@@ -170,5 +177,10 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
     }
   }
 
-  return ack ? items.filter((i) => !ack.has(i.block.id)) : items;
+  const seen = new Set<string>();
+  return items.filter((i) => {
+    if (ack?.has(i.block.id) || seen.has(i.block.id)) return false;
+    seen.add(i.block.id);
+    return true;
+  });
 }

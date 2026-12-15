@@ -20,7 +20,7 @@ import { commitAlertDone } from './commitAlertDone';
 import { DAYTASK_COMPLETE_EVENT } from './completeAlertItem';
 import { shouldDismissAlarmForQuickAction } from './quickActionAlarmPolicy';
 import { shouldSuppressRemoteHabitOnAndroid } from './remoteAlertSignals';
-import { hasFiredInSession, isOccurrenceDismissed, markFiredInSession } from './alarmOccurrenceGuard';
+import { addDismissedKeys, hasFiredInSession, isOccurrenceDismissed, markFiredInSession } from './alarmOccurrenceGuard';
 import { enqueueAlert, queuedAlertCount } from './alertQueue';
 import { buildUnlockedNativeAlertItem, type NativeFiredAlertDetail } from '../components/mobileAlertModel';
 import { isQuickAction, persistQuickAction, QUICK_ACTION_RECEIPT_KEY, readQuickActionReceipts } from './androidQuickActionHelpers';
@@ -161,6 +161,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       const decision = dismissDecision(p.persistentAlertRef.current, detail);
       if (decision === 'ignore') return;
       if (decision === 'close') {
+        if (detail?.occurrenceKey) addDismissedKeys([detail.occurrenceKey]);
         stopContinuousAlert(); stopSmartChargeCompleteAlert();
         p.setSmartChargeAudioActive(false); p.setActiveAudioAlert(null); p.setPersistentAlert(null); p.setAlarmRinging(false);
         return;

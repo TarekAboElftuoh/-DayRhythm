@@ -26,6 +26,7 @@ import { selectNextDoses } from '../engines/rhythm/medCardSelectors';
 import { buildLifeProfileGeminiSummary } from '../engines/lifeRhythmEngine';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { buildCapsuleTimerState } from './buildCapsuleTimerState';
+import { useDismissedKeysVersion } from './useDismissedKeysVersion';
 import type { TimedDayTask, UntimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import { habitPlacementsToBlocks } from './habitUpcoming';
 
@@ -132,6 +133,7 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     return nextLive;
   }, [needsAuth, useOfflineDemo, liveBlocks, habitBlocks, acknowledgedBlockIdsRef, nowTickMin]);
 
+  const dismissedVersion = useDismissedKeysVersion();
   const capsuleTimerState = useMemo(
     () =>
       buildCapsuleTimerState({
@@ -139,7 +141,7 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
         liveBlocks, acknowledgedBlockIds: acknowledgedBlockIdsRef.current, sunlightSessions,
         lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, dayTasks, untimedDayTasks, nextActiveBlock, habitBlocks,
       }),
-    [habitBlocks, needsAuth, useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, dayTasks, untimedDayTasks, todayCairoIso, nextActiveBlock, nowTickMin, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef]
+    [habitBlocks, needsAuth, useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, dayTasks, untimedDayTasks, todayCairoIso, nextActiveBlock, nowTickMin, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef, dismissedVersion]
   );
 
   const assistantContextSummary = useMemo(() => {

@@ -1,5 +1,6 @@
 export const FIRED_KEYS_STORAGE_KEY = 'firedKeys';
 export const DISMISSED_KEYS_STORAGE_KEY = 'dismissedKeys';
+export const DISMISSED_KEYS_EVENT = 'dr:dismissed-keys';
 export const CLOCK_DRIFT_TOLERANCE_MS = 120_000;
 const CLOCK_DRIFT_TOLERANCE_MIN = 2;
 /** Dated keys are kept for this many days (covers timezone skew + late cloud merges). */
@@ -109,7 +110,9 @@ export function addDismissedKeys(keys: string[]): string[] {
   const valid = keys.filter((k) => typeof k === 'string' && k.length > 0);
   if (valid.length === 0) return readDismissedKeys();
   const existing = readKeyList(window.localStorage, DISMISSED_KEYS_STORAGE_KEY);
-  return writeKeyList(window.localStorage, DISMISSED_KEYS_STORAGE_KEY, [...existing, ...valid]);
+  const next = writeKeyList(window.localStorage, DISMISSED_KEYS_STORAGE_KEY, [...existing, ...valid]);
+  if (typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event(DISMISSED_KEYS_EVENT));
+  return next;
 }
 
 function parseOccurrenceKey(key: string): { prefix: string; minute: number } | null {

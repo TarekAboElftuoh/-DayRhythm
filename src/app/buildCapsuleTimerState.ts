@@ -11,6 +11,7 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import type { CapsuleTrackInfo } from '../components/FloatingPiPCapsule';
 import { formatCountdown } from '../hooks/useCountdown';
 import { cleanCalendarText, resolveBlockDisplayInfo } from '../services/api/blockDisplay';
+import { isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import { collectCapsuleCandidates, isCalmDaySuppressedBlock, type UnifiedCapsuleCandidate } from './capsuleCandidates';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 import type { TimedDayTask, UntimedDayTask } from '../engines/rhythm/dayTaskTimeline';
@@ -76,7 +77,7 @@ export function buildCapsuleTimerState(args: {
   const ss = Number(parts.find((p) => p.type === 'second')?.value ?? '0');
   const nowSecOfDay = hh * 3600 + mm * 60 + ss;
 
-  const { candidates, untimedTaskFallback, calmDay } = collectCapsuleCandidates({ ...args, nowSecOfDay });
+  const { candidates, untimedTaskFallback, calmDay } = collectCapsuleCandidates({ ...args, nowSecOfDay, isOccurrenceDismissed });
   const activeCandidates = candidates.filter((c) => c.targetSec > nowSecOfDay);
 
   const resolveEmoji = (raw: string): string => {

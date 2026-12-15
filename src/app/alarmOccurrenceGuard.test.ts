@@ -99,3 +99,15 @@ describe('mount in the same minute', () => {
     expect(isOccurrenceDismissed(key)).toBe(true);
   });
 });
+
+describe('dismissed-keys update event', () => {
+  it('fires dr:dismissed-keys once per save and not for an empty save', () => {
+    const dispatchEvent = vi.fn();
+    vi.stubGlobal('window', { localStorage: memStorage(), sessionStorage: memStorage(), dispatchEvent });
+    addDismissedKeys([]);
+    expect(dispatchEvent).not.toHaveBeenCalled();
+    addDismissedKeys(['med_m_2026-12-02_480']);
+    expect(dispatchEvent).toHaveBeenCalledTimes(1);
+    expect((dispatchEvent.mock.calls[0][0] as Event).type).toBe('dr:dismissed-keys');
+  });
+});
