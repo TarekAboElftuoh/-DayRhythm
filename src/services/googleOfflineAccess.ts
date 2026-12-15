@@ -134,13 +134,13 @@ export async function startPermanentLink(options: { uid: string; loginHint?: str
     response_type: 'code',
     scope: OFFLINE_ACCESS_SCOPES.join(' '),
     access_type: 'offline',
-    // "consent" guarantees Google returns a refresh token even if the user approved before.
-    prompt: 'consent',
     include_granted_scopes: 'true',
     code_challenge: challenge,
     code_challenge_method: 'S256',
     state,
   });
+  // Force consent only when this device has no refresh token yet (avoids minting extra tokens).
+  if (!hasPermanentLink(options.uid)) params.set('prompt', 'consent');
   if (options.loginHint) params.set('login_hint', options.loginHint);
   window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
 }
@@ -203,7 +203,9 @@ export async function completePermanentLinkIfReturning(): Promise<PermanentLinkC
       code_verifier: pending.verifier,
       redirect_uri: redirectUri(),
     });
-    const refreshToken = typeof data.refresh_token === 'string' ? data.refresh_token : '';
+    const refreshToken = typeof data.refresh_token === 'string' && data.refresh_token
+      ? data.refresh_token
+      : (readRefresh()?.uid === pending.uid ? readRefresh()?.refreshToken ?? '' : '');
     const accessToken = typeof data.access_token === 'string' ? data.access_token : '';
     if (!refreshToken || !accessToken) {
       return { ok: false, error: 'Google لم يُرجع صلاحية دائمة — أعد المحاولة ووافق على كل الصلاحيات.' };
@@ -222,4 +224,5 @@ export async function completePermanentLinkIfReturning(): Promise<PermanentLinkC
   }
 }
 
-export type GoogleLinkState = 'online' | 'offline' | 'revoked';
+/** unlinked = never linked on this device (quiet); revoked = Google rejected a saved link. */
+export type GoogleLinkState = 'online' | 'offline' | 'revoked' | 'unlinked';

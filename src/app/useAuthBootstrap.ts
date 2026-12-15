@@ -11,8 +11,7 @@ import {
   initCalendarAuth,
   observeFirebaseUser,
 } from '../services/googleCalendarAuth';
-import { hasPermanentLink } from '../services/googleOfflineAccess';
-import { getLastSilentRefreshOutcome } from '../services/googleOfflineRefresh';
+import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 import { ACTIVE_UID_STORAGE_KEY, clearAllPersonalLocalStorage, loadOfflineWorkspaceCache, OFFLINE_CAL_PREFIX, OFFLINE_GMAIL_PREFIX, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 import { clearAuthHint, writeAuthHint } from '../services/authHint';
 import type { UseAuthAndWorkspaceInitParams } from './useAuthAndWorkspaceInit';
@@ -91,8 +90,7 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
               void live.current.refreshWorkspace(freshToken, { forceGmail: true });
               void live.current.hydrateGoogleDriveOnce(freshToken);
             } else {
-              const outcome = hasPermanentLink(user.uid) ? getLastSilentRefreshOutcome() : 'revoked';
-              live.current.setGoogleLinkState(navigator.onLine === false || outcome === 'offline' ? 'offline' : 'revoked');
+              live.current.setGoogleLinkState(linkStateAfterFailure());
               live.current.hasHydratedGoogleDriveRef.current = true;
             }
           });

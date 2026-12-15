@@ -11,9 +11,9 @@ import {
   User,
 } from 'firebase/auth';
 import { auth } from '../firebase/core';
-import { clearPermanentLink, hasPermanentLink } from './googleOfflineAccess';
+import { clearPermanentLink, hasPermanentLink, isPermanentLinkAvailable } from './googleOfflineAccess';
 import { refreshAccessTokenSilently } from './googleOfflineRefresh';
-import { clearAuthHint } from './authHint';
+import { clearAuthHint, readAuthHint } from './authHint';
 import {
   CALENDAR_SCOPES,
   CORE_CALENDAR_SCOPES,
@@ -66,7 +66,7 @@ export function initCalendarAuth(
       .then((redirectResult) => {
         if (!redirectResult) return;
         const credential = GoogleAuthProvider.credentialFromResult(redirectResult);
-        const token = credential?.accessToken ?? '';
+        const token = isPermanentLinkAvailable() ? '' : credential?.accessToken ?? '';
         if (token) {
           setCachedAccessToken(token);
           persistAccessToken(redirectResult.user.uid, token);
@@ -119,13 +119,15 @@ export async function signInWithGoogleCalendar(options?: {
 
     const existingEmail = options?.forceAccountChooser
       ? null
-      : (auth.currentUser?.email ?? null);
-    const fullProvider = buildGoogleProvider(CALENDAR_SCOPES, existingEmail);
+      : (auth.currentUser?.email ?? readAuthHint()?.email ?? null);
+    // Basic profile only when the permanent link can supply Workspace scopes once per device.
+    const basicOnly = isPermanentLinkAvailable();
+    const fullProvider = buildGoogleProvider(basicOnly ? [] : CALENDAR_SCOPES, existingEmail);
 
     try {
       const result = await signInWithPopup(auth, fullProvider, browserPopupRedirectResolver);
       const credential = GoogleAuthProvider.credentialFromResult(result);
-      const token = credential?.accessToken ?? '';
+      const token = basicOnly ? '' : credential?.accessToken ?? '';
       if (token) {
         setCachedAccessToken(token);
         persistAccessToken(result.user.uid, token);
@@ -148,7 +150,7 @@ export async function signInWithGoogleCalendar(options?: {
         return null;
       }
 
-      if (code === 'auth/invalid-credential' || code === 'auth/internal-error') {
+      if (!basicOnly && (code === 'auth/invalid-credential' || code === 'auth/internal-error')) {
         const coreProvider = buildGoogleProvider(CORE_CALENDAR_SCOPES, existingEmail);
         const retryResult = await signInWithPopup(auth, coreProvider, browserPopupRedirectResolver);
         const retryCred = GoogleAuthProvider.credentialFromResult(retryResult);
@@ -179,10 +181,9 @@ export async function refreshGoogleCalendarToken(): Promise<{
     return inFlightTokenRefresh;
   }
   inFlightTokenRefresh = (async () => {
-    // Permanent link: renew silently, no popup.
+    // Renew silently from the device's refresh token. Never opens a sign-in popup.
     const silent = await refreshGoogleCalendarTokenSilently();
-    if (silent && auth.currentUser) return { user: auth.currentUser, accessToken: silent };
-    return signInWithGoogleCalendar({ forceAccountChooser: false });
+    return silent && auth.currentUser ? { user: auth.currentUser, accessToken: silent } : null;
   })().finally(() => {
     inFlightTokenRefresh = null;
   });

@@ -21,7 +21,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   })();
   const showOfflineBanner = Boolean(authUser && !needsAuth && googleLinkState === 'offline');
   const showRevokedBanner = Boolean(authUser && !needsAuth && googleLinkState === 'revoked');
-  const showLinkHintBanner = Boolean(authUser && !needsAuth && googleLinkState === 'online' && !permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed);
+  const showLinkHintBanner = Boolean(authUser && !needsAuth && (googleLinkState === 'online' || googleLinkState === 'unlinked') && !permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed);
 
   return (
     <>

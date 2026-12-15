@@ -29,7 +29,7 @@ export function refreshAccessTokenSilently(): Promise<FreshAccessToken | null> {
   }
   const rec = readRefresh();
   if (!rec || !isPermanentLinkAvailable()) {
-    lastSilentRefreshOutcome = 'revoked';
+    lastSilentRefreshOutcome = 'unlinked';
     return Promise.resolve(null);
   }
   inFlight = postToken({
@@ -62,4 +62,16 @@ export function refreshAccessTokenSilently(): Promise<FreshAccessToken | null> {
       inFlight = null;
     });
   return inFlight;
+}
+
+/**
+ * Next link state after a failed silent refresh. Offline stays offline; only a confirmed Google
+ * rejection (or an already-revoked state) is revoked; never having linked is the quiet 'unlinked'.
+ */
+export function linkStateAfterFailure(): (prev: GoogleLinkState) => GoogleLinkState {
+  return (prev) => {
+    if ((typeof navigator !== 'undefined' && navigator.onLine === false) || lastSilentRefreshOutcome === 'offline') return 'offline';
+    if (lastSilentRefreshOutcome === 'revoked' || prev === 'revoked') return 'revoked';
+    return 'unlinked';
+  };
 }

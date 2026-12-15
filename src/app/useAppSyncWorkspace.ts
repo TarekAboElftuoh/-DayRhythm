@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { markCalendarTokenExpired, refreshGoogleCalendarTokenSilently } from '../services/googleCalendarAuth';
 import { hasPermanentLink } from '../services/googleOfflineAccess';
-import { getLastSilentRefreshOutcome } from '../services/googleOfflineRefresh';
+import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 import { useThemeAndReactiveSync } from './useThemeAndReactiveSync';
 import { useAppMiscHandlers } from './useAppMiscHandlers';
 import { useDeviceSync } from '../hooks/useDeviceSync';
@@ -108,7 +108,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     }
     if (unauthorizedRefreshRef.current) return;
     if (attempted401RefreshRef.current) {
-      setGoogleLinkState('revoked');
+      setGoogleLinkState(hasPermanentLink(authUser?.uid) ? 'revoked' : 'unlinked');
       return;
     }
     attempted401RefreshRef.current = true;
@@ -122,9 +122,9 @@ export function useAppSyncWorkspace(b: AppBaseState) {
           return;
         }
         setPermanentLinkActive(hasPermanentLink(authUser?.uid));
-        setGoogleLinkState(getLastSilentRefreshOutcome() === 'offline' ? 'offline' : 'revoked');
+        setGoogleLinkState(linkStateAfterFailure());
       } catch {
-        setGoogleLinkState(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'revoked');
+        setGoogleLinkState(linkStateAfterFailure());
       } finally {
         unauthorizedRefreshRef.current = null;
       }

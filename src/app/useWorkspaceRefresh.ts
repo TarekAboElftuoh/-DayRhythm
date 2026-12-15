@@ -2,8 +2,8 @@ import { useCallback } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import { getOrRefreshCalendarAccessToken, refreshGoogleCalendarToken } from '../services/googleCalendarAuth';
-import { hasPermanentLink, type GoogleLinkState } from '../services/googleOfflineAccess';
-import { getLastSilentRefreshOutcome } from '../services/googleOfflineRefresh';
+import { isPermanentLinkAvailable, startPermanentLink, type GoogleLinkState } from '../services/googleOfflineAccess';
+import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 
 export interface UseWorkspaceRefreshParams {
   authUser: User | null;
@@ -36,8 +36,7 @@ export function useWorkspaceRefresh({
       const effectiveToken = tokenOverride ?? (await getOrRefreshCalendarAccessToken());
       if (!effectiveToken) {
         if (authUser && !needsAuth) {
-          const outcome = hasPermanentLink(authUser.uid) ? getLastSilentRefreshOutcome() : 'revoked';
-          setGoogleLinkState(outcome === 'offline' ? 'offline' : 'revoked');
+          setGoogleLinkState(linkStateAfterFailure());
         }
         return;
       }
@@ -59,7 +58,12 @@ export function useWorkspaceRefresh({
   const handleRefreshWorkspaceToken = useCallback(async () => {
     setIsRefreshingWorkspaceToken(true);
     try {
+      // Renew is silent; without a usable link it goes to the one-tap link consent, never a sign-in popup.
       const res = await refreshGoogleCalendarToken();
+      if (!res && authUser && isPermanentLinkAvailable()) {
+        await startPermanentLink({ uid: authUser.uid, loginHint: authUser.email });
+        return;
+      }
       if (res) {
         setAuthUser(res.user);
         setNeedsAuth(false);
@@ -75,7 +79,7 @@ export function useWorkspaceRefresh({
       setIsRefreshingWorkspaceToken(false);
     }
   }, [
-    refreshWorkspace, setAuthUser, setGmailError, setGmailNeedsReauth,
+    authUser, refreshWorkspace, setAuthUser, setGmailError, setGmailNeedsReauth,
     setIsRefreshingWorkspaceToken, setNeedsAuth, onWorkspaceOnline, showToast,
   ]);
 

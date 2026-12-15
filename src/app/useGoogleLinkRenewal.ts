@@ -5,7 +5,7 @@ import {
   refreshGoogleCalendarTokenSilently,
 } from '../services/googleCalendarAuth';
 import { hasPermanentLink } from '../services/googleOfflineAccess';
-import { getLastSilentRefreshOutcome } from '../services/googleOfflineRefresh';
+import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 import type { UseAuthAndWorkspaceInitParams } from './useAuthAndWorkspaceInit';
 
 export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
@@ -34,7 +34,7 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
         return;
       }
       if (!hasPermanentLink(p.authUser!.uid)) {
-        if (force) p.setGoogleLinkState(getCalendarAccessToken() ? 'online' : 'revoked');
+        if (force) p.setGoogleLinkState((prev) => (getCalendarAccessToken() ? 'online' : prev === 'revoked' ? prev : 'unlinked'));
         return;
       }
       if (!force && !isCalendarTokenExpiringSoon(5 * 60_000)) return;
@@ -47,8 +47,7 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
         if (!p.hasHydratedGoogleDriveRef.current) void p.hydrateGoogleDriveOnce(token);
       } else {
         p.setPermanentLinkActive(hasPermanentLink(p.authUser!.uid));
-        const outcome = getLastSilentRefreshOutcome();
-        p.setGoogleLinkState(outcome === 'offline' ? 'offline' : 'revoked');
+        p.setGoogleLinkState(linkStateAfterFailure());
       }
     };
     if (p.googleLinkState === 'revoked' && hasPermanentLink(p.authUser.uid) && navigator.onLine !== false) {
