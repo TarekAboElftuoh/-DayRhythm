@@ -133,9 +133,9 @@ final class AlarmNotifier {
         String kindLabelAr = AlarmCardStyle.categoryLabel(kind, alarmId, fusion);
         String time12h = LiveStatusText.formatClock12hWestern(System.currentTimeMillis());
         String displayTitle = (title != null && !title.isEmpty()) ? title : "تنبيه إيقاع اليوم";
-        String summary = displayTitle.contains(kindLabelAr) ? time12h : kindLabelAr + " · " + time12h;
-        boolean bodyRepeatsTitle = body != null && LiveStatusText.itemName(body).equalsIgnoreCase(LiveStatusText.itemName(displayTitle));
-        String baseDesc = (body != null && !body.trim().isEmpty() && !bodyRepeatsTitle) ? body.trim() : summary;
+        String summary = displayTitle.contains(kindLabelAr) || AlertNames.within(kindLabelAr, displayTitle) ? time12h : kindLabelAr + " · " + time12h;
+        String cleanBody = AlertNames.withoutEcho(body, displayTitle);
+        String baseDesc = cleanBody.isEmpty() ? summary : cleanBody;
         String occurrenceKey = QuickActionProcessor.fusionOccurrenceKey(fusion);
         String nextQueueHint = findNextScheduledSummary(context, alarmId, occurrenceKey, displayTitle);
 

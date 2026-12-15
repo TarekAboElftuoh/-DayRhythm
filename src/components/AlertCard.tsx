@@ -1,6 +1,6 @@
 import React from 'react';
 import { BellOff, Check, Clock, X } from 'lucide-react';
-import { sameAlertName } from './alertNameDedupe';
+import { collapseRepeatedTitle, dedupeAlertBody } from './alertNameDedupe';
 import { AlertCardLarge } from './AlertCardLarge';
 import { FluentEmoji } from './FluentEmoji';
 import {
@@ -40,8 +40,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
     className = '',
   } = props;
 
-  const rawBody = data.description?.trim();
-  const bodyText = rawBody && !sameAlertName(rawBody, data.title) ? rawBody : '';
+  const bodyText = dedupeAlertBody(data.description, data.title);
   const showSnooze = Boolean(onSnooze && !isAdhanAlert(data));
   const clampedPct = typeof progressPct === 'number' ? Math.max(0, Math.min(1, progressPct / 100)) : null;
 
@@ -73,7 +72,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
           <div className="min-w-0 flex-1 space-y-1">
             <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="text-xs" />
             <h2 className="break-words text-[15px] font-bold leading-snug text-ink">
-              {data.title || 'تنبيه إيقاع اليوم'}
+              {collapseRepeatedTitle(data.title) || 'تنبيه إيقاع اليوم'}
             </h2>
           </div>
 

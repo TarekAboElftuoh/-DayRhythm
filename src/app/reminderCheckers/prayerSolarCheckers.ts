@@ -76,7 +76,7 @@ export function checkSolarReminders(p: UseRemindersEffectParams, ctx: ReminderCh
   if (!p.firedReminderKeysRef.current.has(keyRed) && ctx.canFireScheduled(occurrenceKeyRed, redSunMin, 4)) {
     const firedRed = p.triggerTaskAlert('🌇 ☀️', 'general', {
       privacyEmoji: '🌇', displayTitle: 'الشمس الحمراء · الساعة الذهبية', sourceLabel: 'مواقيت شمسية',
-      description: `الشمس الحمراء · بداية الساعة الذهبية المسائية (${formatMinutes12h(redSunMin, 'ar')}) — الغروب بعد ~${EVENING_SUN_LEAD_MIN} دقيقة`,
+      description: `نافذة شمس المساء (${formatMinutes12h(redSunMin, 'ar')}) — الغروب بعد ~${EVENING_SUN_LEAD_MIN} دقيقة`,
       occurrenceKey: occurrenceKeyRed,
     });
     if (firedRed !== false) p.firedReminderKeysRef.current.add(keyRed);
@@ -87,7 +87,7 @@ export function checkSolarReminders(p: UseRemindersEffectParams, ctx: ReminderCh
   if (!p.firedReminderKeysRef.current.has(keyMag) && ctx.canFireScheduled(occurrenceKeyMag, maghribItem.adhanMinutes, 4)) {
     const firedMag = p.triggerTaskAlert('🌆', 'general', {
       privacyEmoji: '🌆', displayTitle: 'غروب الشمس', sourceLabel: 'مواقيت شمسية',
-      description: `غروب الشمس (${formatMinutes12h(maghribItem.adhanMinutes, 'ar')}) — وقت المغرب`,
+      description: `وقت الغروب والمغرب (${formatMinutes12h(maghribItem.adhanMinutes, 'ar')})`,
       occurrenceKey: occurrenceKeyMag,
     });
     if (firedMag !== false) p.firedReminderKeysRef.current.add(keyMag);

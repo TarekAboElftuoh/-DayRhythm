@@ -33,3 +33,13 @@ describe('Bug B — one item name per minute', () => {
     expect(readJava('AlarmScreenViewBuilder.java')).toContain('cleanTitle.contains(sourceLabel)');
   });
 });
+
+describe('Bug B — same name one minute apart', () => {
+  it('drops a duplicate-source habit shifted by one minute but keeps two minutes apart', () => {
+    const mk = (id: string, t: string) => ({ ...habit, id, anchor: 'duha', fixedTime24: t }) as DynamicHabit;
+    const near = buildExactAlarms(input({ habits: [mk('h_a', '09:00'), mk('h_b', '09:01')] })).filter((x) => x.id.startsWith('habit_'));
+    expect(near).toHaveLength(1);
+    const far = buildExactAlarms(input({ habits: [mk('h_a', '09:00'), mk('h_b', '09:02')] })).filter((x) => x.id.startsWith('habit_'));
+    expect(far).toHaveLength(2);
+  });
+});

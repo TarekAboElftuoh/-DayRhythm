@@ -10,6 +10,7 @@ import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 import { loadCapsulePrefs } from '../components/pip/types';
 import { resolveSoundFamily } from '../engines/audio/soundRegistry';
 import { isAlertSoundMuted } from './alertAudioPolicy';
+import { dedupeAlertBody, labelRepeatsTitle } from '../components/alertNameDedupe';
 import { getActiveNativeTheme } from './bridgePayloads';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
 
@@ -105,7 +106,9 @@ export function presentAudioAlert(p: PresentAlertParams): void {
       ...(item.doseFollowUp !== undefined ? { doseFollowUp: item.doseFollowUp } : {}),
     };
     const nativeTitle = `${item.emoji} ${item.title}`;
-    const nativeBody = item.description ? `${item.description}\n${item.sourceLabel} · ${item.time12h}` : `${item.sourceLabel} · ${item.time12h}`;
+    const nativeDesc = dedupeAlertBody(item.description, item.title);
+    const nativeMeta = labelRepeatsTitle(item.sourceLabel, item.title) ? item.time12h : `${item.sourceLabel} · ${item.time12h}`;
+    const nativeBody = nativeDesc ? `${nativeDesc}\n${nativeMeta}` : nativeMeta;
     const nativeContinuous = item.category === 'water' ? isContinuous : Boolean(playRes.isContinuous || isContinuous);
     if (androidNative?.triggerNativeAlarmEx) {
       // Full payload so native "تم" completes the exact habit/med and dismisses the exact occurrenceKey.

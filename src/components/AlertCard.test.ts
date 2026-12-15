@@ -191,8 +191,9 @@ describe('AlertCard decorated duplicates', () => {
     expect(html.split('منبه السحور')).toHaveLength(2);
   });
   it('Android alarm screen and notification skip a body repeating the title', () => {
-    expect(readJava('AlarmScreenViewBuilder.java')).toContain('itemName(body)');
-    expect(readJava('AlarmNotifier.java')).toContain('bodyRepeatsTitle');
+    // Contract moved to AlertNames.withoutEcho (also drops "name · clock" lines), a superset of the old itemName(body) check.
+    expect(readJava('AlarmScreenViewBuilder.java')).toContain('AlertNames.withoutEcho(body, cleanTitle)');
+    expect(readJava('AlarmNotifier.java')).toContain('AlertNames.withoutEcho(body, displayTitle)');
   });
 });
 

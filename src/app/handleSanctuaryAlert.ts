@@ -9,6 +9,7 @@ import { playTaskSignature, TASK_SOUND_META } from '../engines/audioEngine';
 import { vibratePattern } from '../services/hapticBridge';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { cleanCalendarText } from '../services/api/blockDisplay';
+import { dedupeAlertBody, labelRepeatsTitle } from '../components/alertNameDedupe';
 import { classifyAlertRole, policySilences, silenceStateOf } from './silencePolicy';
 import type { SanctuarySilenceMode } from '../services/cloudState/types';
 
@@ -59,12 +60,7 @@ export function handleSanctuaryAlert(params: {
   const hasReadableChars = cleanedTitle.replace(/[\p{Extended_Pictographic}\uFE0F\u200D\s]/gu, '').length > 0;
   const readableTitle = hasReadableChars ? cleanedTitle : meta.labelAr;
   // Drop the description when it just repeats the title (prevents "لا لا"-style duplicates).
-  const normalizeForCompare = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
-  const rawDescription = (visibleDescription || visibleSource || '').trim();
-  const shortDescription =
-    rawDescription && normalizeForCompare(rawDescription) !== normalizeForCompare(readableTitle)
-      ? rawDescription
-      : '';
+  const shortDescription = dedupeAlertBody(visibleDescription || (labelRepeatsTitle(visibleSource, readableTitle) ? '' : visibleSource), readableTitle);
 
   if (!isPrayerOrSleep && !isAndroidNative) {
     playTaskSignature(category, { sanctuary: activeSanctuary, repeatCount: 1 });

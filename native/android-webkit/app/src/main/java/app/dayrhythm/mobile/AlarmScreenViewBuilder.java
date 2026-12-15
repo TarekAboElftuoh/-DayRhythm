@@ -88,7 +88,7 @@ final class AlarmScreenViewBuilder {
         pulseAnim = breathe(glow[0], "alpha", 0.35f, 0.95f, 1200);
 
         TextView sourceView = AlarmCardParts.text(activity,
-                sourceLabel == null || sourceLabel.isEmpty() || cleanTitle.contains(sourceLabel) ? timeNow12h : sourceLabel + " · " + timeNow12h, accentColor, 13, true);
+                sourceLabel == null || sourceLabel.isEmpty() || cleanTitle.contains(sourceLabel) || AlertNames.within(sourceLabel, cleanTitle) ? timeNow12h : sourceLabel + " · " + timeNow12h, accentColor, 13, true);
         sourceView.setMinHeight(dp(32));
         sourceView.setPadding(dp(14), dp(6), dp(14), dp(6));
         sourceView.setBackground(AlarmCardParts.shape(accentColor & 0x18FFFFFF, dp(99), dp(1), accentColor & 0x44FFFFFF));
@@ -96,9 +96,9 @@ final class AlarmScreenViewBuilder {
 
         card.addView(AlarmCardParts.text(activity, cleanTitle, theme.ink, 24, true), AlarmCardParts.wrap(dp(12)));
 
-        if (body != null && !body.trim().isEmpty()
-                && !LiveStatusText.itemName(body).equalsIgnoreCase(LiveStatusText.itemName(cleanTitle))) {
-            TextView bodyView = AlarmCardParts.text(activity, body.trim(), theme.ink, 14, false);
+        String shownBody = AlertNames.withoutEcho(body, cleanTitle);
+        if (!shownBody.isEmpty()) {
+            TextView bodyView = AlarmCardParts.text(activity, shownBody, theme.ink, 14, false);
             bodyView.setLineSpacing(dp(4), 1.05f);
             bodyView.setPadding(dp(14), dp(10), dp(14), dp(10));
             bodyView.setBackground(AlarmCardParts.shape(theme.fieldFill, dp(16), dp(1), theme.fieldStroke));

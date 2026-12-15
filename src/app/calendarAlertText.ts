@@ -1,4 +1,5 @@
 import type { ScheduleBlock } from '../types/dayrhythm';
+import { dedupeAlertBody } from '../components/alertNameDedupe';
 import { cleanCalendarText, splitLeadingEmoji } from '../services/api/blockDisplay';
 
 export function calendarAlertText(block: Pick<ScheduleBlock, 'categoryAr' | 'emojiPair' | 'description'>) {
@@ -8,6 +9,6 @@ export function calendarAlertText(block: Pick<ScheduleBlock, 'categoryAr' | 'emo
   return {
     emoji,
     title: cleanTitle || 'موعد في التقويم',
-    description: cleanTitle && plainDesc.startsWith(cleanTitle) ? '' : desc.slice(0, 220),
+    description: cleanTitle && plainDesc.startsWith(cleanTitle) ? '' : dedupeAlertBody(desc, cleanTitle).slice(0, 220),
   };
 }

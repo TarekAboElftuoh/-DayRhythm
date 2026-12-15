@@ -110,21 +110,23 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
     !(hasFiniteQuietUntil && a.triggerAtMs > (input.quietUntilTs as number)) &&
     !(a.kind === 'prayer' && input.adhanOverrideSilent);
 
-  // Same item name at the same minute is one alarm, whatever its id (two names in one alert).
+  // Same item name within one minute is one alarm, whatever its id or source (two names in one alert).
   const NAMED_KINDS = new Set<ExactAlarmEntry['kind']>(['event', 'habit', 'prayer']);
-  const normTitle = (t: string) => t.replace(/[\u2066-\u2069\u200E\u200F\uFE0F\u200D]/g, '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+  const normTitle = (t: string) => t.replace(/[\u2066-\u2069\u200E\u200F\uFE0F\u200D]/g, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim().toLowerCase();
   const seenIds = new Set<string>();
   const seenKeys = new Set<string>();
-  const seenNames = new Set<string>();
+  const seenNames = new Map<string, number[]>();
   const deduped = alarms
     .sort((a, b) => capRank(a, nextDayIds) - capRank(b, nextDayIds) || a.triggerAtMs - b.triggerAtMs)
     .filter((alarm) => {
       if (seenIds.has(alarm.id)) return false;
       if (alarm.occurrenceKey && seenKeys.has(alarm.occurrenceKey)) return false;
       if (NAMED_KINDS.has(alarm.kind)) {
-        const nameKey = `${normTitle(alarm.title)}|${Math.round(alarm.triggerAtMs / 60_000)}`;
-        if (seenNames.has(nameKey)) return false;
-        seenNames.add(nameKey);
+        const nameKey = normTitle(alarm.title);
+        const minute = Math.round(alarm.triggerAtMs / 60_000);
+        const minutes = seenNames.get(nameKey) ?? [];
+        if (nameKey && minutes.some((m) => Math.abs(m - minute) <= 1)) return false;
+        seenNames.set(nameKey, [...minutes, minute]);
       }
       seenIds.add(alarm.id);
       if (alarm.occurrenceKey) seenKeys.add(alarm.occurrenceKey);

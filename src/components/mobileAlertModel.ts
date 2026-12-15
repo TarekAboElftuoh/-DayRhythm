@@ -3,6 +3,7 @@ import type { TaskSoundCategory } from '../types/dayrhythm';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { isSoundFamily } from '../engines/audio/soundRegistry';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
+import { dedupeAlertBody } from './alertNameDedupe';
 import { cleanCalendarText } from '../services/api/blockDisplay';
 import { extractEmojiPair } from '../utils/appHelpers/misc';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
@@ -90,7 +91,7 @@ export function buildUnlockedNativeAlertItem(
   const occurrenceKey = (detail.occurrenceKey || '').trim() || undefined;
   const alarmId = (detail.alarmId || '').trim();
   const id = occurrenceKey || alarmId || `native_${Date.now().toString(36)}`;
-  const description = cleanCalendarText((detail.body || '').trim()).slice(0, 220) || undefined;
+  const description = dedupeAlertBody(cleanCalendarText((detail.body || '').trim()).slice(0, 220), cleanTitle) || undefined;
 
   return {
     id,

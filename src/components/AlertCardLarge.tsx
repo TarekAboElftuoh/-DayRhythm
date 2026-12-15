@@ -1,7 +1,7 @@
 import React from 'react';
 import { ALERT_ICON_BADGE, alertAccent, AlertMetaRow, ALERT_PRIMARY, isAdhanAlert, snoozeLabel, type AlertCardProps } from './alertCardParts';
 import { FluentEmoji } from './FluentEmoji';
-import { sameAlertName } from './alertNameDedupe';
+import { collapseRepeatedTitle, dedupeAlertBody } from './alertNameDedupe';
 
 /** The big secondary-screen card: one centred column, sized by its content. */
 export const AlertCardLarge: React.FC<AlertCardProps> = ({
@@ -17,7 +17,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
   footer,
   className = '',
 }) => {
-  const bodyText = sameAlertName(data.description, data.title) ? '' : data.description;
+  const bodyText = dedupeAlertBody(data.description, data.title);
 
   return (
     <div
@@ -33,7 +33,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
           </div>
         )}
         <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="justify-center text-base" />
-        <p className="break-words text-4xl font-bold leading-snug text-ink">{data.title || 'تنبيه إيقاع اليوم'}</p>
+        <p className="break-words text-4xl font-bold leading-snug text-ink">{collapseRepeatedTitle(data.title) || 'تنبيه إيقاع اليوم'}</p>
         {bodyText && (
           <p className="max-w-2xl whitespace-pre-line break-words rounded-xl border border-hairline bg-veil/40 sun:bg-[var(--sun-hover)] px-6 py-3 text-lg leading-relaxed text-[var(--text-muted)]">
             {bodyText}

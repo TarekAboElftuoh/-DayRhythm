@@ -129,7 +129,7 @@ final class LiveStatusNotificationBuilder {
             int progressPct = (int) Math.round(((progressWindowMs - clampedRemMs) * 100.0) / progressWindowMs);
             progressPct = Math.max(0, Math.min(100, progressPct));
 
-            String cleanNote = sanitizeEmojis(extractCleanNote(s.schedDescription, cleanSched, targetClock), 1);
+            String cleanNote = AlertNames.withoutEcho(sanitizeEmojis(extractCleanNote(s.schedDescription, cleanSched, targetClock), 1), cleanSched);
             String nextUp = buildNextUpLine(s.schedNextUpSummary, cleanSched, titleLine);
 
             RemoteViews collapsed = new RemoteViews(service.getPackageName(), R.layout.notif_countdown);
