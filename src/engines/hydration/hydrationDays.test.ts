@@ -177,4 +177,12 @@ describe('cross-device slot reconciliation', () => {
       expect(x.filter(Boolean).length).toBe(cups.length);
     }
   });
+  it('T6: a count-only placeholder (old build sent no positions) never ghosts cup 1 beside the real cup 7', () => {
+    const real = addCupToDay(day(TODAY, 0, 8), 'w_t_pc01_6', 6);
+    const ghost = addCupToDay(day(TODAY, 0, 8), 'legacy_s0', 0);
+    const [fromReal, fromGhost] = both(real, ghost);
+    expect(fromReal).toEqual(fromGhost);
+    expect(fromGhost.filter(Boolean)).toEqual(['w_t_pc01_6']);
+    expect(fromGhost.indexOf('w_t_pc01_6')).toBe(6);
+  });
 });

@@ -118,6 +118,15 @@ export function mergeHydrationTodaySlots(
     placeAtOrGap(i, id);
   });
 
+  // 4b. A placeholder only means "a cup": beside a real cup it never counts past what either side logged.
+  const ceiling = Math.max(local.cupsLogged || 0, remote.cupsLogged || 0);
+  for (let i = merged.length - 1; i >= 0 && usedIds.size > ceiling; i--) {
+    if (!merged[i] || !PLACEHOLDER_ID.test(merged[i]) || !merged.some((id) => id && !PLACEHOLDER_ID.test(id))) continue;
+    usedIds.delete(merged[i]);
+    removedSet.add(merged[i]);
+    merged[i] = '';
+  }
+
   // 5. Legacy decrement (older client uncheck without opIds, strictly newer timestamp)
   const remoteHasNoOpIds = !Array.isArray(remote.slotOpIds) || remote.slotOpIds.length === 0;
   if (remoteHasNoOpIds && remoteTs > localTs + 1500 && remote.cupsLogged < usedIds.size) {
