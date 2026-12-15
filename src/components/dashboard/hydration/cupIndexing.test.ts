@@ -2,7 +2,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyRemoteAlertConfirmation } from '../../../app/remoteAlertSignals';
-import { addCupToDay, emptyHydrationDay, toggleCupInDay } from '../../../engines/hydration/hydrationDays';
+import { addCupToDay, dayCupIds, emptyHydrationDay, toggleCupInDay, waterSlotFromOpId } from '../../../engines/hydration/hydrationDays';
 import { mergeRemoteDay } from '../../../engines/hydration/hydrationRemoteDays';
 import type { HydrationDayLog } from '../../../types/dayrhythm';
 
@@ -82,5 +82,24 @@ describe('cross-device sync keeps cup positions (no 1 <-> 7 mirror)', () => {
     const both = toggleCupInDay(toggleCupInDay(base(), 6, 'w_a_b_6'), 0, 'w_a_b_0');
     const off = toggleCupInDay(both, 0, 'w_c_d_0');
     expect(only(mergeRemoteDay(both, remoteOf(off)))).toEqual([7]);
+  });
+});
+
+describe('cup position survives count-only and odd-client paths', () => {
+  const day = (): HydrationDayLog => ({ ...emptyHydrationDay(KEY, 'x', TOTAL), hydrationUpdatedAtMs: 1 });
+
+  it('opId index parses even when the client suffix holds "_" or "-"', () => {
+    expect(waterSlotFromOpId('w_mk1abc_a_b9_6')).toBe(6);
+    expect(waterSlotFromOpId('w_mk1abc_x-9z_0')).toBe(0);
+    expect(waterSlotFromOpId('w_occ_water_1_2026-12-15_1')).toBeUndefined();
+    expect(waterSlotFromOpId('w_nat_1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed')).toBeUndefined();
+  });
+
+  it('cup 7 stays cup 7 when the cloud settings payload is built from a day without stored ids', () => {
+    const legacy: HydrationDayLog = { ...day(), slots: [false, false, false, false, false, false, true], cupsLogged: 1 };
+    const ids = dayCupIds(legacy);
+    expect(ids.map(Boolean)).toEqual(legacy.slots);
+    const received = mergeRemoteDay(day(), { cupsLogged: 1, slotOpIds: ids, updatedAtMs: 9 });
+    expect(received.slots.flatMap((s, i) => (s ? [i + 1] : []))).toEqual([7]);
   });
 });

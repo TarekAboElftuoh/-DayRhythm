@@ -34,6 +34,7 @@ import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import { toCloudPayload } from '../utils/localOnlyPrefs';
 import { saveCompleted } from '../utils/completedStore';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
+import { dayCupIds } from '../engines/hydration/hydrationDays';
 import { useIncomingRemoteSync } from './useIncomingRemoteSync';
 import type { ActiveAlertRef } from './alertMatch';
 import { isPlainRecord } from './syncBoundaryGuards';
@@ -157,7 +158,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           cupsLogged: todayEntry?.cupsLogged ?? 0,
           targetCups: todayEntry?.targetCups ?? 13,
           hydrationWeeklyCounts: p.hydrationHistory.map((d) => d.cupsLogged),
-          hydrationSlotOpIds: todayEntry?.slotOpIds ?? [],
+          hydrationSlotOpIds: todayEntry ? dayCupIds(todayEntry) : [],
           hydrationRemovedOpIds: todayEntry?.removedOpIds ?? [],
           hydrationUpdatedAtMs: todayEntry?.hydrationUpdatedAtMs ?? Date.now(),
           ...quietFields,

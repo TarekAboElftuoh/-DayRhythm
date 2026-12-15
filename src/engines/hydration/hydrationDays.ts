@@ -47,7 +47,7 @@ export function waterSlotFromKey(key?: string | null): number | undefined {
 
 /** Cup position baked into a grid-tap opId (`w_<time>_<client>_<index>`); undefined for keyed/alert ids. */
 export function waterSlotFromOpId(opId?: string | null): number | undefined {
-  const m = opId && !opId.startsWith('w_occ_') ? /^w_[^_]+_[^_]*_(\d{1,2})$/.exec(opId) : null;
+  const m = opId && !opId.startsWith('w_occ_') ? /^w_[0-9a-z]+_.*_(\d{1,2})$/.exec(opId) : null;
   const slot = m ? Number(m[1]) : NaN;
   return slot < MAX_DAY_SLOTS ? slot : undefined;
 }
