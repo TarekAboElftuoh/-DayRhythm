@@ -111,6 +111,10 @@ final class AppWebViewClient extends WebViewClient {
     @Override
     public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
         Uri uri = request != null ? request.getUrl() : null;
+        if (request != null && request.isForMainFrame() && ConsentTabLauncher.isConsentUrl(uri)
+                && ConsentTabLauncher.launch(activity, uri)) {
+            return true;
+        }
         if (isAllowedInAppUri(uri)) {
             return false;
         }
