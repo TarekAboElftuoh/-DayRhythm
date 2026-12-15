@@ -20,6 +20,7 @@ import { EventSheetFooter } from '../eventSheet/EventSheetFooter';
 import { CreateEventConfirmStep } from '../eventSheet/CreateEventConfirmStep';
 import { buildConflictAssistPrompt } from '../eventSheet/buildConflictAssistPrompt';
 import { eventSheetTokens } from '../eventSheet/eventSheetTokens';
+import { FormSection } from '../medications/form/FormSection';
 import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
 
 const EMOJI_WAIT_MS = 1000;
@@ -57,6 +58,10 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   };
   const busy = syncLoading || settling;
   const closeModal = () => { setNewEventModalOpen(false); setNewEvConfirmStep(false); };
+  const handleBackOrEsc = () => {
+    if (newEvConfirmStep) { setNewEvConfirmStep(false); return; }
+    closeModal();
+  };
 
   const getOffsetDate = (daysAhead: number) => getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + daysAhead * 86_400_000));
   const datePresets = [
@@ -76,7 +81,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   return (
     <PcModalFrame
       isOpen={newEventModalOpen} ariaLabel="إضافة حدث"
-      onClose={closeModal} onEscape={closeModal} onBack={closeModal}
+      onClose={closeModal} onEscape={handleBackOrEsc} onBack={handleBackOrEsc}
       backdropClassName={dashSheetBackdrop}
       panelClassName="flex w-full max-w-md max-h-full rounded-[28px] sm:rounded-2xl"
     >
@@ -104,57 +109,59 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
           />
         ) : undefined}
       >
-        {!newEvConfirmStep ? (
-          <>
-            <EventTitleField
-              value={newEvTitle} onChange={setNewEvTitle} emoji={evEmoji} onDismissEmoji={dismiss}
-              autoFocus placeholder="عنوان الحدث" ariaLabel="عنوان الحدث"
-            />
-            <EventTimeStrip
-              startMin={startMin} durationMin={newEvDuration} language={language}
-              conflict={newEventConflict.hasConflict} busy={newEventBusySpans} locked={newEventLockedSpans} minDuration={0}
-              onStartChange={setEvMinutesOfDay} onDurationChange={setNewEvDuration} onScrubbing={setScrubbing}
-            />
-            <EventConflictBadge
-              conflict={newEventConflict} language={language} scrubbing={scrubbing}
-              onApplySuggested={newEventConflict.suggestedTime24
-                ? () => applyTime24To12hPicker(newEventConflict.suggestedTime24!, setNewEvHour12, setNewEvMinute, setNewEvPeriod)
-                : undefined}
-              onAskGemini={() => {
-                closeModal();
-                onOpenAssistantWithPrompt(buildConflictAssistPrompt({
-                  title: newEvTitle, dateIso: newEvDate, startTime24: newEventTime24,
-                  durationMinutes: newEvDuration, warnings: newEventConflict.warnings,
-                }));
-              }}
-            />
-            <AllowOverlapRow label="السماح بالتداخل" checked={newEvAllowOverlap} onChange={setNewEvAllowOverlap} />
-            <div className={eventSheetTokens.rail}>
-              <div className="grid grid-cols-4 gap-2">
-                <ScrubTrack
-                  aria-label="التاريخ" value={datePresetIdx} min={0} max={2} step={1} rtl
-                  toValue={(f) => Math.min(2, Math.floor(f * 3))}
-                  onChange={(i) => setNewEvDate(datePresets[i].iso)}
-                  className="col-span-3 flex min-h-11 cursor-pointer rounded-full"
-                >
-                  <PillSegment labels={datePresets.map((x) => x.label)} index={datePresetIdx} layoutId="ev-date-preset" />
-                </ScrubTrack>
-                <CreateEventDatePicker tone="aqua" value={newEvDate} todayIso={todayCairoIso} onPick={setNewEvDate} />
+        <FormSection view={newEvConfirmStep ? 'confirm' : 'edit'}>
+          {!newEvConfirmStep ? (
+            <div className="space-y-3">
+              <EventTitleField
+                value={newEvTitle} onChange={setNewEvTitle} emoji={evEmoji} onDismissEmoji={dismiss}
+                autoFocus placeholder="عنوان الحدث" ariaLabel="عنوان الحدث"
+              />
+              <EventTimeStrip
+                startMin={startMin} durationMin={newEvDuration} language={language}
+                conflict={newEventConflict.hasConflict} busy={newEventBusySpans} locked={newEventLockedSpans} minDuration={0}
+                onStartChange={setEvMinutesOfDay} onDurationChange={setNewEvDuration} onScrubbing={setScrubbing}
+              />
+              <EventConflictBadge
+                conflict={newEventConflict} language={language} scrubbing={scrubbing}
+                onApplySuggested={newEventConflict.suggestedTime24
+                  ? () => applyTime24To12hPicker(newEventConflict.suggestedTime24!, setNewEvHour12, setNewEvMinute, setNewEvPeriod)
+                  : undefined}
+                onAskGemini={() => {
+                  closeModal();
+                  onOpenAssistantWithPrompt(buildConflictAssistPrompt({
+                    title: newEvTitle, dateIso: newEvDate, startTime24: newEventTime24,
+                    durationMinutes: newEvDuration, warnings: newEventConflict.warnings,
+                  }));
+                }}
+              />
+              <AllowOverlapRow label="السماح بالتداخل" checked={newEvAllowOverlap} onChange={setNewEvAllowOverlap} />
+              <div className={eventSheetTokens.rail}>
+                <div className="grid grid-cols-4 gap-2">
+                  <ScrubTrack
+                    aria-label="التاريخ" value={datePresetIdx} min={0} max={2} step={1} rtl
+                    toValue={(f) => Math.min(2, Math.floor(f * 3))}
+                    onChange={(i) => setNewEvDate(datePresets[i].iso)}
+                    className="col-span-3 flex min-h-11 cursor-pointer rounded-full"
+                  >
+                    <PillSegment labels={datePresets.map((x) => x.label)} index={datePresetIdx} layoutId="ev-date-preset" />
+                  </ScrubTrack>
+                  <CreateEventDatePicker tone="aqua" value={newEvDate} todayIso={todayCairoIso} onPick={setNewEvDate} />
+                </div>
               </div>
+              <EventDescriptionRow
+                key={String(newEventModalOpen)} value={newEvDescription} onChange={setNewEvDescription}
+                title={newEvTitle} hintText={getDefaultCreatedDescription(newEvTitle)}
+              />
             </div>
-            <EventDescriptionRow
-              key={String(newEventModalOpen)} value={newEvDescription} onChange={setNewEvDescription}
-              title={newEvTitle} hintText={getDefaultCreatedDescription(newEvTitle)}
+          ) : (
+            <CreateEventConfirmStep
+              title={finalTitle} dateIso={newEvDate} startTime24={newEventTime24}
+              durationMinutes={newEvDuration} description={newEvDescription}
+              language={language} busy={busy}
+              onConfirm={() => void createEvent()} onBack={() => setNewEvConfirmStep(false)}
             />
-          </>
-        ) : (
-          <CreateEventConfirmStep
-            title={finalTitle} dateIso={newEvDate} startTime24={newEventTime24}
-            durationMinutes={newEvDuration} description={newEvDescription}
-            language={language} busy={busy}
-            onConfirm={() => void createEvent()} onBack={() => setNewEvConfirmStep(false)}
-          />
-        )}
+          )}
+        </FormSection>
       </EventSheetLayout>
     </PcModalFrame>
   );

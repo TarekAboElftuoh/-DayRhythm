@@ -11,7 +11,7 @@ import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { GlassButton } from '../ui/GlassButton';
 import { useModalMotion } from '../ui/modalMotion';
-import { sheetBackdrop, sheetHandle, sheetPanel } from '../ui/sheetTokens';
+import { sheetBackdrop, sheetPanel } from '../ui/sheetTokens';
 import { CascadePreviewList } from './CascadePreviewList';
 import { CascadeShiftControl } from './CascadeShiftControl';
 import { CascadeUndoToast, type CascadeUndoToastState } from './CascadeUndoToast';
@@ -63,8 +63,6 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
               onClick={(e) => e.stopPropagation()}
               className={`${sheetPanel} h-[min(600px,88dvh)] [letter-spacing:0]`}
             >
-              <div className={sheetHandle} aria-hidden="true" />
-
               <div className="flex min-h-0 flex-1 flex-col gap-2 py-4 px-5">
                 <div className="flex shrink-0 items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">

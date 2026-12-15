@@ -12,7 +12,7 @@ import type { DashboardController } from '../dashboard/useDashboardController';
 import type { GapSlot } from '../dashboard/useFreeGapPicker';
 import { useTaskCreateHost } from '../tasks/TaskEditorHostContext';
 import { SCRUB_SPRING } from '../ui/scrub/tokens';
-import { sheetBackdrop, sheetHandle, sheetPanel, sheetTitle } from '../ui/sheetTokens';
+import { sheetBackdrop, sheetPanel, sheetTitle } from '../ui/sheetTokens';
 
 interface Props {
   d: DashboardController;
@@ -67,7 +67,6 @@ export const FreeGapActionSheet: React.FC<Props> = ({ d, dateIso, slot, onClose 
             initial={{ y: 36, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 28, opacity: 0 }}
             transition={SCRUB_SPRING} className={`${sheetPanel} outline-none`}
           >
-            <div className={sheetHandle} aria-hidden="true" />
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-5 py-3">
               <div className="min-w-0">
                 <h2 id="free-gap-sheet-title" className={sheetTitle}>وقت متاح · {formatDurationAr(slot.lengthMin)}</h2>

@@ -1,5 +1,6 @@
 import { ModalCloseButton } from '../ui/ModalCloseButton';
 import React, { useRef } from 'react';
+import { useBlockEditorFocus } from './useBlockEditorFocus';
 import { useSheetSweep } from './useSheetSweep';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
@@ -75,6 +76,11 @@ export const BlockEditorSheet: React.FC<{
     calendarConnected, isSaving, onUpdateEventDetails, onSaveTime: onSave, onClose,
   });
   const saving = isEvent ? eventDraft.busy : isSaving;
+  const { dialogRef, onDialogKeyDown } = useBlockEditorFocus(Boolean(item && shown), saving, onClose);
+  const setDialogNode = (node: HTMLDivElement | null) => {
+    dialogRef.current = node;
+    if (!isEvent) panelRef.current = node;
+  };
   const timeLabel = reminder ? <>تذكير · <bdi>{formatMinutes12h(startMin, language)}</bdi></>
     : point ? <bdi>{formatMinutes12h(startMin, language)}</bdi>
       : <><bdi>{formatMinutes12h(startMin, language)}</bdi> – <bdi>{formatMinutes12h(startMin + durationMin, language)}</bdi> · {formatDurationAr(durationMin)}</>;
@@ -90,17 +96,17 @@ export const BlockEditorSheet: React.FC<{
           onClick={() => { if (pressOnBackdropRef.current && !saving) onClose(); }}
         >
           <m.div
-            ref={isEvent ? undefined : panelRef} data-sweep-scope={isEvent ? undefined : 'modal'}
+            ref={setDialogNode} data-sweep-scope={isEvent ? undefined : 'modal'} tabIndex={-1}
             role="dialog" aria-modal="true" aria-labelledby="block-editor-sheet-title" dir="rtl"
             initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 32, opacity: 0, scale: 0.98 }}
-            transition={SHEET_SPRING} onClick={(e) => e.stopPropagation()}
+            transition={SHEET_SPRING} onClick={(e) => e.stopPropagation()} onKeyDown={onDialogKeyDown}
             // Swipe-down dismiss starts from the handle only, so scrubbers and scrolling keep their gestures.
             drag="y" dragControls={dragControls} dragListener={false} dragSnapToOrigin
             dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.5 }}
             onDragEnd={(_, info) => { if (!saving && (info.offset.y > 100 || info.velocity.y > 500)) onClose(); }}
             className={isEvent
-              ? 'flex w-full max-w-md max-h-full'
-              : `${sheetPanel} overflow-y-auto py-4 px-5 space-y-4`}
+              ? 'flex w-full max-w-md max-h-full outline-none'
+              : `${sheetPanel} overflow-y-auto py-4 px-5 space-y-4 outline-none`}
           >
             {isEvent ? (
               <EventSheetLayout

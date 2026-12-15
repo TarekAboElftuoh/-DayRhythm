@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Drawer } from 'vaul';
-import { AnimatePresence, m } from 'framer-motion';
 import { Sparkles } from 'lucide-react';
-import { useModalMotion } from '../ui/modalMotion';
 import { keepOpenUnlessOverlayTap } from '../travel/constants';
-import { useSheetSweep } from '../timeline/useSheetSweep';
+import { PcModalFrame } from '../ui/PcModalFrame';
 import { sheetTitle } from '../ui/sheetTokens';
 
 export const LifeProfileModalShell: React.FC<{
@@ -21,8 +18,6 @@ export const LifeProfileModalShell: React.FC<{
   if (session.isOpen !== isOpen) {
     setSession({ isOpen, isSheet: isOpen ? isMobileViewport : session.isSheet });
   }
-  const motion = useModalMotion();
-  const desktopPanelRef = useSheetSweep(isOpen && !session.isSheet);
 
   if (session.isSheet) {
     return (
@@ -56,39 +51,22 @@ export const LifeProfileModalShell: React.FC<{
     );
   }
 
-  if (typeof document === 'undefined') return null;
-
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <m.div
-          key="life-profile-backdrop"
-          dir="rtl"
-          {...motion.backdrop}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4 md:pb-[calc(20px+var(--dr-alert-h,0px))]"
-          role="dialog"
-          aria-modal="true"
-          aria-label="الإعدادات والثوابت وذاكرة Gemini"
-          onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-        >
-          <m.div
-            key="life-profile-panel"
-            ref={desktopPanelRef}
-            data-sweep-scope="modal"
-            {...motion.panel}
-            className="w-full max-w-3xl flex items-center justify-center rounded-2xl overflow-hidden"
-          >
-            {renderFormContent(
-              <h2 className={`${sheetTitle} flex items-center gap-2`}>
-                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-                <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
-              </h2>,
-              false
-            )}
-          </m.div>
-        </m.div>
+  return (
+    <PcModalFrame
+      isOpen={isOpen}
+      onClose={onClose}
+      dir="rtl"
+      ariaLabel="الإعدادات والثوابت وذاكرة Gemini"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4 md:pb-[calc(20px+var(--dr-alert-h,0px))]"
+      panelClassName="w-full max-w-3xl flex items-center justify-center rounded-2xl overflow-hidden"
+    >
+      {renderFormContent(
+        <h2 className={`${sheetTitle} flex items-center gap-2`}>
+          <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
+          <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
+        </h2>,
+        false
       )}
-    </AnimatePresence>,
-    document.body,
+    </PcModalFrame>
   );
 };

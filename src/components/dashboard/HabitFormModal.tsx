@@ -5,7 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
-import { dashSheetBackdrop, sheetHandle, sheetTitle } from '../ui/sheetTokens';
+import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
@@ -46,19 +46,9 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const emoji = useHabitEmoji(habitTitle, habitModalOpen, saved?.title);
 
   const panelRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!habitModalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setHabitModalOpen(false);
-    };
-    const sweepTimer = window.setTimeout(() => triggerSweep(panelRef.current), 200);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.clearTimeout(sweepTimer);
-      cancelSweep(panelRef.current);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [habitModalOpen, setHabitModalOpen]);
+  const pressOnBackdropRef = useRef(false);
+  const initialSnapRef = useRef('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const rangeSlot = habitMagnet && isRangeMagnet(habitMagnet, habitReminderOnly) ? previewHabitMagnet(habitMagnet) : undefined;
   const scheduleFields = buildHabitPayload({
@@ -70,9 +60,37 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     ...scheduleFields, id: draftHabitId(editingHabitId), title: habitTitle, status: 'active', completedDates: [],
     suhoorPolicy: habitSuhoorPolicy, allowOverlapWith: saved?.allowOverlapWith,
   };
+  const draftSnap = JSON.stringify({ title: habitTitle.trim(), scheduleFields, suhoorPolicy: habitSuhoorPolicy });
+  useEffect(() => {
+    if (!habitModalOpen) { setConfirmDiscard(false); return; }
+    initialSnapRef.current = draftSnap;
+    setConfirmDiscard(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [habitModalOpen, editingHabitId]);
+  const hasUnsavedChanges = habitModalOpen && initialSnapRef.current !== '' && draftSnap !== initialSnapRef.current;
+
   const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, habitList, habitModalOpen);
   const [suhoorFor, setSuhoorFor] = useState<SaveStatus | null>(null);
-  useBackPressHandler(habitModalOpen, () => (suhoorFor ? setSuhoorFor(null) : setHabitModalOpen(false)));
+  const attemptClose = (guardDirty = false) => {
+    if (confirmDiscard) { setConfirmDiscard(false); return; }
+    if (suhoorFor) { setSuhoorFor(null); return; }
+    if (guardDirty && hasUnsavedChanges) { setConfirmDiscard(true); return; }
+    setHabitModalOpen(false);
+  };
+  const attemptCloseRef = useRef(attemptClose);
+  attemptCloseRef.current = attemptClose;
+  useEffect(() => {
+    if (!habitModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') attemptCloseRef.current(false); };
+    const sweepTimer = window.setTimeout(() => triggerSweep(panelRef.current), 200);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(sweepTimer);
+      cancelSweep(panelRef.current);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [habitModalOpen]);
+  useBackPressHandler(habitModalOpen, () => attemptCloseRef.current(false));
   useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin, habitReminderOnly]);
   const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
 
@@ -114,16 +132,17 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           key="habit-modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.19, ease: 'easeOut' }} className={dashSheetBackdrop}
           role="dialog" aria-modal="true" aria-label={isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}
-          onClick={(e) => { if (e.target === e.currentTarget) setHabitModalOpen(false); }}
+          onPointerDown={(e) => { pressOnBackdropRef.current = e.target === e.currentTarget; }}
+          onClick={() => { if (pressOnBackdropRef.current) attemptClose(true); pressOnBackdropRef.current = false; }}
         >
           <m.div
             key="habit-modal-panel" ref={panelRef} data-sweep-scope="modal" initial={panelHidden} animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={panelHidden} transition={{ duration: 0.19, ease: 'easeOut' }}
+            onClick={(e) => e.stopPropagation()}
             onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.
             className="flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] h-full max-h-full sm:h-auto sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] px-5 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(500px,calc(92dvh_-_230px))]"
           >
-        <div className={sheetHandle} aria-hidden />
         <div className="flex items-center justify-between gap-2">
           <h2 className={`${sheetTitle} flex items-center gap-2`}>
             <CheckCircle2 className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
@@ -193,14 +212,22 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         )}
 
         {/* d) Save: tap = active, hold 450ms = مؤجلة */}
-        <HabitFormFooter
-          aside={<LockMergeToggle compact locked={habitLockMerge} onChange={setHabitLockMerge} />}
-          isEditing={isEditing}
-          canSave={Boolean(habitTitle.trim()) && !blocked}
-          onSaveDeferred={() => save('planned')}
-          onSaveTap={() => save(tapStatus)}
-          onDelete={isEditing && onDeleteHabit && editingHabitId ? () => { onDeleteHabit(editingHabitId); setHabitModalOpen(false); } : undefined}
-        />
+        {confirmDiscard ? (
+          <div role="alertdialog" aria-label="تجاهل التغييرات غير المحفوظة؟" className="flex flex-wrap items-center gap-2 border-t border-hairline pt-2 pb-4 sm:pb-0">
+            <p className="w-full text-xs font-medium text-ink">تجاهل التغييرات غير المحفوظة؟</p>
+            <button type="button" autoFocus onClick={() => setConfirmDiscard(false)} className="dr-press flex-1 min-h-11 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 px-3 text-xs font-semibold text-ink cursor-pointer">متابعة التعديل</button>
+            <button type="button" onClick={() => { setConfirmDiscard(false); setHabitModalOpen(false); }} className="dr-press min-h-11 rounded-xl border border-hairline bg-[var(--bg-surface)] px-4 text-xs font-medium text-ink cursor-pointer">تجاهل التغييرات</button>
+          </div>
+        ) : (
+          <HabitFormFooter
+            aside={<LockMergeToggle compact locked={habitLockMerge} onChange={setHabitLockMerge} />}
+            isEditing={isEditing}
+            canSave={Boolean(habitTitle.trim()) && !blocked}
+            onSaveDeferred={() => save('planned')}
+            onSaveTap={() => save(tapStatus)}
+            onDelete={isEditing && onDeleteHabit && editingHabitId ? () => { onDeleteHabit(editingHabitId); setHabitModalOpen(false); } : undefined}
+          />
+        )}
           </m.div>
         </m.div>
       )}

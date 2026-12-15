@@ -3,7 +3,7 @@ import { Monitor, Palette, Smartphone } from 'lucide-react';
 import { DEFAULT_LOGO_ID, LOGO_CONCEPTS } from './logoRegistry';
 import { PcModalFrame } from './ui/PcModalFrame';
 import { GlassButton } from './ui/GlassButton';
-import { sheetBackdrop, sheetFooter, sheetHandle } from './ui/sheetTokens';
+import { sheetBackdrop, sheetFooter } from './ui/sheetTokens';
 import { ModalCloseButton } from './ui/ModalCloseButton';
 
 interface LogoPickerModalProps {
@@ -29,7 +29,6 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
     backdropClassName={`${sheetBackdrop} pointer-events-auto`}
     panelClassName={`border-hairline bg-[var(--dr-modal-surface)] flex w-full max-w-4xl max-h-[min(92dvh,100%)] sm:max-h-[90dvh] flex-col overflow-hidden rounded-[28px] sm:rounded-2xl border text-ink`}
   >
-    <div className={sheetHandle} />
     <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6 border-b border-hairline">
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] shrink-0">
