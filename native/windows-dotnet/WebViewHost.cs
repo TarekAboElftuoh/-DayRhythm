@@ -84,6 +84,7 @@ namespace DayRhythm
             _webViewEnv = await CoreWebView2Environment.CreateAsync(null, userDataDir, envOptions);
             await _webView.EnsureCoreWebView2Async(_webViewEnv);
 
+            ApplyNativeColorScheme();
             _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
             _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
 

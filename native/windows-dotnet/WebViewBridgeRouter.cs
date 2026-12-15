@@ -15,6 +15,13 @@ namespace DayRhythm
         private static string NormalizeTheme(string theme) =>
             string.Equals(theme, "sun", StringComparison.OrdinalIgnoreCase) ? "sun" : "amoled";
 
+        // Sun = Light, AMOLED = Dark. Page does not use prefers-color-scheme, so page CSS is unaffected.
+        internal void ApplyNativeColorScheme()
+        {
+            try { if (_webView?.CoreWebView2?.Profile is { } p) p.PreferredColorScheme = _activeTheme == "sun" ? CoreWebView2PreferredColorScheme.Light : CoreWebView2PreferredColorScheme.Dark; }
+            catch (InvalidOperationException) { }
+        }
+
         private void OnWebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs args)
         {
             if (!IsAppMessageSource(args.Source)) return;
@@ -82,7 +89,7 @@ namespace DayRhythm
                             {
                                 string nextTheme = doc.RootElement.TryGetProperty("theme", out JsonElement thProp) ? (thProp.GetString() ?? "") : "";
                                 _activeTheme = NormalizeTheme(nextTheme);
-                                RunOnUi(() => _activeScreenAlert?.ApplyTheme(_activeTheme));
+                                RunOnUi(() => { _activeScreenAlert?.ApplyTheme(_activeTheme); ApplyNativeColorScheme(); });
                             }
                             else if (string.Equals(msgType, "stop-alert", StringComparison.OrdinalIgnoreCase))
                             {
