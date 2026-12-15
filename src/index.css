@@ -30,6 +30,11 @@
     :root { --dr-alert-space: var(--dr-alert-h, 0px); }
   }
 
+  /* Phone perspective step-back (~6%): rem type/spacing scale; px minimums (44px targets, 11px captions) stay. */
+  @media (max-width: 639px) {
+    html { font-size: 15px; }
+  }
+
   :root {
     --font-ar: "Cairo", system-ui, sans-serif;
     --font-en: "Plus Jakarta Sans", system-ui, sans-serif;
