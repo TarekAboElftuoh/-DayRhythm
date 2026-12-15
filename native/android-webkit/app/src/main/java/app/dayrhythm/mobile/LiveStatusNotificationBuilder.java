@@ -112,7 +112,7 @@ final class LiveStatusNotificationBuilder {
             long schedRemMs = s.schedTargetEpochMs - nowMs;
             String cleanSched = cleanDisplayTitle(s.schedTitle.isEmpty() ? s.schedStatusLabel : s.schedTitle);
             if (cleanSched.isEmpty()) cleanSched = s.schedTitle.isEmpty() ? s.schedStatusLabel : s.schedTitle;
-            String safeSchedEmoji = sanitizeEmojis(resolveScheduleEmojiPair(s.schedEmoji, cleanSched), 1);
+            String safeSchedEmoji = sanitizeEmojis(emojiPrefixOnly(resolveScheduleEmojiPair(s.schedEmoji, cleanSched)), 1);
             accentColor = resolveEmojiAccentColor(safeSchedEmoji);
             String titleLine = sanitizeEmojis((safeSchedEmoji.isEmpty() ? "" : safeSchedEmoji + " ") + cleanSched, 1);
             String targetClock = !s.schedClockLabel.isEmpty()

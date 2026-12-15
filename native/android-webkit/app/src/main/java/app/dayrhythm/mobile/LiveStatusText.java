@@ -175,6 +175,18 @@ final class LiveStatusText {
         return formatRtlChip(emoji, formatArabicCountdown(remainingMs));
     }
 
+    /** Only the leading emoji/symbol run of text; never any letter or digit (so a full title can't be echoed as an emoji). */
+    static String emojiPrefixOnly(String text) {
+        if (text == null) return "";
+        int i = 0;
+        while (i < text.length()) {
+            int cp = text.codePointAt(i);
+            if (Character.isLetterOrDigit(cp)) break;
+            i += Character.charCount(cp);
+        }
+        return text.substring(0, i).trim();
+    }
+
     /** Bare item name for duplicate checks (see AlertNames.key). */
     static String itemName(String text) {
         return AlertNames.key(text);

@@ -14,6 +14,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+import static app.dayrhythm.mobile.LiveStatusText.emojiPrefixOnly;
 import static app.dayrhythm.mobile.LiveStatusText.itemName;
 import static app.dayrhythm.mobile.LiveStatusText.resolveScheduleEmojiPair;
 import static app.dayrhythm.mobile.LiveStatusText.sanitizeEmojis;
@@ -147,8 +148,8 @@ final class ScheduleAdvancer {
                 String sRawTitle = nextSchedItem.optString("title", "موعد قادم");
                 String sKind = nextSchedItem.optString("kind", "event");
                 String sBody = nextSchedItem.optString("body", "");
-                state.schedEmoji = resolveScheduleEmojiPair(sanitizeEmojis(sRawTitle, 2), sRawTitle);
-                if (state.schedEmoji.isEmpty()) state.schedEmoji = extractEmoji(sRawTitle, sKind);
+                state.schedEmoji = resolveScheduleEmojiPair(sanitizeEmojis(emojiPrefixOnly(sRawTitle), 2), sRawTitle);
+                if (state.schedEmoji.isEmpty() || "📅".equals(state.schedEmoji)) state.schedEmoji = extractEmoji(sRawTitle, sKind);
                 state.schedTitle = sanitizeEmojis(cleanEmojiPrefix(sRawTitle), 2);
                 state.schedStatusLabel = sanitizeEmojis(getStatusLabelForKind(sKind, sBody), 2);
                 state.schedDescription = sanitizeEmojis(sBody != null ? sBody.trim() : "", 2);
