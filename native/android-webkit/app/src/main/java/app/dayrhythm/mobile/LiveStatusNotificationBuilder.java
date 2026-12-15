@@ -225,10 +225,7 @@ final class LiveStatusNotificationBuilder {
         String nextUp = sanitizeEmojis(rawNextUp.trim(), 1);
         if (nextUp.isEmpty()) return "";
         String cleanNext = cleanDisplayTitle(nextUp).replaceFirst("^التالي:\\s*", "").trim();
-        if (cleanNext.isEmpty()
-                || cleanNext.equalsIgnoreCase(cleanSched)
-                || nextUp.equalsIgnoreCase(titleLine)
-                || (!cleanSched.isEmpty() && cleanNext.startsWith(cleanSched + " "))) {
+        if (cleanNext.isEmpty() || itemName(nextUp).equalsIgnoreCase(itemName(cleanSched))) {
             return "";
         }
         return nextUp.startsWith("التالي:") ? nextUp : ("التالي: " + nextUp);

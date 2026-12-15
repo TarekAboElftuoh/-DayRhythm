@@ -164,3 +164,15 @@ describe('Mobile unlocked-screen AlertCard & model (Commit 2)', () => {
     expect(pipeline).toContain('AlarmScreen.deliverToForegroundWebView');
   });
 });
+
+describe('AlertCard label equals title', () => {
+  it('shows the Suhoor name once', () => {
+    const html = renderToStaticMarkup(
+      createElement(AlertCard, {
+        data: { title: 'منبه السحور', emoji: '🌙', sourceLabel: 'منبه السحور', time12h: '03:30 ص' },
+        snoozeMinutes: 5, doneLabel: 'تم', onDone: vi.fn(), onSnooze: vi.fn(), onClose: vi.fn(),
+      }),
+    );
+    expect(html.split('منبه السحور')).toHaveLength(2);
+  });
+});

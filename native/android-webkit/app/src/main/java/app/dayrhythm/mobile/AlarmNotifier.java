@@ -136,7 +136,7 @@ final class AlarmNotifier {
         String summary = displayTitle.contains(kindLabelAr) ? time12h : kindLabelAr + " · " + time12h;
         String baseDesc = (body != null && !body.trim().isEmpty()) ? body.trim() : summary;
         String occurrenceKey = QuickActionProcessor.fusionOccurrenceKey(fusion);
-        String nextQueueHint = findNextScheduledSummary(context, alarmId, occurrenceKey);
+        String nextQueueHint = findNextScheduledSummary(context, alarmId, occurrenceKey, displayTitle);
 
         StringBuilder richSb = new StringBuilder(baseDesc);
         if (doseTime != null && !doseTime.isEmpty() && "medication".equals(kind)) {
@@ -186,10 +186,14 @@ final class AlarmNotifier {
     }
 
     public static String findNextScheduledSummary(Context context, String excludeAlarmId) {
-        return findNextScheduledSummary(context, excludeAlarmId, "");
+        return findNextScheduledSummary(context, excludeAlarmId, "", "");
     }
 
-    private static String findNextScheduledSummary(Context context, String excludeAlarmId, String excludeOccurrenceKey) {
+    public static String findNextScheduledSummary(Context context, String excludeAlarmId, String excludeTitle) {
+        return findNextScheduledSummary(context, excludeAlarmId, "", excludeTitle);
+    }
+
+    private static String findNextScheduledSummary(Context context, String excludeAlarmId, String excludeOccurrenceKey, String excludeTitle) {
         if (context == null) return "";
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
@@ -204,6 +208,8 @@ final class AlarmNotifier {
                 if (tMs > now + 20_000L) {
                     String nextTitle = item.optString("title", "").trim();
                     if (nextTitle.isEmpty()) continue;
+                    String name = LiveStatusText.itemName(excludeTitle);
+                    if (!name.isEmpty() && name.equalsIgnoreCase(LiveStatusText.itemName(nextTitle))) continue;
                     return nextTitle + " (" + LiveStatusText.formatClock12hWestern(tMs) + ")";
                 }
             }

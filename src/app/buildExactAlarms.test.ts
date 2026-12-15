@@ -77,8 +77,8 @@ describe('buildExactAlarms — sun habits and habit ids', () => {
   it('sends habitId with every habit alarm and none of the old fused-card fields', () => {
     const habits = [
       habit,
-      { ...habit, id: 'h2', anchor: 'sunrise-light' },
-      { ...habit, id: 'h3', anchor: 'duha', fixedTime24: '09:00' },
+      { ...habit, id: 'h2', title: '🌅 ضوء الشروق', anchor: 'sunrise-light' },
+      { ...habit, id: 'h3', title: '☀️ ضحى', anchor: 'duha', fixedTime24: '09:00' },
     ] as DynamicHabit[];
     const alarms = buildExactAlarms(input({ habits })).filter((a) => a.id.startsWith('habit_'));
     expect(alarms.map((a) => a.habitId).sort()).toEqual(['h1', 'h2', 'h3']);

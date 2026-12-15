@@ -87,7 +87,8 @@ final class AlarmScreenViewBuilder {
         card.addView(AlarmCardParts.emojiRing(activity, theme, emoji, accentColor, glow));
         pulseAnim = breathe(glow[0], "alpha", 0.35f, 0.95f, 1200);
 
-        TextView sourceView = AlarmCardParts.text(activity, sourceLabel + " · " + timeNow12h, accentColor, 13, true);
+        TextView sourceView = AlarmCardParts.text(activity,
+                sourceLabel == null || sourceLabel.isEmpty() || cleanTitle.contains(sourceLabel) ? timeNow12h : sourceLabel + " · " + timeNow12h, accentColor, 13, true);
         sourceView.setMinHeight(dp(32));
         sourceView.setPadding(dp(14), dp(6), dp(14), dp(6));
         sourceView.setBackground(AlarmCardParts.shape(accentColor & 0x18FFFFFF, dp(99), dp(1), accentColor & 0x44FFFFFF));
@@ -105,7 +106,7 @@ final class AlarmScreenViewBuilder {
             card.addView(bodyView, bodyLp);
         }
 
-        String nextUp = ReminderAlarmReceiver.findNextScheduledSummary(activity, alarmId);
+        String nextUp = AlarmNotifier.findNextScheduledSummary(activity, alarmId, title);
         if (!nextUp.isEmpty()) {
             card.addView(AlarmCardParts.text(activity, "⏭ التالي بعدها: " + nextUp, theme.muted, 12, false), AlarmCardParts.wrap(dp(8)));
         }

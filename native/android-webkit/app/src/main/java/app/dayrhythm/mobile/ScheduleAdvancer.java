@@ -14,6 +14,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+import static app.dayrhythm.mobile.LiveStatusText.itemName;
 import static app.dayrhythm.mobile.LiveStatusText.resolveScheduleEmojiPair;
 import static app.dayrhythm.mobile.LiveStatusText.sanitizeEmojis;
 
@@ -107,7 +108,9 @@ final class ScheduleAdvancer {
     }
 
     private static boolean isNextOccurrence(JSONObject item, JSONObject primary) {
-        return item != primary && !matchesOccurrence(item, occurrenceKey(primary), primary.optString("id", ""));
+        String name = itemName(primary.optString("title", ""));
+        return item != primary && !matchesOccurrence(item, occurrenceKey(primary), primary.optString("id", ""))
+                && (name.isEmpty() || !name.equalsIgnoreCase(itemName(item.optString("title", ""))));
     }
 
     private boolean updateFromCache(boolean statusPush) {

@@ -175,6 +175,20 @@ final class LiveStatusText {
         return formatRtlChip(emoji, formatArabicCountdown(remainingMs));
     }
 
+    /** Bare item name for duplicate checks: no "التالي:", emoji, bidi marks or "(clock)" tail. */
+    static String itemName(String text) {
+        if (text == null) return "";
+        String s = text.replaceAll("[\\u2066-\\u2069\\u200E\\u200F]", "").trim()
+                .replaceFirst("^التالي:\\s*", "").replaceFirst("\\s*\\([^)]*\\)$", "");
+        int i = 0;
+        while (i < s.length()) {
+            int cp = s.codePointAt(i);
+            if (Character.isLetterOrDigit(cp)) break;
+            i += Character.charCount(cp);
+        }
+        return s.substring(i).trim();
+    }
+
     static String cleanDisplayTitle(String title) {
         if (title == null) return "";
         String cleaned = LEAD_TAG_PATTERN.matcher(title).replaceAll("");
