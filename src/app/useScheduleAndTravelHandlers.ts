@@ -33,7 +33,6 @@ export interface UseScheduleAndTravelHandlersParams {
   setIncludeBiweeklyPcCleanup: React.Dispatch<React.SetStateAction<boolean>>;
   setAdhanOverrideSilent: React.Dispatch<React.SetStateAction<boolean>>;
   setTravelState: React.Dispatch<React.SetStateAction<TravelState>>;
-  setUseOfflineDemo: React.Dispatch<React.SetStateAction<boolean>>;
   setOfflineBlocks: React.Dispatch<React.SetStateAction<ScheduleBlock[]>>;
   setPeriodicRituals: React.Dispatch<React.SetStateAction<PeriodicRitualStatus[]>>;
   setCreativeActivities: React.Dispatch<React.SetStateAction<CreativeActivityItem[]>>;
@@ -112,19 +111,6 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.todayCairoIso, p.travelState, p.profileLocation, p.saveCloudUserSettingsImmediately]);
-
-  const handleImportIcsBlocks = useCallback(
-    (newBlocks: ScheduleBlock[]) => {
-      p.setUseOfflineDemo(true);
-      p.setOfflineBlocks((prev) => {
-        const existingIds = new Set(prev.map((b) => b.id));
-        return [...prev, ...newBlocks.filter((nb) => !existingIds.has(nb.id))].sort((a, b) => a.startMin - b.startMin);
-      });
-      p.appendChangelog('Web/PC', `استيراد ${newBlocks.length} أحداث عبر خلاصة .ics (RRULE)`, `Imported ${newBlocks.length} ICS RRULE events`);
-      p.showToast(`تم استيراد ${newBlocks.length} أحداث من خلاصة .ics ✓`, 'success');
-    },
-    [p.appendChangelog, p.setOfflineBlocks, p.setUseOfflineDemo, p.showToast]
-  );
 
   const handleCompletePeriodicRitual = useCallback(
     (id: PeriodicRitualStatus['id']) => {
@@ -219,7 +205,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
 
   return {
     handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent,
-    handleApplyTravel, handleDisableTravel, handleImportIcsBlocks, handleCompletePeriodicRitual,
+    handleApplyTravel, handleDisableTravel, handleCompletePeriodicRitual,
     handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock,
     handleRestoreAllDeleted, handleSweepOldTombstones,
   };

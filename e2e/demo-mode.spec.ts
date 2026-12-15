@@ -20,16 +20,12 @@ test.describe('Demo mode flow', () => {
       .poll(async () => (await scheduleCard.innerText()) !== beforeText)
       .toBe(true);
 
-    // Exit demo mode via the dedicated exit control when present; otherwise verify clean reload reset.
-    const exitDemoBtn = page.getByRole('button', {
-      name: /إنهاء.*تجريبي|إخفاء.*تجريبي|خروج.*تجريبي|إلغاء.*تجريبي/,
-    });
-    if ((await exitDemoBtn.count()) > 0) {
-      await exitDemoBtn.first().click();
-    } else {
-      await page.reload({ waitUntil: 'domcontentloaded' });
-    }
+    // Exit demo mode via the real UI exit-demo button.
+    const exitDemoBtn = page.getByRole('button', { name: 'إنهاء العرض التجريبي' });
+    await expect(exitDemoBtn).toBeVisible();
+    await exitDemoBtn.click();
 
+    await expect(exitDemoBtn).toBeHidden();
     await expect(enterDemoBtn).toBeVisible();
   });
 });
