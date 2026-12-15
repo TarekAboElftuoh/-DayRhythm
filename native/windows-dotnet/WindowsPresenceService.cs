@@ -118,7 +118,9 @@ namespace DayRhythm
                 {
                     // Shell reports LOCK as NOT_PRESENT. Preserve the last presentation state until unlock.
                     if (state != NotificationState.NotPresent)
-                        presenting = state is NotificationState.Busy or NotificationState.FullScreen or NotificationState.Presentation;
+                        // Busy/FullScreen = fullscreen video or game: capsule and alerts must stay visible.
+                        // Only explicit Presentation Mode (projector/screen-share) hides content.
+                        presenting = state == NotificationState.Presentation;
                 }
             }
             catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }

@@ -2,7 +2,6 @@ using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -28,24 +27,7 @@ namespace DayRhythm
         private WebView2 _web;
         private Timer _autoClose;
         private bool _actionDone;
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr MonitorFromPoint(Point pt, uint flags);
-
-        [DllImport("shcore.dll")]
-        private static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
-
-        /// <summary>DPI scale of the target monitor (150% → 1.5); the form may not be on it yet.</summary>
-        private static float ScaleOf(Screen screen)
-        {
-            try
-            {
-                IntPtr monitor = MonitorFromPoint(new Point(screen.Bounds.Left + 1, screen.Bounds.Top + 1), 2);
-                if (GetDpiForMonitor(monitor, 0, out uint dpi, out _) == 0 && dpi > 0) return dpi / 96f;
-            }
-            catch { /* Fall back to 100% scaling. */ }
-            return 1f;
-        }
+        private TopmostGuard _topmostGuard;
 
         private void Place()
         {
@@ -99,7 +81,7 @@ namespace DayRhythm
             TopMost = true;
             BackColor = ThemeBackColor(_payload.theme);
             _target = target;
-            _scale = ScaleOf(target);
+            _scale = TopmostGuard.ScaleOf(target);
             Place();
         }
 
@@ -131,6 +113,24 @@ namespace DayRhythm
                             | LayeredWindowHelper.WS_EX_NOACTIVATE;
                 return cp;
             }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            _topmostGuard ??= new TopmostGuard(this);
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            _topmostGuard?.Dispose(); _topmostGuard = null;
+            base.OnHandleDestroyed(e);
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            TopmostGuard.Assert(this);
         }
 
         public async Task LoadAsync(CoreWebView2Environment env, string wwwDir)
@@ -231,6 +231,7 @@ namespace DayRhythm
             if (disposing)
             {
                 DisposeAutoCloseTimer();
+                _topmostGuard?.Dispose();
                 _web?.Dispose();
             }
             base.Dispose(disposing);
