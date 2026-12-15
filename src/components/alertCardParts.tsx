@@ -1,5 +1,6 @@
 import React from 'react';
 import { Bell, Droplets } from 'lucide-react';
+import { sameAlertName } from './alertNameDedupe';
 
 /** Pure-data view of an alert; both the in-app overlay and the Windows WebView2 card map into this. */
 export interface AlertCardData {
@@ -84,7 +85,7 @@ export const AlertMetaRow: React.FC<{
   className: string;
 }> = ({ data, countdownText, queuedCount, className }) => (
   <div className={`flex flex-wrap items-center gap-2 ${className}`}>
-    {data.sourceLabel !== data.title && (
+    {!sameAlertName(data.sourceLabel, data.title) && (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--alert-ink)_24%,transparent)] bg-[color-mix(in_srgb,var(--alert-ink)_10%,transparent)] px-2.5 py-0.5 font-semibold text-[var(--alert-ink)]">
         {data.isWater ? <Droplets strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" /> : <Bell strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />}
         <span>{data.sourceLabel}</span>
@@ -92,7 +93,7 @@ export const AlertMetaRow: React.FC<{
     )}
     {data.time12h && (
       <>
-        {data.sourceLabel !== data.title && <span className="text-[var(--text-muted)]">·</span>}
+        {!sameAlertName(data.sourceLabel, data.title) && <span className="text-[var(--text-muted)]">·</span>}
         <bdi dir="ltr" className="font-mono-tabular font-semibold text-ink">{data.time12h}</bdi>
       </>
     )}

@@ -134,7 +134,8 @@ final class AlarmNotifier {
         String time12h = LiveStatusText.formatClock12hWestern(System.currentTimeMillis());
         String displayTitle = (title != null && !title.isEmpty()) ? title : "تنبيه إيقاع اليوم";
         String summary = displayTitle.contains(kindLabelAr) ? time12h : kindLabelAr + " · " + time12h;
-        String baseDesc = (body != null && !body.trim().isEmpty()) ? body.trim() : summary;
+        boolean bodyRepeatsTitle = body != null && LiveStatusText.itemName(body).equalsIgnoreCase(LiveStatusText.itemName(displayTitle));
+        String baseDesc = (body != null && !body.trim().isEmpty() && !bodyRepeatsTitle) ? body.trim() : summary;
         String occurrenceKey = QuickActionProcessor.fusionOccurrenceKey(fusion);
         String nextQueueHint = findNextScheduledSummary(context, alarmId, occurrenceKey, displayTitle);
 

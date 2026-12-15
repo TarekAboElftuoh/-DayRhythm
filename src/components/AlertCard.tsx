@@ -1,5 +1,6 @@
 import React from 'react';
 import { BellOff, Check, Clock, X } from 'lucide-react';
+import { sameAlertName } from './alertNameDedupe';
 import { AlertCardLarge } from './AlertCardLarge';
 import { FluentEmoji } from './FluentEmoji';
 import {
@@ -39,7 +40,8 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
     className = '',
   } = props;
 
-  const bodyText = data.description?.trim();
+  const rawBody = data.description?.trim();
+  const bodyText = rawBody && !sameAlertName(rawBody, data.title) ? rawBody : '';
   const showSnooze = Boolean(onSnooze && !isAdhanAlert(data));
   const clampedPct = typeof progressPct === 'number' ? Math.max(0, Math.min(1, progressPct / 100)) : null;
 

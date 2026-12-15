@@ -1,6 +1,7 @@
 import React from 'react';
 import { ALERT_ICON_BADGE, alertAccent, AlertMetaRow, ALERT_PRIMARY, isAdhanAlert, snoozeLabel, type AlertCardProps } from './alertCardParts';
 import { FluentEmoji } from './FluentEmoji';
+import { sameAlertName } from './alertNameDedupe';
 
 /** The big secondary-screen card: one centred column, sized by its content. */
 export const AlertCardLarge: React.FC<AlertCardProps> = ({
@@ -16,7 +17,7 @@ export const AlertCardLarge: React.FC<AlertCardProps> = ({
   footer,
   className = '',
 }) => {
-  const bodyText = data.description;
+  const bodyText = sameAlertName(data.description, data.title) ? '' : data.description;
 
   return (
     <div

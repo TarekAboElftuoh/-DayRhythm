@@ -96,7 +96,8 @@ final class AlarmScreenViewBuilder {
 
         card.addView(AlarmCardParts.text(activity, cleanTitle, theme.ink, 24, true), AlarmCardParts.wrap(dp(12)));
 
-        if (body != null && !body.trim().isEmpty()) {
+        if (body != null && !body.trim().isEmpty()
+                && !LiveStatusText.itemName(body).equalsIgnoreCase(LiveStatusText.itemName(cleanTitle))) {
             TextView bodyView = AlarmCardParts.text(activity, body.trim(), theme.ink, 14, false);
             bodyView.setLineSpacing(dp(4), 1.05f);
             bodyView.setPadding(dp(14), dp(10), dp(14), dp(10));

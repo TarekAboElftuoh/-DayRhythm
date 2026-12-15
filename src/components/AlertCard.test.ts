@@ -176,3 +176,33 @@ describe('AlertCard label equals title', () => {
     expect(html.split('منبه السحور')).toHaveLength(2);
   });
 });
+
+describe('AlertCard decorated duplicates', () => {
+  const render = (data: Record<string, unknown>) => renderToStaticMarkup(createElement(AlertCard, {
+    data: { sourceLabel: 'مواقيت', time12h: '03:30 ص', ...data } as never,
+    snoozeMinutes: 5, doneLabel: 'تم', onDone: vi.fn(), onSnooze: vi.fn(), onClose: vi.fn(),
+  }));
+  it('hides a body that only repeats the title with emoji or clock', () => {
+    const html = render({ title: 'المشي', description: '🚶 المشي (06:00 م)' });
+    expect(html.split('المشي')).toHaveLength(2);
+  });
+  it('hides a chip equal to the title after emoji strip', () => {
+    const html = render({ title: 'منبه السحور', sourceLabel: '🌙 منبه السحور' });
+    expect(html.split('منبه السحور')).toHaveLength(2);
+  });
+  it('Android alarm screen and notification skip a body repeating the title', () => {
+    expect(readJava('AlarmScreenViewBuilder.java')).toContain('itemName(body)');
+    expect(readJava('AlarmNotifier.java')).toContain('bodyRepeatsTitle');
+  });
+});
+
+describe('AlertCardLarge duplicates', () => {
+  it('draws a repeated body once', () => {
+    const html = renderToStaticMarkup(createElement(AlertCard, {
+      size: 'large',
+      data: { title: 'المشي', description: '🚶 المشي', sourceLabel: 'x', time12h: '06:00 م' },
+      doneLabel: 'تم', onDone: vi.fn(), onClose: vi.fn(),
+    } as never));
+    expect(html.split('المشي')).toHaveLength(2);
+  });
+});
