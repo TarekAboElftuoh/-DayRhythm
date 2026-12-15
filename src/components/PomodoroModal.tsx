@@ -136,7 +136,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       <div className={`flex items-center justify-center gap-3 ${isMobile ? 'sticky -bottom-4 z-10 -mb-4 pt-2 pb-4 bg-[var(--dr-modal-surface)]' : ''}`}>
         <GlassButton
           variant="primary"
-          className="flex-1 min-h-[44px] !text-on-accent"
+          className="flex-1 min-h-[44px] text-on-accent!"
           onClick={handlePrimaryPlayPause}
           style={{ backgroundColor: accentHex }}
         >

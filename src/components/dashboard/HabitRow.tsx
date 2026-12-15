@@ -72,7 +72,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
             <EmojiText text={habit.title} size={14} />
           </div>
           <div className="mt-0.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap text-xs text-[var(--text-muted)] [&>*]:shrink-0">
-            <span className="min-w-0 !shrink truncate">
+            <span className="min-w-0 shrink! truncate">
               <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
               {item.labelAr ? (
                 <EmojiText text={item.labelAr} size={13} />

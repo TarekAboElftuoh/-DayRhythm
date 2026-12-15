@@ -11,7 +11,7 @@ import { GlassButton } from '../ui/GlassButton';
 const POSTPONE_DAYS = 14;
 type Pane = 'auto' | 'postpone' | 'cancel';
 const ACTION_LAYOUT =
-  '!min-h-[52px] min-w-11 min-h-11 flex-col !gap-1 !px-1 !py-2 font-semibold aria-pressed:ring-1 aria-pressed:ring-current';
+  'min-h-[52px]! min-w-11 min-h-11 flex-col gap-1! px-1! py-2! font-semibold aria-pressed:ring-1 aria-pressed:ring-current';
 
 function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -109,7 +109,7 @@ export const UnplacedRow: React.FC<{
               <GlassButton
                 key={iso} variant="pill" size="sm" aria-label={formatDayLabel(iso, language)}
                 onClick={() => { haptic('tick'); setPostponeIso(iso); }}
-                className="min-w-0 flex-col !gap-1 !px-0.5"
+                className="min-w-0 flex-col gap-1! px-0.5!"
               >
                 <span className="font-mono-tabular text-xs text-ink"><bdi dir="ltr">{Number(iso.slice(8, 10))}</bdi></span>
                 <span className="text-xs text-[var(--text-muted)]">{formatWeekdayShort(iso, language)}</span>
@@ -137,7 +137,7 @@ export const UnplacedRow: React.FC<{
               aria-label={language === 'en' ? `Drag ${item.title} to time grid` : `اسحب ${item.title} للشبكة`}
               onPointerDown={(e) => { e.stopPropagation(); onStartItemDrag(item, e); }}
               style={{ touchAction: 'none' }}
-              className="mt-0.5 shrink-0 !cursor-grab active:!cursor-grabbing touch-none"
+              className="mt-0.5 shrink-0 cursor-grab! active:cursor-grabbing! touch-none"
             >
               <GripVertical strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
             </GlassButton>

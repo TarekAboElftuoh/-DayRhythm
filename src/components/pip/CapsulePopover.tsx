@@ -161,7 +161,7 @@ export const CapsulePopover: React.FC<{
             <GlassButton
               variant="primary" size="sm"
               onClick={onOpenPopout}
-              className="w-full !justify-start text-start"
+              className="w-full justify-start! text-start"
             >
               <PictureInPicture2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>فصلها خارج المتصفح</span>
@@ -173,7 +173,7 @@ export const CapsulePopover: React.FC<{
               onOpenDashboard();
               onCloseMenu();
             }}
-            className="w-full !justify-start text-start"
+            className="w-full justify-start! text-start"
           >
             <LayoutDashboard strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>فتح لوحة التحكم</span>
@@ -181,7 +181,7 @@ export const CapsulePopover: React.FC<{
           <GlassButton
             variant="ghost" size="sm"
             onClick={onHideCapsule}
-            className="w-full !justify-start text-start"
+            className="w-full justify-start! text-start"
           >
             <EyeOff strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>إخفاء الكبسولة</span>

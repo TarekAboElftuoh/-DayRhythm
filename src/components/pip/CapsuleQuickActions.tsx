@@ -40,7 +40,7 @@ export const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
               onQuickLogWater();
               onFlashQuickDone('تم تسجيل كوب ماء');
             }}
-            className="w-full !justify-between text-start"
+            className="w-full justify-between! text-start"
           >
             <span className="flex items-center gap-2">
               <Droplets strokeWidth={1.75} className="w-4 h-4 text-sky-300 sun:text-sky-700 shrink-0" aria-hidden="true" />
@@ -59,7 +59,7 @@ export const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
               onQuickTakeMedication(nextMedicationQuick.id, nextMedicationQuick.doseTime24);
               onFlashQuickDone(`تم تسجيل ${nextMedicationQuick.name}`);
             }}
-            className="w-full min-w-0 !justify-between text-start"
+            className="w-full min-w-0 justify-between! text-start"
           >
             <span className="flex items-center gap-2 min-w-0">
               <Pill strokeWidth={1.75} className="w-4 h-4 text-rose-300 sun:text-rose-700 shrink-0" aria-hidden="true" />

@@ -143,7 +143,7 @@ export const SunlightSessionRow: React.FC<SunlightSessionRowProps> = ({
                     onUpdate({ customMinutes: m });
                   }}
                   aria-label={`مدة ${cfg.labelAr} بالدقائق`}
-                  className="absolute inset-0 h-full w-full !border-0 !bg-transparent"
+                  className="absolute inset-0 h-full w-full border-0! bg-transparent!"
                 />
                 <div
                   className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-[var(--dr-aqua)] border-2 border-[var(--bg-canvas)] shadow"
