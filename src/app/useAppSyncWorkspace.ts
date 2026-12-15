@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { markCalendarTokenExpired, refreshGoogleCalendarTokenSilently } from '../services/googleCalendarAuth';
-import { getLastSilentRefreshOutcome, hasPermanentLink } from '../services/googleOfflineAccess';
+import { hasPermanentLink } from '../services/googleOfflineAccess';
+import { getLastSilentRefreshOutcome } from '../services/googleOfflineRefresh';
 import { useThemeAndReactiveSync } from './useThemeAndReactiveSync';
 import { useAppMiscHandlers } from './useAppMiscHandlers';
 import { useDeviceSync } from '../hooks/useDeviceSync';

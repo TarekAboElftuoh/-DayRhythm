@@ -11,7 +11,8 @@ import {
   User,
 } from 'firebase/auth';
 import { auth } from '../firebase/core';
-import { clearPermanentLink, hasPermanentLink, refreshAccessTokenSilently } from './googleOfflineAccess';
+import { clearPermanentLink, hasPermanentLink } from './googleOfflineAccess';
+import { refreshAccessTokenSilently } from './googleOfflineRefresh';
 import {
   CALENDAR_SCOPES,
   CORE_CALENDAR_SCOPES,

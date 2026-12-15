@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { GmailDigestItem } from '../types/dayrhythm';
-import { getCalendarAccessToken, getOrRefreshCalendarAccessToken, refreshGoogleCalendarToken } from '../services/googleCalendarAuth';
-import { getLastSilentRefreshOutcome, hasPermanentLink, type GoogleLinkState } from '../services/googleOfflineAccess';
+import { getCalendarAccessToken } from '../services/googleCalendarAuth';
+import type { GoogleLinkState } from '../services/googleOfflineAccess';
+import { useWorkspaceRefresh } from './useWorkspaceRefresh';
 import { apiFetchJson, BackendUnavailableError, hasSameOriginBackend } from '../services/api/transport';
 import { ACTIVE_UID_STORAGE_KEY, OFFLINE_GMAIL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers/storage';
 import { fetchGmailDigestDirectClient } from './gmailDirectClient';
@@ -220,57 +221,11 @@ export function useGmailAndWorkspace({
     ]
   );
 
-  const refreshWorkspace = useCallback(
-    async (tokenOverride?: string, options?: { forceGmail?: boolean }) => {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-        if (authUser && !needsAuth) setGoogleLinkState('offline');
-        return;
-      }
-      const effectiveToken = tokenOverride ?? (await getOrRefreshCalendarAccessToken());
-      if (!effectiveToken) {
-        if (authUser && !needsAuth) {
-          const outcome = hasPermanentLink(authUser.uid) ? getLastSilentRefreshOutcome() : 'revoked';
-          setGoogleLinkState(outcome === 'offline' ? 'offline' : 'revoked');
-        }
-        return;
-      }
-      const tasks: Promise<unknown>[] = [
-        fetchCalendarEvents(effectiveToken),
-      ];
-      const shouldAutoScanGmail =
-        Boolean(options?.forceGmail) ||
-        (!gmailNeedsReauthRef.current && Date.now() - lastGmailAutoScanMsRef.current >= 5 * 60_000);
-      if (shouldAutoScanGmail) {
-        lastGmailAutoScanMsRef.current = Date.now();
-        tasks.push(fetchGmailDigest(effectiveToken, { silent: !options?.forceGmail }));
-      }
-      await Promise.all(tasks);
-    },
-    [authUser, needsAuth, fetchCalendarEvents, fetchGmailDigest, setGoogleLinkState]
-  );
-
-  const handleRefreshWorkspaceToken = useCallback(async () => {
-    setIsRefreshingWorkspaceToken(true);
-    try {
-      const res = await refreshGoogleCalendarToken();
-      if (res) {
-        setAuthUser(res.user);
-        setNeedsAuth(false);
-        onWorkspaceOnline();
-        setGmailNeedsReauth(false);
-        setGmailError('');
-        await refreshWorkspace(res.accessToken, { forceGmail: true });
-        showToast('🔄 تم تجديد ربط Google ومزامنة التقويم والمهام ✓', 'success');
-      }
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'تعذر تجديد رمز Google Workspace الآن.', 'error');
-    } finally {
-      setIsRefreshingWorkspaceToken(false);
-    }
-  }, [
-    refreshWorkspace, setAuthUser, setGmailError, setGmailNeedsReauth,
-    setIsRefreshingWorkspaceToken, setNeedsAuth, onWorkspaceOnline, showToast,
-  ]);
+  const { refreshWorkspace, handleRefreshWorkspaceToken } = useWorkspaceRefresh({
+    authUser, needsAuth, gmailNeedsReauthRef, lastGmailAutoScanMsRef, setGmailError, setGmailNeedsReauth,
+    setAuthUser, setNeedsAuth, setGoogleLinkState, onWorkspaceOnline, setIsRefreshingWorkspaceToken,
+    fetchCalendarEvents, fetchGmailDigest, showToast,
+  });
 
   return {
     lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso, setGmailLastSyncedIso,
