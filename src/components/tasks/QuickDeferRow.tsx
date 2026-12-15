@@ -41,7 +41,7 @@ export const QuickDeferRow: React.FC<QuickDeferRowProps> = ({
         <span>غداً</span>
       </button>
 
-      <div className="min-h-11 flex-1 [&>div]:h-11 [&>div>button]:border-hairline [&>div>button]:bg-well [&>div>button]:font-sans [&>div>button]:font-medium">
+      <div className="min-h-11 flex-1 [&>div]:h-11 [&>div>button]:border-hairline [&>div>button]:bg-well [&>div>button]:font-medium">
         <CreateEventDatePicker
           value={task.scheduledDate || tomorrowIso}
           todayIso={todayIso}

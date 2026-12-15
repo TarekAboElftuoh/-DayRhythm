@@ -1,6 +1,7 @@
 import React from 'react';
 import { Moon, SlidersHorizontal, Sun } from 'lucide-react';
 import type { AppLanguage, QuietModeType } from '../types/dayrhythm';
+import { t } from '../engines/i18n';
 import { PWAInstallButton } from './PWAInstallButton';
 import { MeetingModeButton } from './MeetingModeButton';
 import { topBarIconClass } from './topBarStyles';
@@ -30,11 +31,12 @@ export const TopBarActions: React.FC<{
   const withUpdate = hasUpdate
     ? `${settingsLabel} · ${language === 'ar' ? 'يتوفر تحديث' : 'update available'}`
     : settingsLabel;
+  const themeLabel = t(language, sunMode ? 'themeSwitchDark' : 'themeSwitchLight');
   const stroke = borderless ? 1.5 : 1.75;
   const iconBtnClass = borderless
     ? `relative size-11 rounded-lg flex items-center justify-center dr-press dr-press--chip cursor-pointer shrink-0 ${
         sunMode
-          ? 'text-[#4b4b55] hover:text-[#18181b] hover:bg-veil/5'
+          ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-veil/5'
           : 'text-zinc-400 hover:text-zinc-100 hover:bg-ink/6'
       }`
     : topBarIconClass();
@@ -42,7 +44,7 @@ export const TopBarActions: React.FC<{
     ? `contents [&>div>button]:size-11 [&>div>button]:rounded-lg [&>div>button>svg]:[stroke-width:1.5] ${
         quietMode === 'normal'
           ? sunMode
-            ? '[&>div>button]:text-[#4b4b55] [&>div>button]:hover:text-[#18181b] [&>div>button]:hover:bg-veil/5'
+            ? '[&>div>button]:text-[var(--text-muted)] [&>div>button]:hover:text-[var(--text-primary)] [&>div>button]:hover:bg-veil/5'
             : '[&>div>button]:hover:text-zinc-100 [&>div>button]:hover:bg-ink/6'
           : ''
       }`
@@ -77,8 +79,8 @@ export const TopBarActions: React.FC<{
           type="button"
           onClick={onToggleSunMode}
           className={iconBtnClass}
-          title={sunMode ? 'العودة إلى الوضع الليلي' : 'الوضع النهاري'}
-          aria-label={sunMode ? 'الوضع الليلي' : 'الوضع النهاري'}
+          title={themeLabel}
+          aria-label={themeLabel}
           aria-pressed={sunMode}
         >
           {sunMode ? <Moon strokeWidth={stroke} className="w-4 h-4" /> : <Sun strokeWidth={stroke} className="w-4 h-4" />}

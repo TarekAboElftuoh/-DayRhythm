@@ -62,7 +62,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
         aria-expanded={open}
         aria-controls="hydration-log-dropdown"
         onClick={() => setOpen((v) => !v)}
-        className="dr-press dr-press--flat w-full min-h-[44px] px-2.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] hover:border-[var(--border-active)] flex items-center justify-between gap-2 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]"
+        className="dr-press dr-press--flat w-full min-h-[44px] px-2.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] hover:border-[var(--border-active)] flex items-center justify-between gap-2 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]"
       >
         <span className="flex items-center gap-2 min-w-0">
           <CalendarDays className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" strokeWidth={1.75} aria-hidden="true" />
@@ -103,7 +103,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
             className="overflow-hidden"
           >
             <div className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] p-2.5 sm:p-3 space-y-3">
-              <ul className="grid grid-cols-7 gap-1 sm:gap-1.5" role="list" aria-label="سجل الترطيب لآخر 7 أيام">
+              <ul className="grid grid-cols-7 gap-1 sm:gap-1.5" aria-label="سجل الترطيب لآخر 7 أيام">
                 {summary.days.map((day) => {
                   const isSelected = day.dateKey === selected.dateKey;
                   const aria = `${day.shortLabelAr}: ${day.cupsLogged} من ${day.targetCups} كوب · ${day.statusAr}`;
@@ -114,7 +114,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                         aria-pressed={isSelected}
                         aria-label={aria}
                         onClick={() => setSelectedKey(day.dateKey)}
-                        className={`dr-press dr-press--flat w-full min-h-[44px] py-1.5 px-0.5 rounded-xl border flex flex-col items-center gap-1.5 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
+                        className={`dr-press dr-press--flat w-full min-h-[44px] py-1.5 px-0.5 rounded-xl border flex flex-col items-center gap-1.5 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] ${
                           isSelected
                             ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10'
                             : 'border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]/60'
@@ -179,7 +179,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1" aria-label="تفاصيل أكواب اليوم المحدد">
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="تفاصيل أكواب اليوم المحدد">
                   {Array.from({ length: selectedTotalSlots }, (_, idx) => {
                     const state = resolveCupVisualState({
                       scheduled: [],

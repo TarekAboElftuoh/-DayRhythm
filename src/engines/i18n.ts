@@ -18,6 +18,8 @@ export const UI_STRINGS = {
     periodicTitle: 'المهام الدورية الخاصة المجدولة',
     sharedTruthTitle: 'بروتوكول الذاكرة المشتركة (Google Drive Shared Changelog)',
     langSwitchLabel: 'EN',
+    themeSwitchDark: 'الوضع الليلي',
+    themeSwitchLight: 'الوضع النهاري',
   },
   en: {
     brand: 'DayRhythm · إيقاع اليوم',
@@ -36,6 +38,8 @@ export const UI_STRINGS = {
     periodicTitle: 'Scheduled Periodic Rituals',
     sharedTruthTitle: 'Shared Truth Protocol (Google Drive Changelog)',
     langSwitchLabel: 'عربي',
+    themeSwitchDark: 'Dark mode',
+    themeSwitchLight: 'Day mode',
   },
 } as const;
 

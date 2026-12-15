@@ -36,7 +36,7 @@ export const LifeProfileModalShell: React.FC<{
             aria-describedby={undefined}
             aria-modal="true"
             onPointerDownOutside={keepOpenUnlessOverlayTap}
-            aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
+            aria-label="الإعدادات والثوابت وذاكرة Gemini"
             className={`bg-[var(--dr-modal-surface)] border-hairline fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom)-var(--dr-alert-space,0px))] md:max-w-2xl md:mx-auto flex-col overflow-hidden rounded-[28px] border text-ink outline-none`}
           >
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
@@ -67,7 +67,7 @@ export const LifeProfileModalShell: React.FC<{
           className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4 md:pb-[calc(20px+var(--dr-alert-h,0px))]"
           role="dialog"
           aria-modal="true"
-          aria-label="الدستور الشخصي وذاكرة Gemini الدائمة"
+          aria-label="الإعدادات والثوابت وذاكرة Gemini"
           onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
           <m.div

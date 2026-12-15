@@ -88,7 +88,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   const offsetPx = stacked ? labelOffsetPx : labelOffsetPx || (heightPx - 20) / 2;
   // Pills or the now line may leave no clear room: hide the label rather than overprint them.
   const labelFits = offsetPx + (stacked ? STACKED_CONTENT_PX : 20) <= heightPx;
-  const className = `dr-press group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-well px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
+  const className = `dr-press group absolute inset-x-1 z-10 flex justify-between gap-2 overflow-hidden border bg-well px-3 text-start transition-colors hover:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer ${
     stacked ? 'items-start rounded-2xl' : 'items-start rounded-lg'
   } ${expanded ? 'border-solid border-[var(--dr-aqua)]/50' : 'border-dashed border-hairline'}`;
 
@@ -156,7 +156,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         aria-expanded={false}
         className={`dr-press group absolute inset-x-1 z-10 flex items-stretch ${
           adjacentFoldedTop ? 'pt-0' : 'pt-0.5'
-        } ${adjacentFoldedBottom ? 'pb-0' : 'pb-0.5'} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] cursor-pointer`}
+        } ${adjacentFoldedBottom ? 'pb-0' : 'pb-0.5'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer`}
       >
         <span
           aria-hidden="true"

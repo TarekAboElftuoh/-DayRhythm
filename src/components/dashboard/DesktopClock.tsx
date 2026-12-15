@@ -9,6 +9,8 @@ export function DesktopClock({ nowMinutes, prayers, language }: {
   language: AppLanguage;
 }) {
   const reducedMotion = useReducedMotion();
+  const totalMin = ((Math.floor(nowMinutes) % 1440) + 1440) % 1440;
+  const isoTime = `${String(Math.floor(totalMin / 60)).padStart(2, '0')}:${String(totalMin % 60).padStart(2, '0')}`;
   const time = formatMinutes12h(Math.floor(nowMinutes), language);
   const [digits, period] = time.split(' ');
   const sunrise = prayers.find((p) => p.id === 'sunrise')?.adhanMinutes;
@@ -25,7 +27,7 @@ export function DesktopClock({ nowMinutes, prayers, language }: {
       className="glass-card w-fit shrink-0 rounded-2xl border px-4 py-2"
     >
       <div dir="ltr" className="flex items-baseline justify-center gap-2">
-        <time className="sr-only">{time}</time>
+        <time dateTime={isoTime} className="sr-only">{time}</time>
         <bdi dir="ltr" data-clock="" aria-hidden="true" className="inline-flex text-[32px] font-medium leading-tight text-ink">
           {Array.from(digits, (digit, slot) => (
             <span key={slot} className="grid">

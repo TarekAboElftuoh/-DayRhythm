@@ -13,7 +13,7 @@ import {
 } from './cupState';
 
 const TILE_BASE =
-  'relative min-h-[54px] min-w-11 px-1.5 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]';
+  'relative min-h-[54px] min-w-11 px-1.5 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
 
 const TILE_TONE: Record<CupVisualState, string> = {
   logged:

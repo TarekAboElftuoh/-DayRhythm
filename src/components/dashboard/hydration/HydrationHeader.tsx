@@ -13,8 +13,8 @@ export const HydrationHeader: React.FC<{
   targetMl: number;
 }> = ({ language, isFastingToday, cupsLogged, targetCups, totalMl, targetMl }) => (
   <div className="flex flex-wrap items-center justify-between gap-2">
-    <h2 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-      <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+    <h2 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
+      <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
       <span>{isFastingToday ? 'الماء · الصيام' : t(language, 'hydrationTitle')}</span>
     </h2>
     <div className="font-mono-tabular text-xs flex items-center gap-2">

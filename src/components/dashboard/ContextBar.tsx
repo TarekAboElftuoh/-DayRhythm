@@ -12,7 +12,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
   } = d;
   const isMobile = useIsMobileViewport();
   return (
-    <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-x-4 gap-y-3 pb-1">
+    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-x-4 gap-y-3 pb-1">
       <div className="space-y-1 min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 className="text-xl sm:text-2xl font-semibold text-ink">
@@ -61,7 +61,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
             title="الموقع الحالي"
             className="text-ink font-medium inline-flex items-center gap-1"
           >
-            <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+            <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
             <bdi>
               {travelState.active
                 ? language === 'ar'
@@ -80,7 +80,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
               >
                 <Thermometer size={16} strokeWidth={1.5} aria-hidden="true" />
                 <bdi dir="ltr" className="font-mono-tabular">{weatherInfo.currentTempC}°C</bdi>
-                <span className="text-[var(--text-muted)] font-sans">{weatherInfo.conditionAr}</span>
+                <span className="text-[var(--text-muted)]">{weatherInfo.conditionAr}</span>
               </span>
             </>
           )}
@@ -99,9 +99,9 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                 title={phoneBattery.deviceLabel || 'الهاتف'}
               >
                 {phoneBattery.charging ? (
-                  <BatteryCharging strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+                  <BatteryCharging strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Smartphone strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+                  <Smartphone strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
                 )}
                 <bdi dir="ltr">{phoneBattery.levelPct}%</bdi>
                 {phoneBattery.charging &&
@@ -109,9 +109,16 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                   phoneBattery.chargeTimeRemainingMin > 0 && (
                     <span className="text-[13px] text-[var(--text-muted)]">
                       ·{' '}
-                      {phoneBattery.chargeTimeRemainingMin >= 60
-                        ? `${Math.floor(phoneBattery.chargeTimeRemainingMin / 60)}س ${phoneBattery.chargeTimeRemainingMin % 60}د`
-                        : `${phoneBattery.chargeTimeRemainingMin}د`}
+                      {phoneBattery.chargeTimeRemainingMin >= 60 ? (
+                        <>
+                          <bdi dir="ltr">{Math.floor(phoneBattery.chargeTimeRemainingMin / 60)}</bdi>س{' '}
+                          <bdi dir="ltr">{phoneBattery.chargeTimeRemainingMin % 60}</bdi>د
+                        </>
+                      ) : (
+                        <>
+                          <bdi dir="ltr">{phoneBattery.chargeTimeRemainingMin}</bdi>د
+                        </>
+                      )}
                     </span>
                   )}
               </span>
@@ -141,6 +148,6 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
         )}
         <ChargingStatusCard d={d} />
       </div>
-    </header>
+    </div>
   );
 };

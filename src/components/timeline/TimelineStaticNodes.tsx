@@ -56,7 +56,7 @@ export const TimelineLockedNode: React.FC<{
                     <span>{formatDurationAr(blk.durationMin)}</span>
                   </>
                 )}
-                {blk.subtitleAr && <span className={`font-sans ${(blk.med?.doses.length ?? 0) > 1 ? 'text-amber-300 sun:text-amber-800' : 'text-[var(--text-muted)]'}`}>{blk.subtitleAr}</span>}
+                {blk.subtitleAr && <span className={(blk.med?.doses.length ?? 0) > 1 ? 'text-amber-300 sun:text-amber-800' : 'text-[var(--text-muted)]'}>{blk.subtitleAr}</span>}
               </div>
             </div>
           </div>

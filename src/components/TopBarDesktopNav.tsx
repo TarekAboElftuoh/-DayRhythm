@@ -22,17 +22,15 @@ export const TopBarDesktopNav: React.FC<TopBarDesktopNavProps> = ({
 }) => {
   const navCls = borderless
     ? 'hidden md:flex items-center gap-1 font-medium'
-    : 'hidden md:flex items-center gap-1 p-1 rounded-2xl border border-[var(--border-subtle)] bg-ink/2 text-sm font-medium';
+    : 'hidden md:flex items-center gap-1 p-1 rounded-2xl border border-[var(--border-subtle)] bg-ink/2 font-medium';
   const pillCls = borderless
-    ? `absolute inset-0 rounded-lg ${sunMode ? 'bg-[rgba(10,122,97,0.10)]' : 'bg-[rgba(127,255,212,0.10)]'}`
+    ? `absolute inset-0 rounded-lg ${sunMode ? 'bg-[var(--sun-accent-wash)]' : 'bg-[rgba(127,255,212,0.10)]'}`
     : 'absolute inset-0 rounded-xl glass-pill-active';
   const idleCls = borderless
-    ? sunMode ? 'text-[#4b4b55] hover:text-[#18181b] hover:bg-veil/4' : 'text-zinc-400 hover:text-zinc-100 hover:bg-ink/4'
+    ? sunMode ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-veil/4' : 'text-zinc-400 hover:text-zinc-100 hover:bg-ink/4'
     : 'text-zinc-400 hover:text-zinc-100';
-  const activeCls = borderless
-    ? sunMode ? 'text-[#0a7a61] font-semibold' : 'text-[var(--dr-aqua)] font-semibold'
-    : 'text-[var(--dr-aqua)] font-semibold';
-  const sizeCls = borderless ? 'px-2 lg:px-3 text-[13px] rounded-lg' : 'px-2 lg:px-4 py-2 rounded-xl';
+  const activeCls = 'text-[var(--dr-aqua)] font-semibold';
+  const sizeCls = borderless ? 'px-2 lg:px-3 text-[13px] rounded-lg' : 'px-2 lg:px-4 py-2 text-[13px] rounded-xl';
 
   return (
     <nav className={navCls} dir="rtl" aria-label={label}>
