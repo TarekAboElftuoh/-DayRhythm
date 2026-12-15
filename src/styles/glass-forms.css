@@ -61,13 +61,13 @@
   }
 
   .glass-accordion__body[data-open="true"] { grid-template-rows: 1fr; }
-}
 
-/* The sun theme rings bare inputs; here the shell already does. */
-html.theme-sun .glass-input input:focus-visible { box-shadow: none; }
+  /* The sun theme rings bare inputs; here the shell already does. */
+  html.theme-sun .glass-input input:focus-visible { box-shadow: none; }
 
-@media (prefers-reduced-motion: reduce) {
-  .glass-check__mark,
-  .glass-counter__strip,
-  .glass-accordion__body { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-check__mark,
+    .glass-counter__strip,
+    .glass-accordion__body { transition: none; }
+  }
 }
