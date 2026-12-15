@@ -93,15 +93,23 @@ export function sanitizeSyncedPomodoro(raw: unknown): PomodoroState | undefined 
     ...(session !== undefined ? { focusSession: session } : {}) };
 }
 
+/** Total order (updatedAtMs, then id) so two devices holding different sessions settle on the same one. */
+function focusSessionWins(next: FocusSession, local: FocusSession): boolean {
+  if (next.updatedAtMs !== local.updatedAtMs) return next.updatedAtMs > local.updatedAtMs;
+  return next.id > local.id;
+}
+
 export function mergeSyncedPomodoro(current: PomodoroState, raw: unknown): PomodoroState | undefined {
   const incoming = sanitizeSyncedPomodoro(raw);
   if (!incoming) return;
   const localSession = current.focusSession;
   const nextSession = incoming.focusSession;
-  const sameSession = localSession && nextSession && localSession.id === nextSession.id;
-  if (sameSession && nextSession.updatedAtMs <= localSession.updatedAtMs) return;
-  if (current.isRunning && !sameSession) return;
-  if (localSession && nextSession === undefined) return;
+  if (localSession && nextSession) {
+    if (!focusSessionWins(nextSession, localSession)) return;
+  } else if (localSession) {
+    // A cleared session has no timestamp: only a stopped local timer yields to it.
+    if (nextSession === undefined || current.isRunning) return;
+  } else if (current.isRunning) return;
   if (JSON.stringify(current) !== JSON.stringify(incoming)) return incoming;
 }
 
