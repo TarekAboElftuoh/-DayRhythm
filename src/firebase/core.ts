@@ -30,6 +30,7 @@ import {
   where,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { resolveAuthDomain } from './authDomain';
 import {
   CreativeActivityItem,
   CreativeCadence,
@@ -60,7 +61,7 @@ import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 
 
 export const app =
-  getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
+  getApps().length > 0 ? getApps()[0] : initializeApp({ ...firebaseConfig, authDomain: resolveAuthDomain(firebaseConfig) });
 
 export const configuredDbId =
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
