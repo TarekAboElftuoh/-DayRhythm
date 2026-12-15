@@ -5,6 +5,7 @@ import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { cupViewCount } from '../../../engines/hydration/hydrationDays';
 import type { AppLanguage, DailyRhythmPlan, HydrationDayLog } from '../../../types/dayrhythm';
 import { Pressable } from '../../ui/Pressable';
+import { clearUndoOffer, offerUndo, readUndoOffer } from '../../ui/undoStore';
 import {
   cupStateLabelAr,
   resolveCupVisualState,
@@ -79,6 +80,18 @@ export const HydrationCupGrid: React.FC<{
 
   const rules: CupRules = { nowMinutes, lowEnergyActive, waterPaused };
   const totalTiles = cupViewCount(scheduledSlots.length, slots);
+  const handleCupToggle = (idx: number, filled: boolean) => {
+    onToggleWaterSlot(idx);
+    if (filled) {
+      offerUndo({
+        id: `hydration-cup-${idx}-${Date.now()}`,
+        label: 'أُلغي تسجيل كوب',
+        onUndo: () => onToggleWaterSlot(idx),
+      });
+    } else if (readUndoOffer()?.id.startsWith(`hydration-cup-${idx}-`)) {
+      clearUndoOffer();
+    }
+  };
 
   return (
     <div className="grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 gap-2" dir="rtl">
@@ -110,7 +123,7 @@ export const HydrationCupGrid: React.FC<{
           <Pressable
             key={idx}
             type="button"
-            onClick={() => onToggleWaterSlot(idx)}
+            onClick={() => handleCupToggle(idx, filled)}
             aria-pressed={filled}
             aria-label={description}
             title={description}

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, MessageSquare } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatTime24To12h } from '../../engines/prayerEngine';
+import { FormSection } from '../medications/form/FormSection';
 import { GlassButton } from '../ui/GlassButton';
 
 export interface EventConflictInfo {
@@ -19,8 +20,8 @@ export interface EventConflictBadgeProps {
 }
 
 /**
- * Fixed min-h-11 aria-live status slot: free slot / conflict + suggested-time pill (+ optional Gemini assist).
- * Stays blank while scrubbing so the sheet height never jumps during drag.
+ * Smoothly animated aria-live status slot: free slot / conflict (tap to expand) + suggested-time pill (+ optional Gemini assist).
+ * Stays blank while scrubbing so the sheet height eases smoothly without abrupt jumps.
  */
 export const EventConflictBadge: React.FC<EventConflictBadgeProps> = ({
   conflict,
@@ -29,41 +30,52 @@ export const EventConflictBadge: React.FC<EventConflictBadgeProps> = ({
   onApplySuggested,
   onAskGemini,
 }) => {
-  if (scrubbing) {
-    return <div className="min-h-11" aria-live="polite" />;
-  }
+  const warningText = conflict.warnings.length > 0 ? conflict.warnings.join(' · ') : 'تعارض في الوقت';
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const expanded = conflict.hasConflict && expandedKey === warningText;
+  const view = scrubbing ? 'scrubbing' : conflict.hasConflict ? 'conflict' : 'free';
+  const sizeKey = `${expanded ? 1 : 0}:${warningText}:${conflict.suggestedTime24 ?? ''}:${onAskGemini ? 1 : 0}`;
 
   return (
-    <div className="flex min-h-11 flex-wrap items-center gap-2" aria-live="polite">
-      {conflict.hasConflict ? (
-        <>
-          <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-amber-200 sun:text-amber-800">
-            <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-800" aria-hidden="true" />
-            <span className="truncate" title={conflict.warnings.join(' · ')}>
-              {conflict.warnings[0] ?? 'تعارض في الوقت'}
-            </span>
+    <div aria-live="polite">
+      <FormSection view={view} size={sizeKey}>
+        {scrubbing ? (
+          <div className="min-h-11" />
+        ) : conflict.hasConflict ? (
+          <div className="flex min-h-11 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setExpandedKey(expanded ? null : warningText)}
+              className="dr-press dr-press--flat flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg text-start text-xs text-amber-200 sun:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]"
+            >
+              <AlertTriangle strokeWidth={1.5} className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-800" aria-hidden="true" />
+              <span className={expanded ? 'leading-5' : 'line-clamp-2 leading-5'}>
+                {warningText}
+              </span>
+            </button>
+            {conflict.suggestedTime24 && onApplySuggested && (
+              <GlassButton variant="pill" size="sm" onClick={onApplySuggested} className="min-h-11 shrink-0">
+                <span>
+                  الوقت المقترح <bdi>{formatTime24To12h(conflict.suggestedTime24, language)}</bdi>
+                </span>
+              </GlassButton>
+            )}
+            {onAskGemini && (
+              <GlassButton size="sm" onClick={onAskGemini} className="min-h-11 shrink-0">
+                <MessageSquare strokeWidth={1.5} className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  اسأل <bdi dir="ltr">Gemini</bdi>
+                </span>
+              </GlassButton>
+            )}
           </div>
-          {conflict.suggestedTime24 && onApplySuggested && (
-            <GlassButton variant="pill" size="sm" onClick={onApplySuggested} className="min-h-11 shrink-0">
-              <span>
-                الوقت المقترح <bdi>{formatTime24To12h(conflict.suggestedTime24, language)}</bdi>
-              </span>
-            </GlassButton>
-          )}
-          {onAskGemini && (
-            <GlassButton size="sm" onClick={onAskGemini} className="min-h-11 shrink-0">
-              <MessageSquare strokeWidth={1.5} className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
-                اسأل <bdi dir="ltr">Gemini</bdi>
-              </span>
-            </GlassButton>
-          )}
-        </>
-      ) : (
-        <div className="flex items-center gap-2 text-xs text-[var(--dr-aqua)]">
-          <span>الوقت متاح</span>
-        </div>
-      )}
+        ) : (
+          <div className="flex min-h-11 items-center gap-2 text-xs text-[var(--dr-aqua)]">
+            <span>الوقت متاح</span>
+          </div>
+        )}
+      </FormSection>
     </div>
   );
 };
