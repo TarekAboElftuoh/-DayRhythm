@@ -39,8 +39,6 @@ export interface FocalHeroCardProps {
   setConfirmHeroCompleteId: (id: string | null) => void;
   nowMinutes: number;
   nextAlarmBlock: ScheduleBlock | null;
-  /** Small second line of "القادم": countdown to what else is coming. */
-  upNextSecond: { emoji: string; title: string; inMin: number } | null;
   nextObligatoryPrayerId: string | null;
   isNextBlockHappeningNow: boolean;
   nextAlarmDisplay: { title: string; detail: string };
@@ -54,7 +52,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     onOpenPomodoro, calendarConnected, prayersReady, locationResolutionState,
     activeTimeZone, sunlightSessions = EMPTY_SUNLIGHT_SESSIONS, sunlightEnabled = false,
     cardSurface, setConfirmHeroCompleteId, nowMinutes,
-    nextAlarmBlock, upNextSecond, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
+    nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct,
   } = props;
   const heroEmoji = nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? null;
@@ -113,16 +111,6 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                             )}
                           </>
                           : null}
-                    </div>
-                  )}
-                  {(nextAlarmBlock || guestNextPrayer) && (
-                    <div className="flex items-center gap-2 min-w-0 min-h-5 text-[13px] text-[var(--text-muted)] mt-0.5">
-                      {upNextSecond && (<>
-                        <FluentEmoji emoji={upNextSecond.emoji} size={14} className="shrink-0" />
-                        <span className="truncate">
-                          {formatHeroPrayerLabel(upNextSecond.title, prayers)} · {upNextSecond.inMin > 0 ? `بعد ${formatDurationAr(upNextSecond.inMin)}` : 'الآن'}
-                        </span>
-                      </>)}
                     </div>
                   )}
                 </div>

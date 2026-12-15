@@ -14,26 +14,21 @@ import {
 } from './cupState';
 import { useCupLongPress } from './useCupLongPress';
 
+// Matches the "+" GlassButton: rounded-xl, hairline rim, solid aqua when active.
 const TILE_BASE =
-  'relative min-h-11 min-w-11 px-1 py-0.5 rounded-lg border flex flex-col items-center justify-center cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
+  'relative min-h-11 min-w-11 px-1 py-0.5 rounded-xl border flex flex-col items-center justify-center cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
+
+const REST = 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--border-active)]';
 
 const TILE_TONE: Record<CupVisualState, string> = {
-  logged:
-    'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-on-accent sun:bg-[var(--dr-aqua-strong)]',
-  'logged-extra':
-    'border-dashed border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/18 text-[var(--dr-ink-on-wash)]',
-  late:
-    'border-amber-400/60 bg-amber-400/10 text-ink sun:border-[var(--dr-warning)]/60 sun:bg-[var(--dr-warning)]/10',
-  paused:
-    'border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[var(--text-muted)]',
-  elapsed:
-    'border-[var(--border-subtle)] bg-[var(--bg-locked)] text-[var(--text-muted)] hover:border-[var(--border-active)]',
-  next:
-    'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/14 text-ink ring-1 ring-[var(--dr-aqua)]/45',
-  upcoming:
-    'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink hover:border-[var(--border-active)]',
-  unscheduled:
-    'border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]',
+  logged: 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-on-accent',
+  'logged-extra': 'border-dashed border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]',
+  late: 'border-[var(--dr-warning)]/60 bg-[var(--dr-warning)]/10 text-ink',
+  paused: 'border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[var(--text-muted)]',
+  elapsed: REST,
+  next: 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/10 text-[var(--dr-ink-on-wash)]',
+  upcoming: REST,
+  unscheduled: `${REST} border-dashed`,
 };
 
 /** Refined cup tile grid (>=44px touch target); cups logged past a lowered target stay visible so they can be unticked. */
@@ -99,9 +94,7 @@ export const HydrationCupGrid: React.FC<{
         });
         const isWakeElectrolyte = plan?.kind === 'wake_electrolyte';
         const wakeTone =
-          isWakeElectrolyte && (state === 'upcoming' || state === 'next')
-            ? 'border-[var(--dr-aqua)]/65 bg-[var(--dr-aqua)]/10'
-            : '';
+          isWakeElectrolyte && state === 'upcoming' ? 'border-[var(--dr-aqua)]/45' : '';
         const label = isWakeElectrolyte
           ? plan.silent || isFastingToday
             ? 'كوب الإفطار'
@@ -127,14 +120,14 @@ export const HydrationCupGrid: React.FC<{
             className={`group ${TILE_BASE} ${TILE_TONE[state]} ${wakeTone}`}
           >
             <span className="inline-flex items-center justify-center gap-1 leading-none">
-              <bdi dir="ltr" className="font-mono-tabular text-sm font-bold">
+              <bdi dir="ltr" className="font-mono-tabular text-sm font-semibold">
                 {idx + 1}
               </bdi>
               {state === 'logged-extra' && <Plus className="w-3 h-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />}
               {state === 'paused' && <Pause className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />}
               {state === 'elapsed' && <Clock className="w-3 h-3 shrink-0 opacity-75" strokeWidth={2} aria-hidden="true" />}
               {isWakeElectrolyte && state !== 'logged' && state !== 'paused' && (
-                <Sparkles className="w-3 h-3 shrink-0 text-[var(--dr-aqua)]" strokeWidth={2} aria-hidden="true" />
+                <Sparkles className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />
               )}
             </span>
 
