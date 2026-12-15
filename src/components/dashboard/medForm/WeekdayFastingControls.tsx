@@ -22,7 +22,7 @@ export const DayPaintRow: React.FC<{
     <div
       role="group"
       aria-label="أيام الأسبوع"
-      className="grid grid-cols-7 gap-1 touch-none select-none"
+      className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1 touch-none select-none"
       onPointerDown={(e) => {
         const id = cellAt(e.clientX, e.clientY);
         if (id === null) return;
@@ -42,11 +42,11 @@ export const DayPaintRow: React.FC<{
       {ARABIC_WEEKDAYS.map((day) => {
         const on = days.includes(day.id);
         return (
-          <span
+          <button type="button"
             key={day.id}
             data-day={day.id}
-            role="checkbox"
-            aria-checked={on}
+            aria-pressed={on}
+            onClick={event => { if (event.detail === 0) paint(day.id, !on); }}
             aria-label={day.fullAr}
             title={day.fullAr}
             className={`min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
@@ -56,7 +56,7 @@ export const DayPaintRow: React.FC<{
             }`}
           >
             {day.shortAr}
-          </span>
+          </button>
         );
       })}
     </div>

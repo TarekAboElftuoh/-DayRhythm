@@ -1,14 +1,9 @@
 import { formatTime24To12h } from '../../../engines/prayerEngine';
+import { medicationIdentityIssue } from './medDraftSession';
 import { GlassButton } from '../../ui/GlassButton';
 import type { MedDraftForm } from './useMedDraft';
 
-interface MedFormFooterProps {
-  form: MedDraftForm;
-  isSaving?: boolean;
-  onCancel: () => void;
-  onSave: () => void;
-  onOpenAssistantWithPrompt: (prompt: string) => void;
-}
+export type MedEditorStep = 'medicine' | 'schedule' | 'stock';
 
 export function getMedGeminiPrompt(form: MedDraftForm, discussConflict = false): string {
   const name = form.draft.name.trim();
@@ -23,42 +18,30 @@ export function getMedGeminiPrompt(form: MedDraftForm, discussConflict = false):
   return `هل الساعة ${pickedLabel} مناسبة لتناول «${name || 'علاج أو مكمل جديد'}»${note ? ` (${note})` : ''}؟ راجع توافقه مع الصلوات والنوم والصيام وجدولي في التقويم وأخبرني علمياً قبل تثبيته`;
 }
 
-export function MedFormFooter({
-  form, isSaving = false, onCancel, onSave, onOpenAssistantWithPrompt,
-}: MedFormFooterProps) {
-  const { lockedConflict } = form;
+export function MedFormFooter({ form, step, selectStep, onSave, editable, onOpenAssistantWithPrompt }: {
+  form: MedDraftForm;
+  step: MedEditorStep;
+  selectStep: (step: MedEditorStep) => void;
+  editable: boolean;
+  onSave: () => void;
+  onOpenAssistantWithPrompt: (prompt: string) => void;
+}) {
+  const isFinal = step === 'stock' || form.mode === 'edit';
+  const issue = step === 'medicine' && !isFinal ? medicationIdentityIssue(form.draft) : form.issue;
   return (
-    <div dir="rtl" className="grid grid-cols-[auto_auto_minmax(44px,1fr)] items-center gap-2 px-3 text-ink [letter-spacing:0] lg:px-0">
-      <GlassButton
-        variant="ghost"
-        disabled={isSaving}
-        onClick={() => onOpenAssistantWithPrompt(getMedGeminiPrompt(form))}
-        className="min-w-[44px] whitespace-nowrap px-2!"
-      >
-        اسأل <bdi dir="ltr">Gemini</bdi>
-      </GlassButton>
-      <GlassButton disabled={isSaving} onClick={onCancel} className="min-w-[44px] px-3! sun:text-ink">
-        إلغاء
-      </GlassButton>
-      <div className="min-w-0">
-        {lockedConflict ? (
-          <div
-            role="alert"
-            className="flex min-h-[44px] flex-wrap items-center justify-center gap-x-2 rounded-xl border border-amber-500/45 px-2 py-1 text-[13px] leading-relaxed text-[var(--status-warning)]"
-          >
-            <bdi className="tabular-nums">{formatTime24To12h(lockedConflict.time24)}</bdi>
-            <span className="min-w-0 break-words">وقت محجوز · {lockedConflict.anchorLabel}</span>
-          </div>
-        ) : (
-          <GlassButton
-            variant="primary"
-            disabled={!form.canSave || isSaving}
-            onClick={onSave}
-            className="w-full min-w-[44px]"
-          >
-            {isSaving ? 'جارٍ الحفظ' : 'حفظ'}
-          </GlassButton>
-        )}
+    <div className="grid gap-2">
+      {(issue || !editable) && <p role="status" className="text-xs text-[var(--dr-warning-ink)]">
+        {editable ? issue.split(/(\d+)/).map((part, i) => i % 2 ? <bdi key={i} dir="ltr">{part}</bdi> : part) : 'التعديل غير متاح'}
+      </p>}
+      <div className="flex items-center gap-2">
+        <GlassButton size="sm" variant="ghost" onClick={() => onOpenAssistantWithPrompt(getMedGeminiPrompt(form))}>
+          اسأل <bdi dir="ltr">Gemini</bdi>
+        </GlassButton>
+        {step !== 'medicine' && <GlassButton size="sm" onClick={() => selectStep(step === 'stock' ? 'schedule' : 'medicine')}>السابق</GlassButton>}
+        <GlassButton className="ms-auto" variant="primary" disabled={!!issue || !editable}
+          onClick={isFinal ? onSave : () => selectStep(step === 'medicine' ? 'schedule' : 'stock')}>
+          {isFinal ? 'حفظ' : 'التالي'}
+        </GlassButton>
       </div>
     </div>
   );

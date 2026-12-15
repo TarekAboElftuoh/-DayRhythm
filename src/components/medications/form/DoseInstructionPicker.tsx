@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, Minus, Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
 
 export const DOSE_UNITS = ['قرص', 'كبسولة', 'مل', 'قطرة', 'بخة'] as const;
@@ -81,23 +81,22 @@ const ON = 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink
 
 /** Compact dose picker: unified amount+unit capsule, 3+2 instruction pills, optional note. */
 export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = 'dose-note', className = '' }: DoseInstructionPickerProps): React.ReactElement {
-  const p = parseDoseNote(value);
+  const parsed = parseDoseNote(value);
+  const [pendingUnit, setPendingUnit] = useState(parsed.unit);
+  const p = parsed.amount === null ? { ...parsed, unit: pendingUnit } : parsed;
+  const [noteText, setNoteText] = useState(p.note);
   const [noteOpen, setNoteOpen] = useState(p.note !== '');
   const steps = stepsForUnit(p.unit);
-  const emit = (patch: Partial<ParsedDoseNote>): void => { haptic('tick'); onChange(formatDoseNote({ ...p, ...patch })); };
+  const emit = (patch: Partial<ParsedDoseNote>): void => { haptic('tick'); onChange(formatDoseNote({ ...p, note: noteText, ...patch })); };
 
   const stepAmount = (dir: 1 | -1): void => {
     if (p.amount === null) { emit({ amount: steps.includes(1) ? 1 : steps[0] }); return; }
     const cur = p.amount;
     const next = dir > 0 ? steps.find((a) => a > cur) : [...steps].reverse().find((a) => a < cur);
-    if (next !== undefined) emit({ amount: next });
-  };
-  const cycleUnit = (): void => {
-    const nextUnit = DOSE_UNITS[(DOSE_UNITS.findIndex((u) => u === p.unit) + 1) % DOSE_UNITS.length];
-    emit({ unit: nextUnit, amount: snapAmountForUnit(p.amount, nextUnit) });
+    emit({ amount: next ?? (dir < 0 ? null : cur) });
   };
   const anchor = p.instruction === 'على الريق' ? 'wake' : p.instruction === 'قبل النوم' ? 'sleep' : null;
-  const atMin = p.amount !== null && p.amount <= steps[0];
+  const atMin = p.amount === null;
   const atMax = p.amount !== null && p.amount >= steps[steps.length - 1];
 
   return (
@@ -120,24 +119,27 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           </button>
         </div>
         <span aria-hidden="true" className="h-6 w-px bg-hairline" />
-        <button
-          type="button"
-          aria-label={`الوحدة: ${p.unit}`}
-          onClick={cycleUnit}
-          className="dr-press dr-press--chip inline-flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium text-[var(--dr-aqua)] cursor-pointer"
-        >
-          <span>{p.unit}</span>
-          <ChevronDown aria-hidden="true" strokeWidth={2} className="h-3 w-3 opacity-70" />
-        </button>
+        <span className="px-3 text-sm text-ink">{p.unit}</span>
       </div>
 
-      <div role="radiogroup" aria-label="تعليمات الجرعة" className="grid grid-cols-6 gap-2">
+      <div role="group" aria-label="وحدة الجرعة" className="flex flex-wrap gap-2">
+        {DOSE_UNITS.map(unit => (
+          <button key={unit} type="button" aria-pressed={p.unit === unit}
+            className={`${PILL_BTN} min-w-11 ${p.unit === unit ? ON : IDLE}`}
+            onClick={() => {
+              setPendingUnit(unit);
+              if (p.amount !== null) emit({ unit, amount: snapAmountForUnit(p.amount, unit) });
+            }}>
+            {unit}
+          </button>
+        ))}
+      </div>
+      <div role="group" aria-label="تعليمات الجرعة" className="grid grid-cols-6 gap-2">
         {DOSE_INSTRUCTIONS.map((ins, index) => (
           <button
             key={ins}
             type="button"
-            role="radio"
-            aria-checked={p.instruction === ins}
+            aria-pressed={p.instruction === ins}
             onClick={() => emit({ instruction: p.instruction === ins ? null : ins })}
             className={`${index < 3 ? 'col-span-2' : 'col-span-3'} ${PILL_BTN} ${p.instruction === ins ? ON : IDLE}`}
           >
@@ -162,8 +164,11 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           type="text"
           dir="auto"
           autoFocus={p.note === ''}
-          value={p.note}
-          onChange={(e) => onChange(formatDoseNote({ ...p, note: e.target.value }))}
+          value={noteText}
+          onChange={(e) => {
+            setNoteText(e.target.value);
+            onChange(formatDoseNote({ ...p, note: e.target.value }));
+          }}
           placeholder="ملاحظة"
           aria-label="ملاحظة الجرعة"
           className="min-h-[44px] rounded-xl border border-hairline sun:border-[var(--dr-control-boundary)] bg-[var(--bg-surface)] px-3 text-sm text-ink"

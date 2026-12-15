@@ -1,47 +1,51 @@
-import React from 'react';
-import { PillGroup } from '../../ui/scrub/PillGroup';
-import type { MedicationFastingPolicy } from '../../../types/rhythm/integrations';
+import { formatTime24To12h } from '../../../engines/prayerEngine';
+import { resolveMedicationDosesForDay } from '../../../engines/rhythm/medicationSchedule';
+import type { MedicationFastingPolicy } from '../../../types/dayrhythm';
+import { GlassButton } from '../../ui/GlassButton';
+import { draftDoseTime24 } from './medDraft';
+import type { MedDraftForm } from './useMedDraft';
 
-const OPTIONS: ReadonlyArray<{ id: MedicationFastingPolicy; label: string }> = [
-  { id: 'auto-nearest', label: 'تلقائي' },
-  { id: 'before-fajr', label: 'قبل الفجر' },
-  { id: 'after-maghrib', label: 'بعد المغرب' },
-  { id: 'skip', label: 'تخطي' },
-  { id: 'unchanged', label: 'كما هو' },
+const options: ReadonlyArray<[MedicationFastingPolicy, string]> = [
+  ['auto-nearest', 'تلقائي'], ['before-fajr', 'قبل الفجر'], ['after-maghrib', 'بعد المغرب'],
+  ['skip', 'تخطّي الجرعة'], ['unchanged', 'نفس الموعد'],
 ];
 
-export interface FastingPreview {
-  /** Pre-formatted 12h original time. */
-  from: string;
-  /** Pre-formatted 12h effective time; null when skipped. */
-  to: string | null;
-  /** Short reason label, e.g. السحور. */
-  reason?: string;
-}
+export function FastingPolicyPicker({ form }: { form: MedDraftForm }) {
+  const { draft, fastingContext } = form;
+  const schedule = resolveMedicationDosesForDay({
+    id: '', name: draft.name, doseNote: draft.doseNote, takenDateKey: '', calendarEventId: '',
+    time24: draft.times24[0] ?? '', times24: draft.times24,
+    doseAnchors: draft.doseAnchors, fastingPolicy: draft.fastingPolicy,
+  }, { ...fastingContext, isFastingToday: true });
 
-export interface FastingPolicyPickerProps {
-  value: MedicationFastingPolicy;
-  onChange: (next: MedicationFastingPolicy) => void;
-  /** Unique per form instance (add vs edit) to avoid shared-layout collision. */
-  layoutId: string;
-  /** Moved-time preview; shown whenever provided (fasting days). */
-  preview?: FastingPreview | null;
-  className?: string;
-}
-
-/** Fasting policy picker with live moved-time preview. */
-export function FastingPolicyPicker({ value, onChange, layoutId, preview, className = '' }: FastingPolicyPickerProps): React.ReactElement {
   return (
-    <div className={`flex flex-col gap-2 ${className}`.trim()}>
-      <span className="text-xs text-[var(--text-muted)]">سياسة الصيام</span>
-      <PillGroup options={OPTIONS} value={value} onChange={onChange} layoutId={layoutId} label="سياسة الصيام" />
-      {preview && (
-        <p className="text-xs text-[var(--text-primary)]" aria-live="polite">
-          {preview.to
-            ? <><bdi>{preview.from}</bdi> ← <bdi>{preview.to}</bdi>{preview.reason ? ` (${preview.reason})` : ''}</>
-            : <><bdi>{preview.from}</bdi> · متخطى اليوم</>}
-        </p>
+    <section aria-label="أيام الصيام" className="grid gap-3 rounded-2xl border border-hairline bg-well p-4">
+      <h3 className="text-sm font-semibold">أيام الصيام</h3>
+      <div role="group" aria-label="سياسة الصيام" className="flex flex-wrap gap-2">
+        {options.map(([policy, label]) => (
+          <GlassButton key={policy} size="sm" variant={draft.fastingPolicy === policy ? 'pill-active' : 'pill'}
+            aria-pressed={draft.fastingPolicy === policy} onClick={() => form.changeField('fastingPolicy', policy)}>
+            {label}
+          </GlassButton>
+        ))}
+      </div>
+      {draft.times24.length > 0 && (
+        <div aria-live="polite" className="grid gap-2 border-t border-hairline pt-3 text-xs">
+          <h4 className="font-medium text-[var(--text-muted)]">معاينة يوم صيام بمواقيت اليوم</h4>
+          {draft.times24.map(key => {
+            const dose = schedule.doses.find(d => d.originalTime24 === key);
+            const time = draftDoseTime24(key, draft.doseAnchors, form.anchorCtx);
+            return (
+              <div key={key} className="flex flex-wrap items-center justify-between gap-2">
+                <bdi dir="ltr" className="font-mono-tabular">{formatTime24To12h(time, 'ar')}</bdi>
+                <span>{dose?.wasShifted ? <>
+                  {dose.shiftTarget === 'before-fajr' ? 'السحور' : 'الإفطار'} · <bdi dir="ltr">{formatTime24To12h(dose.effectiveTime24, 'ar')}</bdi>
+                </> : dose ? 'نفس الموعد' : 'متخطاة'}</span>
+              </div>
+            );
+          })}
+        </div>
       )}
-    </div>
+    </section>
   );
 }

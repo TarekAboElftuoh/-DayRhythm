@@ -1,33 +1,10 @@
-import React from 'react';
-import { PillGroup } from '../../ui/scrub/PillGroup';
+import { NumberScrub } from '../../ui/scrub/NumberScrub';
 
-const REFILL_DAY_OPTIONS = [1, 2, 3, 5, 7, 14].map((days) => ({
-  id: days,
-  label: `${days} ي`,
-}));
-
-export interface RefillAlertPickerProps {
-  value: number;
-  onChange: (days: number) => void;
-  layoutId?: string;
-  className?: string;
+export function RefillAlertPicker({ value, onChange }: { value: number; onChange: (days: number) => void }) {
+  return (
+    <div className="grid gap-2">
+      <span className="text-sm font-medium">تنبيه قبل نفاد المخزون</span>
+      <NumberScrub value={value} min={1} max={14} unit="يوم" label="أيام التنبيه" onChange={onChange} />
+    </div>
+  );
 }
-
-/**
- * Single unified PillGroup for refill alert threshold in days [1, 2, 3, 5, 7, 14].
- */
-export const RefillAlertPicker: React.FC<RefillAlertPickerProps> = ({
-  value,
-  onChange,
-  layoutId = 'med-refill-alert-days',
-  className = '',
-}) => (
-  <PillGroup
-    options={REFILL_DAY_OPTIONS}
-    value={value}
-    onChange={onChange}
-    layoutId={layoutId}
-    label="تنبيه قبل النفاد"
-    className={className}
-  />
-);

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { useSheetSweep } from '../../timeline/useSheetSweep';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
@@ -16,6 +16,8 @@ export interface MedSheetShellProps {
   /** Called on dismiss attempt when hasUnsavedChanges is true; return true to allow closing. */
   onConfirmDiscard?: () => boolean | Promise<boolean>;
   footer?: React.ReactNode;
+  navigation?: React.ReactNode;
+  pageKey?: string;
   children: React.ReactNode;
   className?: string;
 }
@@ -34,10 +36,13 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
   hasUnsavedChanges = false,
   onConfirmDiscard,
   footer,
+  navigation,
+  pageKey,
   children,
   className = '',
 }) => {
   const pressOnBackdropRef = useRef(false);
+  const titleId = useId();
   const panelRef = useSheetSweep(open);
 
   const attemptClose = async () => {
@@ -48,6 +53,13 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
     }
     onClose();
   };
+
+  useEffect(() => {
+    if (!open) return;
+    const origin = document.activeElement;
+    panelRef.current?.focus({ preventScroll: true });
+    return () => { if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true }); };
+  }, [open, panelRef]);
 
   useBackPressHandler(open, () => void attemptClose(), 'sheet');
 
@@ -87,18 +99,33 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
             ref={panelRef} data-sweep-scope="modal"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="med-sheet-shell-title"
+            aria-labelledby={titleId}
+            tabIndex={-1}
+            onKeyDown={event => {
+              if (event.key !== 'Tab') return;
+              const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+                'button:enabled, input:enabled, select:enabled, summary, [tabindex="0"]',
+              )).filter(el => el.getClientRects().length);
+              const first = controls[0], last = controls.at(-1);
+              if (event.shiftKey && (document.activeElement === first || document.activeElement === event.currentTarget)) {
+                event.preventDefault();
+                last?.focus();
+              } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first?.focus();
+              }
+            }}
             dir="rtl"
             initial={{ y: 36, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 28, opacity: 0, scale: 0.98 }}
             transition={SCRUB_SPRING}
             onClick={(e) => e.stopPropagation()}
-            className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] text-ink [letter-spacing:0] overflow-hidden ${className}`.trim()}
+            className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] text-ink [letter-spacing:0] overflow-hidden outline-none ${className}`.trim()}
           >
             <header className="shrink-0 flex items-center justify-between gap-3 px-7 py-3 lg:px-6 lg:py-4 border-b border-hairline">
               <div className="min-w-0">
-                <h2 id="med-sheet-shell-title" className="text-base font-semibold [overflow-wrap:anywhere]">
+                <h2 id={titleId} className="text-base font-semibold [overflow-wrap:anywhere]">
                   {title}
                 </h2>
                 {subtitle && (
@@ -110,8 +137,9 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
               <ModalCloseButton onClose={() => void attemptClose()} />
             </header>
 
-            <div className="flex-1 overflow-y-auto px-5 py-4 lg:px-6 lg:pt-5 lg:pb-8">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-start">
+            {navigation && <div className="shrink-0 px-5 pt-3 lg:px-6">{navigation}</div>}
+            <div key={pageKey} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 lg:px-6 lg:pt-5 lg:pb-8">
+              <div className="min-w-0">
                 {children}
               </div>
             </div>

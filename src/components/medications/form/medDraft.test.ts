@@ -1,3 +1,4 @@
+import { editedMedProposal, medicationFormIssue } from './medDraftSession';
 import { describe, expect, it } from 'vitest';
 import { mergeCourseEnd } from '../../../hooks/medications/doseMath';
 import type { MedicationItem } from '../../../types/dayrhythm';
@@ -200,5 +201,30 @@ describe('unit-aware dose step ladders', () => {
     expect(snapAmountForUnit(0.5, 'كبسولة')).toBe(1);
     expect(snapAmountForUnit(15, 'بخة')).toBe(4);
     expect(snapAmountForUnit(null, 'مل')).toBeNull();
+  });
+});
+
+describe('guided medication editor', () => {
+  it('preserves an untimed legacy schedule and live stock when only the note changes', () => {
+    const legacy = med({ time24: '', times24: undefined, refillAlertDays: 4 });
+    const initial = draftFromMed(legacy);
+    const edited = { ...initial, doseNote: 'ملاحظة جديدة' };
+    expect(medicationFormIssue(edited, true)).toBe('');
+    expect(editedMedProposal({ ...legacy, remainingDoses: 2 }, initial, edited)).toEqual({
+      operation: 'update', medicationId: legacy.id, name: legacy.name, doseNote: edited.doseNote,
+    });
+    expect(editedMedProposal(legacy, initial, { ...edited, times24: ['08:00'] })).toMatchObject({
+      time24: '08:00', times24: ['08:00'],
+    });
+  });
+
+  it('requires a name and an explicit time for new schedules, and explains locked doses', () => {
+    const empty = createEmptyDraft();
+    expect(medicationFormIssue(empty, false)).toContain('اسم');
+    const named = { ...empty, name: 'علاج' };
+    expect(medicationFormIssue(named, false)).toContain('موعد');
+    const scheduled = { ...named, times24: ['08:00'] };
+    expect(medicationFormIssue(scheduled, false, 'النوم')).toContain('النوم');
+    expect(medicationFormIssue(scheduled, false)).toBe('');
   });
 });

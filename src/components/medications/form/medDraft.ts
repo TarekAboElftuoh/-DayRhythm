@@ -139,7 +139,7 @@ export function parseStock(raw: string): number {
 }
 
 function finalTimes(draft: MedDraft, ctx: MedSaveContext): string[] {
-  const times = draft.times24.length > 0 ? draft.times24 : [ctx.fallbackTime24];
+  const times = draft.times24.length > 0 ? draft.times24 : ctx.fallbackTime24 ? [ctx.fallbackTime24] : [];
   return times.slice(0, MAX_DOSES);
 }
 
@@ -167,7 +167,7 @@ export function toAddInput(draft: MedDraft, ctx: MedSaveContext): MedAddInput {
   const spacing = parseMinimumDoseInterval(draft.minimumDoseIntervalMinutes);
   return {
     name: draft.name.trim(),
-    time24: times24[0],
+    time24: times24[0] ?? '',
     times24,
     ...doseSettings(draft, times24),
     daysOfWeek: draft.daysOfWeek,
@@ -199,7 +199,7 @@ export function toUpdateProposal(
     operation: 'update',
     medicationId: med.id,
     name: draft.name.trim(),
-    time24: times24[0],
+    time24: times24[0] ?? '',
     times24,
     ...doseSettings(draft, times24),
     daysOfWeek: draft.daysOfWeek,

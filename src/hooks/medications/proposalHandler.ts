@@ -76,11 +76,9 @@ export function useMedicationProposalExecutor(params: {
               results.push({ name: target.name, operation: 'mark_taken', status: 'taken', id: target.id });
             }
           } else if (op === 'update') {
-            const target = next.find(
-              (m) =>
-                (act.medicationId && m.id === act.medicationId) ||
-                m.name.trim() === act.name.trim()
-            );
+            const target = act.medicationId
+              ? next.find((m) => m.id === act.medicationId)
+              : next.find((m) => m.name.trim() === act.name.trim());
             if (target) {
               const updated = sanitizeMedicationItem({
                 ...target,

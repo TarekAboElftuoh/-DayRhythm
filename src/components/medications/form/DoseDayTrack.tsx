@@ -22,7 +22,7 @@ const DEFAULT_BEDTIME_MIN = 1380;
 
 export interface DoseDayTrackProps {
   valueMin: number;
-  onChangeMin: (min: number, immediate?: boolean) => void;
+  onChangeMin: (min: number) => void;
   existingTimes24: readonly string[];
   locked?: readonly MedLockedInterval[];
   onAddDose: (time24: string) => void;
@@ -88,7 +88,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
       const candidate = (clampedMin + Math.sign(delta) * offset + DAY_MIN) % DAY_MIN;
       if (findLockedAt(candidate, lockedList)) continue;
       haptic('tick');
-      onChangeMin(candidate, true);
+      onChangeMin(candidate);
       return;
     }
   };
@@ -99,6 +99,10 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
 
   return (
     <div dir="rtl" className={`space-y-3 [letter-spacing:0] ${className}`.trim()}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-[var(--text-muted)]">وقت الجرعة</span>
+        <bdi dir="ltr" className="font-mono-tabular text-xl font-semibold text-ink">{currentTime12}</bdi>
+      </div>
       <ScrubTrack
         value={clampedMin}
         min={0}
@@ -110,12 +114,12 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
         resolve={lockedList.length > 0 ? (prev, next) => resolveDragTarget(prev, next, lockedList) : undefined}
         onChange={(v) => {
           haptic('tick');
-          onChangeMin(v, false);
+          onChangeMin(v);
         }}
         onRelease={(v) => {
           const snapped = lockedList.length > 0 ? resolveRelease(v, lockedList) : v;
           haptic('click');
-          onChangeMin(snapped, true);
+          onChangeMin(snapped);
         }}
         aria-label="اختيار وقت الجرعة على مدار اليوم"
         aria-valuetext={currentTime12}
@@ -137,7 +141,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
             <span
               key={`${band.startMin}-${band.endMin}-${idx}-${segIdx}`}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 bg-amber-500/20 border-x border-amber-500/45"
+              className="pointer-events-none absolute inset-y-0 bg-[var(--dr-warning)]/20 border-x border-[var(--dr-warning)]/45"
               style={{
                 left: `${seg.startFrac * 100}%`,
                 width: `${Math.max(0.5, (seg.endFrac - seg.startFrac) * 100)}%`,
@@ -206,7 +210,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
           >
             <Plus strokeWidth={2} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>أضف</span>
-            <bdi className="font-mono-tabular whitespace-nowrap">
+            <bdi dir="ltr" className="font-mono-tabular whitespace-nowrap">
               {currentTime12}
             </bdi>
           </button>

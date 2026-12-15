@@ -54,6 +54,15 @@ describe('medication proposal save paths', () => {
     expect(saved().doseAnchors).toBeUndefined();
   });
 
+  it('edits the selected medication when an earlier row has the same name', async () => {
+    const second = { ...initial, id: 'm2', time24: '', times24: [], doseNote: 'legacy', calendarEventId: 'event-2' };
+    const { execute, persist } = setup([initial, second]);
+    await execute([action('update', { medicationId: 'm2', remainingDoses: 4 })]);
+    expect(persist).toHaveBeenCalledWith([initial, expect.objectContaining({
+      id: 'm2', time24: '', remainingDoses: 4, doseNote: 'legacy', calendarEventId: 'event-2',
+    })], undefined);
+  });
+
   it('clamps sizes and discards anchors for removed dose keys', async () => {
     const { execute, saved } = setup([{ ...initial, ...settings }]);
     await execute([action('update', { times24: ['20:00'], packSize: 0, stripSize: 101 })]);
