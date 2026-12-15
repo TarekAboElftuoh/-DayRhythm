@@ -168,36 +168,23 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
     );
   }
 
-  if (expanded) {
-    return (
-      <m.button
-        type="button"
-        data-gap-key={dataGapKey}
-        onClick={handleClick}
-        initial={reducedMotion ? false : { opacity: 0.55 }}
-        animate={{ opacity: 1 }}
-        transition={reducedMotion ? { duration: 0 } : { duration: 0.19, ease: 'easeOut' }}
-        style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-        aria-label={language === 'ar' ? `إضافة موعد في ${rangeText}، ${label}` : `Add block in ${rangeText}, ${label}`}
-        aria-expanded
-        className={className}
-      >
-        {content}
-      </m.button>
-    );
-  }
-
+  // One m.button for expanded and collapsed, so toggling never remounts it and keyboard focus survives.
   return (
-    <button
+    <m.button
       type="button"
       data-gap-key={dataGapKey}
       onClick={handleClick}
+      initial={reducedMotion || !expanded ? false : { opacity: 0.55 }}
+      animate={{ opacity: 1 }}
+      transition={reducedMotion ? { duration: 0 } : { duration: 0.19, ease: 'easeOut' }}
       style={{ top: `${topPx}px`, height: `${heightPx}px` }}
-      aria-label={`${label}، ${rangeText}`}
-      aria-expanded={false}
+      aria-label={expanded
+        ? language === 'ar' ? `إضافة موعد في ${rangeText}، ${label}` : `Add block in ${rangeText}, ${label}`
+        : `${label}، ${rangeText}`}
+      aria-expanded={expanded}
       className={className}
     >
       {content}
-    </button>
+    </m.button>
   );
 });

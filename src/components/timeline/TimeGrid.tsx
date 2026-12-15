@@ -26,6 +26,7 @@ import { useGridScrollAnchor } from './useGridScrollAnchor';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
 import { useTimeGridTapGeometry } from './useTimeGridTapGeometry';
+import { useTimeGridFlip } from './useTimeGridFlip';
 
 export type { TimeGridHandle } from './useTimeGridCommit';
 
@@ -97,6 +98,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
   } = useTimeGridSlices({
     model, hardLockedBlocks, structure, yMap, nowMinutes: futureDay ? null : nowMinutes, showBackgroundEvents, optimisticOverrides, focusRange, ticksVisible,
   });
+
+  useTimeGridFlip(gridColumnRef, Boolean(dragState), [yMap, gapSlices, lockedSlices, activeSlices, pooledBackgroundSlices]);
 
   const { nowOutOfView, nowDirection, scrollToNow } = useNowVisibility(nowSentinelRef, nowTopPx);
 
