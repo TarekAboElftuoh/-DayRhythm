@@ -44,6 +44,7 @@ final class DayRhythmJsBridge {
     }
     @JavascriptInterface
     public void setThemeChrome(boolean sun) {
+        AlarmGlassTheme.saveSun(activity, sun);
         activity.runOnUiThread(() -> BridgeUiCalls.applyThemeChrome(activity, sun));
     }
     @JavascriptInterface

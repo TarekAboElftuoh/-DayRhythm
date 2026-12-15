@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.Color;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -176,8 +175,7 @@ public class AlarmActivity extends Activity implements SensorEventListener {
         // Auto-close card after 1 minute so ReminderAlarmReceiver can auto-snooze 5 minutes if unacknowledged
         handler.postDelayed(autoTimeoutRunnable, 60_000L);
 
-        getWindow().setStatusBarColor(Color.BLACK);
-        getWindow().setNavigationBarColor(Color.BLACK);
+        AlarmGlassTheme.load(this).applySystemBars(getWindow());
 
         startedAtMs = System.currentTimeMillis();
 
