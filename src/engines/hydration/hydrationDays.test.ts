@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HydrationDayLog } from '../../types/dayrhythm';
 import { rollOverHydrationHistoryIfNeeded, syncTodayHydration } from '../../utils/appHelpers/hydration';
-import { addCupToDay, mergeHydrationTodaySlots, resizeDayToTarget, toggleCupInDay } from './hydrationDays';
+import { addCupToDay, mergeHydrationTodaySlots, resizeDayToTarget, toggleCupInDay, withCupIds } from './hydrationDays';
 import { applyRemoteHydration, mergeRemoteDay } from './hydrationRemoteDays';
 
 vi.mock('../../firebase', () => ({}));
@@ -139,5 +139,42 @@ describe('nothing changed means nothing saved', () => {
       LABELS
     );
     expect(out.map((d) => [d.cupsLogged, d.targetCups])).toEqual(week().map(() => [12, 12]));
+  });
+});
+
+describe('cross-device slot reconciliation', () => {
+  const remoteOf = (d: HydrationDayLog) => ({ cupsLogged: d.cupsLogged, slotOpIds: d.slotOpIds, updatedAtMs: 5 });
+  const ids = (d: HydrationDayLog) => d.slotOpIds ?? [];
+  const both = (a: HydrationDayLog, b: HydrationDayLog) =>
+    [ids(mergeRemoteDay(a, remoteOf(b))), ids(mergeRemoteDay(b, remoteOf(a)))];
+
+  it('T4: the same cup at two positions lands on one slot, merged in either direction', () => {
+    const empty = day(TODAY, 0, 8);
+    const [fromA, fromB] = both(addCupToDay(empty, 'X', 0), addCupToDay(empty, 'X', 6));
+    expect(fromA).toEqual(fromB);
+    expect(fromA.indexOf('X')).toBe(0);
+    const [g1, g2] = both(addCupToDay(empty, 'w_t_pc01_6', 0), addCupToDay(empty, 'w_t_pc01_6', 3));
+    expect([g1.indexOf('w_t_pc01_6'), g2.indexOf('w_t_pc01_6')]).toEqual([6, 6]);
+  });
+
+  it('T5: a swapped pair heals to one layout; seeded fuzz converges after one exchange', () => {
+    const pc = withCupIds(day(TODAY, 0, 8), ['W', '', '', '', '', '', 'w_n_pc01_6']);
+    const mobile = withCupIds(day(TODAY, 0, 8), ['w_n_pc01_6', '', '', '', '', '', 'W']);
+    const want = ['W', '', '', '', '', '', 'w_n_pc01_6', ''];
+    expect(both(pc, mobile)).toEqual([want, want]);
+
+    let seed = 7;
+    const rnd = (n: number) => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed % n; };
+    for (let run = 0; run < 300; run++) {
+      const cups = ['a', 'b_x_1', 'w_t_c_4', 'w_occ_water_3_2026-11-29_1', 'e'].slice(0, 2 + rnd(4));
+      const layout = () => {
+        const out = Array.from({ length: 8 }, () => '');
+        cups.forEach((c) => { let k = rnd(8); while (out[k]) k = (k + 1) % 8; out[k] = c; });
+        return withCupIds(day(TODAY, 0, 8), out);
+      };
+      const [x, y] = both(layout(), layout());
+      expect(x).toEqual(y);
+      expect(x.filter(Boolean).length).toBe(cups.length);
+    }
   });
 });

@@ -1,5 +1,4 @@
 import type { HydrationDayLog } from '../../types/dayrhythm';
-import type { HydrationMergeInput, HydrationMergeResult } from '../../services/cloudState/types';
 
 /**
  * Pure water-day logic. The plan owns a day's target; logged cups are never dropped when that
@@ -7,10 +6,8 @@ import type { HydrationMergeInput, HydrationMergeResult } from '../../services/c
  */
 
 export const MAX_DAY_SLOTS = 80;
-/** Positional stand-ins minted for cups that never had a real tap id. */
-const PLACEHOLDER_ID = /^(legacy|loc|init)_/;
 
-function slotLength(target: number, filled: ReadonlyArray<unknown>): number {
+export function slotLength(target: number, filled: ReadonlyArray<unknown>): number {
   let last = filled.length;
   while (last > 0 && !filled[last - 1]) last--;
   return Math.min(MAX_DAY_SLOTS, Math.max(1, target, last));
@@ -123,100 +120,4 @@ export function emptyHydrationDay(dateKey: string, labelAr: string, targetCups: 
   return { dateKey, labelAr, cupsLogged: 0, targetCups, slots: Array.from({ length: targetCups }, () => false) };
 }
 
-// ---------------------------------------------------------------- merge
-
-function normalizeSlotOpIds(slotOpIds: string[] | undefined, cupsLogged: number): string[] {
-  if (Array.isArray(slotOpIds) && slotOpIds.length > 0) {
-    return slotOpIds.map((id) => (typeof id === 'string' ? id.trim() : ''));
-  }
-  const count = Math.max(0, Math.min(MAX_DAY_SLOTS, cupsLogged || 0));
-  return Array.from({ length: count }, (_, i) => `legacy_s${i}`);
-}
-
-function mergeResult(
-  dateKey: string,
-  targetCups: number,
-  ids: string[],
-  removed: string[],
-  updatedAtMs: number
-): HydrationMergeResult {
-  const slotOpIds = Array.from({ length: slotLength(targetCups, ids) }, (_, i) => ids[i] || '');
-  const slots = slotOpIds.map(Boolean);
-  return {
-    dateKey,
-    targetCups,
-    cupsLogged: slots.filter(Boolean).length,
-    slots,
-    slotOpIds,
-    removedOpIds: removed.slice(-80),
-    updatedAtMs,
-  };
-}
-
-/**
- * Conflict-free hydration state merger (2P-Set by cup slot opId):
- * - Simultaneous cup taps on PC & Mobile generate distinct opIds and union cleanly without losing a cup.
- * - Explicit cup unchecks add their opId to removedOpIds tombstones so stale caches never resurrect them.
- * - Legacy snapshots without slotOpIds fall back cleanly when timestamps advance.
- * - `local` owns the target; only cups sync.
- */
-export function mergeHydrationTodaySlots(
-  local: HydrationMergeInput,
-  remote: HydrationMergeInput
-): HydrationMergeResult {
-  const targetCups = Math.max(1, Math.min(40, local.targetCups || remote.targetCups || 13));
-  const localTs = local.updatedAtMs || 0;
-  const remoteTs = remote.updatedAtMs || 0;
-  const updatedAtMs = Math.max(localTs, remoteTs);
-
-  if (remote.dateKey && local.dateKey && remote.dateKey !== local.dateKey) {
-    // The later date wins; an older snapshot never rolls the day backwards.
-    const newer = remote.dateKey > local.dateKey ? remote : local;
-    return mergeResult(
-      newer.dateKey,
-      targetCups,
-      normalizeSlotOpIds(newer.slotOpIds, newer.cupsLogged),
-      newer.removedOpIds || [],
-      updatedAtMs
-    );
-  }
-
-  const removedSet = new Set<string>([...(local.removedOpIds || []), ...(remote.removedOpIds || [])]);
-  const merged: string[] = [];
-  const usedIds = new Set<string>();
-  const place = (index: number, id: string) => {
-    while (merged.length <= index) merged.push('');
-    merged[index] = id;
-    usedIds.add(id);
-  };
-
-  // 1. Local non-tombstoned opIds keep their exact positions
-  normalizeSlotOpIds(local.slotOpIds, local.cupsLogged).forEach((id, i) => {
-    if (id && !removedSet.has(id) && !usedIds.has(id)) place(i, id);
-  });
-
-  // 2. Union remote opIds (same position if free, else the first empty one)
-  normalizeSlotOpIds(remote.slotOpIds, remote.cupsLogged).forEach((id, i) => {
-    if (!id || removedSet.has(id) || usedIds.has(id)) return;
-    // A placeholder only means "a cup in this position": never count it twice.
-    if (PLACEHOLDER_ID.test(id) && (merged[i] || usedIds.size >= remote.cupsLogged)) return;
-    if (!merged[i]) return place(i, id);
-    const gap = merged.indexOf('');
-    place(gap === -1 ? merged.length : gap, id);
-  });
-
-  // 3. Legacy decrement (older client uncheck without opIds, strictly newer timestamp)
-  const remoteHasNoOpIds = !Array.isArray(remote.slotOpIds) || remote.slotOpIds.length === 0;
-  if (remoteHasNoOpIds && remoteTs > localTs + 1500 && remote.cupsLogged < usedIds.size) {
-    let toRemove = usedIds.size - Math.max(0, remote.cupsLogged);
-    for (let i = merged.length - 1; i >= 0 && toRemove > 0; i--) {
-      if (merged[i]) {
-        removedSet.add(merged[i]);
-        merged[i] = '';
-        toRemove--;
-      }
-    }
-  }
-
-  return mergeResult(local.dateKey || remote.dateKey, targetCups, merged, Array.from(removedSet), updatedAtMs);
-}
+export { mergeHydrationTodaySlots } from './hydrationSlotMerge';
