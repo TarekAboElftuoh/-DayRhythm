@@ -27,9 +27,37 @@ export function resolveSurface(search: string): AppSurface {
   return params.get('surface') === 'quick' ? 'quick' : 'main';
 }
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  const el = target instanceof Element
+    ? target
+    : target instanceof Node
+      ? target.parentElement
+      : null;
+  return Boolean(el?.closest('input, textarea, [contenteditable="true"]'));
+}
+
+let shellGuardsInstalled = false;
+
+function installAppShellGuards(): void {
+  if (shellGuardsInstalled || typeof document === 'undefined') return;
+  shellGuardsInstalled = true;
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+  });
+  document.addEventListener('selectstart', (e) => {
+    if (!isEditableTarget(e.target)) e.preventDefault();
+  });
+  document.addEventListener('copy', (e) => {
+    if (!isEditableTarget(e.target) && !isEditableTarget(document.activeElement)) {
+      e.preventDefault();
+    }
+  });
+}
+
 async function boot() {
   const rootEl = document.getElementById('root');
   if (!rootEl) return;
+  installAppShellGuards();
 
   if (resolveSurface(window.location.search) === 'quick') {
     const { QuickOverlayRoot } = await import('./overlay/QuickOverlayRoot.tsx');
