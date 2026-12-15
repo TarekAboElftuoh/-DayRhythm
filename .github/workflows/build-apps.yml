@@ -220,17 +220,17 @@ jobs:
           Copy-Item -Path "dist\*" -Destination "native/windows-dotnet/www" -Recurse -Force
           node scripts/png-to-ico.mjs public/pwa-512x512.png native/windows-dotnet/app.ico
 
-      - name: Set up .NET 8 SDK
+      - name: Set up .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-${{ runner.arch }}-nuget-net8-${{ hashFiles('native/windows-dotnet/**/*.csproj') }}
-          restore-keys: ${{ runner.os }}-${{ runner.arch }}-nuget-net8-
+          key: ${{ runner.os }}-${{ runner.arch }}-nuget-net10-${{ hashFiles('native/windows-dotnet/**/*.csproj') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-nuget-net10-
 
       - name: Inject version, GitHub repo & WebSocket config
         shell: pwsh
@@ -278,7 +278,7 @@ jobs:
           }
         continue-on-error: true
 
-      - name: Publish self-contained .NET 8 + WebView2 Windows app
+      - name: Publish self-contained .NET 10 + WebView2 Windows app
         shell: pwsh
         run: |
           $lsOut = (git -C "${{ github.workspace }}" ls-files -s native/windows-dotnet) -join "`n"
