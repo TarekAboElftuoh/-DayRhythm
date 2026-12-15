@@ -94,7 +94,7 @@ export function registerTasksRoutes(app: Express): void {
       );
       if (!authHeader) return;
 
-      const { taskActions } = req.body as { taskActions?: TaskActionProposal[] };
+      const { taskActions } = (req.body ?? {}) as { taskActions?: TaskActionProposal[] };
       if (!Array.isArray(taskActions) || taskActions.length === 0) {
         res.status(400).json({ error: 'لا توجد تعديلات للمهام لتنفيذها.' });
         return;

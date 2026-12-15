@@ -137,7 +137,7 @@ export function registerCalendarRoutes(app: Express): void {
       );
       if (!authHeader) return;
 
-      const { actions } = req.body as { actions?: CalendarActionProposal[] };
+      const { actions } = (req.body ?? {}) as { actions?: CalendarActionProposal[] };
       if (!Array.isArray(actions) || actions.length === 0) {
         res.status(400).json({ error: 'لا توجد تعديلات لتنفيذها.' });
         return;

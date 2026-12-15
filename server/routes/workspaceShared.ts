@@ -42,7 +42,7 @@ export function emitUserSync(
         clientId: clientIdHeader || 'server',
         scope,
         action,
-        undoSnapshot: (req.body as { undoSnapshot?: unknown }).undoSnapshot,
+        undoSnapshot: ((req.body ?? {}) as { undoSnapshot?: unknown }).undoSnapshot,
         timestampMs: Date.now(),
       },
       clientIdHeader || undefined

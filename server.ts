@@ -126,7 +126,7 @@ export class ErrorOverlay extends HTMLElement {}
   } else {
     const distDir = path.resolve(import.meta.dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
+    app.get('/{*splat}', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

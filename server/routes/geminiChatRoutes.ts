@@ -27,7 +27,7 @@ export { executeGeminiChatStream };
 export function registerGeminiChatRoutes(app: Express): void {
   // 3A. Fast Streaming Multi-turn Gemini Chat (SSE with TCP_NODELAY + TTL/LRU Caching + automatic failover)
   app.post('/api/chat/stream', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
-    const payload = req.body as ChatRequestPayload;
+    const payload = (req.body ?? {}) as ChatRequestPayload;
     if (!payload?.message || typeof payload.message !== 'string') {
       res.status(400).json({ error: 'الرسالة مطلوبة.' });
       return;
@@ -49,7 +49,7 @@ export function registerGeminiChatRoutes(app: Express): void {
   app.post('/api/chat', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
     try {
-      const payload = req.body as ChatRequestPayload;
+      const payload = (req.body ?? {}) as ChatRequestPayload;
       if (!payload?.message || typeof payload.message !== 'string') {
         res.status(400).json({ error: 'الرسالة مطلوبة.' });
         return;

@@ -9,7 +9,7 @@ export function registerGeminiGroundingRoutes(app: Express): void {
   // 4A. Streaming Google Maps Grounding Endpoint (SSE + TTL/LRU Cache + Native Maps + Live Photon/OSM Fallback)
   app.post('/api/maps/stream', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
-    const input = req.body as GroundingInput;
+    const input = (req.body ?? {}) as GroundingInput;
     if (!input.query || typeof input.query !== 'string') {
       res.status(400).json({ error: 'استعلام الخرائط مطلوب.' });
       return;
@@ -34,7 +34,7 @@ export function registerGeminiGroundingRoutes(app: Express): void {
   app.post('/api/maps', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
     try {
-      const input = req.body as GroundingInput;
+      const input = (req.body ?? {}) as GroundingInput;
       if (!input.query || typeof input.query !== 'string') {
         res.status(400).json({ error: 'استعلام الخرائط مطلوب.' });
         return;
@@ -53,7 +53,7 @@ export function registerGeminiGroundingRoutes(app: Express): void {
   // 5A. Streaming Google Search Grounding Endpoint (SSE + TTL/LRU Cache + Live Multi-Source Fallback)
   app.post('/api/search/stream', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
-    const input = req.body as GroundingInput;
+    const input = (req.body ?? {}) as GroundingInput;
     if (!input.query || typeof input.query !== 'string') {
       res.status(400).json({ error: 'استعلام البحث مطلوب.' });
       return;
@@ -78,7 +78,7 @@ export function registerGeminiGroundingRoutes(app: Express): void {
   app.post('/api/search', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
     try {
-      const input = req.body as GroundingInput;
+      const input = (req.body ?? {}) as GroundingInput;
       if (!input.query || typeof input.query !== 'string') {
         res.status(400).json({ error: 'استعلام البحث مطلوب.' });
         return;
