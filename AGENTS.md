@@ -9,3 +9,4 @@
 - <=240 lines/file. Protect `adhanMinutes`/`prayerDurations`. React 19/TS 7 strict. Storage on action/sync only. Spirc/Firestore, 90% battery, audio sanctuary.
 - No local builds; targeted Vitest + tsc; push `main`; never stage `dev-dist`.
 - Caveman English; read first 50 lines of handoff progress/plan; end with 5-line progress update.
+- Context7 Up-to-Date Docs Gate: before writing, modifying, or migrating code that relies on external library APIs, hooks, configs, or package upgrades, query Context7 MCP (`resolve-library-id` + `query-docs`) for current official docs, not memory. Skip for trivial CSS/copy/local-only tweaks.
