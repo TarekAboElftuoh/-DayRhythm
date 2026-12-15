@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Droplets, Pill } from 'lucide-react';
 import { AlertCard, type AlertCardAction } from '../components/AlertCard';
 import { useVisibleTick } from '../hooks/useVisibleTick';
@@ -23,6 +23,16 @@ export interface AlertPayload {
   earliestSafeDoseAtMs?: NativeMedicationSafetyFields['earliestSafeDoseAtMs'] | null;
   isContinuous: boolean;
   snoozeMinutes: number;
+  theme?: 'sun' | 'amoled' | string;
+}
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' && typeof document !== 'undefined' ? useLayoutEffect : useEffect;
+
+function normalizeAlertTheme(value: unknown): 'sun' | 'amoled' | null {
+  if (typeof value !== 'string') return null;
+  const lower = value.toLowerCase();
+  return lower === 'sun' ? 'sun' : lower === 'amoled' ? 'amoled' : null;
 }
 
 const MAX_JS_EPOCH_MS = 8_640_000_000_000_000;
@@ -75,9 +85,18 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
     () => Boolean(initialAlert) || !getWindowsWebView() || new URLSearchParams(search).get('demo') === '1'
   );
   const compact = new URLSearchParams(search).get('compact') === '1';
+  const [theme, setTheme] = useState<'sun' | 'amoled'>(
+    () => normalizeAlertTheme(initialAlert?.theme) ?? normalizeAlertTheme(new URLSearchParams(search).get('theme')) ?? 'amoled'
+  );
+  const isSun = theme === 'sun';
   const [startedAt] = useState(() => Date.now());
   const now = useVisibleTick(Date.now, 1000, { enabled: ready && !compact });
   const cardRef = useRef<HTMLDivElement>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('theme-sun', isSun);
+  }, [isSun]);
 
   // Corner card: the host window follows the card's height (CSS px), so a short alert has no empty black.
   useEffect(() => {
@@ -95,10 +114,15 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
     const b = getWindowsWebView();
     if (!b) return;
     const onMsg = (e: { data: unknown }) => {
-      const d = e.data as { type?: string; alert?: Partial<AlertPayload> } | null;
+      const d = e.data as { type?: string; alert?: Partial<AlertPayload>; theme?: unknown } | null;
       if (d?.type === 'alert-state' && d.alert) {
         setAlert({ ...EMPTY, ...d.alert });
+        const nextTheme = normalizeAlertTheme(d.alert.theme);
+        if (nextTheme) setTheme(nextTheme);
         setReady(true);
+      } else if (d?.type === 'alert-theme') {
+        const nextTheme = normalizeAlertTheme(d.theme);
+        if (nextTheme) setTheme(nextTheme);
       }
     };
     b.addEventListener?.('message', onMsg);
@@ -112,9 +136,9 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
   const isMed = alert.isMedication && Boolean(alert.medicationId);
   const earliestSafeDoseText = formatEarliestSafeDose12h(alert.earliestSafeDoseAtMs, isMed);
   const earliestSafeDoseNode = earliestSafeDoseText ? (
-    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-hairline bg-ink/[0.03] px-3 py-1.5 text-xs text-zinc-300">
+    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-hairline bg-veil/40 sun:bg-[var(--sun-hover)] px-3 py-1.5 text-xs text-[var(--text-muted)]">
       <span>أقرب وقت آمن للجرعة التالية:</span>
-      <bdi className="font-digits text-[#7FFFD4]">
+      <bdi dir="ltr" className="font-digits text-[var(--dr-aqua)]">
         {earliestSafeDoseText}
       </bdi>
     </div>
@@ -127,15 +151,14 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
           key: 'stop',
           label: 'إيقاف التنبيه فقط',
           icon: alert.isHydration ? <Droplets strokeWidth={1.75} className="h-5 w-5" /> : <Pill strokeWidth={1.75} className="h-5 w-5" />,
-          className: 'border border-ink/15 bg-ink/[0.04] text-zinc-300',
+          className: 'border border-hairline bg-veil/40 sun:bg-well text-ink hover:border-ink/25 sun:hover:bg-[var(--sun-hover)]',
           onClick: () => post({ type: 'alert-dismiss', occurrenceKey: alert.occurrenceKey || '' }),
         }]
       : [];
 
   return (
     <div
-      className={`fixed inset-0 ${compact ? 'overflow-y-auto' : 'flex items-center justify-center bg-well p-8'}`}
-      style={{ background: '#000000' }}
+      className={`fixed inset-0 bg-[var(--bg-canvas)] ${compact ? 'overflow-y-auto' : 'flex items-center justify-center p-8'}`}
       dir="rtl"
     >
       <div
@@ -168,7 +191,7 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
                 {earliestSafeDoseNode}
                 {!compact && (
                   <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-                    <span>الوقت المنقضي <bdi dir="ltr" className="font-digits text-zinc-200">{elapsedText}</bdi></span>
+                    <span>الوقت المنقضي <bdi dir="ltr" className="font-digits text-ink">{elapsedText}</bdi></span>
                     <span aria-hidden="true">·</span>
                     <span>يتوقف تنبيه الهاتف فور إيقافه هنا</span>
                   </div>

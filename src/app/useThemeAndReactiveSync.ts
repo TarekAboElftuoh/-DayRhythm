@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import { applyThemeSwitch, prefersReducedMotion, setThemeColorMeta } from './themeSwitch';
+import { applyThemeSwitch, prefersReducedMotion, setThemeColorMeta, syncWindowsTheme } from './themeSwitch';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import type { DailyRhythmPlan, PrayerTimeItem } from '../types/dayrhythm';
 import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
@@ -48,6 +48,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   useEffect(() => {
     document.documentElement.classList.toggle('theme-sun', sunMode);
     setThemeColorMeta(sunMode);
+    syncWindowsTheme(sunMode);
   }, [sunMode]);
 
   const applySmoothTheme = useCallback(

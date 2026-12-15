@@ -62,7 +62,7 @@ describe('Windows charge native-alert', () => {
       createdAtMs: 1, durationMs: 60_000,
     };
     expect(buildChargeNativeAlert(item)).toMatchObject({
-      type: 'native-alert', id: 'charge_a', category: 'charge', occurrenceKey: '', description: '', snoozeMinutes: 5,
+      type: 'native-alert', id: 'charge_a', category: 'charge', occurrenceKey: '', description: '', snoozeMinutes: 5, theme: 'amoled',
     });
   });
 });

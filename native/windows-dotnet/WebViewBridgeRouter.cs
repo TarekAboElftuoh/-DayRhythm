@@ -10,6 +10,11 @@ namespace DayRhythm
 {
     internal sealed partial class MainForm
     {
+        private string _activeTheme = "amoled";
+
+        private static string NormalizeTheme(string theme) =>
+            string.Equals(theme, "sun", StringComparison.OrdinalIgnoreCase) ? "sun" : "amoled";
+
         private void OnWebMessageReceived(object sender, CoreWebView2WebMessageReceivedEventArgs args)
         {
             if (!IsAppMessageSource(args.Source)) return;
@@ -68,8 +73,16 @@ namespace DayRhythm
                                 NativeAlertPayload alertPayload = JsonSerializer.Deserialize<NativeAlertPayload>(msg);
                                 if (alertPayload != null)
                                 {
+                                    alertPayload.theme = string.IsNullOrWhiteSpace(alertPayload.theme) ? _activeTheme : NormalizeTheme(alertPayload.theme);
+                                    _activeTheme = alertPayload.theme;
                                     RunOnUi(() => RouteNativeAlert(alertPayload));
                                 }
+                            }
+                            else if (string.Equals(msgType, "theme-sync", StringComparison.OrdinalIgnoreCase))
+                            {
+                                string nextTheme = doc.RootElement.TryGetProperty("theme", out JsonElement thProp) ? (thProp.GetString() ?? "") : "";
+                                _activeTheme = NormalizeTheme(nextTheme);
+                                RunOnUi(() => _activeScreenAlert?.ApplyTheme(_activeTheme));
                             }
                             else if (string.Equals(msgType, "stop-alert", StringComparison.OrdinalIgnoreCase))
                             {
@@ -100,10 +113,7 @@ namespace DayRhythm
                                     _settings.AutoLaunch = enabled;
                                     AppConfig.SaveSettings(_settings);
                                     AppConfig.ApplyAutoLaunch(enabled);
-                                    if (_autoLaunchMenuItem != null && _autoLaunchMenuItem.Checked != enabled)
-                                    {
-                                        _autoLaunchMenuItem.Checked = enabled;
-                                    }
+                                    if (_autoLaunchMenuItem != null && _autoLaunchMenuItem.Checked != enabled) _autoLaunchMenuItem.Checked = enabled;
                                     PushWindowsPrefsToWeb();
                                 });
                             }
@@ -152,12 +162,7 @@ namespace DayRhythm
 
             // The native move loop must start after WebView2's message callback returns.
             if (IsHandleCreated && !Disposing && !IsDisposed)
-            {
-                BeginInvoke(new Action(() =>
-                {
-                    if (IsHandleCreated && !Disposing && !IsDisposed) command();
-                }));
-            }
+                BeginInvoke(new Action(() => { if (IsHandleCreated && !Disposing && !IsDisposed) command(); }));
             return true;
         }
 
@@ -202,14 +207,8 @@ namespace DayRhythm
                 e.NewWindow = popupWeb.CoreWebView2;
                 e.Handled = true;
             }
-            catch
-            {
-                e.Handled = false;
-            }
-            finally
-            {
-                deferral.Complete();
-            }
+            catch { e.Handled = false; }
+            finally { deferral.Complete(); }
         }
 
         private static bool IsAuthOrAppUrl(string rawUrl)

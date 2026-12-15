@@ -53,13 +53,14 @@ export interface AlertCardProps {
 export const ALERT_PRIMARY = 'bg-[var(--alert-accent)] text-on-accent';
 
 export function alertAccent(data: AlertCardData): string {
-  if (data.isWakeElectrolyte) return '[--alert-accent:#fbbf24] [--alert-ink:#fbbf24] sun:[--alert-ink:#854d0e]';
-  if (data.isWater) return '[--alert-accent:#38bdf8] [--alert-ink:#7dd3fc] sun:[--alert-ink:#075985]';
-  if (data.isMedication) return '[--alert-accent:#fb7185] [--alert-ink:#fda4af] sun:[--alert-ink:#9f1239]';
-  return '[--alert-accent:#7fffd4] sun:[--alert-accent:var(--dr-aqua)] [--alert-ink:var(--dr-aqua)]';
+  if (data.isWakeElectrolyte) return '[--alert-accent:#fbbf24] sun:[--alert-accent:var(--dr-warning)] [--alert-ink:#fbbf24] sun:[--alert-ink:#854d0e]';
+  if (data.isWater) return '[--alert-accent:#38bdf8] sun:[--alert-accent:#075985] [--alert-ink:#7dd3fc] sun:[--alert-ink:#075985]';
+  if (data.isMedication) return '[--alert-accent:#fb7185] sun:[--alert-accent:var(--dr-danger)] [--alert-ink:#fda4af] sun:[--alert-ink:#9f1239]';
+  return '[--alert-accent:#7fffd4] sun:[--alert-accent:var(--dr-aqua)] [--alert-ink:var(--dr-aqua)] sun:[--alert-ink:var(--dr-ink-on-wash)]';
 }
 
-export const ALERT_BORDER = 'border-[color-mix(in_srgb,var(--alert-ink)_55%,transparent)]';
+export const ALERT_ICON_BADGE =
+  'inline-flex shrink-0 items-center justify-center border border-[color-mix(in_srgb,var(--alert-ink)_28%,transparent)] bg-[color-mix(in_srgb,var(--alert-ink)_10%,transparent)]';
 
 export function isAdhanAlert(data: Pick<AlertCardData, 'isAdhan' | 'title' | 'sourceLabel'>): boolean {
   // The secondary-screen payload can supply display text without the alert category.
@@ -81,8 +82,8 @@ export const AlertMetaRow: React.FC<{
   className: string;
 }> = ({ data, countdownText, queuedCount, className }) => (
   <div className={`flex flex-wrap items-center gap-2 ${className}`}>
-    <span className={`inline-flex items-center gap-1 font-semibold text-[var(--alert-ink)]`}>
-      {data.isWater ? <Droplets strokeWidth={1.75} className="h-4 w-4" /> : <Bell strokeWidth={1.75} className="h-4 w-4" />}
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--alert-ink)_24%,transparent)] bg-[color-mix(in_srgb,var(--alert-ink)_10%,transparent)] px-2.5 py-0.5 font-semibold text-[var(--alert-ink)]">
+      {data.isWater ? <Droplets strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" /> : <Bell strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />}
       <span>{data.sourceLabel}</span>
     </span>
     {data.time12h && (
@@ -98,7 +99,7 @@ export const AlertMetaRow: React.FC<{
       </>
     )}
     {typeof queuedCount === 'number' && queuedCount > 0 && (
-      <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/15 px-2 py-1 text-xs font-semibold text-[var(--dr-aqua)]">
+      <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/15 px-2 py-0.5 text-xs font-semibold text-[var(--dr-aqua)] sun:text-[var(--dr-ink-on-wash)]">
         <bdi dir="ltr">+{queuedCount}</bdi> في الانتظار
       </span>
     )}

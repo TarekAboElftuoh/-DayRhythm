@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom';
-import { getAndroidBridge } from '../services/nativeBridgeTypes';
+import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
 
 /**
  * Single implementation of the Night ↔ Sun theme switch, shared by the local
@@ -53,13 +53,22 @@ export function scheduleAfterPaint(fn: () => void): () => void {
   };
 }
 
-/** Keeps the browser/Android chrome (theme-color meta, WebView + status bar) in step with the theme. */
+/** Keeps the browser/Android/Windows chrome in step with the active theme. */
+export function syncWindowsTheme(nextSun: boolean) {
+  try {
+    getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'theme-sync', theme: nextSun ? 'sun' : 'amoled' }));
+  } catch {
+    // not running inside Windows WebView2
+  }
+}
+
 function syncNativeThemeChrome(nextSun: boolean) {
   try {
     getAndroidBridge()?.setThemeChrome?.(nextSun);
   } catch {
     // not running inside the Android shell
   }
+  syncWindowsTheme(nextSun);
 }
 
 export function setThemeColorMeta(nextSun: boolean) {

@@ -86,5 +86,28 @@ describe('SecondaryScreenAlert earliestSafeDoseAtMs', () => {
     );
     expect(compactMedHtml).toContain('أقرب وقت آمن للجرعة التالية:');
     expect(compactMedHtml).toContain('04:45 م');
+    expect(compactMedHtml).toContain('glass-elevated');
+    expect(compactMedHtml).toContain('bg-[var(--bg-canvas)]');
+    expect(compactMedHtml).not.toContain('background:#000000');
+  });
+
+  it('supports Sun theme backdrop and glass-elevated surface without inline black override', () => {
+    vi.stubGlobal('window', { location: { search: '?compact=1&theme=sun' } });
+    const sunHtml = renderToStaticMarkup(
+      React.createElement(SecondaryScreenAlert, {
+        initialAlert: {
+          emoji: '🔔',
+          title: 'اختبار التنبيه المتزامن',
+          sourceLabel: 'إيقاع اليوم',
+          time12h: '10:30 ص',
+          theme: 'sun',
+        },
+      }),
+    );
+    expect(sunHtml).toContain('glass-elevated');
+    expect(sunHtml).toContain('bg-[var(--bg-canvas)]');
+    expect(sunHtml).not.toContain('background:#000000');
+    expect(sunHtml).not.toContain('backdrop-filter');
+    expect(sunHtml).not.toContain('backdrop-blur');
   });
 });

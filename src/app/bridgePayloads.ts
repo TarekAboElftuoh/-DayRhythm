@@ -6,6 +6,12 @@ export function isUpdateBusy(detail: { status?: string; state?: string }): boole
   return status === 'checking' || status === 'downloading';
 }
 
+export function getActiveNativeTheme(): 'sun' | 'amoled' {
+  return typeof document !== 'undefined' && document.documentElement?.classList?.contains('theme-sun')
+    ? 'sun'
+    : 'amoled';
+}
+
 /** Windows `native-alert` payload for the charge card (see NativeAlertPayload.cs). */
 export function buildChargeNativeAlert(item: PersistentAlertItem) {
   return {
@@ -24,5 +30,6 @@ export function buildChargeNativeAlert(item: PersistentAlertItem) {
     isContinuous: true,
     durationSeconds: 60,
     snoozeMinutes: 5,
+    theme: getActiveNativeTheme(),
   };
 }

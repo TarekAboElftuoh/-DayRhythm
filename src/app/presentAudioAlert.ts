@@ -10,6 +10,7 @@ import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 import { loadCapsulePrefs } from '../components/pip/types';
 import { resolveSoundFamily } from '../engines/audio/soundRegistry';
 import { isAlertSoundMuted } from './alertAudioPolicy';
+import { getActiveNativeTheme } from './bridgePayloads';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
 
 export interface PresentAlertParams {
@@ -164,6 +165,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
       blockId: item.blockId || '',
       soundFamily,
       muted: soundKey === 'none',
+      theme: getActiveNativeTheme(),
       ...medSafety,
     }));
   } catch { /* ignore */ }

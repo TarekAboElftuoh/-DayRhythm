@@ -32,6 +32,7 @@ namespace DayRhythm
         public string blockId { get; set; } = "";
         public string soundFamily { get; set; } = "";
         public bool muted { get; set; }
+        public string theme { get; set; } = "";
 
         private const long MaxJsEpochMs = 8_640_000_000_000_000L;
 

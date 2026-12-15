@@ -69,6 +69,12 @@ namespace DayRhythm
             Place();
         }
 
+        private static bool IsSunTheme(string theme) =>
+            string.Equals(theme, "sun", StringComparison.OrdinalIgnoreCase);
+
+        private static Color ThemeBackColor(string theme) =>
+            IsSunTheme(theme) ? Color.FromArgb(0xF3, 0xF1, 0xEC) : Color.Black;
+
         public static Screen FindSecondaryScreen() => Screen.AllScreens.FirstOrDefault(s => !s.Primary);
 
         public SecondaryScreenAlertForm(
@@ -90,10 +96,22 @@ namespace DayRhythm
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
             TopMost = true;
-            BackColor = Color.Black;
+            BackColor = ThemeBackColor(_payload.theme);
             _target = target;
             _scale = ScaleOf(target);
             Place();
+        }
+
+        internal void ApplyTheme(string theme)
+        {
+            if (Disposing || IsDisposed) return;
+            string normalized = IsSunTheme(theme) ? "sun" : "amoled";
+            _payload.theme = normalized;
+            Color bg = ThemeBackColor(normalized);
+            BackColor = bg;
+            if (_web != null && !_web.IsDisposed) _web.DefaultBackgroundColor = bg;
+            try { _web?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "alert-theme", theme = normalized })); }
+            catch { /* WebView2 closed or is not ready. */ }
         }
 
         public NativeAlertPayload Payload => _payload;
@@ -115,7 +133,7 @@ namespace DayRhythm
 
         public async Task LoadAsync(CoreWebView2Environment env, string wwwDir)
         {
-            _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
+            _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = ThemeBackColor(_payload.theme) };
             Controls.Add(_web);
             await _web.EnsureCoreWebView2Async(env);
             if (Disposing || IsDisposed) return;
@@ -127,7 +145,8 @@ namespace DayRhythm
             _web.CoreWebView2.SetVirtualHostNameToFolderMapping(AlertHost, wwwDir, CoreWebView2HostResourceAccessKind.Allow);
             _web.CoreWebView2.WebMessageReceived += OnWebMessage;
             // The page requests its data with "alert-ready" once its listener is attached.
-            _web.CoreWebView2.Navigate(AlertUrl + "?v=" + DateTime.UtcNow.Ticks + (_compact ? "&compact=1" : ""));
+            string themeQuery = IsSunTheme(_payload.theme) ? "&theme=sun" : "&theme=amoled";
+            _web.CoreWebView2.Navigate(AlertUrl + "?v=" + DateTime.UtcNow.Ticks + (_compact ? "&compact=1" : "") + themeQuery);
 
             int seconds = _payload.durationSeconds > 0 ? Math.Min(_payload.durationSeconds, 60) : 60;
             _autoClose = new Timer { Interval = seconds * 1000 };
@@ -149,24 +168,13 @@ namespace DayRhythm
             Close();
         }
 
-        private void DisposeAutoCloseTimer()
-        {
-            _autoClose?.Dispose();
-            _autoClose = null;
-        }
+        private void DisposeAutoCloseTimer() { _autoClose?.Dispose(); _autoClose = null; }
 
-        protected override void OnFormClosed(FormClosedEventArgs e)
-        {
-            DisposeAutoCloseTimer();
-            base.OnFormClosed(e);
-        }
+        protected override void OnFormClosed(FormClosedEventArgs e) { DisposeAutoCloseTimer(); base.OnFormClosed(e); }
 
         private void PostAlertState()
         {
-            try
-            {
-                _web?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "alert-state", alert = _payload.ForAlertWebView(MaskPrivateText) }));
-            }
+            try { _web?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "alert-state", alert = _payload.ForAlertWebView(MaskPrivateText) })); }
             catch { /* WebView2 closed or is not ready. */ }
         }
 
@@ -184,24 +192,13 @@ namespace DayRhythm
                 if (doc.RootElement.TryGetProperty("heightCssPx", out JsonElement h) && h.ValueKind == JsonValueKind.Number) height = h.GetDouble();
                 else if (doc.RootElement.TryGetProperty("height", out h) && h.ValueKind == JsonValueKind.Number) height = h.GetDouble() / _scale;
             }
-            catch
-            {
-                return;
-            }
+            catch { return; }
 
-            if (type == "alert-ready")
-            {
-                PostAlertState();
-                return;
-            }
+            if (type == "alert-ready") { PostAlertState(); return; }
 
             if (type == "alert-size")
             {
-                if (_compact && height > 0)
-                {
-                    _cardHeightCssPx = height;
-                    Place();
-                }
+                if (_compact && height > 0) { _cardHeightCssPx = height; Place(); }
                 return;
             }
 

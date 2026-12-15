@@ -57,6 +57,7 @@ namespace DayRhythm
             SecondaryScreenAlertForm form = null;
             try
             {
+                if (payload != null && string.IsNullOrWhiteSpace(payload.theme)) payload.theme = _activeTheme;
                 int fallbackSnooze = payload != null && payload.snoozeMinutes > 0 ? payload.snoozeMinutes : 5;
                 form = new SecondaryScreenAlertForm(
                     payload,
