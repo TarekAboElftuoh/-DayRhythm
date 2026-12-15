@@ -142,7 +142,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
             </div>
 
             <div
-              className="col-span-full lg:row-start-2 h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 sun:bg-track overflow-hidden"
+              className="order-last lg:order-none col-span-full lg:row-start-2 h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 sun:bg-track overflow-hidden"
               role="progressbar"
               aria-label={language === 'ar' ? 'تقدم الحدث' : 'Event progress'}
               aria-valuenow={heroProgressPct}
