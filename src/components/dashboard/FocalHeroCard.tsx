@@ -62,24 +62,24 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
   return (
     <>
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
-        <section className="glass-card rounded-2xl border p-4 sm:p-5 space-y-4">
-          <div className={`grid min-w-0 gap-4 lg:items-center ${canComplete
+        <section className="glass-card rounded-2xl border p-3.5 sm:p-4 space-y-2.5">
+          <div className={`grid min-w-0 gap-x-3 gap-y-2 lg:items-center ${canComplete
             ? 'lg:grid-cols-[minmax(0,1fr)_auto_auto]' : 'lg:grid-cols-[minmax(0,1fr)_auto]'}`}>
-            <div className="min-w-0 flex-1 space-y-2">
+            <div className="min-w-0 flex-1 space-y-1">
               {(nextAlarmBlock || guestNextPrayer) && (
-                <p className="text-[13px] text-[var(--dr-aqua)] font-semibold">
+                <p className="text-[13px] leading-4 text-[var(--dr-aqua)] font-semibold">
                   {isNextBlockHappeningNow ? 'الآن' : language === 'ar' ? 'القادم' : 'Up Next'}
                 </p>
               )}
 
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-2.5">
                 {heroEmoji ? (
-                  <FluentEmoji emoji={heroEmoji} size={32} className="shrink-0 mt-1" />
+                  <FluentEmoji emoji={heroEmoji} size={28} className="shrink-0 mt-0.5" />
                 ) : (nextAlarmBlock || guestNextPrayer) && (
-                  <CalendarClock size={24} strokeWidth={1.5} className="shrink-0 mt-1 text-[var(--text-muted)]" aria-hidden="true" />
+                  <CalendarClock size={24} strokeWidth={1.5} className="shrink-0 mt-0.5 text-[var(--text-muted)]" aria-hidden="true" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-xl sm:text-2xl font-semibold text-ink leading-snug break-words text-balance">
+                  <h2 className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words text-balance">
                     {nextAlarmBlock
                       ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers)
                       : guestNextPrayer
@@ -89,12 +89,12 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                         : language === 'ar' ? 'نظرة على اليوم' : 'Today'}
                   </h2>
                   {nextAlarmBlock && (
-                    <p className="text-[13px] text-[var(--text-muted)] mt-1 leading-relaxed line-clamp-1 min-h-[21px]">
+                    <p className="text-[13px] text-[var(--text-muted)] mt-0.5 leading-5 line-clamp-1 min-h-5">
                       {nextAlarmDisplay.detail}
                     </p>
                   )}
                   {(nextAlarmBlock || guestNextPrayer) && (
-                    <div className="font-mono-tabular text-[13px] text-[var(--text-muted)] mt-1">
+                    <div className="font-mono-tabular text-[13px] text-[var(--text-muted)] mt-0.5">
                       {nextAlarmBlock
                         ? nextAlarmBlock.isAllDay
                           ? 'طوال اليوم'
@@ -116,7 +116,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                     </div>
                   )}
                   {(nextAlarmBlock || guestNextPrayer) && (
-                    <div className="flex items-center gap-2 min-w-0 min-h-5 text-[13px] text-[var(--text-muted)] mt-1">
+                    <div className="flex items-center gap-2 min-w-0 min-h-5 text-[13px] text-[var(--text-muted)] mt-0.5">
                       {upNextSecond && (<>
                         <FluentEmoji emoji={upNextSecond.emoji} size={14} className="shrink-0" />
                         <span className="truncate">
@@ -129,7 +129,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
               </div>
             </div>
 
-            <div className="flex min-w-0 items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)] sm:border-t-0 sm:pt-0 sm:w-fit sm:justify-end sm:justify-self-end sm:gap-4">
+            <div className="flex min-w-0 items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)] sm:border-t-0 sm:pt-0 sm:w-fit sm:justify-end sm:justify-self-end sm:gap-3">
               <HeroCountdownClock
                 activeTimeZone={activeTimeZone}
                 language={language}
