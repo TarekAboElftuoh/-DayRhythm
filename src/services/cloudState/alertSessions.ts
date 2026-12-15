@@ -1,97 +1,9 @@
-import type { UserSettingsPayload } from './types';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  Unsubscribe,
-} from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../../firebase/core';
-import type { AppSyncSettings, OnePlusDeviceSettings } from '../../firebase/typesAndDefaults';
-import {
-  CreativeActivityItem,
-  DualStreaks,
-  DynamicHabit,
-  HydrationDayLog,
-  LifeProfile,
-  MedicationItem,
-  MemoryItem,
-  PeriodicRitualStatus,
-  PomodoroState,
-  QuietModeType,
-  SurfaceTheme,
-  TaskSoundCategory,
-  TravelState,
-  UiPrefs,
-  WorkspaceSyncSignal,
-} from '../../types/dayrhythm';
+import type { TaskSoundCategory } from '../../types/dayrhythm';
+import type { DayRhythmAlertSession } from './alertSessionTypes';
 
-import type { SanctuarySilenceMode } from './types';
-
-export type AlertSessionStatus = 'idle' | 'ringing' | 'dismissed';
-
-export interface DayRhythmAlertSession {
-  status: AlertSessionStatus;
-  sessionId: string;
-  alertId: string;
-  title: string;
-  body?: string;
-  kind?: string;
-  snoozeMinutes?: number;
-  blockId?: string;
-  occurrenceKey?: string;
-  startedAtMs: number;
-  dismissedAtMs?: number;
-  dismissedBy?: string;
-  originClientId: string;
-  serverTime?: unknown;
-}
-
-export interface LiveSyncSignal {
-  opId: string;
-  clientId: string;
-  timestampMs: number;
-  status?: AlertSessionStatus;
-  sessionId?: string;
-  alertId?: string;
-  title?: string;
-  body?: string;
-  kind?: string;
-  snoozeMinutes?: number;
-  blockId?: string;
-  occurrenceKey?: string;
-  startedAtMs?: number;
-  dismissedAtMs?: number;
-  dismissedBy?: string;
-  originClientId?: string;
-  type:
-    | 'settings_patch'
-    | 'alarm_dismiss'
-    | 'alarm_trigger'
-    | 'water'
-    | 'quiet_mode'
-    | 'smart_charge'
-    | 'theme'
-    | 'pomodoro'
-    | 'fasting'
-    | 'friday'
-    | 'habits'
-    | 'tasks'
-    | 'schedule_blocks'
-    | 'life_profile'
-    | 'ui_prefs'
-    | 'clear_notifications';
-  action?: string;
-  patch?: Partial<UserSettingsPayload>;
-  extra?: Record<string, unknown>;
-}
+export type { AlertSessionStatus, DayRhythmAlertSession, LiveSyncSignal } from './alertSessionTypes';
 
 /**
  * Spotify-Connect style single alert state session.
@@ -106,8 +18,10 @@ export async function setCloudAlertSession(
   try {
     const liveDocRef = doc(db, 'users', uid, 'sync', 'live');
     const nowMs = Date.now();
+    const opId = `ses_${session.status || 'idle'}_${nowMs}_${session.dismissedBy || session.originClientId || 'unknown'}`;
     const payload: Record<string, unknown> = {
       ...session,
+      opId,
       // Map to legacy type for backwards compatibility with native Java / older clients
       type: session.status === 'dismissed' ? 'alarm_dismiss' : session.status === 'ringing' ? 'alarm_trigger' : 'settings_patch',
       timestampMs: session.status === 'dismissed' ? (session.dismissedAtMs || nowMs) : (session.startedAtMs || nowMs),
@@ -123,11 +37,10 @@ export async function setCloudAlertSession(
     };
     if (session.status === 'dismissed') {
       payload.dismissedAtMs = session.dismissedAtMs || nowMs;
-      // The doc is merged: without this a key-less dismissal would keep the previous alert's key.
       payload.occurrenceKey = session.occurrenceKey || '';
     }
     for (const k of Object.keys(payload)) if (payload[k] === undefined) delete payload[k];
-    await setDoc(liveDocRef, payload, { merge: true });
+    await setDoc(liveDocRef, payload);
 
     // Also update users/{uid}.syncSignal immediately so any client watching syncSignal catches it
     if (session.status === 'dismissed') {
@@ -140,12 +53,12 @@ export async function setCloudAlertSession(
             action: session.kind || 'dismiss',
             clientId: session.dismissedBy || 'unknown',
             timestampMs: session.dismissedAtMs || nowMs,
-            opId: `ses_dism_${nowMs}`,
+            opId,
             extra: { alertId: session.alertId || '', occurrenceKey: session.occurrenceKey || '' },
           },
           updatedAt: serverTimestamp(),
         },
-        { merge: true }
+        { mergeFields: ['syncSignal', 'updatedAt'] }
       ).catch(() => {});
     }
     return true;
@@ -181,7 +94,9 @@ export async function broadcastAlertTrigger(
     const liveDocRef = doc(db, 'users', uid, 'sync', 'live');
     const userDocRef = doc(db, 'users', uid);
 
+    const opId = `trig_${nowMs}_${senderDeviceId}`;
     const payload: Record<string, unknown> = {
+      opId,
       status: 'ringing',
       type: 'alarm_trigger',
       action: 'trigger',
@@ -212,7 +127,7 @@ export async function broadcastAlertTrigger(
       action: 'trigger',
       clientId: senderDeviceId,
       timestampMs: nowMs,
-      opId: `trig_${nowMs}_${senderDeviceId}`,
+      opId,
       extra: {
         title: alertData.title,
         body: alertData.body || '',
@@ -227,8 +142,8 @@ export async function broadcastAlertTrigger(
     };
 
     await Promise.allSettled([
-      setDoc(liveDocRef, payload, { merge: true }),
-      setDoc(userDocRef, { syncSignal, updatedAt: serverTimestamp() }, { merge: true }),
+      setDoc(liveDocRef, payload),
+      setDoc(userDocRef, { syncSignal, updatedAt: serverTimestamp() }, { mergeFields: ['syncSignal', 'updatedAt'] }),
     ]);
 
     return true;
@@ -237,8 +152,3 @@ export async function broadcastAlertTrigger(
     return false;
   }
 }
-
-/**
- * Spotify-Connect Unified Protocol: Broadcast an alert dismissal from any device (Mobile or PC).
- * Stops sound and closes cards across all devices in <100ms.
- */
