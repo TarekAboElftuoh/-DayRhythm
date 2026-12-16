@@ -6,6 +6,8 @@ import { anchorWindowStart, getHabitAnchorWindow } from '../../../engines/rhythm
 import { magnetLabelAr, type HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { checkSmartScheduleConflict, type SmartScheduleConflictResult } from '../../../engines/rhythm/smartConflicts';
 import { keepRange } from '../../../engines/rhythm/magnetRange';
+import { buildLockedIntervalsAndBlocks, findLockedCollision } from '../../../engines/rhythm/timelineIntervals';
+import { weekdayOfIso } from '../../../engines/prayer/prayerWindows';
 import { to24 } from './radialDialMath';
 
 export interface HabitChoice {
@@ -47,7 +49,7 @@ export function checkHabitChoiceConflict(c: HabitChoice): SmartScheduleConflictR
   }
   if (!time24) return NONE;
 
-  return checkSmartScheduleConflict({
+  const result = checkSmartScheduleConflict({
     time24,
     durationMinutes: Math.max(0, Math.min(480, Math.round(durationMin))),
     dateIso: c.todayIso,
@@ -56,6 +58,14 @@ export function checkHabitChoiceConflict(c: HabitChoice): SmartScheduleConflictR
     profile: c.profile,
     occupiedBlocks: c.occupiedBlocks,
   });
+  // Post-Fajr rest is walled on the timeline but unknown to the shared check.
+  const [, hh, mm] = time24.match(/^(\d{1,2}):(\d{2})$/) ?? [];
+  if (hh === undefined) return result;
+  const at = Number(hh) * 60 + Number(mm);
+  const walls = buildLockedIntervalsAndBlocks(c.prayers, c.plan, c.profile, weekdayOfIso(c.todayIso) ?? c.plan.weekday)
+    .collisionIntervals.filter((i) => i.postFajrRest);
+  const rest = findLockedCollision(at, at + Math.max(10, durationMin), walls);
+  return rest ? { ...result, hasConflict: true, warnings: [...result.warnings, rest.reasonAr] } : result;
 }
 
 /** Text of the warning slot; a linked choice is named so the reason is never ambiguous. */
