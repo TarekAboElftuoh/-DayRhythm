@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { resolvePrayerWindows } from '../../../engines/prayer/prayerWindows';
 import { gateSunSessions } from '../../../engines/rhythm/anchorMatrix';
+import { DEFAULT_SUNLIGHT_SETTINGS } from '../../../types/dayrhythm';
 import { ISO, plan, prayers, profile, sunSessions } from '../../../engines/rhythm/magnetFixtures.test-helpers';
-import type { computeDailySunlightSessions } from '../../../engines/sunlightEngine';
+import { computeDailySunlightSessions } from '../../../engines/sunlightEngine';
 import { buildDialMagnets } from './habitDialMath';
 import { buildMagnetPeriods, dialSunSessions, resolveDialEdges } from './useHabitMagnets';
 
@@ -31,6 +32,13 @@ describe('dial sun sessions follow the settings toggles', () => {
       const set = sunSessions.map((s, i) => ({ ...s, enabled: Boolean(mask & (1 << i)) }));
       expect(surfaces(set)).toEqual(all(set.filter((s) => s.enabled).map((s) => s.id).sort()));
     }
+  });
+
+  it('hides everything when the master switch is off, from the engine as the app builds it', () => {
+    const computed = computeDailySunlightSessions(prayers, null, { ...DEFAULT_SUNLIGHT_SETTINGS, enabled: false });
+    const gated = gateSunSessions(computed, { enabled: false, deferredByTravel: false, quietDay: false });
+    expect(gated).toHaveLength(3);
+    expect(surfaces(gated)).toEqual(all([]));
   });
 
   it('keeps cloudy, travel and quiet days', () => {
