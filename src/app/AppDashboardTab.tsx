@@ -80,7 +80,6 @@ export const AppDashboardTab: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onUndoWorkspaceDelete={handleUndoWorkspaceDelete}
             onDismissWorkspaceUndo={() => setLastDeletedWorkspaceItem(null)}
             sunlightSessions={sunlightSessions}
-            sunlightEnabled={sunlightSettings.enabled}
             sunlightSettings={sunlightSettings}
             habits={habits}
             resolvedHabits={resolvedHabits}

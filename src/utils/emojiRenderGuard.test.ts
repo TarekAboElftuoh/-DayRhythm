@@ -25,7 +25,7 @@ const TARGET_FILES = [
   path.join(ROOT, 'components', 'gemini', 'ProposalActionLists.tsx'),
   path.join(ROOT, 'overlay', 'QuickOverlayRoot.tsx'),
   ...['HeroPrayerStrip.tsx', 'FocalHeroCard.tsx'].map((f) => path.join(ROOT, 'components', 'dashboard', f)),
-  ...['SunlightCard.tsx', 'SpecialFastPrompt.tsx', 'AlertCard.tsx', 'AlertCardLarge.tsx'].map((f) => path.join(ROOT, 'components', f)),
+  ...['SpecialFastPrompt.tsx', 'AlertCard.tsx', 'AlertCardLarge.tsx'].map((f) => path.join(ROOT, 'components', f)),
 ];
 
 // Matches raw JSX expression children like `{item.emoji}` or `{task.emoji ? ...}` outside JSX prop assignments `emoji={...}`.

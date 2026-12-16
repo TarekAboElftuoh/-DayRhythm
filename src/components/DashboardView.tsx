@@ -40,9 +40,6 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         prayersReady={d.prayersReady}
         locationResolutionState={d.locationResolutionState}
         activeTimeZone={d.activeTimeZone}
-        sunlightSessions={d.sunlightSessions}
-        sunlightEnabled={d.sunlightEnabled}
-        cardSurface={d.cardSurface}
         setConfirmHeroCompleteId={d.setConfirmHeroCompleteId}
         nowMinutes={d.nowMinutes}
         nextAlarmBlock={d.nextAlarmBlock}

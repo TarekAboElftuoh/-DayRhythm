@@ -133,7 +133,6 @@ export interface DashboardViewProps {
   onDismissWorkspaceUndo: () => void;
   sunlightSessions?: ComputedSunlightSession[];
   sunlightSettings?: SunlightSettings;
-  sunlightEnabled?: boolean;
   habits?: DynamicHabit[];
   resolvedHabits?: ResolvedHabitPlacement[];
   onAddHabit?: (input: {

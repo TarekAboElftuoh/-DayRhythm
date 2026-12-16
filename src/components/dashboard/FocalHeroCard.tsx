@@ -2,17 +2,13 @@ import React from 'react';
 import { Pressable } from '../ui/Pressable';
 import { PomodoroHeroButton } from './PomodoroHeroButton';
 import { CalendarClock } from 'lucide-react';
-import { SunlightCard } from '../SunlightCard';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
-import type { ComputedSunlightSession } from '../../engines/sunlightEngine';
 import type { AppLanguage, PomodoroState, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 import { formatDurationAr } from '../../engines/rhythm/constants';
 import { HeroCountdownClock } from './HeroCountdownClock';
 import { HeroPrayerStrip } from './HeroPrayerStrip';
 import { FluentEmoji } from '../FluentEmoji';
-
-const EMPTY_SUNLIGHT_SESSIONS: ComputedSunlightSession[] = [];
 
 function formatHeroPrayerLabel(title: string, prayers: readonly PrayerTimeItem[]): string {
   const match = title.match(/^أذان\s*-\s*\d+\s*د(?:\s*·\s*(.+))?$/);
@@ -33,9 +29,6 @@ export interface FocalHeroCardProps {
   prayersReady?: boolean;
   locationResolutionState?: 'idle' | 'resolving_gps' | 'gps_locked' | 'timezone_fallback';
   activeTimeZone: string;
-  sunlightSessions?: ComputedSunlightSession[];
-  sunlightEnabled?: boolean;
-  cardSurface: string;
   setConfirmHeroCompleteId: (id: string | null) => void;
   nowMinutes: number;
   nextAlarmBlock: ScheduleBlock | null;
@@ -50,8 +43,8 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
   const {
     language, prayers, pomodoro,
     onOpenPomodoro, calendarConnected, prayersReady, locationResolutionState,
-    activeTimeZone, sunlightSessions = EMPTY_SUNLIGHT_SESSIONS, sunlightEnabled = false,
-    cardSurface, setConfirmHeroCompleteId, nowMinutes,
+    activeTimeZone,
+    setConfirmHeroCompleteId, nowMinutes,
     nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct,
   } = props;
@@ -164,13 +157,6 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
           />
         </section>
       </ErrorBoundary>
-
-      <SunlightCard
-        sessions={sunlightSessions}
-        enabled={sunlightEnabled}
-        activeTimeZone={activeTimeZone}
-        cardSurface={cardSurface}
-      />
     </>
   );
 });
