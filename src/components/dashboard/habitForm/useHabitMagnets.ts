@@ -9,26 +9,17 @@ import { detachTime24, magnetBackupAnchor, magnetPeriodLabelAr, resolveMagnetEdg
 import { computeDailySunlightSessions } from '../../../engines/sunlightEngine';
 import { haptic } from '../../../services/hapticBridge';
 import type { DashboardController } from '../useDashboardController';
-import { dialRestBands } from './dialRestBands';
 import { linkedDialMin, wrapDayMin } from './habitDialMath';
 import { dialAnchorAt, edgeKey, type DialEdge } from './radialDialMath';
 
 export type HabitMagnetProps = Pick<
   DashboardController,
-  | 'habitMagnet' | 'setHabitMagnet' | 'previewHabitMagnet' | 'habitAnchor' | 'setHabitAnchor' | 'setHabitFixedTime24'
+  | 'habitMagnet' | 'setHabitMagnet' | 'previewHabitMagnet' | 'setHabitAnchor' | 'setHabitFixedTime24'
   | 'prayers' | 'dailyRhythmPlan' | 'lifeProfile' | 'sunlightSessions' | 'todayCairoIso'
 >;
 
 export type MagnetPeriodOption = { period: HabitMagnetPeriod; labelAr: string; rangeAr: string };
 export type PrayerArc = { period: HabitMagnetPeriod; from: number; to: number };
-
-/**
- * Sessions the dial shows: one switched off in settings leaves no arc, chip or snap edge. Cloud, travel and quiet
- * days stay (still enabled); so does an off session the edited habit is already linked to.
- */
-export function dialSunSessions<T extends Pick<HabitSunSession, 'id' | 'enabled'>>(all: ReadonlyArray<T>, linked?: string): T[] {
-  return all.filter((s) => s.enabled !== false || linked?.replace(/-end$/, '') === `sun-${s.id}`);
-}
 
 /** Builds the magnet period list in real day order: wake first → prayers/sunlight by elapsed min from wake → sleep last. */
 export function buildMagnetPeriods(
@@ -102,26 +93,17 @@ export function evaluateSideReason(
 
 /** Periods, dial arcs, drag edges and the bind / detach actions of the habit magnet. */
 export function useHabitMagnets({
-  habitMagnet, setHabitMagnet, previewHabitMagnet, habitAnchor, setHabitAnchor, setHabitFixedTime24,
+  habitMagnet, setHabitMagnet, previewHabitMagnet, setHabitAnchor, setHabitFixedTime24,
   prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, todayCairoIso,
 }: HabitMagnetProps) {
   const weekday = weekdayOfIso(todayCairoIso) ?? dailyRhythmPlan.weekday;
-  const linkedPeriod = habitMagnet?.period ?? habitAnchor;
-  const sessions = useMemo(
-    () => dialSunSessions(sunlightSessions ?? computeDailySunlightSessions(prayers, null), linkedPeriod),
-    [sunlightSessions, prayers, linkedPeriod],
-  );
+  const sessions = useMemo(() => sunlightSessions ?? computeDailySunlightSessions(prayers, null), [sunlightSessions, prayers]);
   const windows = useMemo(() => resolvePrayerWindows(prayers, lifeProfile, weekday), [prayers, lifeProfile, weekday]);
 
   const arcs = useMemo<PrayerArc[]>(() => {
     const guard = prayerPreBuffer(lifeProfile);
     return windows.map((w) => ({ period: w.prayer.id as HabitMagnetPeriod, from: Math.max(0, w.startMin - guard), to: w.endMin }));
   }, [windows, lifeProfile]);
-
-  const restBands = useMemo(
-    () => dialRestBands(prayers, dailyRhythmPlan, lifeProfile, weekday),
-    [prayers, dailyRhythmPlan, lifeProfile, weekday],
-  );
 
   const periods = useMemo<MagnetPeriodOption[]>(
     () => buildMagnetPeriods(dailyRhythmPlan, prayers, windows, sessions, weekday),
@@ -170,5 +152,5 @@ export function useHabitMagnets({
     haptic('click');
   };
 
-  return { arcs, restBands, sessions, periods, edges, slot, sideReason, link, detach };
+  return { arcs, sessions, periods, edges, slot, sideReason, link, detach };
 }

@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { checkSmartScheduleConflict } from './smartConflicts';
 import { buildLockedIntervalsAndBlocks } from './timelineIntervals';
-import { addDaysToIso, buildDayContext } from './dayContext';
-import { DEFAULT_LIFE_PROFILE } from './constants';
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
 
 // Dhuhr at 12:00 with a 20-min window after adhan → blocked [11:55, 12:20).
@@ -100,58 +98,4 @@ describe('checkSmartScheduleConflict', () => {
       expect(res.warnings.some((w) => w.includes('عمل'))).toBe(true);
     });
   });
-});
-
-describe('night sleep uses the timeline two slices', () => {
-  const sleepWarned = (over: Partial<DailyRhythmPlan>, time24: string) =>
-    checkSmartScheduleConflict({
-      time24, durationMinutes: 10, prayers, plan: { ...plan, ...over }, profile, occupiedBlocks: [],
-    }).warnings.some((w) => w.includes('النوم'));
-
-  it('does not mix two nights when bed is past midnight', () => {
-    const late = { bedtimeMin: 118, bedtimeAbsMin: 1558, previousBedtimeAbsMin: 1553, dayStartMin: 113, wakeMin: 118 };
-    expect(sleepWarned(late, '12:00')).toBe(false);
-    const early = { bedtimeMin: 102, bedtimeAbsMin: 1542, previousBedtimeAbsMin: 1437, dayStartMin: 107, wakeMin: 102 };
-    expect(sleepWarned(early, '01:00')).toBe(true);
-  });
-
-  const city = (id: string, lat: number, lng: number, tzOffsetHours: number, timeZone: string) =>
-    ({ id, nameAr: id, nameEn: id, lat, lng, tzOffsetHours, timeZone });
-  const mansoura = city('mansoura', 31.0409, 31.3785, 2, 'Africa/Cairo');
-  const real = { ...DEFAULT_LIFE_PROFILE, workEnabled: false, fastingDays: [1, 4] };
-
-  it('leaves an oral medication at Suhoor unflagged for sleep on a fasting day', () => {
-    const day = buildDayContext({ iso: '2026-01-01', location: mansoura, timeZone: 'Africa/Cairo', profile: real });
-    expect(day.plan.isFastingToday).toBe(true);
-    const res = checkSmartScheduleConflict({
-      time24: '04:40', durationMinutes: 10, dateIso: '2026-01-01', isOralMedication: true,
-      prayers: day.prayers, plan: day.plan, profile: real, occupiedBlocks: [],
-    });
-    expect(res.warnings.filter((w) => w.includes('النوم'))).toEqual([]);
-  });
-
-  it('matches the sleep walls on every 5-min slot, five cities, one day a month', () => {
-    const cities = [
-      mansoura, city('london', 51.5074, -0.1278, 0, 'Europe/London'),
-      city('newyork', 40.7128, -74.006, -5, 'America/New_York'), city('stockholm', 59.3293, 18.0686, 1, 'Europe/Stockholm'),
-      city('sydney', -33.8688, 151.2093, 10, 'Australia/Sydney'),
-    ];
-    const out: string[] = [];
-    for (const location of cities) {
-      for (let iso = '2026-01-16'; iso <= '2026-12-31'; iso = addDaysToIso(iso, 30)) {
-        const day = buildDayContext({ iso, location, timeZone: location.timeZone, profile: real });
-        const walls = buildLockedIntervalsAndBlocks(day.prayers, day.plan, real, day.plan.weekday)
-          .collisionIntervals.filter((i) => i.kind === 'sleep');
-        for (let at = 0; at < 1440; at += 5) {
-          const time24 = `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`;
-          const warned = checkSmartScheduleConflict({
-            time24, durationMinutes: 10, prayers: day.prayers, plan: day.plan, profile: real, occupiedBlocks: [],
-          }).warnings.some((w) => w.includes('النوم'));
-          const walled = walls.some((w) => [0, 1440].some((shift) => at - shift < w.endMin && at + 10 - shift > w.startMin));
-          if (warned !== walled) out.push(`${location.id} ${iso} ${time24}`);
-        }
-      }
-    }
-    expect(out).toEqual([]);
-  }, 60_000);
 });

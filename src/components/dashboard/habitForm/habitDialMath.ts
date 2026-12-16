@@ -49,39 +49,32 @@ export function buildDialMagnets(
   sunlightSessions: DialSunlight, habitDurationMin: number
 ): Magnet[] {
   return MAGNET_KEYS.flatMap((key) => {
-    // A sun session missing from the list is switched off: it offers no magnet.
-    if (sunlightSessions && key.startsWith('sun-') && !sunlightSessions.some((s) => key.replace(/-end$/, '') === `sun-${s.id}`)) return [];
     const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitDurationMin);
     return w ? [{ key, min: wrapDayMin(Math.round(anchorWindowStart(w, habitDurationMin))) }] : [];
   });
 }
 
 export function buildDialSectorRuns(prayers: PrayerTimeItem[], dailyRhythmPlan: DialPlan): SectorRun[] {
-  const runs: SectorRun[] = [];
+  const runs = new Map<DynamicHabitAnchor, { start: number; end: number }>();
   for (let m = 0; m < 1440; m += SNAP) {
     const k = dialAnchorAt(m, prayers, dailyRhythmPlan);
-    const last = runs[runs.length - 1];
-    if (last?.key === k) last.end = m + SNAP;
-    else runs.push({ key: k, start: m, end: m + SNAP });
+    const r = runs.get(k);
+    if (r) r.end = m + SNAP;
+    else runs.set(k, { start: m, end: m + SNAP });
   }
-  // One arc across midnight: the run ending at 24:00 continues into the run starting at 0:00.
-  const head = runs[0], tail = runs[runs.length - 1];
-  if (runs.length > 1 && head.key === tail.key) { runs.shift(); tail.end = 1440 + head.end; }
-  return runs;
+  return [...runs.entries()].map(([key, run]) => ({ key, ...run }));
 }
 
 export function buildDialSectors(
   sectorRuns: SectorRun[], prayers: PrayerTimeItem[], dailyRhythmPlan: DialPlan,
   lifeProfile: LifeProfile, habitDurationMin: number
 ): Sector[] {
-  return sectorRuns.map(({ key, start, end }, i) => {
-    // A period split in two keeps one icon, on its first run of the day (evening Isha before the night wrap).
-    const primary = sectorRuns.findIndex((r) => r.key === key) === i;
+  return sectorRuns.map(({ key, start, end }) => {
     const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile);
     const at = w ? anchorWindowStart(w, habitDurationMin) : start;
     // End-hugging anchors round down, so the habit never grows into the prayer guard.
-    const rep = wrapDayMin(clamp((w?.preferEnd ? Math.floor : Math.round)(at / SNAP) * SNAP, start, end - SNAP));
-    return { key, start, end, rep, primary };
+    const rep = clamp((w?.preferEnd ? Math.floor : Math.round)(at / SNAP) * SNAP, start, end - SNAP);
+    return { key, start, end, rep };
   });
 }
 

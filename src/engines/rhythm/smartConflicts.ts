@@ -18,7 +18,6 @@ import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import { dayDawnMin } from './dawnGuard';
-import { absoluteBedtime, morningSleepStart } from './sleepHabitWindow';
 
 export interface SmartScheduleConflictResult {
   hasConflict: boolean;
@@ -75,13 +74,20 @@ export function checkSmartScheduleConflict(params: {
     }
   }
 
-  // 2. Night sleep: the timeline's own two slices (Option A), one night each.
-  const hits = (s: number, e: number) => s < e && [0, 1440].some((shift) =>
-    startMin - shift < e && (isZeroDuration ? startMin + 1 : endMin) - shift > s);
-  const bedAbs = absoluteBedtime(plan);
+  // 2. Night Sleep conflict (handles bedtime before midnight -> wake after midnight)
+  const bed = plan.bedtimeMin;
   const wake = dayDawnMin(plan); // today's wake; plan.wakeMin is tomorrow's
-  if (hits(morningSleepStart(plan), wake) || hits(bedAbs, 1440)) {
-    warnings.push(`يقع داخل وقت النوم الليلي (${formatMinutes12h(bedAbs % 1440)} – ${formatMinutes12h(wake)})`);
+  const inSleep = (min: number): boolean => {
+    const w = wrap1440(min);
+    if (bed > wake) {
+      return w >= bed || w < wake;
+    }
+    return w >= bed && w < wake;
+  };
+  if (inSleep(startMin) || (!isZeroDuration && inSleep(endMin - 1))) {
+    warnings.push(
+      `يقع داخل وقت النوم الليلي (${formatMinutes12h(bed)} – ${formatMinutes12h(wake)})`
+    );
   }
   if (plan.qailulahStartMin !== null && plan.qailulahDurationMin > 0) {
     const qStart = plan.qailulahStartMin;

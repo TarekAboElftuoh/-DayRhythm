@@ -55,21 +55,6 @@ describe('checkHabitChoiceConflict', () => {
   });
 });
 
-describe('post-Fajr rest (habits only)', () => {
-  const rested: HabitChoice = { ...base, plan: { ...base.plan, postFajrStartMin: 351, postFajrDurationMin: 375 } };
-
-  it('warns a habit set inside the rest, not outside it or as a reminder', () => {
-    expect(checkHabitChoiceConflict({ ...rested, fixedTime24: '06:00' }).warnings.join()).toContain('راحة ما بعد الفجر');
-    expect(checkHabitChoiceConflict({ ...rested, fixedTime24: '13:00' }).warnings.join()).not.toContain('راحة');
-    expect(checkHabitChoiceConflict({ ...rested, fixedTime24: '06:00', reminderOnly: true }).hasConflict).toBe(false);
-  });
-
-  it('leaves Suhoor to the save-time question', () => {
-    const fasting = { ...base, plan: { ...base.plan, isFastingToday: true, todaySuhoorStartMin: 275 } };
-    expect(checkHabitChoiceConflict({ ...fasting, fixedTime24: '04:40' }).warnings.join()).not.toContain('السحور');
-  });
-});
-
 describe('edgeChoice', () => {
   const linked = { period: 'dhuhr' as const, edge: 'before' as const, offsetMin: 15 };
 

@@ -86,7 +86,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           handle={handle} magnetState={magnetState} reminderOnly={reminderOnly} sectors={sectors} snapPulse={snapPulse}
         />
 
-        {sectors.filter((s) => s.primary).map((s) => {
+        {sectors.map((s) => {
           const mid = pt(R_ICON, (s.start + s.end) / 8);
           const meta = DYNAMIC_HABIT_ANCHOR_LABELS[s.key];
           return (
