@@ -89,7 +89,7 @@ export function getDay(payload: ChatRequestPayload, dateIso: string, date: Date,
   const pauseSunlight = isTravelActiveOn(travel, dateIso) && travel?.deferredCategories?.includes('sunlight');
   const sunSessions = (today && day?.sunSessions) || computeSunlightSessionsWithCloud(
     prayers, weather?.hourly?.length ? weather : null, { ...sunlightSettings, enabled: sunlightSettings.enabled && !pauseSunlight }, 0,
-    { dateKey: '', offsets: { morning: 0, noon: 0, evening: 0 } }, dateIso, sleep.extraBusy,
+    { dateKey: '', offsets: { morning: 0, noon: 0, evening: 0 } }, dateIso, sleep.extraBusy, [], location.lat,
   );
   const blocks = (day?.blocks ?? []).filter((block) =>
     !block.deleted && block.source !== 'prayer' && (block.dateIso ? block.dateIso === dateIso : today));

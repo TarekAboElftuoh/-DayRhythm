@@ -66,9 +66,10 @@ export function computeSunlightSessionsWithCloud(
   todayCairoIso: string,
   hardBlocks?: MinuteBlock[],
   /** Nap and rest: a snoozed session must end 5 min before the next one. */
-  recoveryBlocks: MinuteBlock[] = []
+  recoveryBlocks: MinuteBlock[] = [],
+  lat?: number
 ): ComputedSunlightSession[] {
-  const base = computeDailySunlightSessions(prayers, weatherInfo, sunlightSettings, nowTickMin, hardBlocks, todayCairoIso);
+  const base = computeDailySunlightSessions(prayers, weatherInfo, sunlightSettings, nowTickMin, hardBlocks, todayCairoIso, lat);
   const activeOffsets = sunlightSnooze.dateKey === todayCairoIso ? sunlightSnooze.offsets : null;
   const hourlyList = Array.isArray(weatherInfo?.hourly) ? weatherInfo.hourly : [];
   return base.map((s) => {

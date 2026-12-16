@@ -111,7 +111,8 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
       NO_SNOOZE,
       p.todayCairoIso,
       hardBlocks,
-      recovery
+      recovery,
+      isTravelActiveOn(p.travelState, p.todayCairoIso) ? p.travelState.location.lat : p.lifeProfile.currentLat
     );
     const locked = lockStartedSunlightSessions(computed, {
       dateIso: p.todayCairoIso,

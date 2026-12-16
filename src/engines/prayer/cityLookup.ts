@@ -1,4 +1,4 @@
-import { DEFAULT_TZ } from './defaultTimeZone';
+import { browserTimeZone } from './browserTimeZone';
 import { haversineDistanceKm, OFFLINE_CITY_CATALOG, PRESET_LOCATIONS } from './locations';
 
 export interface CityMatch {
@@ -15,12 +15,15 @@ const COUNTRY_TIME_ZONES: Record<string, string> = {
   'الولايات المتحدة': 'America/New_York', 'الكويت': 'Asia/Kuwait', 'تونس': 'Africa/Tunis', 'الجزائر': 'Africa/Algiers',
 };
 
-// Everything else in the catalog is Egyptian (governorate suffixes).
-const catalogTimeZone = (nameAr: string): string =>
-  COUNTRY_TIME_ZONES[nameAr.split('·').pop()!.trim()] ?? DEFAULT_TZ;
+const isInEgypt = (lat: number, lng: number): boolean => lat >= 22 && lat <= 31.7 && lng >= 24.7 && lng <= 36.9;
+
+/** Country suffix first, then Egypt's bounding box (governorate suffixes), else the device zone. */
+export const catalogTimeZone = (city: { nameAr: string; lat: number; lng: number }): string =>
+  COUNTRY_TIME_ZONES[city.nameAr.split('·').pop()!.trim()] ??
+  (isInEgypt(city.lat, city.lng) ? 'Africa/Cairo' : browserTimeZone());
 
 const allCities = (): CityMatch[] =>
-  OFFLINE_CITY_CATALOG.map((c) => ({ ...c, timeZone: catalogTimeZone(c.nameAr) }));
+  OFFLINE_CITY_CATALOG.map((c) => ({ ...c, timeZone: catalogTimeZone(c) }));
 
 const normalize = (s: string): string =>
   s.split(/[·,،(\-–]/)[0]
@@ -40,7 +43,7 @@ export function findCityByName(name: string): CityMatch | null {
   const entries: Array<{ keys: string[]; city: CityMatch }> = [
     ...PRESET_LOCATIONS.map((l) => ({
       keys: [normalize(l.nameAr), normalize(l.nameEn)],
-      city: { nameAr: l.nameAr, lat: l.lat, lng: l.lng, timeZone: l.timeZone ?? DEFAULT_TZ },
+      city: { nameAr: l.nameAr, lat: l.lat, lng: l.lng, timeZone: l.timeZone ?? browserTimeZone() },
     })),
     ...allCities().map((city) => ({ keys: [normalize(city.nameAr)], city })),
   ];

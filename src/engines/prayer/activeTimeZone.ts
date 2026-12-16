@@ -1,4 +1,4 @@
-import { browserTimeZone } from './browserTimeZone';
+import { safeTimeZone } from './browserTimeZone';
 
 let active = '';
 
@@ -7,4 +7,4 @@ export function setActiveTimeZone(timeZone: string | undefined): void {
   active = timeZone ?? '';
 }
 
-export const getActiveTimeZone = (): string => active || browserTimeZone();
+export const getActiveTimeZone = (): string => safeTimeZone(active);

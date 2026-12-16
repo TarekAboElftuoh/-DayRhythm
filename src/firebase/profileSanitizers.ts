@@ -61,6 +61,7 @@ import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import { DEFAULT_DEVICE_SETTINGS, VALID_LEAD_MINUTES, VALID_QUIET_MODES, VALID_SLEEP_STRATEGIES, VALID_THEMES, type OnePlusDeviceSettings } from './typesAndDefaults';
 import { clampFloat, clampInt, sanitizeSoundRepeats, sanitizeWeekdayList } from './fieldSanitizers';
 import { DATE_KEY_RE, TIME_24_RE } from './sanitizeShared';
+import { safeTimeZone } from '../engines/prayer/browserTimeZone';
 import { sanitizePrayerDurations } from '../engines/prayer/prayerWindows';
 import { sanitizeVibrateSoundFamilies } from '../app/vibrateSoundFamilies';
 import { profileWaveOneFields } from '../utils/waveOneSyncFields';
@@ -81,10 +82,10 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
     String(raw?.currentCityName ?? DEFAULT_LIFE_PROFILE.currentCityName)
       .trim()
       .slice(0, 100) || DEFAULT_LIFE_PROFILE.currentCityName;
-  const timeZone =
-    String(raw?.currentTimeZone ?? DEFAULT_LIFE_PROFILE.currentTimeZone)
-      .trim()
-      .slice(0, 64) || DEFAULT_LIFE_PROFILE.currentTimeZone;
+  const timeZone = safeTimeZone(
+    String(raw?.currentTimeZone ?? DEFAULT_LIFE_PROFILE.currentTimeZone).trim().slice(0, 64) ||
+      DEFAULT_LIFE_PROFILE.currentTimeZone
+  );
 
   const rawOneTimeDate = String(raw?.oneTimeSilenceDateKey ?? '').trim();
   const oneTimeSilenceDateKey = DATE_KEY_RE.test(rawOneTimeDate)

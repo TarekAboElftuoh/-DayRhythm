@@ -4,12 +4,16 @@ import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import type { SanctuarySilenceMode } from '../services/cloudState/types';
 import type { LifeProfile, TravelState } from '../types/dayrhythm';
 import { HOME_LOCATION } from '../engines/prayerEngine';
+import { safeTimeZone } from '../engines/prayer/browserTimeZone';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
+
+const withSafeZone = (location: TravelState['location']): TravelState['location'] =>
+  location.timeZone ? { ...location, timeZone: safeTimeZone(location.timeZone) } : location;
 
 export function sanitizeTravelState(raw: Partial<TravelState> | null | undefined): TravelState {
   return {
     active: Boolean(raw?.active),
-    location: raw?.location && typeof raw.location.lat === 'number' ? raw.location : HOME_LOCATION,
+    location: raw?.location && typeof raw.location.lat === 'number' ? withSafeZone(raw.location) : HOME_LOCATION,
     distanceKm: typeof raw?.distanceKm === 'number' ? raw.distanceKm : 0,
     durationMode: raw?.durationMode || 'until_return',
     returnDate: typeof raw?.returnDate === 'string' && raw.returnDate ? raw.returnDate : undefined,

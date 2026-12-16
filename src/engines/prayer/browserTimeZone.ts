@@ -1,10 +1,21 @@
-import { DEFAULT_TZ } from './defaultTimeZone';
-
-/** The device's IANA zone; DEFAULT_TZ only when Intl cannot say. */
+/** The device's IANA zone; UTC only when Intl cannot say. */
 export function browserTimeZone(): string {
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TZ;
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   } catch {
-    return DEFAULT_TZ;
+    return 'UTC';
   }
+}
+
+/** `timeZone` when Intl accepts it, else the device zone (never a silent UTC+2). */
+export function safeTimeZone(timeZone: string | undefined): string {
+  if (timeZone) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone });
+      return timeZone;
+    } catch {
+      // unknown zone name
+    }
+  }
+  return browserTimeZone();
 }

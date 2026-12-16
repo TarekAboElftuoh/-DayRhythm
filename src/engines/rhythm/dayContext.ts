@@ -8,6 +8,7 @@ import { calculateEgyptianPrayerTimes, getSpecialFastDay, getTimeZoneUtcOffsetHo
 import { weekdayOfIso } from '../prayer/prayerWindows';
 import { isTravelActiveOn } from '../schedule/travelPause';
 import { computeDailySunlightSessions } from '../sunlightEngine';
+import { localNoon } from '../prayer/localNoon';
 import { buildSunlightHardBlocks, recoverySleepBlocks } from '../sunlight/hardBlockShift';
 import { gateSunSessions } from './anchorMatrix';
 import { computeDailyRhythmPlan } from './dailyPlan';
@@ -54,7 +55,7 @@ export function buildDayContext(input: DayContextInput) {
   };
 
   const prayersOn = (days: number): PrayerTimeItem[] => calculateEgyptianPrayerTimes(
-    location, new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000), profile.adhanLeadMinutes
+    location, localNoon(addDaysToIso(iso, days), location.timeZone), profile.adhanLeadMinutes
   );
   const prayers = prayersOn(0);
   const paused = new Set(isTravelActiveOn(input.travelState, iso) ? input.travelState?.deferredCategories ?? [] : []);
@@ -76,7 +77,7 @@ export function buildDayContext(input: DayContextInput) {
 
   const sleep: [number, number] | null = plan.bedtimeMin === plan.wakeMin ? null : [plan.bedtimeMin, plan.wakeMin];
   const rawSun = input.sunSettings && computeDailySunlightSessions(prayers, null, input.sunSettings, 0,
-    buildSunlightHardBlocks(prayers, profile, weekday, sleep, [...eventBusy, ...recoverySleepBlocks(plan)]), iso);
+    buildSunlightHardBlocks(prayers, profile, weekday, sleep, [...eventBusy, ...recoverySleepBlocks(plan)]), iso, location.lat);
   const sunSessions = rawSun && gateSunSessions(rawSun, {
     enabled: Boolean(input.sunSettings?.enabled),
     deferredByTravel: paused.has('sunlight'),

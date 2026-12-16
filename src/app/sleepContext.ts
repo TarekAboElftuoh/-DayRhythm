@@ -5,6 +5,7 @@ import { calculateEgyptianPrayerTimes } from '../engines/prayerEngine';
 import { sunGateFrom, type SunGate } from '../engines/rhythm/sleepSolver/buildDayAnchors';
 import { calendarHardBlocks, calendarTailBlocks, type TimedEvent } from '../engines/sunlight/calendarHardBlocks';
 import { readStoredSunlight } from './sunlightStore';
+import { localNoon } from '../engines/prayer/localNoon';
 
 /** The sun sessions to leave room for; none while travel defers sunlight. */
 export function storedSunGate(travelState?: TravelState): SunGate | undefined {
@@ -21,11 +22,11 @@ export function sleepContextFor(input: {
   travelState?: TravelState;
 }) {
   const noon = Date.parse(`${input.todayIso}T12:00:00Z`);
-  const dayAt = (days: number) => new Date(noon + days * 86_400_000);
+  const isoAt = (days: number) => new Date(noon + days * 86_400_000).toISOString().slice(0, 10);
   const prayersOn = (days: number) =>
-    calculateEgyptianPrayerTimes(input.location, dayAt(days), input.adhanLeadMinutes);
+    calculateEgyptianPrayerTimes(input.location, localNoon(isoAt(days), input.location.timeZone), input.adhanLeadMinutes);
   const events = input.calendarEvents ?? [];
-  const tomorrowIso = dayAt(1).toISOString().slice(0, 10);
+  const tomorrowIso = isoAt(1);
   return {
     tomorrowIso,
     yesterdayPrayers: prayersOn(-1),
