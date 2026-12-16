@@ -30,7 +30,7 @@ export function HabitDialArtwork({
           const tint = TINTS[s.key] ?? '#94a3b8';
           return (
             <path
-              key={s.key}
+              key={`${s.key}:${s.start}`}
               d={arcPath(s.start / 4 + 0.6, s.end / 4 - 0.6)}
               fill={tint}
               fillOpacity={on ? 0.38 : 0.13}
