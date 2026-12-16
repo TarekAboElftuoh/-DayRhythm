@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_LIFE_PROFILE } from '../../engines/rhythm/constants';
 import { buildLockedIntervalsAndBlocks } from '../../engines/rhythm/timelineIntervals';
 import { buildSystemBackgroundBlocks } from '../../engines/rhythm/timelineSystemBlocks';
+import { SLEEP_TAIL_BLOCK_ID } from '../../engines/rhythm/timelineTypes';
 import type { DailyRhythmPlan, PrayerTimeItem } from '../../types/dayrhythm';
 import { createDayYMapper } from './dayYMapper';
 import { buildGridStructure, buildSpans, SUHOOR_ANCHOR_PX, WAKE_ANCHOR_PX } from './timeGridLayout';
@@ -34,7 +35,8 @@ describe('wake / suhoor ribbons', () => {
     const { find, height } = grid({ isFastingToday: true, dayStartMin: 255 });
     expect(find('wakeup_daily')).toBeUndefined();
     expect(find('locked_suhoor')?.titleAr).toBe('الاستيقاظ والسحور');
-    expect(find('locked_seasonal_sleep')?.endMin).toBe(1440 + 255);
+    expect(find(SLEEP_TAIL_BLOCK_ID)).toMatchObject({ startMin: 0, endMin: 255, titleAr: 'تتمة النوم' });
+    expect(find('locked_seasonal_sleep')).toMatchObject({ startMin: 1290, endMin: 1440 });
     expect(height(0, 255)).toBeCloseTo(44, 4);
     expect(height(255, find('locked_prayer_fajr')!.startMin)).toBeCloseTo(SUHOOR_ANCHOR_PX, 4);
   });

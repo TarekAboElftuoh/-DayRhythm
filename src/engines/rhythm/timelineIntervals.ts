@@ -16,7 +16,7 @@ import { durationForward, wrap1440 } from './constants';
 import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows } from '../prayer/prayerWindows';
 import { parseTime24Minutes } from './freeWindows';
-import type { DayTimelineLockedBlock, LockedInterval } from './timelineTypes';
+import { SLEEP_TAIL_BLOCK_ID, type DayTimelineLockedBlock, type LockedInterval } from './timelineTypes';
 
 export { resolveSuhoorStartMin };
 
@@ -45,26 +45,18 @@ export function buildLockedIntervalsAndBlocks(
   nightWall(morningStart, dawn);
   nightWall(tonight, 1440);
 
-  // Display only: today's wake can precede the solved night end (fasting today, not tomorrow),
-  // and the sleep slice would then swallow the wake and Suhoor ribbons.
-  const fullSleepMin = Math.max(60, plan.coreNightSleepMin);
+  // Display only, one night per slice: this morning's tail ends on today's wake (Suhoor when fasting),
+  // tonight's block is the in-bed span to midnight. Same bounds as the walls above: gap 0, no wrap.
   const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  const dawnMin = plan.isFastingToday
-    ? Math.min(plan.dayStartMin, resolveSuhoorStartMin(plan, profile, fajrMin))
-    : plan.dayStartMin;
-  const toDayStart = wrap1440(dawnMin - plan.bedtimeMin);
-  const sleepMin = toDayStart >= 60 && toDayStart < fullSleepMin ? toDayStart : fullSleepMin;
-  lockedBlocks.push({
-    id: 'locked_seasonal_sleep',
-    kind: 'sleep',
-    titleAr: 'النوم الليلي الموسمي',
-    emoji: '🛏️',
-    startMin: plan.bedtimeMin,
-    endMin: plan.bedtimeMin + sleepMin,
-    durationMin: sleepMin,
-    isLocked: true,
-    subtitleAr: plan.seasonalSleep?.phaseLabelAr ?? 'نوم محمي',
-  });
+  const tailEnd = plan.isFastingToday ? Math.min(dawn, resolveSuhoorStartMin(plan, profile, fajrMin)) : dawn;
+  const sleepBlock = (id: string, titleAr: string, startMin: number, endMin: number) => {
+    if (endMin > startMin) lockedBlocks.push({
+      id, kind: 'sleep', titleAr, emoji: '🛏️', startMin, endMin, durationMin: endMin - startMin,
+      isLocked: true, subtitleAr: plan.seasonalSleep?.phaseLabelAr ?? 'نوم محمي',
+    });
+  };
+  sleepBlock(SLEEP_TAIL_BLOCK_ID, 'تتمة النوم', morningStart, tailEnd);
+  sleepBlock('locked_seasonal_sleep', 'النوم الليلي الموسمي', tonight, 1440);
 
   if (plan.isFastingToday) {
     const suhoorStart = resolveSuhoorStartMin(plan, profile, fajrMin);

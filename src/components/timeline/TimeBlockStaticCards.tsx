@@ -3,6 +3,7 @@ import { Lock, Moon } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelineLockedBlock } from '../../engines/lifeRhythmEngine';
+import { SLEEP_TAIL_BLOCK_ID } from '../../engines/rhythm/timelineTypes';
 import type { BackgroundGridItem } from './types';
 import { MedDoseButtons } from './MedDoseButtons';
 import { DOSE_COLLISION_NOTE_AR } from '../../engines/rhythm/medicationSchedule';
@@ -46,7 +47,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   const segStart = sliceStartMin ?? block.startMin;
   const segEnd = sliceEndMin ?? block.endMin;
   const segDur = segEnd > segStart ? segEnd - segStart : block.durationMin;
-  const title = isSleep && isContinuation ? (language === 'ar' ? 'تتمة النوم' : 'Sleep continuation') : block.titleAr;
+  const title = isSleep && (isContinuation || block.id === SLEEP_TAIL_BLOCK_ID) ? (language === 'ar' ? 'تتمة النوم' : 'Sleep continuation') : block.titleAr;
   const rangeText = compactRange(formatMinutes12h(segStart, language), formatMinutes12h(segEnd, language));
 
   return (

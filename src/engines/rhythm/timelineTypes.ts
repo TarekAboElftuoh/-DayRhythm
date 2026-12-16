@@ -168,6 +168,9 @@ export interface LockedInterval {
   postFajrRest?: boolean;
 }
 
+/** This morning's sleep slice (previous bed -> today's wake). Tonight's slice keeps 'locked_seasonal_sleep'. */
+export const SLEEP_TAIL_BLOCK_ID = 'locked_sleep_tail';
+
 /** Only these locked kinds are fixed anchors: they reserve timeline space and split free slots. */
 const BLOCKING_ANCHOR_KINDS: ReadonlySet<DayTimelineLockedKind> = new Set<DayTimelineLockedKind>([
   'prayer',

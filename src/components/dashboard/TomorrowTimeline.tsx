@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react
 import { formatMinutes24h } from '../../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, nextDayTaskCompleted, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { BlockEditorSheet } from '../timeline/BlockEditorSheet';
-import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
+import { isBlockingAnchor, SLEEP_TAIL_BLOCK_ID } from '../../engines/rhythm/timelineTypes';
 import { eventOverlapSnapshot, subscribeEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
 import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
 import { buildVisibleTomorrowModel, resolveProfileLocationOn } from '../../engines/rhythm/occupiedSchedule';
@@ -121,7 +121,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   const viewModel = useMemo(() => withSystemTasks(rawModel, showSystem), [rawModel, showSystem]);
 
   const nodes = useMemo<TimelineRenderNode[]>(() => [
-    ...viewModel.lockedBlocks.filter((b) => showSystem || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - viewModel.wakeMin + 1440) % 1440, data: b })),
+    ...viewModel.lockedBlocks.filter((b) => showSystem || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: b.id === SLEEP_TAIL_BLOCK_ID ? -1 : (b.startMin - viewModel.wakeMin + 1440) % 1440, data: b })),
     ...viewModel.placedBlocks.filter((p) => showSystem || !isBackgroundTimelineItem(p)).map((p) => ({ kind: 'placed' as const, sortMin: (p.startMin - viewModel.wakeMin + 1440) % 1440, data: p })),
   ].sort((a, b) => a.sortMin - b.sortMin), [viewModel, showSystem]);
 

@@ -2,7 +2,7 @@ import { exactSlot, type DragMode } from '../engines/rhythm/resizeClamp';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { formatMinutes24h } from '../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../engines/lifeRhythmEngine';
-import { isBlockingAnchor } from '../engines/rhythm/timelineTypes';
+import { isBlockingAnchor, SLEEP_TAIL_BLOCK_ID } from '../engines/rhythm/timelineTypes';
 import {
   isBackgroundTimelineItem,
   type DayTimelineViewProps,
@@ -66,7 +66,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
 
   const nodes = useMemo<TimelineRenderNode[]>(() => {
     const merged: TimelineRenderNode[] = [
-      ...viewModel.lockedBlocks.filter((b) => showBackgroundEvents || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: (b.startMin - viewModel.wakeMin + 1440) % 1440, data: b })),
+      ...viewModel.lockedBlocks.filter((b) => showBackgroundEvents || isBlockingAnchor(b)).map((b) => ({ kind: 'locked' as const, sortMin: b.id === SLEEP_TAIL_BLOCK_ID ? -1 : (b.startMin - viewModel.wakeMin + 1440) % 1440, data: b })),
       ...viewModel.placedBlocks.filter((p) => showBackgroundEvents || !isBackgroundTimelineItem(p)).map((p) => ({ kind: 'placed' as const, sortMin: (p.startMin - viewModel.wakeMin + 1440) % 1440, data: p })),
     ];
     return merged.sort((a, b) => a.sortMin - b.sortMin);
