@@ -9,6 +9,7 @@ import { detachTime24, magnetBackupAnchor, magnetPeriodLabelAr, resolveMagnetEdg
 import { computeDailySunlightSessions } from '../../../engines/sunlightEngine';
 import { haptic } from '../../../services/hapticBridge';
 import type { DashboardController } from '../useDashboardController';
+import { dialRestBands } from './dialRestBands';
 import { linkedDialMin, wrapDayMin } from './habitDialMath';
 import { dialAnchorAt, edgeKey, type DialEdge } from './radialDialMath';
 
@@ -105,6 +106,11 @@ export function useHabitMagnets({
     return windows.map((w) => ({ period: w.prayer.id as HabitMagnetPeriod, from: Math.max(0, w.startMin - guard), to: w.endMin }));
   }, [windows, lifeProfile]);
 
+  const restBands = useMemo(
+    () => dialRestBands(prayers, dailyRhythmPlan, lifeProfile, weekday),
+    [prayers, dailyRhythmPlan, lifeProfile, weekday],
+  );
+
   const periods = useMemo<MagnetPeriodOption[]>(
     () => buildMagnetPeriods(dailyRhythmPlan, prayers, windows, sessions, weekday),
     [windows, sessions, weekday, prayers, dailyRhythmPlan],
@@ -152,5 +158,5 @@ export function useHabitMagnets({
     haptic('click');
   };
 
-  return { arcs, sessions, periods, edges, slot, sideReason, link, detach };
+  return { arcs, restBands, sessions, periods, edges, slot, sideReason, link, detach };
 }
