@@ -1,8 +1,9 @@
 import { Content } from '@google/genai';
 import { sanitizeGeminiOutputText } from '../../src/services/geminiSanitizer';
 import {
-  getCairoTodayIso,
-  getCairoNowTime12,
+  getTodayIso,
+  getNowTime12,
+  payloadTimeZone,
   formatServerIsoTo12h,
   DAYRHYTHM_SYSTEM_INSTRUCTION,
   proposeCalendarActionsDeclaration,
@@ -61,8 +62,9 @@ export function buildChatSystemInstruction(
   // Plain conversation skips the calendar/tasks/meds dumps and the old archive:
   // they were pure prefill latency on every "ازيك".
   const lean = Boolean(options?.lean);
-  const todayCairo = getCairoTodayIso();
-  const nowCairo12 = getCairoNowTime12();
+  const timeZone = payloadTimeZone(payload);
+  const todayIso = getTodayIso(timeZone);
+  const now12 = getNowTime12(timeZone);
   const dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   const memoriesArr = Array.isArray(payload.memories)
@@ -84,7 +86,7 @@ export function buildChatSystemInstruction(
     !lean && Array.isArray(payload.calendarEvents) && payload.calendarEvents.length > 0
       ? `\n\nأحداث Google Calendar:\n${payload.calendarEvents
           .slice(0, 18)
-          .map((e) => `- [id=${e.id}${e.calendarId ? `|cal=${e.calendarId}` : ''}] ${e.summary} | ${formatServerIsoTo12h(e.start)}${e.end ? `–${formatServerIsoTo12h(e.end)}` : ''}`)
+          .map((e) => `- [id=${e.id}${e.calendarId ? `|cal=${e.calendarId}` : ''}] ${e.summary} | ${formatServerIsoTo12h(e.start, timeZone)}${e.end ? `–${formatServerIsoTo12h(e.end, timeZone)}` : ''}`)
           .join('\n')}`
       : '';
 
@@ -140,7 +142,7 @@ export function buildChatSystemInstruction(
       : '';
 
   const contextText = (payload.contextSummary ?? '').slice(0, lean ? 600 : 1800);
-  const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayCairo} | الوقت الآن: ${nowCairo12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.${memoriesBlock}${longTermArchiveBlock}\n\n=== الدستور والسياق ===\n${contextText}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
+  const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayIso} | الوقت الآن: ${now12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.${memoriesBlock}${longTermArchiveBlock}\n\n=== الدستور والسياق ===\n${contextText}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
 
   return { systemInstruction, memoriesAppliedCount: memoriesArr.length };
 }
@@ -214,7 +216,8 @@ export function buildChatCacheKey(payload: ChatRequestPayload, formattedHistory:
     : [];
   return hashCacheKey([
     'chat_v2',
-    getCairoTodayIso(),
+    getTodayIso(payloadTimeZone(payload)),
+    payloadTimeZone(payload),
     timeBucket10m,
     normalizeQueryForCache(payload.message ?? ''),
     historySig,

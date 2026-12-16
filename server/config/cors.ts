@@ -47,7 +47,7 @@ export function corsMiddleware(req: Request, res: Response, next: NextFunction):
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.setHeader(
       'Access-Control-Allow-Headers',
-      'Content-Type, Authorization, Cache-Control, x-user-uid, x-client-id'
+      'Content-Type, Authorization, Cache-Control, x-user-uid, x-client-id, x-firebase-id-token, x-time-zone'
     );
     if (req.method === 'OPTIONS') {
       res.status(204).end();

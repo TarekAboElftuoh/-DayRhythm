@@ -14,7 +14,8 @@ function decodeXmlEntities(str: string): string {
 export async function fetchLiveWebSearchFallback(
   query: string,
   lat = 31.1953,
-  lng = 31.5212
+  lng = 31.5212,
+  timeZone = 'UTC'
 ): Promise<{ contextText: string; sources: Array<{ title: string; uri: string }> }> {
   const sources: Array<{ title: string; uri: string }> = [];
   const snippets: string[] = [];
@@ -27,7 +28,7 @@ export async function fetchLiveWebSearchFallback(
   if (wantsWeather) {
     tasks.push(
       fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Africa%2FCairo&forecast_days=2`,
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=${encodeURIComponent(timeZone)}&forecast_days=2`,
         { signal: AbortSignal.timeout(4000) }
       )
         .then((r) => (r.ok ? r.json() : null))

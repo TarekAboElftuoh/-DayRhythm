@@ -1,3 +1,4 @@
+import { TIME_ZONE_HEADER } from '../config/time';
 import type { Express } from 'express';
 import { ThinkingLevel, type GoogleGenAI } from '@google/genai';
 import { sanitizeGeminiOutputText, extractPendingProposalFromFunctionCalls } from '../../src/services/geminiSanitizer';
@@ -28,6 +29,7 @@ export function registerGeminiChatRoutes(app: Express): void {
   // 3A. Fast Streaming Multi-turn Gemini Chat (SSE with TCP_NODELAY + TTL/LRU Caching + automatic failover)
   app.post('/api/chat/stream', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const payload = (req.body ?? {}) as ChatRequestPayload;
+      payload.timeZone = req.get(TIME_ZONE_HEADER) || payload.timeZone;
     if (!payload?.message || typeof payload.message !== 'string') {
       res.status(400).json({ error: 'الرسالة مطلوبة.' });
       return;
@@ -50,6 +52,7 @@ export function registerGeminiChatRoutes(app: Express): void {
     const startedAt = Date.now();
     try {
       const payload = (req.body ?? {}) as ChatRequestPayload;
+      payload.timeZone = req.get(TIME_ZONE_HEADER) || payload.timeZone;
       if (!payload?.message || typeof payload.message !== 'string') {
         res.status(400).json({ error: 'الرسالة مطلوبة.' });
         return;

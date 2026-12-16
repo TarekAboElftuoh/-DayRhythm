@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DynamicHabit } from '../types/dayrhythm';
-import { computeCairoEventRange } from '../../server/config/time';
+import { computeEventRange } from '../../server/config/time';
 import { advanceReopenedKeys, type ReopenedKeys } from '../components/dashboard/reopenedKeys';
 import { overridesAfterSave } from '../engines/rhythm/habitMovePatch';
 import { computeDailyRhythmPlan, DEFAULT_LIFE_PROFILE, mapMinutesToHabitAnchor, resolveHabitsForDay } from '../engines/lifeRhythmEngine';
@@ -20,7 +20,7 @@ describe('new item defaults', () => {
 
   it('gives an event without a duration 5 minutes, offline and on the server', () => {
     expect(applyOfflineActionsToBlocks([], [{ operation: 'create', title: 'مكالمة', startTime24: '10:00' } as never])[0].durationMin).toBe(5);
-    const range = computeCairoEventRange(TODAY, '10:00');
+    const range = computeEventRange('Africa/Cairo', TODAY, '10:00');
     expect(Date.parse(range.endDateTime) - Date.parse(range.startDateTime)).toBe(5 * 60_000);
   });
 });

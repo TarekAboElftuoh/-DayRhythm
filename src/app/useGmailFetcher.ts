@@ -147,7 +147,7 @@ export function useGmailAndWorkspace({
         if (firebaseIdToken) {
           try {
             proxied = await apiFetchJson<GmailProxyReply>('/api/gmail/digest', {
-              headers: { Authorization: `Bearer ${token}`, 'X-Firebase-Id-Token': firebaseIdToken },
+              headers: { Authorization: `Bearer ${token}`, 'X-Firebase-Id-Token': firebaseIdToken, 'x-time-zone': activeTimeZone },
               signal: controller.signal,
             });
           } catch (proxyErr: unknown) {

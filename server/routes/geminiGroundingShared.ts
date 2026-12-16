@@ -7,6 +7,7 @@ export interface GroundingInput {
   memories?: Array<{ ruleText: string; category?: string }>;
   constitutionBrief?: string;
   bypassCache?: boolean;
+  timeZone?: string;
 }
 
 export interface GroundingIO {

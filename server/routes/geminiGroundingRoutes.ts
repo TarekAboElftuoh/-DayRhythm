@@ -1,3 +1,4 @@
+import { TIME_ZONE_HEADER } from '../config/time';
 import type { Express } from 'express';
 import { requireFirebaseAuth } from '../security';
 import { formatFriendlyGeminiErrorAr, geminiHttpLimiter, startSse } from './geminiShared';
@@ -10,6 +11,7 @@ export function registerGeminiGroundingRoutes(app: Express): void {
   app.post('/api/maps/stream', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
     const input = (req.body ?? {}) as GroundingInput;
+    input.timeZone = req.get(TIME_ZONE_HEADER) || input.timeZone;
     if (!input.query || typeof input.query !== 'string') {
       res.status(400).json({ error: 'استعلام الخرائط مطلوب.' });
       return;
@@ -35,6 +37,7 @@ export function registerGeminiGroundingRoutes(app: Express): void {
     const startedAt = Date.now();
     try {
       const input = (req.body ?? {}) as GroundingInput;
+      input.timeZone = req.get(TIME_ZONE_HEADER) || input.timeZone;
       if (!input.query || typeof input.query !== 'string') {
         res.status(400).json({ error: 'استعلام الخرائط مطلوب.' });
         return;
@@ -54,6 +57,7 @@ export function registerGeminiGroundingRoutes(app: Express): void {
   app.post('/api/search/stream', requireFirebaseAuth, geminiHttpLimiter.middleware, async (req, res) => {
     const startedAt = Date.now();
     const input = (req.body ?? {}) as GroundingInput;
+    input.timeZone = req.get(TIME_ZONE_HEADER) || input.timeZone;
     if (!input.query || typeof input.query !== 'string') {
       res.status(400).json({ error: 'استعلام البحث مطلوب.' });
       return;
@@ -79,6 +83,7 @@ export function registerGeminiGroundingRoutes(app: Express): void {
     const startedAt = Date.now();
     try {
       const input = (req.body ?? {}) as GroundingInput;
+      input.timeZone = req.get(TIME_ZONE_HEADER) || input.timeZone;
       if (!input.query || typeof input.query !== 'string') {
         res.status(400).json({ error: 'استعلام البحث مطلوب.' });
         return;

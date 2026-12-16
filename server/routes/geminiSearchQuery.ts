@@ -1,4 +1,4 @@
-import { getCairoTodayIso, getGeminiClient } from '../config';
+import { getGeminiClient, getTodayIso, safeTimeZone } from '../config';
 import { GeminiTtlLruCache } from './geminiShared';
 import {
   GROUNDING_MODEL,
@@ -26,10 +26,11 @@ function buildSearchCacheKey(
   lat: number,
   lng: number,
   memories?: Array<{ ruleText: string; category?: string }>,
-  constitutionBrief?: string
+  constitutionBrief?: string,
+  timeZone = 'UTC'
 ): string {
   return buildGeoCacheKey(
-    ['search_v1', getCairoTodayIso()],
+    ['search_v1', getTodayIso(timeZone), timeZone],
     query,
     lat,
     lng,
@@ -64,7 +65,8 @@ export async function runSearchQuery(
   const latitude = typeof lat === 'number' ? lat : 31.1953;
   const longitude = typeof lng === 'number' ? lng : 31.5212;
   const memoriesAppliedCount = Array.isArray(memories) ? memories.length : 0;
-  const cacheKey = buildSearchCacheKey(query, latitude, longitude, memories, constitutionBrief);
+  const timeZone = safeTimeZone(input.timeZone);
+  const cacheKey = buildSearchCacheKey(query, latitude, longitude, memories, constitutionBrief, timeZone);
 
   if (!bypassCache) {
     const cached = searchResponseCache.get(cacheKey);
@@ -144,7 +146,7 @@ export async function runSearchQuery(
 
   // 2) Live Multi-Source Web Search Fallback + Gemini synthesis
   io.emit({ type: 'status', text: 'جارٍ تحليل المصادر وصياغة الإجابة الفورية...' });
-  const liveWeb = await fetchLiveWebSearchFallback(query, latitude, longitude);
+  const liveWeb = await fetchLiveWebSearchFallback(query, latitude, longitude, timeZone);
 
   const synthConfig = {
     systemInstruction: `أنت باحث ذكي وسريع في إيقاع اليوم. أجب بالعربية بدقة ووضوح واختصار مستنداً إلى البيانات الحية المرفقة، وحوّل أي وقت إلى نظام 12 ساعة (ص/م) مع احترام الدستور الشخصي وذاكرة المستخدم.${constitutionBrief ? `\n${constitutionBrief.slice(0, 500)}` : ''}${memLines}`,

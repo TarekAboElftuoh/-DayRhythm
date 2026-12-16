@@ -118,6 +118,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
                 'X-Firebase-Id-Token': firebaseIdToken,
                 ...(p.firebaseUser?.uid ? { 'x-user-uid': p.firebaseUser.uid } : {}),
                 'x-client-id': p.clientIdRef.current,
+                'x-time-zone': p.activeTimeZone,
               },
               body: JSON.stringify({ actions, undoSnapshot: undoSnap }),
             }

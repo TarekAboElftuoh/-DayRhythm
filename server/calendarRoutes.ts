@@ -1,7 +1,9 @@
 import type { Express } from 'express';
 import {
   getGoogleCalendarClient,
-  computeCairoEventRange,
+  computeEventRange,
+  safeTimeZone,
+  TIME_ZONE_HEADER,
   type CalendarActionProposal,
 } from './config';
 import { fetchMergedCalendarEvents } from './calendarEvents';
@@ -49,6 +51,7 @@ export function registerCalendarRoutes(app: Express): void {
         return;
       }
 
+      const timeZone = safeTimeZone(req.get(TIME_ZONE_HEADER));
       const cal = getGoogleCalendarClient(authHeader);
       const results: Array<{
         title: string;
@@ -66,7 +69,8 @@ export function registerCalendarRoutes(app: Express): void {
       for (const act of actions) {
         const op = act.operation;
         const calendarId = act.calendarId || 'primary';
-        const { startDateTime, endDateTime } = computeCairoEventRange(
+        const { startDateTime, endDateTime } = computeEventRange(
+          timeZone,
           act.dateIso,
           act.startTime24,
           act.durationMinutes
@@ -130,8 +134,8 @@ export function registerCalendarRoutes(app: Express): void {
             requestBody: {
               summary: act.title,
               description: act.description,
-              start: { dateTime: startDateTime, timeZone: 'Africa/Cairo' },
-              end: { dateTime: endDateTime, timeZone: 'Africa/Cairo' },
+              start: { dateTime: startDateTime, timeZone },
+              end: { dateTime: endDateTime, timeZone },
             },
           });
           results.push({
@@ -164,8 +168,8 @@ export function registerCalendarRoutes(app: Express): void {
               summary: act.title,
               description:
                 act.description ?? 'تم الإنشاء والمزامنة عبر شات Gemini · إيقاع اليوم DayRhythm',
-              start: { dateTime: startDateTime, timeZone: 'Africa/Cairo' },
-              end: { dateTime: endDateTime, timeZone: 'Africa/Cairo' },
+              start: { dateTime: startDateTime, timeZone },
+              end: { dateTime: endDateTime, timeZone },
               recurrence,
             },
           });

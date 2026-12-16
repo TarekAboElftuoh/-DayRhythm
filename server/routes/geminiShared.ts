@@ -1,3 +1,4 @@
+import type { payloadTimeZone } from '../config/time';
 import crypto from 'crypto';
 import type { Response } from 'express';
 import { createRateLimiter } from '../security';
@@ -42,6 +43,8 @@ export function markGeminiProbeOnline(model: string, latencyMs: number): void {
 }
 
 export interface ChatRequestPayload {
+  timeZone?: string;
+  settingsSnapshot?: NonNullable<Parameters<typeof payloadTimeZone>[0]>['settingsSnapshot'];
   message?: string;
   bypassCache?: boolean;
   history?: Array<{ role: 'user' | 'model'; text: string }>;

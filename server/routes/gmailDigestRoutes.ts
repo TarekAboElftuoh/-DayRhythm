@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import { ThinkingLevel, Type } from '@google/genai';
 import { requireFirebaseIdTokenHeader } from '../security';
-import { getCairoTodayIso, getGeminiClient } from '../config';
+import { getGeminiClient, getTodayIso, safeTimeZone, TIME_ZONE_HEADER } from '../config';
 import { formatFriendlyGeminiErrorAr } from './geminiShared';
 
 export function registerGmailDigestRoutes(app: Express): void {
@@ -10,10 +10,7 @@ export function registerGmailDigestRoutes(app: Express): void {
     try {
       const authHeader = req.headers.authorization;
       if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        res.status(401).json({
-          error: 'يرجى تسجيل الدخول بحساب جوجل لقراءة ملخص Gmail.',
-          needsReauth: true,
-        });
+        res.status(401).json({ error: 'يرجى تسجيل الدخول بحساب جوجل لقراءة ملخص Gmail.', needsReauth: true });
         return;
       }
 
@@ -101,7 +98,7 @@ export function registerGmailDigestRoutes(app: Express): void {
         return;
       }
 
-      const todayCairo = getCairoTodayIso();
+      const todayIso = getTodayIso(safeTimeZone(req.get(TIME_ZONE_HEADER)));
       const emailListPrompt = candidateEmails
         .map(
           (e, i) =>
@@ -118,7 +115,7 @@ export function registerGmailDigestRoutes(app: Express): void {
         try {
           const genPromise = ai.models.generateContent({
             model: digestModel,
-            contents: `اليوم (القاهرة): ${todayCairo}\nرسائل البريد:\n${emailListPrompt}\nاستخرج فقط المواعيد الحقيقية (اجتماع، مقابلة، سفر، طبي، تسليم مهم، توصيل) وتجاهل الإعلانات والنشرات. أرجع JSON فقط.`,
+            contents: `اليوم: ${todayIso}\nرسائل البريد:\n${emailListPrompt}\nاستخرج فقط المواعيد الحقيقية (اجتماع، مقابلة، سفر، طبي، تسليم مهم، توصيل) وتجاهل الإعلانات والنشرات. أرجع JSON فقط.`,
             config: {
               ...(digestModel === 'gemini-4-hydrogen'
                 ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
@@ -202,7 +199,7 @@ export function registerGmailDigestRoutes(app: Express): void {
         const dateIso =
           item.dateIso && /^\d{4}-\d{2}-\d{2}$/.test(item.dateIso)
             ? item.dateIso
-            : todayCairo;
+            : todayIso;
         const startTime24 =
           item.startTime24 && /^\d{1,2}:\d{2}$/.test(item.startTime24)
             ? item.startTime24.padStart(5, '0')
@@ -229,9 +226,7 @@ export function registerGmailDigestRoutes(app: Express): void {
             dateIso,
             startTime24,
             durationMinutes,
-            description: `مُستخرج من Gmail (${String(item.sender ?? '').slice(0, 60)}): ${String(
-              item.summaryAr ?? ''
-            ).slice(0, 180)}`,
+            description: `مُستخرج من Gmail (${String(item.sender ?? '').slice(0, 60)}): ${String(item.summaryAr ?? '').slice(0, 180)}`,
           },
         };
       });
