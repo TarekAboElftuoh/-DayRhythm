@@ -49,6 +49,8 @@ export function buildDialMagnets(
   sunlightSessions: DialSunlight, habitDurationMin: number
 ): Magnet[] {
   return MAGNET_KEYS.flatMap((key) => {
+    // A sun session missing from the list is switched off: it offers no magnet.
+    if (sunlightSessions && key.startsWith('sun-') && !sunlightSessions.some((s) => key.replace(/-end$/, '') === `sun-${s.id}`)) return [];
     const w = getHabitAnchorWindow(key, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitDurationMin);
     return w ? [{ key, min: wrapDayMin(Math.round(anchorWindowStart(w, habitDurationMin))) }] : [];
   });

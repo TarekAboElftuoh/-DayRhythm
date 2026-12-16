@@ -9,7 +9,7 @@ import { dragGap, GAP_PX_PER_MIN } from '../../habits/HabitGapStrip';
 import { resolveDialTimeTarget } from './habitDialMath';
 import { buildHabitPayload } from './habitPayload';
 import { edgeKey, nearestEdge, type DialEdge } from './radialDialMath';
-import { buildMagnetPeriods, evaluateSideReason, resolveDialEdges } from './useHabitMagnets';
+import { buildMagnetPeriods, dialSunSessions, evaluateSideReason, resolveDialEdges } from './useHabitMagnets';
 
 const windows = resolvePrayerWindows(prayers, profile, 2);
 const ctxFor = (sessions: HabitSunSessions) => ({
@@ -26,16 +26,17 @@ const previewFor = (sessions: HabitSunSessions, durationMin = 15, reminderOnly =
     previewMagnetSlot(null, magnet, durationMin, [], ctxFor(override ?? sessions), undefined, reminderOnly);
 
 describe('sunlight start-of-period dial magnet snap', () => {
-  it('snaps to the start of every sunlight period on both clear and cloudy/off days', () => {
+  it('snaps to the start of every sunlight period on clear, cloudy, travel and quiet days', () => {
     const clear = sunSessions;
     const cloudy = gateSunSessions(sunSessions.map((s) => ({ ...s, isCloudBlocked: true })), {
       enabled: true, deferredByTravel: false, quietDay: false,
     });
-    const off = gateSunSessions(sunSessions.map((s) => ({ ...s, enabled: false })), {
-      enabled: false, deferredByTravel: false, quietDay: false,
-    });
+    const travel = gateSunSessions(sunSessions, { enabled: true, deferredByTravel: true, quietDay: false });
+    const quiet = gateSunSessions(sunSessions, { enabled: true, deferredByTravel: false, quietDay: true });
 
-    for (const sessions of [clear, cloudy, off]) {
+    for (const given of [clear, cloudy, travel, quiet]) {
+      const sessions = dialSunSessions(given);
+      expect(sessions).toHaveLength(sunSessions.length);
       const periods = buildMagnetPeriods(plan, prayers, windows, sessions, 2);
       const edges = resolveDialEdges(periods, sessions, ctxFor(sessions));
 
@@ -53,6 +54,17 @@ describe('sunlight start-of-period dial magnet snap', () => {
         expect(approach).toMatchObject({ kind: 'edge', edge: { period, edge: 'before', min: s.startMinutes } });
       }
     }
+  });
+
+  it('offers no sunlight edge for sessions switched off in settings', () => {
+    const off = gateSunSessions(sunSessions.map((s) => ({ ...s, enabled: false })), {
+      enabled: false, deferredByTravel: false, quietDay: false,
+    });
+    const sessions = dialSunSessions(off);
+    const periods = buildMagnetPeriods(plan, prayers, windows, sessions, 2);
+    const edges = resolveDialEdges(periods, sessions, ctxFor(sessions));
+    expect(sessions).toEqual([]);
+    expect([...periods, ...edges].filter((x) => x.period.startsWith('sun-'))).toEqual([]);
   });
 
   it('hands off cleanly to sun-*:before instead of letting an adjacent held edge swallow it', () => {

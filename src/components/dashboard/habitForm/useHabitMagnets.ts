@@ -15,12 +15,20 @@ import { dialAnchorAt, edgeKey, type DialEdge } from './radialDialMath';
 
 export type HabitMagnetProps = Pick<
   DashboardController,
-  | 'habitMagnet' | 'setHabitMagnet' | 'previewHabitMagnet' | 'setHabitAnchor' | 'setHabitFixedTime24'
+  | 'habitMagnet' | 'setHabitMagnet' | 'previewHabitMagnet' | 'habitAnchor' | 'setHabitAnchor' | 'setHabitFixedTime24'
   | 'prayers' | 'dailyRhythmPlan' | 'lifeProfile' | 'sunlightSessions' | 'todayCairoIso'
 >;
 
 export type MagnetPeriodOption = { period: HabitMagnetPeriod; labelAr: string; rangeAr: string };
 export type PrayerArc = { period: HabitMagnetPeriod; from: number; to: number };
+
+/**
+ * Sessions the dial shows: one switched off in settings leaves no arc, chip or snap edge. Cloud, travel and quiet
+ * days stay (still enabled); so does an off session the edited habit is already linked to.
+ */
+export function dialSunSessions<T extends Pick<HabitSunSession, 'id' | 'enabled'>>(all: ReadonlyArray<T>, linked?: string): T[] {
+  return all.filter((s) => s.enabled !== false || linked?.replace(/-end$/, '') === `sun-${s.id}`);
+}
 
 /** Builds the magnet period list in real day order: wake first → prayers/sunlight by elapsed min from wake → sleep last. */
 export function buildMagnetPeriods(
@@ -94,11 +102,15 @@ export function evaluateSideReason(
 
 /** Periods, dial arcs, drag edges and the bind / detach actions of the habit magnet. */
 export function useHabitMagnets({
-  habitMagnet, setHabitMagnet, previewHabitMagnet, setHabitAnchor, setHabitFixedTime24,
+  habitMagnet, setHabitMagnet, previewHabitMagnet, habitAnchor, setHabitAnchor, setHabitFixedTime24,
   prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, todayCairoIso,
 }: HabitMagnetProps) {
   const weekday = weekdayOfIso(todayCairoIso) ?? dailyRhythmPlan.weekday;
-  const sessions = useMemo(() => sunlightSessions ?? computeDailySunlightSessions(prayers, null), [sunlightSessions, prayers]);
+  const linkedPeriod = habitMagnet?.period ?? habitAnchor;
+  const sessions = useMemo(
+    () => dialSunSessions(sunlightSessions ?? computeDailySunlightSessions(prayers, null), linkedPeriod),
+    [sunlightSessions, prayers, linkedPeriod],
+  );
   const windows = useMemo(() => resolvePrayerWindows(prayers, lifeProfile, weekday), [prayers, lifeProfile, weekday]);
 
   const arcs = useMemo<PrayerArc[]>(() => {
