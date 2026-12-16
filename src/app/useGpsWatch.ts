@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import type React from 'react';
+import type { LifeProfile } from '../types/dayrhythm';
 import { DEFAULT_TZ, haversineDistanceKm, resolveOfflineCityName } from '../engines/prayerEngine';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
-import { hasSavedPreciseCoords, shouldAcceptFix, WATCH_MAX_AGE_MS, WATCH_MIN_MOVE_KM } from './gpsGuards';
+import { hasSavedPreciseLocation, shouldAcceptFix, WATCH_MAX_AGE_MS, WATCH_MIN_MOVE_KM } from './gpsGuards';
 import type { GpsFix, GpsRoute } from './travelGps';
 
 interface Params {
+  homeRef: React.MutableRefObject<LifeProfile>;
   enabled: boolean;
   lastCoordsRef: React.MutableRefObject<{ lat: number; lng: number }>;
   applyFix: (fix: GpsFix, precise: boolean) => GpsRoute;
@@ -25,7 +27,7 @@ export function useGpsWatch(p: Params) {
         (pos) => {
           const prev = p.lastCoordsRef.current;
           if (Date.now() - pos.timestamp > WATCH_MAX_AGE_MS) return;
-          const saved = hasSavedPreciseCoords(prev.lat, prev.lng);
+          const saved = hasSavedPreciseLocation(p.homeRef.current);
           if (!shouldAcceptFix({ isMobile: true, precise: true, accuracyM: pos.coords.accuracy, hasSavedPrecise: saved })) return;
           const lat = Math.round(pos.coords.latitude * 10000) / 10000;
           const lng = Math.round(pos.coords.longitude * 10000) / 10000;

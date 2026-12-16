@@ -15,7 +15,7 @@ import {
   SettingsSnapshotContext,
   TaskActionProposal,
 } from '../../types/dayrhythm';
-import { formatMinutes12h, calculateEgyptianPrayerTimes } from '../../engines/prayerEngine';
+import { formatMinutes12h, calculateEgyptianPrayerTimes, zoneOfSnapshot } from '../../engines/prayerEngine';
 import {
   DYNAMIC_HABIT_ANCHOR_LABELS,
   computeDailyRhythmPlan,
@@ -44,8 +44,8 @@ export function buildChatSystemInstruction(
 } {
   // Plain chat does not need the calendar/tasks/meds dumps: they only add prefill latency.
   const lean = Boolean(options?.lean);
-  const todayIso = getActiveTodayIso();
-  const now12 = getActiveNowTime12();
+  const zone = zoneOfSnapshot(payload.settingsSnapshot);
+  const todayIso = getActiveTodayIso(zone), now12 = getActiveNowTime12(zone);
   const dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   const legacyMemories = Array.isArray(payload.memories)

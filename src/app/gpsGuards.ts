@@ -16,8 +16,9 @@ export function hasSavedPreciseCoords(lat: number, lng: number): boolean {
 
 /** A GPS fix is precise wherever it lands; IP and zone guesses never are. */
 export function hasSavedPreciseLocation(p: Pick<LifeProfile, 'currentLat' | 'currentLng' | 'locationSource'>): boolean {
-  if (p.locationSource) return p.locationSource === 'gps';
-  return hasSavedPreciseCoords(p.currentLat, p.currentLng);
+  if (p.locationSource === 'default') return hasSavedPreciseCoords(p.currentLat, p.currentLng);
+  // A profile saved before the field existed is somebody's home, even at the default spot.
+  return !p.locationSource || p.locationSource === 'gps';
 }
 
 export interface FixGuardInput {

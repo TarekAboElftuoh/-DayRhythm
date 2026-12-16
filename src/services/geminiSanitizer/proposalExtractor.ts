@@ -31,7 +31,7 @@ import {
   formatMinutes12h,
   getCairoNowMinutes,
   getDateIsoInTimeZone,
-  getActiveTimeZone,
+  zoneOfSnapshot,
 } from '../../engines/prayerEngine';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 
@@ -113,7 +113,7 @@ export function extractPendingProposalFromFunctionCalls(
     }
   }
 
-  const fallbackDateIso = options?.guardContext?.todayIso ?? getDateIsoInTimeZone(options?.guardContext?.timeZone ?? getActiveTimeZone());
+  const fallbackDateIso = options?.guardContext?.todayIso ?? getDateIsoInTimeZone(options?.guardContext?.timeZone ?? zoneOfSnapshot(options?.settingsSnapshot));
   const frag = collectProposalFragments(fnCalls, { fallbackDateIso });
   const rawProposal: PendingProposal = {
     summaryAr: frag.summaryAr || settingsPatchProposal?.summaryAr || 'اقتراح تعديل على التقويم والمهام',

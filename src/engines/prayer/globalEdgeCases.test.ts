@@ -66,6 +66,9 @@ describe('city catalog zone', () => {
   it('keeps Egyptian and listed cities, and never assumes Cairo elsewhere', () => {
     expect(findCityByName('المنصورة')?.timeZone).toBe('Africa/Cairo');
     expect(findCityByName('لندن')?.timeZone).toBe('Europe/London');
-    expect(catalogTimeZone({ nameAr: 'ليما · بيرو', lat: -12.05, lng: -77.04 })).toBe(browserTimeZone());
+    const device = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+      .mockReturnValue({ timeZone: 'America/Lima' } as Intl.ResolvedDateTimeFormatOptions);
+    expect(catalogTimeZone({ nameAr: 'ليما · بيرو', lat: -12.05, lng: -77.04 })).toBe('America/Lima');
+    device.mockRestore();
   });
 });

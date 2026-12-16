@@ -171,7 +171,7 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.showToast]);
 
-  useGpsWatch({ enabled: p.lifeProfile.autoLocationSync, lastCoordsRef, applyFix, refineCityName, showToast: p.showToast });
+  useGpsWatch({ homeRef, enabled: p.lifeProfile.autoLocationSync, lastCoordsRef, applyFix, refineCityName, showToast: p.showToast });
 
   useLocationAutoSync({
     lifeProfile: p.lifeProfile, needsAuth: p.needsAuth, travelStateRef: p.travelStateRef,

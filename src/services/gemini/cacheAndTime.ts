@@ -51,10 +51,10 @@ export function setToCache<T>(key: string, value: T, ttlMs = 10 * 60_000): void 
 }
 
 // Time Helpers
-export function getActiveTodayIso(): string {
+export function getActiveTodayIso(timeZone = getActiveTimeZone()): string {
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: getActiveTimeZone(),
+      timeZone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -68,10 +68,10 @@ export function getActiveTodayIso(): string {
   }
 }
 
-export function getActiveNowTime12(): string {
+export function getActiveNowTime12(timeZone = getActiveTimeZone()): string {
   try {
     const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: getActiveTimeZone(),
+      timeZone,
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,

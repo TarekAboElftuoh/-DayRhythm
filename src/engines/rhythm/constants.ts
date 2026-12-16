@@ -61,6 +61,7 @@ export const DEFAULT_LIFE_PROFILE: LifeProfile = {
   currentTimeZone: DEFAULT_TZ,
   currentLat: 31.227,
   currentLng: 31.6148,
+  locationSource: 'default',
   priorityOrderAr:
     '1. الصلاة ← 2. النوم الليلي ← 3. العمل الثابت ← 4. المهام المرنة والماء والعلاجات',
   personalNotes: '',

@@ -8,3 +8,13 @@ export function setActiveTimeZone(timeZone: string | undefined): void {
 }
 
 export const getActiveTimeZone = (): string => safeTimeZone(active);
+
+/** The zone a request payload was built in: trip zone, then profile zone, then the app's. */
+export const zoneOfSnapshot = (snapshot?: {
+  lifeProfile?: { currentTimeZone?: string };
+  travelState?: { active?: boolean; location?: { timeZone?: string } };
+}): string =>
+  safeTimeZone(
+    (snapshot?.travelState?.active && snapshot.travelState.location?.timeZone) ||
+      snapshot?.lifeProfile?.currentTimeZone || active
+  );

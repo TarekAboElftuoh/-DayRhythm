@@ -64,6 +64,24 @@ describe('fresh profile', () => {
   });
 });
 
+describe('a saved profile from before locationSource existed (home at the default spot)', () => {
+  const { locationSource: _marker, ...stored } = DEFAULT_LIFE_PROFILE;
+  const legacy = sanitizeLifeProfile(stored);
+
+  it('is never relocated, and a coarse fix cannot replace it', async () => {
+    const { d, applied } = deps({ browserTz: 'Africa/Cairo', fetchIp: vi.fn(async () => nyIp) });
+    await autoLocateDesktop(legacy, d);
+    expect(d.fetchIp).not.toHaveBeenCalled();
+    expect(applied).toHaveLength(0);
+    expect(hasSavedPreciseLocation(legacy)).toBe(true);
+  });
+
+  it('stays replaced by the account copy: a local marker does not survive it', () => {
+    expect(sanitizeLifeProfile({ ...stored }).locationSource).toBeUndefined();
+    expect(fresh.locationSource).toBe('default');
+  });
+});
+
 describe('phone zone change without GPS permission', () => {
   it('never keeps Egypt coordinates in America/New_York', async () => {
     const { d, applied } = deps();

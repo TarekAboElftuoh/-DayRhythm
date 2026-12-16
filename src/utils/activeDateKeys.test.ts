@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
 import { setActiveTimeZone } from '../engines/prayer/activeTimeZone';
 import { buildChatSystemInstruction } from '../services/gemini/chatPromptBuilder';
 import { getActiveTodayIso } from '../services/gemini/cacheAndTime';
@@ -12,7 +13,7 @@ const CASES = [
   { zone: 'Australia/Sydney', at: '2026-12-15T15:30:00Z', date: '2026-12-16' },
 ];
 
-beforeEach(() => { vi.useFakeTimers(); });
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
 afterEach(() => { vi.useRealTimers(); setActiveTimeZone(undefined); });
 
 describe.each(CASES)('date keys in $zone', ({ zone, at, date }) => {
@@ -37,7 +38,19 @@ describe.each(CASES)('date keys in $zone', ({ zone, at, date }) => {
 });
 
 it('falls back to the device zone, never Cairo', () => {
-  vi.setSystemTime(new Date('2026-12-15T23:30:00Z'));
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  expect(todayStamp()).toBe(new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date()));
+  const device = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    .mockReturnValue({ timeZone: 'America/Lima' } as Intl.ResolvedDateTimeFormatOptions);
+  vi.setSystemTime(new Date('2026-12-15T23:30:00Z')); // already 16 Dec in Cairo
+  expect(todayStamp()).toBe('2026-12-15');
+  device.mockRestore();
+});
+
+it('the chat prompt takes the payload zone over the app zone', () => {
+  vi.setSystemTime(new Date('2026-12-15T15:30:00Z'));
+  setActiveTimeZone('America/New_York');
+  const { systemInstruction } = buildChatSystemInstruction(
+    { message: 'مرحبا', settingsSnapshot: { lifeProfile: { ...DEFAULT_LIFE_PROFILE, currentTimeZone: 'Asia/Tokyo' } } },
+    { lean: true }
+  );
+  expect(systemInstruction).toContain('التاريخ: 2026-12-16');
 });

@@ -7,7 +7,7 @@ import type { GpsFix } from './travelGps';
 
 /** A profile nobody has located yet: built-in coordinates and zone. */
 export function isUnconfiguredLocation(p: LifeProfile): boolean {
-  return !p.locationSource && !hasSavedPreciseLocation(p) && p.currentTimeZone === DEFAULT_LIFE_PROFILE.currentTimeZone;
+  return p.locationSource === 'default' && !hasSavedPreciseLocation(p) && p.currentTimeZone === DEFAULT_LIFE_PROFILE.currentTimeZone;
 }
 
 /** Desktop first run; a zone-only guess is still worth refining. */
