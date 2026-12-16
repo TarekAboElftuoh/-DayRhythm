@@ -2,14 +2,16 @@ import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type { LifeProfile, TravelState } from '../types/dayrhythm';
 import {
-  DEFAULT_TZ, PRESET_LOCATIONS,
+  DEFAULT_TZ,
   resolveOfflineCityName,
   reverseGeocodeCityName,
 } from '../engines/prayerEngine';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
 import { sanitizeLifeProfile } from './sanitizers';
 import { recordDeviceLocationFix } from './hydrationMerge';
-import { hasSavedPreciseCoords, requestNativePreciseFix, shouldAcceptFix } from './gpsGuards';
+import { hasSavedPreciseLocation, requestNativePreciseFix, shouldAcceptFix } from './gpsGuards';
+import { fetchIpGeoFix } from './ipGeoFix';
+import { useLocationAutoSync } from './useLocationAutoSync';
 import { useGpsWatch } from './useGpsWatch';
 import { routeGpsFix, travelWithGpsFix, type GpsFix, type GpsRoute } from './travelGps';
 
@@ -47,10 +49,11 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
     const home = { lat: homeRef.current.currentLat, lng: homeRef.current.currentLng };
     const route = routeGpsFix(travel, home, fix, precise);
     if (route === 'home') {
-      recordDeviceLocationFix({ currentCityName: fix.cityName, currentTimeZone: fix.timeZone, currentLat: fix.lat, currentLng: fix.lng });
-      p.updateLifeProfileLocal((prev) =>
-        sanitizeLifeProfile({ ...prev, currentCityName: fix.cityName, currentTimeZone: fix.timeZone, currentLat: fix.lat, currentLng: fix.lng })
-      );
+      const next = { currentCityName: fix.cityName, currentTimeZone: fix.timeZone, currentLat: fix.lat, currentLng: fix.lng };
+      const locationSource = fix.source ?? 'gps';
+      // Only a real fix may outrank the account's profile when it hydrates.
+      if (locationSource === 'gps') recordDeviceLocationFix(next);
+      p.updateLifeProfileLocal((prev) => sanitizeLifeProfile({ ...prev, ...next, locationSource }));
     } else if (route === 'travel') {
       travelChangeRef.current(travelWithGpsFix(travel, fix, home));
     }
@@ -77,47 +80,26 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
     const isMobileClient = detectIsMobileDeviceClient();
 
     const tryIpGeolocationFallback = async (): Promise<boolean> => {
-      try {
-        const res = await fetch('https://get.geojs.io/v1/ip/geo.json', {
-          signal: AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined,
-        });
-        if (!res.ok) return false;
-        const geo = (await res.json()) as {
-          latitude?: string | number;
-          longitude?: string | number;
-          city?: string;
-          timezone?: string;
-        };
-        const lat = Number(geo.latitude);
-        const lng = Number(geo.longitude);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
-        const roundedLat = Math.round(lat * 10000) / 10000;
-        const roundedLng = Math.round(lng * 10000) / 10000;
-        if (hasSavedPreciseCoords(homeRef.current.currentLat, homeRef.current.currentLng)) {
-          p.showToast('📍 أبقينا موقع GPS الدقيق من هاتفك');
-          return true;
-        }
-        const tz = geo.timezone || browserTz;
-        const offlineCity = resolveOfflineCityName(roundedLat, roundedLng, tz);
-        const displayCity = geo.city ? `${geo.city}` : offlineCity;
-        lastCoordsRef.current = { lat: roundedLat, lng: roundedLng };
-        const fix: GpsFix = { lat: roundedLat, lng: roundedLng, cityName: displayCity, timeZone: tz };
-        const route = applyFix(fix, false);
-        p.setLocationResolutionState('gps_locked');
-        p.showToast(
-          route === 'skip'
-            ? '✈️ وضع السفر مفعّل — موقعك الأساسي محفوظ'
-            : `🌐 موقعك التقريبي: ${displayCity}`
-        );
-        refineCityName(fix, route);
+      const fix = await fetchIpGeoFix(browserTz);
+      if (!fix) return false;
+      if (hasSavedPreciseLocation(homeRef.current)) {
+        p.showToast('📍 أبقينا موقع GPS الدقيق من هاتفك');
         return true;
-      } catch {
-        return false;
       }
+      lastCoordsRef.current = { lat: fix.lat, lng: fix.lng };
+      const route = applyFix(fix, false);
+      p.setLocationResolutionState('gps_locked');
+      p.showToast(
+        route === 'skip'
+          ? '✈️ وضع السفر مفعّل — موقعك الأساسي محفوظ'
+          : `🌐 موقعك التقريبي: ${fix.cityName}`
+      );
+      refineCityName(fix, route);
+      return true;
     };
 
     const commit = (lat: number, lng: number, accuracy: number | null): void => {
-      const saved = hasSavedPreciseCoords(homeRef.current.currentLat, homeRef.current.currentLng);
+      const saved = hasSavedPreciseLocation(homeRef.current);
       if (!shouldAcceptFix({ isMobile: isMobileClient, precise: isMobileClient, accuracyM: accuracy, hasSavedPrecise: saved })) {
         p.showToast('📍 إشارة الموقع ضعيفة — أبقينا موقعك المحفوظ');
         return;
@@ -191,41 +173,10 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
 
   useGpsWatch({ enabled: p.lifeProfile.autoLocationSync, lastCoordsRef, applyFix, refineCityName, showToast: p.showToast });
 
-  const autoSyncedTzRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!p.lifeProfile.autoLocationSync || !detectIsMobileDeviceClient()) return;
-    const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (!browserTz || browserTz === p.lifeProfile.currentTimeZone || autoSyncedTzRef.current === browserTz) return;
-    autoSyncedTzRef.current = browserTz;
-
-    // While travelling a bare time zone never rewrites home; only a real GPS fix moves the trip location.
-    const travelling = p.travelStateRef.current.active;
-    const tzPreset = travelling ? undefined : PRESET_LOCATIONS.find((l) => l.timeZone === browserTz);
-    if (tzPreset) {
-      p.updateLifeProfileLocal((prev) =>
-        sanitizeLifeProfile({ ...prev, currentCityName: tzPreset.nameAr, currentTimeZone: browserTz, currentLat: tzPreset.lat, currentLng: tzPreset.lng })
-      );
-      p.showToast(`🌍 منطقة زمنية جديدة (${tzPreset.nameAr}) — تم تحديث المواقيت والنوم`);
-      return;
-    }
-
-    if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
-      navigator.permissions.query({ name: 'geolocation' }).then((perm) => {
-        if (perm.state === 'granted') {
-          void handleDetectGpsLocation();
-        } else if (!travelling) {
-          p.updateLifeProfileLocal((prev) =>
-            sanitizeLifeProfile({
-              ...prev,
-              currentCityName: browserTz.split('/').pop()?.replace(/_/g, ' ') || prev.currentCityName,
-              currentTimeZone: browserTz,
-            })
-          );
-        }
-      }).catch(() => {});
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.lifeProfile.autoLocationSync, p.lifeProfile.currentTimeZone, handleDetectGpsLocation, p.showToast]);
+  useLocationAutoSync({
+    lifeProfile: p.lifeProfile, needsAuth: p.needsAuth, travelStateRef: p.travelStateRef,
+    applyFix, detectGps: handleDetectGpsLocation, showToast: p.showToast,
+  });
 
   const gpsFirstAttemptedRef = useRef<boolean>(false);
   useEffect(() => {

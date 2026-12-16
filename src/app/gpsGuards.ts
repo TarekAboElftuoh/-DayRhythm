@@ -1,3 +1,5 @@
+import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
+import type { LifeProfile } from '../types/dayrhythm';
 import { getAndroidBridge, getBridgeWindow } from '../services/nativeBridgeTypes';
 
 export const MOBILE_MAX_ACCURACY_M = 150;
@@ -5,10 +7,17 @@ export const DESKTOP_MAX_ACCURACY_M = 1000;
 export const WATCH_MIN_MOVE_KM = 1;
 export const WATCH_MAX_AGE_MS = 120_000;
 
-/** Saved coords count as "precise" once they moved off the built-in Cairo default. */
+/** Saved coords count as "precise" once they moved off the built-in profile default. */
 export function hasSavedPreciseCoords(lat: number, lng: number): boolean {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
-  return Math.abs(lat - 30.0444) > 0.01 || Math.abs(lng - 31.2357) > 0.01;
+  const { currentLat, currentLng } = DEFAULT_LIFE_PROFILE;
+  return Math.abs(lat - currentLat) > 0.01 || Math.abs(lng - currentLng) > 0.01;
+}
+
+/** A GPS fix is precise wherever it lands; IP and zone guesses never are. */
+export function hasSavedPreciseLocation(p: Pick<LifeProfile, 'currentLat' | 'currentLng' | 'locationSource'>): boolean {
+  if (p.locationSource) return p.locationSource === 'gps';
+  return hasSavedPreciseCoords(p.currentLat, p.currentLng);
 }
 
 export interface FixGuardInput {

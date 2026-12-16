@@ -24,8 +24,18 @@ export function noteReadFailure(error: unknown, failures: number): void {
   state.lastError = error instanceof Error ? error.message : String(error);
 }
 
+const hydrationListeners = new Set<() => void>();
+
+/** Runs once the cloud profile is applied (immediately when it already is). Returns the unsubscribe. */
+export function onCloudHydrated(listener: () => void): () => void {
+  if (state.hydrated) listener();
+  hydrationListeners.add(listener);
+  return () => { hydrationListeners.delete(listener); };
+}
+
 export function noteHydrated(hydrated: boolean): void {
   state.hydrated = hydrated;
+  if (hydrated) hydrationListeners.forEach((l) => l());
   if (hydrated) { state.failedReads = 0; state.lastError = ''; }
 }
 

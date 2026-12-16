@@ -38,10 +38,11 @@ describe('reverse geocoding priority', () => {
 });
 
 describe('GPS overwrite guards', () => {
-  const saved = hasSavedPreciseCoords(31.227, 31.6148);
-  it('detects saved precise coords (not the Cairo default)', () => {
+  const saved = hasSavedPreciseCoords(31.0409, 31.3785);
+  it('detects saved precise coords (not the built-in Shirbin default)', () => {
     expect(saved).toBe(true);
-    expect(hasSavedPreciseCoords(30.0444, 31.2357)).toBe(false);
+    expect(hasSavedPreciseCoords(31.227, 31.6148)).toBe(false);
+    expect(hasSavedPreciseCoords(30.0444, 31.2357)).toBe(true);
   });
   it('desktop IP or coarse fix never overwrites saved precise coords', () => {
     expect(shouldAcceptFix({ isMobile: false, precise: false, hasSavedPrecise: saved })).toBe(false);

@@ -183,6 +183,9 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
     currentTimeZone: timeZone,
     currentLat: clampFloat(raw?.currentLat, -90, 90, DEFAULT_LIFE_PROFILE.currentLat),
     currentLng: clampFloat(raw?.currentLng, -180, 180, DEFAULT_LIFE_PROFILE.currentLng),
+    ...(raw?.locationSource === 'gps' || raw?.locationSource === 'ip' || raw?.locationSource === 'zone'
+      ? { locationSource: raw.locationSource }
+      : {}),
     priorityOrderAr: String(raw?.priorityOrderAr ?? DEFAULT_LIFE_PROFILE.priorityOrderAr)
       .trim()
       .slice(0, 260),

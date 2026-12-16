@@ -1,0 +1,97 @@
+import { PRESET_LOCATIONS } from './locations';
+
+export interface ZoneCity {
+  nameAr: string;
+  lat: number;
+  lng: number;
+}
+
+/** Representative city per IANA zone, so a new zone never keeps another country's coordinates. */
+const ZONES: Record<string, [string, number, number]> = {
+  'America/Chicago': ['شيكاغو', 41.8781, -87.6298],
+  'America/Denver': ['دنفر', 39.7392, -104.9903],
+  'America/Phoenix': ['فينيكس', 33.4484, -112.074],
+  'America/Los_Angeles': ['لوس أنجلوس', 34.0522, -118.2437],
+  'America/Anchorage': ['أنكوريج', 61.2181, -149.9003],
+  'Pacific/Honolulu': ['هونولولو', 21.3069, -157.8583],
+  'America/Toronto': ['تورنتو', 43.6532, -79.3832],
+  'America/Vancouver': ['فانكوفر', 49.2827, -123.1207],
+  'America/Halifax': ['هاليفاكس', 44.6488, -63.5752],
+  'America/Mexico_City': ['مكسيكو سيتي', 19.4326, -99.1332],
+  'America/Bogota': ['بوغوتا', 4.711, -74.0721],
+  'America/Lima': ['ليما', -12.0464, -77.0428],
+  'America/Santiago': ['سانتياغو', -33.4489, -70.6693],
+  'America/Sao_Paulo': ['ساو باولو', -23.5505, -46.6333],
+  'America/Argentina/Buenos_Aires': ['بوينس آيرس', -34.6037, -58.3816],
+  'America/Buenos_Aires': ['بوينس آيرس', -34.6037, -58.3816],
+  'Europe/Dublin': ['دبلن', 53.3498, -6.2603],
+  'Europe/Lisbon': ['لشبونة', 38.7223, -9.1393],
+  'Europe/Madrid': ['مدريد', 40.4168, -3.7038],
+  'Europe/Paris': ['باريس', 48.8566, 2.3522],
+  'Europe/Brussels': ['بروكسل', 50.8503, 4.3517],
+  'Europe/Amsterdam': ['أمستردام', 52.3676, 4.9041],
+  'Europe/Zurich': ['زيورخ', 47.3769, 8.5417],
+  'Europe/Rome': ['روما', 41.9028, 12.4964],
+  'Europe/Vienna': ['فيينا', 48.2082, 16.3738],
+  'Europe/Stockholm': ['ستوكهولم', 59.3293, 18.0686],
+  'Europe/Oslo': ['أوسلو', 59.9139, 10.7522],
+  'Europe/Copenhagen': ['كوبنهاغن', 55.6761, 12.5683],
+  'Europe/Helsinki': ['هلسنكي', 60.1699, 24.9384],
+  'Europe/Warsaw': ['وارسو', 52.2297, 21.0122],
+  'Europe/Athens': ['أثينا', 37.9838, 23.7275],
+  'Europe/Istanbul': ['إسطنبول', 41.0082, 28.9784],
+  'Europe/Moscow': ['موسكو', 55.7558, 37.6173],
+  'Europe/Kyiv': ['كييف', 50.4501, 30.5234],
+  'Europe/Kiev': ['كييف', 50.4501, 30.5234],
+  'Africa/Casablanca': ['الدار البيضاء', 33.5731, -7.5898],
+  'Africa/Algiers': ['الجزائر', 36.7538, 3.0588],
+  'Africa/Tunis': ['تونس', 36.8065, 10.1815],
+  'Africa/Tripoli': ['طرابلس', 32.8872, 13.1913],
+  'Africa/Khartoum': ['الخرطوم', 15.5007, 32.5599],
+  'Africa/Lagos': ['لاغوس', 6.5244, 3.3792],
+  'Africa/Nairobi': ['نيروبي', -1.2921, 36.8219],
+  'Africa/Johannesburg': ['جوهانسبرغ', -26.2041, 28.0473],
+  'Asia/Amman': ['عمّان', 31.9454, 35.9284],
+  'Asia/Beirut': ['بيروت', 33.8938, 35.5018],
+  'Asia/Damascus': ['دمشق', 33.5138, 36.2765],
+  'Asia/Jerusalem': ['القدس', 31.7683, 35.2137],
+  'Asia/Gaza': ['غزة', 31.5017, 34.4668],
+  'Asia/Hebron': ['الخليل', 31.5326, 35.0998],
+  'Asia/Baghdad': ['بغداد', 33.3152, 44.3661],
+  'Asia/Aden': ['عدن', 12.7855, 45.0187],
+  'Asia/Kuwait': ['الكويت', 29.3759, 47.9774],
+  'Asia/Qatar': ['الدوحة', 25.2854, 51.531],
+  'Asia/Bahrain': ['المنامة', 26.2285, 50.586],
+  'Asia/Muscat': ['مسقط', 23.588, 58.3829],
+  'Asia/Tehran': ['طهران', 35.6892, 51.389],
+  'Asia/Karachi': ['كراتشي', 24.8607, 67.0011],
+  'Asia/Kolkata': ['مومباي', 19.076, 72.8777],
+  'Asia/Calcutta': ['مومباي', 19.076, 72.8777],
+  'Asia/Kathmandu': ['كاتماندو', 27.7172, 85.324],
+  'Asia/Katmandu': ['كاتماندو', 27.7172, 85.324],
+  'Asia/Dhaka': ['دكا', 23.8103, 90.4125],
+  'Asia/Bangkok': ['بانكوك', 13.7563, 100.5018],
+  'Asia/Ho_Chi_Minh': ['هو تشي منه', 10.8231, 106.6297],
+  'Asia/Saigon': ['هو تشي منه', 10.8231, 106.6297],
+  'Asia/Jakarta': ['جاكرتا', -6.2088, 106.8456],
+  'Asia/Kuala_Lumpur': ['كوالالمبور', 3.139, 101.6869],
+  'Asia/Singapore': ['سنغافورة', 1.3521, 103.8198],
+  'Asia/Manila': ['مانيلا', 14.5995, 120.9842],
+  'Asia/Hong_Kong': ['هونغ كونغ', 22.3193, 114.1694],
+  'Asia/Shanghai': ['شنغهاي', 31.2304, 121.4737],
+  'Asia/Seoul': ['سيول', 37.5665, 126.978],
+  'Asia/Tokyo': ['طوكيو', 35.6762, 139.6503],
+  'Australia/Perth': ['بيرث', -31.9523, 115.8613],
+  'Australia/Adelaide': ['أديلايد', -34.9285, 138.6007],
+  'Australia/Brisbane': ['بريزبن', -27.4698, 153.0251],
+  'Australia/Sydney': ['سيدني', -33.8688, 151.2093],
+  'Australia/Melbourne': ['ملبورن', -37.8136, 144.9631],
+  'Pacific/Auckland': ['أوكلاند', -36.8485, 174.7633],
+};
+
+export function cityForTimeZone(timeZone: string): ZoneCity | null {
+  const preset = PRESET_LOCATIONS.find((l) => l.timeZone === timeZone);
+  if (preset) return { nameAr: preset.nameAr, lat: preset.lat, lng: preset.lng };
+  const entry = ZONES[timeZone];
+  return entry ? { nameAr: entry[0], lat: entry[1], lng: entry[2] } : null;
+}

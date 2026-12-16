@@ -10,6 +10,8 @@ export interface GpsFix {
   lng: number;
   cityName: string;
   timeZone: string;
+  /** How the position was found; absent = GPS. */
+  source?: 'gps' | 'ip' | 'zone';
 }
 
 export type GpsRoute = 'home' | 'travel' | 'skip';

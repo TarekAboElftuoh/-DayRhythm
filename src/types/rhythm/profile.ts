@@ -119,6 +119,7 @@ export interface LifeProfile {
   currentTimeZone: string;
   currentLat: number;
   currentLng: number;
+  locationSource?: 'gps' | 'ip' | 'zone'; // how the coordinates were found; absent = never auto-located
   priorityOrderAr: string;
   personalNotes: string;
   sanctuarySilenceMode?: SanctuarySilenceMode; // Previously augmented in cloudState/types.ts and schemaMigration.ts
