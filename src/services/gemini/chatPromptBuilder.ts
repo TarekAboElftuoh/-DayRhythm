@@ -1,5 +1,5 @@
 import { DAYRHYTHM_SYSTEM_INSTRUCTION } from './systemInstruction';
-import { formatServerIsoTo12h, getCairoNowTime12, getCairoTodayIso } from './cacheAndTime';
+import { formatServerIsoTo12h, getActiveNowTime12, getActiveTodayIso } from './cacheAndTime';
 import {
   AppSettingsPatch,
   CalendarActionProposal,
@@ -44,14 +44,14 @@ export function buildChatSystemInstruction(
 } {
   // Plain chat does not need the calendar/tasks/meds dumps: they only add prefill latency.
   const lean = Boolean(options?.lean);
-  const todayCairo = getCairoTodayIso();
-  const nowCairo12 = getCairoNowTime12();
+  const todayIso = getActiveTodayIso();
+  const now12 = getActiveNowTime12();
   const dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   const legacyMemories = Array.isArray(payload.memories)
     ? payload.memories.filter((m) => m && typeof m.ruleText === 'string' && m.ruleText.trim().length > 0)
     : [];
-  const liveSnapshot = getLiveSnapshotObject(payload, { todayIso: todayCairo });
+  const liveSnapshot = getLiveSnapshotObject(payload, { todayIso: todayIso });
   // Relevance-ranked (cloud structured + legacy flat) instead of a blind first-20 dump.
   const memoriesArr = retrieveRelevantMemories(
     payload.message || '',
@@ -189,7 +189,7 @@ export function buildChatSystemInstruction(
         )}`
       : '';
 
-  const seasonalAndFreeWindowsBlock = buildProtectedAndFreeWindowsBlock(payload, todayCairo);
+  const seasonalAndFreeWindowsBlock = buildProtectedAndFreeWindowsBlock(payload, todayIso);
 
   const liveSnapshotBlock = `
 
@@ -197,7 +197,7 @@ export function buildChatSystemInstruction(
 ${JSON.stringify(liveSnapshot)}`;
 
   const contextText = (payload.contextSummary ?? '').slice(0, lean ? 600 : 1800);
-  const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayCairo} | الوقت الآن: ${nowCairo12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.
+  const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayIso} | الوقت الآن: ${now12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.
 
 ${ADVISOR_PROMPT_AR}${memoriesBlock}${longTermArchiveBlock}\n\n=== الدستور والسياق ===\n${contextText}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${liveSnapshotBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
 

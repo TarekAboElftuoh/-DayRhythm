@@ -3,7 +3,7 @@ import type { LifeProfile, TravelState } from '../types/dayrhythm';
 import { DEFAULT_DEVICE_SETTINGS, type OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
-import { DEFAULT_TZ, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { DEFAULT_TZ, getDateIsoInTimeZone, getNowMinutesInTimeZone, setActiveTimeZone } from '../engines/prayerEngine';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { readMigratedStorageBundle, TRAVEL_STATE_STORAGE_KEY } from './coreStorage';
@@ -53,6 +53,7 @@ export function useCoreProfileState() {
     });
   }, []);
   const activeZone = (travelState.active && travelState.location.timeZone) || lifeProfile.currentTimeZone || DEFAULT_TZ;
+  setActiveTimeZone(activeZone);
   // nowTickMin re-renders each minute, so the override drops at midnight while the app is open.
   const fastingOverride = resolveFastingOverride(
     fasting.value,

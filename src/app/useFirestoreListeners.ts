@@ -23,8 +23,7 @@ import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { applyRemoteAlertConfirmation, claimSyncOpId, shouldSuppressRemoteHabitOnAndroid } from './remoteAlertSignals';
 import { readOptBoolean, readOptNumber, readOptString } from './syncBoundaryGuards';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
-import { completedKey } from '../utils/completedStore';
-import { getCairoTodayIso } from '../engines/prayer/formatting';
+import { completedKey, todayStamp } from '../utils/completedStore';
 
 export interface UseFirestoreListenersParams {
   firebaseUser: User | null;
@@ -167,7 +166,7 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           const blockId = signal.blockId || extraDismiss?.blockId || extraDismiss?.extra?.blockId;
           if (blockId) {
             p.acknowledgedBlockIdsRef.current.add(blockId);
-            p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(getCairoTodayIso(), blockId)]: true }));
+            p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(todayStamp(), blockId)]: true }));
           }
           applyRemoteAlertConfirmation({
             action: signal.action || extraDismiss?.action,

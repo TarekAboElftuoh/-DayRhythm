@@ -30,7 +30,8 @@ import {
   calculateEgyptianPrayerTimes,
   formatMinutes12h,
   getCairoNowMinutes,
-  getCairoTodayIso,
+  getDateIsoInTimeZone,
+  getActiveTimeZone,
 } from '../../engines/prayerEngine';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 
@@ -112,7 +113,7 @@ export function extractPendingProposalFromFunctionCalls(
     }
   }
 
-  const fallbackDateIso = options?.guardContext?.todayIso ?? getCairoTodayIso();
+  const fallbackDateIso = options?.guardContext?.todayIso ?? getDateIsoInTimeZone(options?.guardContext?.timeZone ?? getActiveTimeZone());
   const frag = collectProposalFragments(fnCalls, { fallbackDateIso });
   const rawProposal: PendingProposal = {
     summaryAr: frag.summaryAr || settingsPatchProposal?.summaryAr || 'اقتراح تعديل على التقويم والمهام',

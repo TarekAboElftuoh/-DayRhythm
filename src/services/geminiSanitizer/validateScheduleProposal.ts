@@ -25,10 +25,10 @@ import {
   pickScientificFreeSlot,
 } from '../../engines/lifeRhythmEngine';
 import {
-  DEFAULT_TZ, calculateEgyptianPrayerTimes,
+  getActiveTimeZone, calculateEgyptianPrayerTimes,
   formatMinutes12h,
-  getCairoNowMinutes,
-  getCairoTodayIso,
+  getDateIsoInTimeZone,
+  getNowMinutesInTimeZone,
 } from '../../engines/prayerEngine';
 import { sleepContextFor } from '../../app/sleepContext';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
@@ -41,9 +41,9 @@ export function validateGeminiScheduleProposal(
   context: GeminiScheduleGuardContext
 ): GeminiScheduleGuardResult {
   const profile = context.lifeProfile ?? DEFAULT_LIFE_PROFILE;
-  const tz = context.timeZone ?? profile.currentTimeZone ?? DEFAULT_TZ;
-  const todayIso = context.todayIso ?? getCairoTodayIso();
-  const nowMinutes = context.nowMinutes ?? getCairoNowMinutes();
+  const tz = context.timeZone ?? context.lifeProfile?.currentTimeZone ?? getActiveTimeZone();
+  const todayIso = context.todayIso ?? getDateIsoInTimeZone(tz);
+  const nowMinutes = context.nowMinutes ?? getNowMinutesInTimeZone(tz);
 
   const location = {
     id: 'active',

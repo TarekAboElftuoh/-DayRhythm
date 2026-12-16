@@ -8,8 +8,7 @@ import { alertRef } from './nativeCard';
 import { remoteSoundOptions } from './cloudAlertTrigger';
 import { addDismissedKeys, shouldAcceptRemoteTrigger } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
-import { completedKey } from '../utils/completedStore';
-import { getCairoTodayIso } from '../engines/prayer/formatting';
+import { completedKey, todayStamp } from '../utils/completedStore';
 
 export interface UseIncomingRemoteSyncParams {
   clientIdRef: React.MutableRefObject<string>;
@@ -81,7 +80,7 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
         }
         if (extraDismiss?.blockId) {
           p.acknowledgedBlockIdsRef.current.add(extraDismiss.blockId);
-          p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(getCairoTodayIso(), extraDismiss.blockId!)]: true }));
+          p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(todayStamp(), extraDismiss.blockId!)]: true }));
         }
         if (matches) p.showToast('🔕 أُوقف التنبيه من جهازك الآخر ✓', 'success');
         return;

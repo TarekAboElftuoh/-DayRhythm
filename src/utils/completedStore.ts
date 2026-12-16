@@ -4,7 +4,8 @@
  * Undated legacy keys are ignored.
  */
 import { daysBetween } from '../engines/hydration/hydrationDays';
-import { getCairoTodayIso } from '../engines/prayer/formatting';
+import { getActiveTimeZone } from '../engines/prayer/activeTimeZone';
+import { getDateIsoInTimeZone } from '../engines/prayer/formatting';
 
 export const COMPLETED_STORAGE_KEY = 'dayrhythm_completed_overrides_v1';
 export const COMPLETED_KEEP_DAYS = 14;
@@ -12,7 +13,7 @@ export const COMPLETED_KEEP_DAYS = 14;
 export type CompletedMap = Record<string, boolean>;
 export type CompletedDates = Record<string, string>;
 
-export const todayStamp = (): string => getCairoTodayIso();
+export const todayStamp = (): string => getDateIsoInTimeZone(getActiveTimeZone());
 
 export const completedKey = (dateIso: string, id: string): string => `${dateIso}:${id}`;
 export const keyDate = (key: string): string | undefined => /^(\d{4}-\d{2}-\d{2}):/.exec(key)?.[1];

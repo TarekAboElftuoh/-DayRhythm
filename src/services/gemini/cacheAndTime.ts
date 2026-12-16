@@ -13,7 +13,7 @@ import {
   SettingsSnapshotContext,
   TaskActionProposal,
 } from '../../types/dayrhythm';
-import { DEFAULT_TZ, formatMinutes12h, calculateEgyptianPrayerTimes } from '../../engines/prayerEngine';
+import { getActiveTimeZone, formatMinutes12h, calculateEgyptianPrayerTimes } from '../../engines/prayerEngine';
 import {
   DYNAMIC_HABIT_ANCHOR_LABELS,
   computeDailyRhythmPlan,
@@ -51,10 +51,10 @@ export function setToCache<T>(key: string, value: T, ttlMs = 10 * 60_000): void 
 }
 
 // Time Helpers
-export function getCairoTodayIso(): string {
+export function getActiveTodayIso(): string {
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: DEFAULT_TZ,
+      timeZone: getActiveTimeZone(),
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -68,10 +68,10 @@ export function getCairoTodayIso(): string {
   }
 }
 
-export function getCairoNowTime12(): string {
+export function getActiveNowTime12(): string {
   try {
     const parts = new Intl.DateTimeFormat('en-GB', {
-      timeZone: DEFAULT_TZ,
+      timeZone: getActiveTimeZone(),
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
@@ -96,7 +96,7 @@ export function formatServerIsoTo12h(isoStr?: string): string {
   if (Number.isNaN(d.getTime())) return isoStr;
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: DEFAULT_TZ,
+      timeZone: getActiveTimeZone(),
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

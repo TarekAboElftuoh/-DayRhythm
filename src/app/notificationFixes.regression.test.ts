@@ -167,6 +167,7 @@ describe('Bug 2 — Habit notification deduplication', () => {
 
 describe('Bug 3 — Hydration "تم" single-log & zero-drop reliability', () => {
   it('logs exactly 1 cup per keyed water alert across double-taps, mismatched opIds, and cross-device replays', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T10:00:00Z') });
     const alertKey = 'water_3_2026-12-15_600';
     const { historyRef, handleLogWaterCup } = setupHydration(1, '2026-12-15');
 
@@ -179,6 +180,7 @@ describe('Bug 3 — Hydration "تم" single-log & zero-drop reliability', () => 
     expect(handleLogWaterCup({ alertKey, dateKey: '2026-12-15', waterOpId: 'w_nat_other', requirePersistence: true })).toBe(true);
     handleLogWaterCup({ alertKey, dateKey: '2026-12-15', fromRemote: true, waterOpId: 'live_echo' });
     expect(historyRef.current[6].cupsLogged).toBe(2);
+    vi.useRealTimers();
   });
 
   it('never logs water on native_dismiss / native_snooze even when extra.kind is water', () => {
