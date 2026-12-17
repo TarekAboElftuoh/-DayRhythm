@@ -1,4 +1,5 @@
 import type { HabitMagnet } from '../../../types/dayrhythm';
+import { foldSpan } from '../../../engines/prayer/prayerSpans';
 import type { DialWallBand } from './dialWalls';
 import type { PrayerArc } from './useHabitMagnets';
 
@@ -16,14 +17,9 @@ export function habitSpan(handle: number, dur: number, side: HabitMagnet['edge']
 
 /** Walls that flag a conflict: every placer wall except Suhoor (asked at save), plus each prayer's guard + window folded to [0, 1440]. */
 export function conflictWalls(bands: ReadonlyArray<DialWallBand>, arcs: ReadonlyArray<PrayerArc>): MinSpan[] {
-  const prayers: MinSpan[] = [];
-  for (const a of arcs) {
-    for (const shift of [-1440, 0, 1440]) {
-      const from = Math.max(0, a.from + shift);
-      const to = Math.min(1440, a.to + shift);
-      if (to > from) prayers.push({ from, to });
-    }
-  }
+  const prayers: MinSpan[] = arcs.flatMap((a) =>
+    foldSpan(a.from, a.to).map(([from, to]) => ({ from, to }))
+  );
   return [
     ...bands.filter((b) => b.kind !== 'suhoor').map((b) => ({ from: b.from, to: b.to })),
     ...prayers,

@@ -9,6 +9,7 @@ import type {
   TaskSoundCategory,
 } from '../../types/dayrhythm';
 import { DEFAULT_TZ, getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { isMedActiveOn } from '../../engines/rhythm/medDayContext';
 import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
 import type { DashboardViewProps } from './types';
@@ -77,7 +78,7 @@ export function useDashboardController(props: DashboardViewProps) {
     blocks: props.blocks, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
     lifeProfile: props.lifeProfile, habits: scheduledHabits, medications: scheduledMeds,
     calendarEvents: props.calendarEvents, todayCairoIso,
-    todayWeekday: medSummary.last7CairoDays[medSummary.last7CairoDays.length - 1]?.weekdayNum,
+    todayWeekday: weekdayOfIso(todayCairoIso) ?? medSummary.last7CairoDays[medSummary.last7CairoDays.length - 1]?.weekdayNum,
     activeTimeZone, language: props.language, timelineFilter, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds,
     sunSessions: props.sunlightSessions,
   });

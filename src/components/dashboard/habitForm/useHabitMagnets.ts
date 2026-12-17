@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { HabitMagnet, HabitMagnetPeriod, HabitSunSession, HabitSunSessions } from '../../../types/dayrhythm';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
+import { prayerSpans, type PrayerSpan } from '../../../engines/prayer/prayerSpans';
 import { FRIDAY_WEEKDAY, isPrayerDayUsableForLinks, resolvePrayerWindows, weekdayOfIso } from '../../../engines/prayer/prayerWindows';
 import { anchorSides, isSunPeriod, type AnchorSide, type MagnetDayContext } from '../../../engines/rhythm/anchorMatrix';
 import { dayDawnMin } from '../../../engines/rhythm/dawnGuard';
@@ -25,18 +26,19 @@ export type MagnetPeriodOption = { period: HabitMagnetPeriod; labelAr: string; r
 /** `adhan` is the real prayer time; `from` is `adhan - prayerPreBuffer(profile)`; `to` is `adhan + prayerDuration`. */
 export type PrayerArc = { period: HabitMagnetPeriod; adhan: number; from: number; to: number };
 
+type PrayerSpanOrWindow = PrayerSpan | ReturnType<typeof resolvePrayerWindows>[number];
+
 /** Single source of truth for dial prayer arcs: exact guard start, exact Adhan, exact prayer window end. */
 export function buildPrayerArcs(
-  windows: ReturnType<typeof resolvePrayerWindows>,
-  lifeProfile: DashboardController['lifeProfile'],
+  items: ReadonlyArray<PrayerSpanOrWindow>,
+  lifeProfile?: DashboardController['lifeProfile'],
 ): PrayerArc[] {
   const guard = prayerPreBuffer(lifeProfile);
-  return windows.map((w) => ({
-    period: w.prayer.id as HabitMagnetPeriod,
-    adhan: w.startMin,
-    from: w.startMin - guard,
-    to: w.endMin,
-  }));
+  return items.map((item) =>
+    'guardFrom' in item
+      ? { period: item.id as HabitMagnetPeriod, adhan: item.adhan, from: item.guardFrom, to: item.end }
+      : { period: item.prayer.id as HabitMagnetPeriod, adhan: item.startMin, from: item.startMin - guard, to: item.endMin }
+  );
 }
 
 /**
@@ -51,7 +53,7 @@ export function dialSunSessions<T extends Pick<HabitSunSession, 'id' | 'enabled'
 export function buildMagnetPeriods(
   plan: DashboardController['dailyRhythmPlan'],
   prayers: DashboardController['prayers'],
-  windows: ReturnType<typeof resolvePrayerWindows>,
+  items: ReadonlyArray<PrayerSpanOrWindow>,
   sessions: ReturnType<typeof computeDailySunlightSessions>,
   weekday?: number,
 ): MagnetPeriodOption[] {
@@ -68,7 +70,12 @@ export function buildMagnetPeriods(
 
   const elapsed = (min: number) => (((min - dawn) % 1440) + 1440) % 1440;
   const timed: Array<{ at: number; opt: MagnetPeriodOption }> = [
-    ...windows.map((w) => ({ at: elapsed(w.startMin), opt: option(w.prayer.id as HabitMagnetPeriod, w.startMin, w.endMin) })),
+    ...items.map((item) => {
+      const id = 'guardFrom' in item ? item.id : item.prayer.id;
+      const start = 'guardFrom' in item ? item.adhan : item.startMin;
+      const end = 'guardFrom' in item ? item.end : item.endMin;
+      return { at: elapsed(start), opt: option(id as HabitMagnetPeriod, start, end) };
+    }),
     ...sessions.map((s) => ({ at: elapsed(s.startMinutes), opt: option(`sun-${s.id}`, s.startMinutes, s.endMinutes ?? s.startMinutes) })),
   ];
   timed.sort((a, b) => a.at - b.at);
@@ -129,9 +136,8 @@ export function useHabitMagnets({
     () => dialSunSessions(sunlightSessions ?? computeDailySunlightSessions(prayers, null), linkedPeriod),
     [sunlightSessions, prayers, linkedPeriod],
   );
-  const windows = useMemo(() => resolvePrayerWindows(prayers, lifeProfile, weekday), [prayers, lifeProfile, weekday]);
-
-  const arcs = useMemo<PrayerArc[]>(() => buildPrayerArcs(windows, lifeProfile), [windows, lifeProfile]);
+  const spans = useMemo(() => prayerSpans(prayers, lifeProfile, weekday), [prayers, lifeProfile, weekday]);
+  const arcs = useMemo<PrayerArc[]>(() => buildPrayerArcs(spans), [spans]);
 
   const otherSlots = useMemo(
     () => (habitList?.length
@@ -150,8 +156,8 @@ export function useHabitMagnets({
   );
 
   const periods = useMemo<MagnetPeriodOption[]>(
-    () => buildMagnetPeriods(dailyRhythmPlan, prayers, windows, sessions, weekday),
-    [windows, sessions, weekday, prayers, dailyRhythmPlan],
+    () => buildMagnetPeriods(dailyRhythmPlan, prayers, spans, sessions, weekday),
+    [spans, sessions, weekday, prayers, dailyRhythmPlan],
   );
 
   const slot = habitMagnet ? previewHabitMagnet(habitMagnet) : undefined;

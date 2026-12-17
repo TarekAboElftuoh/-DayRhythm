@@ -14,8 +14,8 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { computeFreeWindows, parseTime24Minutes } from './freeWindows';
-import { prayerPreBuffer } from '../prayer/prayerGuard';
-import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
+import { foldSpan, prayerSpans } from '../prayer/prayerSpans';
+import { weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import { dayDawnMin } from './dawnGuard';
 import { absoluteBedtime, morningSleepStart } from './sleepHabitWindow';
@@ -60,19 +60,13 @@ export function checkSmartScheduleConflict(params: {
 
   // 1. Obligatory Prayer conflict (handles post-midnight Isha and guards crossing midnight)
   const weekday = weekdayOfIso(params.dateIso) ?? plan.weekday;
-  const preBuffer = prayerPreBuffer(profile);
-  for (const { prayer: p, durationMin: afterAdhanMin } of resolvePrayerWindows(prayers, profile, weekday)) {
-    const pEnd = p.adhanMinutes + afterAdhanMin;
-    const pStart = p.adhanMinutes - preBuffer;
-    const hasOverlap = [-1440, 0, 1440].some((shift) => {
-      const s = Math.max(0, pStart + shift);
-      const e = Math.min(1440, pEnd + shift);
-      if (e <= s) return false;
-      return isZeroDuration ? startMin >= s && startMin < e : startMin < e && endMin > s;
-    });
+  for (const span of prayerSpans(prayers, profile, weekday)) {
+    const hasOverlap = foldSpan(span.guardFrom, span.end).some(([s, e]) =>
+      isZeroDuration ? startMin >= s && startMin < e : startMin < e && endMin > s
+    );
     if (hasOverlap) {
       warnings.push(
-        `يتعارض مع وقت صلاة ${p.nameAr} (${formatMinutes12h(p.adhanMinutes)} – ${formatMinutes12h(pEnd)})`
+        `يتعارض مع وقت صلاة ${span.nameAr} (${formatMinutes12h(span.adhan % 1440)} – ${formatMinutes12h(span.end % 1440)})`
       );
       break;
     }
