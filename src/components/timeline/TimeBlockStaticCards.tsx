@@ -47,8 +47,13 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   const segStart = sliceStartMin ?? block.startMin;
   const segEnd = sliceEndMin ?? block.endMin;
   const segDur = segEnd > segStart ? segEnd - segStart : block.durationMin;
-  const title = isSleep && (isContinuation || block.id === SLEEP_TAIL_BLOCK_ID) ? (language === 'ar' ? 'تتمة النوم' : 'Sleep continuation') : block.titleAr;
-  const rangeText = compactRange(formatMinutes12h(segStart, language), formatMinutes12h(segEnd, language));
+  const isWrap = isContinuation || block.id.endsWith('_wrap');
+  const title = isSleep && (isWrap || block.id === SLEEP_TAIL_BLOCK_ID) ? (language === 'ar' ? 'تتمة النوم' : 'Sleep continuation') : block.titleAr;
+  const isPrayerLabeled = block.kind === 'prayer' && block.adhanMin !== undefined && block.prayerEndMin !== undefined;
+  const displayStart = isPrayerLabeled ? block.adhanMin! : segStart;
+  const rangeText = isPrayerLabeled
+    ? compactRange(formatMinutes12h(block.adhanMin!, language), formatMinutes12h(block.prayerEndMin!, language))
+    : compactRange(formatMinutes12h(segStart, language), formatMinutes12h(segEnd, language));
 
   return (
     <div
@@ -78,7 +83,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
 
         {!isLane && (
           <span className="shrink-0 whitespace-nowrap font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)]">
-            {isUltraTiny ? formatMinutes12h(segStart, language) : rangeText}
+            <bdi dir="ltr">{isUltraTiny ? formatMinutes12h(displayStart, language) : rangeText}</bdi>
           </span>
         )}
 

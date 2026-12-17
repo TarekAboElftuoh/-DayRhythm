@@ -13,8 +13,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
-import { prayerPreBuffer } from '../prayer/prayerGuard';
-import { resolvePrayerWindows } from '../prayer/prayerWindows';
+import { foldSpan, prayerSpans, shownGuardFrom } from '../prayer/prayerSpans';
 import { parseTime24Minutes } from './freeWindows';
 import { SLEEP_TAIL_BLOCK_ID, type DayTimelineLockedBlock, type LockedInterval } from './timelineTypes';
 
@@ -58,9 +57,14 @@ export function buildLockedIntervalsAndBlocks(
   sleepBlock(SLEEP_TAIL_BLOCK_ID, 'تتمة النوم', morningStart, tailEnd);
   sleepBlock('locked_seasonal_sleep', 'النوم الليلي الموسمي', tonight, 1440);
 
+  const restSpans: Array<[number, number]> = [];
+  if (tailEnd > morningStart) restSpans.push([morningStart, tailEnd]);
+  if (1440 > tonight) restSpans.push([tonight, 1440]);
+
   if (plan.isFastingToday) {
     const suhoorStart = resolveSuhoorStartMin(plan, profile, fajrMin);
     if (fajrMin > suhoorStart) {
+      restSpans.push([suhoorStart, fajrMin]);
       collisionIntervals.push({
         kind: 'suhoor',
         startMin: suhoorStart,
@@ -81,39 +85,48 @@ export function buildLockedIntervalsAndBlocks(
     }
   }
 
-  const preBuffer = prayerPreBuffer(profile);
-  for (const { prayer: p, durationMin: afterAdhanMin } of resolvePrayerWindows(prayers, profile, weekday)) {
-    const endMin = p.adhanMinutes + afterAdhanMin;
-    const pStart = Math.max(0, p.adhanMinutes - preBuffer);
-    const pEnd = Math.min(1440, endMin);
-    collisionIntervals.push({
-      kind: 'prayer',
-      startMin: pStart,
-      endMin: pEnd,
-      reasonAr: `يتعارض مع صلاة ${p.nameAr} (${formatMinutes12h(p.adhanMinutes, 'ar')} – ${formatMinutes12h(pEnd, 'ar')})`,
-      labelAr: p.nameAr,
-    });
-    lockedBlocks.push({
-      id: `locked_prayer_${p.id}`,
-      kind: 'prayer',
-      titleAr: `صلاة ${p.nameAr}`,
-      emoji: p.emojiPair || '🕌',
-      startMin: pStart,
-      endMin: pEnd,
-      durationMin: pEnd - pStart,
-      afterAdhanMin,
-      isLocked: true,
-      subtitleAr: `الأذان ${formatMinutes12h(p.adhanMinutes, 'ar')}`,
+  const hasPostFajr =
+    typeof plan.postFajrStartMin === 'number' &&
+    typeof plan.postFajrDurationMin === 'number' &&
+    plan.postFajrDurationMin > 0;
+  if (hasPostFajr) restSpans.push([plan.postFajrStartMin!, plan.postFajrStartMin! + plan.postFajrDurationMin!]);
+
+  const hasQailulah = plan.qailulahStartMin !== null && plan.qailulahDurationMin > 0;
+  if (hasQailulah) restSpans.push([plan.qailulahStartMin!, plan.qailulahStartMin! + plan.qailulahDurationMin]);
+
+  const emojiById = new Map(prayers.map((p) => [p.id, p.emojiPair || '🕌']));
+  for (const span of prayerSpans(prayers, profile, weekday)) {
+    const adhanMod = ((span.adhan % 1440) + 1440) % 1440;
+    const endMod = ((span.end % 1440) + 1440) % 1440;
+    const reasonAr = `يتعارض مع صلاة ${span.nameAr} (${formatMinutes12h(adhanMod, 'ar')} – ${formatMinutes12h(endMod, 'ar')})`;
+    for (const [startMin, endMin] of foldSpan(span.guardFrom, span.end)) {
+      collisionIntervals.push({ kind: 'prayer', startMin, endMin, reasonAr, labelAr: span.nameAr });
+    }
+    const pieces = foldSpan(shownGuardFrom(span, restSpans), span.end);
+    const adhanIdx = pieces.findIndex(([s, e]) => s <= adhanMod && adhanMod < e);
+    const primaryIdx = adhanIdx >= 0 ? adhanIdx : 0;
+    const emoji = emojiById.get(span.id) ?? '🕌';
+    pieces.forEach(([startMin, endMin], idx) => {
+      lockedBlocks.push({
+        id: idx === primaryIdx ? `locked_prayer_${span.id}` : `locked_prayer_${span.id}_wrap`,
+        kind: 'prayer',
+        titleAr: `صلاة ${span.nameAr}`,
+        emoji,
+        startMin,
+        endMin,
+        durationMin: endMin - startMin,
+        afterAdhanMin: span.afterAdhanMin,
+        adhanMin: adhanMod,
+        prayerEndMin: endMod,
+        isLocked: true,
+        subtitleAr: `الأذان ${formatMinutes12h(adhanMod, 'ar')}`,
+      });
     });
   }
 
-  if (
-    typeof plan.postFajrStartMin === 'number' &&
-    typeof plan.postFajrDurationMin === 'number' &&
-    plan.postFajrDurationMin > 0
-  ) {
-    const pfStart = plan.postFajrStartMin;
-    const pfEnd = pfStart + plan.postFajrDurationMin;
+  if (hasPostFajr) {
+    const pfStart = plan.postFajrStartMin!;
+    const pfEnd = pfStart + plan.postFajrDurationMin!;
     collisionIntervals.push({
       kind: 'nap', postFajrRest: true,
       startMin: pfStart,
@@ -127,14 +140,14 @@ export function buildLockedIntervalsAndBlocks(
       emoji: '🛌',
       startMin: pfStart,
       endMin: pfEnd,
-      durationMin: plan.postFajrDurationMin,
+      durationMin: plan.postFajrDurationMin!,
       isLocked: true,
       subtitleAr: 'نوم موسمي محمي',
     });
   }
 
-  if (plan.qailulahStartMin !== null && plan.qailulahDurationMin > 0) {
-    const qStart = plan.qailulahStartMin;
+  if (hasQailulah) {
+    const qStart = plan.qailulahStartMin!;
     const qEnd = qStart + plan.qailulahDurationMin;
     collisionIntervals.push({
       kind: 'nap',

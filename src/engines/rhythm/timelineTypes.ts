@@ -48,6 +48,8 @@ export interface DayTimelineLockedBlock {
   endMin: number;
   durationMin: number;
   afterAdhanMin?: number; // prayer blocks only: configured minutes after the Adhan
+  adhanMin?: number; // prayer blocks only: canonical Adhan minute (0..1439) for display
+  prayerEndMin?: number; // prayer blocks only: canonical end minute (0..1439) for display
   isLocked: true;
   subtitleAr?: string;
   /** Medication rows only: one row per medication and minute, each dose toggled on its own. */

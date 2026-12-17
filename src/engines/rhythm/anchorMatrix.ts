@@ -6,8 +6,8 @@ import type {
   DailyRhythmPlan, HabitMagnet, HabitMagnetPeriod, HabitSunSession, HabitSunSessions, LifeProfile, PrayerTimeItem,
 } from '../../types/dayrhythm';
 import { absoluteBedtime } from './sleepHabitWindow';
-import { prayerPreBuffer } from '../prayer/prayerGuard';
-import { isPrayerDayUsableForLinks, resolvePrayerWindows, type PrayerWindow } from '../prayer/prayerWindows';
+import { prayerSpans } from '../prayer/prayerSpans';
+import { isPrayerDayUsableForLinks } from '../prayer/prayerWindows';
 import { visibleSunSessions } from '../sunlight/sunlightTimelineBlocks';
 import { computeDailySunlightSessions, type ComputedSunlightSession } from '../sunlightEngine';
 import { dayDawnMin } from './dawnGuard';
@@ -83,9 +83,9 @@ export function resolveAnchorEdge(magnet: HabitMagnet, ctx: MagnetDayContext): A
   }
 
   const weekday = ctx.weekday ?? resolveWeekdayFromIso(ctx.todayIso) ?? plan.weekday;
-  const w: PrayerWindow | undefined = resolvePrayerWindows(ctx.prayers, ctx.profile, weekday).find((x) => x.prayer.id === period);
-  if (!w) return none('لا يوجد وقت لهذه الصلاة اليوم');
-  return { min: edge === 'before' ? w.startMin - prayerPreBuffer(ctx.profile) : w.endMin };
+  const span = prayerSpans(ctx.prayers, ctx.profile, weekday).find((x) => x.id === period);
+  if (!span) return none('لا يوجد وقت لهذه الصلاة اليوم');
+  return { min: edge === 'before' ? span.guardFrom : span.end };
 }
 
 export const resolveMagnetEdge = (magnet: HabitMagnet, ctx: MagnetDayContext): number | null =>
@@ -108,16 +108,5 @@ export function habitHardIntervals(
   const out = collisionIntervals.map((i) =>
     i.kind === 'nap' ? { ...i, labelAr: i.startMin === plan.qailulahStartMin ? 'القيلولة' : 'راحة الفجر' } : i
   );
-  const guard = prayerPreBuffer(profile);
-  for (const w of resolvePrayerWindows(prayers, profile, weekday)) {
-    const reasonAr = `يتعارض مع صلاة ${w.prayer.nameAr}`;
-    const from = w.startMin - guard;
-    // A post-midnight Isha (1440+), or a window spilling over either end of the day.
-    for (const shift of [-1440, 0, 1440]) {
-      const startMin = Math.max(0, from + shift);
-      const endMin = Math.min(1440, w.endMin + shift);
-      if (endMin > startMin) out.push({ kind: 'prayer', startMin, endMin, reasonAr, labelAr: w.prayer.nameAr });
-    }
-  }
   return out.sort((a, b) => (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9));
 }
