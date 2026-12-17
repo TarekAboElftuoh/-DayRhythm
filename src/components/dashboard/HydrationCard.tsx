@@ -17,6 +17,8 @@ export interface HydrationCardProps extends CupRules {
   onToggleWaterSlot: (index: number) => void;
   isFastingToday: boolean;
   weatherInfo: WeatherHydrationInfo | null;
+  /** Millilitres the day's free time could not hold (plan.hydrationCapDeficitCups x cup size). */
+  capDeficitMl?: number;
   cardSurface: string;
   scheduledHydrationSlots: HydrationSlotItem[];
   scheduledTargetCups: number;
@@ -30,12 +32,15 @@ export interface HydrationCardProps extends CupRules {
 export const HydrationCard = React.memo(function HydrationCard(props: HydrationCardProps) {
   const {
     language, hydrationToday, hydrationHistory, onToggleWaterSlot, isFastingToday,
-    weatherInfo, cardSurface, scheduledHydrationSlots,
+    weatherInfo, capDeficitMl = 0, cardSurface, scheduledHydrationSlots,
     scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextCup,
     nowMinutes, lowEnergyActive, waterPaused,
   } = props;
   // Burst only when this view sees the goal reached from below (not when cloud sync lands at 100%).
   const hasCups = scheduledHydrationSlots.length > 0 || hydrationToday.slots.some(Boolean);
+  // Keep the last shortfall text while the line collapses (React's adjust-state-in-render pattern).
+  const [shownDeficitMl, setShownDeficitMl] = useState(capDeficitMl);
+  if (capDeficitMl > 0 && capDeficitMl !== shownDeficitMl) setShownDeficitMl(capDeficitMl);
   const prevWaterPctRef = useRef(waterPct);
   const [celebrateWater, setCelebrateWater] = useState(false);
   useEffect(() => {
@@ -103,17 +108,27 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           </div>
         )}
 
-        <HydrationCupGrid
-          language={language}
-          slots={hydrationToday.slots}
-          scheduledSlots={scheduledHydrationSlots}
-          onToggleWaterSlot={onToggleWaterSlot}
-          nextIndex={next ? next.cupIndex - 1 : undefined}
-          nowMinutes={nowMinutes}
-          lowEnergyActive={lowEnergyActive}
-          waterPaused={waterPaused}
-          isFastingToday={isFastingToday}
-        />
+        <div>
+          {/* Named grid-row reveal (glass-forms.css), reduced-motion safe; inside this block so space-y adds no gap. */}
+          <div className="glass-accordion__body" data-open={capDeficitMl > 0} inert={capDeficitMl <= 0}>
+            <div className="min-h-0 overflow-hidden">
+              <p className="pb-3 text-[13px] font-mono-tabular text-[var(--text-muted)]">
+                {isFastingToday ? 'وقت الإفطار قصير الليلة' : 'وقت اليوم قصير'} · <bdi dir="ltr">-{shownDeficitMl}</bdi> مل عن الهدف الكامل
+              </p>
+            </div>
+          </div>
+          <HydrationCupGrid
+            language={language}
+            slots={hydrationToday.slots}
+            scheduledSlots={scheduledHydrationSlots}
+            onToggleWaterSlot={onToggleWaterSlot}
+            nextIndex={next ? next.cupIndex - 1 : undefined}
+            nowMinutes={nowMinutes}
+            lowEnergyActive={lowEnergyActive}
+            waterPaused={waterPaused}
+            isFastingToday={isFastingToday}
+          />
+        </div>
 
         <WeekBars
           history={hydrationHistory}

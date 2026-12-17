@@ -89,6 +89,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
               isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
               // The card shows the bonus the plan actually applied (fasting days get less).
               weatherInfo={d.weatherInfo && { ...d.weatherInfo, heatBonusMl: d.dailyRhythmPlan.heatBonusMl }}
+              capDeficitMl={(d.dailyRhythmPlan.hydrationCapDeficitCups ?? 0) * d.dailyRhythmPlan.cupSizeMl}
               cardSurface={d.cardSurface}
               scheduledHydrationSlots={d.scheduledHydrationSlots}
               scheduledTargetCups={d.scheduledTargetCups}
