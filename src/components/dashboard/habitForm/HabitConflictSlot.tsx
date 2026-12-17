@@ -7,12 +7,13 @@ import { CALM_REVEAL_EASE, useCalmDialReveal } from './useCalmDialReveal';
 export const HabitConflictSlot: React.FC<{
   dragging: boolean;
   message: string | null;
+  softNote?: string | null;
   suggestionAr: string | null;
   onJump: () => void;
-}> = ({ dragging, message, suggestionAr, onJump }) => {
+}> = ({ dragging, message, softNote = null, suggestionAr, onJump }) => {
   const reduced = useReducedMotion();
-  const shown = useCalmDialReveal({ message, suggestionAr }, message ?? '', dragging);
-  const keepOpen = dragging || Boolean(message) || Boolean(shown.message);
+  const shown = useCalmDialReveal({ message, softNote, suggestionAr }, message ?? softNote ?? '', dragging);
+  const keepOpen = dragging || Boolean(message || softNote) || Boolean(shown.message || shown.softNote);
   if (!keepOpen) return null;
 
   const yOffset = reduced ? 0 : -3;
@@ -21,7 +22,7 @@ export const HabitConflictSlot: React.FC<{
   return (
     <div className="min-h-[44px] w-full min-w-0 flex items-center justify-center lg:col-start-2 lg:row-start-2" aria-live="polite">
       <AnimatePresence initial={false} mode="wait">
-        {shown.message && (
+        {shown.message ? (
           <m.div
             key={shown.message}
             initial={{ opacity: 0, y: yOffset }}
@@ -43,7 +44,19 @@ export const HabitConflictSlot: React.FC<{
               </button>
             )}
           </m.div>
-        )}
+        ) : shown.softNote ? (
+          <m.p
+            key={shown.softNote}
+            initial={{ opacity: 0, y: yOffset }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: yOffset }}
+            transition={transition}
+            className="min-w-0 line-clamp-2 text-center text-[13px] leading-4 text-[var(--text-muted)]"
+            title={shown.softNote}
+          >
+            {shown.softNote}
+          </m.p>
+        ) : null}
       </AnimatePresence>
     </div>
   );

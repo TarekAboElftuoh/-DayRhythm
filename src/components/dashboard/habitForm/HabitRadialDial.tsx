@@ -167,6 +167,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
 
       <HabitConflictSlot dragging={isDragging}
         message={conflicting ? conflictMessageAr(conflict, habitMagnet, isFriday) : null}
+        softNote={!conflicting ? conflict.softNoteAr ?? null : null}
         suggestionAr={conflict.suggestedTime24 ? conflict.suggestedTime12Ar : null}
         onJump={jumpToSuggestion}
       />

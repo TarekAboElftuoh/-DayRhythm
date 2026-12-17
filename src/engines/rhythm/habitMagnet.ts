@@ -37,6 +37,27 @@ export function previewMagnetSlot(
   return resolveMagnetSlots({ ...ctx, habits: list }).get(id);
 }
 
+/** Form preview: where a fixed-time draft habit would land today, using the placer's exact walls and habit order. */
+export function previewFixedSlot(
+  editingId: string | null,
+  time24: string,
+  anchor: DynamicHabitAnchor,
+  durationMin: number,
+  habits: ReadonlyArray<DynamicHabit>,
+  ctx: MagnetDayContext,
+  suhoorPolicy?: DynamicHabit['suhoorPolicy'],
+  reminderOnly?: boolean,
+  lockMerge?: boolean
+): PinnedSlot | undefined {
+  const id = editingId ?? DRAFT_HABIT_ID;
+  const draft: DynamicHabit = {
+    id, title: '', status: 'active', anchor, fixedTime24: time24, durationMin,
+    completedDates: [], magnet: undefined, suhoorPolicy, reminderOnly, lockMerge,
+  };
+  const list = habits.some((h) => h.id === id) ? habits.map((h) => (h.id === id ? draft : h)) : [...habits, draft];
+  return resolvePinnedSlots({ ...ctx, habits: list }).get(id);
+}
+
 const PERIOD_LABELS_AR: Record<HabitMagnetPeriod, string> = {
   fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء',
   ...SUN_WINDOW_NAME_AR,

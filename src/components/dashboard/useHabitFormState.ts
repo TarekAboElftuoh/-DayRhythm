@@ -109,7 +109,7 @@ export function useHabitFormState({
     [editingHabitId, habitDurationMin, habits, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitSuhoorPolicy, habitReminderOnly, habitLockMerge]
   );
 
-  // Same formula as Add Event, applied only to the choice on screen while the habit modal is open.
+  // Unified verdict shared with the timeline placer while the habit modal is open.
   const habitConflict = useMemo(
     () =>
       checkHabitChoiceConflict({
@@ -119,8 +119,9 @@ export function useHabitFormState({
         fixedTime24: habitModalOpen ? habitFixedTime24 : '',
         durationMin: habitDurationMin, reminderOnly: habitReminderOnly, todayIso: todayCairoIso, prayers, plan: dailyRhythmPlan,
         profile: lifeProfile, sunSessions: sunlightSessions, occupiedBlocks: activeBlocks,
+        habits, editingHabitId, suhoorPolicy: habitSuhoorPolicy, lockMerge: habitLockMerge,
       }),
-    [habitModalOpen, habitMagnet, previewHabitMagnet, habitAnchor, habitFixedTime24, habitDurationMin, habitReminderOnly, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, activeBlocks]
+    [habitModalOpen, habitMagnet, previewHabitMagnet, habitAnchor, habitFixedTime24, habitDurationMin, habitReminderOnly, todayCairoIso, prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, activeBlocks, habits, editingHabitId, habitSuhoorPolicy, habitLockMerge]
   );
 
   return {

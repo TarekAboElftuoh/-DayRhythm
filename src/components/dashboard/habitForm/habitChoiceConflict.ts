@@ -1,11 +1,15 @@
 import type {
-  DailyRhythmPlan, DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod, HabitSunSessions,
+  DailyRhythmPlan, DynamicHabit, DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod, HabitSunSessions,
   LifeProfile, PrayerTimeItem, ScheduleBlock,
 } from '../../../types/dayrhythm';
-import { anchorWindowStart, getHabitAnchorWindow } from '../../../engines/rhythm/habitAnchors';
-import { magnetLabelAr, type HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
-import { checkSmartScheduleConflict, type SmartScheduleConflictResult } from '../../../engines/rhythm/smartConflicts';
+import { formatMinutes12h, formatTime24To12h } from '../../../engines/prayerEngine';
+import type { MagnetDayContext } from '../../../engines/rhythm/anchorMatrix';
+import { DYNAMIC_HABIT_ANCHOR_LABELS, getHabitAnchorWindow, resolveWeekdayFromIso } from '../../../engines/rhythm/habitAnchors';
+import { clampHabitDuration } from '../../../engines/rhythm/habitLimits';
+import { magnetLabelAr, previewFixedSlot, type HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { keepRange } from '../../../engines/rhythm/magnetRange';
+import type { SmartScheduleConflictResult } from '../../../engines/rhythm/smartConflicts';
+import { anchorRoom, dialWalls, nearestFreeStart, resolveOtherHabitSlots } from './dialWalls';
 import { to24 } from './radialDialMath';
 
 export interface HabitChoice {
@@ -23,39 +27,80 @@ export interface HabitChoice {
   profile: LifeProfile;
   sunSessions?: HabitSunSessions;
   occupiedBlocks: ScheduleBlock[];
+  habits?: ReadonlyArray<DynamicHabit>;
+  editingHabitId?: string | null;
+  suhoorPolicy?: DynamicHabit['suhoorPolicy'];
+  lockMerge?: boolean;
 }
 
-const NONE: SmartScheduleConflictResult = { hasConflict: false, warnings: [], suggestedTime24: null, suggestedTime12Ar: null };
+export interface HabitChoiceConflictResult extends SmartScheduleConflictResult {
+  /** Soft muted overlap note (e.g. calendar event under a fixed-time habit, D2) — never amber. */
+  softNoteAr?: string | null;
+}
 
-/** The one conflict check of the habit form: it looks only at what the user has selected. */
-export function checkHabitChoiceConflict(c: HabitChoice): SmartScheduleConflictResult {
+const NONE: HabitChoiceConflictResult = { hasConflict: false, warnings: [], suggestedTime24: null, suggestedTime12Ar: null };
+
+function softEventNoteAr(startMin: number, endMin: number, blocks: ReadonlyArray<ScheduleBlock>): string | null {
+  for (const blk of blocks) {
+    if (blk.deleted || blk.isAllDay || blk.isAnchor || blk.source === 'creative') continue;
+    const bStart = blk.startMin;
+    const bEnd = blk.startMin + Math.max(1, blk.durationMin);
+    if (startMin < bEnd && endMin > bStart) {
+      const label = (blk.categoryAr || blk.emojiPair || 'موعد آخر').trim().slice(0, 42);
+      return `يتزامن مع «${label}» (${formatMinutes12h(bStart)} – ${formatMinutes12h(bEnd)})`;
+    }
+  }
+  return null;
+}
+
+/** Single unified verdict shared with the timeline placer: free on the form == placeable. */
+export function checkHabitChoiceConflict(c: HabitChoice): HabitChoiceConflictResult {
   const linked = c.magnet ? c.magnetSlot : undefined;
   // A blocked link means "not placed": no suggestion, since moving it would silently unlink it.
   if (linked?.blocked) return { ...NONE, hasConflict: true, warnings: [linked.blocked.reasonAr] };
-  if (c.reminderOnly) return NONE;
-  // A range's length is today's gap between its anchors, not the form's duration.
-  const durationMin = linked && c.magnet?.untilPeriod ? linked.endMin - linked.startMin : c.durationMin;
-  // The shared check pads short items to 10 min, which would flag a 5-min habit flush against a prayer.
-  if (linked && durationMin < 10) return NONE;
+  if (c.reminderOnly || linked) return NONE;
 
-  let time24 = '';
-  if (linked) time24 = to24(linked.startMin);
-  else if (!c.magnet && c.fixedTime24) time24 = c.fixedTime24;
-  else if (!c.magnet && c.anchor !== 'any-free-slot') {
-    const win = getHabitAnchorWindow(c.anchor, c.prayers, c.plan, c.profile, c.sunSessions, c.durationMin);
-    if (win) time24 = to24(Math.round(anchorWindowStart(win, c.durationMin)) % 1440);
+  const durationMin = clampHabitDuration(c.durationMin);
+  const weekday = resolveWeekdayFromIso(c.todayIso) ?? c.plan.weekday;
+  const ctx: MagnetDayContext = {
+    todayIso: c.todayIso, weekday, prayers: c.prayers, plan: c.plan, profile: c.profile, sunSessions: c.sunSessions,
+  };
+  const habits = c.habits ?? [];
+
+  if (!c.magnet && c.fixedTime24) {
+    const slot = previewFixedSlot(
+      c.editingHabitId ?? null, c.fixedTime24, c.anchor, durationMin, habits, ctx, c.suhoorPolicy, c.reminderOnly, c.lockMerge
+    );
+    if (!slot) return NONE;
+    // D3: Suhoor is decided by SuhoorAsk at save, never an amber live conflict.
+    if (slot.blocked && slot.blocked.kind !== 'suhoor') {
+      const others = resolveOtherHabitSlots(habits, c.editingHabitId, ctx);
+      const walls = dialWalls(ctx, { suhoorPolicy: c.suhoorPolicy, reminderOnly: c.reminderOnly, sleepLink: false }, others);
+      const sug = nearestFreeStart(walls, slot.startMin, durationMin);
+      const suggestedTime24 = sug === null ? null : to24(sug);
+      return {
+        hasConflict: true,
+        warnings: [slot.blocked.reasonAr],
+        suggestedTime24,
+        suggestedTime12Ar: suggestedTime24 ? formatTime24To12h(suggestedTime24, 'ar') : null,
+      };
+    }
+    const softNoteAr = softEventNoteAr(slot.startMin, slot.endMin, c.occupiedBlocks);
+    return softNoteAr ? { ...NONE, softNoteAr } : NONE;
   }
-  if (!time24) return NONE;
 
-  return checkSmartScheduleConflict({
-    time24,
-    durationMinutes: Math.max(0, Math.min(480, Math.round(durationMin))),
-    dateIso: c.todayIso,
-    prayers: c.prayers,
-    plan: c.plan,
-    profile: c.profile,
-    occupiedBlocks: c.occupiedBlocks,
-  });
+  if (!c.magnet && c.anchor !== 'any-free-slot') {
+    const win = getHabitAnchorWindow(c.anchor, c.prayers, c.plan, c.profile, c.sunSessions, durationMin);
+    if (!win) return NONE;
+    const others = resolveOtherHabitSlots(habits, c.editingHabitId, ctx);
+    const walls = dialWalls(ctx, { suhoorPolicy: c.suhoorPolicy, reminderOnly: c.reminderOnly, sleepLink: false }, others);
+    if (!anchorRoom(walls, win, durationMin)) {
+      const label = DYNAMIC_HABIT_ANCHOR_LABELS[c.anchor]?.labelAr ?? c.anchor;
+      return { ...NONE, hasConflict: true, warnings: [`المرتكز «${label}» ممتلئ أو لا يتسع للمدة`] };
+    }
+  }
+
+  return NONE;
 }
 
 /** Text of the warning slot; a linked choice is named so the reason is never ambiguous. */
