@@ -44,8 +44,8 @@ describe('normal hydration curve', () => {
     const shares = phases.map((end, i) => slots.filter((s) =>
       s.timeMinutes >= (phases[i - 1] ?? 300) && s.timeMinutes < end,
     ).length);
-    // The wake cup counts inside Phase 1: 16 cups: 4.3/5.3/4.3/2.1 -> floors 4/5/4/2 plus the spare to Phase 1.
-    expect(shares).toEqual([5, 5, 4, 2]);
+    // 16 cups want 5/5/4/2, but Phase 1 holds only 4 at the 30-minute comfort gap: its spare moves to Phase 2.
+    expect(shares).toEqual([4, 6, 4, 2]);
     expect(slots[0].timeMinutes).toBeLessThan(phases[0]);
   });
 
@@ -70,37 +70,39 @@ describe('normal hydration curve', () => {
     expect(minutes(tight.slots)).toEqual([1005, 1030]);
   });
 
-  it('relaxes the ideal gap before moving the cutoff from 150 to 120 minutes', () => {
+  it('moves the cutoff from 150 to 120 minutes but never spaces 250 ml under 25 minutes', () => {
     const input = { ...normal, wakeMin: 1000, bedtimeMin: 1195 };
-    expect(minutes(buildDailyHydrationSchedule({ ...input, activeTargetCups: 3 }).slots)).toEqual([1005, 1025, 1045]);
-    const relaxed = buildDailyHydrationSchedule({ ...input, activeTargetCups: 4 });
-    expect(minutes(relaxed.slots)).toEqual([1005, 1025, 1045, 1065]);
-    expect(buildDailyHydrationSchedule({ ...input, activeTargetCups: 5 }).capDeficitCups).toBe(1);
+    expect(minutes(buildDailyHydrationSchedule({ ...input, activeTargetCups: 3 }).slots)).toEqual([1005, 1040, 1070]);
+    const capped = buildDailyHydrationSchedule({ ...input, activeTargetCups: 4 });
+    expect(minutes(capped.slots)).toEqual([1005, 1040, 1065]);
+    expect(capped.capDeficitCups).toBe(1);
   });
 });
 
 describe('fasting hydration curve', () => {
-  it('allocates Suhoor, Iftar and evening cups by 22.5%, 22.5% and 55%', () => {
+  it('gives Suhoor a quarter and spreads one evening window evenly across Isha', () => {
     const { slots } = buildDailyHydrationSchedule({ ...fast, wakeMin: 150, bedtimeMin: 25, activeTargetCups: 13 });
-    expect(slots.filter((slot) => slot.timeMinutes <= 260)).toHaveLength(3);
-    expect(slots.filter((slot) => slot.timeMinutes >= 1080 && slot.timeMinutes <= 1145)).toHaveLength(3);
-    expect(slots.filter((slot) => slot.timeMinutes > 1170 && slot.timeMinutes <= 1345)).toHaveLength(7);
-    expect(slots[3]).toMatchObject({ timeMinutes: 1080, windowAr: 'عند الإفطار', silent: true });
+    expect(minutes(slots)).toEqual([155, 195, 225, 255, 1080, 1115, 1145, 1185, 1215, 1245, 1275, 1305, 1335]);
+    expect(slots[4]).toMatchObject({ timeMinutes: 1080, windowAr: 'عند الإفطار', silent: true });
   });
 
   it('uses the 120-minute cutoff when feasible and relaxes it to 90 minutes only for capacity', () => {
     const input = { ...fast, bedtimeMin: 1300 };
     const ideal = buildDailyHydrationSchedule({ ...input, activeTargetCups: 5 });
     expect(ideal.slots.at(-1)?.timeMinutes).toBeLessThanOrEqual(1180);
-    const relaxed = buildDailyHydrationSchedule({ ...input, activeTargetCups: 8 });
+    const relaxed = buildDailyHydrationSchedule({ ...input, activeTargetCups: 7 });
     expect(relaxed.capDeficitCups).toBe(0);
     expect(relaxed.slots.at(-1)?.timeMinutes).toBeGreaterThan(1180);
     expect(relaxed.slots.at(-1)?.timeMinutes).toBeLessThanOrEqual(1210);
+    // The 60-minute last resort fits an 8th cup; spacing never drops below the floor gap.
+    const lastResort = buildDailyHydrationSchedule({ ...input, activeTargetCups: 8 });
+    expect(lastResort.capDeficitCups).toBe(0);
+    expect(lastResort.slots.at(-1)?.timeMinutes).toBe(1235);
   });
 
   it('caps a compressed evening at its maximum safe capacity and leaves post-Isha empty', () => {
     const { slots, capDeficitCups } = buildDailyHydrationSchedule({ ...fast, bedtimeMin: 1240, activeTargetCups: 12 });
-    expect(minutes(slots)).toEqual([230, 255, 1080, 1105, 1125, 1145]);
+    expect(minutes(slots)).toEqual([230, 255, 1080, 1115, 1140, 1175]);
     expect(capDeficitCups).toBe(6);
   });
 
@@ -172,11 +174,11 @@ it.each(cities)('validates 365 normal and fasting schedules in $id', (location) 
         expect(slot.cupIndex, label).toBe(i + 1);
         expect(minute, label).toBeGreaterThanOrEqual(Math.max(0, wake));
         expect(minute, label).toBeLessThanOrEqual(1435);
-        if (i) expect(minute - slots[i - 1].timeMinutes, label).toBeGreaterThanOrEqual(20);
+        if (i) expect(minute - slots[i - 1].timeMinutes, label).toBeGreaterThanOrEqual(25);
         if (slot.silent) expect(minute, label).toBe(plan.maghribMin);
         else {
           expect(minute % 5, label).toBe(0);
-          expect(minute, label).toBeLessThanOrEqual(bed - (fasting ? 90 : 120));
+          expect(minute, label).toBeLessThanOrEqual(bed - (fasting ? 60 : 120));
         }
         if (fasting) expect(minute <= fajr - 10 || minute >= plan.maghribMin, label).toBe(true);
         const prayerCollision = windows.some((window) => {

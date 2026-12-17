@@ -1,10 +1,17 @@
 import { planCupCounts, placeCups } from './cupPlacer';
-import { PRE_ADHAN_BLOCK_MIN } from './prayerAwareScheduler';
-import { ishaWindow, type hydrationRules } from './hydrationRules';
+import type { hydrationRules } from './hydrationRules';
 import type { PrayerBlockedWindow } from './prayerAwareScheduler';
 
-const WEIGHTS = [225, 225, 550];
-const OVERFLOW = [2, 0, 1];
+/** Suhoor : evening share. The evening window runs Maghrib -> bed cutoff, spread evenly across Isha. */
+const WEIGHTS = [1, 3];
+/** Extra cups go to the evening first, then Suhoor. */
+const OVERFLOW = [1, 0];
+/**
+ * [gap index, minutes dry before bed], tried in order: the comfort gap at 2 h then 90 min,
+ * then the floor gap over the widest evening so cups still spread. Last resort on short nights: 60 min dry.
+ * A night still short reports the rest.
+ */
+const TIERS: readonly (readonly [number, number])[] = [[0, 120], [0, 90], [1, 90], [0, 60], [1, 60]];
 
 interface FastingCurveInput {
   target: number;
@@ -32,34 +39,29 @@ export function fastingCurve({ target, dayStart, fajr, maghrib, bed, gaps, praye
   const maghribPrayer = prayers.find((p) => p.prayerId === 'maghrib');
   const maghribEnd = maghribPrayer && maghribPrayer.endMin < maghrib
     ? maghribPrayer.endMin + 1440 : maghribPrayer?.endMin ?? maghrib;
-  const ishaPrayer = prayers.find((p) => p.prayerId === 'isha');
-  const isha = ishaPrayer && ishaWindow(ishaPrayer, maghrib);
-  const ishaLimit = isha ? isha.startMin + PRE_ADHAN_BLOCK_MIN - 5 : Infinity;
   const afterMaghrib = Math.max(maghribEnd, fajr, dayStart);
   let result: FastingCurveCups = { suhoor: [], iftar, iftarElectrolyte: !suhoor.length, afterIftar: [] };
 
-  for (const buffer of [120, 90]) {
+  for (const [tier, buffer] of TIERS) {
+    const gap = gaps[Math.min(tier, gaps.length - 1)];
     const cutoff = bed - buffer;
-    for (const gap of gaps) {
-      const beforeIftar = iftar === undefined ? suhoor : suhoor.filter(({ minute }) => minute <= iftar - gap);
-      const wake = (iftar === undefined || target > 1) ? beforeIftar[0]?.minute : undefined;
-      const waterStart = Math.max(afterMaghrib, (iftar ?? -Infinity) + gap);
-      const windows = [
-        wake === undefined ? [] : beforeIftar.filter(({ minute }) => minute >= wake + gap),
-        steps(waterStart, Math.min(cutoff, ishaLimit)),
-        isha ? steps(Math.max(waterStart, isha.endMin), cutoff) : [],
-      ];
-      const reserved = [Number(wake !== undefined), Number(iftar !== undefined), 0];
-      const counts = planCupCounts(target, WEIGHTS, windows, gap, OVERFLOW, reserved);
-      const [early, atIftar, evening] = placeCups(windows, counts.map((count, i) => count - reserved[i]), gap);
-      result = {
-        suhoor: wake === undefined ? [] : [wake, ...early],
-        iftar,
-        iftarElectrolyte: beforeIftar.length === 0,
-        afterIftar: [...atIftar, ...evening],
-      };
-      if (counts.reduce((sum, count) => sum + count, 0) === target) return result;
-    }
+    const beforeIftar = iftar === undefined ? suhoor : suhoor.filter(({ minute }) => minute <= iftar - gap);
+    const wake = (iftar === undefined || target > 1) ? beforeIftar[0]?.minute : undefined;
+    const waterStart = Math.max(afterMaghrib, (iftar ?? -Infinity) + gap);
+    const windows = [
+      wake === undefined ? [] : beforeIftar.filter(({ minute }) => minute >= wake + gap),
+      steps(waterStart, cutoff),
+    ];
+    const reserved = [Number(wake !== undefined), Number(iftar !== undefined)];
+    const counts = planCupCounts(target, WEIGHTS, windows, gap, OVERFLOW, reserved);
+    const [early, evening] = placeCups(windows, counts.map((count, i) => count - reserved[i]), gap);
+    result = {
+      suhoor: wake === undefined ? [] : [wake, ...early],
+      iftar,
+      iftarElectrolyte: beforeIftar.length === 0,
+      afterIftar: evening,
+    };
+    if (counts.reduce((sum, count) => sum + count, 0) === target) return result;
   }
   return result;
 }

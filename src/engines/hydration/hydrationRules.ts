@@ -13,7 +13,8 @@ export function normalizeWake(dayStartMin: number, fajr: number): number {
 
 export function cupGaps(cupSizeMl = 250): number[] {
   const size = Number.isFinite(cupSizeMl) && cupSizeMl > 0 ? cupSizeMl : 250;
-  return [Math.max(5, ceilToCupStep(size / 10)), Math.max(5, ceilToCupStep(60 * size / 800))];
+  // Minimum pace between cups: prefer a 500 ml/h pace, never faster than 600 ml/h (was 800).
+  return [...new Set([Math.max(5, ceilToCupStep(60 * size / 500)), Math.max(5, ceilToCupStep(60 * size / 600))])];
 }
 
 function adhanMinute(window: PrayerBlockedWindow): number {
