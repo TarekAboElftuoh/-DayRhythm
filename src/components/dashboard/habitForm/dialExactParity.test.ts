@@ -50,12 +50,16 @@ describe('dial exact parity', () => {
     }
   });
 
-  it('the rendered prayer rim starts on the adhan angle', () => {
+  it('the rendered prayer rim runs edge to edge (guard start to prayer end) with the Adhan tick on the adhan angle', () => {
     const arcs: PrayerArc[] = [{ period: 'dhuhr', adhan: 720, from: 705, to: 760 }];
-    const html = renderToStaticMarkup(h(HabitDialPrayerLayer, { arcs, period: 'dhuhr', hatchId: 'dial-hatch' }));
-    const p = pt(89, 180);
-    expect(html).toContain(`M${p.x} ${p.y}A89 89`);
+    const html = renderToStaticMarkup(h(HabitDialPrayerLayer, { arcs, period: 'dhuhr' }));
+    const start = pt(89, minToDeg(705));
+    const end = pt(89, minToDeg(760));
+    expect(html).toContain(`M${start.x} ${start.y}A89 89 0 0 1 ${end.x} ${end.y}`);
+    const tick = pt(86, 180);
+    expect(html).toContain(`x1="${tick.x}" y1="${tick.y}"`);
     expect(html).not.toContain('<circle');
+    expect(html).not.toContain('stroke-dasharray');
   });
 
   it('duration overlap with the walls equals the placer collision for every 5-min start', () => {
@@ -77,7 +81,7 @@ describe('dial exact parity', () => {
     }
   });
 
-  it('draws no orphan dots: only the track ring and handle are circles', () => {
+  it('draws no orphan dots: only the handle and its halo are circles', () => {
     const ctx = days()[0];
     const html = renderToStaticMarkup(h(HabitDialArtwork, {
       activeKey: 'after-dhuhr', anyFree: false, bound: null, conflicting: true, dailyRhythmPlan: ctx.plan,
@@ -89,7 +93,7 @@ describe('dial exact parity', () => {
       },
     } as never));
     const circles = html.match(/<circle[^>]*>/g) ?? [];
-    expect(circles).toHaveLength(2); // track ring, handle
-    expect(circles.filter((c) => c.includes('r="15"') || c.includes('r="2.5"') || c.includes('r="2"'))).toHaveLength(0);
+    expect(circles).toHaveLength(3); // track ring, handle halo, handle
+    expect(circles.filter((c) => c.includes('r="2.5"') || c.includes('r="2"'))).toHaveLength(0);
   });
 });

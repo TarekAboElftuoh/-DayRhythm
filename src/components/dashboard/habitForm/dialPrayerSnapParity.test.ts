@@ -12,7 +12,7 @@ import { conflictWalls, habitSpan, wallOverlaps } from './dialDuration';
 import { HabitDialArtwork } from './HabitDialArtwork';
 import { HabitDialPrayerLayer } from './HabitDialPrayerLayer';
 import { linkedDialMin, resolveDialTimeTarget, wrapDayMin } from './habitDialMath';
-import { dialHandle, minToDeg, pt, R_HANDLE, R_OUT, R_RIM } from './radialDialMath';
+import { dialHandle, minArcPath, minToDeg, pt, R_HANDLE, R_IN, R_RIM } from './radialDialMath';
 import { buildMagnetPeriods, buildPrayerArcs, resolveDialEdges } from './useHabitMagnets';
 
 const PRAYERS: ReadonlyArray<Extract<HabitMagnetPeriod, 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'>> = [
@@ -72,16 +72,15 @@ describe('prayer arc, live settings, and handle snap 1:1 parity', () => {
       const dhuhr = arcs.find((a) => a.period === 'dhuhr')!;
       expect(dhuhr).toEqual({ period: 'dhuhr', adhan: 720, from: 720 - guard, to: 740 });
 
-      const layerHtml = renderToStaticMarkup(h(HabitDialPrayerLayer, { arcs: [dhuhr], period: 'dhuhr', hatchId: 'dial-hatch' }));
-      const guardOuter = pt(R_OUT, minToDeg(720 - guard));
-      const adhanStart = pt(R_RIM, minToDeg(720));
+      const layerHtml = renderToStaticMarkup(h(HabitDialPrayerLayer, { arcs: [dhuhr], period: 'dhuhr' }));
+      const guardStart = pt(R_RIM, minToDeg(720 - guard));
+      const adhanTickA = pt(R_RIM - 3, minToDeg(720));
+      const adhanTickB = pt(R_IN, minToDeg(720));
       const prayerEnd = pt(R_RIM, minToDeg(740));
-      expect(layerHtml).toContain(`M${guardOuter.x} ${guardOuter.y}A${R_OUT} ${R_OUT}`);
-      expect(layerHtml).toContain('fill="url(#dial-hatch)"');
-      expect(layerHtml).toContain(`M${adhanStart.x} ${adhanStart.y}A${R_RIM} ${R_RIM}`);
-      expect(layerHtml).toContain(`${prayerEnd.x} ${prayerEnd.y}`);
-      expect(layerHtml).not.toContain('<line');
-      expect(layerHtml).not.toContain('stroke-dasharray');
+      // One rim from the "before" magnet edge to the "after" magnet edge; the Adhan is a tick inside it.
+      expect(layerHtml).toContain(`M${guardStart.x} ${guardStart.y}A${R_RIM} ${R_RIM} 0 0 1 ${prayerEnd.x} ${prayerEnd.y}`);
+      expect(layerHtml).toContain(`d="${minArcPath(720 - guard, 740)}"`);
+      expect(layerHtml).toContain(`x1="${adhanTickA.x}" y1="${adhanTickA.y}" x2="${adhanTickB.x}" y2="${adhanTickB.y}"`);
       expect(layerHtml).not.toContain('<circle');
 
       const before = snapAndRender('dhuhr', 'before');

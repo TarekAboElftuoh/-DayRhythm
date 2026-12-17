@@ -40,3 +40,32 @@ export function wallOverlaps(span: MinSpan, walls: ReadonlyArray<MinSpan>): MinS
   }
   return out;
 }
+
+/**
+ * The drawn parts of a sector run `[from, to)`: everything outside the prayer blocks (guard + window).
+ * Each prayer block is drawn on its own, so every seam next to it sits exactly on a magnet edge.
+ */
+export function outsidePrayers(from: number, to: number, arcs: ReadonlyArray<PrayerArc>): MinSpan[] {
+  let pieces: MinSpan[] = [{ from, to }];
+  for (const a of arcs) {
+    for (const shift of [-1440, 0, 1440]) {
+      const s = a.from + shift;
+      const e = a.to + shift;
+      pieces = pieces.flatMap((p) => (e <= p.from || s >= p.to ? [p] : [
+        ...(s > p.from ? [{ from: p.from, to: s }] : []),
+        ...(e < p.to ? [{ from: e, to: p.to }] : []),
+      ]));
+    }
+  }
+  return pieces;
+}
+
+/**
+ * Magnet edges inside or touching another prayer block (long leads on short days): no tinted seam meets them,
+ * so they are drawn as a hairline cut.
+ */
+export function buriedEdges(arcs: ReadonlyArray<PrayerArc>): number[] {
+  const day = (m: number) => ((m % 1440) + 1440) % 1440;
+  const inside = (m: number, a: PrayerArc) => [-1440, 0, 1440].some((s) => m >= a.from + s && m <= a.to + s);
+  return [...new Set(arcs.flatMap((a) => [a.from, a.to].filter((m) => arcs.some((b) => b !== a && inside(m, b)))).map(day))];
+}

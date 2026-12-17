@@ -18,6 +18,15 @@ export function resolveCalmRevealDelay(
   return nextKey ? DIAL_REVEAL_SHOW_MS : DIAL_REVEAL_HIDE_MS;
 }
 
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Calms rapid pop-in/out of secondary options while dragging across the radial dial.
  * - Idle (tap, chip click, keyboard, drag release): updates immediately without lag.
@@ -36,7 +45,8 @@ export function useCalmDialReveal<T>(value: T, key: string, isDragging: boolean)
 
     const delay = resolveCalmRevealDelay(shown.key, key, isDragging);
     if (delay === 0) {
-      setShown((prev) => (prev.key === key && Object.is(prev.value, value) ? prev : { key, value }));
+      // Plain-data values arrive as fresh objects every render: compare by content, or this effect loops forever.
+      setShown((prev) => (prev.key === key && sameValue(prev.value, value) ? prev : { key, value }));
       return;
     }
 

@@ -1,3 +1,4 @@
+import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { describe, expect, it } from 'vitest';
 import type { DailyRhythmPlan, DynamicHabit, GeoLocation, LifeProfile, PrayerTimeItem, ScheduleBlock } from '../../../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE } from '../../../engines/rhythm/constants';
@@ -36,8 +37,9 @@ const beforeFajr = { period: 'fajr' as const, edge: 'before' as const };
 describe('checkHabitChoiceConflict', () => {
   it('reports the blocked reason of the selected link, with no suggestion', () => {
     const r = checkHabitChoiceConflict({ ...base, magnet: beforeFajr, magnetSlot: { startMin: 260, endMin: 290, blocked: suhoor } });
-    expect(r).toEqual({ hasConflict: true, warnings: [suhoor.reasonAr], suggestedTime24: null, suggestedTime12Ar: null });
+    expect(r).toMatchObject({ hasConflict: true, warnings: [suhoor.reasonAr], suggestedTime24: null, suggestedTime12Ar: null });
     expect(conflictMessageAr(r, beforeFajr)).toBe('«قبل الفجر»: يتعارض مع وقت السحور');
+    expect(r.overlapAr).toBe(`${formatMinutes12h(260, 'ar')} – ${formatMinutes12h(290, 'ar')}`);
   });
 
   it('is silent about the suhoor block when that side is not selected', () => {

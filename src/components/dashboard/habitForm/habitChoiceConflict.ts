@@ -36,6 +36,10 @@ export interface HabitChoice {
 export interface HabitChoiceConflictResult extends SmartScheduleConflictResult {
   /** Soft muted overlap note (e.g. calendar event under a fixed-time habit, D2) — never amber. */
   softNoteAr?: string | null;
+  /** When the conflict happens: the habit's minutes inside the blocking wall, e.g. "11:40 ص – 11:45 ص". */
+  overlapAr?: string | null;
+  /** The overlap lies wholly in the protected minutes before an Adhan. */
+  beforeAdhan?: boolean;
 }
 
 const NONE: HabitChoiceConflictResult = { hasConflict: false, warnings: [], suggestedTime24: null, suggestedTime12Ar: null };
@@ -53,11 +57,30 @@ function softEventNoteAr(startMin: number, endMin: number, blocks: ReadonlyArray
   return null;
 }
 
+type Blocked = NonNullable<HabitMagnetSlot['blocked']>;
+
+/** The habit's minutes inside the wall that blocks it, as the warning's "when"; none for a dayless reason. */
+export function blockedOverlap(
+  slot: Pick<HabitMagnetSlot, 'startMin' | 'endMin'>, blocked: Blocked, prayers: ReadonlyArray<PrayerTimeItem>,
+): Pick<HabitChoiceConflictResult, 'overlapAr' | 'beforeAdhan'> {
+  const from = Math.max(slot.startMin, blocked.startMin);
+  const to = Math.min(slot.endMin, blocked.endMin);
+  if (to <= from) return { overlapAr: null, beforeAdhan: false };
+  const day = (m: number) => ((m % 1440) + 1440) % 1440;
+  const adhan = blocked.kind === 'prayer' ? prayers.find((p) => p.nameAr === blocked.labelAr)?.adhanMinutes : undefined;
+  return {
+    overlapAr: `${formatMinutes12h(day(from), 'ar')} – ${formatMinutes12h(day(to), 'ar')}`,
+    beforeAdhan: adhan !== undefined && to <= adhan && from >= blocked.startMin,
+  };
+}
+
 /** Single unified verdict shared with the timeline placer: free on the form == placeable. */
 export function checkHabitChoiceConflict(c: HabitChoice): HabitChoiceConflictResult {
   const linked = c.magnet ? c.magnetSlot : undefined;
   // A blocked link means "not placed": no suggestion, since moving it would silently unlink it.
-  if (linked?.blocked) return { ...NONE, hasConflict: true, warnings: [linked.blocked.reasonAr] };
+  if (linked?.blocked) {
+    return { ...NONE, hasConflict: true, warnings: [linked.blocked.reasonAr], ...blockedOverlap(linked, linked.blocked, c.prayers) };
+  }
   if (c.reminderOnly || linked) return NONE;
 
   const durationMin = clampHabitDuration(c.durationMin);
@@ -83,6 +106,7 @@ export function checkHabitChoiceConflict(c: HabitChoice): HabitChoiceConflictRes
         warnings: [slot.blocked.reasonAr],
         suggestedTime24,
         suggestedTime12Ar: suggestedTime24 ? formatTime24To12h(suggestedTime24, 'ar') : null,
+        ...blockedOverlap(slot, slot.blocked, c.prayers),
       };
     }
     const softNoteAr = softEventNoteAr(slot.startMin, slot.endMin, c.occupiedBlocks);
