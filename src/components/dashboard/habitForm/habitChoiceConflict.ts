@@ -67,7 +67,9 @@ export function blockedOverlap(
   const to = Math.min(slot.endMin, blocked.endMin);
   if (to <= from) return { overlapAr: null, beforeAdhan: false };
   const day = (m: number) => ((m % 1440) + 1440) % 1440;
-  const adhan = blocked.kind === 'prayer' ? prayers.find((p) => p.nameAr === blocked.labelAr)?.adhanMinutes : undefined;
+  const raw = blocked.kind === 'prayer' ? prayers.find((p) => p.nameAr === blocked.labelAr)?.adhanMinutes : undefined;
+  // Same folded axis as the wall: tonight's post-midnight Isha guard piece ends at 24:00, its Adhan is 00:xx.
+  const adhan = raw !== undefined && raw < blocked.startMin ? raw + 1440 : raw;
   return {
     overlapAr: `${formatMinutes12h(day(from), 'ar')} – ${formatMinutes12h(day(to), 'ar')}`,
     beforeAdhan: adhan !== undefined && to <= adhan && from >= blocked.startMin,

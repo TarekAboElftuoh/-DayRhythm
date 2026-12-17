@@ -5,11 +5,12 @@ import type { LifeProfile } from '../../../types/dayrhythm';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { prayerSpans } from '../../../engines/prayer/prayerSpans';
 import { ISO, plan, prayers, profile, sunSessions } from '../../../engines/rhythm/magnetFixtures.test-helpers';
-import { outsidePrayers } from './dialDuration';
+import { outsidePrayers, sectorIconMin } from './dialDuration';
 import { HabitDialArtwork } from './HabitDialArtwork';
 import { blockedOverlap } from './habitChoiceConflict';
-import { buildDialSectorRuns, buildDialSectors, wrapDayMin } from './habitDialMath';
-import { minArcPath, minToDeg, pt, R_HANDLE, ringArc, SUN_ARC_R } from './radialDialMath';
+import { buildDialSectorRuns, buildDialSectors, linkedDialMin, wrapDayMin } from './habitDialMath';
+import { dialHandle, minArcPath, minToDeg, pt, R_HANDLE, ringArc, SUN_ARC_R } from './radialDialMath';
+import { previewMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { buildMagnetPeriods, buildPrayerArcs, resolveDialEdges } from './useHabitMagnets';
 
 const ishaLate = prayers.map((p) => (p.id === 'isha' ? { ...p, adhanMinutes: 4 } : p));
@@ -71,6 +72,26 @@ describe('dial magnet edges = drawn prayer edges', () => {
     });
   }
 
+  it('a blocked link (before Fajr, inside the night sleep) still draws its handle on the edge', () => {
+    const { arcs } = setup(15);
+    const fajr = arcs.find((a) => a.period === 'fajr')!;
+    const magnet = { period: 'fajr' as const, edge: 'before' as const };
+    const ctx = { todayIso: ISO, weekday: 2, prayers, plan, profile: { ...profile, adhanLeadMinutes: 15 }, sunSessions };
+    const slot = previewMagnetSlot(null, magnet, 30, [], ctx)!;
+    expect(slot.blocked).toBeTruthy();
+    const handle = dialHandle(linkedDialMin(slot, magnet, sunSessions)!, slot.endMin - slot.startMin, 'before', null);
+    expect(handle.min).toBe(wrapDayMin(fajr.from));
+  });
+
+  it('lead 30: every sector icon sits on its own drawn tint, never over a prayer block', () => {
+    const { arcs, sectors } = setup(30);
+    for (const s of sectors.filter((x) => x.primary)) {
+      const at = sectorIconMin(s.from, s.to, arcs);
+      if (at === null) continue;
+      expect(outsidePrayers(s.from, s.to, arcs).some((p) => at > p.from && at < p.to)).toBe(true);
+    }
+  });
+
   it('cuts a hairline at an edge buried inside the next prayer block (long lead on a short day)', () => {
     const tight = prayers.map((p) => (p.id === 'asr' ? { ...p, adhanMinutes: 760 } : p));
     const { arcs, sectors } = setup(30, tight);
@@ -103,6 +124,11 @@ describe('calm conflict warning: when + why', () => {
       overlapAr: `${formatMinutes12h(705, 'ar')} – ${formatMinutes12h(715, 'ar')}`, beforeAdhan: true,
     });
     expect(blockedOverlap({ startMin: 715, endMin: 730 }, wall, prayers).beforeAdhan).toBe(false);
+  });
+
+  it('flags the pre-Adhan guard of a post-midnight Isha on its 24:00 piece', () => {
+    const wall = { kind: 'prayer' as const, startMin: 1429, endMin: 1440, reasonAr: 'x', labelAr: 'isha' };
+    expect(blockedOverlap({ startMin: 1420, endMin: 1435 }, wall, ishaLate).beforeAdhan).toBe(true);
   });
 
   it('gives no time for a dayless reason', () => {

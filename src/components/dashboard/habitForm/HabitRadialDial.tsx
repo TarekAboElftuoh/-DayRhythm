@@ -4,6 +4,7 @@ import { formatTime24To12h } from '../../../engines/prayerEngine';
 import { magnetLabelAr } from '../../../engines/rhythm/habitMagnet';
 import { FRIDAY_WEEKDAY, weekdayOfIso } from '../../../engines/prayer/prayerWindows';
 import { FluentEmoji } from '../../FluentEmoji';
+import { sectorIconMin } from './dialDuration';
 import { conflictMessageAr } from './habitChoiceConflict';
 import { HabitConflictSlot } from './HabitConflictSlot';
 import { HabitDialArtwork } from './HabitDialArtwork';
@@ -89,7 +90,9 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
         />
 
         {sectors.filter((s) => s.primary).map((s) => {
-          const mid = pt(R_ICON, minToDeg((s.from + s.to) / 2));
+          const at = sectorIconMin(s.from, s.to, magnetState.arcs);
+          if (at === null) return null;
+          const mid = pt(R_ICON, minToDeg(at));
           const meta = DYNAMIC_HABIT_ANCHOR_LABELS[s.key];
           return (
             <button

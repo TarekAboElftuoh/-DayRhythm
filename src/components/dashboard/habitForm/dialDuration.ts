@@ -69,3 +69,11 @@ export function buriedEdges(arcs: ReadonlyArray<PrayerArc>): number[] {
   const inside = (m: number, a: PrayerArc) => [-1440, 0, 1440].some((s) => m >= a.from + s && m <= a.to + s);
   return [...new Set(arcs.flatMap((a) => [a.from, a.to].filter((m) => arcs.some((b) => b !== a && inside(m, b)))).map(day))];
 }
+
+/** Where a sector's icon sits: the middle of its largest drawn piece, never over a prayer block; null when none is drawn. */
+export function sectorIconMin(from: number, to: number, arcs: ReadonlyArray<PrayerArc>): number | null {
+  const pieces = outsidePrayers(from, to, arcs);
+  if (pieces.length === 0) return null;
+  const big = pieces.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
+  return (big.from + big.to) / 2;
+}
