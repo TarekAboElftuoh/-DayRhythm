@@ -58,7 +58,7 @@ export const HOUR_LABELS: Array<{ h: number; t: string }> = [
 
 export type Magnet = { key: DynamicHabitAnchor; min: number };
 export type HabitConflictInfo = { hasConflict: boolean; warnings: string[]; suggestedTime24: string | null; suggestedTime12Ar: string | null };
-export type Sector = { key: DynamicHabitAnchor; start: number; end: number; rep: number };
+export type Sector = { key: DynamicHabitAnchor; start: number; end: number; rep: number; primary: boolean };
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -68,11 +68,14 @@ export const sleepWakeTicks = (plan: DailyRhythmPlan): Magnet[] => [
   { key: 'before-sleep', min: absoluteBedtime(plan) % 1440 },
 ];
 
-/** The dial's period at a minute: the hour up to bedtime is "before sleep". The timeline's mapping is unchanged. */
+/** The dial's period at a minute: the hour up to bedtime (capped at 24:00 to match the engine) is "before sleep". */
 export const dialAnchorAt = (min: number, prayers: PrayerTimeItem[], plan: DailyRhythmPlan): DynamicHabitAnchor => {
-  const bed = absoluteBedtime(plan) % 1440;
-  const untilBed = (bed - min + 1440) % 1440;
-  return untilBed > 0 && untilBed <= 60 ? 'before-sleep' : mapMinutesToHabitAnchor(min, prayers, plan);
+  const bed = Math.min(absoluteBedtime(plan), 1440);
+  if (min >= bed - 60 && min < bed) return 'before-sleep';
+  const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes;
+  const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes;
+  if (maghrib !== undefined && isha !== undefined && isha < maghrib && min >= maghrib) return 'after-maghrib';
+  return mapMinutesToHabitAnchor(min, prayers, plan);
 };
 export const to24 = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 export const parseMin = (t: string): number | null => {

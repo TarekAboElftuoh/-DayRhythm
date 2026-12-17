@@ -146,7 +146,7 @@ export function getHabitAnchorWindow(
     case 'after-maghrib':
       return {
         start: maghribEnd,
-        end: isha - preBuffer,
+        end: isha < maghrib ? 1440 : isha - preBuffer,
         ideal: maghribEnd,
         preferEnd: false,
       };

@@ -88,9 +88,9 @@ describe('dialAnchorAt', () => {
     expect([at(1315), at(1320), at(1375), at(1380)]).toEqual(['after-isha', 'before-sleep', 'before-sleep', 'after-isha']);
   });
 
-  it('includes both civil dates in the hour before bedtime', () => {
+  it('caps before-sleep at 24:00 when bedtime is past midnight to match the engine (D4)', () => {
     const at = (min: number) => dialAnchorAt(min, prayers, lateNight);
-    expect([at(1375), at(1380), at(1435), at(0)]).toEqual(['after-isha', 'after-isha', 'before-sleep', 'before-sleep']);
+    expect([at(1375), at(1380), at(1435), at(0)]).toEqual(['after-isha', 'before-sleep', 'before-sleep', 'after-isha']);
   });
 });
 
