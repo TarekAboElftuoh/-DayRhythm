@@ -11,6 +11,7 @@ import { HabitMagnetStrip } from './HabitMagnetStrip';
 import {
   DUR_MAX,
   DUR_MIN,
+  minToDeg,
   pct,
   pt,
   R_HUB,
@@ -38,6 +39,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
     anyFree,
     bound,
     curMin,
+    displayDur,
     handle,
     activeKey,
     activeMeta,
@@ -82,12 +84,12 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
       >
         <HabitDialArtwork
           activeKey={activeKey} anyFree={anyFree} bound={bound} conflicting={conflicting}
-          dailyRhythmPlan={props.dailyRhythmPlan} habitDurationMin={habitDurationMin} habitMagnet={habitMagnet}
+          dailyRhythmPlan={props.dailyRhythmPlan} displayDur={displayDur} habitDurationMin={habitDurationMin} habitMagnet={habitMagnet}
           handle={handle} magnetState={magnetState} reminderOnly={reminderOnly} sectors={sectors} snapPulse={snapPulse}
         />
 
         {sectors.filter((s) => s.primary).map((s) => {
-          const mid = pt(R_ICON, (s.start + s.end) / 8);
+          const mid = pt(R_ICON, minToDeg((s.from + s.to) / 2));
           const meta = DYNAMIC_HABIT_ANCHOR_LABELS[s.key];
           return (
             <button

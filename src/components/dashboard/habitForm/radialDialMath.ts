@@ -119,14 +119,23 @@ const clockDistance = (a: number, b: number) => {
 export const holdsDialLink = (period: HabitMagnetPeriod | undefined, downMin: number, min: number) =>
   (period === 'wake' || period === 'sleep') && clockDistance(downMin, min) <= EDGE_RELEASE;
 
+const isPrayerPeriod = (period: HabitMagnetPeriod) =>
+  period !== 'wake' && period !== 'sleep' && !period.startsWith('sun-');
+
 /**
  * The edge the dragged handle sticks to: the handle lands on the edge itself, on either side.
+ * On an exact-minute tie (e.g. sun-evening end == maghrib guard), a prayer edge wins.
  * The held edge keeps it until it is dragged more than EDGE_RELEASE minutes away.
  */
 export const nearestEdge = (handle: number, edges: ReadonlyArray<DialEdge>, heldKey: string | null): DialEdge | null => {
   const dist = (e: DialEdge) => clockDistance(handle, e.min);
   let found: DialEdge | null = null;
-  for (const e of edges) if (dist(e) <= MAGNET && (!found || dist(e) < dist(found))) found = e;
+  for (const e of edges) {
+    const d = dist(e);
+    if (d > MAGNET) continue;
+    const fd = found ? dist(found) : Infinity;
+    if (!found || d < fd || (d === fd && isPrayerPeriod(e.period) && !isPrayerPeriod(found.period))) found = e;
+  }
   const held = edges.find((e) => edgeKey(e) === heldKey);
   if (held && dist(held) <= EDGE_RELEASE) {
     // Hand off cleanly when the pointer reaches a distinct adjacent edge strictly closer than the held one.

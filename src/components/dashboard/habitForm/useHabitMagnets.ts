@@ -22,8 +22,22 @@ export type HabitMagnetProps = Pick<
 };
 
 export type MagnetPeriodOption = { period: HabitMagnetPeriod; labelAr: string; rangeAr: string };
-/** `adhan` is the real prayer time; `from` is the guard start before it; `to` the window end. */
+/** `adhan` is the real prayer time; `from` is `adhan - prayerPreBuffer(profile)`; `to` is `adhan + prayerDuration`. */
 export type PrayerArc = { period: HabitMagnetPeriod; adhan: number; from: number; to: number };
+
+/** Single source of truth for dial prayer arcs: exact guard start, exact Adhan, exact prayer window end. */
+export function buildPrayerArcs(
+  windows: ReturnType<typeof resolvePrayerWindows>,
+  lifeProfile: DashboardController['lifeProfile'],
+): PrayerArc[] {
+  const guard = prayerPreBuffer(lifeProfile);
+  return windows.map((w) => ({
+    period: w.prayer.id as HabitMagnetPeriod,
+    adhan: w.startMin,
+    from: w.startMin - guard,
+    to: w.endMin,
+  }));
+}
 
 /**
  * Sessions the dial shows: one switched off in settings leaves no arc, chip or snap edge. Cloud, travel and quiet
@@ -117,10 +131,7 @@ export function useHabitMagnets({
   );
   const windows = useMemo(() => resolvePrayerWindows(prayers, lifeProfile, weekday), [prayers, lifeProfile, weekday]);
 
-  const arcs = useMemo<PrayerArc[]>(() => {
-    const guard = prayerPreBuffer(lifeProfile);
-    return windows.map((w) => ({ period: w.prayer.id as HabitMagnetPeriod, adhan: w.startMin, from: Math.max(0, w.startMin - guard), to: w.endMin }));
-  }, [windows, lifeProfile]);
+  const arcs = useMemo<PrayerArc[]>(() => buildPrayerArcs(windows, lifeProfile), [windows, lifeProfile]);
 
   const otherSlots = useMemo(
     () => (habitList?.length
@@ -159,8 +170,8 @@ export function useHabitMagnets({
           const offset = habitMagnet.offsetMin ?? 0;
           return { ...e, min: wrapDayMin(e.edge === 'before' ? e.min - offset : e.min + offset) };
         }
-        return { ...e, min: e.edge === 'before' ? slot.endMin : slot.startMin };
-      }).map((e) => (habitMagnet.untilPeriod && !slot.blocked && edgeKey(e) === edgeKey({ period: habitMagnet.untilPeriod, edge: 'before' }) ? { ...e, min: slot.endMin } : e))
+        return { ...e, min: wrapDayMin(e.edge === 'before' ? slot.endMin : slot.startMin) };
+      }).map((e) => (habitMagnet.untilPeriod && !slot.blocked && edgeKey(e) === edgeKey({ period: habitMagnet.untilPeriod, edge: 'before' }) ? { ...e, min: wrapDayMin(slot.endMin) } : e))
     : baseEdges;
 
   /** Why a side has no room (Suhoor is asked about; temporary sun cloud/off never locks out a side). */

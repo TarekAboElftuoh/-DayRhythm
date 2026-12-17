@@ -34,7 +34,8 @@ export function previewMagnetSlot(
   const draft: DynamicHabit = { id, title: '', status: 'active', anchor: 'any-free-slot', durationMin, completedDates: [], magnet, suhoorPolicy,
     reminderOnly, lockMerge };
   const list = habits.some((h) => h.id === id) ? habits.map((h) => (h.id === id ? draft : h)) : [...habits, draft];
-  return resolveMagnetSlots({ ...ctx, habits: list }).get(id);
+  const previewCtx = ctx.profile?.habitPause ? { ...ctx, profile: { ...ctx.profile, habitPause: null } } : ctx;
+  return resolveMagnetSlots({ ...previewCtx, habits: list }).get(id);
 }
 
 /** Form preview: where a fixed-time draft habit would land today, using the placer's exact walls and habit order. */
@@ -55,7 +56,8 @@ export function previewFixedSlot(
     completedDates: [], magnet: undefined, suhoorPolicy, reminderOnly, lockMerge,
   };
   const list = habits.some((h) => h.id === id) ? habits.map((h) => (h.id === id ? draft : h)) : [...habits, draft];
-  return resolvePinnedSlots({ ...ctx, habits: list }).get(id);
+  const previewCtx = ctx.profile?.habitPause ? { ...ctx, profile: { ...ctx.profile, habitPause: null } } : ctx;
+  return resolvePinnedSlots({ ...previewCtx, habits: list }).get(id);
 }
 
 const PERIOD_LABELS_AR: Record<HabitMagnetPeriod, string> = {

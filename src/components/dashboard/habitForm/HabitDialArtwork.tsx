@@ -10,10 +10,10 @@ import type { RadialDialProps, useHabitDialDrag } from './useHabitDialDrag';
 
 type HabitDialArtworkProps = Pick<RadialDialProps, 'habitDurationMin' | 'habitMagnet' | 'dailyRhythmPlan'>
   & Pick<ReturnType<typeof useHabitDialDrag>, 'activeKey' | 'anyFree' | 'bound' | 'handle' | 'magnetState' | 'sectors' | 'snapPulse'>
-  & { conflicting: boolean; reminderOnly: boolean };
+  & { conflicting: boolean; reminderOnly: boolean; displayDur?: number };
 
 export function HabitDialArtwork({
-  activeKey, anyFree, bound, conflicting, dailyRhythmPlan, habitDurationMin, habitMagnet,
+  activeKey, anyFree, bound, conflicting, dailyRhythmPlan, displayDur, habitDurationMin, habitMagnet,
   handle, magnetState, reminderOnly, sectors, snapPulse,
 }: HabitDialArtworkProps) {
   const reduced = useReducedMotion();
@@ -22,9 +22,10 @@ export function HabitDialArtwork({
   const hp = pt(R_HANDLE, hdeg);
   const hl = pt(R_HUB, hdeg);
   const linked = Boolean(bound || habitMagnet);
+  const arcDur = displayDur ?? habitDurationMin;
   // The part of the habit's own start -> end span inside a wall: exactly what the verdict flags, in amber.
   const hits = conflicting && !anyFree && !reminderOnly
-    ? wallOverlaps(habitSpan(handle.min, habitDurationMin, handle.side), conflictWalls(magnetState.bands, magnetState.arcs))
+    ? wallOverlaps(habitSpan(handle.min, arcDur, handle.side), conflictWalls(magnetState.bands, magnetState.arcs))
     : [];
 
   return (
@@ -68,21 +69,22 @@ export function HabitDialArtwork({
         return <line key={m.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={TINTS[m.key]} strokeLinecap="round" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.55} />;
       })}
       {Array.from({ length: 24 }, (_, h) => {
-        const a = pt(h % 6 === 0 ? 127 : 130, h * 15);
-        const b = pt(134, h * 15);
+        const deg = minToDeg(h * 60);
+        const a = pt(h % 6 === 0 ? 127 : 130, deg);
+        const b = pt(134, deg);
         return <line key={h} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--text-muted)" strokeOpacity="0.55" strokeWidth={h % 6 === 0 ? 1.5 : 1} />;
       })}
       {HOUR_LABELS.map(({ h, t }) => {
         // The wider side labels sit at their own radius so all four clear the frame evenly.
-        const p = pt(h === 18 ? 149.5 : 146, h * 15);
+        const p = pt(h === 18 ? 149.5 : 146, minToDeg(h * 60));
         return (
           <text key={h} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="700" fill="var(--text-muted)">{t}</text>
         );
       })}
       {!anyFree && !reminderOnly && (
         <g fill="none" stroke="var(--dr-aqua)">
-          <path d={durationArc(handle.min, habitDurationMin, handle.side)} strokeWidth="9" strokeOpacity="0.22" />
-          <path d={durationArc(handle.min, habitDurationMin, handle.side)} strokeWidth="3" />
+          <path d={durationArc(handle.min, arcDur, handle.side)} strokeWidth="9" strokeOpacity="0.22" />
+          <path d={durationArc(handle.min, arcDur, handle.side)} strokeWidth="3" />
           {conflicting && hits.map((h) => (
             <path key={h.from} d={ringArc(R_HANDLE, h.from, h.to)} stroke={CONFLICT} strokeWidth="5" />
           ))}

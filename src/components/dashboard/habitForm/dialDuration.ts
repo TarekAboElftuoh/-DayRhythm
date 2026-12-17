@@ -14,11 +14,19 @@ export function habitSpan(handle: number, dur: number, side: HabitMagnet['edge']
   return { from: end - dur, to: end };
 }
 
-/** Walls that flag a conflict: every placer wall except Suhoor (asked at save), plus each prayer's guard + window. */
+/** Walls that flag a conflict: every placer wall except Suhoor (asked at save), plus each prayer's guard + window folded to [0, 1440]. */
 export function conflictWalls(bands: ReadonlyArray<DialWallBand>, arcs: ReadonlyArray<PrayerArc>): MinSpan[] {
+  const prayers: MinSpan[] = [];
+  for (const a of arcs) {
+    for (const shift of [-1440, 0, 1440]) {
+      const from = Math.max(0, a.from + shift);
+      const to = Math.min(1440, a.to + shift);
+      if (to > from) prayers.push({ from, to });
+    }
+  }
   return [
     ...bands.filter((b) => b.kind !== 'suhoor').map((b) => ({ from: b.from, to: b.to })),
-    ...arcs.map((a) => ({ from: a.from, to: a.to })),
+    ...prayers,
   ];
 }
 
