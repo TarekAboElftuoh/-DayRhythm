@@ -50,6 +50,9 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
   } = props;
   const heroEmoji = nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? null;
   const canComplete = Boolean(nextAlarmBlock && !nextAlarmBlock.isAnchor);
+  const nextPrayer = nextAlarmBlock && (nextAlarmBlock.source === 'prayer' || nextAlarmBlock.id.startsWith('prayer_'))
+    ? prayers.find((p) => `prayer_${p.id}` === nextAlarmBlock.id)
+    : undefined;
   return (
     <>
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
@@ -89,18 +92,28 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                       {nextAlarmBlock
                         ? nextAlarmBlock.isAllDay
                           ? 'طوال اليوم'
-                          : <>
-                            <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi>
-                            {nextAlarmBlock.durationMin !== 0 && (
-                              <> – <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
-                            )}
-                            {nextAlarmBlock.durationMin > 0 && ` · ${formatDurationAr(nextAlarmBlock.durationMin)}`}
-                          </>
+                          : nextPrayer
+                            ? <>
+                              <bdi dir="ltr">{formatMinutes12h(nextPrayer.adhanMinutes, language)}</bdi>
+                              {nextAlarmBlock.durationMin !== 0 && (
+                                <> – <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
+                              )}
+                              {nextPrayer.alarmMinutes !== nextPrayer.adhanMinutes && (
+                                <> · {language === 'ar' ? 'تنبيه' : 'Alert'} <bdi dir="ltr">{formatMinutes12h(nextPrayer.alarmMinutes, language)}</bdi></>
+                              )}
+                            </>
+                            : <>
+                              <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi>
+                              {nextAlarmBlock.durationMin !== 0 && (
+                                <> – <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
+                              )}
+                              {nextAlarmBlock.durationMin > 0 && ` · ${formatDurationAr(nextAlarmBlock.durationMin)}`}
+                            </>
                         : guestNextPrayer
                           ? <>
                             <bdi dir="ltr">{formatMinutes12h(guestNextPrayer.prayer.adhanMinutes, language)}</bdi>
                             {guestNextPrayer.prayer.alarmMinutes !== guestNextPrayer.prayer.adhanMinutes && (
-                              <> · {language === 'ar' ? 'التنبيه' : 'alarm'} <bdi dir="ltr">{formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)}</bdi></>
+                              <> · {language === 'ar' ? 'تنبيه' : 'Alert'} <bdi dir="ltr">{formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)}</bdi></>
                             )}
                           </>
                           : null}

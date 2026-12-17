@@ -1,5 +1,8 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { GeoLocation, HabitMagnetPeriod, LifeProfile } from '../../types/dayrhythm';
+import { HeroPrayerStrip } from '../../components/dashboard/HeroPrayerStrip';
 import { conflictWalls } from '../../components/dashboard/habitForm/dialDuration';
 import { buildMagnetPeriods, buildPrayerArcs } from '../../components/dashboard/habitForm/useHabitMagnets';
 import { foldSpan, prayerSpans, shownGuardFrom } from '../prayer/prayerSpans';
@@ -82,16 +85,32 @@ describe('3-way prayer time parity (Grid / Dial / Conflicts / Anchors)', () => {
       const restBlocks = lockedBlocks.filter((b) => b.kind !== 'prayer' && b.kind !== 'system');
       const restSpans: Array<[number, number]> = restBlocks.map((b) => [b.startMin, b.endMin]);
 
+      const heroHtml = renderToStaticMarkup(
+        React.createElement(HeroPrayerStrip, {
+          language: 'ar',
+          prayers: ctx.prayers,
+          showLivePrayer: true,
+          nowMinutes: 0,
+          nextObligatoryPrayerId: 'fajr',
+        })
+      );
+      const heroBoldTimes = [...heroHtml.matchAll(/font-semibold[^>]*><bdi dir="ltr">([^<]+)<\/bdi>/g)].map((m) => m[1]);
+      expect(heroBoldTimes).toHaveLength(spans.length);
+      expect(heroHtml.includes('تنبيه')).toBe(lead > 0);
+
       // 1. Per-prayer headline & anchor parity
-      for (const span of spans) {
+      for (let i = 0; i < spans.length; i += 1) {
+        const span = spans[i];
         const adhanMod = ((span.adhan % 1440) + 1440) % 1440;
+        const expectedAdhanAr = formatMinutes12h(adhanMod, 'ar');
         const primary = lockedBlocks.find((b) => b.id === `locked_prayer_${span.id}`);
         const arc = arcs.find((a) => a.period === span.id);
         const strip = periods.find((p) => p.period === span.id);
 
+        expect(heroBoldTimes[i]).toBe(expectedAdhanAr);
         expect(primary?.adhanMin).toBe(adhanMod);
         expect(((arc!.adhan % 1440) + 1440) % 1440).toBe(adhanMod);
-        expect(strip?.rangeAr.startsWith(formatMinutes12h(adhanMod, 'ar'))).toBe(true);
+        expect(strip?.rangeAr.startsWith(expectedAdhanAr)).toBe(true);
 
         const beforeEdge = resolveAnchorEdge({ period: span.id as HabitMagnetPeriod, edge: 'before' }, mCtx);
         const afterEdge = resolveAnchorEdge({ period: span.id as HabitMagnetPeriod, edge: 'after' }, mCtx);
