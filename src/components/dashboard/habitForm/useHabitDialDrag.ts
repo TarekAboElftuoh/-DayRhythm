@@ -7,7 +7,7 @@ import type { DashboardController } from '../useDashboardController';
 import { useHabitMagnets, type HabitMagnetProps } from './useHabitMagnets';
 import {
   dialAnchorAt, dialHandle, DUR_MIN, edgeKey, holdsDialLink, parseMin, polarFromRect,
-  R_HUB, R_IN, R_OUT, SNAP, to24, type HabitConflictInfo, type Magnet, type Sector,
+  R_HUB, R_IN, R_OUT, SECTOR_EDGE, SNAP, to24, type HabitConflictInfo, type Magnet, type Sector,
 } from './radialDialMath';
 import {
   buildDialMagnets, buildDialSectorRuns, buildDialSectors, computeDurationDragValue,
@@ -37,7 +37,6 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
   const lastId = useRef('');
   const dialRect = useRef<DOMRect | null>(null);
   const heldEdge = useRef<string | null>(null);
-  const heldMagnet = useRef<string | null>(null);
   const durDrag = useRef<{ x: number; y: number; v: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [snapPulse, setSnapPulse] = useState(0);
@@ -83,14 +82,10 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     const edges = pin
       ? magnetState.edges.map((e) => (edgeKey(e) === pin.key ? { ...e, min: pin.min } : e))
       : magnetState.edges;
-    const res = resolveDialTimeTarget({
-      raw, edges, heldEdge: heldEdge.current, magnets,
-      span, heldMagnet: heldMagnet.current, prayers, dailyRhythmPlan,
-    });
+    const res = resolveDialTimeTarget({ raw, edges, heldEdge: heldEdge.current, prayers, dailyRhythmPlan });
     if (res.kind === 'edge') {
       if (heldEdge.current === res.key) return;
       heldEdge.current = res.key;
-      heldMagnet.current = null;
       if (drag.current) drag.current.snapPin = { key: res.key, min: res.edge.min };
       lastId.current = '';
       magnetState.link({ period: res.edge.period, edge: res.edge.edge });
@@ -100,23 +95,18 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     }
     heldEdge.current = null;
     if (drag.current) drag.current.snapPin = null;
-    heldMagnet.current = res.kind === 'magnet' ? res.key : null;
     if (res.id === lastId.current && !anyFree) return;
     lastId.current = res.id;
     setHabitMagnet(null);
-    if (res.kind === 'magnet') {
-      setHabitFixedTime24('');
-      setHabitAnchor(res.key);
-      setSnapPulse((n) => n + 1);
-      haptic('click');
-    } else {
-      setHabitFixedTime24(to24(res.minute));
-      setHabitAnchor(res.anchor);
-      haptic('tick');
-    }
+    setHabitFixedTime24(to24(res.minute));
+    setHabitAnchor(res.anchor);
+    haptic('tick');
   };
 
   const snapSector = (s: Sector) => {
+    // Wake and sleep: the tap lands on the same single edge a drag snaps to, never on a nearby anchor point.
+    const edge = SECTOR_EDGE[s.key];
+    if (edge) { lastId.current = ''; magnetState.link(edge); haptic('tick'); return; }
     setHabitMagnet(null);
     const mag = magnets.find((m) => m.key === s.key);
     if (mag) {
@@ -150,7 +140,6 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     if (p.radius < R_HUB) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     heldEdge.current = habitMagnet ? edgeKey(habitMagnet) : null;
-    heldMagnet.current = bound?.key ?? null;
     lastId.current = '';
     const nearHandle = isNearDialHandle(p.min, handle.min, anyFree);
     const holdLink = nearHandle && holdsDialLink(habitMagnet?.period, p.min, p.min);

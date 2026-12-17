@@ -43,12 +43,12 @@ describe('sunlight start-of-period dial magnet snap', () => {
         const period = `sun-${s.id}` as HabitMagnetPeriod;
         // Exact start snaps to sun-*:before; approaching within 2 min also snaps cleanly to it.
         const exact = resolveDialTimeTarget({
-          raw: s.startMinutes, edges, heldEdge: null, magnets: [], span: 15, heldMagnet: null, prayers, dailyRhythmPlan: plan,
+          raw: s.startMinutes, edges, heldEdge: null, prayers, dailyRhythmPlan: plan,
         });
         expect(exact).toMatchObject({ kind: 'edge', edge: { period, edge: 'before', min: s.startMinutes } });
 
         const approach = resolveDialTimeTarget({
-          raw: s.startMinutes - 2, edges, heldEdge: null, magnets: [], span: 15, heldMagnet: null, prayers, dailyRhythmPlan: plan,
+          raw: s.startMinutes - 2, edges, heldEdge: null, prayers, dailyRhythmPlan: plan,
         });
         expect(approach).toMatchObject({ kind: 'edge', edge: { period, edge: 'before', min: s.startMinutes } });
       }

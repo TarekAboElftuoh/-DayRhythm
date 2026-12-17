@@ -12,7 +12,7 @@ import { conflictWalls, habitSpan, wallOverlaps } from './dialDuration';
 import { HabitDialArtwork } from './HabitDialArtwork';
 import { HabitDialPrayerLayer } from './HabitDialPrayerLayer';
 import { linkedDialMin, resolveDialTimeTarget, wrapDayMin } from './habitDialMath';
-import { dialHandle, minArcPath, minToDeg, pt, R_HANDLE, R_IN, R_RIM } from './radialDialMath';
+import { dialHandle, minArcPath, minToDeg, pt, R_HANDLE, R_RIM } from './radialDialMath';
 import { buildMagnetPeriods, buildPrayerArcs, resolveDialEdges } from './useHabitMagnets';
 
 const PRAYERS: ReadonlyArray<Extract<HabitMagnetPeriod, 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha'>> = [
@@ -38,9 +38,6 @@ function dialPipeline(
       raw: wrapDayMin(targetEdge.min),
       edges,
       heldEdge: null,
-      magnets: [],
-      span: reminderOnly ? 0 : durationMin,
-      heldMagnet: null,
       prayers: customPrayers,
       dailyRhythmPlan: plan,
     });
@@ -53,7 +50,7 @@ function dialPipeline(
     const handle = dialHandle(startMin, displayDur, edge, null);
     const html = renderToStaticMarkup(h(HabitDialArtwork, {
       activeKey: null, anyFree: false, bound: null, conflicting: Boolean(slot!.blocked),
-      dailyRhythmPlan: plan, displayDur, habitDurationMin: durationMin, habitMagnet: magnet,
+      displayDur, habitDurationMin: durationMin, habitMagnet: magnet,
       handle, reminderOnly, sectors: [], snapPulse: 0,
       magnetState: { arcs, bands: [], sessions: [] },
     } as never));
@@ -74,13 +71,13 @@ describe('prayer arc, live settings, and handle snap 1:1 parity', () => {
 
       const layerHtml = renderToStaticMarkup(h(HabitDialPrayerLayer, { arcs: [dhuhr], period: 'dhuhr' }));
       const guardStart = pt(R_RIM, minToDeg(720 - guard));
-      const adhanTickA = pt(R_RIM - 3, minToDeg(720));
-      const adhanTickB = pt(R_IN, minToDeg(720));
+      const adhanAt = pt(R_RIM, minToDeg(720));
       const prayerEnd = pt(R_RIM, minToDeg(740));
-      // One rim from the "before" magnet edge to the "after" magnet edge; the Adhan is a tick inside it.
-      expect(layerHtml).toContain(`M${guardStart.x} ${guardStart.y}A${R_RIM} ${R_RIM} 0 0 1 ${prayerEnd.x} ${prayerEnd.y}`);
+      // One thin line from the "before" magnet edge to the "after" magnet edge; from the Adhan on it is full strength.
+      expect(layerHtml).toContain(`d="M${guardStart.x} ${guardStart.y}A${R_RIM} ${R_RIM} 0 0 1 ${prayerEnd.x} ${prayerEnd.y}"`);
+      expect(layerHtml).toContain(`d="M${adhanAt.x} ${adhanAt.y}A${R_RIM} ${R_RIM} 0 0 1 ${prayerEnd.x} ${prayerEnd.y}"`);
       expect(layerHtml).toContain(`d="${minArcPath(720 - guard, 740)}"`);
-      expect(layerHtml).toContain(`x1="${adhanTickA.x}" y1="${adhanTickA.y}" x2="${adhanTickB.x}" y2="${adhanTickB.y}"`);
+      expect(layerHtml).not.toContain('<line');
       expect(layerHtml).not.toContain('<circle');
 
       const before = snapAndRender('dhuhr', 'before');

@@ -3,8 +3,8 @@ import { getHabitAnchorWindow } from '../../../engines/lifeRhythmEngine';
 import { anchorWindowStart } from '../../../engines/rhythm/habitAnchors';
 import type { DashboardController } from '../useDashboardController';
 import {
-  clamp, dialAnchorAt, dialHandle, DRAG_ANCHOR_KEYS, DUR_MAX, DUR_MIN,
-  edgeKey, MAGNET_KEYS, nearestEdge, nearestMagnet, SNAP, type Magnet, type Sector,
+  clamp, dialAnchorAt, DUR_MAX, DUR_MIN,
+  edgeKey, MAGNET_KEYS, nearestEdge, SNAP, type Magnet, type Sector,
 } from './radialDialMath';
 
 export type DialPlan = DashboardController['dailyRhythmPlan'];
@@ -15,7 +15,6 @@ export type DialEdgeMatch = NonNullable<ReturnType<typeof nearestEdge>>;
 
 export type DialTimeResolution =
   | { kind: 'edge'; key: string; edge: DialEdgeMatch }
-  | { kind: 'magnet'; id: string; key: DynamicHabitAnchor }
   | { kind: 'minute'; id: string; minute: number; anchor: DynamicHabitAnchor };
 
 export function wrapDayMin(raw: number): number {
@@ -104,23 +103,13 @@ export function resolveDialTimeTarget(params: {
   raw: number;
   edges: DialEdgeTargets;
   heldEdge: string | null;
-  magnets: Magnet[];
-  span: number;
-  heldMagnet: string | null;
   prayers: PrayerTimeItem[];
   dailyRhythmPlan: DialPlan;
 }): DialTimeResolution {
   const wrapped = wrapDayMin(params.raw);
   const edge = nearestEdge(wrapped, params.edges, params.heldEdge);
+  // Wake and sleep snap by their edges too (one stop each), so there is no second anchor magnet to land on.
   if (edge) return { kind: 'edge', key: edgeKey(edge), edge };
-
-  // Drag magnets sit where the handle will: before-sleep on the habit's end.
-  const targets = params.magnets
-    .filter((m) => DRAG_ANCHOR_KEYS.includes(m.key))
-    .map((m) => ({ key: m.key, min: dialHandle(m.min, params.span, undefined, m.key).min }));
-  const mag = nearestMagnet(wrapped, targets, params.heldMagnet);
-  if (mag) return { kind: 'magnet', id: `m:${mag.key}`, key: mag.key };
-
   const minute = wrapDayMin(Math.round(wrapped / SNAP) * SNAP);
   return { kind: 'minute', id: `t:${minute}`, minute, anchor: dialAnchorAt(minute, params.prayers, params.dailyRhythmPlan) };
 }

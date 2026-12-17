@@ -3,17 +3,17 @@ import { conflictWalls, habitSpan, outsidePrayers, wallOverlaps } from './dialDu
 import { HabitDialPrayerLayer } from './HabitDialPrayerLayer';
 import { HabitDialWallLayer } from './HabitDialWallLayer';
 import {
-  C, CONFLICT, durationArc, HOUR_LABELS, minArcPath, minToDeg, pt, R_HANDLE, R_HUB, R_IN,
-  ringArc, sleepWakeTicks, SUN_ARC_R, TINTS, V,
+  C, CONFLICT, durationArc, HOUR_LABELS, minArcPath, minToDeg, pt, R_HANDLE, R_HUB,
+  ringArc, SUN_ARC_R, TINTS, V,
 } from './radialDialMath';
 import type { RadialDialProps, useHabitDialDrag } from './useHabitDialDrag';
 
-type HabitDialArtworkProps = Pick<RadialDialProps, 'habitDurationMin' | 'habitMagnet' | 'dailyRhythmPlan'>
+type HabitDialArtworkProps = Pick<RadialDialProps, 'habitDurationMin' | 'habitMagnet'>
   & Pick<ReturnType<typeof useHabitDialDrag>, 'activeKey' | 'anyFree' | 'bound' | 'handle' | 'magnetState' | 'sectors' | 'snapPulse'>
   & { conflicting: boolean; reminderOnly: boolean; displayDur?: number };
 
 export function HabitDialArtwork({
-  activeKey, anyFree, bound, conflicting, dailyRhythmPlan, displayDur, habitDurationMin, habitMagnet,
+  activeKey, anyFree, bound, conflicting, displayDur, habitDurationMin, habitMagnet,
   handle, magnetState, reminderOnly, sectors, snapPulse,
 }: HabitDialArtworkProps) {
   const reduced = useReducedMotion();
@@ -36,6 +36,7 @@ export function HabitDialArtwork({
           const on = s.key === activeKey;
           const tint = TINTS[s.key] ?? '#94a3b8';
           // Prayer blocks are cut out, so each seam beside one lies on that prayer's magnet edge.
+          // The active period lifts by fill alone: a bold outline boxed in short wedges like before-sleep.
           return outsidePrayers(s.from, s.to, magnetState.arcs).map((piece) => (
             <path
               key={`${s.key}:${s.start}:${piece.from}`}
@@ -43,8 +44,8 @@ export function HabitDialArtwork({
               fill={tint}
               fillOpacity={on ? 0.38 : 0.13}
               stroke={on && conflicting ? CONFLICT : tint}
-              strokeOpacity={on ? 0.95 : 0.3}
-              strokeWidth={on ? 1.5 : 0.75}
+              strokeOpacity={on && conflicting ? 0.95 : 0.3}
+              strokeWidth={on && conflicting ? 1.5 : 0.75}
               style={reduced ? undefined : { transition: 'fill-opacity 220ms ease-out, stroke-opacity 220ms ease-out' }}
             />
           ));
@@ -64,12 +65,6 @@ export function HabitDialArtwork({
             <path d={ringArc(SUN_ARC_R, start, end)} fill="none" stroke={tint} strokeWidth="1.5" strokeLinecap="round" />
           </g>
         );
-      })}
-      {sleepWakeTicks(dailyRhythmPlan).map((m) => {
-        const on = bound?.key === m.key;
-        const a = pt(R_HUB + 2, minToDeg(m.min));
-        const b = pt(R_IN - 2, minToDeg(m.min));
-        return <line key={m.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={TINTS[m.key]} strokeLinecap="round" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.55} />;
       })}
       {Array.from({ length: 24 }, (_, h) => {
         const deg = minToDeg(h * 60);

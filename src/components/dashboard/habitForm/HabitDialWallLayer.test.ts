@@ -24,13 +24,13 @@ describe('HabitDialWallLayer', () => {
     expect(html).not.toContain('backdrop-filter');
   });
 
-  it('renders habit walls as a subtle dashed rim arc', () => {
-    const html = renderBands([{ kind: 'habit', from: 1200, to: 1230 }]);
-    expect(html.match(/<path /g)?.length).toBe(1);
-    expect(html).toContain('stroke="var(--text-muted)"');
-    expect(html).toContain('stroke-dasharray="2 3"');
-    expect(html).toContain('opacity:0.35');
-    expect(html).not.toContain('NaN');
+  it('draws no other-habit walls: no dashed rim, no stray dots, rest bands untouched', () => {
+    const habitsOnly = renderBands([{ kind: 'habit', from: 1200, to: 1230 }, { kind: 'habit', from: 352, to: 357 }]);
+    expect(habitsOnly).toBe('<svg><g></g></svg>');
+    const mixed = renderBands([{ kind: 'sleep', from: 0, to: 300 }, { kind: 'habit', from: 1050, to: 1055 }]);
+    expect(mixed.match(/<path /g)?.length).toBe(1);
+    expect(mixed).not.toContain('stroke');
+    expect(mixed).not.toContain('stroke-dasharray');
   });
 
   it('renders an empty group when there are no bands', () => {

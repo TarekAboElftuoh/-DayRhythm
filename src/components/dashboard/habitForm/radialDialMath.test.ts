@@ -1,42 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { resolvePrayerWindows } from '../../../engines/prayer/prayerWindows';
-import { getHabitAnchorWindow } from '../../../engines/rhythm/habitAnchors';
 import { resolvePinnedSlots } from '../../../engines/rhythm/habitPriority';
 import { ISO, linked, plan, prayers, profile, sunSessions } from '../../../engines/rhythm/magnetFixtures.test-helpers';
 import { resolveMagnetEdge } from '../../../engines/rhythm/habitMagnet';
 import {
-  dialAnchorAt, dialHandle, durationArc, EDGE_RELEASE, edgeKey, holdsDialLink, MAGNET, nearestEdge, nearestMagnet, pt, R_HANDLE,
-  sleepWakeTicks, type DialEdge, type Magnet,
+  dialAnchorAt, dialHandle, durationArc, EDGE_RELEASE, edgeKey, holdsDialLink, nearestEdge, pt, R_HANDLE,
+  type DialEdge,
 } from './radialDialMath';
 import { buildMagnetPeriods } from './useHabitMagnets';
-
-const magnets: Magnet[] = [
-  { key: 'after-dhuhr', min: 720 },
-  { key: 'before-sleep', min: 1438 },
-];
-
-describe('nearestMagnet', () => {
-  it('snaps only within 5 minutes', () => {
-    expect(MAGNET).toBe(5);
-    expect(nearestMagnet(715, magnets)?.key).toBe('after-dhuhr');
-    expect(nearestMagnet(725, magnets)?.key).toBe('after-dhuhr');
-    expect(nearestMagnet(714, magnets)).toBeNull();
-    expect(nearestMagnet(705, magnets)).toBeNull();
-  });
-
-  it('wraps across midnight', () => {
-    expect(nearestMagnet(2, magnets)?.key).toBe('before-sleep');
-    expect(nearestMagnet(4, magnets)).toBeNull();
-  });
-
-  it('releases a held magnet only beyond 8 minutes, across midnight too', () => {
-    expect(nearestMagnet(726, magnets)).toBeNull();
-    expect(nearestMagnet(728, magnets, 'after-dhuhr')?.key).toBe('after-dhuhr');
-    expect(nearestMagnet(729, magnets, 'after-dhuhr')).toBeNull();
-    expect(nearestMagnet(6, magnets, 'before-sleep')?.key).toBe('before-sleep');
-    expect(nearestMagnet(7, magnets, 'before-sleep')).toBeNull();
-  });
-});
 
 describe('nearestEdge', () => {
   const edges: DialEdge[] = [
@@ -69,18 +40,6 @@ describe('nearestEdge', () => {
 });
 
 const lateNight = { ...plan, bedtimeMin: 30 };
-
-describe('sleepWakeTicks', () => {
-  it('stays on wake and bedtime while the duration-based anchor target moves', () => {
-    const target = (dur: number) => getHabitAnchorWindow('before-sleep', prayers, plan, profile)!.end - dur;
-    expect(target(15)).not.toBe(target(90));
-    expect(sleepWakeTicks(plan)).toEqual([{ key: 'after-wake', min: 300 }, { key: 'before-sleep', min: 1380 }]);
-  });
-
-  it('places a post-midnight tick at the actual clock minute', () => {
-    expect(sleepWakeTicks(lateNight)[1].min).toBe(30);
-  });
-});
 
 describe('dialAnchorAt', () => {
   it('maps the hour up to bedtime to before-sleep', () => {

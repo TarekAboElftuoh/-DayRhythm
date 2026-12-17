@@ -1,11 +1,15 @@
 import React from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { minArcPath, R_RIM, ringArc } from './radialDialMath';
+import { minArcPath } from './radialDialMath';
 import type { DialWallBand } from './dialWalls';
 
 const REST_KINDS = new Set<DialWallBand['kind']>(['sleep', 'suhoor', 'nap', 'postFajrRest']);
 
-/** Placer walls on the dial: rest/sleep notches through the ring, other habits as a dashed rim. */
+/**
+ * Rest walls on the dial: one calm continuous band each (sleep, Suhoor, naps, post-Fajr rest).
+ * Other habits are not drawn here: a short slot would only read as a stray dot. They still count as walls,
+ * so a clash shows exactly where it happens, in amber on the habit's own span, with the "when & why" warning.
+ */
 export const HabitDialWallLayer = React.memo(function HabitDialWallLayer({
   bands,
 }: {
@@ -16,31 +20,15 @@ export const HabitDialWallLayer = React.memo(function HabitDialWallLayer({
 
   return (
     <g>
-      {bands.map((b) => {
-        const key = `${b.kind}:${b.from}:${b.to}`;
-        if (REST_KINDS.has(b.kind)) {
-          return (
-            <path
-              key={key}
-              d={minArcPath(b.from, b.to)}
-              fill="var(--dr-dial-notch)"
-              fillOpacity={0.3}
-              style={transition}
-            />
-          );
-        }
-        return (
-          <path
-            key={key}
-            d={ringArc(R_RIM, b.from, b.to)}
-            fill="none"
-            stroke="var(--text-muted)"
-            strokeWidth="2.5"
-            strokeDasharray="2 3"
-            style={{ opacity: 0.35, ...transition }}
-          />
-        );
-      })}
+      {bands.filter((b) => REST_KINDS.has(b.kind)).map((b) => (
+        <path
+          key={`${b.kind}:${b.from}:${b.to}`}
+          d={minArcPath(b.from, b.to)}
+          fill="var(--dr-dial-notch)"
+          fillOpacity={0.3}
+          style={transition}
+        />
+      ))}
     </g>
   );
 });

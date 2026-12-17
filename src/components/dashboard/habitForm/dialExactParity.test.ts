@@ -50,14 +50,16 @@ describe('dial exact parity', () => {
     }
   });
 
-  it('the rendered prayer rim runs edge to edge (guard start to prayer end) with the Adhan tick on the adhan angle', () => {
+  it('the rendered prayer line runs edge to edge (guard start to prayer end), full strength from the Adhan, with no tick', () => {
     const arcs: PrayerArc[] = [{ period: 'dhuhr', adhan: 720, from: 705, to: 760 }];
     const html = renderToStaticMarkup(h(HabitDialPrayerLayer, { arcs, period: 'dhuhr' }));
     const start = pt(89, minToDeg(705));
+    const adhan = pt(89, minToDeg(720));
     const end = pt(89, minToDeg(760));
-    expect(html).toContain(`M${start.x} ${start.y}A89 89 0 0 1 ${end.x} ${end.y}`);
-    const tick = pt(86, 180);
-    expect(html).toContain(`x1="${tick.x}" y1="${tick.y}"`);
+    expect(html).toContain(`d="M${start.x} ${start.y}A89 89 0 0 1 ${end.x} ${end.y}"`);
+    expect(html).toContain(`d="M${adhan.x} ${adhan.y}A89 89 0 0 1 ${end.x} ${end.y}"`);
+    expect(html).not.toContain('<line');
+    expect(html).not.toContain('stroke-linecap');
     expect(html).not.toContain('<circle');
     expect(html).not.toContain('stroke-dasharray');
   });
@@ -82,9 +84,8 @@ describe('dial exact parity', () => {
   });
 
   it('draws no orphan dots: only the handle and its halo are circles', () => {
-    const ctx = days()[0];
     const html = renderToStaticMarkup(h(HabitDialArtwork, {
-      activeKey: 'after-dhuhr', anyFree: false, bound: null, conflicting: true, dailyRhythmPlan: ctx.plan,
+      activeKey: 'after-dhuhr', anyFree: false, bound: null, conflicting: true,
       habitDurationMin: 30, habitMagnet: { period: 'dhuhr', edge: 'after' }, reminderOnly: false,
       handle: { min: 720, side: 'after' }, snapPulse: 0, sectors: [],
       magnetState: {

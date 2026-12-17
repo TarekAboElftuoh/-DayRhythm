@@ -1,7 +1,6 @@
 import { absoluteBedtime } from '../../../engines/rhythm/sleepHabitWindow';
 import type { DailyRhythmPlan, DynamicHabitAnchor, HabitMagnet, HabitMagnetPeriod, PrayerTimeItem } from '../../../types/dayrhythm';
 
-import { dayDawnMin } from '../../../engines/rhythm/dawnGuard';
 import { SUN_WINDOW_NAME_AR } from '../../../engines/rhythm/sunAnchors';
 import { mapMinutesToHabitAnchor } from '../../../engines/rhythm/timelineHelpers';
 
@@ -23,8 +22,14 @@ export const MAGNET_KEYS: DynamicHabitAnchor[] = [
   'after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep',
   'sun-morning', 'sun-noon', 'sun-evening', 'sun-morning-end', 'sun-noon-end', 'sun-evening-end',
 ];
-/** Anchors a drag may still snap to; prayers and sun sessions snap by their edges instead. */
-export const DRAG_ANCHOR_KEYS: ReadonlyArray<DynamicHabitAnchor> = ['after-wake', 'before-sleep'];
+/**
+ * Wake and sleep have one stop on the dial, like prayers and sun sessions: their magnet edge. A drag snaps to
+ * it and a tap on the period links it, so the handle never lands on a second, nearby anchor point.
+ */
+export const SECTOR_EDGE: Partial<Record<DynamicHabitAnchor, HabitMagnet>> = {
+  'after-wake': { period: 'wake', edge: 'after' },
+  'before-sleep': { period: 'sleep', edge: 'before' },
+};
 /** Radius of the prayer rim, in the gap between the hub and the sector ring. */
 export const R_RIM = 89;
 /** A held magnet edge lets go only beyond this many minutes. */
@@ -70,12 +75,6 @@ export type HabitConflictInfo = {
 export type Sector = { key: DynamicHabitAnchor; start: number; end: number; from: number; to: number; rep: number; primary: boolean };
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
-/** The wake and sleep tick marks: they follow the day's plan only, never the habit's duration. */
-export const sleepWakeTicks = (plan: DailyRhythmPlan): Magnet[] => [
-  { key: 'after-wake', min: dayDawnMin(plan) },
-  { key: 'before-sleep', min: absoluteBedtime(plan) % 1440 },
-];
 
 /** The dial's period at a minute: the hour up to bedtime (capped at 24:00 to match the engine) is "before sleep". */
 export const dialAnchorAt = (min: number, prayers: PrayerTimeItem[], plan: DailyRhythmPlan): DynamicHabitAnchor => {
@@ -143,26 +142,6 @@ export const nearestEdge = (handle: number, edges: ReadonlyArray<DialEdge>, held
     // Hand off cleanly when the pointer reaches a distinct adjacent edge strictly closer than the held one.
     if (found && edgeKey(found) !== heldKey && dist(found) < dist(held)) return found;
     return held;
-  }
-  return found;
-};
-
-/** Nearest anchor within `radius` minutes (inclusive, wraps midnight); a held anchor releases only beyond `EDGE_RELEASE` minutes. */
-export const nearestMagnet = (
-  min: number,
-  magnets: Magnet[],
-  heldKey: string | null = null,
-  radius = MAGNET,
-): Magnet | null => {
-  if (heldKey) {
-    const held = magnets.find((m) => m.key === heldKey);
-    if (held && clockDistance(min, held.min) <= EDGE_RELEASE) return held;
-  }
-  let found: Magnet | null = null;
-  let best = Infinity;
-  for (const m of magnets) {
-    const dist = clockDistance(min, m.min);
-    if (dist <= radius && dist < best) { best = dist; found = m; }
   }
   return found;
 };

@@ -27,7 +27,7 @@ function setup(lead: number, list = prayers) {
 
 const render = (arcs: ReturnType<typeof setup>['arcs'], sectors: ReturnType<typeof setup>['sectors'], sessions = sunSessions) =>
   renderToStaticMarkup(h(HabitDialArtwork, {
-    activeKey: 'after-dhuhr', anyFree: false, bound: null, conflicting: false, dailyRhythmPlan: plan,
+    activeKey: 'after-dhuhr', anyFree: false, bound: null, conflicting: false,
     displayDur: 30, habitDurationMin: 30, habitMagnet: { period: 'dhuhr', edge: 'after' },
     handle: { min: 740, side: 'after' }, reminderOnly: false, sectors, snapPulse: 0,
     magnetState: { arcs, bands: [], sessions },

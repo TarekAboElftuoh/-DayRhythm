@@ -85,7 +85,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
       >
         <HabitDialArtwork
           activeKey={activeKey} anyFree={anyFree} bound={bound} conflicting={conflicting}
-          dailyRhythmPlan={props.dailyRhythmPlan} displayDur={displayDur} habitDurationMin={habitDurationMin} habitMagnet={habitMagnet}
+          displayDur={displayDur} habitDurationMin={habitDurationMin} habitMagnet={habitMagnet}
           handle={handle} magnetState={magnetState} reminderOnly={reminderOnly} sectors={sectors} snapPulse={snapPulse}
         />
 
