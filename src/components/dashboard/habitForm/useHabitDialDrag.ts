@@ -27,7 +27,7 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
   const {
     habitAnchor, setHabitAnchor, habitDurationMin, setHabitDurationMin,
     habitFixedTime24, setHabitFixedTime24, prayers, dailyRhythmPlan,
-    lifeProfile, habitConflict, sunlightSessions, habitMagnet, setHabitMagnet, reminderOnly,
+    lifeProfile, habitConflict, habitMagnet, setHabitMagnet, reminderOnly,
   } = props;
   const dialRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ sx: number; sy: number; moved: boolean; tapOk: boolean; downMin: number; holdLink: boolean } | null>(null);
@@ -48,8 +48,8 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
   const conflict: HabitConflictInfo = habitConflict;
 
   const magnets = useMemo<Magnet[]>(
-    () => buildDialMagnets(prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitDurationMin),
-    [prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, habitDurationMin]
+    () => buildDialMagnets(prayers, dailyRhythmPlan, lifeProfile, magnetState.sessions, habitDurationMin),
+    [prayers, dailyRhythmPlan, lifeProfile, magnetState.sessions, habitDurationMin]
   );
 
   const sectorRuns = useMemo(
