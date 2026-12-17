@@ -7,7 +7,7 @@ import { previewMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { ISO, plan, prayers, profile, sunSessions } from '../../../engines/rhythm/magnetFixtures.test-helpers';
 import { dialWalls, wallBands } from './dialWalls';
 import { HabitDialArtwork } from './HabitDialArtwork';
-import { linkedDialMin, resolveDialTimeTarget, wrapDayMin } from './habitDialMath';
+import { buildDialMagnets, linkedDialMin, resolveDialTimeTarget, wrapDayMin } from './habitDialMath';
 import { dialHandle, MAGNET, SECTOR_EDGE, TINTS } from './radialDialMath';
 import { buildMagnetPeriods, resolveDialEdges } from './useHabitMagnets';
 
@@ -22,16 +22,25 @@ const setup = (day: DailyRhythmPlan) => {
   const periods = buildMagnetPeriods(day, prayers, resolvePrayerWindows(prayers, profile, 2), sunSessions, 2);
   const edges = resolveDialEdges(periods, sunSessions, ctx);
   const at = (m: HabitMagnet) => edges.find((e) => e.period === m.period && e.edge === m.edge)!;
-  return { ctx, edges, sleep: at(SECTOR_EDGE['before-sleep']!), wake: at(SECTOR_EDGE['after-wake']!) };
+  return { ctx, edges, sleep: at(SECTOR_EDGE['before-sleep']!), wake: at({ period: 'wake', edge: 'after' }) };
 };
 
 describe('wake and sleep: one stop on the dial, the handle lands on it 1:1', () => {
-  it('a tap on before-sleep / after-wake links the sleep / wake magnet edge itself', () => {
-    expect(SECTOR_EDGE).toEqual({ 'after-wake': { period: 'wake', edge: 'after' }, 'before-sleep': { period: 'sleep', edge: 'before' } });
+  it('a tap on before-sleep links the sleep magnet edge itself; after-wake keeps its anchor', () => {
+    expect(SECTOR_EDGE).toEqual({ 'before-sleep': { period: 'sleep', edge: 'before' } });
     for (const [, day] of PLANS) {
       const { sleep, wake } = setup(day);
       expect(sleep).toBeDefined();
       expect(wake).toBeDefined();
+    }
+  });
+
+  it('after-wake inside the Fajr block is pushed onto the Fajr line end, never a floating stop', () => {
+    const { edges } = setup(plan); // wake 05:00 sits inside the Fajr block (04:25 - 05:10)
+    const fajrEnd = edges.find((e) => e.period === 'fajr' && e.edge === 'after')!.min;
+    for (const dur of DURS) {
+      const wakeStop = buildDialMagnets(prayers, plan, profile, sunSessions, dur).find((m) => m.key === 'after-wake')!;
+      expect(wakeStop.min).toBe(fajrEnd);
     }
   });
 

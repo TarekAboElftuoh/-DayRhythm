@@ -23,11 +23,11 @@ export const MAGNET_KEYS: DynamicHabitAnchor[] = [
   'sun-morning', 'sun-noon', 'sun-evening', 'sun-morning-end', 'sun-noon-end', 'sun-evening-end',
 ];
 /**
- * Wake and sleep have one stop on the dial, like prayers and sun sessions: their magnet edge. A drag snaps to
- * it and a tap on the period links it, so the handle never lands on a second, nearby anchor point.
+ * Sleep has one stop on the dial, like prayers and sun sessions: its magnet edge. A drag snaps to it and a tap on
+ * before-sleep links it, so the handle never lands 5 min shy of bedtime. After-wake keeps its anchor: the engine
+ * pushes it past Suhoor, the Fajr block and post-Fajr rest, onto a drawn boundary, where a raw dawn link could clash.
  */
 export const SECTOR_EDGE: Partial<Record<DynamicHabitAnchor, HabitMagnet>> = {
-  'after-wake': { period: 'wake', edge: 'after' },
   'before-sleep': { period: 'sleep', edge: 'before' },
 };
 /** Radius of the prayer rim, in the gap between the hub and the sector ring. */

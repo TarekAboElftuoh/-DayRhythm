@@ -104,7 +104,7 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
   };
 
   const snapSector = (s: Sector) => {
-    // Wake and sleep: the tap lands on the same single edge a drag snaps to, never on a nearby anchor point.
+    // Before-sleep: the tap lands on the same single edge a drag snaps to, never on a nearby anchor point.
     const edge = SECTOR_EDGE[s.key];
     if (edge) { lastId.current = ''; magnetState.link(edge); haptic('tick'); return; }
     setHabitMagnet(null);

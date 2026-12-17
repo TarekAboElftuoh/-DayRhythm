@@ -2,7 +2,7 @@ import React from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { HabitMagnetPeriod } from '../../../types/dayrhythm';
 import { buriedEdges } from './dialDuration';
-import { minArcPath, minToDeg, pt, R_OUT, R_RIM, ringArc } from './radialDialMath';
+import { minArcPath, minToDeg, pt, R_IN, R_OUT, R_RIM, ringArc } from './radialDialMath';
 import type { PrayerArc } from './useHabitMagnets';
 
 /** Thin like the sun arcs; butt caps so each line starts and ends on the exact magnet minute. */
@@ -39,10 +39,11 @@ export const HabitDialPrayerLayer = React.memo(function HabitDialPrayerLayer({
         );
       })}
       {buriedEdges(arcs).map((m) => {
-        // A gap, not a stick: the background colour parts the line and the block where two prayers meet.
-        const a = pt(R_RIM - 2, minToDeg(m));
-        const b = pt(R_OUT, minToDeg(m));
-        return <line key={`cut:${m}`} data-prayer-edge={m} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--dr-dial-notch)" strokeWidth="1.5" />;
+        // A gap, not a stick: the background colour parts the line and the block where two prayers meet,
+        // and never the empty strip between them.
+        const [l0, l1, b0, b1] = [R_RIM - 2, R_RIM + 2, R_IN, R_OUT].map((r) => pt(r, minToDeg(m)));
+        const d = `M${l0.x} ${l0.y}L${l1.x} ${l1.y}M${b0.x} ${b0.y}L${b1.x} ${b1.y}`;
+        return <path key={`cut:${m}`} data-prayer-edge={m} d={d} stroke="var(--dr-dial-notch)" strokeWidth="1.5" />;
       })}
     </g>
   );
