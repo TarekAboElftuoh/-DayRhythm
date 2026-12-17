@@ -18,6 +18,7 @@ import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import { dayDawnMin } from './dawnGuard';
+import { absoluteBedtime, morningSleepStart } from './sleepHabitWindow';
 
 export interface SmartScheduleConflictResult {
   hasConflict: boolean;
@@ -57,15 +58,18 @@ export function checkSmartScheduleConflict(params: {
 
   const { prayers, plan, profile, occupiedBlocks } = params;
 
-  // 1. Obligatory Prayer conflict
+  // 1. Obligatory Prayer conflict (handles post-midnight Isha and guards crossing midnight)
   const weekday = weekdayOfIso(params.dateIso) ?? plan.weekday;
   const preBuffer = prayerPreBuffer(profile);
   for (const { prayer: p, durationMin: afterAdhanMin } of resolvePrayerWindows(prayers, profile, weekday)) {
-    const pEnd = p.adhanMinutes + afterAdhanMin; // clock time of this day, post-midnight Isha included
-    const pStart = Math.max(0, p.adhanMinutes - preBuffer);
-    const hasOverlap = isZeroDuration
-      ? startMin >= pStart && startMin < pEnd
-      : startMin < pEnd && endMin > pStart;
+    const pEnd = p.adhanMinutes + afterAdhanMin;
+    const pStart = p.adhanMinutes - preBuffer;
+    const hasOverlap = [-1440, 0, 1440].some((shift) => {
+      const s = Math.max(0, pStart + shift);
+      const e = Math.min(1440, pEnd + shift);
+      if (e <= s) return false;
+      return isZeroDuration ? startMin >= s && startMin < e : startMin < e && endMin > s;
+    });
     if (hasOverlap) {
       warnings.push(
         `يتعارض مع وقت صلاة ${p.nameAr} (${formatMinutes12h(p.adhanMinutes)} – ${formatMinutes12h(pEnd)})`
@@ -74,17 +78,21 @@ export function checkSmartScheduleConflict(params: {
     }
   }
 
-  // 2. Night Sleep conflict (handles bedtime before midnight -> wake after midnight)
+  // 2. Night Sleep conflict: today's two real sleep slices (morning tail + tonight's bedtime -> 24:00)
   const bed = plan.bedtimeMin;
   const wake = dayDawnMin(plan); // today's wake; plan.wakeMin is tomorrow's
-  const inSleep = (min: number): boolean => {
-    const w = wrap1440(min);
-    if (bed > wake) {
-      return w >= bed || w < wake;
-    }
-    return w >= bed && w < wake;
-  };
-  if (inSleep(startMin) || (!isZeroDuration && inSleep(endMin - 1))) {
+  const sleepSlices: Array<[number, number]> = [
+    [morningSleepStart(plan), wake],
+    [absoluteBedtime(plan), 1440],
+  ];
+  const hitsSleep = sleepSlices.some(([sStart, sEnd]) =>
+    sEnd > sStart && [0, 1440].some((shift) => {
+      const s = sStart + shift;
+      const e = sEnd + shift;
+      return isZeroDuration ? startMin >= s && startMin < e : startMin < e && endMin > s;
+    })
+  );
+  if (hitsSleep) {
     warnings.push(
       `يقع داخل وقت النوم الليلي (${formatMinutes12h(bed)} – ${formatMinutes12h(wake)})`
     );
