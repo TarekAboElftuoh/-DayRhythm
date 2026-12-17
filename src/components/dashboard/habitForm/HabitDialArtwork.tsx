@@ -1,5 +1,6 @@
 import { m as motion, useReducedMotion } from 'framer-motion';
 import { HabitDialPrayerLayer } from './HabitDialPrayerLayer';
+import { HabitDialWallLayer } from './HabitDialWallLayer';
 import {
   arcPath, C, CONFLICT, durationArc, HOUR_LABELS, pt, R_HANDLE, R_HUB, R_IN,
   ringArc, sleepWakeTicks, SUN_ARC_R, TINTS, V,
@@ -42,6 +43,7 @@ export function HabitDialArtwork({
           );
         })}
       </g>
+      <HabitDialWallLayer bands={magnetState.bands} />
       <HabitDialPrayerLayer arcs={magnetState.arcs} period={habitMagnet?.period} edge={habitMagnet?.edge} />
       {magnetState.sessions.map((session) => {
         const key = `sun-${session.id}` as const;

@@ -176,6 +176,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           habitFixedTime24={habitFixedTime24} setHabitFixedTime24={setHabitFixedTime24}
           prayers={prayers} dailyRhythmPlan={dailyRhythmPlan} lifeProfile={lifeProfile} sunlightSessions={sunlightSessions} habitConflict={habitConflict}
           habitMagnet={habitMagnet} setHabitMagnet={setHabitMagnet} previewHabitMagnet={previewHabitMagnet} todayCairoIso={todayCairoIso}
+          habitList={habitList} editingHabitId={editingHabitId} habitSuhoorPolicy={habitSuhoorPolicy}
         />
 
         {/* c) Cadence chips + per-cadence picker */}

@@ -9,6 +9,7 @@ import { detachTime24, magnetBackupAnchor, magnetPeriodLabelAr, resolveMagnetEdg
 import { computeDailySunlightSessions } from '../../../engines/sunlightEngine';
 import { haptic } from '../../../services/hapticBridge';
 import type { DashboardController } from '../useDashboardController';
+import { dialWalls, resolveOtherHabitSlots, wallBands, type DialWallBand } from './dialWalls';
 import { linkedDialMin, wrapDayMin } from './habitDialMath';
 import { dialAnchorAt, edgeKey, type DialEdge } from './radialDialMath';
 
@@ -16,7 +17,9 @@ export type HabitMagnetProps = Pick<
   DashboardController,
   | 'habitMagnet' | 'setHabitMagnet' | 'previewHabitMagnet' | 'setHabitAnchor' | 'setHabitFixedTime24'
   | 'prayers' | 'dailyRhythmPlan' | 'lifeProfile' | 'sunlightSessions' | 'todayCairoIso'
->;
+> & Partial<Pick<DashboardController, 'habitList' | 'editingHabitId' | 'habitSuhoorPolicy'>> & {
+  reminderOnly?: boolean;
+};
 
 export type MagnetPeriodOption = { period: HabitMagnetPeriod; labelAr: string; rangeAr: string };
 export type PrayerArc = { period: HabitMagnetPeriod; from: number; to: number };
@@ -95,6 +98,7 @@ export function evaluateSideReason(
 export function useHabitMagnets({
   habitMagnet, setHabitMagnet, previewHabitMagnet, setHabitAnchor, setHabitFixedTime24,
   prayers, dailyRhythmPlan, lifeProfile, sunlightSessions, todayCairoIso,
+  habitList, editingHabitId, habitSuhoorPolicy, reminderOnly,
 }: HabitMagnetProps) {
   const weekday = weekdayOfIso(todayCairoIso) ?? dailyRhythmPlan.weekday;
   const sessions = useMemo(() => sunlightSessions ?? computeDailySunlightSessions(prayers, null), [sunlightSessions, prayers]);
@@ -104,6 +108,22 @@ export function useHabitMagnets({
     const guard = prayerPreBuffer(lifeProfile);
     return windows.map((w) => ({ period: w.prayer.id as HabitMagnetPeriod, from: Math.max(0, w.startMin - guard), to: w.endMin }));
   }, [windows, lifeProfile]);
+
+  const otherSlots = useMemo(
+    () => (habitList?.length
+      ? resolveOtherHabitSlots(habitList, editingHabitId, { todayIso: todayCairoIso, weekday, prayers, plan: dailyRhythmPlan, profile: lifeProfile, sunSessions: sessions })
+      : []),
+    [habitList, editingHabitId, todayCairoIso, weekday, prayers, dailyRhythmPlan, lifeProfile, sessions],
+  );
+
+  const bands = useMemo<DialWallBand[]>(
+    () => wallBands(dialWalls(
+      { todayIso: todayCairoIso, weekday, prayers, plan: dailyRhythmPlan, profile: lifeProfile, sunSessions: sessions },
+      { suhoorPolicy: habitSuhoorPolicy, reminderOnly, sleepLink: habitMagnet?.period === 'sleep' },
+      otherSlots,
+    )),
+    [todayCairoIso, weekday, prayers, dailyRhythmPlan, lifeProfile, sessions, habitSuhoorPolicy, reminderOnly, habitMagnet?.period, otherSlots],
+  );
 
   const periods = useMemo<MagnetPeriodOption[]>(
     () => buildMagnetPeriods(dailyRhythmPlan, prayers, windows, sessions, weekday),
@@ -152,5 +172,5 @@ export function useHabitMagnets({
     haptic('click');
   };
 
-  return { arcs, sessions, periods, edges, slot, sideReason, link, detach };
+  return { arcs, bands, sessions, periods, edges, slot, sideReason, link, detach };
 }
