@@ -64,7 +64,8 @@ export type HabitConflictInfo = {
   suggestedTime12Ar: string | null;
   softNoteAr?: string | null;
 };
-export type Sector = { key: DynamicHabitAnchor; start: number; end: number; rep: number; primary: boolean };
+/** `start`/`end` are the 5-min snap run; `from`/`to` are the exact minutes the period really starts and ends. */
+export type Sector = { key: DynamicHabitAnchor; start: number; end: number; from: number; to: number; rep: number; primary: boolean };
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -88,6 +89,8 @@ export const parseMin = (t: string): number | null => {
   const m = t.match(/^(\d{1,2}):(\d{2})$/);
   return m ? (Number(m[1]) * 60 + Number(m[2])) % 1440 : null;
 };
+/** The one minute -> angle mapping of the dial: 1440 min = 360 deg, 00:00 at the top, clockwise. */
+export const minToDeg = (min: number) => min / 4;
 export const pt = (r: number, deg: number) => {
   const a = (deg * Math.PI) / 180;
   return { x: C + r * Math.sin(a), y: C - r * Math.cos(a) };
@@ -96,8 +99,8 @@ export const pct = (v: number) => `${(v / V) * 100}%`;
 
 /** Open clockwise arc of radius `r` from minute `m0` to minute `m1`. */
 export const ringArc = (r: number, m0: number, m1: number) => {
-  const a = pt(r, m0 / 4);
-  const b = pt(r, m1 / 4);
+  const a = pt(r, minToDeg(m0));
+  const b = pt(r, minToDeg(m1));
   return `M${a.x} ${a.y}A${r} ${r} 0 ${m1 - m0 > 720 ? 1 : 0} 1 ${b.x} ${b.y}`;
 };
 
@@ -167,10 +170,13 @@ export const dialHandle = (
 /** Open arc on the handle track, from the handle: counter-clockwise for "before", clockwise for "after". */
 export const durationArc = (handle: number, dur: number, side: HabitMagnet['edge'] = 'after') => {
   const cw = side === 'after';
-  const a = pt(R_HANDLE, handle / 4);
-  const b = pt(R_HANDLE, (cw ? handle + dur : handle - dur) / 4);
+  const a = pt(R_HANDLE, minToDeg(handle));
+  const b = pt(R_HANDLE, minToDeg(cw ? handle + dur : handle - dur));
   return `M${a.x} ${a.y}A${R_HANDLE} ${R_HANDLE} 0 ${dur > 720 ? 1 : 0} ${cw ? 1 : 0} ${b.x} ${b.y}`;
 };
+
+/** Filled ring wedge between two minutes. */
+export const minArcPath = (m0: number, m1: number) => arcPath(minToDeg(m0), minToDeg(m1));
 
 export const arcPath = (d0: number, d1: number) => {
   const a = pt(R_OUT, d0);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { arcPath, R_RIM, ringArc } from './radialDialMath';
+import { minArcPath, R_RIM, ringArc } from './radialDialMath';
 import type { DialWallBand } from './dialWalls';
 
 const REST_KINDS = new Set<DialWallBand['kind']>(['sleep', 'suhoor', 'nap', 'postFajrRest']);
@@ -22,7 +22,7 @@ export const HabitDialWallLayer = React.memo(function HabitDialWallLayer({
           return (
             <path
               key={key}
-              d={arcPath(b.from / 4, b.to / 4)}
+              d={minArcPath(b.from, b.to)}
               fill="var(--dr-dial-notch)"
               fillOpacity={0.3}
               style={transition}

@@ -22,7 +22,8 @@ export type HabitMagnetProps = Pick<
 };
 
 export type MagnetPeriodOption = { period: HabitMagnetPeriod; labelAr: string; rangeAr: string };
-export type PrayerArc = { period: HabitMagnetPeriod; from: number; to: number };
+/** `adhan` is the real prayer time; `from` is the guard start before it; `to` the window end. */
+export type PrayerArc = { period: HabitMagnetPeriod; adhan: number; from: number; to: number };
 
 /**
  * Sessions the dial shows: one switched off in settings leaves no arc, chip or snap edge. Cloud, travel and quiet
@@ -118,7 +119,7 @@ export function useHabitMagnets({
 
   const arcs = useMemo<PrayerArc[]>(() => {
     const guard = prayerPreBuffer(lifeProfile);
-    return windows.map((w) => ({ period: w.prayer.id as HabitMagnetPeriod, from: Math.max(0, w.startMin - guard), to: w.endMin }));
+    return windows.map((w) => ({ period: w.prayer.id as HabitMagnetPeriod, adhan: w.startMin, from: Math.max(0, w.startMin - guard), to: w.endMin }));
   }, [windows, lifeProfile]);
 
   const otherSlots = useMemo(

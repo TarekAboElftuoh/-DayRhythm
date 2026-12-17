@@ -69,11 +69,23 @@ export function buildDialSectorRuns(prayers: PrayerTimeItem[], dailyRhythmPlan: 
   return runs;
 }
 
+/** First minute of the run's period inside the 5-min bracket before `start` (the exact switch minute). */
+function exactStart(key: DynamicHabitAnchor, start: number, prayers: PrayerTimeItem[], plan: DialPlan): number {
+  for (let m = start - SNAP + 1; m <= start; m++) if (dialAnchorAt(wrapDayMin(m), prayers, plan) === key) return m;
+  return start;
+}
+/** First minute after the run's period inside the 5-min bracket before `end`. */
+function exactEnd(key: DynamicHabitAnchor, end: number, prayers: PrayerTimeItem[], plan: DialPlan): number {
+  for (let m = end - SNAP + 1; m <= end; m++) if (dialAnchorAt(wrapDayMin(m), prayers, plan) !== key) return m;
+  return end;
+}
+
 export function buildDialSectors(
   sectorRuns: SectorRun[], prayers: PrayerTimeItem[], dailyRhythmPlan: DialPlan,
   lifeProfile: LifeProfile, habitDurationMin: number
 ): Sector[] {
   const seen = new Set<DynamicHabitAnchor>();
+  const exact = sectorRuns.length > 1;
   return sectorRuns.map(({ key, start, end }) => {
     const primary = !seen.has(key);
     seen.add(key);
@@ -82,7 +94,9 @@ export function buildDialSectors(
     const at = end > 1440 && raw < start ? raw + 1440 : raw;
     // End-hugging anchors round down, so the habit never grows into the prayer guard.
     const rep = wrapDayMin(clamp((w?.preferEnd ? Math.floor : Math.round)(at / SNAP) * SNAP, start, end - SNAP));
-    return { key, start, end, rep, primary };
+    const from = exact ? exactStart(key, start, prayers, dailyRhythmPlan) : start;
+    const to = exact ? exactEnd(key, end, prayers, dailyRhythmPlan) : end;
+    return { key, start, end, from, to, rep, primary };
   });
 }
 

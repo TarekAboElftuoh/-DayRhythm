@@ -1,8 +1,9 @@
 import { m as motion, useReducedMotion } from 'framer-motion';
+import { conflictWalls, habitSpan, wallOverlaps } from './dialDuration';
 import { HabitDialPrayerLayer } from './HabitDialPrayerLayer';
 import { HabitDialWallLayer } from './HabitDialWallLayer';
 import {
-  arcPath, C, CONFLICT, durationArc, HOUR_LABELS, pt, R_HANDLE, R_HUB, R_IN,
+  C, CONFLICT, durationArc, HOUR_LABELS, minArcPath, minToDeg, pt, R_HANDLE, R_HUB, R_IN,
   ringArc, sleepWakeTicks, SUN_ARC_R, TINTS, V,
 } from './radialDialMath';
 import type { RadialDialProps, useHabitDialDrag } from './useHabitDialDrag';
@@ -17,10 +18,14 @@ export function HabitDialArtwork({
 }: HabitDialArtworkProps) {
   const reduced = useReducedMotion();
   const handleColor = conflicting ? CONFLICT : 'var(--dr-aqua)';
-  const hdeg = handle.min / 4;
+  const hdeg = minToDeg(handle.min);
   const hp = pt(R_HANDLE, hdeg);
   const hl = pt(R_HUB, hdeg);
   const linked = Boolean(bound || habitMagnet);
+  // The part of the habit's own start -> end span inside a wall: exactly what the verdict flags, in amber.
+  const hits = conflicting && !anyFree && !reminderOnly
+    ? wallOverlaps(habitSpan(handle.min, habitDurationMin, handle.side), conflictWalls(magnetState.bands, magnetState.arcs))
+    : [];
 
   return (
     <svg viewBox={`0 0 ${V} ${V}`} className="absolute inset-0 w-full h-full" aria-hidden>
@@ -32,7 +37,7 @@ export function HabitDialArtwork({
           return (
             <path
               key={`${s.key}:${s.start}`}
-              d={arcPath(s.start / 4 + 0.6, s.end / 4 - 0.6)}
+              d={minArcPath(s.from, s.to)}
               fill={tint}
               fillOpacity={on ? 0.38 : 0.13}
               stroke={on && conflicting ? CONFLICT : tint}
@@ -44,7 +49,7 @@ export function HabitDialArtwork({
         })}
       </g>
       <HabitDialWallLayer bands={magnetState.bands} />
-      <HabitDialPrayerLayer arcs={magnetState.arcs} period={habitMagnet?.period} edge={habitMagnet?.edge} />
+      <HabitDialPrayerLayer arcs={magnetState.arcs} period={habitMagnet?.period} />
       {magnetState.sessions.map((session) => {
         const key = `sun-${session.id}` as const;
         const tint = TINTS[key];
@@ -53,17 +58,13 @@ export function HabitDialArtwork({
         return (
           <g key={key} opacity={on ? 1 : 0.5}>
             <path d={ringArc(SUN_ARC_R, session.startMinutes, end)} fill="none" stroke={tint} strokeWidth="1.5" strokeLinecap="round" />
-            {[session.startMinutes, end].map((min, i) => {
-              const d = pt(SUN_ARC_R, min / 4);
-              return <circle key={i} cx={d.x} cy={d.y} r="2.5" fill={tint} />;
-            })}
           </g>
         );
       })}
       {sleepWakeTicks(dailyRhythmPlan).map((m) => {
         const on = bound?.key === m.key;
-        const a = pt(R_HUB + 2, m.min / 4);
-        const b = pt(R_IN - 2, m.min / 4);
+        const a = pt(R_HUB + 2, minToDeg(m.min));
+        const b = pt(R_IN - 2, minToDeg(m.min));
         return <line key={m.key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={TINTS[m.key]} strokeLinecap="round" strokeWidth={on ? 2.5 : 1.5} strokeOpacity={on ? 1 : 0.55} />;
       })}
       {Array.from({ length: 24 }, (_, h) => {
@@ -79,9 +80,12 @@ export function HabitDialArtwork({
         );
       })}
       {!anyFree && !reminderOnly && (
-        <g fill="none" stroke={handleColor} strokeLinecap="round">
+        <g fill="none" stroke="var(--dr-aqua)">
           <path d={durationArc(handle.min, habitDurationMin, handle.side)} strokeWidth="9" strokeOpacity="0.22" />
           <path d={durationArc(handle.min, habitDurationMin, handle.side)} strokeWidth="3" />
+          {conflicting && hits.map((h) => (
+            <path key={h.from} d={ringArc(R_HANDLE, h.from, h.to)} stroke={CONFLICT} strokeWidth="5" />
+          ))}
         </g>
       )}
       {linked && snapPulse > 0 && !reduced && (
