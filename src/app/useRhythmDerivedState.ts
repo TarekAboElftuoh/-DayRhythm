@@ -7,8 +7,9 @@ import type {
 import { sleepContextFor, storedSunGate } from './sleepContext';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
+import { prayersForDay } from '../engines/rhythm/dayContext';
 import {
-  DEFAULT_TZ, calculateEgyptianPrayerTimes, getDateIsoInTimeZone, getSpecialFastDay,
+  DEFAULT_TZ, getDateIsoInTimeZone, getSpecialFastDay,
   getTimeZoneUtcOffsetHours, getTodayCalendarMeta, getWeekdayInTimeZone,
 } from '../engines/prayerEngine';
 import { fetchOpenMeteoWeather, loadCachedWeather } from '../engines/weatherEngine';
@@ -106,9 +107,8 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const dayTasks = useDayTasks(todayCairoIso);
 
   const prayers = useMemo(
-    () => calculateEgyptianPrayerTimes(activeLocation, new Date(), p.lifeProfile.adhanLeadMinutes),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeLocation, p.lifeProfile.adhanLeadMinutes, todayCairoIso]
+    () => prayersForDay(activeLocation, todayCairoIso, activeTimeZone, p.lifeProfile.adhanLeadMinutes),
+    [activeLocation, p.lifeProfile.adhanLeadMinutes, todayCairoIso, activeTimeZone]
   );
 
   // eslint-disable-next-line react-hooks/exhaustive-deps

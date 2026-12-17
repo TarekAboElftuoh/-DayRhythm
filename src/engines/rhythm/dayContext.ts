@@ -42,6 +42,11 @@ export const profileLocationOf = (profile: LifeProfile): GeoLocation => ({
   timeZone: profile.currentTimeZone,
 });
 
+/** Prayer times for `iso` anchored at local noon so DST transition days never shift by 60 min. */
+export const prayersForDay = (
+  location: GeoLocation, iso: string, timeZone: string | undefined, leadMinutes?: number,
+): PrayerTimeItem[] => calculateEgyptianPrayerTimes(location, localNoon(iso, location.timeZone || timeZone), leadMinutes);
+
 export function buildDayContext(input: DayContextInput) {
   const { iso, location, timeZone, profile, eventBusy = [] } = input;
   const decisions = input.specialFastDecisions ?? {};
@@ -54,9 +59,8 @@ export function buildDayContext(input: DayContextInput) {
     return found && (found.id === 'ramadan' || decisions[d] === 'fasting') ? found.nameAr : null;
   };
 
-  const prayersOn = (days: number): PrayerTimeItem[] => calculateEgyptianPrayerTimes(
-    location, localNoon(addDaysToIso(iso, days), location.timeZone), profile.adhanLeadMinutes
-  );
+  const prayersOn = (days: number): PrayerTimeItem[] =>
+    prayersForDay(location, addDaysToIso(iso, days), timeZone, profile.adhanLeadMinutes);
   const prayers = prayersOn(0);
   const paused = new Set(isTravelActiveOn(input.travelState, iso) ? input.travelState?.deferredCategories ?? [] : []);
   const plan: DailyRhythmPlan = computeDailyRhythmPlan(profile, prayers, {
