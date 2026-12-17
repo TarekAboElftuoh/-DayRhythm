@@ -169,7 +169,7 @@ describe('water schedule', () => {
   it('reports the heat bonus actually applied', () => {
     expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, false, 450).appliedHeatBonusMl).toBe(450);
     expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, true, 450).appliedHeatBonusMl).toBe(158);
-    expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, true, 300).appliedHeatBonusMl).toBe(0);
+    expect(computeScientificHydration(DEFAULT_LIFE_PROFILE, true, 300).appliedHeatBonusMl).toBe(105);
   });
 
   it('uses the explicit 12-cup target and reports any scheduling deficit', () => {

@@ -3,6 +3,7 @@ import {
   HourlyWeatherPoint,
   WeatherHydrationInfo,
 } from '../types/dayrhythm';
+import { heatHydrationFor } from './hydration/heatHydration';
 
 const WEATHER_CACHE_KEY = 'dayrhythm_weather_v2';
 const FRESH_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -35,7 +36,8 @@ function resolveCachedWeather(record: CachedWeatherRecord, todayIso: string): We
     .slice(-7);
   const dailyMaxTemps = pastSeven.length > 0 ? pastSeven : record.data.dailyMaxTemps;
   const maxTempC = todayDaily ? todayDaily.maxTempC : record.data.maxTempC;
-  const { heatBonusMl, heatNoteAr } = computeHeatHydrationBonusMl(maxTempC);
+  // A cache with no row for today never carries an old heat bonus forward.
+  const { heatBonusMl, heatNoteAr } = heatHydrationFor(todayDaily?.maxTempC ?? (fetchedDateIso === todayIso ? maxTempC : null));
   const currentHour = new Date().getHours();
   const hourPt = hourly.find((h) => h.hour === currentHour);
   const currentTempC = fetchedDateIso === todayIso ? record.data.currentTempC : (hourPt?.tempC ?? maxTempC);
@@ -60,34 +62,6 @@ function weatherCodeToMeta(code: number): { labelAr: string; icon: string } {
   if (code >= 80 && code <= 82) return { labelAr: 'زخات مطر', icon: '🌧️' };
   if (code >= 95) return { labelAr: 'عواصف رعدية', icon: '⛈️' };
   return { labelAr: 'طقس معتدل', icon: '🌡️' };
-}
-
-function computeHeatHydrationBonusMl(maxTempC: number): {
-  heatBonusMl: number;
-  heatNoteAr: string;
-} {
-  if (maxTempC >= 38) {
-    return {
-      heatBonusMl: 500,
-      heatNoteAr: 'حر شديد اليوم — إضافة +500 مل تلقائياً',
-    };
-  }
-  if (maxTempC >= 35) {
-    return {
-      heatBonusMl: 450,
-      heatNoteAr: 'طقس حار اليوم — إضافة +450 مل تلقائياً',
-    };
-  }
-  if (maxTempC >= 32) {
-    return {
-      heatBonusMl: 300,
-      heatNoteAr: 'حرارة مرتفعة — إضافة +300 مل تلقائياً',
-    };
-  }
-  return {
-    heatBonusMl: 0,
-    heatNoteAr: 'طقس معتدل — لا حاجة لزيادة إضافية',
-  };
 }
 
 export function loadCachedWeather(
@@ -185,7 +159,7 @@ export async function fetchOpenMeteoWeather(
         dateIso,
         maxTempC: tempC,
         heatExceeded: tempC >= HEAT_EXCEEDANCE_TEMP_C,
-        heatBonusMl: computeHeatHydrationBonusMl(tempC).heatBonusMl,
+        heatBonusMl: heatHydrationFor(tempC).heatBonusMl,
       };
     });
 
@@ -234,7 +208,7 @@ export async function fetchOpenMeteoWeather(
     const maxTempC = Math.round(todayMaxFromDaily);
     const weatherCode = Number(json.current?.weather_code ?? 0);
     const meta = weatherCodeToMeta(weatherCode);
-    const { heatBonusMl, heatNoteAr } = computeHeatHydrationBonusMl(maxTempC);
+    const { heatBonusMl, heatNoteAr } = heatHydrationFor(maxTempC);
 
     const info: WeatherHydrationInfo = {
       currentTempC,

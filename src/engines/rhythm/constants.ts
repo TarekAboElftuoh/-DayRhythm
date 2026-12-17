@@ -141,7 +141,7 @@ export function computeScientificHydration(
     1800,
     4500
   );
-  const fastingHeatBuffer = safeHeatBonus >= 400 ? Math.min(200, Math.round(safeHeatBonus * 0.35)) : 0;
+  const fastingHeatBuffer = Math.min(200, Math.round(safeHeatBonus * 0.35));
   const fastingMinTargetMl = clamp(
     Math.round(baseNoHeatMl * 0.72) + fastingHeatBuffer,
     1400,
