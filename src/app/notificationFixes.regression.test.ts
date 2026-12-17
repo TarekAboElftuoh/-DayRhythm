@@ -211,6 +211,7 @@ describe('Bug 3 — Hydration "تم" single-log & zero-drop reliability', () => 
   });
 
   it('falls back to activeTimeZone date on native zone mismatch instead of logging 0 cups, and enforces Java guards', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T10:00:00Z') });
     const { historyRef, handleLogWaterCup } = setupHydration(0, '2026-12-15');
     const ok = await persistQuickAction(
       {
@@ -228,6 +229,7 @@ describe('Bug 3 — Hydration "تم" single-log & zero-drop reliability', () => 
     );
     expect(ok).toBe(true);
     expect(historyRef.current[6].cupsLogged).toBe(1);
+    vi.useRealTimers();
 
     expect(readJava('ReminderAlarmReceiver.java')).toContain('if (ActiveAlertStore.matches(context, notifId, identity))');
     expect(readJava('QuickActionProcessor.java')).toContain('"w_occ_" + ref');
