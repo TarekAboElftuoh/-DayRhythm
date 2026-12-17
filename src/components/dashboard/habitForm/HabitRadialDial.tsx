@@ -1,4 +1,5 @@
 import React from 'react';
+import { BellRing, Link2 } from 'lucide-react';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../../engines/lifeRhythmEngine';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
 import { magnetLabelAr } from '../../../engines/rhythm/habitMagnet';
@@ -11,6 +12,7 @@ import { HabitMagnetStrip } from './HabitMagnetStrip';
 import {
   DUR_MAX,
   DUR_MIN,
+  MIN_ICON_ARC,
   minToDeg,
   pct,
   pt,
@@ -28,7 +30,7 @@ import { useHabitDialDrag, type RadialDialProps } from './useHabitDialDrag';
 export const HabitRadialDial: React.FC<RadialDialProps & {
   habitName: string; habitEmoji: string; reminderOnly: boolean; onToggleReminder: () => void;
 }> = (props) => {
-  const { habitDurationMin, habitMagnet, habitAnchor, habitFixedTime24, reminderOnly, onToggleReminder } = props;
+  const { habitDurationMin, habitMagnet, reminderOnly, onToggleReminder } = props;
   const {
     magnetState,
     dialRef,
@@ -61,6 +63,8 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
 
   const isFriday = weekdayOfIso(props.todayCairoIso) === FRIDAY_WEEKDAY;
   const linkedLabel = habitMagnet ? magnetLabelAr(habitMagnet, isFriday) : null;
+  const chipLabel = linkedLabel
+    ?? (bound ? (SUN_START_LABEL[bound.key] ?? DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr) : activeMeta.labelAr);
   const [clock, meridiem] = anyFree ? ['', ''] : formatTime24To12h(to24(curMin), 'ar').split(' ');
 
   return (
@@ -88,7 +92,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           handle={handle} magnetState={magnetState} reminderOnly={reminderOnly} sectors={sectors} snapPulse={snapPulse}
         />
 
-        {sectors.filter((s) => s.primary).map((s) => {
+        {sectors.filter((s) => s.primary && s.to - s.from >= MIN_ICON_ARC).map((s) => {
           const mid = pt(R_ICON, minToDeg((s.from + s.to) / 2));
           const meta = DYNAMIC_HABIT_ANCHOR_LABELS[s.key];
           return (
@@ -118,10 +122,11 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             <span className="inline-block w-[1.2em] text-center">{meridiem}</span>
           </span>
           <span
-            className="inline-flex items-center gap-1 px-2 md:px-3 py-1 rounded-full whitespace-nowrap max-w-[92%] truncate text-[11px] md:text-sm lg:text-base font-semibold border border-hairline text-ink"
+            className="inline-flex items-center gap-1 px-2 md:px-3 py-1 rounded-full max-w-[92%] min-w-0 text-[11px] md:text-sm lg:text-base font-semibold border border-hairline text-ink"
           >
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
-            {linkedLabel ?? activeMeta.labelAr}
+            {linkedLabel && <Link2 className="w-3 h-3 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />}
+            <span className="truncate min-w-0">{chipLabel}</span>
           </span>
           <div className="flex items-center justify-center gap-1 max-w-[94%]">
           {!reminderOnly && <div
@@ -146,23 +151,16 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           </div>}
           <button
             type="button"
+            aria-label="تذكير فقط"
             aria-pressed={reminderOnly}
+            title="تذكير فقط"
             onClick={onToggleReminder}
-            className={`dr-press dr-press--chip relative whitespace-nowrap rounded-full border px-2 py-1 text-[11px] md:text-sm font-semibold cursor-pointer transition-colors after:absolute after:top-1/2 after:-translate-y-1/2 after:inset-x-0 after:min-h-11 after:content-[''] ${
+            className={`dr-press dr-press--chip inline-flex items-center justify-center min-w-11 min-h-11 w-11 h-11 shrink-0 rounded-full border cursor-pointer transition-colors ${
               reminderOnly ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]' : 'border-hairline text-[var(--text-muted)]'
             }`}
           >
-            تذكير فقط
+            <BellRing className="w-4 h-4" aria-hidden="true" />
           </button>
-          </div>
-          <div className="h-[18px] flex items-center justify-center" aria-live="polite">
-            {linkedLabel ? (
-              <span className="text-[11px] lg:text-xs font-semibold text-[var(--dr-aqua)]">مربوط</span>
-            ) : bound ? (
-              <span className="text-[11px] lg:text-xs font-semibold text-ink">
-                {SUN_START_LABEL[bound.key] ?? DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr}
-              </span>
-            ) : null}
           </div>
         </div>
       </div>

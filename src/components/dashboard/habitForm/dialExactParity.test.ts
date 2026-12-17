@@ -52,7 +52,7 @@ describe('dial exact parity', () => {
 
   it('the rendered prayer rim starts on the adhan angle', () => {
     const arcs: PrayerArc[] = [{ period: 'dhuhr', adhan: 720, from: 705, to: 760 }];
-    const html = renderToStaticMarkup(h(HabitDialPrayerLayer, { arcs, period: 'dhuhr' }));
+    const html = renderToStaticMarkup(h(HabitDialPrayerLayer, { arcs, period: 'dhuhr', hatchId: 'dial-hatch' }));
     const p = pt(89, 180);
     expect(html).toContain(`M${p.x} ${p.y}A89 89`);
     expect(html).not.toContain('<circle');
@@ -77,7 +77,7 @@ describe('dial exact parity', () => {
     }
   });
 
-  it('draws no orphan dots: only the handle and its halo are circles', () => {
+  it('draws no orphan dots: only the track ring and handle are circles', () => {
     const ctx = days()[0];
     const html = renderToStaticMarkup(h(HabitDialArtwork, {
       activeKey: 'after-dhuhr', anyFree: false, bound: null, conflicting: true, dailyRhythmPlan: ctx.plan,
@@ -89,7 +89,7 @@ describe('dial exact parity', () => {
       },
     } as never));
     const circles = html.match(/<circle[^>]*>/g) ?? [];
-    expect(circles).toHaveLength(3); // track ring, handle halo, handle
-    expect(circles.filter((c) => c.includes('r="2.5"') || c.includes('r="2"'))).toHaveLength(0);
+    expect(circles).toHaveLength(2); // track ring, handle
+    expect(circles.filter((c) => c.includes('r="15"') || c.includes('r="2.5"') || c.includes('r="2"'))).toHaveLength(0);
   });
 });
