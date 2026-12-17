@@ -16,8 +16,11 @@ export const SNAP = 5;
 export const DUR_MIN = 1;
 export const DUR_MAX = 180;
 export const MAGNET = 5;
-export const CONFLICT = '#f59e0b';
-export const SUN_ARC_R = R_OUT + 4;
+export const CONFLICT = 'var(--dr-warning)';
+export const SUN_ARC_R = R_OUT - 3;
+export const MIN_ICON_ARC = 90;
+export const R_TICK_IN = 134;
+export const R_TICK_OUT = 139;
 
 export const MAGNET_KEYS: DynamicHabitAnchor[] = [
   'after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep',
@@ -33,24 +36,6 @@ export const SUN_START_LABEL: Partial<Record<DynamicHabitAnchor, string>> = {
   'sun-morning': `بداية ${SUN_WINDOW_NAME_AR['sun-morning']}`,
   'sun-noon': `بداية ${SUN_WINDOW_NAME_AR['sun-noon']}`,
   'sun-evening': `بداية ${SUN_WINDOW_NAME_AR['sun-evening']}`,
-};
-export const TINTS: Record<string, string> = {
-  'after-wake': '#fbbf24',
-  'before-sleep': '#8b5cf6',
-  'after-fajr': '#818cf8',
-  'sunrise-light': '#fb923c',
-  duha: '#facc15',
-  'after-dhuhr': '#34d399',
-  'after-asr': '#38bdf8',
-  'pre-maghrib': '#f472b6',
-  'after-maghrib': '#c084fc',
-  'after-isha': '#6366f1',
-  'sun-morning': '#fde047',
-  'sun-noon': '#fbbf24',
-  'sun-evening': '#fb923c',
-  'sun-morning-end': '#fde047',
-  'sun-noon-end': '#fbbf24',
-  'sun-evening-end': '#fb923c',
 };
 export const HOUR_LABELS: Array<{ h: number; t: string }> = [
   { h: 0, t: '12ص' }, { h: 6, t: '6ص' }, { h: 12, t: '12م' }, { h: 18, t: '6م' },
