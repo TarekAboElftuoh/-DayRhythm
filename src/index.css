@@ -22,6 +22,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 @layer utilities {
   .no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  /* Keep 11-step tap-target utilities at 44px even when html font-size is 15px on phones. */
+  @media (max-width: 639px) {
+    .min-h-11 { min-height: 44px; }
+    .h-11 { height: 44px; }
+    .min-w-11 { min-width: 44px; }
+    .w-11 { width: 44px; }
+    .size-11 { width: 44px; height: 44px; }
+  }
 }
 
 @layer base {

@@ -157,7 +157,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       )}
 
       {availableUpdate?.hasUpdate && (
-        <div className="contents [&_a]:min-h-11 [&_button]:min-h-11 [&_button]:min-w-11">
+        <div className="contents [&_a]:min-h-[44px] [&_button]:min-h-[44px] [&_button]:min-w-[44px]">
           <TopBarUpdateBanner
             language={language}
             availableUpdate={availableUpdate}
