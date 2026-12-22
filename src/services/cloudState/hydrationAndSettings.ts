@@ -37,6 +37,7 @@ import type { UserSettingsPayload } from './types';
 import { mergeHydrationTodaySlots } from '../../engines/hydration/hydrationDays';
 import { omitUndefined, saveCloudUserSettings } from './saveCloudUserSettings';
 import { noteSnapshots } from './syncDiagnostics';
+import { isMongoProvider, mongoReadUser, mongoWriteProfile } from '../../firebase/mongoBridge';
 
 export { mergeHydrationTodaySlots };
 
@@ -151,6 +152,7 @@ export async function fetchCloudUserSettings(
   onCache?: (cached: UserSettingsPayload) => void,
 ): Promise<UserSettingsPayload | null> {
   if (!uid) return null;
+  if (isMongoProvider()) return mongoReadUser(uid).then(({ user, profile }) => (user || profile ? mergeUserSettingsPayloads(user, profile) : null));
   const [profileSnap, userDocSnap] = await Promise.all([
     getDoc(doc(db, 'users', uid, 'settings', 'profile')),
     getDoc(doc(db, 'users', uid)),
@@ -186,6 +188,7 @@ export async function deleteCloudCompleted(uid: string, ids: string[]): Promise<
   ]);
   if (!first) return;
   try {
+    if (isMongoProvider()) return await mongoWriteProfile(uid, {}, ids.slice(0, 200).flatMap((id) => [['completedOverrides', id], ['completedOverrideDates', id]]));
     const ref = doc(db, 'users', uid, 'settings', 'profile');
     await updateDoc(ref, first, deleteField(), ...rest.flatMap((path) => [path, deleteField()]));
   } catch {

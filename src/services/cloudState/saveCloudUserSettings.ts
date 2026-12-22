@@ -2,6 +2,7 @@ import { doc, FieldPath, serverTimestamp, setDoc, writeBatch } from 'firebase/fi
 import { db } from '../../firebase/core';
 import { toCloudPayload } from '../../utils/localOnlyPrefs';
 import type { UserSettingsPayload } from './types';
+import { isMongoProvider, mongoWriteProfile } from '../../firebase/mongoBridge';
 
 export const CLOUD_WRITE_TIMEOUT_MS = 10_000;
 
@@ -48,6 +49,12 @@ export async function saveCloudUserSettings(
 ): Promise<boolean> {
   if (!uid || isBrowserOffline()) return false;
   try {
+    if (isMongoProvider()) {
+      const data = { ...toCloudPayload(omitUndefined(patch)), updatedAtMs: Date.now() };
+      // Same as Firestore below: the overlap map is replaced so removed keys stay removed.
+      const replaced = data.uiPrefs?.eventOverlap ? [['uiPrefs', 'eventOverlap']] : [];
+      return await awaitBoundedWrite(mongoWriteProfile(uid, data, replaced), timeoutMs);
+    }
     const payload = {
       ...toCloudPayload(omitUndefined(patch)),
       updatedAtMs: Date.now(),
