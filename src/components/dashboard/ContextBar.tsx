@@ -61,7 +61,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
             title="الموقع الحالي"
             className="text-ink font-medium inline-flex items-center gap-1"
           >
-            <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
+            <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
             <bdi>
               {travelState.active
                 ? language === 'ar'

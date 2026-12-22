@@ -50,6 +50,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     guestNextPrayer, heroProgressPct,
   } = props;
   const heroEmoji = nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? null;
+  const detailText = nextAlarmBlock ? nextAlarmDisplay.detail.trim() : '';
   const canComplete = Boolean(nextAlarmBlock && !nextAlarmBlock.isAnchor);
   const nextPrayer = nextAlarmBlock && (nextAlarmBlock.source === 'prayer' || nextAlarmBlock.id.startsWith('prayer_'))
     ? prayers.find((p) => `prayer_${p.id}` === nextAlarmBlock.id)
@@ -62,18 +63,17 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
             ? 'lg:grid-cols-[minmax(0,1fr)_auto_auto]' : 'lg:grid-cols-[minmax(0,1fr)_auto]'}`}>
             <div className="min-w-0 flex-1 space-y-1">
               {(nextAlarmBlock || guestNextPrayer) && (
-                <p className="text-[13px] leading-4 text-[var(--dr-aqua)] font-semibold">
+                <p
+                  className={`text-[13px] leading-4 font-semibold ${
+                    isNextBlockHappeningNow ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'
+                  }`}
+                >
                   {isNextBlockHappeningNow ? 'الآن' : language === 'ar' ? 'القادم' : 'Up Next'}
                 </p>
               )}
 
-              <div className="flex items-start gap-2.5">
-                {heroEmoji ? (
-                  <FluentEmoji emoji={heroEmoji} size={28} className="shrink-0 mt-0.5" />
-                ) : (nextAlarmBlock || guestNextPrayer) && (
-                  <CalendarClock size={24} strokeWidth={1.5} className="shrink-0 mt-0.5 text-[var(--text-muted)]" aria-hidden="true" />
-                )}
-                <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-3 sm:justify-start">
+                <div className="min-w-0 flex-1 sm:flex-initial">
                   <h2 className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words text-balance">
                     {nextAlarmBlock
                       ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers)
@@ -83,9 +83,9 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                           : `${guestNextPrayer.prayer.nameEn} adhan`
                         : language === 'ar' ? 'نظرة على اليوم' : 'Today'}
                   </h2>
-                  {nextAlarmBlock && (
-                    <p className="text-[13px] text-[var(--text-muted)] mt-0.5 leading-5 line-clamp-1 min-h-5">
-                      {nextAlarmDisplay.detail}
+                  {detailText && (
+                    <p className="text-[13px] text-[var(--text-muted)] mt-0.5 leading-5 line-clamp-1">
+                      {detailText}
                     </p>
                   )}
                   {(nextAlarmBlock || guestNextPrayer) && (
@@ -119,6 +119,11 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                     </div>
                   )}
                 </div>
+                {heroEmoji ? (
+                  <FluentEmoji emoji={heroEmoji} size={32} className="shrink-0 mt-0.5" />
+                ) : (nextAlarmBlock || guestNextPrayer) && (
+                  <CalendarClock size={24} strokeWidth={1.5} className="shrink-0 mt-0.5 text-[var(--text-muted)]" aria-hidden="true" />
+                )}
               </div>
             </div>
 
