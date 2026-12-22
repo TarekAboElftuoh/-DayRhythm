@@ -3,6 +3,7 @@ import { Droplets, Pill } from 'lucide-react';
 import { AlertCard, type AlertCardAction } from '../components/AlertCard';
 import { useVisibleTick } from '../hooks/useVisibleTick';
 import { getWindowsWebView, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
+import { TimeText } from '../components/ui/TimeText';
 
 /**
  * Full-screen alert shown on the secondary monitor by SecondaryScreenAlertForm.cs.
@@ -138,9 +139,7 @@ export const SecondaryScreenAlert: React.FC<{ initialAlert?: Partial<AlertPayloa
   const earliestSafeDoseNode = earliestSafeDoseText ? (
     <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border border-hairline bg-veil/40 sun:bg-[var(--sun-hover)] px-3 py-1.5 text-xs text-[var(--text-muted)]">
       <span>أقرب وقت آمن للجرعة التالية:</span>
-      <bdi dir="ltr" className="font-digits text-[var(--dr-aqua)]">
-        {earliestSafeDoseText}
-      </bdi>
+      <TimeText className="font-digits text-[var(--dr-aqua)]" value={earliestSafeDoseText} />
     </div>
   ) : null;
   // Single "تم" for every kind: the host completes water / med / habit with the exact occurrenceKey, then dismisses.

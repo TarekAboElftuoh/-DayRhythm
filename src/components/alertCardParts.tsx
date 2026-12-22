@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bell, Droplets } from 'lucide-react';
 import { labelRepeatsTitle } from './alertNameDedupe';
+import { TimeText } from './ui/TimeText';
 
 /** Pure-data view of an alert; both the in-app overlay and the Windows WebView2 card map into this. */
 export interface AlertCardData {
@@ -94,7 +95,7 @@ export const AlertMetaRow: React.FC<{
     {data.time12h && (
       <>
         {!labelRepeatsTitle(data.sourceLabel, data.title) && <span className="text-[var(--text-muted)]">·</span>}
-        <bdi dir="ltr" className="font-mono-tabular font-semibold text-ink">{data.time12h}</bdi>
+        <TimeText className="font-mono-tabular font-semibold text-ink" value={data.time12h} />
       </>
     )}
     {countdownText && !data.isContinuous && (

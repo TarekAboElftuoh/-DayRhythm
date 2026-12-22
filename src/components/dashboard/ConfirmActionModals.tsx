@@ -7,6 +7,7 @@ import { FluentEmoji } from '../FluentEmoji';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { ConfirmFooter } from '../ui/ConfirmFooter';
 import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
+import { TimeRange, TimeText } from '../ui/TimeText';
 
 const PANEL =
   'w-full max-w-md max-h-full overflow-y-auto rounded-[28px] sm:rounded-2xl border bg-[var(--dr-modal-surface)] text-ink p-4 sm:p-5';
@@ -64,8 +65,8 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 {hero.isAllDay
                   ? 'طوال اليوم'
                   : hero.durationMin === 0
-                    ? <bdi dir="ltr">{formatMinutes12h(hero.startMin, language)}</bdi>
-                    : <><bdi dir="ltr">{formatMinutes12h(hero.startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(hero.startMin + hero.durationMin, language)}</bdi></>}
+                    ? <TimeText value={formatMinutes12h(hero.startMin, language)} />
+                    : <><TimeRange from={formatMinutes12h(hero.startMin, language)} to={formatMinutes12h(hero.startMin + hero.durationMin, language)} /></>}
               </div>
             </div>
             <ConfirmFooter
@@ -125,7 +126,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
                 <bdi dir="ltr">{pendingGmailEventConfirm.dateIso}</bdi> ·{' '}
-                <bdi dir="ltr">{formatTime24To12h(pendingGmailEventConfirm.startTime24, language)}</bdi> (
+                <TimeText value={formatTime24To12h(pendingGmailEventConfirm.startTime24, language)} /> (
                 <bdi dir="ltr">{pendingGmailEventConfirm.durationMinutes ?? 45}</bdi> دقيقة)
               </div>
               <div className="text-[var(--text-muted)] leading-relaxed">
@@ -164,8 +165,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
                 اليوم (<bdi dir="ltr">{todayCairoIso}</bdi>) ·{' '}
-                <bdi dir="ltr">{formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.startMin, language)}</bdi> –{' '}
-                <bdi dir="ltr">{formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.endMin, language)}</bdi> (
+                <TimeRange from={formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.startMin, language)} to={formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.endMin, language)} /> (
                 <bdi dir="ltr">{pendingCreativeCalendarConfirm.activity.sessionMinutes}</bdi> دقيقة)
               </div>
               <div className="text-[var(--text-muted)] leading-relaxed">

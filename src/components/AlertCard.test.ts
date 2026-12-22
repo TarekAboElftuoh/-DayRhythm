@@ -56,7 +56,7 @@ describe('Mobile unlocked-screen AlertCard & model (Commit 2)', () => {
     expect(html).toContain('glass-card');
     expect(html).toContain('min-h-[44px]');
     expect(html).toContain('<bdi dir="ltr"');
-    expect(html).toContain('10:00 ص');
+    expect(html).toContain('<bdi dir="ltr">10:00</bdi> ص');
     expect(html).toContain('00:45');
     expect(html).toContain('+2');
     expect(html).toContain('شربت كوبًا من الماء');

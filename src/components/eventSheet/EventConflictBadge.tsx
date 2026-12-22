@@ -4,6 +4,7 @@ import type { AppLanguage } from '../../types/dayrhythm';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { FormSection } from '../medications/form/FormSection';
 import { GlassButton } from '../ui/GlassButton';
+import { TimeText } from '../ui/TimeText';
 
 export interface EventConflictInfo {
   hasConflict: boolean;
@@ -57,7 +58,7 @@ export const EventConflictBadge: React.FC<EventConflictBadgeProps> = ({
             {conflict.suggestedTime24 && onApplySuggested && (
               <GlassButton variant="pill" size="sm" onClick={onApplySuggested} className="min-h-11 shrink-0">
                 <span>
-                  الوقت المقترح <bdi dir="ltr">{formatTime24To12h(conflict.suggestedTime24, language)}</bdi>
+                  الوقت المقترح <TimeText value={formatTime24To12h(conflict.suggestedTime24, language)} />
                 </span>
               </GlassButton>
             )}

@@ -7,6 +7,7 @@ import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { FluentEmoji } from '../FluentEmoji';
 import { GlassButton } from '../ui/GlassButton';
+import { TimeText } from '../ui/TimeText';
 
 const POSTPONE_DAYS = 14;
 type Pane = 'auto' | 'postpone' | 'cancel';
@@ -82,7 +83,7 @@ export const UnplacedRow: React.FC<{
 
   let paneBody: React.ReactNode = null;
   if (pane === 'auto' && slot) {
-    paneBody = confirmBar(<>نقل إلى <bdi dir="ltr">{formatMinutes12h(slot.startMin, language)}</bdi>؟</>, 'تأكيد', () => onAutoPlaceItem(item));
+    paneBody = confirmBar(<>نقل إلى <TimeText value={formatMinutes12h(slot.startMin, language)} />؟</>, 'تأكيد', () => onAutoPlaceItem(item));
   } else if (pane === 'cancel') {
     paneBody = item.kind === 'event'
       ? confirmBar(`حذف «${item.title}» نهائياً؟`, 'تأكيد الحذف', () => onCancelItem(item))
@@ -152,7 +153,7 @@ export const UnplacedRow: React.FC<{
           {slot ? (
             <span className="inline-flex items-center gap-1 rounded-xl border border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/10 px-2 py-1 text-[var(--dr-aqua)] font-medium">
               <span>المقترح</span>
-              <bdi dir="ltr">{formatMinutes12h(slot.startMin, language)}</bdi>
+              <TimeText value={formatMinutes12h(slot.startMin, language)} />
             </span>
           ) : (
             <span className="text-[var(--text-muted)]">لا وقت متاح اليوم</span>

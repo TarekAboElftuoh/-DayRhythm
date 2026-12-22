@@ -28,6 +28,7 @@ import { EventSheetLayout } from '../eventSheet/EventSheetLayout';
 import { EventSheetFooter } from '../eventSheet/EventSheetFooter';
 import { EventEditBody } from '../eventSheet/EventEditBody';
 import { useEventEditDraft, type UpdateEventDetails } from '../eventSheet/useEventEditDraft';
+import { TimeRange, TimeText } from '../ui/TimeText';
 
 export const BlockEditorSheet: React.FC<{
   item: DayTimelinePlacedItem | null;
@@ -81,9 +82,9 @@ export const BlockEditorSheet: React.FC<{
     dialogRef.current = node;
     if (!isEvent) panelRef.current = node;
   };
-  const timeLabel = reminder ? <>تذكير · <bdi dir="ltr">{formatMinutes12h(startMin, language)}</bdi></>
-    : point ? <bdi dir="ltr">{formatMinutes12h(startMin, language)}</bdi>
-      : <><bdi dir="ltr">{formatMinutes12h(startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(startMin + durationMin, language)}</bdi> · {formatDurationAr(durationMin)}</>;
+  const timeLabel = reminder ? <>تذكير · <TimeText value={formatMinutes12h(startMin, language)} /></>
+    : point ? <TimeText value={formatMinutes12h(startMin, language)} />
+      : <><TimeRange from={formatMinutes12h(startMin, language)} to={formatMinutes12h(startMin + durationMin, language)} /> · {formatDurationAr(durationMin)}</>;
 
   if (typeof document === 'undefined') return null;
   return createPortal(

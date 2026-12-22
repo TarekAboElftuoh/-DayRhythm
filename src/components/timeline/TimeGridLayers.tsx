@@ -7,6 +7,7 @@ import type { DayYMapper } from './dayYMapper';
 import { clampRangeToLockedMinutes, type LockedInterval } from './timelineCollision';
 import type { ActiveTimelineDrag } from './useTimelineDrag';
 import { formatHourRulerLabel } from './types';
+import { TimeRange, TimeText } from '../ui/TimeText';
 
 /** Ruler labels need at least this much height to avoid stacking. */
 const LABEL_MIN_PX = 20;
@@ -90,7 +91,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           className="pointer-events-none absolute inset-x-0 z-[38] flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
           <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1 py-0.5 font-mono-tabular font-digits text-[11px] font-bold leading-4 text-on-accent">
-            <bdi dir="ltr">{formatMinutes12h(clampedNow, language)}</bdi>
+            <TimeText value={formatMinutes12h(clampedNow, language)} />
           </span>
         </div>
       )}
@@ -207,8 +208,9 @@ export function TimeGridDragPreview({
         } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-[var(--dr-modal-surface)] px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span>
-          <bdi dir="ltr">{formatMinutes12h(dragState.startMin, language)}</bdi>
-          {!point && <> – <bdi dir="ltr">{formatMinutes12h(end, language)}</bdi></>}
+          {point
+            ? <TimeText value={formatMinutes12h(dragState.startMin, language)} />
+            : <TimeRange from={formatMinutes12h(dragState.startMin, language)} to={formatMinutes12h(end, language)} />}
         </span>
         {!point && <span className="text-[var(--text-muted)]">·</span>}
         {!point && <span className="font-digits text-ink">{formatDurationAr(dragState.durationMin)}</span>}

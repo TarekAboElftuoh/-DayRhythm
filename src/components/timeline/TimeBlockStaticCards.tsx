@@ -10,6 +10,7 @@ import { DOSE_COLLISION_NOTE_AR } from '../../engines/rhythm/medicationSchedule'
 import { columnStyle, type ColumnSlot } from './timelineColumns';
 import { FluentEmoji } from '../FluentEmoji';
 import { compactRange, WAKE_BLOCK_ID } from './timeGridLayout';
+import { TimeRange, TimeText } from '../ui/TimeText';
 
 const HATCH_PATTERN =
   'repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text-muted) 7%, transparent) 0px, color-mix(in srgb, var(--text-muted) 7%, transparent) 4px, transparent 4px, transparent 10px)';
@@ -51,9 +52,9 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   const title = isSleep && (isWrap || block.id === SLEEP_TAIL_BLOCK_ID) ? (language === 'ar' ? 'تتمة النوم' : 'Sleep continuation') : block.titleAr;
   const isPrayerLabeled = block.kind === 'prayer' && block.adhanMin !== undefined && block.prayerEndMin !== undefined;
   const displayStart = isPrayerLabeled ? block.adhanMin! : segStart;
-  const rangeText = isPrayerLabeled
-    ? compactRange(formatMinutes12h(block.adhanMin!, language), formatMinutes12h(block.prayerEndMin!, language))
-    : compactRange(formatMinutes12h(segStart, language), formatMinutes12h(segEnd, language));
+  const from = formatMinutes12h(displayStart, language);
+  const to = formatMinutes12h(isPrayerLabeled ? block.prayerEndMin! : segEnd, language);
+  const rangeText = compactRange(from, to);
 
   return (
     <div
@@ -83,7 +84,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
 
         {!isLane && (
           <span className="shrink-0 whitespace-nowrap font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)]">
-            <bdi dir="ltr">{isUltraTiny ? formatMinutes12h(displayStart, language) : rangeText}</bdi>
+            {isUltraTiny ? <TimeText value={from} /> : <TimeRange from={from} to={to} />}
           </span>
         )}
 
@@ -150,7 +151,7 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
           {item.med && item.med.doses.length > 1 && <span className="truncate text-xs text-amber-300 sun:text-amber-800">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>
         <span className="shrink-0 font-mono-tabular font-digits text-xs text-[var(--text-muted)]">
-          <bdi dir="ltr">{formatMinutes12h(item.startMin, language)}</bdi>
+          <TimeText value={formatMinutes12h(item.startMin, language)} />
         </span>
       </div>
     </div>

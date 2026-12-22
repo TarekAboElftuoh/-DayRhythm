@@ -13,6 +13,7 @@ import { useTimelineMoves } from './useTimelineMoves';
 import { formatIsoTo12h, formatMinutes24h } from '../../engines/prayerEngine';
 import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
 import type { DashboardController } from './useDashboardController';
+import { TimeRange, TimeText } from '../ui/TimeText';
 
 /** المميز tab: non-routine events of the next 7 days. غدًا renders TomorrowTimeline. */
 export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ d }) => {
@@ -79,8 +80,9 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
               <div className="mt-1 font-mono-tabular text-[var(--dr-aqua)]">
                 {event.isAllDay ? 'طوال اليوم' : (
                   <>
-                    <bdi dir="ltr">{formatIsoTo12h(event.start, language, { timeZone: activeTimeZone })}</bdi>
-                    {event.end && <> – <bdi dir="ltr">{formatIsoTo12h(event.end, language, { includeDate: false, timeZone: activeTimeZone })}</bdi></>}
+                    {event.end
+                      ? <TimeRange from={formatIsoTo12h(event.start, language, { timeZone: activeTimeZone })} to={formatIsoTo12h(event.end, language, { includeDate: false, timeZone: activeTimeZone })} />
+                      : <TimeText value={formatIsoTo12h(event.start, language, { timeZone: activeTimeZone })} />}
                   </>
                 )}
               </div>

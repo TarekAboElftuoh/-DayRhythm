@@ -6,6 +6,7 @@ import { FluentEmoji } from '../FluentEmoji';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
 import { ScheduleToolbarSlot } from './ScheduleToolbarSlot';
+import { TimeText } from '../ui/TimeText';
 
 interface Props {
   d: DashboardController;
@@ -106,7 +107,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
             {deletedBlocks.map((b) => (
               <GlassButton key={b.id} size="sm" onClick={() => onRestoreBlock(b.id)}>
                 <FluentEmoji emoji={b.emojiPair} size={16} />
-                <bdi dir="ltr" className="font-mono-tabular text-[var(--text-muted)]">{formatMinutes12h(b.startMin, language)}</bdi>
+                <TimeText className="font-mono-tabular text-[var(--text-muted)]" value={formatMinutes12h(b.startMin, language)} />
                 <RotateCcw strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
               </GlassButton>
             ))}

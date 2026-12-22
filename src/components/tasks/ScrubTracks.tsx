@@ -10,6 +10,7 @@ import { BusyBands } from './BusyBands';
 import { sheetChip } from './sheet/taskSheetTokens';
 import { buildSleepScale, shortClockAr, sleepSegments } from './sleepScale';
 import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, dateTrackIndex, minutesToTime, snapTime, timeToMinutes, type BusySpan } from './taskScrub';
+import { TimeText } from '../ui/TimeText';
 
 const LAST_DATE_INDEX = QUICK_DATES.length - 1;
 
@@ -105,7 +106,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
               className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.wakeMin) * 100}%`, transform: 'translateX(4px)' }}
             >
-              <bdi dir="ltr">{shortClockAr(scale.wakeMin)}</bdi>
+              <TimeText value={shortClockAr(scale.wakeMin)} />
             </span>
           )}
           {scale.bedMin !== null && (
@@ -113,7 +114,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
               className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.bedMin) * 100}%`, transform: 'translateX(calc(-100% - 4px))' }}
             >
-              <bdi dir="ltr">{shortClockAr(scale.bedMin)}</bdi>
+              <TimeText value={shortClockAr(scale.bedMin)} />
             </span>
           )}
           <bdi className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">

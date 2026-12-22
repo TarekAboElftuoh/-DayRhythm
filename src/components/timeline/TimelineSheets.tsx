@@ -12,6 +12,7 @@ import { PcModalFrame } from '../ui/PcModalFrame';
 import { FluentEmoji } from '../FluentEmoji';
 import { GlassButton } from '../ui/GlassButton';
 import { HabitDragToast } from './HabitDragToast';
+import { TimeRange } from '../ui/TimeText';
 
 export const TimelineSheets: React.FC<{
   language: AppLanguage;
@@ -74,8 +75,7 @@ export const TimelineSheets: React.FC<{
                         </span>
                         {item.suggestedSlot && (
                           <span className="font-mono-tabular text-[var(--dr-aqua)] font-semibold shrink-0">
-                            <bdi dir="ltr">{formatMinutes12h(item.suggestedSlot.startMin, language)}</bdi> –{' '}
-                            <bdi dir="ltr">{formatMinutes12h(item.suggestedSlot.endMin, language)}</bdi>
+                            <TimeRange from={formatMinutes12h(item.suggestedSlot.startMin, language)} to={formatMinutes12h(item.suggestedSlot.endMin, language)} />
                           </span>
                         )}
                       </div>

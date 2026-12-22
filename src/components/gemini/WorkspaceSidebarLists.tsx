@@ -5,6 +5,7 @@ import { DEFAULT_TZ, formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
 import { EmptyState } from '../ui/EmptyState';
+import { TimeRange, TimeText } from '../ui/TimeText';
 
 export const WorkspaceSidebarLists: React.FC<{
   sidebarTab: 'events' | 'tasks' | 'memories';
@@ -42,13 +43,9 @@ export const WorkspaceSidebarLists: React.FC<{
               </div>
               <p className="text-xs text-[var(--text-muted)] line-clamp-2">{resolveDisplayEventDescription(ev.summary, descClean)}</p>
               <div className="font-mono-tabular text-xs text-[var(--dr-aqua)] whitespace-nowrap">
-                <bdi dir="ltr">{formatIsoTo12h(ev.start, language, { timeZone: tz })}</bdi>
-                {ev.end && !ev.isAllDay ? (
-                  <>
-                    {' – '}
-                    <bdi dir="ltr">{formatIsoTo12h(ev.end, language, { includeDate: false, timeZone: tz })}</bdi>
-                  </>
-                ) : null}
+                {ev.end && !ev.isAllDay
+                  ? <TimeRange from={formatIsoTo12h(ev.start, language, { timeZone: tz })} to={formatIsoTo12h(ev.end, language, { includeDate: false, timeZone: tz })} />
+                  : <TimeText value={formatIsoTo12h(ev.start, language, { timeZone: tz })} />}
               </div>
             </li>
           );

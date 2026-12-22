@@ -9,6 +9,7 @@ import { formatDurationAr } from '../../engines/rhythm/constants';
 import { HeroCountdownClock } from './HeroCountdownClock';
 import { HeroPrayerStrip } from './HeroPrayerStrip';
 import { FluentEmoji } from '../FluentEmoji';
+import { TimeRange, TimeText } from '../ui/TimeText';
 
 function formatHeroPrayerLabel(title: string, prayers: readonly PrayerTimeItem[]): string {
   const match = title.match(/^أذان\s*-\s*\d+\s*د(?:\s*·\s*(.+))?$/);
@@ -94,26 +95,24 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                           ? 'طوال اليوم'
                           : nextPrayer
                             ? <>
-                              <bdi dir="ltr">{formatMinutes12h(nextPrayer.adhanMinutes, language)}</bdi>
-                              {nextAlarmBlock.durationMin !== 0 && (
-                                <> – <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
-                              )}
+                              {nextAlarmBlock.durationMin !== 0 ? (
+                                <TimeRange from={formatMinutes12h(nextPrayer.adhanMinutes, language)} to={formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)} />
+                              ) : <TimeText value={formatMinutes12h(nextPrayer.adhanMinutes, language)} />}
                               {nextPrayer.alarmMinutes !== nextPrayer.adhanMinutes && (
-                                <> · {language === 'ar' ? 'تنبيه' : 'Alert'} <bdi dir="ltr">{formatMinutes12h(nextPrayer.alarmMinutes, language)}</bdi></>
+                                <> · {language === 'ar' ? 'تنبيه' : 'Alert'} <TimeText value={formatMinutes12h(nextPrayer.alarmMinutes, language)} /></>
                               )}
                             </>
                             : <>
-                              <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin, language)}</bdi>
-                              {nextAlarmBlock.durationMin !== 0 && (
-                                <> – <bdi dir="ltr">{formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)}</bdi></>
-                              )}
+                              {nextAlarmBlock.durationMin !== 0 ? (
+                                <TimeRange from={formatMinutes12h(nextAlarmBlock.startMin, language)} to={formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)} />
+                              ) : <TimeText value={formatMinutes12h(nextAlarmBlock.startMin, language)} />}
                               {nextAlarmBlock.durationMin > 0 && ` · ${formatDurationAr(nextAlarmBlock.durationMin)}`}
                             </>
                         : guestNextPrayer
                           ? <>
-                            <bdi dir="ltr">{formatMinutes12h(guestNextPrayer.prayer.adhanMinutes, language)}</bdi>
+                            <TimeText value={formatMinutes12h(guestNextPrayer.prayer.adhanMinutes, language)} />
                             {guestNextPrayer.prayer.alarmMinutes !== guestNextPrayer.prayer.adhanMinutes && (
-                              <> · {language === 'ar' ? 'تنبيه' : 'Alert'} <bdi dir="ltr">{formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)}</bdi></>
+                              <> · {language === 'ar' ? 'تنبيه' : 'Alert'} <TimeText value={formatMinutes12h(guestNextPrayer.prayer.alarmMinutes, language)} /></>
                             )}
                           </>
                           : null}

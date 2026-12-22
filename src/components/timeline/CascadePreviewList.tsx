@@ -4,6 +4,7 @@ import type { AppLanguage } from '../../types/rhythm/core';
 import { formatMinutes12h } from '../../engines/prayer/formatting';
 import type { CascadeReplanPlan } from '../../engines/rhythm/cascadeReplan';
 import { FluentEmoji } from '../FluentEmoji';
+import { TimeText } from '../ui/TimeText';
 
 interface CascadePreviewListProps {
   plan: CascadeReplanPlan;
@@ -26,11 +27,11 @@ export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, la
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-muted)]">
           <span className="font-mono-tabular line-through opacity-75 sun:opacity-100">
-            <bdi dir="ltr">{formatMinutes12h(mv.prevStartMin, language)}</bdi>
+            <TimeText value={formatMinutes12h(mv.prevStartMin, language)} />
           </span>
           <ArrowLeft strokeWidth={1.75} className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span className="font-mono-tabular font-semibold text-ink">
-            <bdi dir="ltr">{formatMinutes12h(mv.nextStartMin, language)}</bdi>
+            <TimeText value={formatMinutes12h(mv.nextStartMin, language)} />
           </span>
           {mv.hoppedLocked.length > 0 && (
             <span className="ms-auto rounded-full bg-[var(--border-locked)] px-2 py-0.5 text-[11px] text-ink">
@@ -52,7 +53,7 @@ export const CascadePreviewList: React.FC<CascadePreviewListProps> = ({ plan, la
           </span>
         </div>
         <div className="text-[var(--text-muted)]">
-          كان <span className="font-mono-tabular"><bdi dir="ltr">{formatMinutes12h(ov.prevStartMin, language)}</bdi></span> · {ov.reasonAr}
+          كان <span className="font-mono-tabular"><TimeText value={formatMinutes12h(ov.prevStartMin, language)} /></span> · {ov.reasonAr}
         </div>
       </div>
     ))}

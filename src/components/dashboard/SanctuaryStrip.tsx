@@ -7,6 +7,7 @@ import { GlassButton } from '../ui/GlassButton';
 import { NoticeBanner } from '../ui/NoticeBanner';
 import { FormSection } from '../medications/form/FormSection';
 import type { DashboardController } from './useDashboardController';
+import { TimeText } from '../ui/TimeText';
 
 function MobilePrayerSilence({ d }: { d: DashboardController }) {
   const [view, setView] = useState<'rest' | 'details' | 'confirm'>('rest');
@@ -35,7 +36,7 @@ function MobilePrayerSilence({ d }: { d: DashboardController }) {
         <VolumeX size={16} aria-hidden="true" />
         <span>صامت · وقت الصلاة</span>
         {d.activeSanctuary.endsAtMin !== undefined && (
-          <span className="ms-auto whitespace-nowrap">حتى <bdi dir="ltr">{formatMinutes12h(d.activeSanctuary.endsAtMin, d.language)}</bdi></span>
+          <span className="ms-auto whitespace-nowrap">حتى <TimeText value={formatMinutes12h(d.activeSanctuary.endsAtMin, d.language)} /></span>
         )}
         <ChevronDown size={16} aria-hidden="true" className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} />
       </button>
@@ -82,7 +83,7 @@ export function SanctuaryStrip({ d }: { d: DashboardController }) {
         <span className="font-medium">
           {activeSanctuary.type === 'sleep' ? 'وقت النوم' : activeSanctuary.labelAr}
           {activeSanctuary.endsAtMin !== undefined
-            ? <> · حتى <bdi dir="ltr">{formatMinutes12h(activeSanctuary.endsAtMin, language)}</bdi></>
+            ? <> · حتى <TimeText value={formatMinutes12h(activeSanctuary.endsAtMin, language)} /></>
             : null}
         </span>
       </div>

@@ -4,6 +4,7 @@ import { formatTime24To12h } from '../../engines/prayer/formatting';
 import { formatPrayerAnchorAr } from '../../engines/rhythm/prayerAnchorResolver';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { overdueDays } from './taskLenses';
+import { TimeText } from '../ui/TimeText';
 
 export const OverdueLabel: React.FC<{ days: number }> = ({ days }) => {
   if (days === 1) return <>متأخرة منذ يوم</>;
@@ -23,7 +24,7 @@ export const TaskMetaChips: React.FC<{ task: DayTask; todayIso: string; tomorrow
       {showList && <span className="truncate rounded-full bg-ink/6 sun:bg-veil/5 px-1">{task.listId}</span>}
       {date && (
         <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">
-          {dateLabel}{time && <> <bdi dir="ltr">{formatTime24To12h(time, 'ar')}</bdi></>}
+          {dateLabel}{time && <> <TimeText value={formatTime24To12h(time, 'ar')} /></>}
         </span>
       )}
       {anchorLabel && (

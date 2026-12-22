@@ -3,6 +3,7 @@ import { TASK_SOUND_META } from '../../engines/audioEngine';
 import { EmptyState } from '../ui/EmptyState';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
+import { TimeText } from '../ui/TimeText';
 
 export function SilentInboxCard({ d }: { d: DashboardController }) {
   const { showSilentInbox, silentNotifications, onClearSilentNotifications, setShowSilentInbox } = d;
@@ -51,9 +52,7 @@ export function SilentInboxCard({ d }: { d: DashboardController }) {
                       </div>
                     )}
                   </div>
-                  <bdi dir="ltr" className="shrink-0 whitespace-nowrap font-mono-tabular text-xs text-[var(--text-muted)]">
-                    {sn.time12h}
-                  </bdi>
+                  <TimeText className="shrink-0 whitespace-nowrap font-mono-tabular text-xs text-[var(--text-muted)]" value={sn.time12h} />
                 </li>
               );
             })}

@@ -5,6 +5,7 @@ import { useScreenShield } from '../../hooks/useScreenShield';
 import { haptic } from '../../services/hapticBridge';
 import { GlassSwitch } from '../ui/GlassSwitch';
 import { SettingsCard } from './SettingsCard';
+import { TimeText } from '../ui/TimeText';
 
 const STAGE_TITLE_AR: Record<0 | 1 | 2 | 3, string> = {
   1: 'المرحلة 1 (قبل النوم بـ 3 س)',
@@ -79,7 +80,7 @@ export const ScreenShieldSettingsCard: React.FC<{
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>
-                إلغاء التجاوز المؤقت (حتى <bdi dir="ltr">{formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)}</bdi>)
+                إلغاء التجاوز المؤقت (حتى <TimeText value={formatEpochClock12h(prefs.snoozeUntilEpochMs, timeZone)} />)
               </span>
             </button>
           )}

@@ -42,7 +42,7 @@ describe('SecondaryScreenAlert earliestSafeDoseAtMs', () => {
 
     expect(medHtml).toContain('أقرب وقت آمن للجرعة التالية:');
     expect(medHtml).toContain('<bdi dir="ltr"');
-    expect(medHtml).toContain('04:45 م');
+    expect(medHtml).toContain('<bdi dir="ltr">04:45</bdi> م');
     expect(medHtml).not.toContain('backdrop-filter');
     expect(medHtml).not.toContain('backdrop-blur');
 
@@ -85,7 +85,7 @@ describe('SecondaryScreenAlert earliestSafeDoseAtMs', () => {
       }),
     );
     expect(compactMedHtml).toContain('أقرب وقت آمن للجرعة التالية:');
-    expect(compactMedHtml).toContain('04:45 م');
+    expect(compactMedHtml).toContain('<bdi dir="ltr">04:45</bdi> م');
     expect(compactMedHtml).toContain('glass-elevated');
     expect(compactMedHtml).toContain('bg-[var(--bg-canvas)]');
     expect(compactMedHtml).not.toContain('background:#000000');

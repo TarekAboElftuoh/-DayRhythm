@@ -7,6 +7,7 @@ import { HydrationHeader } from './hydration/HydrationHeader';
 import { HydrationCupGrid } from './hydration/HydrationCupGrid';
 import type { CupRules, NextCup } from './hydration/cupState';
 import { WeekBars } from './hydration/WeekBars';
+import { TimeText } from '../ui/TimeText';
 
 type HydrationSlotItem = DailyRhythmPlan['hydrationSlots'][number];
 
@@ -75,7 +76,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                     ) : (
                       <span>كوب <bdi dir="ltr">{next.cupIndex}</bdi></span>
                     )}{' '}
-                    · <strong className="text-[var(--dr-aqua)]"><bdi dir="ltr">{formatMinutes12h(next.timeMinutes, language)}</bdi></strong>
+                    · <strong className="text-[var(--dr-aqua)]"><TimeText value={formatMinutes12h(next.timeMinutes, language)} /></strong>
                   </div>
                   {isWakeNext && next.noteAr ? <div className="truncate text-[11px] text-[var(--text-muted)] mt-1">{next.noteAr}</div> : null}
                 </>

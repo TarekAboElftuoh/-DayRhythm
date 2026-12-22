@@ -5,6 +5,7 @@ import { formatTime24To12h } from '../../../engines/prayerEngine';
 import type { MedAnchorContext } from '../../../engines/rhythm/medAnchorEdge';
 import { haptic } from '../../../services/hapticBridge';
 import { draftDoseTime24 } from './medDraft';
+import { TimeText } from '../../ui/TimeText';
 
 export interface DoseChipListProps {
   times24: readonly string[];
@@ -53,9 +54,7 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
             {doseAnchors?.[t24] && (
               <Link2 role="img" aria-label="جرعة مرتبطة" className="me-1 h-3.5 w-3.5 text-[var(--text-muted)]" />
             )}
-            <bdi dir="ltr" className="font-mono-tabular text-xs font-semibold">
-              {label12}
-            </bdi>
+            <TimeText className="font-mono-tabular text-xs font-semibold" value={label12} />
             <button
               type="button"
               onClick={() => {

@@ -13,6 +13,7 @@ import {
   type MedLockedInterval,
 } from '../../dashboard/medLockedAnchors';
 import { createAwakeTrackScale } from './awakeTrackScale';
+import { TimeText } from '../../ui/TimeText';
 
 const DAY_MIN = 1440;
 const STEP = 5;
@@ -101,7 +102,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
     <div dir="rtl" className={`space-y-3 [letter-spacing:0] ${className}`.trim()}>
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm text-[var(--text-muted)]">وقت الجرعة</span>
-        <bdi dir="ltr" className="font-mono-tabular text-xl font-semibold text-ink">{currentTime12}</bdi>
+        <TimeText className="font-mono-tabular text-xl font-semibold text-ink" value={currentTime12} />
       </div>
       <ScrubTrack
         value={clampedMin}
@@ -210,9 +211,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
           >
             <Plus strokeWidth={2} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>أضف</span>
-            <bdi dir="ltr" className="font-mono-tabular whitespace-nowrap">
-              {currentTime12}
-            </bdi>
+            <TimeText className="font-mono-tabular whitespace-nowrap" value={currentTime12} />
           </button>
         </div>
       </div>

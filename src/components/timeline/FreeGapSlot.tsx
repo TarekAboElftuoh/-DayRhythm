@@ -3,6 +3,7 @@ import { m, useReducedMotion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import type { AppLanguage, FreeWindow } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
+import { TimeRange } from '../ui/TimeText';
 import { freeGapLabel } from './timeGridLayout';
 
 export interface GapTapInfo {
@@ -106,7 +107,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
           {label}
         </span>
         {stacked && (
-          <span className="truncate font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)]">{rangeText}</span>
+          <span className="truncate font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)]"><TimeRange from={formatMinutes12h(displayStartMin, language)} to={formatMinutes12h(gap.endMin, language)} /></span>
         )}
       </span>
       <span

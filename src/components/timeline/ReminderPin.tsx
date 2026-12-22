@@ -8,6 +8,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { pinExtraLabel, type ReminderPinGroup } from '../../engines/rhythm/reminderPins';
 import { FluentEmoji } from '../FluentEmoji';
 import type { DayYMapper } from './dayYMapper';
+import { TimeText } from '../ui/TimeText';
 
 const PIN_PX = 20;
 /** Half of the 44px touch target around a pin. */
@@ -57,7 +58,7 @@ const ReminderPin: React.FC<PinHandlers & {
         <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
         <span className={`truncate font-semibold ${item.completed ? 'line-through' : ''}`}><bdi>{item.title}</bdi></span>
         {merged && <span className="font-bold text-[var(--dr-aqua)]"><bdi dir="ltr">{pinExtraLabel(group.items.length)}</bdi></span>}
-        <span className="shrink-0 font-mono-tabular text-[var(--text-muted)]"><bdi dir="ltr">{time}</bdi></span>
+        <span className="shrink-0 font-mono-tabular text-[var(--text-muted)]"><TimeText value={time} /></span>
       </button>
       {merged && open && typeof document !== 'undefined' && createPortal(
         <div

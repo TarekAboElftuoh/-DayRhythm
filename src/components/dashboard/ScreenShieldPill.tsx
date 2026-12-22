@@ -3,6 +3,7 @@ import { MoonStar, RotateCcw } from 'lucide-react';
 import { formatEpochClock12h } from '../../engines/screenShieldEngine';
 import { useScreenShield } from '../../hooks/useScreenShield';
 import { haptic } from '../../services/hapticBridge';
+import { TimeText } from '../ui/TimeText';
 
 const STAGE_LABEL_AR: Record<0 | 1 | 2 | 3, string> = {
   0: 'إعادة الضبط',
@@ -34,7 +35,7 @@ export const ScreenShieldPill: React.FC<{
         <div className="flex flex-wrap items-center gap-2 text-ink">
           <MoonStar strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
           <span>
-            درع النوم متوقف حتى <bdi dir="ltr" className="font-mono-tabular text-[var(--dr-aqua)]">{untilLabel}</bdi>
+            درع النوم متوقف حتى <TimeText className="font-mono-tabular text-[var(--dr-aqua)]" value={untilLabel} />
           </span>
         </div>
         <button

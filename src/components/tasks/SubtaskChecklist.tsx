@@ -5,6 +5,7 @@ import type { DayTask } from '../../types/rhythm/dayTask';
 import { orderSubtasksForDisplay, toggleSubtask } from '../dashboard/subtaskOps';
 import { ArmedDeleteButton } from './ArmedDeleteButton';
 import { GlassCheckbox } from '../ui/GlassCheckbox';
+import { TimeText } from '../ui/TimeText';
 
 export interface SubtaskChecklistProps {
   task: DayTask;
@@ -67,9 +68,7 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
             </span>
 
             {doneTime && (
-              <bdi dir="ltr" className="shrink-0 font-mono-tabular text-[11px] text-[var(--text-muted)] opacity-60">
-                {doneTime}
-              </bdi>
+              <TimeText className="shrink-0 font-mono-tabular text-[11px] text-[var(--text-muted)] opacity-60" value={doneTime} />
             )}
 
             <ArmedDeleteButton

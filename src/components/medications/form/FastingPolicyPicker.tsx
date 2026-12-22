@@ -5,6 +5,7 @@ import type { MedicationFastingPolicy } from '../../../types/dayrhythm';
 import { GlassButton } from '../../ui/GlassButton';
 import { draftDoseTime24 } from './medDraft';
 import type { MedDraftForm } from './useMedDraft';
+import { TimeText } from '../../ui/TimeText';
 
 const options: ReadonlyArray<[MedicationFastingPolicy, string]> = [
   ['auto-nearest', 'تلقائي'], ['before-fajr', 'قبل الفجر'], ['after-maghrib', 'بعد المغرب'],
@@ -39,9 +40,9 @@ export function FastingPolicyPicker({ form }: { form: MedDraftForm }) {
             const time = draftDoseTime24(key, draft.doseAnchors, form.anchorCtx);
             return (
               <div key={key} className="flex flex-wrap items-center justify-between gap-2">
-                <bdi dir="ltr" className="font-mono-tabular">{formatTime24To12h(time, 'ar')}</bdi>
+                <TimeText className="font-mono-tabular" value={formatTime24To12h(time, 'ar')} />
                 <span>{dose?.wasShifted ? <>
-                  {dose.shiftTarget === 'before-fajr' ? 'السحور' : 'الإفطار'} · <bdi dir="ltr">{formatTime24To12h(dose.effectiveTime24, 'ar')}</bdi>
+                  {dose.shiftTarget === 'before-fajr' ? 'السحور' : 'الإفطار'} · <TimeText value={formatTime24To12h(dose.effectiveTime24, 'ar')} />
                 </> : dose ? 'نفس الموعد' : 'متخطاة'}</span>
               </div>
             );

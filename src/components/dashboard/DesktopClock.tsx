@@ -24,7 +24,7 @@ export function DesktopClock({ nowMinutes, language }: {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,transparent,var(--glass-peak),transparent)]"
       />
-      <div dir="ltr" className="flex items-baseline justify-center gap-3">
+      <div dir={ar ? 'rtl' : 'ltr'} className="flex items-baseline justify-center gap-3">
         <time dateTime={isoTime} className="sr-only">{time}</time>
         <bdi dir="ltr" data-clock="" aria-hidden="true" className="font-digits font-en inline-flex items-baseline leading-none tabular-nums">
           {Array.from(digits, (digit, slot) => {

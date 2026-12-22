@@ -94,7 +94,7 @@ describe('3-way prayer time parity (Grid / Dial / Conflicts / Anchors)', () => {
           nextObligatoryPrayerId: 'fajr',
         })
       );
-      const heroBoldTimes = [...heroHtml.matchAll(/font-semibold[^>]*><bdi dir="ltr">([^<]+)<\/bdi>/g)].map((m) => m[1]);
+      const heroBoldTimes = [...heroHtml.matchAll(/font-semibold[^>]*><span dir="rtl"[^>]*><bdi dir="ltr">([^<]+)<\/bdi> ([صم])/g)].map((m) => `${m[1]} ${m[2]}`);
       expect(heroBoldTimes).toHaveLength(spans.length);
       expect(heroHtml.includes('تنبيه')).toBe(lead > 0);
 

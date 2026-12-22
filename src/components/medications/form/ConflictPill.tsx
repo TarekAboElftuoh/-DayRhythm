@@ -2,6 +2,7 @@ import { FormSection } from './FormSection';
 import React, { useState } from 'react';
 import { PRAYER_DURATION_LABELS_AR } from '../../../engines/prayer/prayerWindows';
 import { GlassButton } from '../../ui/GlassButton';
+import { TimeText } from '../../ui/TimeText';
 
 export type PrayerSide = 'before' | 'after';
 export type PrayerRef = Exclude<keyof typeof PRAYER_DURATION_LABELS_AR, 'jumuah'>;
@@ -32,7 +33,7 @@ export function PrayerEdgeChoices({ prayer, primary, options, onChoose }: Prayer
             ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-ink-on-wash)]'
             : 'border-hairline bg-[var(--bg-surface)] text-ink'}`}
         >
-          {prayerSideLabel(prayer, side)} <bdi dir="ltr" className="font-mono-tabular">{options[side].time}</bdi>
+          {prayerSideLabel(prayer, side)} <TimeText className="font-mono-tabular" value={options[side].time} />
         </button>
       ))}
     </div>

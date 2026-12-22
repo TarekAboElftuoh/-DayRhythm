@@ -4,6 +4,7 @@ import { ARABIC_WEEKDAYS, DYNAMIC_HABIT_ANCHOR_LABELS, MEMORY_CATEGORY_LABELS } 
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { FluentEmoji } from '../FluentEmoji';
 import type { AppLanguage, PersistedChatMessage } from '../../types/dayrhythm';
+import { TimeText } from '../ui/TimeText';
 
 type PendingProposal = NonNullable<PersistedChatMessage['pendingProposal']>;
 
@@ -28,11 +29,11 @@ export const ProposalActionLists: React.FC<{
                   تعديل
                   {act.dateIso ? <> <bdi dir="ltr">{act.dateIso}</bdi></> : null}
                   {' · '}
-                  <bdi dir="ltr">{formatTime24To12h(act.startTime24, language)}</bdi>
+                  <TimeText value={formatTime24To12h(act.startTime24, language)} />
                 </>
               ) : (
                 <>
-                  <bdi dir="ltr">{formatTime24To12h(act.startTime24 ?? '09:00', language)}</bdi> ({act.durationMinutes ?? 30} د)
+                  <TimeText value={formatTime24To12h(act.startTime24 ?? '09:00', language)} /> ({act.durationMinutes ?? 30} د)
                 </>
               )}
             </span>
@@ -67,7 +68,7 @@ export const ProposalActionLists: React.FC<{
                   doseTimes.map((t24, i) => (
                     <React.Fragment key={`${t24}-${i}`}>
                       {i > 0 && ' · '}
-                      <bdi dir="ltr">{formatTime24To12h(t24, language)}</bdi>
+                      <TimeText value={formatTime24To12h(t24, language)} />
                     </React.Fragment>
                   ))
                 ) : (

@@ -2,6 +2,7 @@ import React from 'react';
 import { FluentEmoji } from '../FluentEmoji';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { AppLanguage, PrayerTimeItem } from '../../types/dayrhythm';
+import { TimeText } from '../ui/TimeText';
 
 export interface HeroPrayerStripProps {
   language: AppLanguage;
@@ -55,13 +56,13 @@ export function HeroPrayerStrip({
                       : 'text-[var(--text-muted)]'
                   }`}
                 >
-                  <bdi dir="ltr">{showLivePrayer ? formatMinutes12h(p.adhanMinutes, language) : '--:--'}</bdi>
+                  <TimeText value={showLivePrayer ? formatMinutes12h(p.adhanMinutes, language) : '--:--'} />
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
                   <div className="mt-1 text-[11px] leading-tight text-[var(--text-muted)]">
                     <div className="truncate">{language === 'ar' ? 'تنبيه' : 'Alert'}</div>
                     <div className="whitespace-nowrap font-mono-tabular">
-                      <bdi dir="ltr">{formatMinutes12h(p.alarmMinutes, language)}</bdi>
+                      <TimeText value={formatMinutes12h(p.alarmMinutes, language)} />
                     </div>
                   </div>
                 )}

@@ -8,6 +8,7 @@ import { PcModalFrame } from '../ui/PcModalFrame';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassCheckbox } from '../ui/GlassCheckbox';
 import { ConfirmFooter } from '../ui/ConfirmFooter';
+import { TimeText } from '../ui/TimeText';
 
 export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -61,7 +62,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                   <div className="font-mono-tabular text-xs text-ink">
                     المواعيد:{' '}
                     {times.map((t24, i) => (
-                      <React.Fragment key={`${i}-${t24}`}>{i > 0 && ' · '}<bdi dir="ltr">{formatTime24To12h(t24, language)}</bdi></React.Fragment>
+                      <React.Fragment key={`${i}-${t24}`}>{i > 0 && ' · '}<TimeText value={formatTime24To12h(t24, language)} /></React.Fragment>
                     ))}
                   </div>
                 ) : null;

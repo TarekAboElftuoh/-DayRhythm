@@ -10,6 +10,7 @@ import {
 import { haptic } from '../../services/hapticBridge';
 import { GlassSwitch } from '../ui/GlassSwitch';
 import { SettingsCard } from './SettingsCard';
+import { TimeText } from '../ui/TimeText';
 
 export const AppearanceCard: React.FC<{
   prayers: PrayerTimeItem[];
@@ -33,9 +34,9 @@ export const AppearanceCard: React.FC<{
             تبديل تلقائي مع الشمس
           </span>
           <span className="text-[var(--text-muted)] block leading-relaxed">
-            النهار عند <bdi dir="ltr" className="font-mono-tabular text-ink">{sunrise12h}</bdi>
+            النهار عند <TimeText className="font-mono-tabular text-ink" value={sunrise12h} />
             {' · '}
-            الليل عند <bdi dir="ltr" className="font-mono-tabular text-ink">{maghrib12h}</bdi>
+            الليل عند <TimeText className="font-mono-tabular text-ink" value={maghrib12h} />
           </span>
         </div>
         <GlassSwitch

@@ -3,6 +3,7 @@ import { Trash2, Palette, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
 import { FluentEmoji } from '../FluentEmoji';
+import { TimeText } from '../ui/TimeText';
 
 export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -83,7 +84,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                         onClick={() => setPendingCreativeCalendarConfirm(placement)}
                         className="min-h-[44px] sm:min-h-[34px] px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 dr-press dr-press--chip cursor-pointer"
                       >
-                        تثبيت <bdi dir="ltr">{formatMinutes12h(suggestedSlot.startMin, language)}</bdi>
+                        تثبيت <TimeText value={formatMinutes12h(suggestedSlot.startMin, language)} />
                       </button>
                     )}
                     <button

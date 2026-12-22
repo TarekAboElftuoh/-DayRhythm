@@ -5,6 +5,7 @@ import type { BackgroundGridItem } from './types';
 import { MedDoseButtons } from './MedDoseButtons';
 import { FluentEmoji } from '../FluentEmoji';
 import { DOCKED_PILL_PX } from './timelineColumns';
+import { TimeText } from '../ui/TimeText';
 
 /** A system pill docked inside a user card (envelop case). Positioned relative to the card. */
 export interface DockedSystemView {
@@ -44,7 +45,7 @@ export const DockedSystemPills: React.FC<{ pills?: DockedSystemView[]; language:
           <FluentEmoji emoji={d.item.emoji} size={12} className="shrink-0" />
         )}
         <span className="shrink-0 font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)] whitespace-nowrap">
-          <bdi dir="ltr">{formatMinutes12h(d.item.startMin, language)}</bdi>
+          <TimeText value={formatMinutes12h(d.item.startMin, language)} />
         </span>
       </div>
     ))}

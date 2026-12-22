@@ -4,6 +4,7 @@ import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayer/for
 import { GlassButton } from '../components/ui/GlassButton';
 import { isPermanentLinkAvailable } from '../services/googleOfflineAccess';
 import type { AppControllerModel } from './useAppController';
+import { TimeText } from '../components/ui/TimeText';
 
 export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
@@ -29,7 +30,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)]">
             لا يوجد اتصال بالإنترنت
-            {lastSyncTimeLabel && <> · آخر مزامنة <bdi dir="ltr">{lastSyncTimeLabel}</bdi></>}
+            {lastSyncTimeLabel && <> · آخر مزامنة <TimeText value={lastSyncTimeLabel} /></>}
           </div>
         </div>
       )}

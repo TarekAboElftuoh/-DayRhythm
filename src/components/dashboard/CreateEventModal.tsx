@@ -23,6 +23,7 @@ import { eventSheetTokens } from '../eventSheet/eventSheetTokens';
 import { FormSection } from '../medications/form/FormSection';
 import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
 import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
+import { TimeText } from '../ui/TimeText';
 
 const EMOJI_WAIT_MS = 1000;
 
@@ -103,7 +104,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
           <EventSheetFooter
             primaryLabel={
               busy ? 'جارٍ الإضافة' : newEventConflict.hasConflict ? 'مراجعة التعارض' : (
-                <>إضافة الحدث · <bdi dir="ltr">{formatTime24To12h(newEventTime24, language)}</bdi></>
+                <>إضافة الحدث · <TimeText value={formatTime24To12h(newEventTime24, language)} /></>
               )
             }
             onPrimary={() => { if (newEventConflict.hasConflict) setNewEvConfirmStep(true); else void createEvent(); }}

@@ -6,6 +6,7 @@ import { ArmedDeleteButton } from './ArmedDeleteButton';
 import { EmojiText } from '../EmojiText';
 import { FluentEmoji } from '../FluentEmoji';
 import { createdAtMs, formatStampAr } from './taskViews';
+import { TimeText } from '../ui/TimeText';
 
 export interface DoneTaskListProps {
   tasks: readonly DayTask[];
@@ -17,9 +18,9 @@ function renderStamp(ms: number, timeOnly = false): React.ReactNode {
   const formatted = formatStampAr(ms);
   if (!formatted) return null;
   const [date, time] = formatted.split(' · ');
-  if (timeOnly) return <bdi dir="ltr">{time}</bdi>;
+  if (timeOnly) return <TimeText value={time} />;
   const [day, month] = date.split(' ');
-  return <><bdi dir="ltr">{day}</bdi> {month} · <bdi dir="ltr">{time}</bdi></>;
+  return <><bdi dir="ltr">{day}</bdi> {month} · <TimeText value={time} /></>;
 }
 
 /** Completed tasks view with creation/completion stamps, 44px reopen, 2-step safe delete, and 30d purge note. */

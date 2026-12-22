@@ -18,6 +18,7 @@ import {
 import { QuickCaptureChips } from './QuickCaptureChips';
 import { QuickHealthRow } from './QuickHealthRow';
 import { readOverlayPayload, submitQuickCapture, type QuickCaptureOptions } from './quickPayload';
+import { TimeText } from '../components/ui/TimeText';
 
 const DAY_MS = 86_400_000;
 const SUN_MODE_KEY = 'dayrhythm_sun_mode_v1';
@@ -140,7 +141,7 @@ export const QuickOverlayRoot: React.FC = () => {
               {nowCard && (
                 <div className="text-xs text-[var(--text-muted)] truncate">
                   <EmojiText text={nowCard.title} size={12} />
-                  {nowCard.time12h ? <span className="font-mono-tabular"> · <bdi dir="ltr">{nowCard.time12h}</bdi></span> : null}
+                  {nowCard.time12h ? <span className="font-mono-tabular"> · <TimeText value={nowCard.time12h} /></span> : null}
                 </div>
               )}
             </div>

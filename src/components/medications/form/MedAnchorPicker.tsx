@@ -19,6 +19,7 @@ import {
   REF_LABEL,
   type MedAnchorMode,
 } from './MedAnchorChips';
+import { TimeText } from '../../ui/TimeText';
 
 export type { MedAnchorMode };
 
@@ -112,7 +113,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
             <div className="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-2 text-sm text-ink">
               <p>
                 يتعارض مع {REF_LABEL[prayer]} · الموعد المقترح {prayerSideLabel(prayer, collision.chosenSide)}{' '}
-                <bdi dir="ltr" className="font-mono-tabular">{resolvedTime12}</bdi>
+                <TimeText className="font-mono-tabular" value={resolvedTime12 ?? ''} />
               </p>
               <PrayerEdgeChoices
                 prayer={prayer}
@@ -133,9 +134,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
                 <>
                   {effectiveEdge === 'before' ? 'قبل' : 'بعد'} {REF_LABEL[effectiveRef]}{' '}
                   <bdi dir="ltr" className="font-mono-tabular">{effectiveOffset}</bdi> د ·{' '}
-                  <bdi dir="ltr" className="font-mono-tabular font-semibold text-[var(--dr-aqua)]">
-                    {resolvedTime12}
-                  </bdi>
+                  <TimeText className="font-mono-tabular font-semibold text-[var(--dr-aqua)]" value={resolvedTime12 ?? ''} />
                   <span> اليوم</span>
                 </>
               ) : (

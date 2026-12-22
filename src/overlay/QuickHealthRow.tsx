@@ -5,6 +5,7 @@ import { GlassButton } from '../components/ui/GlassButton';
 import type { QuickOverlayPayload } from '../types/rhythm/waveTwo';
 import { triggerQuickHaptic } from './quickBridge';
 import { resolveQuickHealth, submitQuickDose, submitQuickWater } from './quickPayload';
+import { TimeText } from '../components/ui/TimeText';
 
 export type QuickStatus = { tone: 'ok' | 'err'; text: string };
 
@@ -70,7 +71,7 @@ export const QuickHealthRow: React.FC<{
           <div className="min-w-0 flex items-center gap-2 text-xs">
             <Pill strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />
             <div className="min-w-0">
-              <div>الجرعة التالية · <bdi dir="ltr">{nextDose.time12h}</bdi></div>
+              <div>الجرعة التالية · <TimeText value={nextDose.time12h} /></div>
               {tooEarly && <div className="text-[var(--text-muted)]">آمنة بعد <bdi dir="ltr">{safeClock}</bdi></div>}
             </div>
           </div>

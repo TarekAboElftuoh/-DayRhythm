@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Circle, Minus, Pill } from 'lucide-react';
 import { EmptyState } from '../../ui/EmptyState';
+import { TimeText } from '../../ui/TimeText';
 
 export interface DoseChip {
   id: string;
@@ -41,8 +42,8 @@ export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTod
             className={`dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full border px-2 text-[13px] cursor-pointer disabled:cursor-default ${tone}`}
           >
             <Icon aria-hidden="true" className="size-3 shrink-0" />
-            <span className="grid text-start"><bdi dir="ltr" className="tabular-nums">{d.timeLabel}</bdi>
-              {d.originalLabel && <span className="text-[13px] text-[var(--text-muted)]">الأصل <bdi dir="ltr">{d.originalLabel}</bdi></span>}
+            <span className="grid text-start"><TimeText className="tabular-nums" value={d.timeLabel} />
+              {d.originalLabel && <span className="text-[13px] text-[var(--text-muted)]">الأصل <TimeText value={d.originalLabel} /></span>}
             </span>
             {d.skipped && <span className="text-[13px]">متخطى</span>}
           </button>

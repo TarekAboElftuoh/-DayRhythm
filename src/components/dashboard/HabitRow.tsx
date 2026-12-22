@@ -11,6 +11,7 @@ import { useSweep } from '../../hooks/useSweep';
 import { EmojiText } from '../EmojiText';
 import { FluentEmoji } from '../FluentEmoji';
 import { GlassButton } from '../ui/GlassButton';
+import { TimeRange } from '../ui/TimeText';
 
 const HABIT_LAYOUT_SPRING = { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.9 };
 const CHECK_POP_SPRING = { type: 'spring' as const, stiffness: 700, damping: 24 };
@@ -95,7 +96,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
               <span className="font-mono-tabular text-[var(--dr-aqua)]">
                 {habit.reminderOnly
                   ? reminderLabelAr(slot.startMin)
-                  : <><bdi dir="ltr">{formatMinutes12h(slot.startMin, language)}</bdi> – <bdi dir="ltr">{formatMinutes12h(slot.endMin, language)}</bdi></>}
+                  : <><TimeRange from={formatMinutes12h(slot.startMin, language)} to={formatMinutes12h(slot.endMin, language)} /></>}
                 {isFallbackSlot ? ' (بديل متاح)' : ''}
               </span>
             ) : isFlexibleUnplaced ? (
