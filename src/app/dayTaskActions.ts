@@ -1,4 +1,5 @@
 import { DEFAULT_LISTS, newId } from '../components/dashboard/useDayTasks';
+import { taskRichFields } from './dayTaskActionFields';
 import type { DayTask, DeletedWorkspaceSnapshot, TaskActionProposal, TaskExecutionResult } from '../types/dayrhythm';
 
 type DayTaskWrite =
@@ -48,6 +49,7 @@ function plannedCreate(action: TaskActionProposal, nowMs: number): DayTask {
     subtasks: [],
     createdAt: nowMs,
     updatedAtMs: nowMs,
+    ...taskRichFields(action, nowMs),
   };
 }
 
@@ -63,6 +65,7 @@ function plannedPatch(action: TaskActionProposal, nowMs: number, task: DayTask):
       rolledOver: undefined,
       ...(!task.dueDate && { dueDate: action.dueDateIso }),
     }),
+    ...taskRichFields(action, nowMs, task),
   };
 }
 

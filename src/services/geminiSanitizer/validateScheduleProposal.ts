@@ -129,7 +129,7 @@ export function validateGeminiScheduleProposal(
       validTasks.push(tk);
       continue;
     }
-    const explicitMin = parseExplicitClockMinutes(`${tk.notes ?? ''} ${tk.title ?? ''}`);
+    const explicitMin = parseExplicitClockMinutes(tk.scheduledTime || `${tk.notes ?? ''} ${tk.title ?? ''}`);
     if (explicitMin === null) {
       validTasks.push(tk);
       continue;
@@ -137,7 +137,7 @@ export function validateGeminiScheduleProposal(
     const violation = checkProposedSlotConstraints({
       title: tk.title,
       startMin: explicitMin,
-      durationMin: 30,
+      durationMin: tk.durationMin ?? 30,
       prayers,
       plan,
       profile,

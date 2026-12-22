@@ -1,5 +1,5 @@
-import type { DayTask } from './dayTask';
-import type { MedicationDoseFollowUp, MedicationDoseLedgerEntry, PrayerAnchorRef } from './waveOne';
+import type { DayTask, Subtask, TaskPriority, TaskRecurrence } from './dayTask';
+import type { MedicationDoseFollowUp, MedicationDoseLedgerEntry, PrayerAnchor, PrayerAnchorRef } from './waveOne';
 
 export interface GoogleCalendarInfo {
   id: string;
@@ -60,9 +60,22 @@ export interface TaskActionProposal {
   title: string;
   notes?: string;
   dueDateIso?: string;
+  priority?: TaskPriority;
+  scheduledDate?: string;
+  scheduledTime?: string;
+  prayerAnchor?: PrayerAnchor | null;
+  durationMin?: number;
+  subtasks?: Array<Partial<Subtask>>;
+  recurrence?: TaskRecurrence;
+  allowOverlap?: boolean;
+  /** Fields to remove. An absent field is left alone. */
+  clear?: TaskClearField[];
   /** Client-only: undo restore of a deleted DayTask (same id). */
   restore?: DayTask;
 }
+
+export type TaskClearField =
+  | 'scheduledDate' | 'scheduledTime' | 'prayerAnchor' | 'durationMin' | 'subtasks' | 'recurrence' | 'allowOverlap';
 
 export interface TaskExecutionResult {
   title: string;
