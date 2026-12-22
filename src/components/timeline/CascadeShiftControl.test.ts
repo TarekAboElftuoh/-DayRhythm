@@ -54,5 +54,5 @@ it('renders named 44px mobile toolbar actions and keeps their desktop text', () 
   expect(html).toMatch(/aria-label="مواعيد النظام" aria-pressed="true"[^>]*h-11 w-11/);
   expect(html).toContain('class="hidden sm:inline">إزاحة</span>');
   expect(html).toContain('class="hidden sm:inline">مواعيد النظام</span>');
-  expect(html).toContain('تحتاج توظيف');
+  expect(html).not.toContain('تحتاج توظيف');
 });
