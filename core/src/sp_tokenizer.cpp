@@ -14,6 +14,24 @@ struct dr_tokenizer {
   sentencepiece::SentencePieceProcessor processor;
 };
 
+namespace {
+// Hugging Face splits XLM-R input on whitespace first, so runs collapse and the ends are trimmed.
+std::string collapseSpaces(const char* text) {
+  std::string out;
+  bool gap = false;
+  for (; *text; ++text) {
+    if (*text == ' ' || (*text >= '\t' && *text <= '\r')) {
+      gap = !out.empty();
+      continue;
+    }
+    if (gap) out += ' ';
+    gap = false;
+    out += *text;
+  }
+  return out;
+}
+}  // namespace
+
 // No exception may cross the C ABI.
 dr_tokenizer_t* dr_tokenizer_load(const char* utf8_path) {
   if (!utf8_path) return nullptr;
@@ -36,7 +54,7 @@ int dr_tokenizer_encode(const dr_tokenizer_t* tokenizer, const char* utf8_text, 
   if (!tokenizer || !utf8_text || !out_ids || !out_len || max_tokens < 2) return -1;
   try {
     std::vector<int> pieces;
-    if (!tokenizer->processor.Encode(utf8_text, &pieces).ok()) return -2;
+    if (!tokenizer->processor.Encode(collapseSpaces(utf8_text), &pieces).ok()) return -2;
     const size_t limit = static_cast<size_t>(std::min(max_tokens, DR_TOKENIZER_MAX_TOKENS));
     const size_t count = std::min(pieces.size(), limit - 2);
     out_ids[0] = 0;
