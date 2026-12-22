@@ -152,7 +152,6 @@ final class SpircSyncClient {
         clearTimers();
         teardown("replace_stale_socket");
         connectedWsUrl = wsUrl;
-
         String uid = Uri.parse(wsUrl).getQueryParameter("uid");
         SharedPreferences prefs = service.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
         String authToken = prefs.getString(KEY_SPIRC_AUTH_TOKEN, "");
@@ -166,7 +165,8 @@ final class SpircSyncClient {
             }
             wsUrl = stripped.build().toString();
         }
-        Request.Builder reqBuilder = new Request.Builder().url(wsUrl);
+        final String finalWsUrl = wsUrl;
+        Request.Builder reqBuilder = new Request.Builder().url(finalWsUrl);
         if (authToken != null && !authToken.trim().isEmpty()) {
             reqBuilder.header("Authorization", "Bearer " + authToken.trim());
         }
@@ -194,7 +194,7 @@ final class SpircSyncClient {
                 service.handler.post(() -> {
                     if (service.isDestroyed || activeWebSocket != webSocket) return;
                     service.handler.removeCallbacks(pongWatchdogRunnable);
-                    dispatcher.onBinaryFrame(frame, raw, uid, wsUrl);
+                    dispatcher.onBinaryFrame(frame, raw, uid, finalWsUrl);
                 });
             }
 
