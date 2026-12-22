@@ -21,7 +21,7 @@ describe('timeline event collisions with the pre-prayer guard', () => {
     expect(model.placedBlocks).toMatchObject([
       { sourceId: event.id, startMin: 710, endMin: 720, taskClash: true },
     ]);
-    expect(model.placedBlocks[0].subtitleAr).toContain('فترة الحماية قبل أذان الظهر (5 د)');
+    expect(model.placedBlocks[0].subtitleAr).toContain('فترة الحماية قبل صلاة الظهر (5 د)');
     expect(model.unplacedBlocks).toHaveLength(0);
   });
 
@@ -30,7 +30,7 @@ describe('timeline event collisions with the pre-prayer guard', () => {
 
     expect(model.placedBlocks).toHaveLength(0);
     expect(model.unplacedBlocks).toMatchObject([
-      { sourceId: event.id, conflictKind: 'prayer', conflictReasonAr: 'يتعارض مع فترة الحماية قبل أذان الظهر (5 د)' },
+      { sourceId: event.id, conflictKind: 'prayer', conflictReasonAr: 'يتعارض مع فترة الحماية قبل صلاة الظهر (5 د)' },
     ]);
   });
 

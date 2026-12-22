@@ -104,7 +104,7 @@ export function buildLockedIntervalsAndBlocks(
     const endMod = ((span.end % 1440) + 1440) % 1440;
     const reasonAr = `يتعارض مع صلاة ${span.nameAr} (${formatMinutes12h(adhanMod, 'ar')} – ${formatMinutes12h(endMod, 'ar')})`;
     const guardPieces = foldSpan(span.guardFrom, span.adhan);
-    const guardReasonAr = `يتعارض مع فترة الحماية قبل أذان ${span.nameAr} (${formatDurationAr(span.adhan - span.guardFrom)})`;
+    const guardReasonAr = `يتعارض مع فترة الحماية قبل صلاة ${span.nameAr} (${formatDurationAr(span.adhan - span.guardFrom)})`;
     for (const [startMin, endMin] of foldSpan(span.guardFrom, span.end)) {
       const guardPiece = guardPieces.find(([start]) => start === startMin);
       collisionIntervals.push({
