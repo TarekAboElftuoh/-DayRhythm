@@ -13,6 +13,7 @@ import {
 import { applyRemoteListsAndHydration, type ApplyRemoteListsCtx } from './applyRemoteLists';
 import { hydrateDriveBackup, type HydrateDriveCtx } from './hydrateDriveBackup';
 import { accountSeedPatch } from './accountSeed';
+import { noteKnownSettings, overlaySettingsOutbox } from './settingsOutbox';
 import { mergeUserSettingsPayloads } from '../services/cloudState/hydrationAndSettings';
 import { useCloudSyncHandlers, type UseCloudSyncHandlersParams } from './useCloudSettingsWriter';
 
@@ -171,6 +172,18 @@ describe('account-backed medication persistence and reinstall restore', () => {
     expect(cloudSaveMock).not.toHaveBeenCalled();
     expect(pendingPatchesBeforeHydrationRef.current).toHaveLength(1);
     expect(medSyncFields(false)).not.toHaveProperty('medicationsUpdatedAt');
+  });
+
+  it('saves a settings edit made before hydration to the on-disk outbox', async () => {
+    noteKnownSettings('u1', { lifeProfile: { adhanLeadMinutes: 10 } });
+    const { saveCloudUserSettingsImmediately } = useCloudSyncHandlers({
+      account: { current: new AccountHydration('u1') },
+      firebaseUser: { uid: 'u1', isAnonymous: false },
+      pendingPatchesBeforeHydrationRef: { current: [] },
+    } as unknown as UseCloudSyncHandlersParams);
+
+    await saveCloudUserSettingsImmediately({ lifeProfile: { adhanLeadMinutes: 20 } as never });
+    expect(overlaySettingsOutbox('u1', { lifeProfile: { adhanLeadMinutes: 10 } }).fields).toEqual(['lifeProfile']);
   });
 
   it('preserves medications in sanitizeRhythmPayload, mergeUserSettingsPayloads, and accountSeedPatch', () => {

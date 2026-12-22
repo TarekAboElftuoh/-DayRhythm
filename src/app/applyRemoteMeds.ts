@@ -12,9 +12,9 @@ import type { MedicationItem } from '../types/dayrhythm';
 
 export const MEDS_MERGED_EVENT = 'dayrhythm:meds-merged';
 
-/** Stamps the merged list as newest and asks the sync writer to send it back. */
+/** Asks the sync writer to send the merged list back. Never stamps "now": a re-applied cache is not an edit. */
 export function announceMergedMeds(remoteUpdatedAt: number): void {
-  const next = Math.max(Date.now(), remoteUpdatedAt + 1, loadMedicationsUpdatedAt() + 1);
+  const next = Math.max(loadMedicationsUpdatedAt(), remoteUpdatedAt + 1);
   try { localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(next)); } catch { /* ignore */ }
   if (typeof window !== 'undefined') window.dispatchEvent?.(new Event(MEDS_MERGED_EVENT));
 }
@@ -73,7 +73,7 @@ export function applyRemoteMeds(remote: SyncedRhythmPayload, ctx: ApplyRemoteMed
   const unseen = next.some((med) => {
     const theirs = incoming.find((o) => o.id === med.id);
     const mine = local.find((o) => o.id === med.id);
-    if (!theirs) return Object.keys(med.doseStamps ?? {}).length > 0;
+    if (!theirs) return true;
     return hasUnseenDoses(med, theirs) || (!remoteWins && mine !== undefined && hasUnseenDoses(med, mine));
   });
   if (both && unseen) announceMergedMeds(remoteAt);

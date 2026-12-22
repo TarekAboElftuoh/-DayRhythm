@@ -37,7 +37,8 @@ export function mergeMedDoses(base: MedicationItem, other: MedicationItem, today
       if (!useTheirs) continue;
       const change = {
         dateIso, todayIso, doseKey,
-        takenAtMs: other.doseLedger?.[id]?.takenAtMs ?? (theirsMs || Date.parse(dateIso)),
+        takenAtMs: Object.values(other.doseLedger ?? {})
+          .find((e) => e.dateKey === dateIso && e.doseKey === doseKey)?.takenAtMs ?? (theirsMs || Date.parse(dateIso)),
       };
       if (mine !== 'none') out = applyDose(out, { ...change, action: 'undo' });
       if (theirs !== 'none') out = applyDose(out, { ...change, action: theirs === 'taken' ? 'take' : 'skip' });

@@ -66,6 +66,18 @@ describe('phone and PC log doses offline', () => {
     expect([...queued.medications[0].doseLog![today]].sort()).toEqual(['08:00', '20:00']);
   });
 
+  it('does not look newer after offline retries, so a later PC edit survives', () => {
+    const state = { medicationsRef: { current: [phone] }, setMedications: vi.fn((list) => list) };
+    localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(T + 2000));
+    const cached = { medications: [fresh], medicationsUpdatedAt: T + 1000 } as never;
+    applyRemoteMeds(cached, state);
+    applyRemoteMeds(cached, state);
+    expect(Number(localStorage.getItem(MEDS_UPDATED_AT_STORAGE_KEY))).toBe(T + 2000);
+    applyRemoteMeds({ medications: [{ ...pc, name: 'Renamed' }], medicationsUpdatedAt: T + 3000 } as never, state);
+    expect(state.medicationsRef.current[0].name).toBe('Renamed');
+    expect([...state.medicationsRef.current[0].doseLog![today]].sort()).toEqual(['08:00', '20:00']);
+  });
+
   it('merges the older cloud list after reconnect and asks to write the result back', () => {
     const state = { medicationsRef: { current: [phone] }, setMedications: vi.fn() };
     localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify([phone]));
@@ -79,7 +91,7 @@ describe('phone and PC log doses offline', () => {
     const cloud = { medications: [pc], medicationsUpdatedAt: T + 1000, updatedAtMs: T + 1000 };
     session.firestore(cloud, apply);
     expect([...state.medicationsRef.current[0].doseLog![today]].sort()).toEqual(['08:00', '20:00']);
-    expect(Number(localStorage.getItem(MEDS_UPDATED_AT_STORAGE_KEY))).toBeGreaterThan(T + 2000);
+    expect(Number(localStorage.getItem(MEDS_UPDATED_AT_STORAGE_KEY))).toBe(T + 2000);
     expect(pushed).toHaveBeenCalledOnce();
     session.firestore({ ...cloud, medications: state.medicationsRef.current, medicationsUpdatedAt: Date.now() + 5 }, apply);
     expect(pushed).toHaveBeenCalledOnce();

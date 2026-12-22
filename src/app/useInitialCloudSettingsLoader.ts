@@ -117,9 +117,9 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
         if (p.pendingPatchesBeforeHydrationRef.current.length > 0) {
           const queued = filterQueuedPatches(p.pendingPatchesBeforeHydrationRef.current, cloudData);
           p.pendingPatchesBeforeHydrationRef.current = [];
-          for (const patch of queued) {
-            void p.saveCloudUserSettingsImmediately(refreshQueuedMeds(patch));
-          }
+          // Offline retries queue the same list again and again: send each distinct patch once.
+          const unique = new Map(queued.map(refreshQueuedMeds).map((patch) => [JSON.stringify(patch), patch]));
+          for (const patch of unique.values()) void p.saveCloudUserSettingsImmediately(patch);
         }
 
         const fix = getDeviceLocationFix();
