@@ -1,5 +1,7 @@
 #include "dayrhythm/core.h"
 
+// CI builds Release, which defines NDEBUG and would compile every assert() out.
+#undef NDEBUG
 #include <cassert>
 #include <cstring>
 #include <iostream>
