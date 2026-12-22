@@ -125,8 +125,9 @@ export function habitAlarmOccurrences(input: Input) {
       if (carry && slot?.occurrenceIso !== input.todayIso) return [];
       if (slot?.blocked || habit.status !== 'active' || habit.completedDates.includes(day.todayIso)) return [];
       if (isSkippedOnFasting(habit, day.plan) || !isHabitCadenceDue(habit, day.todayIso, day.weekday)) return [];
-      const pauseOn = (date: string) => habitPauseForPlan(input.profile.habitPause, input.plan, date);
-      if (isHabitPausedOrSkippedOn(habit, day.todayIso, pauseOn(day.todayIso))) return [];
+      // The evening's plan decides, including for a start after its midnight.
+      const pause = habitPauseForPlan(input.profile.habitPause, day.plan, day.todayIso);
+      if (isHabitPausedOrSkippedOn(habit, day.todayIso, pause)) return [];
       const listed = carry ? undefined : input.resolved;
       const placement = listed?.find((r) => r.habit.id === habit.id);
       if (placement?.dueToday && !placement.slot) return [];
@@ -134,7 +135,7 @@ export function habitAlarmOccurrences(input: Input) {
         ?? resolveHabitAlarmMin(habit, day.todayIso, day.prayers, day.plan, input.profile, day.sunSessions, pinned);
       if (start === null) return [];
       const { occurrenceIso, minute } = civilMinute(day.todayIso, start);
-      if (habit.completedDates.includes(occurrenceIso) || isHabitPausedOrSkippedOn(habit, occurrenceIso, pauseOn(occurrenceIso))) return [];
+      if (habit.completedDates.includes(occurrenceIso) || isHabitPausedOrSkippedOn(habit, occurrenceIso, pause)) return [];
       const ledgerId = occurrenceIso === day.todayIso ? habit.id : habit.id + '@' + day.todayIso;
       const occurrenceKey = slot?.tier === 'linked'
         ? magnetOccurrenceKey(ledgerId, occurrenceIso)
