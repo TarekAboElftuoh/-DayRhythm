@@ -136,7 +136,7 @@ describe('buildExactAlarms — timed DayTasks', () => {
 describe('buildExactAlarms — sleep and suhoor', () => {
   it('queues the bedtime alarm even with the wake alarm off, with the sleep sound', () => {
     const sleep = buildExactAlarms(input()).find((a) => a.id.startsWith('sleep_'));
-    expect(sleep).toMatchObject({ id: 'sleep_2026-01-01', soundFamily: 'sleep' });
+    expect(sleep).toMatchObject({ id: 'sleep_2026-01-01', soundFamily: 'sleep', muted: true });
   });
 
   it('queues suhoor at Fajr minus the lead on fasting days only', () => {

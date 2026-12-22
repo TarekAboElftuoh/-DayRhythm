@@ -11,12 +11,18 @@ import org.json.JSONObject;
  * Unified silence policy, evaluated when an alarm fires. Mirrors src/app/silencePolicy.ts: change both together.
  * Prayer silence: only the prayer call rings. Meeting full mute: prayer and wake-up ring.
  * Charge alarm: silenced by prayer silence, any meeting mode and sleep silence.
+ * Sleep window: every other alert but prayer, wake-up and focus is vibrate-only, never dropped.
+ * Bedtime alert: always vibrate-only, never silenced.
  */
 final class SilencePolicy {
     private static final String KEY_QUIET_MODE = "silence_quiet_mode";
     private static final String KEY_QUIET_UNTIL = "silence_quiet_until_ts";
     private static final String KEY_ALERT_SLIDER_LINKED = "alert_slider_linked";
     private static final String KEY_SLEEP_WINDOWS = "sleep_silence_windows_json";
+
+    /** `sleep_<date>`, `sleep_bed_…` or the web card's `sleep_alarm`; not the sleep wake-ups. */
+    private static final java.util.regex.Pattern BEDTIME =
+            java.util.regex.Pattern.compile("^sleep_(?:alarm$|bed_|\\d{4}-)");
 
     private SilencePolicy() {
     }
@@ -71,6 +77,8 @@ final class SilencePolicy {
 
     static boolean vibrateOnly(Context context, String family) {
         SharedPreferences settings = prefs(context);
+        if (!family.matches("prayer|fajr|wake|pomodoro") && PrayerSilence.inWindows(
+                settings.getString(KEY_SLEEP_WINDOWS, "[]"), System.currentTimeMillis())) return true;
         if ("vibrate_only".equals(settings.getString(KEY_QUIET_MODE, "normal"))) {
             long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
             if (until <= 0L || System.currentTimeMillis() <= until) return true;
@@ -121,6 +129,7 @@ final class SilencePolicy {
         long now = System.currentTimeMillis();
         String id = alarmId != null ? alarmId : "";
         String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
+        if (BEDTIME.matcher(id).find() || BEDTIME.matcher(key).find()) return false;
         // A custom sound on a task must never grant it a sanctuary exemption.
         boolean wake = "wake".equals(kind) || VibrateFamilies.isWakeId(id, key);
         boolean prayer = ("prayer".equals(kind) || "fajr".equals(kind))
@@ -128,7 +137,8 @@ final class SilencePolicy {
                 .matches("sunrise|noon_sun|sunset|sunlight_end");
         SharedPreferences settings = prefs(context);
         if (PrayerSilence.inWindows(settings.getString(PrayerSilence.KEY_WINDOWS, "[]"), now)) return !prayer;
-        if (PrayerSilence.inWindows(settings.getString(KEY_SLEEP_WINDOWS, "[]"), now)) return !prayer && !wake;
+        // Returns before the meeting / slider checks: a sleep-hours dose must still vibrate.
+        if (PrayerSilence.inWindows(settings.getString(KEY_SLEEP_WINDOWS, "[]"), now)) return "charge".equals(kind);
 
         String mode = settings.getString(KEY_QUIET_MODE, "normal");
         long until = settings.getLong(KEY_QUIET_UNTIL, 0L);

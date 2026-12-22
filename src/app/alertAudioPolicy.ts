@@ -1,7 +1,7 @@
 import type { LifeProfile, QuietModeType, SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import { SUN_SESSION_FAMILY } from '../engines/audio/soundRegistry';
-import { classifyAlertRole, policySilences, silenceStateOf, type SanctuaryLike } from './silencePolicy';
+import { classifyAlertRole, policySilences, policyVibratesOnly, silenceStateOf, type SanctuaryLike } from './silencePolicy';
 
 /** Pure sound/category policy for task alerts: repeat count, default source label, snooze length. */
 
@@ -66,7 +66,9 @@ export function isAlertSoundMuted(
   if (alert.soundRule) return alert.soundRule === 'vibrate';
   const state = silenceStateOf(sanctuary);
   const role = classifyAlertRole(alert.occurrenceKey ?? alert.blockId, alert.category);
-  return policySilences(role, state) || state.meeting === 'vibrate';
+  // Focus completion still sounds during sleep hours: the user is awake and working.
+  const vibrates = alert.category !== 'pomodoro' && policyVibratesOnly(role, state);
+  return vibrates || policySilences(role, state) || state.meeting === 'vibrate';
 }
 
 /** Unanswered in-app card. Android native runs its own auto-snooze; like it, skip water and charge cards. */

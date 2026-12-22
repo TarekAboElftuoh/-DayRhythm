@@ -44,8 +44,8 @@ export function handleSanctuaryAlert(params: {
   if (activeSanctuary.type === 'none') return false;
   const role = classifyAlertRole(params.alertKey, category);
   const silenced = policySilences(role, silenceStateOf(activeSanctuary));
-  // Wake / suhoor are known by key, so they ring without a bypass flag. 'prayer' can come from a task title: it needs one.
-  if (!silenced && (params.bypassSanctuary || role === 'wake')) return false;
+  // Wake / suhoor / bedtime are known by key, so they show without a bypass flag. 'prayer' can come from a task title: it needs one.
+  if (!silenced && (params.bypassSanctuary || role === 'wake' || role === 'bedtime')) return false;
   // Focus completion still rings during sleep hours: the user is awake and working.
   if (category === 'pomodoro' && activeSanctuary.type === 'sleep') return false;
 

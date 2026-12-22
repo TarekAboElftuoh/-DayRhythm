@@ -24,8 +24,9 @@ final class AlarmHaptics {
 
     static void vibrate(Context context, String family) {
         if (context == null) return;
-        // Never vibrate if MainActivity is in foreground and user is looking at the screen
-        if (MainActivity.isInForeground) return;
+        // Never vibrate if MainActivity is in foreground and user is looking at the screen.
+        // Bedtime has no sound, so its vibration stays.
+        if (MainActivity.isInForeground && !"sleep".equals(family)) return;
         try {
             Vibrator vib = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
             if (vib == null || !vib.hasVibrator()) return;

@@ -145,7 +145,9 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
     const [title, body] = text(min, rolled);
     // The web bedtime checker keys on the wrapped minute-of-day.
     const occurrenceKey = buildOccurrenceKey(prefix, iso, ((min % 1440) + 1440) % 1440);
-    alarms.push({ id: `${prefix}_${iso}`, kind: 'event', title, body, triggerAtMs, snoozeMinutes, occurrenceKey });
+    // Bedtime is vibrate-only; the wake alarm rings.
+    const muted = prefix === 'sleep' ? { muted: true } : {};
+    alarms.push({ id: `${prefix}_${iso}`, kind: 'event', title, body, triggerAtMs, snoozeMinutes, occurrenceKey, ...muted });
   };
 
   if (wakeEnabled) {
