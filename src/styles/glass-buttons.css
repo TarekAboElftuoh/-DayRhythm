@@ -15,6 +15,11 @@
     border-radius: 999px;
   }
 
+  /* Resting page buttons get the card pane, so a star never shines through a control */
+  :where(html:not(.theme-sun) .app-root > main) :is(.glass-btn, .glass-pill) {
+    background: var(--btn-fill), rgb(0 0 0 / 74%);
+  }
+
   /* Lit rim only where it carries meaning: primary, danger, success, selected.
      A background layer, because both pseudo-elements belong to the sweeps. */
   .glass-btn--primary,
