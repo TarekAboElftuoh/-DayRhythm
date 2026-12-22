@@ -1,9 +1,10 @@
 import { computeMedicationDaysLeft, DOSE_COLLISION_NOTE_AR, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
+import { wasDoseDeferredByFasting } from '../../engines/rhythm/medicationSchedule';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn, medDoseKeys } from '../../engines/rhythm/medDayContext';
 import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from '../../engines/rhythm/medicationSafety';
 import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
 import { MEDICATION_FOLLOW_UP_MINUTES } from '../../types/rhythm/waveOne';
-import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
+import { buildOccurrenceKey, hasFiredInSession, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
 import { wakeHydrationAlertCopy } from '../wakeHydrationAlertCopy';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
@@ -38,6 +39,8 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
   const dayCtx = buildMedDayContext({
     dateIso: ctx.todayIso, prayers: p.prayers, plan: p.dailyRhythmPlan, profile: p.lifeProfile,
   });
+  const fastingBrokenToday = Boolean(p.dailyRhythmPlan.autoFastToday && !p.dailyRhythmPlan.isFastingToday);
+  const nowMs = Date.now();
 
   p.medications.forEach((med) => {
     if (!isMedActiveOn(med, ctx.todayIso, p.travelState)) return;
@@ -67,7 +70,13 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
       });
       const safety = buildNativeMedicationSafetyFields({ med, scheduledAtMs, doseFollowUp });
       const key = `${ctx.todayIso}:med:${med.id}:${dose.effectiveTime24}:${dose.originalTime24}`;
-      if (!p.firedReminderKeysRef.current.has(key) && ctx.canFireScheduled(occurrenceKey, dose.effectiveMin, 4)) {
+      const catchUpDue =
+        fastingBrokenToday &&
+        scheduledAtMs <= nowMs &&
+        wasDoseDeferredByFasting(med, dose.effectiveMin, dayCtx.fajrMin, dayCtx.maghribMin) &&
+        !hasFiredInSession(occurrenceKey) &&
+        !isOccurrenceDismissed(occurrenceKey);
+      if (!p.firedReminderKeysRef.current.has(key) && (ctx.canFireScheduled(occurrenceKey, dose.effectiveMin, 4) || catchUpDue)) {
         const fired = p.triggerTaskAlert('💊', 'medication', {
           privacyEmoji: '💊',
           displayTitle: `موعد الجرعة: ${med.name}`,

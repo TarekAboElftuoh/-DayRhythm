@@ -17,7 +17,7 @@ import { wrap1440 } from './constants';
 import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
 import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from './medicationSafety';
 import {
-  DOSE_COLLISION_NOTE_AR, resolveMedicationDosesForDay,
+  DOSE_COLLISION_NOTE_AR, resolveMedicationDosesForDay, wasDoseDeferredByFasting,
   type ResolvedMedicationDose, type ResolveMedicationDosesOptions,
 } from './medicationSchedule';
 
@@ -51,6 +51,10 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
   nowMs: number;
   snoozeMinutes: number;
   travelState?: TravelState;
+  /** True when today was an auto-fasting day switched to normal mid-day. */
+  fastingBrokenToday?: boolean;
+  /** Optional guard so a mid-day fast-break catch-up alarm fires at most once. */
+  isOccurrenceSuppressed?: (occurrenceKey: string) => boolean;
   msForMinuteToday: (targetMin: number) => number;
   isSilencedAt: (minOfDay: number, triggerAtMs: number) => boolean;
 }): NativeMedicationAlarmEntry[] {
@@ -62,8 +66,16 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
 
     for (const dose of resolveMedicationDosesForDay(med, { ...params, dateIso: params.todayIso }).doses) {
       if (isDoseTakenOn(med, params.todayIso, dose.originalTime24)) continue;
-      const triggerAtMs = params.msForMinuteToday(dose.effectiveMin);
-      if (triggerAtMs <= params.nowMs + 1_000) continue;
+      const occurrenceKey = medOccurrenceKey(med.id, dose, params.todayIso);
+      const scheduledAtMs = params.msForMinuteToday(dose.effectiveMin);
+      const needsCatchUp =
+        scheduledAtMs <= params.nowMs + 1_000 &&
+        !params.isFastingToday &&
+        Boolean(params.fastingBrokenToday) &&
+        wasDoseDeferredByFasting(med, dose.effectiveMin, params.fajrMin, params.maghribMin) &&
+        !(params.isOccurrenceSuppressed?.(occurrenceKey) ?? false);
+      if (scheduledAtMs <= params.nowMs + 1_000 && !needsCatchUp) continue;
+      const triggerAtMs = needsCatchUp ? params.nowMs + 5_000 : scheduledAtMs;
       const stockLine =
         typeof med.remainingDoses === 'number' && med.remainingDoses >= 0
           ? `\n💊 الرصيد المتبقي: ${med.remainingDoses} جرعة`
@@ -73,7 +85,6 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
       const alarmDoseId = med.doseAnchors?.[dose.originalTime24]
         ? `anchor_${dose.originalTime24}`
         : `${dose.effectiveTime24}${dose.collides ? `_${dose.originalTime24}` : ''}`;
-      const occurrenceKey = medOccurrenceKey(med.id, dose, params.todayIso);
       const followUpMin = wrap1440(dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES);
       const doseFollowUp = planMedicationDoseFollowUp({
         med,

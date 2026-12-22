@@ -50,11 +50,22 @@ describe('buildMedRowModel', () => {
     expect(buildMedRowModel(input(med({ daysOfWeek: [1] }), 500)).todayDoses).toEqual([]);
   });
 
-  it('maps week cells with off/pending/missed states', () => {
+  it('maps week cells with off/pending/missed/skipped states', () => {
     const row = buildMedRowModel(input(med({ daysOfWeek: [3] }), 400));
     expect(row.weekCells.map((c) => c.state)).toEqual(['off', 'pending']);
     expect(row.weekCells[1]).toMatchObject({ dayLabel: 'اليوم', dayOfMonth: 2, isToday: true });
     expect(buildMedRowModel(input(med(), 400)).weekCells[0].state).toBe('missed');
+
+    const manuallySkippedPast = med({ skippedDoseLog: { '2026-12-01': ['08:00'] } });
+    expect(buildMedRowModel(input(manuallySkippedPast, 400)).weekCells[0].state).toBe('skipped');
+
+    const fastingPastDays: MedDay[] = [
+      { ...days[0], ctx: { ...ctx, dateIso: '2026-12-01', isFastingToday: true } },
+      days[1],
+    ];
+    expect(
+      buildMedRowModel({ ...input(med({ fastingPolicy: 'skip' }), 400), days: fastingPastDays }).weekCells[0].state
+    ).toBe('off');
   });
 
   it('returns null stock when untracked and a stock row when tracked', () => {

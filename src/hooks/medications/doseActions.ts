@@ -115,6 +115,7 @@ export function useMedicationDoseActions(params: {
       const alertDose = isMulti ? doseKey : undefined;
       if (ensureTaken && (isTaken || isSkipped || !doseKey)) {
         onMedicationConfirmedAlertCleanup(id, alertDose, true);
+        if (isSkipped && !options?.fromRemote) showToast(`«${target.name}» متخطاة اليوم`, 'info');
         return;
       }
       if (!doseKey || (!skip && !isTaken && !isSkipped && skippedKeys.includes(doseKey))) {

@@ -51,6 +51,7 @@ function buildDoseOptions(input: DeriveWidgetNextDoseInput): ResolveMedicationDo
     suhoorMin = wake;
   }
   return {
+    dateIso: input.todayIso,
     isFastingToday: Boolean(input.dailyRhythmPlan.isFastingToday),
     fajrMin,
     maghribMin,
@@ -94,6 +95,7 @@ export function deriveWidgetNextDose(input: DeriveWidgetNextDoseInput): WidgetNe
     if (!isMedActiveOn(med, input.todayIso, input.travelState)) continue;
     const keys = medDoseKeys(med);
     if (keys.every((k) => !k || k === NO_TIME_DOSE_KEY)) {
+      if (med.skippedDoseLog?.[input.todayIso]?.includes(NO_TIME_DOSE_KEY)) continue;
       const taken = isDoseTakenOn(med, input.todayIso);
       const base = {
         medicationId: med.id,

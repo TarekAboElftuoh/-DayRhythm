@@ -3,6 +3,7 @@ import { input } from '../../app/exactAlarmTestFixtures';
 import { buildMedAlarms } from '../../app/exactAlarms/medWaterAlarms';
 import { checkMedicationReminders } from '../../app/reminderCheckers/hydrationMedCheckers';
 import type { UseRemindersEffectParams } from '../../app/reminderCheckers/types';
+import { deriveWidgetNextDose } from '../../app/widgetSnapshotHealth';
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { buildMedDayContext, isDoseTakenOn } from '../../engines/rhythm/medDayContext';
 import { collectUpNextItems } from '../../engines/rhythm/upNextCandidates';
@@ -76,5 +77,45 @@ describe('Stop skips just the alarm’s dose and day', () => {
       todayIso, todayW: 4, canFireScheduled: (key) => key === `${dose.occurrenceKey}__followup`,
     });
     expect(triggerTaskAlert).not.toHaveBeenCalled();
+  });
+
+  it('excludes manually skipped doses from Android widget next-dose and lets active doses be taken', () => {
+    const base = input({ todayCairoIso: todayIso });
+    const skippedMed = applyDose(
+      sanitizeMedicationItem({ id: 'w1', name: 'ضغط', times24: ['08:00', '20:00'], remainingDoses: 10 }),
+      { todayIso, dateIso: todayIso, doseKey: '08:00', action: 'skip' },
+    );
+    const next = deriveWidgetNextDose({
+      medications: [skippedMed],
+      prayers: base.prayers,
+      dailyRhythmPlan: base.dailyRhythmPlan,
+      todayIso,
+      timeZone: 'UTC',
+    });
+    expect(next).toMatchObject({ medicationId: 'w1', doseTime24: '20:00', remainingDoses: 1, taken: false });
+
+    const untimedSkipped = applyDose(
+      sanitizeMedicationItem({ id: 'w2', name: 'فيتامين', time24: '', times24: [], remainingDoses: 5 }),
+      { todayIso, dateIso: todayIso, doseKey: 'day', action: 'skip' },
+    );
+    expect(deriveWidgetNextDose({
+      medications: [untimedSkipped], prayers: base.prayers, dailyRhythmPlan: base.dailyRhythmPlan, todayIso, timeZone: 'UTC',
+    })).toBeNull();
+
+    let medications = [skippedMed];
+    const showToast = vi.fn();
+    const actions = useMedicationDoseActions({
+      activeTimeZone: 'UTC', medications, persistAndSyncMedications: vi.fn(),
+      onMedicationConfirmedAlertCleanup: vi.fn(),
+      getMedDayContext: (dateIso) => buildMedDayContext({ dateIso, prayers: base.prayers, plan: base.dailyRhythmPlan }),
+      getEffectiveUid: () => '', clientIdRef: { current: 'test' }, showToast, triggerHapticWaveform: vi.fn(),
+      setMedications: (updater) => { medications = typeof updater === 'function' ? updater(medications) : updater; },
+    });
+    actions.handleToggleMedication('w1', '08:00', { ensureTaken: true, dateIso: todayIso });
+    expect(showToast).toHaveBeenCalledWith('«ضغط» متخطاة اليوم', 'info');
+    expect(isDoseTakenOn(medications[0], todayIso, '08:00')).toBe(false);
+
+    actions.handleToggleMedication('w1', '20:00', { ensureTaken: true, dateIso: todayIso });
+    expect(isDoseTakenOn(medications[0], todayIso, '20:00')).toBe(true);
   });
 });

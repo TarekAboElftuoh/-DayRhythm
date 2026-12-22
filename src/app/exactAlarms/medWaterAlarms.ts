@@ -1,7 +1,7 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { buildMedicationAlarmEntries } from '../../engines/lifeRhythmEngine';
 import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
-import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
+import { buildOccurrenceKey, hasFiredInSession, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
 import { wakeHydrationAlertCopy } from '../wakeHydrationAlertCopy';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
@@ -43,6 +43,7 @@ export function buildMedAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx)
   const dayCtx = buildMedDayContext({
     dateIso: input.todayCairoIso, prayers: input.prayers, plan: input.dailyRhythmPlan, profile: input.lifeProfile,
   });
+  const fastingBrokenToday = Boolean(input.dailyRhythmPlan.autoFastToday && !input.dailyRhythmPlan.isFastingToday);
   return buildMedicationAlarmEntries({
     ...dayCtx,
     medications: input.medications,
@@ -50,6 +51,8 @@ export function buildMedAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx)
     nowMs: ctx.nowMs,
     snoozeMinutes: ctx.snoozeMinutes,
     travelState: input.travelState,
+    fastingBrokenToday,
+    isOccurrenceSuppressed: (key) => hasFiredInSession(key) || isOccurrenceDismissed(key),
     msForMinuteToday: ctx.msForMinuteToday,
     isSilencedAt: (min, triggerAtMs) => input.sanctuaryOverrideUntilMs <= triggerAtMs && dayCtx.isAsleepAt(min),
   });

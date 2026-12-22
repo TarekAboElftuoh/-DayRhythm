@@ -68,10 +68,14 @@ export function buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState, 
 
   const weekCells: WeekCell[] = days.map((day) => {
     const daySkipped = skippedDoseKeys(med, day.ctx);
-    const scheduled = isMedActiveOn(med, day.dateIso, travelState) && daySkipped.length < keys.length;
+    const hasManualSkip = (med.skippedDoseLog?.[day.dateIso] ?? []).some((k) => keys.includes(k));
+    const activeDay = isMedActiveOn(med, day.dateIso, travelState);
+    const allDaySkipped = activeDay && daySkipped.length >= keys.length;
     const state: WeekCell['state'] = isDayComplete(med, day.dateIso, daySkipped)
       ? 'taken'
-      : !scheduled ? 'off' : day.isToday ? 'pending' : 'missed';
+      : allDaySkipped && hasManualSkip
+        ? 'skipped'
+        : !activeDay || allDaySkipped ? 'off' : day.isToday ? 'pending' : 'missed';
     return { dateIso: day.dateIso, dayLabel: day.shortAr, dayOfMonth: Number(day.dateIso.slice(8, 10)), state, isToday: day.isToday };
   });
 

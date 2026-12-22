@@ -104,14 +104,16 @@ export function weekCells(med: MedicationItem, todayIso: string): MedicationWeek
 
 export function rowSubtitle(
   med: MedicationItem,
-  dayDoses: Pick<ResolvedMedicationDaySchedule, 'doses' | 'skippedCount'>
+  dayDoses: Pick<ResolvedMedicationDaySchedule, 'doses' | 'skippedCount'> & Partial<Pick<ResolvedMedicationDaySchedule, 'fastingSkippedCount'>>
 ): string {
   const doseCount = med.times24?.length || (med.time24 ? 1 : 0);
   const dose = doseCount === 1 ? dayDoses.doses[0] : undefined;
   let timing = '';
   if (dose) timing = formatTime24To12h(dose.effectiveTime24, 'ar');
   else if (doseCount > 1) timing = `${doseCount} جرعات`;
-  else if (doseCount === 1 && dayDoses.skippedCount > 0) timing = 'متخطى (صيام)';
+  else if (doseCount === 1 && dayDoses.skippedCount > 0) {
+    timing = (dayDoses.fastingSkippedCount ?? dayDoses.skippedCount) > 0 ? 'متخطى (صيام)' : 'متخطى';
+  }
   const days = med.daysOfWeek
     ?.map((id) => ARABIC_WEEKDAYS.find((day) => day.id === id)?.shortAr)
     .filter(Boolean)

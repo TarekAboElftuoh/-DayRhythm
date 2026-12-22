@@ -99,6 +99,14 @@ describe('history days', () => {
     expect(toggleDay(m, { dateIso: YESTERDAY, todayIso: TODAY, skippedKeys: ['13:00'] })).toBe(m);
   });
 
+  it('a fully manually-skipped past day clears its skips on first tap without charging stock, then takes on second', () => {
+    const skipped = med({ times24: ['08:00'], time24: '08:00', skippedDoseLog: { [YESTERDAY]: ['08:00'] } });
+    const cleared = toggleDay(skipped, { dateIso: YESTERDAY, todayIso: TODAY, skippedKeys: ['08:00'] });
+    expect(cleared).toMatchObject({ skippedDoseLog: {}, remainingDoses: 10 });
+    const taken = toggleDay(cleared, { dateIso: YESTERDAY, todayIso: TODAY, skippedKeys: [] });
+    expect(taken).toMatchObject({ remainingDoses: 9, takenDates: [YESTERDAY] });
+  });
+
   it('keeps 31 days and drops day 32', () => {
     const doseLog = { [addDaysIso(TODAY, -30)]: ['08:00'], [addDaysIso(TODAY, -31)]: ['08:00'] };
     expect(Object.keys(sanitizeMedicationItem(med({ doseLog })).doseLog ?? {})).toEqual([addDaysIso(TODAY, -30)]);

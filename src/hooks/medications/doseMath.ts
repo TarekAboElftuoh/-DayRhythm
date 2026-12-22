@@ -92,10 +92,16 @@ export function applyDose(med: MedicationItem, change: DoseChange): MedicationIt
   return isDayComplete(draft, dateIso, skippedKeys) ? { ...draft, takenDates: [...otherDates, dateIso].sort() } : draft;
 }
 
-/** A past-day chip: completes the missing doses, or clears a day that is already complete. */
+/** A past-day chip: clears a fully manually-skipped day, completes missing doses, or clears a complete day. */
 export function toggleDay(med: MedicationItem, p: { dateIso: string; todayIso: string; skippedKeys?: string[] }): MedicationItem {
-  const action = isDayComplete(med, p.dateIso, p.skippedKeys) ? ('undo' as const) : ('take' as const);
-  return medDoseKeys(med).reduce((m, doseKey) => applyDose(m, { ...p, doseKey, action }), med);
+  const keys = medDoseKeys(med);
+  const manualSkips = (med.skippedDoseLog?.[p.dateIso] ?? []).filter((k) => keys.includes(k));
+  const complete = isDayComplete(med, p.dateIso, p.skippedKeys);
+  if (!complete && manualSkips.length > 0 && keys.every((k) => manualSkips.includes(k) || (p.skippedKeys ?? []).includes(k))) {
+    return manualSkips.reduce((m, doseKey) => applyDose(m, { ...p, doseKey, action: 'undo' }), med);
+  }
+  const action = complete ? ('undo' as const) : ('take' as const);
+  return keys.reduce((m, doseKey) => applyDose(m, { ...p, doseKey, action }), med);
 }
 
 /** The dose a key-less tap means: the latest one already due, else the next one. */

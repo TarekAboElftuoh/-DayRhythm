@@ -2,7 +2,7 @@ import React from 'react';
 import { CalendarDays, Check, X } from 'lucide-react';
 import { EmptyState } from '../../ui/EmptyState';
 
-export type WeekCellState = 'taken' | 'missed' | 'pending' | 'off';
+export type WeekCellState = 'taken' | 'missed' | 'skipped' | 'pending' | 'off';
 
 export interface WeekCell {
   /** YYYY-MM-DD */
@@ -23,6 +23,7 @@ export interface WeekStripProps {
 const TONE: Record<WeekCellState, string> = {
   taken: 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]',
   missed: 'border-rose-400/40 bg-rose-400/10 text-rose-300 sun:border-rose-700/40 sun:bg-rose-500/10 sun:text-rose-800',
+  skipped: 'border-amber-400/40 bg-amber-400/10 text-amber-300 sun:border-amber-700/40 sun:bg-amber-500/10 sun:text-amber-800',
   pending: 'border-hairline bg-transparent text-ink',
   off: 'border-transparent bg-ink/5 text-[var(--text-muted)]',
 };
@@ -45,10 +46,11 @@ export function WeekStrip({ cells, onToggle, className = '' }: WeekStripProps): 
           disabled={c.state === 'off'}
           onClick={() => onToggle(c.dateIso)}
           aria-pressed={c.state === 'taken'}
-          aria-label={`${c.dayLabel} ${c.dayOfMonth}`}
+          aria-label={c.state === 'skipped' ? `${c.dayLabel} ${c.dayOfMonth} · متخطى، اضغط للتراجع` : `${c.dayLabel} ${c.dayOfMonth}`}
           className={`dr-press dr-press--chip flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg border text-[11px] cursor-pointer disabled:cursor-default ${TONE[c.state]} ${c.isToday ? 'ring-1 ring-[var(--dr-aqua)]/60' : ''}`}
         >
           <span>{c.dayLabel}</span>
+          <span className="sr-only"><bdi dir="ltr">{c.dayOfMonth}</bdi></span>
           <span className="inline-flex h-4 items-center justify-center text-xs font-semibold">
             <CellStateMark state={c.state} />
           </span>

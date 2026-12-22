@@ -53,6 +53,22 @@ export interface ResolvedMedicationDaySchedule {
   policy: MedicationFastingPolicy;
   doses: ResolvedMedicationDose[];
   skippedCount: number;
+  /** Count of doses skipped specifically by fasting policy (excludes manual skips). */
+  fastingSkippedCount: number;
+}
+
+/** True when a daytime dose would have been deferred to after-Maghrib or skipped while fasting. */
+export function wasDoseDeferredByFasting(
+  med: MedicationItem,
+  doseMin: number,
+  fajrMin: number,
+  maghribMin: number
+): boolean {
+  if (doseMin < fajrMin || doseMin >= maghribMin) return false;
+  const policy: MedicationFastingPolicy = med.fastingPolicy ?? 'auto-nearest';
+  if (policy === 'skip' || policy === 'after-maghrib') return true;
+  if (policy === 'auto-nearest') return doseMin - fajrMin >= maghribMin - doseMin;
+  return false;
 }
 
 /**
@@ -74,7 +90,7 @@ export function resolveMedicationDosesForDay(
   const iftarShiftMin = options.iftarMin ?? wrap1440(options.maghribMin + 15);
 
   const doses: Array<Omit<ResolvedMedicationDose, 'collides'>> = [];
-  let skippedCount = 0;
+  let fastingSkippedCount = 0;
 
   for (const doseKey of rawTimes) {
     const m = doseKey.match(/^(\d{1,2}):(\d{2})$/);
@@ -97,7 +113,7 @@ export function resolveMedicationDosesForDay(
     }
 
     if (policy === 'skip') {
-      skippedCount += 1;
+      fastingSkippedCount += 1;
       continue;
     }
 
@@ -136,7 +152,12 @@ export function resolveMedicationDosesForDay(
   // Count collisions before removing manual skips so sibling alarm identities stay stable.
   const skipped = options.dateIso ? med.skippedDoseLog?.[options.dateIso] : undefined;
   const pending = doses.filter((d) => !skipped?.includes(d.originalTime24));
-  return { med, policy, doses: pending.map((d) => ({ ...d, collides: (perMinute.get(d.effectiveMin) ?? 0) > 1 })),
-    skippedCount: skippedCount + doses.length - pending.length };
+  return {
+    med,
+    policy,
+    doses: pending.map((d) => ({ ...d, collides: (perMinute.get(d.effectiveMin) ?? 0) > 1 })),
+    skippedCount: fastingSkippedCount + doses.length - pending.length,
+    fastingSkippedCount,
+  };
 }
 

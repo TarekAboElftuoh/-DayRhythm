@@ -144,6 +144,13 @@ describe('rowSubtitle', () => {
     expect(rowSubtitle(med, resolveMedicationDosesForDay(med, fastingDay))).toBe('2 جرعات');
     expect(rowSubtitle(single, resolveMedicationDosesForDay(single, fastingDay))).toBe('متخطى (صيام)');
   });
+
+  it('distinguishes a manual skip from a fasting skip on a single-dose medication', () => {
+    const manual = medication({ time24: '08:00', skippedDoseLog: { [today]: ['08:00'] } });
+    expect(rowSubtitle(manual, resolveMedicationDosesForDay(manual, day))).toBe('متخطى');
+    const fasting = medication({ time24: '08:00', fastingPolicy: 'skip' });
+    expect(rowSubtitle(fasting, resolveMedicationDosesForDay(fasting, fastingDay))).toBe('متخطى (صيام)');
+  });
 });
 
 describe('estimateCourseEnd', () => {
