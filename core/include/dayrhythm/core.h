@@ -2,8 +2,11 @@
 #include <cstddef>
 #include <cstdint>
 
-#if defined(_WIN32) && !defined(DR_STATIC)
-  #if defined(DR_BUILDING_SHARED)
+#if defined(_WIN32)
+  // MSVC has no __attribute__, so static builds (the tests) get no decoration at all.
+  #if defined(DR_STATIC)
+    #define DR_API
+  #elif defined(DR_BUILDING_SHARED)
     #define DR_API __declspec(dllexport)
   #else
     #define DR_API __declspec(dllimport)

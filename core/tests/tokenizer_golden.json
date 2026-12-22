@@ -1,0 +1,26 @@
+{
+  "note": "Egyptian strings. CI compares SentencePiece ids from the shared core with Hugging Face (.github/workflows/ai-models.yml).",
+  "strings": [
+    "query: شربت كوباية مية",
+    "query: ضيف مهمة أجيب عيش بعد العصر",
+    "query: عندي إيه بكرا؟",
+    "query: أجّله عشر دقايق",
+    "query: خلي هدف المية 3 لتر",
+    "query: اقلب الوضع الغامق",
+    "query: لا رجّع آخر كوباية، ضغطت غلط",
+    "query: أخدت فيتامين د",
+    "query: حط لي ميعاد دكتور السنان يوم الخميس الساعة ٦ بالليل",
+    "query: 7ot meeting el sa3a 4 el 3asr bokra",
+    "query: ebda2 focus 50 de2ee2a",
+    "query: ضيف مهمة review الـ report بكرا الساعة 10",
+    "query: wa2af tazkeer el mayya",
+    "query: افتكر إني مبشربش قهوة بعد المغرب",
+    "query: امسح كل حاجة",
+    "passage: وقف التايمر ثواني",
+    "passage: أنا صايم النهارده",
+    "passage:    مسافات    كتير   في النص  ",
+    "passage: إيقاع اليوم 🌙 تم خلاص",
+    "passage: ﻻ لأ لإ ـــ مَدّة ١٢:٣٠ ص/م",
+    "passage: fadel kam de2ee2a fel focus?"
+  ]
+}

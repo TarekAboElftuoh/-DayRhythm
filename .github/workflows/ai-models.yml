@@ -1,0 +1,83 @@
+name: AI model gates
+# Manual only. Downloads the pinned Pack 1 and Pack 2 files and publishes nothing.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tokenizer:
+    name: Tokenizer ids equal Hugging Face
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "transformers>=4.48,<5" sentencepiece protobuf
+      - name: Build and compare
+        run: |
+          cmake -S core -B core/build-linux -DCMAKE_BUILD_TYPE=Release
+          cmake --build core/build-linux --parallel
+          ctest --test-dir core/build-linux --output-on-failure
+          python scripts/ai-gate/fetch.py router-e5 sentencepiece.bpe.model "$RUNNER_TEMP/sp.model"
+          python scripts/ai-gate/hf_ids.py "$RUNNER_TEMP/expected.tsv"
+          core/build-linux/dayrhythm_tokenizer_test "$RUNNER_TEMP/sp.model" "$RUNNER_TEMP/expected.tsv"
+
+  router:
+    name: P4.5 router accuracy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "transformers>=4.48,<5" onnxruntime==1.23.2 numpy
+      - run: pnpm install --frozen-lockfile
+      - name: Embed with the pinned INT8 file
+        run: |
+          python scripts/ai-gate/fetch.py router-e5 model_int8.onnx "$RUNNER_TEMP/e5.onnx"
+          python scripts/ai-gate/embed.py "$RUNNER_TEMP/e5.onnx" "$RUNNER_TEMP/vectors.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-gate-vectors
+          path: ${{ runner.temp }}/vectors.json
+          retention-days: 3
+      - name: Gate
+        run: AI_GATE_VECTORS="$RUNNER_TEMP/vectors.json" pnpm exec vitest run src/ai/router/routerGate.test.ts
+
+  llm:
+    name: P4.9 small model accuracy
+    needs: router
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: ai-gate-vectors
+          path: ${{ runner.temp }}
+      - name: Start llama-server b13633
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download b13633 --repo ggml-org/llama.cpp --pattern llama-b13633-bin-ubuntu-x64.tar.gz --dir "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/llama" && tar -xzf "$RUNNER_TEMP/llama-b13633-bin-ubuntu-x64.tar.gz" -C "$RUNNER_TEMP/llama"
+          python3 scripts/ai-gate/fetch.py llm-lfm LFM2.5-350M-Q4_K_M.gguf "$RUNNER_TEMP/lfm.gguf"
+          server=$(find "$RUNNER_TEMP/llama" -name llama-server -type f | head -1)
+          LD_LIBRARY_PATH=$(dirname "$server") nohup "$server" -m "$RUNNER_TEMP/lfm.gguf" -c 2048 --jinja --host 127.0.0.1 --port 8080 > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8080/health && exit 0; sleep 2; done
+          cat "$RUNNER_TEMP/server.log"; exit 1
+      - name: Gate
+        run: AI_GATE_LLM_URL=http://127.0.0.1:8080 AI_GATE_VECTORS="$RUNNER_TEMP/vectors.json" pnpm exec vitest run src/ai/local/llmGate.test.ts

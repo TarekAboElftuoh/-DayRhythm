@@ -1,4 +1,4 @@
-import { useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useEffect, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type {
   AppLanguage,
   CreativeActivityPlacement, DynamicHabit, GeoLocation, GoogleCalendarEventItem, DayTask,
@@ -8,6 +8,8 @@ import type { AssistantMode } from './types';
 import { getAiAccount, isAiAccount } from '../../ai/memory/accountScope';
 import { getProviderMode } from '../../ai/providerMode';
 import { routeProviderTurn } from '../../ai/providerRouter';
+import { getLocalBrain } from '../../ai/local/localBrain';
+import { refreshLocalPacks } from '../../ai/local/localPacks';
 import { getRollingContext } from '../../ai/memory/rollingContext';
 import { getStyleTone, getStyleExamples } from '../../ai/memory/styleStore';
 import { DEFAULT_TZ } from '../../engines/prayerEngine';
@@ -87,6 +89,8 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     setGpsStatus,
   });
 
+  useEffect(() => { void refreshLocalPacks(); }, []);
+
   const serializedMemories = useMemo(
     () => memories.map((m) => ({ id: m.id, category: m.category, ruleText: m.ruleText, source: m.source })),
     [memories]
@@ -157,11 +161,18 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       setGeminiStatus: (next: Parameters<typeof setGeminiStatus>[0]) => { if (!signal.aborted) setGeminiStatus(next); },
     };
     try {
+      const timeZone = p.dayState?.timeZone ?? activeLocation.timeZone ?? lifeProfile.currentTimeZone ?? DEFAULT_TZ;
+      const online = navigator.onLine !== false;
+      const local = getLocalBrain({
+        text: query, timeZone, day: p.dayState, settingsSnapshot: currentSettingsSnapshot,
+        events: calendarEvents.filter((e) => Date.parse(e.end || e.start) >= startedAt),
+        tasks: dayTasks, medications, habits, creative: creativePlacements.map(({ activity }) => activity),
+        mayWait: !online || getProviderMode(account) === 'local',
+      });
       const result = await routeProviderTurn<LocalReply | null, typeof shared>({
-        mode: getProviderMode(account), lane: activeMode, online: navigator.onLine !== false,
-        context: shared, signal, allowLocalAnswer: false,
-        tierZero: () => runAssistantTierZero(query, streamId, p.dayState?.timeZone ??
-          activeLocation.timeZone ?? lifeProfile.currentTimeZone ?? DEFAULT_TZ, p.dayState, p.onLogTierZeroWater),
+        mode: getProviderMode(account, Boolean(local)), lane: activeMode, online,
+        context: shared, signal, local, allowLocalAnswer: Boolean(local?.answer),
+        tierZero: () => runAssistantTierZero(query, streamId, timeZone, p.dayState, p.onLogTierZeroWater),
         cloud: async (request, requestSignal, onTextStarted) => {
           if (activeMode === 'chat') {
             const memoryContext = [getRollingContext()?.summary, getStyleTone(),

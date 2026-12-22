@@ -86,3 +86,12 @@ describe('AI provider routing', () => {
     await expect(unrelated).rejects.toMatchObject({ name: 'AbortError' });
   });
 });
+
+describe('online fallback with nothing local to say', () => {
+  it('reports the cloud error instead of "no internet"', async () => {
+    const error = Object.assign(new Error('overloaded'), { status: 503 });
+    const turn = { ...defaultTurn(), local: { answer: vi.fn(async () => undefined) } };
+    turn.cloud.mockRejectedValue(error);
+    await expect(routeProviderTurn(turn)).rejects.toBe(error);
+  });
+});

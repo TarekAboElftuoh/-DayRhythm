@@ -39,6 +39,15 @@ function fallbackError(error: unknown): boolean {
 export async function routeProviderTurn<T, C>(turn: ProviderTurn<T, C>): Promise<ProviderTurnResult<T>> {
   const { mode, lane, online, context, signal, local } = turn;
   signal.throwIfAborted();
+  // A broken or missing engine falls through instead of failing the turn. Aborts still stop it.
+  const quietly = async (run: (context: C, signal: AbortSignal) => Promise<T | undefined>) => {
+    try {
+      return await run(context, signal);
+    } catch {
+      signal.throwIfAborted();
+      return undefined;
+    }
+  };
   if (lane !== 'chat') {
     if (!online || mode === 'local') return { unavailable: 'internet' };
     const value = await turn.cloud(context, signal, () => undefined);
@@ -49,15 +58,16 @@ export async function routeProviderTurn<T, C>(turn: ProviderTurn<T, C>): Promise
   const immediate = turn.tierZero();
   if (immediate !== undefined) return { provider: 'tier0', value: immediate };
   const localAnswer = async (): Promise<ProviderTurnResult<T>> => {
-    if (!local) return { unavailable: 'pack' };
+    // Pack 1 alone can classify but not answer: the missing piece is still a pack.
+    if (!local?.answer) return { unavailable: 'pack' };
     if (!turn.allowLocalAnswer) return { unavailable: 'internet' };
-    const value = await local?.answer?.(context, signal);
+    const value = await quietly(local.answer);
     signal.throwIfAborted();
     return value === undefined ? { unavailable: 'internet' } : { provider: 'local', value };
   };
 
   if (mode !== 'cloud') {
-    const value = await local?.classify?.(context, signal);
+    const value = local?.classify ? await quietly(local.classify) : undefined;
     signal.throwIfAborted();
     if (value !== undefined) return { provider: 'local', value };
     if (mode === 'local' || (!online && local)) return localAnswer();
@@ -89,7 +99,12 @@ export async function routeProviderTurn<T, C>(turn: ProviderTurn<T, C>): Promise
   } catch (error) {
     signal.throwIfAborted();
     if (!textStarted && (slow || fallbackError(error))) {
-      if (canFallback) return localAnswer();
+      if (canFallback) {
+        const fallback = await localAnswer();
+        if (!('unavailable' in fallback)) return fallback;
+        // Online with nothing local to say: report the cloud failure, not "no internet".
+        throw slow ? Object.assign(new Error('تعذر الرد من المساعد.'), { status: 503 }) : error;
+      }
       if (mode === 'cloud' && local && rateLimited(error)) return { unavailable: 'switch-local' };
     }
     throw error;
