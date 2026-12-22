@@ -1,22 +1,15 @@
 package app.dayrhythm.mobile;
 
-import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.graphics.Color;
 import android.media.AudioManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
-import android.view.View;
-import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.widget.FrameLayout;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
@@ -38,14 +31,7 @@ public class MainActivity extends ComponentActivity {
     static final String APP_ORIGIN = "https://gen-lang-client-0625331922.web.app/index.html";
 
     static boolean isTrustedAppOrigin(Uri uri) {
-        if (uri == null) return false;
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        int port = uri.getPort();
-        return "https".equalsIgnoreCase(scheme)
-                && APP_HOST.equalsIgnoreCase(host)
-                && (port == -1 || port == 443)
-                && uri.getUserInfo() == null;
+        return MainWebViewFactory.isTrustedAppOrigin(uri);
     }
 
     static boolean isTrustedAppOrigin(String origin) {
@@ -56,9 +42,10 @@ public class MainActivity extends ComponentActivity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView webView;
     private final OnBackPressedCallback webBack = new OnBackPressedCallback(false) {
-        @Override public void handleOnBackPressed() { handleBackPress(); }
+        @Override public void handleOnBackPressed() {
+            MainWebViewFactory.handleBackPress(webView, () -> moveTaskToBack(true));
+        }
     };
-    private WebViewAssetLoader assetLoader;
     private final BatteryTelemetry battery = new BatteryTelemetry(this);
     private final AmbientLight ambientLight = new AmbientLight(this);
     private final AndroidPermissionsHelper permissions = new AndroidPermissionsHelper(this);
@@ -116,14 +103,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     public void evaluateJavascriptInWebView(String script) {
-        if (webView != null && script != null) {
-            webView.post(() -> {
-                try {
-                    webView.evaluateJavascript(script, null);
-                } catch (Exception ignored) {
-                }
-            });
-        }
+        MainWebViewFactory.evaluateJavascript(webView, script);
     }
 
     @Override
@@ -132,10 +112,8 @@ public class MainActivity extends ComponentActivity {
         super.onCreate(savedInstanceState);
         ReminderAlarmReceiver.stopRinging();
         setVolumeControlStream(AudioManager.STREAM_ALARM);
-
         GitHubUpdater.cleanupOldOtaReleases(this);
-        assetLoader = SpaAssetLoader.build(this);
-
+        WebViewAssetLoader assetLoader = SpaAssetLoader.build(this);
         DayRhythmSyncService.startServiceCompat(this);
         UpdateCheckWorker.schedulePeriodicCheck(this);
 
@@ -155,7 +133,10 @@ public class MainActivity extends ComponentActivity {
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
 
         updates.purgeStaleOtaIfApkUpdated();
-        buildWebViewUi();
+        webView = MainWebViewFactory.install(this, assetLoader,
+                new DayRhythmJsBridge(this, executor, permissions, voice, battery), permissions, battery, updates);
+        String widgetAction = VoiceAndWidgetHandler.readWidgetAction(getIntent());
+        webView.loadUrl(widgetAction != null ? APP_ORIGIN + "?action=" + widgetAction : APP_ORIGIN);
 
         getOnBackPressedDispatcher().addCallback(this, webBack);
         updates.handleIncomingUpdateIntent(getIntent());
@@ -193,16 +174,6 @@ public class MainActivity extends ComponentActivity {
         setIntent(intent);
         updates.handleIncomingUpdateIntent(intent);
         voice.handleWidgetIntent(intent, true);
-    }
-
-    private void handleBackPress() {
-        if (webView == null) { moveTaskToBack(true); return; }
-        String js = "(function(){var ev=new CustomEvent('dayrhythm:back-press',{cancelable:true});window.dispatchEvent(ev);return ev.defaultPrevented;})();";
-        webView.evaluateJavascript(js, value -> {
-            if ("true".equals(value)) return;
-            if (webView != null && webView.canGoBack()) webView.goBack();
-            else moveTaskToBack(true);
-        });
     }
 
     void setBackRootState(boolean atRoot) {
@@ -265,46 +236,5 @@ public class MainActivity extends ComponentActivity {
     int dp(int value) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private void buildWebViewUi() {
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
-
-        webView = new WebView(this);
-        webView.setBackgroundColor(Color.BLACK);
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        settings.setGeolocationEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        settings.setSupportMultipleWindows(true);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        }
-
-        // Remove WebView markers ("; wv" & "Version/4.0") so Google OAuth never rejects with 403 disallowed_useragent
-        settings.setUserAgentString(AppWebChromeClient.sanitizeUserAgent(settings.getUserAgentString()));
-        CookieManager cm = CookieManager.getInstance();
-        cm.setAcceptCookie(true);
-        cm.setAcceptThirdPartyCookies(webView, true);
-        webView.addJavascriptInterface(
-                new DayRhythmJsBridge(this, executor, permissions, voice, battery), "DayRhythmNative");
-        webView.setWebViewClient(new AppWebViewClient(this, assetLoader, battery));
-        webView.setWebChromeClient(new AppWebChromeClient(this, assetLoader, permissions));
-        root.addView(webView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-        ));
-
-        updates.attachBanner(root);
-        ImeVisibilityHelper.attach(root, () -> webView);
-        setContentView(root);
-        String widgetAction = VoiceAndWidgetHandler.readWidgetAction(getIntent());
-        webView.loadUrl(widgetAction != null ? APP_ORIGIN + "?action=" + widgetAction : APP_ORIGIN);
     }
 }

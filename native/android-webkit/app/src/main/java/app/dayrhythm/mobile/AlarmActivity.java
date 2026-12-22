@@ -5,10 +5,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -30,7 +26,7 @@ import java.util.Locale;
  * - 3-tier Snooze row (5m, 10m, 15m)
  * - Dismiss-only action
  */
-public class AlarmActivity extends Activity implements SensorEventListener {
+public class AlarmActivity extends Activity {
     public static final String ACTION_CLOSE_ALARM_UI = "app.dayrhythm.mobile.ACTION_CLOSE_ALARM_UI";
     public static volatile AlarmActivity activeInstance = null;
 
@@ -45,75 +41,23 @@ public class AlarmActivity extends Activity implements SensorEventListener {
     };
     private AlarmScreenViewBuilder cardScreen = null;
     private PowerManager.WakeLock activityWakeLock = null;
-    private SensorManager sensors;
-    private boolean flipArmed, covered, wasFlat;
+    private final AlarmFlipController flipController = new AlarmFlipController(this, handler, this::sendSnoozeAction);
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (!AlarmAudioEngine.isRingingFor(notificationId())) return;
-        sensors = getSystemService(SensorManager.class);
-        if (sensors == null) return;
-        listenFor(Sensor.TYPE_PROXIMITY);
-        listenFor(Sensor.TYPE_ACCELEROMETER);
-    }
-
-    private void listenFor(int type) {
-        Sensor sensor = sensors.getDefaultSensor(type);
-        if (sensor != null) sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME, handler);
-    }
-
-    private int notificationId() {
-        return getIntent().getIntExtra(ReminderAlarmReceiver.EXTRA_NOTIF_ID, -1);
-    }
-
-    @Override
-    public void onSensorChanged(SensorEvent event) {
-        if (sensors == null || isFinishing()) return;
-        int notifId = notificationId();
-        if (!AlarmAudioEngine.isRingingFor(notifId)) {
-            stopListening();
-            return;
-        }
-        if (event.sensor.getType() == Sensor.TYPE_PROXIMITY) {
-            covered = event.values[0] < event.sensor.getMaximumRange();
-            return;
-        }
-
-        float x = event.values[0], y = event.values[1], z = event.values[2];
-        float gravity = SensorManager.GRAVITY_EARTH;
-        float magnitude = (float) Math.sqrt(x * x + y * y + z * z);
-        if (flipArmed && z < -0.85f * magnitude && z < -0.75f * gravity) {
-            int minutes = getIntent().getIntExtra(ReminderAlarmReceiver.EXTRA_SNOOZE_MIN, 5);
-            sendSnoozeAction(minutes);
-            return;
-        }
-        boolean tiltedUp = wasFlat && z >= 0f && z < 0.7f * gravity;
-        boolean acceleratedUp = magnitude > gravity + 1.35f && z >= 0f;
-        if (flipArmed && !covered && (tiltedUp || acceleratedUp)) {
-            AlarmAudioEngine.lowerVolumeForLift(notifId);
-        }
-        flipArmed |= z > -0.5f * gravity;
-        wasFlat |= Math.abs(z) > 0.9f * gravity;
-    }
-
-    @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
-
-    private void stopListening() {
-        if (sensors != null) sensors.unregisterListener(this);
-        sensors = null;
-        flipArmed = covered = wasFlat = false;
+        flipController.start();
     }
 
     @Override
     protected void onPause() {
-        stopListening();
+        flipController.stop();
         super.onPause();
     }
 
     @Override
     public void finish() {
-        stopListening();
+        flipController.stop();
         super.finish();
     }
 
@@ -264,7 +208,7 @@ public class AlarmActivity extends Activity implements SensorEventListener {
 
     @Override
     protected void onDestroy() {
-        stopListening();
+        flipController.stop();
         if (activeInstance == this) {
             activeInstance = null;
         }
