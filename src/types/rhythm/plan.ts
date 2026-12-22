@@ -97,6 +97,7 @@ export interface PendingProposal extends Partial<AiRuntimeActionLists> {
 }
 
 export interface PersistedChatMessage {
+  provider?: import('../../ai/providerMode').AiMessageProvider;
   id: string;
   role: 'user' | 'model';
   mode: 'chat' | 'maps' | 'search';

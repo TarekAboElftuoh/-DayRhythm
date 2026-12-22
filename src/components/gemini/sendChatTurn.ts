@@ -52,6 +52,7 @@ export interface SendChatTurnArgs {
   dayState?: import('../../ai/localReadState').GeminiDayState;
   onChangeMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
   setStreamStatus: (s: string) => void;
+  onTextStarted?: () => void;
   setStreamingMsgId: (id: string | null) => void;
   setGeminiStatus: React.Dispatch<React.SetStateAction<GeminiConnectionStatus>>;
 }
@@ -64,7 +65,6 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     habits, resolvedHabits, creativePlacements, currentSettingsSnapshot,
     onChangeMessages, setStreamStatus, setStreamingMsgId, setGeminiStatus,
   } = args;
-
   const chatHistory = buildNormalizedHistory(messages);
   const timeBucket10m = Math.floor(Date.now() / (10 * 60_000));
   const contextDependent = isContextDependentChatQuery(query);
@@ -72,9 +72,8 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
   const todayLocalIso = getDateIsoInTimeZone(activeTz);
   const localReadState = { day: args.dayState, calendarEvents, dayTasks, medications, habits, resolvedHabits };
   const wireTasks = dayTasks.slice(0, 30).map(toWireTask);
-
   const clientCacheKey = buildClientGeminiCacheKey([
-    'chat_v3',
+    'chat_v3_cloud',
     todayLocalIso,
     timeBucket10m,
     normalizedQueryKey,
@@ -87,14 +86,14 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     habits.map((h) => `${h.id}:${h.status}:${h.anchor}:${h.completedDates.includes(todayLocalIso)}`),
     args.dayState?.weather?.fetchedAtIso, args.dayState?.sync, args.dayState?.hydrationHistory.at(-1),
   ]);
-
   if (!bypassCache) {
     const hit = getCachedGeminiResponse(clientCacheKey);
     if (hit) {
+      args.onTextStarted?.();
       onChangeMessages((prev) => [
         ...prev,
         {
-          id: streamId, role: 'model', mode: 'chat', text: hit.text,
+          id: streamId, role: 'model', mode: 'chat', provider: 'cloud', text: hit.text,
           createdAtIso: new Date().toISOString(), sources: hit.sources, latencyMs: 1,
           memoriesAppliedCount: hit.memoriesAppliedCount ?? memoriesCount, cached: true, retryPrompt: query,
         },
@@ -102,7 +101,6 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       return;
     }
   }
-
   const requestBody = {
     message: query,
     localReadState,
@@ -168,6 +166,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     cached?: boolean;
     usedReadTools?: boolean;
   }) => {
+    signal.throwIfAborted(); args.onTextStarted?.();
     const latencyMs = payload.latencyMs ?? Math.max(1, Date.now() - startedAt);
     setGeminiStatus({
       ok: true, connected: true, status: 'online',
@@ -184,7 +183,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       );
     }
     const finalMsg: PersistedChatMessage = {
-      id: streamId, role: 'model', mode: 'chat', text: finalText, createdAtIso: new Date().toISOString(),
+      id: streamId, role: 'model', mode: 'chat', provider: 'cloud', text: finalText, createdAtIso: new Date().toISOString(),
       sources: finalSources, pendingProposal: preparedProposal, latencyMs,
       memoriesAppliedCount: payload.memoriesAppliedCount ?? memoriesCount,
       cached: Boolean(payload.cached), retryPrompt: payload.cached ? query : undefined,
@@ -201,10 +200,11 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     signal,
     onStatus: setStreamStatus,
     onDelta: (deltaText: string) => {
+      signal.throwIfAborted(); args.onTextStarted?.();
       if (!streamInserted) {
         streamInserted = true;
         setStreamingMsgId(streamId);
-        onChangeMessages((prev) => [...prev, { id: streamId, role: 'model', mode: 'chat', text: deltaText, createdAtIso: new Date().toISOString() }]);
+        onChangeMessages((prev) => [...prev, { id: streamId, role: 'model', mode: 'chat', provider: 'cloud', text: deltaText, createdAtIso: new Date().toISOString() }]);
       } else {
         onChangeMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, text: m.text + deltaText } : m)));
       }
@@ -227,14 +227,14 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
   }
 
   if (!streamedSuccessfully) {
-    const { ok, data } = await apiFetchJson<{
+    const { ok, data, status } = await apiFetchJson<{
       text?: string; error?: string; sources?: Array<{ title: string; uri: string }>;
       pendingProposal?: PersistedChatMessage['pendingProposal']; latencyMs?: number;
       memoriesAppliedCount?: number; model?: string; cached?: boolean; usedReadTools?: boolean;
     }>('/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody), signal,
     });
-    if (!ok) throw new Error(data.error || 'تعذر الرد من المساعد.');
+    if (!ok) throw Object.assign(new Error(data.error || 'تعذر الرد من المساعد.'), { status });
     finalize(data);
   }
 }

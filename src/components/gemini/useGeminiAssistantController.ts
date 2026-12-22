@@ -6,6 +6,8 @@ import { useVoiceInput } from './useVoiceInput';
 import { useProposalActions } from './useProposalActions';
 import { useGeminiConnection } from './useGeminiConnection';
 import { useGeminiScrollAndAutoSend } from './useGeminiScrollAndAutoSend';
+import { getAiAccount, isAiAccount } from '../../ai/memory/accountScope';
+import { confirmedAssistantProposal } from './assistantLearning';
 import { useGeminiChatController } from './useGeminiChatController';
 
 /**
@@ -42,6 +44,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     lifeProfile, currentSettingsSnapshot, onApplySettingsPatch, onApplyAppSettings,
     onApplyProfileUpdates, onExecuteMemoryActions, onExecuteCalendarActions, onExecuteTaskActions,
     onExecuteMedicationActions, onExecuteCreativeActions, onExecuteHabitActions, onChangeMessages, runtimeActions,
+    onConfirmed: (id, proposal) => confirmedAssistantProposal(id, proposal, messages),
   });
 
   const abortControllersRef = useRef<Record<AssistantMode, AbortController | null>>({ chat: null, maps: null, search: null });
@@ -106,6 +109,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     creativePlacements,
     currentSettingsSnapshot,
     dayState: props.dayState,
+    onLogTierZeroWater: props.onLogTierZeroWater,
     setGeminiStatus: conn.setGeminiStatus,
   });
 
@@ -140,8 +144,10 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
       const queue = readChatOfflineQueue();
       if (queue.length === 0) return;
       flushing = true;
+      const account = getAiAccount();
       try {
         for (const item of queue) {
+          if (!isAiAccount(account) || !readChatOfflineQueue().some(({ id }) => id === item.id)) break;
           writeChatOfflineQueue(readChatOfflineQueue().filter((q) => q.id !== item.id));
           await sendMessageRef.current(item.text, item.mode, { queuedId: item.id });
         }

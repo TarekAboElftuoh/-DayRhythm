@@ -25,6 +25,7 @@ import {
   parseIsoToTimeZoneInfo,
 } from '../../engines/prayerEngine';
 import { clearGeminiClientCache } from '../../services/api/cache';
+import { AI_CONTEXT_PREFIX, AI_MODE_PREFIX } from '../../ai/memory/accountScope';
 import { CHAT_STORAGE_KEY } from './welcomeMessage';
 import { SCHEMA_VERSION } from '../schemaMigration';
 import { filterDeletedHabits, HABITS_DELETED_IDS_STORAGE_KEY, HABITS_UPDATED_AT_STORAGE_KEY } from '../deletedHabits';
@@ -75,7 +76,7 @@ const PERSONAL_KEYS = [
   'dayrhythm_firestore_updated_at_v1', // literal: useSunlightAndUiRefs imports this module
 ];
 
-const PERSONAL_KEY_PREFIXES = [OFFLINE_CAL_PREFIX, OFFLINE_TASKS_PREFIX, OFFLINE_GMAIL_PREFIX, 'dayrhythm_spirc_pending_ops_'];
+const PERSONAL_KEY_PREFIXES = [OFFLINE_CAL_PREFIX, OFFLINE_TASKS_PREFIX, OFFLINE_GMAIL_PREFIX, 'dayrhythm_spirc_pending_ops_', AI_CONTEXT_PREFIX, AI_MODE_PREFIX];
 /** Autosave of the core state; keeps `schemaVersion` and any field it doesn't own. */
 export function saveCoreStateSnapshot(snapshot: Record<string, unknown>): void {
   try {

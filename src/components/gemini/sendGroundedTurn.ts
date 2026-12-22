@@ -51,7 +51,7 @@ export async function sendGroundedTurn(args: SendGroundedTurnArgs): Promise<void
       onChangeMessages((prev) => [
         ...prev,
         {
-          id: streamId, role: 'model', mode, text: hit.text, createdAtIso: new Date().toISOString(),
+          id: streamId, role: 'model', provider: 'cloud', mode, text: hit.text, createdAtIso: new Date().toISOString(),
           ...(isMaps ? { places: hit.places ?? [] } : { sources: hit.sources ?? [] }),
           latencyMs: 1, memoriesAppliedCount: hit.memoriesAppliedCount ?? memoriesCount,
           cached: true, retryPrompt: query,
@@ -94,7 +94,7 @@ export async function sendGroundedTurn(args: SendGroundedTurnArgs): Promise<void
       (isMaps ? 20 : 10) * 60_000
     );
     const finalMsg: PersistedChatMessage = {
-      id: streamId, role: 'model', mode, text: finalText, createdAtIso: new Date().toISOString(),
+      id: streamId, role: 'model', provider: 'cloud', mode, text: finalText, createdAtIso: new Date().toISOString(),
       places: finalPlaces, sources: finalSources, latencyMs,
       memoriesAppliedCount: payload.memoriesAppliedCount ?? memoriesCount,
       cached: Boolean(payload.cached), retryPrompt: payload.cached ? query : undefined,
@@ -115,7 +115,7 @@ export async function sendGroundedTurn(args: SendGroundedTurnArgs): Promise<void
         if (!streamInserted) {
           streamInserted = true;
           setStreamingMsgId(streamId);
-          onChangeMessages((prev) => [...prev, { id: streamId, role: 'model', mode, text: deltaText, createdAtIso: new Date().toISOString() }]);
+          onChangeMessages((prev) => [...prev, { id: streamId, role: 'model', provider: 'cloud', mode, text: deltaText, createdAtIso: new Date().toISOString() }]);
         } else {
           onChangeMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, text: m.text + deltaText } : m)));
         }

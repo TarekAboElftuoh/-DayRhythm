@@ -19,6 +19,7 @@ import type {
   MemoryItem,
 } from '../../types/dayrhythm';
 import { PermanentMemoryEditor } from '../lifeProfile/GeminiMemorySection';
+import { AssistantMemoryControls } from './AssistantMemoryControls';
 import { WorkspaceSidebarLists } from './WorkspaceSidebarLists';
 import type { SidebarTab } from './types';
 import { GlassButton } from '../ui/GlassButton';
@@ -130,6 +131,7 @@ export const WorkspaceSidebar: React.FC<{
             )}
           </div>
 
+          <AssistantMemoryControls />
           <PermanentMemoryEditor
             memories={memories}
             onAddMemory={onAddMemory}

@@ -6,6 +6,8 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { AppDashboardTab } from './AppDashboardTab';
 import { Skeleton } from '../components/ui/Skeleton';
 import type { AppControllerModel } from './useAppController';
+import { UndoHost } from '../components/ui/UndoPill';
+import { logTierZeroWater } from './logTierZeroWater';
 import { useAiRuntimeActions } from './useAiRuntimeActions';
 
 const MobilePreviewView = lazy(() => import('../components/MobilePreviewView').then((m) => ({ default: m.MobilePreviewView })));
@@ -58,6 +60,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
 
   return (
     <div className="relative min-w-0">
+        <UndoHost />
         <AnimatePresence mode="sync" initial={false}>
         {activeTab === 'dashboard' && (
           <TabPanel key="tab-dashboard"
@@ -194,6 +197,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onApplySettingsPatch={handleApplySettingsPatch}
             currentSettingsSnapshot={currentSettingsSnapshot}
             runtimeActions={ai.runtimeActions}
+            onLogTierZeroWater={() => logTierZeroWater(a)}
             dayState={{
               runtime: ai.runtime,
               dateIso: a.todayCairoIso, location: a.activeLocation, timeZone: a.activeTimeZone,

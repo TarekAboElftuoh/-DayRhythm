@@ -22,6 +22,7 @@ import type {
 import type { AiRuntimeActionLists, AiRuntimeActions } from '../../types/rhythm/aiActions';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 import { cleanDisplayMessageText } from '../../services/geminiClient';
+import { getAiAccount, isAiAccount, type AiAccountScope } from '../../ai/memory/accountScope';
 import { keepUnfinished } from './partialProposal';
 import { hasProposalPayload, runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
 
@@ -47,9 +48,12 @@ interface UseProposalActionsArgs {
     linkedCalendarIds?: Record<string, string>
   ) => Promise<CreativeExecutionResult[]>;
   onExecuteHabitActions?: (habitActions: HabitActionProposal[]) => Promise<HabitExecutionResult[]>;
+  onConfirmed?: (id: string, proposal: PendingProposal) => void;
   runtimeActions?: AiRuntimeActions;
   onChangeMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
 }
+
+const executingAccounts = new WeakSet<AiAccountScope>();
 
 export function useProposalActions({
   lifeProfile,
@@ -64,12 +68,16 @@ export function useProposalActions({
   onExecuteCreativeActions,
   onExecuteHabitActions,
   runtimeActions,
+  onConfirmed,
   onChangeMessages,
 }: UseProposalActionsArgs) {
+  const account = getAiAccount();
   const [executingProposalId, setExecutingProposalId] = useState<string | null>(null);
 
   const handleConfirmProposal = async (msgId: string, proposal: PendingProposal) => {
-    if (proposal.status !== 'pending') return;
+    if (proposal.status !== 'pending' || executingAccounts.has(account) || !isAiAccount(account)) return;
+    const checkAccount = () => account.signal.throwIfAborted();
+    executingAccounts.add(account);
     const {
       actions, taskActions = [], medicationActions = [], creativeActions = [],
       profileUpdates, memoryActions = [], appSettings, settingsPatchProposal, habitActions = [],
@@ -113,6 +121,7 @@ export function useProposalActions({
         if (validated.hasChanges) {
           if (onApplySettingsPatch) {
             await onApplySettingsPatch(validated.normalizedPatch);
+          checkAccount();
           } else {
             const hasAppSettings = Object.keys(validated.appSettingsPatch).length > 0;
             if (
@@ -139,10 +148,10 @@ export function useProposalActions({
         onExecuteMemoryActions(memoryActions);
         done.push('memoryActions');
       }
-
       if (actions.length > 0) {
         const calRes = await onExecuteCalendarActions(actions);
         done.push('actions');
+        checkAccount();
         if (calRes.queued) queuedOffline = true;
         calRes.results.forEach((r) => {
           if (r.htmlLink) links.push({ title: r.title, htmlLink: r.htmlLink });
@@ -156,38 +165,37 @@ export function useProposalActions({
           }
         });
       }
-
       if (taskActions.length > 0) {
         const taskRes = await onExecuteTaskActions(taskActions);
         done.push('taskActions');
+        checkAccount();
         if (taskRes.queued) queuedOffline = true;
       }
-
       if (medicationActions.length > 0) {
         await onExecuteMedicationActions(medicationActions, linkedCalendarIds);
         done.push('medicationActions');
+        checkAccount();
       }
-
       if (creativeActions.length > 0) {
         await onExecuteCreativeActions(creativeActions, linkedCalendarIds);
         done.push('creativeActions');
+        checkAccount();
       }
-
       if (habitActions.length > 0 && onExecuteHabitActions) {
         await onExecuteHabitActions(habitActions);
         done.push('habitActions');
+        checkAccount();
       }
-
       for (const execute of runRuntimeActions) {
         await execute?.();
+        checkAccount();
       }
-
       const queuedNote = queuedOffline
         ? '\n\nلا يوجد اتصال بالإنترنت — تم حفظ التعديل وسيُنفّذ في Google تلقائياً عند عودة الاتصال'
         : '';
       onChangeMessages((prev) =>
         prev.map((m): PersistedChatMessage => {
-          if (m.id !== msgId) return m;
+          if (!isAiAccount(account) || m.id !== msgId) return m;
           const prop = m.pendingProposal;
           return {
             ...m,
@@ -200,14 +208,18 @@ export function useProposalActions({
         })
       );
     } catch (err: unknown) {
+      if (!isAiAccount(account)) return;
       const msg = err instanceof Error ? err.message : 'تعذر تنفيذ التعديل';
       onChangeMessages((prev) => [
         ...keepUnfinished(prev, msgId, done),
         { id: `exec-err-${Date.now()}`, role: 'model', mode: 'chat', text: msg, error: true },
       ]);
+      return;
     } finally {
-      setExecutingProposalId(null);
+      executingAccounts.delete(account);
+      setExecutingProposalId((current) => current === msgId ? null : current);
     }
+    if (isAiAccount(account)) onConfirmed?.(msgId, proposal);
   };
 
   const handleCancelProposal = (msgId: string) => {

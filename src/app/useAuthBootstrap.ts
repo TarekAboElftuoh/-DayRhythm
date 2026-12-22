@@ -14,6 +14,9 @@ import {
 import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 import { ACTIVE_UID_STORAGE_KEY, clearAllPersonalLocalStorage, loadOfflineWorkspaceCache, OFFLINE_CAL_PREFIX, OFFLINE_GMAIL_PREFIX, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 import { clearAuthHint, writeAuthHint } from '../services/authHint';
+import { getAiAccount, releaseAiAccount, switchAiAccount } from '../ai/memory/accountScope';
+import { startAccountMemorySync } from '../ai/memory/sync';
+import { loadSavedMemories } from '../utils/appHelpers/storage';
 import type { UseAuthAndWorkspaceInitParams } from './useAuthAndWorkspaceInit';
 
 export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
@@ -21,7 +24,28 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
   live.current = p;
   useEffect(() => {
     const unsubFirebase = observeFirebaseUser((user) => {
-      live.current.setAccountUid(user && !user.isAnonymous ? user.uid : null);
+      const uid = user && !user.isAnonymous ? user.uid : '';
+      let previousUid = getAiAccount().uid;
+      try { previousUid ||= localStorage.getItem(ACTIVE_UID_STORAGE_KEY) ?? ''; } catch { /* optional cache */ }
+      const switching = Boolean(previousUid && previousUid !== uid);
+      switchAiAccount(uid, (account) => {
+        if (switching) clearAllPersonalLocalStorage();
+        return startAccountMemorySync(account, previousUid === uid ? loadSavedMemories() : []);
+      }, previousUid);
+      if (switching) {
+        if (!uid) clearAllPersonalLocalStorage();
+        live.current.setMedications(DEFAULT_MEDICATIONS);
+        live.current.setCreativeActivities(DEFAULT_CREATIVE_ACTIVITIES);
+        live.current.setHabits(DEFAULT_HABITS);
+        live.current.setMemories(DEFAULT_MEMORIES);
+        live.current.setLifeProfile(DEFAULT_LIFE_PROFILE);
+        live.current.setDeviceSettings(DEFAULT_DEVICE_SETTINGS);
+        live.current.setChatMessages([WELCOME_MESSAGE]);
+        live.current.setGmailDigest([]);
+        live.current.setGmailScannedCount(0);
+        live.current.setGmailLastSyncedIso('');
+      }
+      live.current.setAccountUid(uid || null);
       if (!user || user.isAnonymous) {
         live.current.setFirebaseUser(null);
         live.current.hasHydratedRemoteRef.current = false;
@@ -34,22 +58,8 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
       }
       live.current.setFirebaseUser(user);
       try {
-        const prevUid = localStorage.getItem(ACTIVE_UID_STORAGE_KEY);
-        if (prevUid && prevUid !== user.uid) {
-          clearAllPersonalLocalStorage();
-          live.current.setMedications(DEFAULT_MEDICATIONS);
-          live.current.setCreativeActivities(DEFAULT_CREATIVE_ACTIVITIES);
-          live.current.setHabits(DEFAULT_HABITS);
-          live.current.setMemories(DEFAULT_MEMORIES);
-          live.current.setLifeProfile(DEFAULT_LIFE_PROFILE);
-          live.current.setDeviceSettings(DEFAULT_DEVICE_SETTINGS);
-          live.current.setChatMessages([WELCOME_MESSAGE]);
-          live.current.setGmailDigest([]);
-          live.current.setGmailScannedCount(0);
-          live.current.setGmailLastSyncedIso('');
-        }
         localStorage.setItem(ACTIVE_UID_STORAGE_KEY, user.uid);
-        if (prevUid !== user.uid) live.current.setChatMessages((prev) => [...prev]); // new sign-in: cache what is on screen
+        if (previousUid !== user.uid) live.current.setChatMessages((prev) => [...prev]); // new sign-in: cache what is on screen
       } catch { /* ignore */ }
     });
 
@@ -105,7 +115,7 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
       }
     );
 
-    return () => { unsubCalendar(); unsubFirebase(); };
+    return () => { unsubCalendar(); unsubFirebase(); releaseAiAccount(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }

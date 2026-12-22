@@ -32,6 +32,7 @@ export function sanitizePersistedChats(
     cleaned.push({
       id,
       role,
+      provider: obj.provider === 'tier0' || obj.provider === 'local' || obj.provider === 'cloud' ? obj.provider : undefined,
       mode,
       text,
       createdAtIso: typeof obj.createdAtIso === 'string' ? obj.createdAtIso : undefined,

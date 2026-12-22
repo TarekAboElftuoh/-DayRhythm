@@ -69,6 +69,7 @@ export interface GeminiAssistantViewProps {
     linkedCalendarIds?: Record<string, string>
   ) => Promise<CreativeExecutionResult[]>;
   onExecuteHabitActions?: (habitActions: HabitActionProposal[]) => Promise<HabitExecutionResult[]>;
+  onLogTierZeroWater?: () => boolean;
   runtimeActions?: AiRuntimeActions;
   onApplyProfileUpdates: (patch: Partial<LifeProfile>) => void;
   onApplyAppSettings?: (patch: AppSettingsPatch) => void;
