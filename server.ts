@@ -6,7 +6,6 @@ import { PORT, corsMiddleware } from './server/config';
 import { attachWebSocketServer, syncRooms } from './server/socketHandler';
 import { registerGeminiRoutes } from './server/geminiRoutes';
 import { registerCalendarRoutes } from './server/calendarRoutes';
-import { createMongoRouter } from './server/mongoRoutes';
 
 export type {
   CalendarActionProposal,
@@ -18,9 +17,8 @@ export type {
 
 async function startServer() {
   const app = express();
-  app.use(corsMiddleware);
-  app.use('/api/mongo', createMongoRouter()); // before the 1mb parser: has its own limit
   app.use(express.json({ limit: '1mb' }));
+  app.use(corsMiddleware);
 
   app.get('/api/health', (_req, res) => {
     res.json({

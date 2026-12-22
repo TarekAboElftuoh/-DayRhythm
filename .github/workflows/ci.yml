@@ -37,8 +37,6 @@ jobs:
         run: pnpm run lint:eslint
 
       - name: Unit tests
-        env:
-          MONGO_URI: ${{ secrets.MONGO_URI }}
         run: pnpm test
 
       - name: Build

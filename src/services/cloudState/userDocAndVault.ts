@@ -15,7 +15,6 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 import { db } from '../../firebase/core';
-import { isMongoProvider, mongoWatchUser } from '../../firebase/mongoBridge';
 import type { AppSyncSettings, OnePlusDeviceSettings } from '../../firebase/typesAndDefaults';
 import {
   CreativeActivityItem,
@@ -42,9 +41,6 @@ export function subscribeToUserDocument(
   onError?: (err: Error) => void
 ): Unsubscribe {
   if (!uid) return () => {};
-  if (isMongoProvider()) {
-    return mongoWatchUser(uid, (user, profile) => onUpdate(mergeUserSettingsPayloads(user, profile)), onError);
-  }
 
   const userDocRef = doc(db, 'users', uid);
   const profileRef = doc(db, 'users', uid, 'settings', 'profile');

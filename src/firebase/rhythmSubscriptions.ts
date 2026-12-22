@@ -62,7 +62,6 @@ import { DEFAULT_LIFE_PROFILE, DEFAULT_MEMORIES } from '../engines/lifeRhythmEng
 import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 
 import { db } from './core';
-import { isMongoProvider, mongoTimestamp, mongoWriteUser } from './mongoBridge';
 import { getCloudQuotaPausedUntil, handleFirestoreError, OperationType } from './errorAndRecovery';
 import { createResilientSnapshot, withFirestoreWriteRetry } from './snapshotAndRetry';
 import { DEFAULT_DEVICE_SETTINGS, DEFAULT_MEDICATIONS, DEFAULT_CREATIVE_ACTIVITIES, DEFAULT_HABITS, sanitizeAppSyncSettings, type SyncedRhythmPayload } from './typesAndDefaults';
@@ -91,7 +90,6 @@ export async function publishWorkspaceSyncSignal(
   const cleanSignal = sanitizeSyncSignal(signal);
   if (!cleanSignal) return;
   try {
-    if (isMongoProvider()) return await mongoWriteUser(uid, { syncSignal: cleanSignal, updatedAt: mongoTimestamp() });
     const docRef = doc(db, 'users', uid);
     await setDoc(
       docRef,
@@ -114,7 +112,6 @@ export async function publishPhoneBatteryTelemetry(
   const clean = sanitizePhoneBattery(telemetry);
   if (!clean) return;
   try {
-    if (isMongoProvider()) return await mongoWriteUser(uid, { phoneBattery: clean, updatedAt: mongoTimestamp() }, { deletePaths: [['phoneBattery']], mustExist: true });
     const docRef = doc(db, 'users', uid);
     await updateDoc(docRef, {
       phoneBattery: clean,
