@@ -63,6 +63,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         <div className={split.isSplit ? 'contents lg:grid lg:col-span-12 lg:grid-cols-2 xl:grid-cols-3 lg:items-start lg:gap-5' : 'contents lg:block lg:col-span-5 lg:space-y-5'}>
           <div className="order-2 lg:order-none min-w-0 empty:hidden">
             <HabitsSection
+              todayIso={d.todayCairoIso}
               language={d.language}
               habits={d.habits}
               resolvedHabits={d.resolvedHabits}

@@ -1,5 +1,6 @@
 import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitStatus, HabitCadence, HabitMagnet, HabitMagnetPeriod } from '../types/dayrhythm';
 import { clampInt } from './fieldSanitizers';
+import { habitLeadDays } from '../engines/rhythm/habitLeadDays';
 import { anchorSides, clampHabitDuration, clampMagnetGap, sanitizeAllowOverlapWith, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
 import { migrateSunHabit } from '../engines/rhythm/migrateSunHabits';
 import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
@@ -148,6 +149,8 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>, previous?: Dyna
     anchor,
     durationMin,
     ...(cadence ? { cadence } : {}),
+    ...(cadence && cadence !== 'daily' && raw.upcomingLeadDays !== undefined
+      ? { upcomingLeadDays: habitLeadDays(raw.upcomingLeadDays) } : {}),
     ...(dayOfMonth !== undefined ? { dayOfMonth } : {}),
     ...(hasInterval ? { intervalDays: clampInt(raw.intervalDays, 2, 365, 30), intervalStartIso: String(raw.intervalStartIso) } : {}),
     ...(biweeklyStartIso ? { biweeklyStartIso } : {}),

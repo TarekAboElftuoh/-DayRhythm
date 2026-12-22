@@ -12,11 +12,14 @@ import { EmojiText } from '../EmojiText';
 import { EmptyState } from '../ui/EmptyState';
 import { GlassButton } from '../ui/GlassButton';
 import { HabitRow } from './HabitRow';
+import { groupHabitsForDisplay } from '../../engines/rhythm/habitUpcoming';
+import { HabitReveal } from './HabitReveal';
 
 const EMPTY_HABITS: DynamicHabit[] = [];
 const EMPTY_RESOLVED_HABITS: ResolvedHabitPlacement[] = [];
 
 export interface HabitsSectionProps {
+  todayIso: string;
   language: AppLanguage;
   habits?: DynamicHabit[];
   resolvedHabits?: ResolvedHabitPlacement[];
@@ -36,6 +39,7 @@ export interface HabitsSectionProps {
 }
 
 export const HabitsSection = React.memo(function HabitsSection({
+  todayIso,
   language,
   habits = EMPTY_HABITS,
   resolvedHabits = EMPTY_RESOLVED_HABITS,
@@ -54,8 +58,9 @@ export const HabitsSection = React.memo(function HabitsSection({
   const { held, hold, touch } = useCompletionHold();
   const [heldOrder, setHeldOrder] = useState<ReadonlyMap<string, number>>(() => new Map());
   const plannedHabits = habits.filter((h) => h.status === 'planned');
-  const dueCount = countDueHabits(resolvedHabits);
-  const orderedHabits = orderHabitsForDisplay(resolvedHabits, wakeMin, undefined, nowMinutes);
+  const { today, upcoming } = groupHabitsForDisplay(resolvedHabits, todayIso);
+  const dueCount = countDueHabits(today);
+  const orderedHabits = orderHabitsForDisplay(today, wakeMin, undefined, nowMinutes);
   if (held.size > 0) {
     const end = heldOrder.size;
     orderedHabits.sort((a, b) => (heldOrder.get(a.habit.id) ?? end) - (heldOrder.get(b.habit.id) ?? end));
@@ -102,25 +107,53 @@ export const HabitsSection = React.memo(function HabitsSection({
           </div>
         </div>
 
-        {resolvedHabits.length === 0 ? (
-          <EmptyState
-            icon={ListTodo}
-            title="لا عادات مجدولة اليوم"
-          />
-        ) : (
-          <div className="divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
-            {orderedHabits.map((item) => (
-              <HabitRow
-                key={item.habit.id}
-                item={item}
-                language={language}
-                canUpdateHabit={canUpdateHabit}
-                onToggleToday={toggleHabitToday}
-                onEdit={onOpenEditHabitModal}
-              />
-            ))}
-          </div>
-        )}
+        <div>
+          {today.length === 0 ? (
+            <EmptyState
+              icon={ListTodo}
+              title="لا عادات مجدولة اليوم"
+            />
+          ) : (
+            <div className="divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
+              {orderedHabits.map((item) => (
+                <HabitRow
+                  key={item.habit.id}
+                  item={item}
+                  language={language}
+                  canUpdateHabit={canUpdateHabit}
+                  onToggleToday={toggleHabitToday}
+                  onEdit={onOpenEditHabitModal}
+                />
+              ))}
+            </div>
+          )}
+
+          <HabitReveal>
+            {upcoming.length > 0 && (
+              <section aria-label="قادم" className="pt-3">
+                <h3 className="border-t border-hairline pt-3 text-sm font-semibold text-ink">قادم</h3>
+                <ul className="divide-y divide-[var(--border-subtle)]">
+                  {upcoming.map(({ habit, days }) => (
+                    <li key={habit.id} className="flex min-h-[44px] items-center gap-2 text-sm">
+                      <bdi dir="auto" className="min-w-0 flex-1 truncate text-ink">
+                        <EmojiText text={habit.title} size={14} />
+                      </bdi>
+                      <span className="shrink-0 text-xs font-medium text-[var(--dr-aqua)]">
+                        {days === 1 ? 'غدًا' : days === 2 ? 'بعد يومين' : <>بعد <bdi dir="ltr">{days}</bdi> أيام</>}
+                      </span>
+                      {canUpdateHabit && (
+                        <button type="button" className="dr-press grid size-[44px] shrink-0 place-items-center rounded-xl text-ink"
+                          aria-label={`تعديل ${habit.title}`} onClick={() => onOpenEditHabitModal(habit)}>
+                          <Pencil strokeWidth={1.75} className="size-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </HabitReveal>
+        </div>
 
         {showPlannedHabits && plannedHabits.length > 0 && (
           <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">

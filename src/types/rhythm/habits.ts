@@ -67,6 +67,7 @@ export interface HabitMagnet {
 export interface HabitScheduleFields {
   /** Defaults to weekly when daysOfWeek is set, otherwise daily. */
   cadence?: HabitCadence;
+  upcomingLeadDays?: number;
   /** monthly: 1–31 (clamped to the month's last day). */
   dayOfMonth?: number;
   /** monthly "every N days" (2–365) from intervalStartIso; older app versions fall back to dayOfMonth. */

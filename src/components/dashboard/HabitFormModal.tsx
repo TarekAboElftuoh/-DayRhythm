@@ -36,7 +36,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     prayers, dailyRhythmPlan, lifeProfile, sunlightSessions,
     habitMagnet, setHabitMagnet, previewHabitMagnet, todayCairoIso,
     habitSuhoorPolicy, setHabitSuhoorPolicy, habitList, habitReminderOnly, setHabitReminderOnly, openEditHabitModal,
-    habitLockMerge, setHabitLockMerge,
+    habitLockMerge, setHabitLockMerge, upcomingLeadDays, setUpcomingLeadDays,
   } = d;
   useHabitEditRequest(habitList, openEditHabitModal);
   const isMobile = useIsMobileViewport();
@@ -54,6 +54,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
   const rangeSlot = habitMagnet && isRangeMagnet(habitMagnet, habitReminderOnly) ? previewHabitMagnet(habitMagnet) : undefined;
   const scheduleFields = buildHabitPayload({
+    upcomingLeadDays,
     anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, rangeMin: rangeSlot && !rangeSlot.blocked ? rangeSlot.endMin - rangeSlot.startMin : undefined, daysOfWeek: habitDaysOfWeek,
     skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth, intervalDays: habitIntervalDays, intervalStartIso: habitIntervalStartIso,
     biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24, reminderOnly: habitReminderOnly, lockMerge: habitLockMerge,
@@ -182,6 +183,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         {/* c) Cadence chips + per-cadence picker */}
         <div className="space-y-2 lg:col-start-2 lg:row-start-4">
           <HabitCadencePicker
+            upcomingLeadDays={upcomingLeadDays} setUpcomingLeadDays={setUpcomingLeadDays}
             habitCadence={habitCadence} setHabitCadence={setHabitCadence}
             habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek}
             habitDayOfMonth={habitDayOfMonth}

@@ -3,6 +3,8 @@ import type { HabitCadence } from '../../../types/dayrhythm';
 import type { DashboardController } from '../useDashboardController';
 import { HabitDayChips } from './HabitDayChips';
 import { HabitIntervalPicker } from './HabitIntervalPicker';
+import { LEAD_DAY_OPTIONS } from '../../../engines/rhythm/habitLeadDays';
+import { HabitReveal } from '../HabitReveal';
 
 const CADENCES: Array<{ id: HabitCadence; label: string }> = [
   { id: 'daily', label: 'يومي' },
@@ -13,6 +15,7 @@ const CADENCES: Array<{ id: HabitCadence; label: string }> = [
 
 type Props = Pick<
   DashboardController,
+  | 'upcomingLeadDays' | 'setUpcomingLeadDays'
   | 'habitCadence' | 'setHabitCadence' | 'habitDaysOfWeek' | 'setHabitDaysOfWeek'
   | 'habitDayOfMonth' | 'habitBiweeklyStartIso' | 'habitIntervalDays' | 'setHabitIntervalDays' | 'habitIntervalStartIso'
 >;
@@ -21,8 +24,9 @@ type Props = Pick<
 export const HabitCadencePicker: React.FC<Props> = ({
   habitCadence, setHabitCadence, habitDaysOfWeek, setHabitDaysOfWeek, habitDayOfMonth, habitBiweeklyStartIso,
   habitIntervalDays, setHabitIntervalDays, habitIntervalStartIso,
+  upcomingLeadDays, setUpcomingLeadDays,
 }) => (
-  <div className="space-y-2 lg:col-start-2 lg:row-start-4">
+  <div className="lg:col-start-2 lg:row-start-4">
     <div className="flex gap-2" role="group" aria-label="التكرار">
       {CADENCES.map((c) => (
         <button
@@ -44,29 +48,45 @@ export const HabitCadencePicker: React.FC<Props> = ({
         </button>
       ))}
     </div>
-    {habitCadence !== 'daily' && (
-      <div className="space-y-2">
-        {(habitCadence === 'weekly' || habitCadence === 'biweekly') && (
-          <HabitDayChips
-            habitCadence={habitCadence} setHabitCadence={setHabitCadence}
-            habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek}
-          />
-        )}
-        {habitCadence === 'biweekly' && (
-          <p className="text-xs text-[var(--text-muted)]">
-            يبدأ العد من{' '}
-            {habitBiweeklyStartIso ? (
-              <bdi dir="ltr" className="tabular-nums">{habitBiweeklyStartIso}</bdi>
-            ) : (
-              'اليوم'
-            )}
-            {' '}· أسبوعاً بعد أسبوع
-          </p>
-        )}
-        {habitCadence === 'monthly' && (
-          <HabitIntervalPicker days={habitIntervalDays} onChange={setHabitIntervalDays} startIso={habitIntervalStartIso} dayOfMonth={habitDayOfMonth} />
-        )}
-      </div>
-    )}
+    <HabitReveal>
+      {habitCadence !== 'daily' && (
+        <div className="pt-2 space-y-2">
+          {(habitCadence === 'weekly' || habitCadence === 'biweekly') && (
+            <HabitDayChips
+              habitCadence={habitCadence} setHabitCadence={setHabitCadence}
+              habitDaysOfWeek={habitDaysOfWeek} setHabitDaysOfWeek={setHabitDaysOfWeek}
+            />
+          )}
+          {habitCadence === 'biweekly' && (
+            <p className="text-xs text-[var(--text-muted)]">
+              يبدأ العد من{' '}
+              {habitBiweeklyStartIso ? (
+                <bdi dir="ltr" className="tabular-nums">{habitBiweeklyStartIso}</bdi>
+              ) : (
+                'اليوم'
+              )}
+              {' '}· أسبوعاً بعد أسبوع
+            </p>
+          )}
+          {habitCadence === 'monthly' && (
+            <HabitIntervalPicker days={habitIntervalDays} onChange={setHabitIntervalDays} startIso={habitIntervalStartIso} dayOfMonth={habitDayOfMonth} />
+          )}
+          <fieldset className="min-w-0">
+            <legend className="text-xs font-medium text-ink">إظهار العادة قبل موعدها (بالأيام)</legend>
+            <div className="flex flex-wrap gap-1 pt-1">
+              {LEAD_DAY_OPTIONS.map((days) => (
+                <button
+                  key={days} type="button" aria-pressed={days === upcomingLeadDays}
+                  onClick={() => setUpcomingLeadDays(days)}
+                  className="dr-press flex-1 min-w-[44px] min-h-[44px] rounded-xl border border-hairline text-sm font-medium text-ink transition-colors duration-200 motion-reduce:transition-none aria-pressed:border-[var(--dr-aqua)] aria-pressed:bg-[var(--dr-aqua)]/15"
+                >
+                  <bdi dir="ltr">{days}</bdi>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      )}
+    </HabitReveal>
   </div>
 );

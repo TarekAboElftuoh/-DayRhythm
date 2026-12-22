@@ -17,6 +17,7 @@ import { previewMagnetSlot } from '../../engines/rhythm/habitMagnet';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { formatMinutes24h } from '../../engines/prayerEngine';
 import { clampHabitDuration } from '../../engines/rhythm/habitLimits';
+import { DEFAULT_LEAD_DAYS, habitLeadDays } from '../../engines/rhythm/habitLeadDays';
 import { formFieldsFromHabit } from './habitForm/habitPayload';
 import { dialAnchorAt } from './habitForm/radialDialMath';
 import { checkHabitChoiceConflict } from './habitForm/habitChoiceConflict';
@@ -61,6 +62,7 @@ export function useHabitFormState({
   const [habitDaysOfWeek, setHabitDaysOfWeek] = useState<number[]>([]);
   const [habitSkipOnFasting, setHabitSkipOnFasting] = useState<boolean>(false);
   const [habitCadence, setHabitCadence] = useState<HabitCadence>('daily');
+  const [upcomingLeadDays, setUpcomingLeadDays] = useState(DEFAULT_LEAD_DAYS);
   const [habitDayOfMonth, setHabitDayOfMonth] = useState<number>(1);
   const [habitBiweeklyStartIso, setHabitBiweeklyStartIso] = useState<string>('');
   const [habitIntervalDays, setHabitIntervalDays] = useState<number>(30);
@@ -78,6 +80,7 @@ export function useHabitFormState({
   const [habitLockMerge, setHabitLockMerge] = useState(false);
 
   const openNewHabitModal = useCallback(() => {
+    setUpcomingLeadDays(DEFAULT_LEAD_DAYS);
     setEditingHabitId(null); setHabitTitle(''); setHabitStatus('active'); setHabitAnchor('any-free-slot');
     setHabitDurationMin(10); setHabitDaysOfWeek([]); setHabitSkipOnFasting(false); setHabitCadence('daily');
     setHabitDayOfMonth(Number(todayCairoIso.slice(8, 10)) || 1); setHabitBiweeklyStartIso(todayCairoIso); setHabitIntervalDays(30); setHabitIntervalStartIso(todayCairoIso);
@@ -94,6 +97,7 @@ export function useHabitFormState({
 
   const openEditHabitModal = useCallback((h: DynamicHabit) => {
     const f = formFieldsFromHabit(h, todayCairoIso);
+    setUpcomingLeadDays(habitLeadDays(f.upcomingLeadDays));
     setEditingHabitId(h.id); setHabitTitle(h.title); setHabitStatus(h.status); setHabitAnchor(f.anchor);
     setHabitDurationMin(f.durationMin); setHabitDaysOfWeek(f.daysOfWeek); setHabitSkipOnFasting(f.skipOnFasting);
     setHabitCadence(f.cadence); setHabitDayOfMonth(f.dayOfMonth); setHabitBiweeklyStartIso(f.biweeklyStartIso); setHabitIntervalDays(f.intervalDays); setHabitIntervalStartIso(f.intervalStartIso);
@@ -134,6 +138,7 @@ export function useHabitFormState({
     habitDaysOfWeek, setHabitDaysOfWeek,
     habitSkipOnFasting, setHabitSkipOnFasting,
     habitCadence, setHabitCadence,
+    upcomingLeadDays, setUpcomingLeadDays,
     habitDayOfMonth, setHabitDayOfMonth,
     habitBiweeklyStartIso, setHabitBiweeklyStartIso,
     habitIntervalDays, setHabitIntervalDays, habitIntervalStartIso,

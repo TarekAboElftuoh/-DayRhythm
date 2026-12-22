@@ -22,6 +22,7 @@ export interface HabitFormFields extends ConstraintFields {
   daysOfWeek: number[];
   skipOnFasting: boolean;
   cadence: HabitCadence;
+  upcomingLeadDays?: number;
   dayOfMonth: number;
   /** monthly: 0 = still on its day of the month. */
   intervalDays: number;
@@ -39,6 +40,7 @@ export function formFieldsFromHabit(h: DynamicHabit, todayIso: string): HabitFor
     daysOfWeek: Array.isArray(h.daysOfWeek) ? h.daysOfWeek : [],
     skipOnFasting: Boolean(h.skipOnFasting),
     cadence: h.cadence ?? (h.daysOfWeek && h.daysOfWeek.length > 0 ? 'weekly' : 'daily'),
+    upcomingLeadDays: h.upcomingLeadDays,
     dayOfMonth: h.dayOfMonth ?? (Number(todayIso.slice(8, 10)) || 1),
     biweeklyStartIso: h.biweeklyStartIso ?? todayIso,
     intervalDays: h.intervalDays ?? (h.cadence === 'monthly' ? 0 : 30),
@@ -58,6 +60,7 @@ export function buildHabitPayload(f: HabitFormFields) {
     daysOfWeek: usesWeekdays && f.daysOfWeek.length > 0 ? f.daysOfWeek : undefined,
     skipOnFasting: f.skipOnFasting || undefined,
     cadence: f.cadence,
+    upcomingLeadDays: f.cadence === 'daily' ? undefined : f.upcomingLeadDays,
     dayOfMonth: f.cadence === 'monthly' ? f.dayOfMonth : undefined,
     intervalDays: f.cadence === 'monthly' && f.intervalDays > 0 ? f.intervalDays : undefined,
     intervalStartIso: f.cadence === 'monthly' && f.intervalDays > 0 ? f.intervalStartIso : undefined,

@@ -39,6 +39,7 @@ export function createSanitizedHabit(input: HabitCreateInput): DynamicHabit {
   return sanitizeDynamicHabit({
     id: sanitizeHabitId(`hab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`),
     cadence: input.cadence,
+    upcomingLeadDays: input.upcomingLeadDays,
     dayOfMonth: input.dayOfMonth,
     intervalDays: input.intervalDays,
     intervalStartIso: input.intervalStartIso,
@@ -66,6 +67,7 @@ export function buildPatchedHabit(
 ): DynamicHabit {
   return sanitizeDynamicHabit({
     ...prevHabit,
+    ...('upcomingLeadDays' in patch ? { upcomingLeadDays: patch.upcomingLeadDays } : {}),
     // Schedule fields only change when the form sends them (drag moves omit them).
     ...('cadence' in patch ? { cadence: patch.cadence, dayOfMonth: patch.dayOfMonth, intervalDays: patch.intervalDays, intervalStartIso: patch.intervalStartIso, biweeklyStartIso: patch.biweeklyStartIso } : {}),
     ...('fixedTime24' in patch ? { fixedTime24: patch.fixedTime24 } : {}),
