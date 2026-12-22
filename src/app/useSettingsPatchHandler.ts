@@ -1,8 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import type React from 'react';
 import type {
-  AppLanguage, AppSettingsPatch, DailyRhythmPlan, FreeWindow, LifeProfile, MedicationActionProposal,
-  MedicationExecutionResult, MedicationItem, QuietModeType, SettingsSnapshotContext, SoundRepeatSetting,
+  AppLanguage, AppSettingsPatch, LifeProfile, MedicationActionProposal,
+  MedicationExecutionResult, QuietModeType, SettingsSnapshotContext, SoundRepeatSetting,
   TaskSoundCategory, TravelState, UnifiedSettingsPatch,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
@@ -16,9 +16,9 @@ import { sanitizeLifeProfile } from './sanitizers';
 import { applyAppSettingsPatch } from './applyAppSettingsHelper';
 import { buildTravelFromPatch } from './buildTravelFromPatch';
 import { writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
+import { buildSettingsSnapshot, type BuildSettingsSnapshotParams } from './buildSettingsSnapshot';
 
-export interface UseSettingsPatchHandlerParams {
-  lifeProfile: LifeProfile;
+export interface UseSettingsPatchHandlerParams extends BuildSettingsSnapshotParams {
   lifeProfileRef: React.MutableRefObject<LifeProfile>;
   appSettingsRef: React.MutableRefObject<AppSyncSettings>;
   localWriteLockUntilRef: React.MutableRefObject<number>;
@@ -27,23 +27,6 @@ export interface UseSettingsPatchHandlerParams {
   travelStateRef: React.MutableRefObject<TravelState>;
   lastScheduledAlarmsJsonRef: React.MutableRefObject<string>;
   lastSyncedCloudAlarmsJsonRef: React.MutableRefObject<string>;
-  phoneChargeLimitPct: number;
-  smartChargeAlertEnabled: boolean;
-  smartChargeKeepUntilUnplugged: boolean;
-  waterRemindersEnabled: boolean;
-  quietMode: QuietModeType;
-  adhanOverrideSilent: boolean;
-  sunMode: boolean;
-  language: AppLanguage;
-  capsulePrefs: CapsulePrefs;
-  deviceSettings: OnePlusDeviceSettings;
-  includePrayerAnchors: boolean;
-  fastingOverride: 'auto' | 'fasting' | 'normal';
-  travelState: TravelState;
-  sanctuaryOverrideUntilMs: number;
-  freeSlotsToday: FreeWindow[];
-  dailyRhythmPlan: DailyRhythmPlan;
-  medications: MedicationItem[];
   setLifeProfile: React.Dispatch<React.SetStateAction<LifeProfile>>;
   setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
   setAdhanOverrideSilent: React.Dispatch<React.SetStateAction<boolean>>;
@@ -76,21 +59,7 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
   );
 
   const currentSettingsSnapshot: SettingsSnapshotContext = useMemo(
-    () => ({
-      lifeProfile: p.lifeProfile,
-      appSettings: {
-        phoneChargeLimitPct: p.phoneChargeLimitPct, chargeAlertEnabled: p.smartChargeAlertEnabled,
-        chargeAlertKeepUntilUnplugged: p.smartChargeKeepUntilUnplugged, waterRemindersEnabled: p.waterRemindersEnabled,
-        quietMode: p.quietMode, adhanSoundInSilent: p.adhanOverrideSilent, sunMode: p.sunMode, language: p.language,
-        capsuleOrientation: p.capsulePrefs.orientation, capsuleSize: p.capsulePrefs.size,
-        liveAlertsEnabled: p.deviceSettings.liveAlertsEnabled, liveAlertsLeadMinutes: p.deviceSettings.liveAlertsLeadMinutes,
-        liveAlertsAlwaysOn: p.deviceSettings.liveAlertsAlwaysOn, liveAlertsShowCharging: p.deviceSettings.liveAlertsShowCharging,
-        persistentCountdownNotif: p.deviceSettings.persistentCountdownNotif, includePrayerAnchors: p.includePrayerAnchors,
-      },
-      fastingOverride: p.fastingOverride, travelState: p.travelState, sanctuaryOverrideUntilMs: p.sanctuaryOverrideUntilMs,
-      freeWindows: p.freeSlotsToday, seasonalSleepMode: p.dailyRhythmPlan.sleepMode ?? 'long_night',
-      medications: p.medications.map((m) => ({ id: m.id, name: m.name, fastingPolicy: m.fastingPolicy })),
-    }),
+    () => buildSettingsSnapshot(p),
     [
       p.adhanOverrideSilent, p.capsulePrefs.orientation, p.capsulePrefs.size, p.dailyRhythmPlan.sleepMode,
       p.deviceSettings.liveAlertsAlwaysOn, p.deviceSettings.liveAlertsEnabled, p.deviceSettings.liveAlertsLeadMinutes,
