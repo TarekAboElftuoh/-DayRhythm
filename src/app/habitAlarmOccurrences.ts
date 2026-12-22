@@ -1,5 +1,6 @@
 import type { DailyRhythmPlan, DynamicHabit, HabitSunSessions, LifeProfile, PrayerTimeItem, ResolvedHabitPlacement, TravelState } from '../types/dayrhythm';
 import { addDaysToIso, buildDayContext, profileLocationOf } from '../engines/rhythm/dayContext';
+import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { filterTravelPausedHabits, resolveLocationOn } from '../engines/schedule/travelPause';
 import { isHabitPausedOrSkippedOn } from '../engines/rhythm/habitPause';
 import { isSkippedOnFasting, resolvePinnedSlots } from '../engines/rhythm/habitPriority';
@@ -7,6 +8,14 @@ import { isHabitCadenceDue, resolveHabitAlarmMin } from '../engines/rhythm/habit
 import { currentHabitYearEnv } from '../engines/rhythm/habitYearCheck';
 import { absoluteBedtime, civilMinute } from '../engines/rhythm/sleepHabitWindow';
 import { resolveHabitFallbackStartMin } from './habitUpcoming';
+import { addDismissedKeys, buildOccurrenceKey, FIRED_KEYS_STORAGE_KEY } from './alarmOccurrenceGuard';
+import { magnetOccurrenceKey } from './magnetRingLedger';
+import { removeQueuedAlerts } from './alertQueue';
+import { cancelSnoozeTimersForTarget } from './alertSnoozeTimers';
+import { closeNativeCard } from '../utils/deviceHelpers';
+import { saveDismissedKeyToCloud } from '../services/cloudState/alarms';
+import { commitAlertDone } from './commitAlertDone';
+import type { ActiveAlertRef } from './alertMatch';
 
 interface Day {
   todayIso: string;
@@ -23,6 +32,57 @@ interface Input extends Day {
 }
 
 const nights = new Map<string, { day: Day; profile: LifeProfile }>();
+const knownKeys = new Map<string, Set<string>>();
+
+export const HABIT_REMINDERS_CLEARED_EVENT = 'dayrhythm:habit-reminders-cleared';
+export interface HabitRemindersCleared { habitId: string; dateIso: string; keys: string[] }
+
+export function isHabitOccurrenceOn(key: string, habitId: string, dateIso: string): boolean {
+  const suffix = `_${dateIso}_`;
+  const prefix = `habit_${habitId}`;
+  return [prefix, `${prefix}@${addDaysToIso(dateIso, -1)}`].some((id) =>
+    key.startsWith(id + suffix) && /^-?\d+$/.test(key.slice(id.length + suffix.length)));
+}
+
+export function dismissHabitReminders(habitId: string, dateIso: string): void {
+  const keys = new Set([...knownKeys.get(dateIso) ?? []].filter((key) => isHabitOccurrenceOn(key, habitId, dateIso)));
+  try {
+    const fired: unknown = JSON.parse(window.sessionStorage.getItem(FIRED_KEYS_STORAGE_KEY) ?? '[]');
+    if (Array.isArray(fired)) for (const key of fired) {
+      if (typeof key === 'string' && isHabitOccurrenceOn(key, habitId, dateIso)) keys.add(key);
+    }
+  } catch { /* Session storage may be unavailable. */ }
+  removeQueuedAlerts((item) => {
+    const key = item.occurrenceKey;
+    if (key && !isHabitOccurrenceOn(key, habitId, dateIso)) return false;
+    if (!key && item.habitId !== habitId && item.blockId !== `habit_${habitId}`) return false;
+    if (key) keys.add(key);
+    return true;
+  });
+  cancelSnoozeTimersForTarget({ habitId });
+  addDismissedKeys([...keys]);
+  for (const key of keys) closeNativeCard(key);
+  window.dispatchEvent?.(new CustomEvent<HabitRemindersCleared>(HABIT_REMINDERS_CLEARED_EVENT, {
+    detail: { habitId, dateIso, keys: [...keys] },
+  }));
+}
+
+export function closeCompletedHabitAlert(
+  { habitId, dateIso, keys }: HabitRemindersCleared,
+  active: (ActiveAlertRef & { habitId?: string }) | null,
+  timeZone: string, uid: string, clientId: string, closeUi: () => void,
+): void {
+  const key = active?.occurrenceKey;
+  const matches = active && (key ? isHabitOccurrenceOn(key, habitId, dateIso) :
+    (active.habitId === habitId || active.blockId === `habit_${habitId}`) &&
+      getDateIsoInTimeZone(timeZone, new Date(active.createdAtMs)) === dateIso);
+  if (uid) for (const knownKey of keys) {
+    if (!matches || knownKey !== key) void saveDismissedKeyToCloud(uid, knownKey);
+  }
+  if (!matches) return;
+  closeNativeCard(key || active.id);
+  commitAlertDone({ occurrenceKey: key, alertId: active.id, effectiveUid: uid, clientId, closeUi });
+}
 
 /** Keep the evening's live plan through midnight. Reconstruct it on a cold start. */
 function previousNight(input: Input): Day | undefined {
@@ -42,6 +102,7 @@ function previousNight(input: Input): Day | undefined {
 
 /** Cadence belongs to the evening. Delivery, deduplication and wall minutes belong to the actual start date. */
 export function habitAlarmOccurrences(input: Input) {
+  for (const iso of knownKeys.keys()) if (iso < addDaysToIso(input.todayIso, -1)) knownKeys.delete(iso);
   const hasSleep = input.habits.some((h) => h.magnet?.period === 'sleep' || h.magnet?.untilPeriod === 'sleep');
   const previous = hasSleep ? previousNight(input) : undefined;
   if (hasSleep) {
@@ -65,9 +126,15 @@ export function habitAlarmOccurrences(input: Input) {
         ?? resolveHabitAlarmMin(habit, day.todayIso, day.prayers, day.plan, input.profile, day.sunSessions, pinned);
       if (start === null) return [];
       const { occurrenceIso, minute } = civilMinute(day.todayIso, start);
-      if (isHabitPausedOrSkippedOn(habit, occurrenceIso, input.profile.habitPause)) return [];
+      if (habit.completedDates.includes(occurrenceIso) || isHabitPausedOrSkippedOn(habit, occurrenceIso, input.profile.habitPause)) return [];
       const ledgerId = occurrenceIso === day.todayIso ? habit.id : habit.id + '@' + day.todayIso;
-      return [{ habit, slot, startMin: minute, occurrenceIso, ledgerId, fromToday: carry ? minute : start }];
+      const occurrenceKey = slot?.tier === 'linked'
+        ? magnetOccurrenceKey(ledgerId, occurrenceIso)
+        : buildOccurrenceKey(`habit_${ledgerId}`, occurrenceIso, minute);
+      const keys = knownKeys.get(occurrenceIso) ?? new Set<string>();
+      keys.add(occurrenceKey);
+      knownKeys.set(occurrenceIso, keys);
+      return [{ habit, slot, startMin: minute, occurrenceIso, ledgerId, occurrenceKey, fromToday: carry ? minute : start }];
     });
   });
 }

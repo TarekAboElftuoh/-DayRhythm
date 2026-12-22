@@ -1,9 +1,9 @@
 import { useCallback, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { formatMinutes12h, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
-import { computeMedicationDaysLeft } from '../../engines/lifeRhythmEngine';
+import { computeMedicationDaysLeft, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import { isDoseTakenOn, medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
-import { computeEarliestSafeDoseAtMs, isDoseBeforeEarliestSafe } from '../../engines/rhythm/medicationSafety';
+import { computeEarliestSafeDoseAtMs, followUpOccurrenceKey, isDoseBeforeEarliestSafe } from '../../engines/rhythm/medicationSafety';
 import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';
 import type { MedicationItem } from '../../types/dayrhythm';
 import { applyDose, confirmDateFor, isDayComplete, lastTakenDoseKey, pickDoseKey, toggleDay } from './doseMath';
@@ -11,8 +11,20 @@ import { applyDose, confirmDateFor, isDayComplete, lastTakenDoseKey, pickDoseKey
 /** A second tap on the same control within this time is the same tap. */
 const DOUBLE_TAP_MS = 400;
 
+function findDismissedDose(meds: MedicationItem[], ctx: MedDayContext, key: string) {
+  for (const med of meds) {
+    const dose = resolveMedicationDosesForDay(med, ctx).doses.find((d) => {
+      const occurrence = medOccurrenceKey(med.id, d, ctx.dateIso);
+      return key === occurrence || key === followUpOccurrenceKey(occurrence);
+    });
+    if (dose) return { med, time: dose.originalTime24 };
+  }
+}
+
 export interface ToggleMedicationOptions {
   fromRemote?: boolean;
+  action?: 'skip';
+  occurrenceKey?: string;
   /** Confirm only: never un-takes a logged dose. */
   ensureTaken?: boolean;
   /** The alarm's own day. */
@@ -63,9 +75,15 @@ export function useMedicationDoseActions(params: {
   );
 
   const handleToggleMedication = useCallback(
-    (id: string, doseTime24?: string, options?: ToggleMedicationOptions) => {
-      const target = medsRef.current.find((m) => m.id === id);
+    (medId: string, requestedTime?: string, options?: ToggleMedicationOptions) => {
+      const skip = options?.action === 'skip';
+      // Native Stop can arrive after the card closed. Resolve its exact key against the day's doses.
+      const lookupDay = skip && !medId && options.dateIso ? getMedDayContext?.(options.dateIso) : undefined;
+      const dismissed = lookupDay && options?.occurrenceKey ? findDismissedDose(medsRef.current, lookupDay, options.occurrenceKey) : undefined;
+      const target = dismissed?.med ?? medsRef.current.find((m) => m.id === medId);
       if (!target) return;
+      const id = target.id;
+      const doseTime24 = dismissed?.time ?? requestedTime;
 
       const at = options?.atMs ? new Date(options.atMs) : new Date();
       const todayIso = getDateIsoInTimeZone(activeTimeZone);
@@ -75,6 +93,7 @@ export function useMedicationDoseActions(params: {
       const keys = medDoseKeys(target);
       const isMulti = keys.length > 1;
       const namedKey = isMulti ? (doseTime24 && keys.includes(doseTime24) ? doseTime24 : undefined) : keys[0];
+      if (skip && !namedKey) return;
       if (options?.fromRemote && !namedKey) {
         // No dose named: the medication list itself syncs the log, so only the alert closes.
         onMedicationConfirmedAlertCleanup(id, doseTime24, true);
@@ -82,42 +101,45 @@ export function useMedicationDoseActions(params: {
       }
 
       const ownDate = options?.dateIso && options.dateIso <= todayIso ? options.dateIso : undefined;
-      const dateIso = ownDate ?? (ensureTaken ? confirmDateFor(target, namedKey, atIso, nowMin) : todayIso);
-      // Confirming a real alarm always logs; a plain tap respects the fasting skip.
+      const dateIso = ownDate ?? (ensureTaken || skip ? confirmDateFor(target, namedKey, atIso, nowMin) : todayIso);
+      // A real alarm can bypass a fasting skip. A manual skip stays in effect until undone.
       const skippedKeys = ensureTaken ? [] : skippedDoseKeys(target, getMedDayContext?.(dateIso));
       const tapKey = `${id}|${dateIso}|${doseTime24 ?? ''}`;
-      if ((!ensureTaken || !namedKey) && isDoubleTap(tapKey)) return;
+      if (!skip && (!ensureTaken || !namedKey) && isDoubleTap(tapKey)) return;
 
       const dueMin = dateIso < atIso ? 1439 : nowMin;
       const openKey = namedKey ?? pickDoseKey(target, dateIso, dueMin, skippedKeys);
-      const doseKey = openKey ?? lastTakenDoseKey(target, dateIso);
+      const doseKey = openKey ?? lastTakenDoseKey(target, dateIso) ?? target.skippedDoseLog?.[dateIso]?.find((k) => keys.includes(k));
       const isTaken = Boolean(doseKey) && isDoseTakenOn(target, dateIso, doseKey);
+      const isSkipped = Boolean(doseKey && target.skippedDoseLog?.[dateIso]?.includes(doseKey));
       const alertDose = isMulti ? doseKey : undefined;
-      if (ensureTaken && (isTaken || !doseKey)) {
+      if (ensureTaken && (isTaken || isSkipped || !doseKey)) {
         onMedicationConfirmedAlertCleanup(id, alertDose, true);
         return;
       }
-      if (!doseKey || (!isTaken && skippedKeys.includes(doseKey))) {
+      if (!doseKey || (!skip && !isTaken && !isSkipped && skippedKeys.includes(doseKey))) {
         showToast(`«${target.name}» متخطاة اليوم بسبب الصيام`, 'info');
         return;
       }
 
-      const action = isTaken ? ('undo' as const) : ('take' as const);
+      const action = skip ? 'skip' : isTaken || isSkipped ? 'undo' : 'take';
       const takenAtMs = at.getTime();
       const earliestSafeAtMs = action === 'take' ? computeEarliestSafeDoseAtMs({ med: target }) : undefined;
       const isEarlyDose = action === 'take' && !options?.fromRemote && isDoseBeforeEarliestSafe(takenAtMs, earliestSafeAtMs);
-      const change = (m: MedicationItem) => applyDose(m, { dateIso, todayIso, doseKey, action, takenAtMs, skippedKeys });
+      const change = (m: MedicationItem) => applyDose(m, { dateIso, todayIso, doseKey, action, takenAtMs, skippedKeys, occurrenceKey: options?.occurrenceKey });
       const updated = change(target);
+      if (updated === target) return;
 
-      // Un-taking must not dismiss any alert anywhere.
-      if (action === 'take') {
-        onMedicationConfirmedAlertCleanup(id, alertDose, Boolean(options?.fromRemote), dateIso);
+      commit(id, change);
+      if (action !== 'undo') {
+        // Skip syncs with the medication list. The confirmation signal would log a taken dose remotely.
+        onMedicationConfirmedAlertCleanup(id, alertDose, skip || Boolean(options?.fromRemote), dateIso);
         const effectiveUid = options?.fromRemote ? '' : getEffectiveUid();
         if (effectiveUid) {
           void dismissActiveAlarmInCloud(effectiveUid, id, clientIdRef.current, { medicationId: id, doseTime24: alertDose });
         }
       }
-      commit(id, change);
+      if (skip) return;
 
       const remaining = typeof updated.remainingDoses === 'number' ? updated.remainingDoses : -1;
       const daysLeft = computeMedicationDaysLeft(remaining, keys.length, target.daysOfWeek);

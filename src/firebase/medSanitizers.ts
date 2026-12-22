@@ -101,12 +101,12 @@ function sanitizeDoseKeysList(raw: unknown): string[] {
 
 const DOSE_ENTRY_RE = /^(?:\d{1,2}:\d{2}|day)~?$/;
 
-function sanitizeDoseLog(raw: unknown): Record<string, string[]> {
+function sanitizeDoseLog(raw: unknown, entryPattern = DOSE_ENTRY_RE): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [date, list] of Object.entries(raw as Record<string, unknown>)) {
     if (!DATE_KEY_RE.test(date) || !Array.isArray(list)) continue;
-    const entries = Array.from(new Set(list.map(String).filter((e) => DOSE_ENTRY_RE.test(e)))).slice(0, 12);
+    const entries = Array.from(new Set(list.map(String).filter((e) => entryPattern.test(e)))).slice(0, 12);
     if (entries.length > 0) out[date] = entries;
   }
   return out;
@@ -222,6 +222,7 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>, previous?: 
     refillAlertDays,
     takenDates,
     doseLog: sanitizeDoseLog(raw.doseLog),
+    ...(raw.skippedDoseLog ? { skippedDoseLog: sanitizeDoseLog(raw.skippedDoseLog, /^(?:\d{1,2}:\d{2}|day)$/) } : {}),
     ...(packSize > 0 ? { packSize } : {}),
     ...(stripSize > 0 ? { stripSize } : {}),
     ...(doseAnchors ? { doseAnchors } : {}),

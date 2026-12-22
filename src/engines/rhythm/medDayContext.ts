@@ -138,9 +138,10 @@ export function isDoseTakenOn(med: MedicationItem, dateIso: string, doseKey?: st
 }
 
 export function skippedDoseKeys(med: MedicationItem, ctx?: ResolveMedicationDosesOptions | null): string[] {
-  if (!ctx?.isFastingToday || med.fastingPolicy !== 'skip') return [];
+  const manual = ctx?.dateIso ? med.skippedDoseLog?.[ctx.dateIso] ?? [] : [];
+  if (!ctx?.isFastingToday || med.fastingPolicy !== 'skip') return manual;
   const due = resolveMedicationDosesForDay(med, ctx).doses.map((d) => d.originalTime24);
-  return medDoseKeys(med).filter((k) => k !== NO_TIME_DOSE_KEY && !due.includes(k));
+  return medDoseKeys(med).filter((k) => manual.includes(k) || (k !== NO_TIME_DOSE_KEY && !due.includes(k)));
 }
 
 /** 31-day dose log, with legacy fields and doseLedger folded in. */
@@ -176,7 +177,7 @@ export function medDateOfSignal(...parts: Array<unknown>): string | undefined {
 
 /** The day an alarm belongs to, read from the alarm itself; undefined when it carries no date. */
 export function medDateFromAlert(a: { occurrenceKey?: unknown; alarmId?: unknown }): string | undefined {
-  const fromKey = /^med_.*_(\d{4}-\d{2}-\d{2})_\d+$/.exec(String(a.occurrenceKey ?? ''));
+  const fromKey = /^med_.*_(\d{4}-\d{2}-\d{2})_\d+(?:__followup)?$/.exec(String(a.occurrenceKey ?? ''));
   const fromId = /^med_(\d{4}-\d{2}-\d{2})_/.exec(String(a.alarmId ?? ''));
   return fromKey?.[1] ?? fromId?.[1];
 }

@@ -146,6 +146,12 @@ export function AppModals(props: AppModalsProps) {
             return;
           }
           const item = persistentAlert;
+          if (opts && !opts.done && item?.medicationId && !item.isTest) {
+            window.dispatchEvent(new CustomEvent('dayrhythm:alert-dismissed', {
+              detail: { alertId: item.id, occurrenceKey: item.occurrenceKey },
+            }));
+            return;
+          }
           handleAcknowledgeAudioAlert({
             occurrenceKey: opts?.occurrenceKey,
             completeLocal: opts?.done && item ? () => completeAlertItem(item, completeDeps) : undefined,

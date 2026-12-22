@@ -6,8 +6,8 @@ import { isFastingWakeDuplicate } from '../../engines/rhythm/dawnGuard';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { calendarAlertText } from '../calendarAlertText';
-import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
-import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
+import { buildOccurrenceKey, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
+import { hasMagnetRung, noteMagnetAlarm } from '../magnetRingLedger';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 /** Checks live timeline blocks (calendar events & scheduled blocks). */
@@ -73,13 +73,10 @@ export function checkHabitReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     travelState: p.travelState, resolved: p.resolvedHabits,
   });
   const seenHabitKeys = new Set<string>();
-  for (const { habit, slot, startMin, ledgerId, occurrenceIso } of occurrences) {
-    if (occurrenceIso !== ctx.todayIso) continue;
+  for (const { habit, slot, startMin, ledgerId, occurrenceIso, occurrenceKey: occurrenceKeyHabit } of occurrences) {
+    if (occurrenceIso !== ctx.todayIso || isOccurrenceDismissed(occurrenceKeyHabit)) continue;
     const isMagnet = slot?.tier === 'linked';
     if (isMagnet && hasMagnetRung(ledgerId, occurrenceIso, startMin, p.nowTickMin)) continue;
-    const occurrenceKeyHabit = isMagnet
-      ? magnetOccurrenceKey(ledgerId, occurrenceIso)
-      : buildOccurrenceKey(`habit_${ledgerId}`, occurrenceIso, startMin);
     const keyHabit = `${occurrenceIso}:habit:${ledgerId}:${startMin}`;
     if (seenHabitKeys.has(occurrenceKeyHabit) || seenHabitKeys.has(keyHabit)) continue;
     seenHabitKeys.add(occurrenceKeyHabit);

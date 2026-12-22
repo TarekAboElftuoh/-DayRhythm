@@ -60,7 +60,7 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
     if (!isMedActiveOn(med, params.todayIso, params.travelState)) continue;
     const isMulti = medDoseKeys(med).length > 1;
 
-    for (const dose of resolveMedicationDosesForDay(med, params).doses) {
+    for (const dose of resolveMedicationDosesForDay(med, { ...params, dateIso: params.todayIso }).doses) {
       if (isDoseTakenOn(med, params.todayIso, dose.originalTime24)) continue;
       const triggerAtMs = params.msForMinuteToday(dose.effectiveMin);
       if (triggerAtMs <= params.nowMs + 1_000) continue;

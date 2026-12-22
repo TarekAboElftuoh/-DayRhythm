@@ -105,6 +105,7 @@ export interface MedicationItem {
   refillAlertDays?: number; // 1..14 lead days before running out (default 3)
   takenDates?: string[]; // Up to 31 recent YYYY-MM-DD Cairo date keys when taken (adherence history)
   doseLog?: Record<string, string[]>; // Last 31 days: Cairo date -> logged dose keys ('~' suffix = no pill was removed)
+  skippedDoseLog?: Record<string, string[]>; // Cairo date -> manually skipped dose keys
   /** Actual tap times keyed by occurrence key. Legacy doseLog rows have no known timestamp. */
   doseLedger?: Record<string, MedicationDoseLedgerEntry>;
   minimumDoseIntervalMinutes?: number | null;

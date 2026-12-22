@@ -6,7 +6,7 @@ import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { calendarAlertText } from '../calendarAlertText';
 import { buildOccurrenceKey, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
-import { hasMagnetRung, magnetOccurrenceKey, noteMagnetAlarm } from '../magnetRingLedger';
+import { hasMagnetRung, noteMagnetAlarm } from '../magnetRingLedger';
 import { resolveHabitSoundFamily, resolveSoundFamily } from '../../engines/audio/soundRegistry';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
@@ -89,21 +89,19 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
   const seenIds = new Set<string>();
   const seenKeys = new Set<string>();
   const seenHabitStarts = new Set<string>();
-  for (const { habit, slot, startMin, ledgerId, occurrenceIso, fromToday } of occurrences) {
+  for (const { habit, slot, startMin, ledgerId, occurrenceIso, occurrenceKey, fromToday } of occurrences) {
+    if (isOccurrenceDismissed(occurrenceKey)) continue;
     const slotKey = `habit_${occurrenceIso}_${ledgerId}`;
     const alarmId = `${slotKey}_${startMin}`;
     slots[slotKey] = alarmId;
     const triggerAtMs = msForMinuteToday(fromToday);
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(fromToday, triggerAtMs)) {
       const isMagnet = slot?.tier === 'linked';
-      const occurrenceKey = isMagnet
-        ? magnetOccurrenceKey(ledgerId, occurrenceIso)
-        : buildOccurrenceKey(`habit_${ledgerId}`, occurrenceIso, startMin);
       const habitStartKey = `${habit.id}:${occurrenceIso}:${startMin}`;
       if (seenIds.has(alarmId) || seenKeys.has(occurrenceKey) || seenHabitStarts.has(habitStartKey)) continue;
       if (isMagnet) {
         const nowMin = startMin - (triggerAtMs - nowMs) / 60_000;
-        if (isOccurrenceDismissed(occurrenceKey) || hasMagnetRung(ledgerId, occurrenceIso, startMin, nowMin)) continue;
+        if (hasMagnetRung(ledgerId, occurrenceIso, startMin, nowMin)) continue;
         if (occurrenceIso === input.todayCairoIso) noteMagnetAlarm(ledgerId, occurrenceIso, startMin);
       }
       seenIds.add(alarmId);

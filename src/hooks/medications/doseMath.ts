@@ -2,7 +2,7 @@ import {
   DOSE_LOG_DAYS, NO_TIME_DOSE_KEY, UNCHARGED, doseEntriesOn, doseKeyOf, isDoseTakenOn, materializeDoseLog,
   medDoseKeys,
 } from '../../engines/rhythm/medDayContext';
-import { recordDoseLedgerEntry, removeDoseLedgerEntry } from '../../engines/rhythm/medicationSafety';
+import { followUpOccurrenceKey, recordDoseLedgerEntry, removeDoseLedgerEntry } from '../../engines/rhythm/medicationSafety';
 import { addDaysIso } from '../../engines/schedule/travelPause';
 import type { MedicationItem } from '../../types/dayrhythm';
 
@@ -12,7 +12,7 @@ export interface DoseChange {
   dateIso: string;
   todayIso: string;
   doseKey: string;
-  action: 'take' | 'undo';
+  action: 'take' | 'undo' | 'skip';
   /** Actual tap timestamp in epoch ms for the timestamped dose ledger. */
   takenAtMs?: number;
   /** Optional occurrence key when logging from a specific alarm occurrence. */
@@ -35,11 +35,28 @@ export function applyDose(med: MedicationItem, change: DoseChange): MedicationIt
   const doseKey = keys.length === 1 ? keys[0] : change.doseKey;
   const entries = doseEntriesOn(med, dateIso);
   const taken = isDoseTakenOn(med, dateIso, doseKey);
+  const skips = med.skippedDoseLog?.[dateIso] ?? [];
+  const skipped = skips.includes(doseKey);
+  if (action === 'skip' || (action === 'undo' && skipped)) {
+    if (action === 'skip' && (taken || skipped || !keys.includes(doseKey) || dateIso > todayIso)) return med;
+    const cutoff = addDaysIso(todayIso, -(DOSE_LOG_DAYS - 1));
+    const skippedDoseLog = Object.fromEntries(Object.entries(med.skippedDoseLog ?? {}).filter(([d]) => d >= cutoff));
+    const nextSkips = action === 'skip' ? [...skips, doseKey] : skips.filter((k) => k !== doseKey);
+    if (nextSkips.length && dateIso >= cutoff) skippedDoseLog[dateIso] = nextSkips;
+    else delete skippedDoseLog[dateIso];
+    const clearFollowUp = action === 'skip' && change.occurrenceKey &&
+      med.doseFollowUp?.occurrenceKey === followUpOccurrenceKey(change.occurrenceKey);
+    const updated = { ...med, skippedDoseLog, ...(clearFollowUp ? { doseFollowUp: null } : {}) };
+    if (action === 'undo' && !isDayComplete(updated, dateIso, skippedKeys.filter((k) => k !== doseKey))) {
+      updated.takenDates = med.takenDates?.filter((d) => d !== dateIso);
+    }
+    return updated;
+  }
   let next: string[];
   let remaining = med.remainingDoses;
 
   if (action === 'take') {
-    if (taken || !keys.includes(doseKey) || skippedKeys.includes(doseKey)) return med;
+    if (taken || skipped || !keys.includes(doseKey) || skippedKeys.includes(doseKey)) return med;
     const charged = isTracked(med) && (remaining as number) > 0;
     if (charged) remaining = (remaining as number) - 1;
     next = [...entries, charged ? doseKey : `${doseKey}${UNCHARGED}`];
@@ -84,7 +101,7 @@ export function toggleDay(med: MedicationItem, p: { dateIso: string; todayIso: s
 /** The dose a key-less tap means: the latest one already due, else the next one. */
 export function pickDoseKey(med: MedicationItem, dateIso: string, nowMin: number, skippedKeys: string[] = []): string | undefined {
   const open = medDoseKeys(med)
-    .filter((k) => !skippedKeys.includes(k) && !isDoseTakenOn(med, dateIso, k))
+    .filter((k) => !skippedKeys.includes(k) && !med.skippedDoseLog?.[dateIso]?.includes(k) && !isDoseTakenOn(med, dateIso, k))
     .sort();
   return open.filter((k) => keyMinute(k) <= nowMin + 30).pop() ?? open[0];
 }

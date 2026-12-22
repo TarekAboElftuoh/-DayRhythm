@@ -1,8 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCalendarAndTaskAlarms, buildHabitAlarms } from './calendarHabitAlarms';
 import { checkHabitReminders } from '../reminderCheckers/blockTaskHabitCheckers';
 import type { UseRemindersEffectParams } from '../reminderCheckers/types';
 import { input, sunBlock } from '../exactAlarmTestFixtures';
+import { DISMISSED_KEYS_STORAGE_KEY } from '../alarmOccurrenceGuard';
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('calendar notification labels', () => {
   const block = { ...sunBlock, id: 'event_x', startMin: 600, categoryAr: '🗓️ موعد الفريق' };
@@ -27,6 +30,34 @@ describe('calendar notification labels', () => {
   });
 });
 
+it.each([false, true])('suppresses completed and dismissed habits in both reminder paths (linked=%s)', (linked) => {
+  const base = input();
+  const mem = new Map<string, string>();
+  const storage = { getItem: (key: string) => mem.get(key) ?? null, setItem: (key: string, val: string) => mem.set(key, val) };
+  vi.stubGlobal('localStorage', storage);
+  vi.stubGlobal('window', { localStorage: storage });
+  const habit = { ...base.habits![0], fixedTime24: linked ? undefined : '10:00',
+    magnet: linked ? { period: 'sleep' as const, edge: 'before' as const } : undefined };
+  const plan = { ...base.dailyRhythmPlan, bedtimeMin: 1380, bedtimeAbsMin: 1380 };
+  const ctx = { nowMs: 0, todayW: 4, snoozeMinutes: 5, msForMinuteToday: (m: number) => m * 60_000, isSilencedAt: () => false };
+  const build = (h: typeof habit) => buildHabitAlarms({ ...base, dailyRhythmPlan: plan, habits: [h] }, ctx).alarms;
+  const [alarm] = build(habit);
+  expect(alarm).toBeDefined();
+  const triggerTaskAlert = vi.fn();
+  const check = (h: typeof habit) => checkHabitReminders({ ...base, dailyRhythmPlan: plan, habits: [h], triggerTaskAlert,
+    nowTickMin: alarm.triggerAtMs / 60_000, firedReminderKeysRef: { current: new Set() },
+  } as unknown as UseRemindersEffectParams, { todayIso: base.todayCairoIso, todayW: 4, canFireScheduled: () => true });
+  const done = { ...habit, completedDates: [base.todayCairoIso] };
+  expect(build(done)).toEqual([]);
+  check(done);
+  expect(triggerTaskAlert).not.toHaveBeenCalled();
+  localStorage.setItem(DISMISSED_KEYS_STORAGE_KEY, JSON.stringify([alarm.occurrenceKey]));
+  expect(alarm.occurrenceKey?.endsWith('_0')).toBe(linked);
+  expect(build(habit)).toEqual([]);
+  check(habit);
+  expect(triggerTaskAlert).not.toHaveBeenCalled();
+});
+
 it('schedules a Thursday sleep habit on Friday and rebuilds the same occurrence after midnight', () => {
   const base = input();
   const evening = { ...base, habits: [{ ...base.habits![0], cadence: 'weekly' as const, daysOfWeek: [4],
@@ -43,6 +74,8 @@ it('schedules a Thursday sleep habit on Friday and rebuilds the same occurrence 
   const morning = { ...evening, todayCairoIso: '2026-01-02',
     dailyRhythmPlan: { ...base.dailyRhythmPlan, previousBedtimeAbsMin: 1470 } };
   expect(buildHabitAlarms(morning, context(1)).alarms).toEqual(alarms);
+  morning.habits = morning.habits.map((h) => ({ ...h, completedDates: [morning.todayCairoIso] }));
+  expect(buildHabitAlarms(morning, context(1)).alarms).toEqual([]);
 });
 
 it('fires a post-midnight before-sleep reminder once on its actual civil date', () => {

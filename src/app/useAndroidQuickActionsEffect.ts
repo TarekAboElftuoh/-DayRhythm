@@ -11,6 +11,9 @@ import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/au
 import { formatNow12hInTimeZone, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { isSoundFamily } from '../engines/audio/soundRegistry';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
+import { medDateFromAlert } from '../engines/rhythm/medDayContext';
+import type { ToggleMedicationOptions } from '../hooks/medications/doseActions';
+import { closeCompletedHabitAlert, HABIT_REMINDERS_CLEARED_EVENT, type HabitRemindersCleared } from './habitAlarmOccurrences';
 import { DEFAULT_VIBRATE_SOUND_FAMILIES, getAndroidBridge, setVibrateSoundFamilies, type AlarmFamily } from '../services/nativeBridgeTypes';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { nativeRingPrefs } from './alertAudioPolicy';
@@ -35,9 +38,9 @@ export interface UseAndroidQuickActionsEffectParams {
   authUser: User | null;
   nextMedicationQuick: { id: string; name: string; doseTime24?: string; timeLabel?: string } | null;
   clientIdRef: React.MutableRefObject<string>;
-  persistentAlertRef: React.RefObject<ActiveAlertRef | null>;
+  persistentAlertRef: React.RefObject<(ActiveAlertRef & Pick<PersistentAlertItem, 'habitId' | 'isTest'>) | null>;
   handleLogWaterCup: (opts?: LogWaterCupOptions) => boolean | void;
-  handleToggleMedication: (medId: string, doseTime?: string, opts?: { fromRemote?: boolean; ensureTaken?: boolean; dateIso?: string; atMs?: number }) => void;
+  handleToggleMedication: (medId: string, doseTime?: string, opts?: ToggleMedicationOptions) => void;
   onCompleteDayTask?: (dayTaskId: string) => void;
   onUpsertDayTask?: (task: DayTask) => void;
   onToggleQuiet?: (opts: { enabled?: boolean; minutes?: number; atMs: number }) => boolean | void;
@@ -76,6 +79,11 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     let retryTimer: number | undefined;
     let attempts = 0;
     let disposed = false;
+    const effectiveUid = () => latest.current.firebaseUser?.uid || latest.current.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
+    const closeAlert = () => {
+      stopContinuousAlert(); p.persistentAlertRef.current = null;
+      p.setActiveAudioAlert(null); p.setPersistentAlert(null); p.setAlarmRinging(false);
+    };
     const retry = () => {
       if (disposed || retryTimer !== undefined || attempts >= 6) return;
       const delayMs = Math.min(4000, 300 * 2 ** attempts++);
@@ -99,11 +107,11 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
             if (!await persistQuickAction(item, latest.current)) { if (id) retry(); continue; }
             if (shouldDismissAlarmForQuickAction(item)) {
               const key = item.kind === 'snooze_dismiss' ? undefined : item.occurrenceKey;
-              const uid = p.firebaseUser?.uid || p.authUser?.uid || auth.currentUser?.uid || localStorage.getItem(ACTIVE_UID_STORAGE_KEY) || '';
+              const uid = effectiveUid();
               const ref = { occurrenceKey: key, alertId: item.kind === 'water' ? 'water' : item.medicationId || item.alarmId, doseTime24: item.doseTime24, medicationId: item.medicationId };
               commitAlertDone({ occurrenceKey: key, alertId: ref.alertId, effectiveUid: key ? uid : '', clientId: p.clientIdRef.current, closeUi: () => {
                 if (!shouldCloseActive(p.persistentAlertRef.current, { ...ref, occurrenceKey: item.occurrenceKey })) return;
-                stopContinuousAlert(); p.setActiveAudioAlert(null); p.setPersistentAlert(null); p.setAlarmRinging(false);
+                closeAlert();
               } });
               if (uid) void dismissActiveAlarmInCloud(uid, item.medicationId || 'all', p.clientIdRef.current, item.medicationId ? { medicationId: item.medicationId, doseTime24: item.doseTime24 } : { skipMedications: true });
               p.emitCrossDeviceSync('alarm_dismiss', 'native_action', undefined, ref);
@@ -158,15 +166,22 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     };
     const onAlertDismissed = (ev: Event) => {
       const detail = (ev as CustomEvent<{ remote?: boolean; occurrenceKey?: string; alertId?: string; action?: string }>).detail;
-      const decision = dismissDecision(p.persistentAlertRef.current, detail);
+      const active = p.persistentAlertRef.current;
+      const decision = dismissDecision(active, detail);
       if (decision === 'ignore') return;
+      const nativeStop = detail?.action === 'win_dismiss' || detail?.action === 'native_dismiss';
+      const medAlert = active?.medicationId && !active.isTest && shouldCloseActive(active, detail ?? {}) ? active : undefined;
+      const occurrenceKey = medAlert?.occurrenceKey || detail?.occurrenceKey;
+      const dateIso = medDateFromAlert({ occurrenceKey, alarmId: medAlert?.id });
+      const stopDose = (medAlert && (!detail?.remote || nativeStop)) || (!active && nativeStop && dateIso) ? () =>
+        p.handleToggleMedication(medAlert?.medicationId ?? '', medAlert?.medicationDoseTime24, { action: 'skip', occurrenceKey, dateIso }) : undefined;
       if (decision === 'close') {
         if (detail?.occurrenceKey) addDismissedKeys([detail.occurrenceKey]);
-        stopContinuousAlert(); stopSmartChargeCompleteAlert();
-        p.setSmartChargeAudioActive(false); p.setActiveAudioAlert(null); p.setPersistentAlert(null); p.setAlarmRinging(false);
+        stopDose?.(); stopSmartChargeCompleteAlert(); p.setSmartChargeAudioActive(false); closeAlert();
         return;
       }
-      p.handleAcknowledgeAudioAlert(detail?.occurrenceKey ? { occurrenceKey: detail.occurrenceKey } : undefined);
+      p.handleAcknowledgeAudioAlert(stopDose ? { occurrenceKey: detail?.occurrenceKey, completeLocal: stopDose }
+        : detail?.occurrenceKey ? { occurrenceKey: detail.occurrenceKey } : undefined);
     };
     const onNativeAlertFired = (ev: Event) => {
       const detail = (ev as CustomEvent<NativeFiredAlertDetail>).detail;
@@ -206,6 +221,8 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       'dayrhythm:alert-snoozed': onAlertSnoozed,
       'dayrhythm:native-quick-actions': onNativeQuickActions,
       'dayrhythm:alert-dismissed': onAlertDismissed,
+      [HABIT_REMINDERS_CLEARED_EVENT]: (ev) => closeCompletedHabitAlert((ev as CustomEvent<HabitRemindersCleared>).detail,
+        p.persistentAlertRef.current, p.activeTimeZone, effectiveUid(), p.clientIdRef.current, closeAlert),
       'dayrhythm:native-alert-fired': onNativeAlertFired,
       'dayrhythm:cloud-alert-trigger': onCloudAlertTrigger,
       [DAYTASK_COMPLETE_EVENT]: onDayTaskComplete,

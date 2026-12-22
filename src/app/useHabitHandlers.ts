@@ -11,6 +11,8 @@ import { reissueDeletedHabitIds } from '../utils/deletedHabits';
 import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { habitSaveBlockReason } from '../engines/rhythm/habitYearCheck';
 import { applyHabitDayAction, recordHabitCompletion } from '../engines/rhythm/habitPause';
+import { dismissHabitReminders } from './habitAlarmOccurrences';
+import { HABIT_COMPLETE_EVENT } from './completeAlertItem';
 import {
   buildPatchedHabit,
   createSanitizedHabit,
@@ -122,6 +124,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
           return next;
         })
       );
+      if (completedNow && targetTitle) dismissHabitReminders(habitId, todayIso);
       if (targetTitle) p.showToast(completedNow ? `تم إنجاز «${targetTitle}» اليوم` : `تم إلغاء إنجاز «${targetTitle}»`);
     },
     [p.activeTimeZone, p.lifeProfileRef, persistHabitsNext, p.showToast]
@@ -138,10 +141,13 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       persistHabitsNext((prev) =>
         prev.map((h) => h.id === habitId ? recordHabitCompletion(h, doneIso, today, true, p.lifeProfileRef?.current.habitPause) : h)
       );
+      if (p.habitsRef.current.some((h) => h.id === habitId && h.completedDates.includes(doneIso))) {
+        dismissHabitReminders(habitId, doneIso);
+      }
     };
-    window.addEventListener('dayrhythm:habit-complete-today', onComplete);
-    return () => window.removeEventListener('dayrhythm:habit-complete-today', onComplete);
-  }, [p.activeTimeZone, p.lifeProfileRef, persistHabitsNext]);
+    window.addEventListener(HABIT_COMPLETE_EVENT, onComplete);
+    return () => window.removeEventListener(HABIT_COMPLETE_EVENT, onComplete);
+  }, [p.activeTimeZone, p.habitsRef, p.lifeProfileRef, persistHabitsNext]);
 
   const handleDeleteHabit = useCallback(
     (habitId: string) => {

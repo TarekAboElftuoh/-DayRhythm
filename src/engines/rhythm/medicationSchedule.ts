@@ -25,6 +25,7 @@ export function computeMedicationDaysLeft(
 }
 
 export interface ResolveMedicationDosesOptions {
+  dateIso?: string;
   isFastingToday: boolean;
   fajrMin: number;
   maghribMin: number;
@@ -132,6 +133,10 @@ export function resolveMedicationDosesForDay(
 
   const perMinute = new Map<number, number>();
   for (const d of doses) perMinute.set(d.effectiveMin, (perMinute.get(d.effectiveMin) ?? 0) + 1);
-  return { med, policy, doses: doses.map((d) => ({ ...d, collides: (perMinute.get(d.effectiveMin) ?? 0) > 1 })), skippedCount };
+  // Count collisions before removing manual skips so sibling alarm identities stay stable.
+  const skipped = options.dateIso ? med.skippedDoseLog?.[options.dateIso] : undefined;
+  const pending = doses.filter((d) => !skipped?.includes(d.originalTime24));
+  return { med, policy, doses: pending.map((d) => ({ ...d, collides: (perMinute.get(d.effectiveMin) ?? 0) > 1 })),
+    skippedCount: skippedCount + doses.length - pending.length };
 }
 
