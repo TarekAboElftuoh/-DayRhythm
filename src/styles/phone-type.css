@@ -4,6 +4,7 @@
     .dr-phone-title { font-size: 18px; line-height: 26px; font-weight: 600; }
     .dr-phone-body { font-size: 15px; line-height: 24px; font-weight: 500; }
     .dr-phone-meta { font-size: 13px; line-height: 20px; font-weight: 400; }
+    .dr-grid-time bdi[dir="ltr"],
     .dr-phone-micro {
       font-size: 11px;
       line-height: 16px;

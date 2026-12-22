@@ -67,7 +67,7 @@ export function SegmentedTabs({
               aria-selected={active}
               tabIndex={index === Math.max(0, selectedIndex) ? 0 : -1}
               onClick={() => { if (!active) select(id); }}
-              className={`dr-press dr-press--chip relative isolate flex min-h-11 min-w-11 flex-1 cursor-pointer select-none items-center justify-center rounded-xl font-medium focus-visible:-outline-offset-2 ${compact ? 'px-2 text-xs' : 'px-4 text-sm'} ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink'}`}
+              className={`dr-press dr-press--chip relative isolate flex min-h-11 min-w-11 flex-1 cursor-pointer select-none items-center justify-center rounded-xl font-medium focus-visible:-outline-offset-2 ${compact ? 'px-2 text-xs' : 'px-4 text-sm'} max-sm:text-[13px] max-sm:leading-[20px] max-sm:font-normal ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink'}`}
             >
               {active && <SegmentPill layoutId="selection" className="rounded-[10px]" />}
               <span className="relative inline-flex items-center gap-1 whitespace-nowrap">

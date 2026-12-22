@@ -40,13 +40,13 @@ export const TimelineLockedNode: React.FC<{
             <FluentEmoji emoji={blk.emoji} size={18} className="shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs sm:text-sm font-semibold text-ink truncate">
+                <span className="dr-phone-body text-xs sm:text-sm font-semibold text-ink truncate">
                   {blk.titleAr}
                 </span>
                 {!blk.med && <Lock strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />}
-                {isNow && <span className="text-xs font-bold text-[var(--dr-aqua)]">· الآن</span>}
+                {isNow && <span className="dr-phone-meta text-xs font-bold text-[var(--dr-aqua)]">· الآن</span>}
               </div>
-              <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-x-2.5 gap-y-1 flex-wrap">
+              <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-x-2.5 gap-y-1 flex-wrap">
                 {blk.durationMin === 0 ? (
                   <span><TimeText value={formatMinutes12h(blk.startMin, language)} /></span>
                 ) : (

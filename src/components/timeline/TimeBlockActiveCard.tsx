@@ -72,7 +72,9 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const event = item.kind === 'event' ? splitLeadingEmoji(item.title, '') : null;
   const title = event?.cleanTitle || item.title;
   const eventEmoji = event && title !== event.emoji && (splitLeadingEmoji(item.emoji ?? '', '').emoji || event.emoji);
-  const denseTitle = sideBySide ? `max-sm:text-xs ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
+  // A second line needs 48px plus the details row, gap and borders.
+  const denseTitle = sideBySide && heightPx >= 74 ? 'max-sm:whitespace-normal max-sm:line-clamp-2' : '';
+  const phoneTitle = isTiny || (!isCompact && heightPx < 46) ? 'dr-phone-meta' : 'dr-phone-body';
   const surface = KIND_SURFACE[item.kind];
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
@@ -155,7 +157,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           )}
           <span
             aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}
-            className={`block max-w-full truncate whitespace-nowrap min-w-0 ${isMicro ? 'flex-1 text-[11px] leading-4' : 'text-[13px]'} ${denseTitle} font-semibold ${
+            className={`block max-w-full truncate whitespace-nowrap min-w-0 ${isMicro ? 'flex-1 text-[11px] leading-4' : 'text-[13px]'} ${phoneTitle} ${denseTitle} font-semibold ${
               item.completed ? 'line-through text-[var(--text-muted)]' : 'text-ink'
             }`}
           >
@@ -172,7 +174,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
         )}
       </div>
-      {!isCompact && <TimeBlockDetails item={item} language={language} className={showGrip ? 'ps-8' : 'max-sm:-ms-1'} />}
+      {!isCompact && <TimeBlockDetails item={item} language={language} className={`${showGrip ? 'ps-8' : 'max-sm:-ms-1'} ${heightPx < 50 ? 'max-sm:mt-0' : ''}`} />}
 
       {movable && zones.resizePx > 0 && (!coarse || (heightPx >= 88 && widthPx >= 60)) && (
         <div

@@ -43,7 +43,7 @@ export const UnplacedTray: React.FC<{
           <div id={listId} hidden={!expanded}>
             {expanded && (
               <>
-                <p className="mt-2 text-xs text-[var(--text-muted)]">
+                <p className="mt-2 dr-phone-meta text-xs text-[var(--text-muted)]">
                   {onStartItemDrag ? 'اسحب العنصر إلى الجدول أو اختر إجراءً' : 'اختر إجراءً لكل عنصر'}
                 </p>
                 <div className="divide-y divide-[var(--border-subtle)]">

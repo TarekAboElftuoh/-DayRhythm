@@ -32,7 +32,7 @@ export const HabitDragToast: React.FC<HabitDragToastProps> = ({
         animate={{ opacity: 1, y: 0, x: '-50%' }}
         exit={{ opacity: 0, y: 12, x: '-50%' }}
         transition={SCRUB_SPRING}
-        className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] md:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 glass-pill rounded-full px-3 py-1.5 text-xs"
+        className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] md:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 glass-pill rounded-full px-3 py-1.5 dr-phone-meta text-xs"
       >
         <span className="truncate font-medium text-ink">
           <FluentEmoji emoji={habitToast.emoji} size={14} className="align-[-2px] me-1" />
@@ -46,7 +46,7 @@ export const HabitDragToast: React.FC<HabitDragToastProps> = ({
             <button
               type="button"
               onClick={onUndoHabitDrag}
-              className="dr-press dr-press--chip min-h-[44px] sm:min-h-[32px] rounded-full px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-[var(--border-locked)] hover:text-ink cursor-pointer"
+              className="dr-press dr-press--chip min-h-[44px] sm:min-h-[32px] rounded-full px-2.5 py-1 dr-phone-meta text-xs font-semibold text-ink transition-colors hover:bg-[var(--border-locked)] hover:text-ink cursor-pointer"
             >
               تراجع
             </button>
@@ -55,7 +55,7 @@ export const HabitDragToast: React.FC<HabitDragToastProps> = ({
             <button
               type="button"
               onClick={onPinHabitDrag}
-              className="dr-press dr-press--chip min-h-[44px] sm:min-h-[32px] rounded-full bg-[var(--dr-aqua)]/15 px-2.5 py-1 text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/25 cursor-pointer"
+              className="dr-press dr-press--chip min-h-[44px] sm:min-h-[32px] rounded-full bg-[var(--dr-aqua)]/15 px-2.5 py-1 dr-phone-meta text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/25 cursor-pointer"
             >
               {pinLabel}
             </button>

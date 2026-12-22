@@ -30,7 +30,7 @@ export const RippleShiftToast: React.FC<{ count: number | null; onUndo: () => vo
         role="status" aria-live="polite" dir="rtl"
         initial={{ opacity: 0, y: 16, x: '-50%' }} animate={{ opacity: 1, y: 0, x: '-50%' }} exit={{ opacity: 0, y: 12, x: '-50%' }}
         transition={SPRING_SNAPPY}
-        className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 glass-pill rounded-full px-3.5 py-2 text-xs"
+        className="fixed bottom-[calc(11.25rem+env(safe-area-inset-bottom))] sm:bottom-24 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] items-center gap-2 glass-pill rounded-full px-3.5 py-2 dr-phone-meta text-xs"
       >
         <span className="font-medium text-ink">تمت إزاحة <bdi dir="ltr">{count}</bdi> مواعيد <bdi dir="ltr">+15د</bdi></span>
         <button type="button" onClick={() => { haptic('click'); onUndo(); }} className="dr-press dr-press--chip inline-flex min-h-11 items-center gap-1 rounded-full bg-[var(--dr-aqua)]/15 px-2.5 py-1 font-bold text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/25 cursor-pointer">

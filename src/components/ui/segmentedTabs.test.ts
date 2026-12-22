@@ -34,7 +34,7 @@ describe('SegmentedTabs', () => {
     const html = render({ compact: true, className: 'custom-tabs' });
     expect(html).toContain('custom-tabs');
     expect(html).toContain('min-h-11 min-w-11');
-    expect(html).toContain('px-2 text-xs');
+    expect(html).toContain('px-2 text-xs max-sm:text-[13px] max-sm:leading-[20px] max-sm:font-normal');
     expect(html).toContain('<svg></svg>');
     expect(html).toContain('<bdi dir="ltr">2</bdi>');
   });

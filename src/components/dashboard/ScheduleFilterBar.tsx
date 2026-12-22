@@ -55,13 +55,13 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => { if (!active) haptic('tick'); setTimelineFilter(tab.id); }}
-                className={`dr-press dr-press--chip px-1 relative flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
+                className={`dr-press dr-press--chip px-1 relative flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1 rounded-xl py-1 dr-phone-meta text-xs md:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
               >
                 {active && (
                   <SegmentPill layoutId="schedule-filter-pill" layoutDependency={timelineFilter} className="rounded-[10px]" />
                 )}
                 <span className="relative z-10">{tab.label}</span>
-                {tab.count > 0 && <bdi dir="ltr" className={`relative z-10 rounded-full border px-1 font-mono-tabular text-xs transition-colors duration-200 motion-reduce:transition-none ${active
+                {tab.count > 0 && <bdi dir="ltr" className={`relative z-10 rounded-full border px-1 font-mono-tabular dr-phone-meta text-xs transition-colors duration-200 motion-reduce:transition-none ${active
                   ? 'border-transparent' : 'border-[var(--dr-control-rim)] bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'}`}>{tab.count}</bdi>}
               </button>
             );
@@ -86,7 +86,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
           {deletedBlocks.length > 0 && (
             <GlassButton variant="pill" size="icon" aria-label={`المحذوفات (${deletedBlocks.length})`} title="المحذوفات" aria-expanded={showTrash} onClick={() => setShowTrash((v) => !v)} className="relative size-11 shrink-0 overflow-visible rounded-full!">
               <Trash2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-              <bdi dir="ltr" aria-hidden="true" className="absolute -top-1 -start-1 min-w-[16px] h-4 px-1 rounded-full bg-well sun:bg-[var(--bg-surface)] border border-hairline text-[11px] leading-4 text-center font-mono-tabular text-ink">
+              <bdi dir="ltr" aria-hidden="true" className="absolute -top-1 -start-1 min-w-[16px] h-4 max-sm:min-h-[24px] max-sm:content-center px-1 rounded-full bg-well sun:bg-[var(--bg-surface)] border border-hairline dr-phone-meta text-[11px] leading-4 text-center font-mono-tabular text-ink">
                 {deletedBlocks.length}
               </bdi>
             </GlassButton>
@@ -97,7 +97,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
       {showTrash && deletedBlocks.length > 0 && (
         <div className="mt-3 rounded-xl border border-hairline bg-well sun:bg-[var(--bg-surface)] p-3">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-ink">محذوفات اليوم</span>
+            <span className="dr-phone-meta text-xs font-semibold text-ink">محذوفات اليوم</span>
             <GlassButton variant="ghost" size="sm" onClick={onRestoreAllDeleted}>استعادة الكل</GlassButton>
           </div>
           <div className="flex flex-wrap gap-2">

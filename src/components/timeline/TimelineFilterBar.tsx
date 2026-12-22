@@ -19,14 +19,14 @@ export interface TimelineFilterBarProps {
   onOpenCascade?: () => void;
 }
 
-const toolbarButton = 'dr-press dr-press--chip glass-pill inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap text-xs cursor-pointer sm:w-auto sm:px-3 sm:py-1';
+const toolbarButton = 'dr-press dr-press--chip glass-pill inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap dr-phone-meta text-xs cursor-pointer sm:w-auto sm:px-3 sm:py-1';
 
 export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
   listOnly, embedded, viewMode, language, onViewModeChange,
   showBackgroundEvents, onToggleBackground, canCascade, onOpenCascade,
 }) => listOnly ? null : (
   // Embedded: the bar dissolves into the toolbar row, so the view switch holds the start and tools hold the end.
-  <div className={`text-xs ${embedded ? 'contents' : `flex flex-wrap items-center gap-2 rounded-xl border p-2 ${glassSurface}`}`}>
+  <div className={`dr-phone-meta text-xs ${embedded ? 'contents' : `flex flex-wrap items-center gap-2 rounded-xl border p-2 ${glassSurface}`}`}>
     <TimelineViewModeToggle viewMode={viewMode} language={language} onChange={onViewModeChange} className="order-first me-auto" />
     {canCascade && onOpenCascade && (
       <button

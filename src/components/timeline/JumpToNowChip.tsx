@@ -32,7 +32,7 @@ export const JumpToNowChip: React.FC<JumpToNowChipProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
             transition={{ duration: reducedMotion ? 0 : 0.16, ease: 'easeOut' }}
-            className="dr-press dr-press--chip pointer-events-auto inline-flex size-11 items-center justify-center rounded-full text-[13px] font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
+            className="dr-press dr-press--chip pointer-events-auto inline-flex size-11 items-center justify-center rounded-full dr-phone-meta text-[13px] font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
           >
             <span className="flex h-11 w-8 flex-col items-center justify-center rounded-full border border-hairline bg-[var(--dr-modal-surface)] leading-4">
               {language === 'en' ? 'Now' : 'الآن'}

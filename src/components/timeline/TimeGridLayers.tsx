@@ -77,7 +77,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
     <div className="relative w-12 shrink-0 select-none sm:w-16" style={{ height: `${gridHeightPx}px` }}>
       {visible.map(({ min, top, focused, text }) => (
         <div key={min} style={{ top }} className="absolute inset-x-0 flex -translate-y-1/2 justify-end pe-1">
-          <span className={`whitespace-nowrap font-mono-tabular font-digits text-[11px] sm:text-xs leading-4 ${
+          <span className={`whitespace-nowrap font-mono-tabular font-digits dr-phone-meta dr-grid-time text-[11px] sm:text-xs leading-4 ${
             focused ? 'text-[var(--accent-primary)]' : 'font-medium text-[var(--text-muted)]'
           }`}>
             <TimeText value={text} />
@@ -90,7 +90,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 z-[38] flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
-          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1 py-0.5 font-mono-tabular font-digits text-[11px] font-bold leading-4 text-on-accent">
+          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1 py-0.5 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-[11px] font-bold leading-4 text-on-accent">
             <TimeText value={formatMinutes12h(clampedNow, language)} />
           </span>
         </div>
@@ -205,7 +205,7 @@ export function TimeGridDragPreview({
       <div
         className={`absolute end-2 ${
           topPx < 36 ? 'top-full mt-1.5' : '-top-8'
-        } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-[var(--dr-modal-surface)] px-2.5 py-1 font-mono-tabular font-digits text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
+        } inline-flex items-center gap-1.5 rounded-full border border-[var(--dr-aqua)]/50 bg-[var(--dr-modal-surface)] px-2.5 py-1 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-xs font-bold text-[var(--dr-aqua)] whitespace-nowrap`}
       >
         <span>
           {point
@@ -215,7 +215,7 @@ export function TimeGridDragPreview({
         {!point && <span className="text-[var(--text-muted)]">·</span>}
         {!point && <span className="font-digits text-ink">{formatDurationAr(dragState.durationMin)}</span>}
         {dragState.skippedLocked && (
-          <span className="text-xs text-amber-300 sun:text-amber-800">تجاوز وقت ثابت</span>
+          <span className="dr-phone-meta text-xs text-amber-300 sun:text-amber-800">تجاوز وقت ثابت</span>
         )}
       </div>
     </div>

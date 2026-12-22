@@ -31,13 +31,13 @@ export function UnplacedTraySummary({
         aria-expanded={expanded}
         aria-controls={listId}
         onClick={onToggle}
-        className="dr-press flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center gap-2 rounded-xl text-start text-xs font-medium text-ink focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] sm:text-sm"
+        className="dr-press flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center gap-2 rounded-xl text-start dr-phone-meta text-xs font-medium text-ink focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] sm:text-sm"
       >
         <span className="flex-1">بانتظار الجدولة · {itemCount(totalCount)}</span>
         <ChevronDown aria-hidden="true" className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} />
       </button>
       {list && createPortal(
-        <p className="mt-2 text-xs text-[var(--text-muted)]">
+        <p className="mt-2 dr-phone-meta text-xs text-[var(--text-muted)]">
           {remaining === 1 ? 'عنصر واحد بلا وقت مقترح. اختر له وقتًا يدويًا.' : <>بلا وقت مقترح · {itemCount(remaining)}. اختر وقتًا لكل عنصر يدويًا.</>}
         </p>,
         list

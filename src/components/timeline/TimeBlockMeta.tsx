@@ -15,13 +15,13 @@ export function TimeBlockMeta({ item, language, compact, micro }: MetaProps) {
   return (
     <>
       {compact && (
-        <span className="hidden @[280px]:inline shrink-0 font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)]">
+        <span className="hidden @[280px]:inline shrink-0 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-[11px] leading-4 text-[var(--text-muted)]">
           {item.endMin > item.startMin
             ? <TimeRange from={formatMinutes12h(item.startMin, language)} to={formatMinutes12h(item.endMin, language)} />
             : <TimeText value={formatMinutes12h(item.startMin, language)} />}
         </span>
       )}
-      <span className={`hidden @[160px]:inline shrink-0 rounded-full border border-[var(--border-locked)] font-mono-tabular font-digits font-semibold text-[var(--text-muted)] ${
+      <span className={`hidden @[160px]:inline shrink-0 rounded-full border border-[var(--border-locked)] dr-phone-meta font-mono-tabular font-digits font-semibold text-[var(--text-muted)] ${
         micro ? 'px-1 text-[11px] leading-4' : 'px-2 text-xs leading-4'
       }`}>
         {item.durationMin > 0 ? formatDurationAr(item.durationMin) : (language === 'ar' ? 'موعد' : <bdi dir="ltr">Point</bdi>)}
@@ -32,7 +32,7 @@ export function TimeBlockMeta({ item, language, compact, micro }: MetaProps) {
 
 export function TimeBlockDetails({ item, language, className = '' }: Pick<MetaProps, 'item' | 'language'> & { className?: string }) {
   return (
-    <div className={`mt-1 hidden @[120px]:flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] ${className}`}>
+    <div className={`mt-1 hidden @[120px]:flex items-center justify-between gap-2 dr-phone-meta dr-grid-time text-xs text-[var(--text-muted)] ${className}`}>
       <span className="font-mono-tabular truncate">
         <TimeRange from={formatMinutes12h(item.startMin, language)} to={formatMinutes12h(item.endMin, language)} />
       </span>

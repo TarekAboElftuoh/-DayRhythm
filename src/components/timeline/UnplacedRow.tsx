@@ -68,7 +68,7 @@ export const UnplacedRow: React.FC<{
 
   const confirmBar = (text: React.ReactNode, confirmLabel: string, onConfirm: () => void) => (
     <div className="flex items-center justify-between flex-wrap gap-2.5">
-      <span className="text-xs text-ink font-medium min-w-0 break-words">{text}</span>
+      <span className="dr-phone-meta text-xs text-ink font-medium min-w-0 break-words">{text}</span>
       <div className="flex items-center gap-2 shrink-0">
         <GlassButton variant="ghost" size="sm" onClick={closePane}>تراجع</GlassButton>
         <GlassButton
@@ -112,8 +112,8 @@ export const UnplacedRow: React.FC<{
                 onClick={() => { haptic('tick'); setPostponeIso(iso); }}
                 className="min-w-0 flex-col gap-1! px-0.5!"
               >
-                <span className="font-mono-tabular text-xs text-ink"><bdi dir="ltr">{Number(iso.slice(8, 10))}</bdi></span>
-                <span className="text-xs text-[var(--text-muted)]">{formatWeekdayShort(iso, language)}</span>
+                <span className="font-mono-tabular dr-phone-micro text-xs text-ink"><bdi dir="ltr">{Number(iso.slice(8, 10))}</bdi></span>
+                <span className="dr-phone-meta text-xs text-[var(--text-muted)]">{formatWeekdayShort(iso, language)}</span>
               </GlassButton>
             ))}
           </div>
@@ -145,11 +145,11 @@ export const UnplacedRow: React.FC<{
           )}
           <FluentEmoji emoji={item.emoji} size={16} className="mt-0.5 shrink-0" />
           <div className="min-w-0">
-            <div className="font-semibold text-ink text-xs truncate"><bdi>{item.title}</bdi></div>
-            <div className="text-xs text-amber-300 sun:text-amber-800 mt-0.5">{item.conflictReasonAr.replace(/[.۔]+$/, '')}</div>
+            <div className="dr-phone-body font-semibold text-ink text-xs truncate"><bdi>{item.title}</bdi></div>
+            <div className="dr-phone-meta text-xs text-amber-300 sun:text-amber-800 mt-0.5">{item.conflictReasonAr.replace(/[.۔]+$/, '')}</div>
           </div>
         </div>
-        <div className="font-mono-tabular text-xs shrink-0">
+        <div className="font-mono-tabular dr-phone-meta text-xs shrink-0">
           {slot ? (
             <span className="inline-flex items-center gap-1 rounded-xl border border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/10 px-2 py-1 text-[var(--dr-aqua)] font-medium">
               <span>المقترح</span>

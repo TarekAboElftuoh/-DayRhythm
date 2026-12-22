@@ -79,17 +79,17 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
           ) : (
             <FluentEmoji emoji={block.emoji} size={12} className="shrink-0 @max-[300px]:hidden" />
           )}
-          <span className="truncate text-xs font-medium leading-4 text-ink">{title}</span>
+          <span className={`truncate text-xs font-medium leading-4 text-ink ${heightPx < 26 ? 'dr-phone-meta' : 'dr-phone-body'}`}>{title}</span>
         </div>
 
         {!isLane && (
-          <span className="shrink-0 whitespace-nowrap font-mono-tabular font-digits text-[11px] leading-4 text-[var(--text-muted)]">
+          <span className="shrink-0 whitespace-nowrap font-mono-tabular font-digits dr-phone-meta dr-grid-time text-[11px] leading-4 text-[var(--text-muted)]">
             {isUltraTiny ? <TimeText value={from} /> : <TimeRange from={from} to={to} />}
           </span>
         )}
 
         {!isUltraTiny && !isLane && (
-          <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular font-digits text-[11px] leading-4 text-ink">
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-[11px] leading-4 text-ink">
             {!isSleep && <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[300px]:hidden" aria-hidden="true" />}
             {block.afterAdhanMin ? (
               <span>
@@ -107,7 +107,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       </div>
 
       {isTall && !isLane && block.subtitleAr && (
-        <span className="mt-0.5 truncate text-[11px] leading-tight text-[var(--text-muted)]">{block.subtitleAr}</span>
+        <span className="mt-0.5 truncate dr-phone-meta text-[11px] leading-tight text-[var(--text-muted)]">{block.subtitleAr}</span>
       )}
     </div>
   );
@@ -143,14 +143,14 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
           {item.med ? <MedDoseButtons med={item.med} title={item.title} compact /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[180px]:hidden" aria-hidden="true" />}
           <FluentEmoji emoji={item.emoji} size={12} className="shrink-0 @max-[140px]:hidden" />
           {item.title === 'الشمس الحمراء' ? (
-            <span className="truncate text-xs font-medium text-ink">
+            <span className="truncate dr-phone-meta text-xs font-medium text-ink">
               <span className="@max-[150px]:hidden">{item.title}</span>
               <span className="hidden @max-[150px]:inline">شمس حمراء</span>
             </span>
-          ) : <span className="truncate text-xs font-medium text-ink">{item.title}</span>}
-          {item.med && item.med.doses.length > 1 && <span className="truncate text-xs text-amber-300 sun:text-amber-800">{DOSE_COLLISION_NOTE_AR}</span>}
+          ) : <span className="truncate dr-phone-meta text-xs font-medium text-ink">{item.title}</span>}
+          {item.med && item.med.doses.length > 1 && <span className="truncate dr-phone-meta text-xs text-amber-300 sun:text-amber-800">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>
-        <span className="shrink-0 font-mono-tabular font-digits text-xs text-[var(--text-muted)]">
+        <span className="shrink-0 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-xs text-[var(--text-muted)]">
           <TimeText value={formatMinutes12h(item.startMin, language)} />
         </span>
       </div>
