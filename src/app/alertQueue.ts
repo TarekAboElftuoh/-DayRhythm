@@ -43,3 +43,7 @@ export function removeQueuedAlerts(match: (item: PersistentAlertItem) => boolean
 export function queuedAlertCount(): number {
   return queue.length;
 }
+
+export function queuedAlerts(): PersistentAlertItem[] {
+  return queue.map((q) => q.item);
+}

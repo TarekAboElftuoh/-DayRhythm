@@ -9,6 +9,7 @@ import type { EmitCrossDeviceSync, TasksVaultPayload } from '../types/appTypes';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { addDaysIso } from '../engines/hydration/hydrationDays';
 import { completedKey } from '../utils/completedStore';
 import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { dismissBlockAlert } from './dismissBlockAlert';
@@ -116,7 +117,11 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
     (id: PeriodicRitualStatus['id']) => {
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
       p.setPeriodicRituals((prev) => {
-        const next = prev.map((r) => (r.id === id ? { ...r, daysSinceLast: 0, lastCompletedIso: todayIso } : r));
+        const next = prev.map((r) => {
+          if (r.id !== id) return r;
+          const { postponedUntilIso: _cleared, ...rest } = r;
+          return { ...rest, daysSinceLast: 0, lastCompletedIso: todayIso };
+        });
         sendEntity('setting', 'periodicRituals', { value: next });
         void p.pushToTasksVaultImmediately({ periodicRituals: next });
         return next;
@@ -125,6 +130,20 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
       p.showToast('تم إنجاز المهمة الدورية ✓', 'success');
     },
     [p.activeTimeZone, p.appendChangelog, p.pushToTasksVaultImmediately, p.setPeriodicRituals, p.showToast]
+  );
+
+  const handlePostponePeriodicRitual = useCallback(
+    (id: PeriodicRitualStatus['id'], days: number) => {
+      const postponedUntilIso = addDaysIso(getDateIsoInTimeZone(p.activeTimeZone), days);
+      p.setPeriodicRituals((prev) => {
+        const next = prev.map((r) => (r.id === id ? { ...r, postponedUntilIso } : r));
+        sendEntity('setting', 'periodicRituals', { value: next });
+        void p.pushToTasksVaultImmediately({ periodicRituals: next });
+        return next;
+      });
+      p.showToast('تم تأجيل المهمة الدورية', 'success');
+    },
+    [p.activeTimeZone, p.pushToTasksVaultImmediately, p.setPeriodicRituals, p.showToast]
   );
 
   const handleToggleCreativeToday = useCallback(
@@ -205,7 +224,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
 
   return {
     handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent,
-    handleApplyTravel, handleDisableTravel, handleCompletePeriodicRitual,
+    handleApplyTravel, handleDisableTravel, handleCompletePeriodicRitual, handlePostponePeriodicRitual,
     handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock,
     handleRestoreAllDeleted, handleSweepOldTombstones,
   };

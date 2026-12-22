@@ -204,4 +204,6 @@ export interface PeriodicRitualStatus {
   timeLabelAr: string;
   daysSinceLast: number;
   lastCompletedIso: string;
+  /** Set by "postpone"; cleared when the ritual is completed. */
+  postponedUntilIso?: string;
 }
