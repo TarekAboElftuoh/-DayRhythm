@@ -25,6 +25,16 @@ describe('taskRichFields', () => {
     expect(out.scheduledTime).toBeUndefined();
     expect('scheduledTime' in out).toBe(true);
   });
+  it('adds a subtask without dropping the others, and replaces only with clear', () => {
+    const add = { operation: 'update', title: 'x', subtasks: [{ title: 'جديد' }] } as const;
+    expect(taskRichFields({ ...add, subtasks: [...add.subtasks] }, 9, task).subtasks?.map((s) => s.title)).toEqual(['فصل 1', 'جديد']);
+    expect(taskRichFields({ ...add, subtasks: [...add.subtasks], clear: ['subtasks'] }, 9, task).subtasks?.map((s) => s.title)).toEqual(['جديد']);
+  });
+  it('dates a timed task and revives a rolled-over one', () => {
+    const out = taskRichFields({ operation: 'update', title: 'x', scheduledTime: '09:00' }, Date.parse('2026-12-22T10:00:00Z'), { ...task, rolledOver: true });
+    expect(out.scheduledDate).toBe('2026-12-22');
+    expect('rolledOver' in out && out.rolledOver === undefined).toBe(true);
+  });
   it('removes only what clear lists', () => {
     expect(taskRichFields({ operation: 'update', title: 'x', clear: ['subtasks'] }, 9, task)).toEqual({ subtasks: [] });
   });

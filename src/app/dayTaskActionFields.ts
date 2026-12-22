@@ -3,6 +3,7 @@ import type { DayTask, Subtask } from '../types/rhythm/dayTask';
 import type { TaskActionProposal, TaskClearField } from '../types/rhythm/integrations';
 import { sanitizePrayerAnchor } from '../utils/waveOneSyncFields';
 import { isRecord } from '../ai/actions/common';
+import { getActiveTimeZone, getDateIsoInTimeZone } from '../engines/prayerEngine';
 
 /** Rich DayTask fields from an AI proposal. An absent field means "leave alone"; only `clear` removes. */
 const CLEARED: Record<TaskClearField, Partial<DayTask>> = {
@@ -22,7 +23,7 @@ const isDate = (v: unknown): v is string =>
 
 function subtasksFrom(raw: unknown, existing: readonly Subtask[], nowMs: number): Subtask[] {
   if (!Array.isArray(raw)) return fail();
-  return raw.map((item, index) => {
+  const incoming = raw.map((item, index) => {
     if (!isRecord(item) || typeof item.title !== 'string' || !item.title.trim()) return fail();
     const title = item.title.trim();
     const old = existing.find((s) => s.id === item.id) ?? existing.find((s) => s.title === title);
@@ -30,6 +31,14 @@ function subtasksFrom(raw: unknown, existing: readonly Subtask[], nowMs: number)
     const completedAt = done ? old?.completedAt ?? nowMs : undefined;
     return { id: old?.id ?? `s_${nowMs.toString(36)}_${index}`, title, done, ...(completedAt ? { completedAt } : {}) };
   });
+  return incoming;
+}
+
+/** The model never sees existing subtasks, so a list adds or updates; only `clear` replaces. */
+function mergeSubtasks(existing: readonly Subtask[], incoming: Subtask[]): Subtask[] {
+  const byId = new Map(incoming.map((s) => [s.id, s]));
+  const kept = existing.map((s) => byId.get(s.id) ?? s);
+  return [...kept, ...incoming.filter((s) => !existing.some((old) => old.id === s.id))];
 }
 
 export function taskRichFields(action: TaskActionProposal, nowMs: number, existing?: DayTask): Partial<DayTask> {
@@ -49,8 +58,18 @@ export function taskRichFields(action: TaskActionProposal, nowMs: number, existi
   if (durationMin !== undefined) {
     out.durationMin = Number.isInteger(durationMin) && durationMin >= 1 && durationMin <= 1440 ? durationMin : fail();
   }
-  if (subtasks !== undefined) out.subtasks = subtasksFrom(subtasks, existing?.subtasks ?? [], nowMs);
+  if (subtasks !== undefined) {
+    const old = existing?.subtasks ?? [];
+    const incoming = subtasksFrom(subtasks, old, nowMs);
+    out.subtasks = action.clear?.includes('subtasks') ? incoming : mergeSubtasks(old, incoming);
+  }
   if (recurrence !== undefined) out.recurrence = migrateDayTask({ recurrence }, 'check').recurrence ?? fail();
   if (allowOverlap !== undefined) out.allowOverlap = allowOverlap === true;
+  const timed = Boolean(out.scheduledTime || out.prayerAnchor);
+  if (timed || out.scheduledDate) out.rolledOver = undefined; // A reschedule makes the task active again.
+  // The timeline and alarms read scheduledDate, so a timed task without one would never appear.
+  if (timed && !out.scheduledDate && !existing?.scheduledDate && !action.dueDateIso && !action.clear?.includes('scheduledDate')) {
+    out.scheduledDate = getDateIsoInTimeZone(getActiveTimeZone(), new Date(nowMs));
+  }
   return out;
 }

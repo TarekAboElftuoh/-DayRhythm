@@ -59,7 +59,8 @@ export function buildSettingsSnapshot(p: BuildSettingsSnapshotParams): SettingsS
     fastingOverride: p.fastingOverride,
     travelState: p.travelState,
     sunlightSettings: p.sunlightSettings,
-    timeline: { timelineView: readStoredViewMode(), showSystemEvents: readStoredShowSystemEvents() },
+    // A getter: the view can change without re-rendering the memo that holds this snapshot.
+    get timeline() { return { timelineView: readStoredViewMode(), showSystemEvents: readStoredShowSystemEvents() }; },
     sanctuaryOverrideUntilMs: p.sanctuaryOverrideUntilMs,
     freeWindows: p.freeSlotsToday,
     seasonalSleepMode: p.dailyRhythmPlan.sleepMode ?? 'long_night',

@@ -7,7 +7,7 @@ const card = (extra: Partial<PersistentAlertItem> = {}) => ({ id: 'a1', occurren
 function setup(current: PersistentAlertItem | null, early = false, queued: PersistentAlertItem[] = []) {
   return {
     current: () => current, queued: () => queued, acknowledge: vi.fn(), snooze: vi.fn(), complete: vi.fn(),
-    stopChargeAlert: vi.fn(), dismissMedication: vi.fn(), blockEarlyDose: vi.fn(() => early),
+    stopChargeAlert: vi.fn(), removeQueued: vi.fn(), dismissMedication: vi.fn(), blockEarlyDose: vi.fn(() => early),
   } satisfies AlarmDeps;
 }
 
@@ -35,6 +35,12 @@ describe('alarm actions', () => {
     expect(deps.acknowledge).toHaveBeenCalledExactlyOnceWith({ occurrenceKey: 'k2' });
     expect(deps.dismissMedication).toHaveBeenCalledOnce();
     expect(deps.complete).not.toHaveBeenCalled();
+  });
+  it('removes a waiting card that has no key, by id', () => {
+    const deps = setup(card(), false, [card({ id: 'snoozed', occurrenceKey: undefined })]);
+    executeAlarmActions([{ operation: 'dismiss_all' }], deps);
+    expect(deps.removeQueued).toHaveBeenCalledExactlyOnceWith('snoozed');
+    expect(deps.acknowledge).toHaveBeenCalledExactlyOnceWith({ occurrenceKey: 'k1' });
   });
   it('snoozes only 5, 10 or 15', () => {
     const deps = setup(card());

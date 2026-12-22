@@ -32,7 +32,7 @@ export const PROPOSE_TASK_ACTIONS_TOOL = {
             durationMin: { type: 'INTEGER', description: 'المدة بالدقائق.' },
             subtasks: {
               type: 'ARRAY',
-              description: 'القائمة الكاملة للمهام الفرعية (تستبدل الحالية).',
+              description: 'مهام فرعية تُضاف أو تُحدَّث بالعنوان. للاستبدال الكامل أضف subtasks إلى clear.',
               items: { type: 'OBJECT', properties: { id: { type: 'STRING' }, title: { type: 'STRING' }, done: { type: 'BOOLEAN' } }, required: ['title'] },
             },
             recurrence: {

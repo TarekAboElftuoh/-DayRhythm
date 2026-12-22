@@ -28,6 +28,7 @@ export interface AlarmDeps {
   snooze: (alert: PersistentAlertItem, minutes: number) => void;
   complete: (alert: PersistentAlertItem) => void;
   stopChargeAlert: () => void;
+  removeQueued: (id: string) => void;
   /** Same signal as the card's Stop button: the dose is recorded as skipped. */
   dismissMedication: (alert: PersistentAlertItem) => void;
   /** Set when logging now would be an early dose; also opens the in-app confirmation. */
@@ -48,7 +49,12 @@ export function executeAlarmActions(items: readonly unknown[], deps: AlarmDeps):
   if (!current) throw new Error('لا يوجد تنبيه نشط الآن');
   if (action.operation === 'dismiss_all') {
     // Waiting cards first, while the current card still shields them from being shown.
-    for (const alert of [...deps.queued()]) dismiss(alert, deps);
+    // A waiting card is only closed: recording a skip is possible for the displayed card alone.
+    for (const alert of [...deps.queued()]) {
+      // A snoozed re-ring has no key, and a key-less acknowledge would close the displayed card instead.
+      if (alert.occurrenceKey) deps.acknowledge({ occurrenceKey: alert.occurrenceKey });
+      else deps.removeQueued(alert.id);
+    }
     dismiss(current, deps);
     return;
   }

@@ -9,7 +9,7 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { readScreenShieldPrefs, writeScreenShieldPrefs } from '../engines/screenShieldEngine';
 import { trueNowMs } from '../engines/trueClock';
 import type { AiRuntimeActions, AiRuntimeState } from '../types/rhythm/aiActions';
-import { queuedAlerts } from './alertQueue';
+import { queuedAlerts, removeQueuedAlerts } from './alertQueue';
 import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT, type CompleteAlertDeps } from './completeAlertItem';
 import { alertRef } from './nativeCard';
 import { getPomodoroTickRemaining } from './pomodoroTickStore';
@@ -50,6 +50,7 @@ export function createAiRuntimeActions(source: () => AiRuntimeSource): Required<
     alarmActions: (items) => executeAlarmActions(items, {
       current: () => source().persistentAlert,
       queued: queuedAlerts,
+      removeQueued: (id) => removeQueuedAlerts((item) => item.id === id),
       acknowledge: (options) => source().handleAcknowledgeAudioAlert(options),
       snooze: (alert, minutes) => source().handleSnoozeAlert(alert, minutes),
       complete: (alert) => completeAlertItem(alert, completeDeps(source())),

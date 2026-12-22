@@ -22,6 +22,7 @@ import type {
 import type { AiRuntimeActionLists, AiRuntimeActions } from '../../types/rhythm/aiActions';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 import { cleanDisplayMessageText } from '../../services/geminiClient';
+import { keepUnfinished } from './partialProposal';
 import { hasProposalPayload, runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
 
 interface UseProposalActionsArgs {
@@ -74,6 +75,7 @@ export function useProposalActions({
       profileUpdates, memoryActions = [], appSettings, settingsPatchProposal, habitActions = [],
     } = proposal;
     setExecutingProposalId(msgId);
+    const done: Array<keyof PendingProposal> = [];
     try {
       if (!hasProposalPayload(proposal)) throw new Error('لا توجد تعديلات قابلة للتنفيذ');
       if (habitActions.length > 0 && !onExecuteHabitActions) {
@@ -86,7 +88,7 @@ export function useProposalActions({
         if (!items?.length) return undefined;
         const execute = runtimeActions?.[key];
         if (!execute) throw new Error('تنفيذ بعض التعديلات المقترحة غير متاح في هذا الإصدار');
-        return () => execute(items);
+        return async () => { await execute(items); done.push(key); };
       });
 
       const links: Array<{ title: string; htmlLink: string }> = [];
@@ -131,12 +133,16 @@ export function useProposalActions({
         }
       }
 
+      done.push('settingsPatchProposal', 'appSettings', 'profileUpdates');
+
       if (memoryActions.length > 0) {
         onExecuteMemoryActions(memoryActions);
+        done.push('memoryActions');
       }
 
       if (actions.length > 0) {
         const calRes = await onExecuteCalendarActions(actions);
+        done.push('actions');
         if (calRes.queued) queuedOffline = true;
         calRes.results.forEach((r) => {
           if (r.htmlLink) links.push({ title: r.title, htmlLink: r.htmlLink });
@@ -153,19 +159,23 @@ export function useProposalActions({
 
       if (taskActions.length > 0) {
         const taskRes = await onExecuteTaskActions(taskActions);
+        done.push('taskActions');
         if (taskRes.queued) queuedOffline = true;
       }
 
       if (medicationActions.length > 0) {
         await onExecuteMedicationActions(medicationActions, linkedCalendarIds);
+        done.push('medicationActions');
       }
 
       if (creativeActions.length > 0) {
         await onExecuteCreativeActions(creativeActions, linkedCalendarIds);
+        done.push('creativeActions');
       }
 
       if (habitActions.length > 0 && onExecuteHabitActions) {
         await onExecuteHabitActions(habitActions);
+        done.push('habitActions');
       }
 
       for (const execute of runRuntimeActions) {
@@ -192,7 +202,7 @@ export function useProposalActions({
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'تعذر تنفيذ التعديل';
       onChangeMessages((prev) => [
-        ...prev,
+        ...keepUnfinished(prev, msgId, done),
         { id: `exec-err-${Date.now()}`, role: 'model', mode: 'chat', text: msg, error: true },
       ]);
     } finally {
