@@ -24,9 +24,12 @@ namespace DayRhythm
 
         /// <summary>
         /// Pinned ECDSA P-256 SubjectPublicKeyInfo (DER Base64) release-signing public keys.
-        /// Empty array fails closed until the offline release-signing public key is provisioned.
+        /// Matches `ota-public.pem` (prime256v1) and `update-manifest.json.sig` (Base64 ASN.1 DER SHA-256).
         /// </summary>
-        private static readonly string[] PinnedSpkiPublicKeysBase64 = Array.Empty<string>();
+        private static readonly string[] PinnedSpkiPublicKeysBase64 = new[]
+        {
+            "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEMmNY8GUVZC7B5PFeuBLKVi1EoRbyvDCF0LicdEcARgNI6N0wzpueqCBO5xBi1GAJWlJSoJPImqbqbY3m7M7rrA=="
+        };
 
         internal static bool IsTrustedReleaseAssetUrl(string rawUrl, string requiredSuffix)
         {

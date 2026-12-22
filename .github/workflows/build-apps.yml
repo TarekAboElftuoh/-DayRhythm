@@ -17,6 +17,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Verify OTA signing secret is configured
+        env:
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
+            exit 1
+          fi
       - name: Configure, build, and test C++20 core
         run: |
           cmake -S core -B core/build-linux -DCMAKE_BUILD_TYPE=Release
@@ -31,6 +39,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Verify OTA signing secret is configured
+        env:
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
+            exit 1
+          fi
       - uses: pnpm/action-setup@v4
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -61,6 +77,12 @@ jobs:
         run: |
           mkdir -p release-ota
           (cd dist && zip -qr ../release-ota/dayrhythm-web-ota.zip .)
+      - name: Sign initial Web OTA release manifest
+        env:
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+        run: |
+          TAG="v2.0.${{ github.run_number }}"
+          node scripts/sign-update-manifest.mjs --tag "$TAG" --out release-ota release-ota/dayrhythm-web-ota.zip
       - name: Create GitHub Release with Web OTA bundle
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -81,6 +103,8 @@ jobs:
               --repo "${{ github.repository }}" \
               --target "${{ github.sha }}" \
               release-ota/dayrhythm-web-ota.zip \
+              release-ota/update-manifest.json \
+              release-ota/update-manifest.json.sig \
               --title "إيقاع اليوم | DayRhythm ($TAG)" \
               --notes-file release-notes.md \
               --draft; then
@@ -101,6 +125,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Verify OTA signing secret is configured
+        env:
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
+            exit 1
+          fi
       - name: Download native web bundle
         uses: actions/download-artifact@v4
         with:
@@ -183,7 +215,7 @@ jobs:
             printf '%s\n' "$CERTS" >&2
             exit 1
           fi
-      - name: Upload Android APK & publish release
+      - name: Upload Android APK to draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -192,12 +224,6 @@ jobs:
           cp native/android-webkit/app/build/outputs/apk/release/app-release.apk release-android/DayRhythm-OnePlus12R.apk
           printf '{"nativeRev":"%s","versionCode":%s}\n' "$NATIVE_REV" "$NEXT_VC" > release-android/android-native.json
           gh release upload "$TAG" release-android/DayRhythm-OnePlus12R.apk release-android/android-native.json --repo "${{ github.repository }}" --clobber
-          gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --latest
-      - name: Publish web OTA release after Android failure
-        if: failure()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "v2.0.${{ github.run_number }}" --repo "${{ github.repository }}" --draft=false --latest
 
   build-windows-exe:
     name: Build & Upload Windows EXE
@@ -208,6 +234,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      - name: Verify OTA signing secret is configured
+        env:
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
+            exit 1
+          fi
 
       - name: Download native web bundle
         uses: actions/download-artifact@v4
@@ -325,3 +359,34 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release upload "v2.0.${{ github.run_number }}" "release-windows/DayRhythm-Setup.exe" "release-windows/DayRhythm-Portable.zip" "release-windows/windows-native.json" --repo "${{ github.repository }}" --clobber
+
+  sign-and-publish-release:
+    name: Sign Full Update Manifest & Publish Release
+    permissions:
+      contents: write
+    needs: [build-web-bundle, build-android-apk, build-windows-exe]
+    if: ${{ !cancelled() && needs.build-web-bundle.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Download release assets, sign manifest, and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
+            exit 1
+          fi
+          TAG="v2.0.${{ github.run_number }}"
+          mkdir -p release-assets release-manifest
+          gh release download "$TAG" --repo "${{ github.repository }}" --dir release-assets --skip-existing
+          rm -f release-assets/update-manifest.json release-assets/update-manifest.json.sig
+          node scripts/sign-update-manifest.mjs --tag "$TAG" --dir release-assets --out release-manifest
+          gh release upload "$TAG" release-manifest/update-manifest.json release-manifest/update-manifest.json.sig --repo "${{ github.repository }}" --clobber
+          gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --latest
