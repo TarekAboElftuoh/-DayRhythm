@@ -101,7 +101,7 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
     const panel = panelRef.current;
     const sweepTimer = window.setTimeout(() => {
       triggerSweep(panel);
-    }, 200);
+    }, 120);
 
     return () => {
       portals.disconnect();
