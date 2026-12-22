@@ -12,6 +12,7 @@
 @import "./styles/theme-sun-tokens.css";
 @import "./styles/motion.css";
 @import "./styles/press.css";
+@import "./styles/phone-type.css";
 
 @custom-variant hover {
   @media (hover: hover) and (pointer: fine) {

@@ -59,8 +59,8 @@ export const AccountSection: React.FC<{
       ) : (
         <div className="space-y-2 text-start">
           <div className="space-y-1">
-            <div className="font-semibold text-ink">ربط حساب <bdi dir="ltr">Google</bdi></div>
-            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+            <div className="dr-phone-body font-semibold text-ink">ربط حساب <bdi dir="ltr">Google</bdi></div>
+            <p className="dr-phone-meta text-xs text-[var(--text-muted)] leading-relaxed">
               سجّل الدخول لمزامنة التقويم والمهام والنسخ الاحتياطي السحابي
             </p>
           </div>
@@ -75,7 +75,7 @@ export const AccountSection: React.FC<{
             <span>{isSigningIn ? 'جارٍ تسجيل الدخول...' : <>تسجيل الدخول بحساب <bdi dir="ltr">Google</bdi></>}</span>
           </GlassButton>
           {signInError && (
-            <p className="text-xs text-[var(--dr-danger)]" role="alert">{signInError}</p>
+            <p className="dr-phone-meta text-xs text-[var(--dr-danger)]" role="alert">{signInError}</p>
           )}
         </div>
       )}

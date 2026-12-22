@@ -4,7 +4,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
 
 // Portaled to <body>, outside the drawer's transform; pointer-events-auto because modal drawers disable them.
-const secondary = 'dr-press flex-1 min-h-[44px] rounded-xl border border-hairline bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-muted)] hover:text-ink cursor-pointer';
+const secondary = 'dr-press flex-1 min-h-[44px] rounded-xl border border-hairline bg-[var(--bg-surface)] dr-phone-meta text-xs font-semibold text-[var(--text-muted)] hover:text-ink cursor-pointer';
 
 /** Viewport-pinned Save/Cancel, reachable at any scroll position. */
 export const SettingsDirtyBar: React.FC<{
@@ -25,7 +25,7 @@ export const SettingsDirtyBar: React.FC<{
           className="pointer-events-auto fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--dr-alert-space,0px))] z-[60] mx-auto max-w-md flex items-center gap-2 glass-card rounded-2xl border p-2"
         >
           <button type="button" onClick={onCancel} className={secondary}>إلغاء</button>
-          <GlassButton variant="primary" size="md" onClick={onSave} className="flex-1 text-xs">حفظ</GlassButton>
+          <GlassButton variant="primary" size="md" onClick={onSave} className="flex-1 dr-phone-meta text-xs">حفظ</GlassButton>
         </m.div>
       )}
     </AnimatePresence>,
@@ -48,12 +48,12 @@ export const SettingsClosePrompt: React.FC<{
       onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onKeepEditing(); }}
     >
       <div className="w-full max-w-sm rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] p-4 space-y-3">
-        <p className="text-sm font-bold text-ink">لديك تغييرات غير محفوظة</p>
+        <p className="dr-phone-body text-sm font-bold text-ink">لديك تغييرات غير محفوظة</p>
         <div className="flex items-center gap-2">
-          <GlassButton variant="primary" size="md" onClick={onSave} className="flex-1 text-xs">حفظ</GlassButton>
+          <GlassButton variant="primary" size="md" onClick={onSave} className="flex-1 dr-phone-meta text-xs">حفظ</GlassButton>
           <button type="button" onClick={onDiscard} className={secondary}>تجاهل التغييرات</button>
         </div>
-        <button type="button" onClick={onKeepEditing} className="dr-press w-full min-h-[44px] text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer">
+        <button type="button" onClick={onKeepEditing} className="dr-press w-full min-h-[44px] dr-phone-meta text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer">
           متابعة التعديل
         </button>
       </div>

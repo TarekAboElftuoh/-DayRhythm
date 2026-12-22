@@ -22,7 +22,7 @@ export const PrayerDurationControls: React.FC<{
     });
 
   return (
-    <div className="space-y-1.5 text-xs">
+    <div className="space-y-1.5 dr-phone-meta text-xs">
       <span className="text-zinc-400 block">مدة الصلاة من الأذان (د)</span>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {(Object.keys(PRAYER_DURATION_RANGES) as PrayerDurationKey[]).map((key) => {

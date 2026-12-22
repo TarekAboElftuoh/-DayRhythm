@@ -72,22 +72,22 @@ export const CloudBackupSection: React.FC<{
 
   return (
     <>
-      <div className="pt-3 border-t border-hairline space-y-3 text-xs text-start">
+      <div className="pt-3 border-t border-hairline space-y-3 dr-phone-meta text-xs text-start">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="font-semibold text-ink flex flex-wrap items-center gap-2">
+            <div className="dr-phone-body font-semibold text-ink flex flex-wrap items-center gap-2">
               <Cloud strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
               <span>
                 المزامنة السحابية (<bdi dir="ltr">Google Drive</bdi>)
               </span>
               {googleDriveSynced && (
-                <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 sun:text-emerald-700 font-semibold">
+                <span className="inline-flex items-center gap-1 dr-phone-meta text-xs px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 sun:text-emerald-700 font-semibold">
                   <Check strokeWidth={1.75} className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>متزامن</span>
                 </span>
               )}
             </div>
-            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+            <p className="dr-phone-meta text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
               حفظ مشفّر لبياناتك وإعداداتك في حساب <bdi dir="ltr">Google</bdi>
             </p>
           </div>
@@ -110,24 +110,24 @@ export const CloudBackupSection: React.FC<{
                     }
                   } finally { setIsSyncingDriveLocal(false); }
                 }}
-                className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+                className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${isSyncingGoogleDrive || isSyncingDriveLocal ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>{isSyncingGoogleDrive || isSyncingDriveLocal ? 'جارٍ المزامنة...' : 'مزامنة الآن'}</span>
               </button>
             ) : (
-              <span className="text-xs text-[var(--text-muted)]">
+              <span className="dr-phone-meta text-xs text-[var(--text-muted)]">
                 {calendarConnected ? 'المزامنة التلقائية نشطة' : <>سجّل الدخول بـ <bdi dir="ltr">Google</bdi> لتفعيل المزامنة</>}
               </span>
             )}
           </div>
         </div>
         {driveSyncNotice && (
-          <div className="text-xs text-ink bg-[var(--bg-surface)] border border-[var(--dr-aqua)]/30 rounded-xl p-3 space-y-2">
+          <div className="dr-phone-meta text-xs text-ink bg-[var(--bg-surface)] border border-[var(--dr-aqua)]/30 rounded-xl p-3 space-y-2">
             <p className="flex items-start gap-2"><TriangleAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-700" /><span>{driveSyncNotice}</span></p>
             {driveEnableUrl && (
               <div>
-                <a href={driveEnableUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 sun:text-emerald-700 font-semibold text-xs hover:bg-emerald-500/30 transition-colors">
+                <a href={driveEnableUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 sun:text-emerald-700 dr-phone-meta font-semibold text-xs hover:bg-emerald-500/30 transition-colors">
                   <span>تفعيل <bdi dir="ltr">Google Drive API</bdi></span>
                   <ExternalLink strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                 </a>
@@ -138,16 +138,16 @@ export const CloudBackupSection: React.FC<{
       </div>
 
       {(onExportBackupJson || onImportBackupJson) && (
-        <div className="pt-3 border-t border-hairline space-y-3 text-xs text-start">
+        <div className="pt-3 border-t border-hairline space-y-3 dr-phone-meta text-xs text-start">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="font-semibold text-ink flex items-center gap-2">
+              <div className="dr-phone-body font-semibold text-ink flex items-center gap-2">
                 <ShieldCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
                 <span>
                   النسخ الاحتياطي والاسترجاع (<bdi dir="ltr">JSON</bdi>)
                 </span>
               </div>
-              <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
+              <p className="dr-phone-meta text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
                 تصدير واسترجاع بياناتك وتفضيلاتك في ملف محلي دون مفاتيح أو رموز وصول
               </p>
             </div>
@@ -156,7 +156,7 @@ export const CloudBackupSection: React.FC<{
                 <button
                   type="button"
                   onClick={() => { onExportBackupJson(); setBackupStatus({ tone: 'ok', text: 'تم تنزيل النسخة الاحتياطية' }); }}
-                  className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer transition-colors"
+                  className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <Download strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                   <span>تصدير نسخة</span>
@@ -167,7 +167,7 @@ export const CloudBackupSection: React.FC<{
                   <input ref={backupFileInputRef} type="file" accept=".json,application/json" onChange={handleSelectBackupFile} className="hidden" />
                   <button
                     type="button" onClick={() => backupFileInputRef.current?.click()}
-                    className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] flex items-center gap-2 cursor-pointer transition-colors"
+                    className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink dr-phone-meta text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] flex items-center gap-2 cursor-pointer transition-colors"
                   >
                     <Upload strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                     <span>استرجاع نسخة</span>
@@ -179,13 +179,13 @@ export const CloudBackupSection: React.FC<{
 
           {pendingRestoreFile && (
             <div className="rounded-xl border border-amber-400/45 bg-amber-500/10 p-3 space-y-2">
-              <div className="text-xs font-semibold text-amber-200 sun:text-amber-800">
+              <div className="dr-phone-body text-xs font-semibold text-amber-200 sun:text-amber-800">
                 تأكيد استرجاع: <bdi dir="ltr">{pendingRestoreFile.fileName}</bdi>
               </div>
-              <div className="text-xs text-ink leading-relaxed">{pendingRestoreFile.previewSummary}</div>
+              <div className="dr-phone-meta text-xs text-ink leading-relaxed">{pendingRestoreFile.previewSummary}</div>
               <div className="flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setPendingRestoreFile(null)} className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-hairline text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer transition-colors">إلغاء</button>
-                <button type="button" disabled={isRestoringBackup} onClick={() => void handleConfirmRestoreBackup()} className="dr-press min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 text-on-accent text-xs font-semibold hover:bg-amber-300 disabled:opacity-50 cursor-pointer transition-colors">
+                <button type="button" onClick={() => setPendingRestoreFile(null)} className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-hairline dr-phone-meta text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer transition-colors">إلغاء</button>
+                <button type="button" disabled={isRestoringBackup} onClick={() => void handleConfirmRestoreBackup()} className="dr-press min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 text-on-accent dr-phone-meta text-xs font-semibold hover:bg-amber-300 disabled:opacity-50 cursor-pointer transition-colors">
                   {isRestoringBackup ? 'جارٍ الاسترجاع...' : 'تأكيد الاسترجاع والمزامنة'}
                 </button>
               </div>
@@ -193,7 +193,7 @@ export const CloudBackupSection: React.FC<{
           )}
 
           {backupStatus && (
-            <div role="status" className={`rounded-xl border px-3 py-2 text-xs font-medium ${backupStatus.tone === 'ok' ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 sun:text-emerald-800' : 'border-rose-400/35 bg-rose-500/10 text-rose-200 sun:text-rose-800'}`}>
+            <div role="status" className={`rounded-xl border px-3 py-2 dr-phone-meta text-xs font-medium ${backupStatus.tone === 'ok' ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 sun:text-emerald-800' : 'border-rose-400/35 bg-rose-500/10 text-rose-200 sun:text-rose-800'}`}>
               {backupStatus.text}
             </div>
           )}

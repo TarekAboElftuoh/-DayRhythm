@@ -78,9 +78,9 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
   };
 
   return (
-    <section className="glass-card rounded-2xl border border-hairline p-4 space-y-3 text-xs text-ink">
+    <section className="glass-card rounded-2xl border border-hairline p-4 space-y-3 dr-phone-meta text-xs text-ink">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+        <h3 className="dr-phone-title text-sm font-semibold text-ink flex items-center gap-2">
           <Key strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
           <span>
             مفتاح <bdi dir="ltr">Gemini API</bdi>
@@ -88,7 +88,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
         </h3>
         {testResult && (
           <span
-            className={`inline-flex items-center gap-2 font-mono-tabular text-xs font-semibold ${
+            className={`inline-flex items-center gap-2 font-mono-tabular dr-phone-meta text-xs font-semibold ${
               testResult.ok
                 ? 'text-[var(--dr-success)] sun:text-emerald-700'
                 : 'text-rose-400 sun:text-rose-700'

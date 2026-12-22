@@ -48,7 +48,7 @@ export const SleepFastingSection: React.FC<{
             return (
               <button
                 key={day.id} type="button" aria-pressed={active} onClick={() => toggleFastingDay(day.id)}
-                className={`dr-press dr-press--chip min-h-[44px] py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                className={`dr-press dr-press--chip min-h-[44px] py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
                   active
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                     : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
@@ -76,7 +76,7 @@ export const SleepFastingSection: React.FC<{
         htmlFor="enable-wake-alarm-switch"
         className={`${settingsRow} text-start cursor-pointer`}
       >
-        <span id="enable-wake-alarm-label" className="text-ink font-semibold">منبه الاستيقاظ</span>
+        <span id="enable-wake-alarm-label" className="text-ink dr-phone-body font-semibold">منبه الاستيقاظ</span>
         <GlassSwitch
           id="enable-wake-alarm-switch"
           ariaLabelledBy="enable-wake-alarm-label"
@@ -101,13 +101,13 @@ export const SleepFastingSection: React.FC<{
               قيلولة <TimeText value={formatMinutes12h(napStart)} /> ({napDuration} د)
             </span>
           )}
-          <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-1 font-semibold text-[var(--dr-ink-on-wash)]">{modeLabel}</span>
+          <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-1 dr-phone-meta font-semibold text-[var(--dr-ink-on-wash)]">{modeLabel}</span>
         </div>
       </div>
 
       <GlassAccordion title="خيارات القيلولة" className="text-start">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-ink font-semibold">قيلولة أيام العمل</span>
+            <span className="text-ink dr-phone-meta font-semibold">قيلولة أيام العمل</span>
             <div className="flex gap-2">
               {NAP_POLICIES.map(({ id, label }) => {
                 const active = (draft.workDayNapPolicy ?? 'nap_25') === id;
@@ -115,7 +115,7 @@ export const SleepFastingSection: React.FC<{
                   <button
                     key={id} type="button" aria-pressed={active}
                     onClick={() => { haptic('tick'); updateDraft((p) => ({ ...p, workDayNapPolicy: id })); }}
-                    className={`dr-press dr-press--chip min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                    className={`dr-press dr-press--chip min-h-[44px] px-3 py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
                       active
                         ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                         : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
@@ -131,7 +131,7 @@ export const SleepFastingSection: React.FC<{
             htmlFor="sunnah-nap-switch"
             className={`${settingsRow} text-start cursor-pointer`}
           >
-            <span id="sunnah-nap-label" className="text-ink font-semibold">قيلولة السنة (20 د)</span>
+            <span id="sunnah-nap-label" className="text-ink dr-phone-body font-semibold">قيلولة السنة (20 د)</span>
             <GlassSwitch
               id="sunnah-nap-switch"
               ariaLabelledBy="sunnah-nap-label"

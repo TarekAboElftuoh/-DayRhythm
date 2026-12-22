@@ -46,8 +46,8 @@ export const AlertsSoundSection: React.FC<{
   return (
     <SettingsCard title="التنبيهات والصوت" emoji="🔔">
       <div className="space-y-2 text-start">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-ink">مدة التأجيل الافتراضية</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 dr-phone-meta text-xs">
+          <span className="dr-phone-body font-semibold text-ink">مدة التأجيل الافتراضية</span>
           <span className="font-mono-tabular text-[var(--dr-aqua)]">{draft.defaultSnoozeMinutes ?? 5} د</span>
         </div>
         <PillGroup
@@ -71,7 +71,7 @@ export const AlertsSoundSection: React.FC<{
                 unit="ث"
                 onChange={(v) => { haptic('tick'); updateDraft((p) => ({ ...p, ringPauseSeconds: v })); }}
               />
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="dr-phone-meta text-xs text-[var(--text-muted)]">
                 اضغط على أي فئة لتجربة نغمتها · ∞ مستمر حتى الإيقاف
               </p>
               <div className="divide-y divide-hairline">
@@ -79,7 +79,7 @@ export const AlertsSoundSection: React.FC<{
                   const meta = TASK_SOUND_META[cat];
                   const currentRepeat = soundRepeats[cat] ?? 1;
                   return (
-                    <div key={cat} className="py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div key={cat} className="py-2 flex flex-wrap items-center justify-between gap-2 dr-phone-meta text-xs">
                       <button
                         type="button"
                         onClick={() => onTriggerTaskAlert?.(meta.labelAr, cat, { isTest: true, bypassSanctuary: true })}
@@ -87,7 +87,7 @@ export const AlertsSoundSection: React.FC<{
                         title="تجربة النغمة"
                       >
                         <span aria-hidden="true">{meta.icon}</span>
-                        <span className="font-medium">{meta.labelAr}</span>
+                        <span className="dr-phone-body font-medium">{meta.labelAr}</span>
                         <Volume2 strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                       </button>
                       <div className="flex items-center gap-1 font-mono-tabular">
@@ -99,7 +99,7 @@ export const AlertsSoundSection: React.FC<{
                               type="button"
                               aria-pressed={selected}
                               onClick={() => onUpdateSoundRepeat(cat, opt)}
-                              className={`dr-press dr-press--chip min-w-[44px] min-h-[44px] px-2 py-1 rounded-xl border text-xs cursor-pointer transition-colors ${
+                              className={`dr-press dr-press--chip min-w-[44px] min-h-[44px] px-2 py-1 rounded-xl border dr-phone-meta text-xs cursor-pointer transition-colors ${
                                 selected
                                   ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold'
                                   : 'border-hairline text-[var(--text-muted)] hover:text-ink'
@@ -124,7 +124,7 @@ export const AlertsSoundSection: React.FC<{
           onClick={onOpenDeviceTab}
           className="dr-press w-full min-h-[44px] flex items-center justify-between gap-2 border-t border-hairline py-2 text-start text-ink hover:text-[var(--dr-aqua)] transition-colors cursor-pointer"
         >
-          <span className="flex items-center gap-2 font-semibold">
+          <span className="flex items-center gap-2 dr-phone-meta font-semibold">
             <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
             <span>إعدادات هذا الجهاز</span>
           </span>

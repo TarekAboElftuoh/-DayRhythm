@@ -18,14 +18,14 @@ export const LocationSection: React.FC<{
       <div>
       <div className={`${settingsRow} flex-wrap text-start`}>
         <div className="min-w-0 space-y-1">
-          <div className="font-semibold text-ink">{draft.currentCityName}</div>
+          <div className="dr-phone-body font-semibold text-ink">{draft.currentCityName}</div>
           <bdi dir="ltr" className="block font-mono-tabular text-[var(--text-muted)]">
             {draft.currentLat.toFixed(4)}, {draft.currentLng.toFixed(4)} · {draft.currentTimeZone} (UTC{utcOffset >= 0 ? '+' : ''}{utcOffset})
           </bdi>
         </div>
         <button
           type="button" onClick={() => void onDetectGpsLocation()} disabled={isDetectingGps}
-          className="dr-press min-h-[44px] px-3 py-2 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/40 text-[var(--dr-aqua)] font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+          className="dr-press min-h-[44px] px-3 py-2 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/40 text-[var(--dr-aqua)] dr-phone-meta font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
         >
           <MapPin strokeWidth={1.75} className="w-4 h-4 shrink-0" />
           <span>{isDetectingGps ? 'جارٍ التحديد...' : 'تحديث الموقع'}</span>

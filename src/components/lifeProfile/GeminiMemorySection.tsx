@@ -53,7 +53,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
         {isSidebar ? (
           <>
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor={inputId} className="text-xs font-semibold text-ink">
+              <label htmlFor={inputId} className="dr-phone-body text-xs font-semibold text-ink">
                 الذاكرة الدائمة
               </label>
               <GlassSelect
@@ -61,7 +61,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
                 value={category}
                 options={CATEGORY_OPTIONS}
                 onChange={setCategory}
-                className="min-w-32 text-xs"
+                className="min-w-32 dr-phone-meta text-xs"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -114,7 +114,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
               size="md"
               onClick={add}
               disabled={!text.trim()}
-              className="shrink-0 whitespace-nowrap text-xs"
+              className="shrink-0 whitespace-nowrap dr-phone-meta text-xs"
             >
               <Plus strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
               <span>حفظ</span>

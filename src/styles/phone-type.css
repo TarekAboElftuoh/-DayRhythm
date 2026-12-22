@@ -1,0 +1,14 @@
+/* Opt in per element. Keep the existing type scale above the phone breakpoint. */
+@layer utilities {
+  @media (max-width: 639px) {
+    .dr-phone-title { font-size: 18px; line-height: 26px; font-weight: 600; }
+    .dr-phone-body { font-size: 15px; line-height: 24px; font-weight: 500; }
+    .dr-phone-meta { font-size: 13px; line-height: 20px; font-weight: 400; }
+    .dr-phone-micro {
+      font-size: 11px;
+      line-height: 16px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}

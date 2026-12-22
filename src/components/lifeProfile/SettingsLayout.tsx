@@ -154,7 +154,7 @@ export const SettingsLayout: React.FC<{
       <div className={`flex items-center justify-between gap-3 pb-3 border-b border-hairline ${twoPane ? '' : 'sticky -top-2 z-10 -mt-2 pt-2 bg-[var(--dr-modal-surface)]'}`}>
         <div className="min-w-0 text-start">
           {headerTitle}
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <p className="dr-phone-meta text-xs text-[var(--text-muted)] mt-1">
             تُحفظ بياناتك في حسابك، بينما يبقى المظهر واللغة على هذا الجهاز
           </p>
         </div>

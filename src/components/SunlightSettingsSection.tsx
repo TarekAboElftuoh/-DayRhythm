@@ -44,7 +44,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
   };
 
   const pillClass = (active: boolean) =>
-    `dr-press dr-press--chip min-h-[44px] py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+    `dr-press dr-press--chip min-h-[44px] py-2 rounded-xl border dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
       active
         ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
         : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
@@ -53,7 +53,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
   return (
     <section
       dir="rtl"
-      className="rounded-2xl border border-hairline bg-[var(--bg-surface)] p-4 space-y-3 text-xs text-start"
+      className="rounded-2xl border border-hairline bg-[var(--bg-surface)] p-4 space-y-3 dr-phone-meta text-xs text-start"
     >
       <SunlightHeaderControls
         enabled={settings.enabled}

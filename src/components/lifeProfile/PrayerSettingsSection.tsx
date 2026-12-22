@@ -38,7 +38,7 @@ export const PrayerSettingsSection: React.FC<{
             htmlFor="include-prayer-anchors-switch"
             className={`${settingsRow} text-start cursor-pointer`}
           >
-            <span id="include-prayer-anchors-label" className="text-xs font-semibold text-ink">
+            <span id="include-prayer-anchors-label" className="dr-phone-body text-xs font-semibold text-ink">
               تنبيه الأذان
             </span>
             <GlassSwitch
@@ -54,7 +54,7 @@ export const PrayerSettingsSection: React.FC<{
             htmlFor="adhan-override-silent-switch"
             className={`${settingsRow} text-start cursor-pointer`}
           >
-            <span id="adhan-override-silent-label" className="text-xs font-semibold text-ink">
+            <span id="adhan-override-silent-label" className="dr-phone-body text-xs font-semibold text-ink">
               نداء الأذان أثناء الصمت
             </span>
             <GlassSwitch
@@ -90,8 +90,8 @@ export const PrayerSettingsSection: React.FC<{
                   : 'border-hairline text-ink hover:border-[var(--dr-aqua)]/35'
               }`}
             >
-              <div className="font-semibold">{opt.title}</div>
-              <div className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{opt.desc}</div>
+              <div className="dr-phone-body font-semibold">{opt.title}</div>
+              <div className="dr-phone-meta text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{opt.desc}</div>
             </button>
           );
         })}

@@ -33,7 +33,7 @@ export const ScreenShieldSettingsCard: React.FC<{
         className={`${settingsRow} text-start cursor-pointer`}
       >
         <div className="min-w-0 space-y-1">
-          <span id="screen-shield-enabled-label" className="text-ink font-semibold block">
+          <span id="screen-shield-enabled-label" className="text-ink dr-phone-body font-semibold block">
             تفعيل الدرع التلقائي
           </span>
           <span className="text-[var(--text-muted)] block leading-relaxed">
@@ -74,7 +74,7 @@ export const ScreenShieldSettingsCard: React.FC<{
                 haptic('tick');
                 clearSnooze();
               }}
-              className="dr-press w-full min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
+              className="dr-press w-full min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] dr-phone-meta font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors hover:bg-[var(--dr-aqua)]/25"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>

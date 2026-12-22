@@ -52,7 +52,7 @@ export const WaterBodySection: React.FC<{
 
       <div>
       <div className={`${settingsRow} flex-wrap text-start`}>
-        <span className="text-ink font-semibold">الهدف اليومي للماء</span>
+        <span className="text-ink dr-phone-meta font-semibold">الهدف اليومي للماء</span>
         <span className="font-mono-tabular text-[var(--dr-aqua)]">
           العادي {previewPlan.normalTargetCups} كوب ({previewPlan.normalTargetMl} مل) · الصيام {previewPlan.fastingTargetCups} كوب ({previewPlan.fastingMinTargetMl} مل)
         </span>
@@ -60,13 +60,13 @@ export const WaterBodySection: React.FC<{
 
       {reminders && (
         <div className={`${settingsRow} flex-wrap text-start`}>
-          <span id="water-reminders-label" className="text-ink font-semibold">تذكير الماء</span>
+          <span id="water-reminders-label" className="text-ink dr-phone-body font-semibold">تذكير الماء</span>
           <div className="ms-auto flex items-center gap-2">
             {reminders.permission !== 'granted' && reminders.permission !== 'unsupported' && (
               <button
                 type="button"
                 onClick={() => void reminders.onRequestPermission()}
-                className="dr-press dr-press--chip min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-xs font-medium text-[var(--dr-aqua)] cursor-pointer"
+                className="dr-press dr-press--chip min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 dr-phone-meta text-xs font-medium text-[var(--dr-aqua)] cursor-pointer"
               >
                 الإشعارات
               </button>

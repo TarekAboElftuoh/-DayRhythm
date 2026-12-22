@@ -30,7 +30,7 @@ export const AppearanceCard: React.FC<{
         className={`${settingsRow} text-start cursor-pointer`}
       >
         <div className="min-w-0 space-y-1">
-          <span id="auto-sun-theme-label" className="text-ink font-semibold block">
+          <span id="auto-sun-theme-label" className="text-ink dr-phone-body font-semibold block">
             تبديل تلقائي مع الشمس
           </span>
           <span className="text-[var(--text-muted)] block leading-relaxed">
@@ -51,7 +51,7 @@ export const AppearanceCard: React.FC<{
       </label>
 
       {onOpenLogoPicker && (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-start">
+        <div className="flex flex-wrap items-center justify-between gap-3 dr-phone-meta text-xs text-start">
           <div className="flex items-center gap-3 min-w-0">
             {activeBrandLogo?.src && (
               <img
@@ -62,8 +62,8 @@ export const AppearanceCard: React.FC<{
               />
             )}
             <div className="min-w-0 space-y-1">
-              <div className="font-semibold text-ink">الشعار الحالي</div>
-              <p className="text-xs text-[var(--text-muted)] truncate">
+              <div className="dr-phone-body font-semibold text-ink">الشعار الحالي</div>
+              <p className="dr-phone-meta text-xs text-[var(--text-muted)] truncate">
                 {activeBrandLogo?.titleAr ?? 'أفق الشروق الزجاجي'}
               </p>
             </div>
@@ -71,7 +71,7 @@ export const AppearanceCard: React.FC<{
           <button
             type="button"
             onClick={onOpenLogoPicker}
-            className="dr-press min-h-[44px] px-4 py-2 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer whitespace-nowrap"
+            className="dr-press min-h-[44px] px-4 py-2 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink dr-phone-meta text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer whitespace-nowrap"
           >
             تغيير الشعار
           </button>

@@ -39,7 +39,7 @@ export const LifeProfileModalShell: React.FC<{
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
             </div>
             {renderFormContent(
-              <Drawer.Title className={`${sheetTitle} flex items-center gap-2`}>
+              <Drawer.Title className={`${sheetTitle} dr-phone-title flex items-center gap-2`}>
                 <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                 <span>الإعدادات</span>
               </Drawer.Title>,
