@@ -21,6 +21,7 @@ import okio.ByteString;
 final class SpircSyncClient {
     private static final String TAG = DayRhythmSyncService.TAG;
     private static final String DEFAULT_SPIRC_BROKER_WSS = "wss://dayrhythm-spirc-broker.tarek13us.workers.dev";
+    private static final String KEY_SPIRC_AUTH_TOKEN = "spirc_auth_token";
     private static final long BASE_BACKOFF_MS = 1500L;
     private static final long MAX_BACKOFF_MS = 45000L;
     private static final long PING_INTERVAL_MS = 20000L;
@@ -153,7 +154,23 @@ final class SpircSyncClient {
         connectedWsUrl = wsUrl;
 
         String uid = Uri.parse(wsUrl).getQueryParameter("uid");
-        Request request = new Request.Builder().url(wsUrl).build();
+        SharedPreferences prefs = service.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        String authToken = prefs.getString(KEY_SPIRC_AUTH_TOKEN, "");
+        Uri parsedUri = Uri.parse(wsUrl);
+        String queryToken = parsedUri.getQueryParameter("token");
+        if (queryToken != null && !queryToken.trim().isEmpty()) {
+            if (authToken == null || authToken.trim().isEmpty()) authToken = queryToken.trim();
+            Uri.Builder stripped = parsedUri.buildUpon().clearQuery();
+            for (String key : parsedUri.getQueryParameterNames()) {
+                if (!"token".equals(key)) stripped.appendQueryParameter(key, parsedUri.getQueryParameter(key));
+            }
+            wsUrl = stripped.build().toString();
+        }
+        Request.Builder reqBuilder = new Request.Builder().url(wsUrl);
+        if (authToken != null && !authToken.trim().isEmpty()) {
+            reqBuilder.header("Authorization", "Bearer " + authToken.trim());
+        }
+        Request request = reqBuilder.build();
         WebSocket ws = wsClient.newWebSocket(request, new WebSocketListener() {
             @Override
             public void onOpen(@NonNull WebSocket webSocket, @NonNull Response response) {

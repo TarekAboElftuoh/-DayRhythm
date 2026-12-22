@@ -23,18 +23,24 @@ final class WebOtaExtractor {
     private static final long MAX_ENTRY_BYTES = 20L * 1024L * 1024L;
     private static final long MAX_TOTAL_BYTES = 64L * 1024L * 1024L;
 
-    /** Lock-free atomic Web OTA update without an expected checksum. */
+    /** Lock-free atomic Web OTA update verified against the release's signed manifest. */
     static boolean downloadAndApply(Context context, String zipUrl, String tagName) {
-        return downloadAndApply(context, zipUrl, tagName, null);
+        if (context == null || !TrustedUpdateUrl.isTrustedReleaseAssetUrl(zipUrl, ".zip")) {
+            return false;
+        }
+        String ua = "DayRhythm-Android/" + GitHubUpdater.getEffectiveLocalVersion(context);
+        String expectedSha256 = UpdateManifestVerifier.verifyAssetSha256(zipUrl, tagName, ua);
+        return expectedSha256 != null && downloadAndApply(context, zipUrl, tagName, expectedSha256);
     }
 
     /**
-     * Lock-free atomic Web OTA update: enforces trusted HTTPS origin/redirects, safe zip
-     * extraction (Zip Slip & size limits), optional SHA-256 verification, and bundle structure
-     * checks before flipping the active SharedPreferences pointer.
+     * Lock-free atomic Web OTA update: enforces trusted HTTPS origin/redirects, mandatory SHA-256
+     * verification (from a signed manifest), safe zip extraction (Zip Slip & size limits), and
+     * bundle structure checks before flipping the active SharedPreferences pointer.
      */
     static boolean downloadAndApply(Context context, String zipUrl, String tagName, String expectedSha256) {
-        if (context == null || !TrustedUpdateUrl.isTrustedReleaseAssetUrl(zipUrl, ".zip")) {
+        if (context == null || !TrustedUpdateUrl.isTrustedReleaseAssetUrl(zipUrl, ".zip")
+                || !UpdateManifestVerifier.isValidSha256Hex(expectedSha256)) {
             return false;
         }
 
@@ -57,23 +63,20 @@ final class WebOtaExtractor {
                 return false;
             }
 
-            boolean verifyHash = expectedSha256 != null && !expectedSha256.trim().isEmpty();
-            MessageDigest digest = verifyHash ? MessageDigest.getInstance("SHA-256") : null;
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
             InputStream rawIn = new BufferedInputStream(conn.getInputStream());
-            InputStream meteredIn = digest != null ? new DigestInputStream(rawIn, digest) : rawIn;
+            InputStream meteredIn = new DigestInputStream(rawIn, digest);
 
             String canonicalTarget = targetDir.getCanonicalPath() + File.separator;
             try (InputStream sourceIn = meteredIn; ZipInputStream zis = new ZipInputStream(sourceIn)) {
                 extractArchiveSafely(zis, targetDir, canonicalTarget);
-                if (digest != null) {
-                    byte[] drain = new byte[4096];
-                    while (sourceIn.read(drain) > 0) {
-                        // Drain any trailing bytes so the SHA-256 covers the complete zip payload.
-                    }
+                byte[] drain = new byte[4096];
+                while (sourceIn.read(drain) > 0) {
+                    // Drain any trailing bytes so the SHA-256 covers the complete zip payload.
                 }
             }
 
-            if (digest != null && !matchesSha256(digest.digest(), expectedSha256.trim())) {
+            if (!UpdateManifestVerifier.matchesSha256Bytes(digest.digest(), expectedSha256.trim())) {
                 deleteRecursively(targetDir);
                 return false;
             }
@@ -170,18 +173,6 @@ final class WebOtaExtractor {
         } catch (IOException ignored) {
             return false;
         }
-    }
-
-    private static boolean matchesSha256(byte[] actual, String expectedHex) {
-        if (actual == null || expectedHex.length() != 64) return false;
-        StringBuilder sb = new StringBuilder(64);
-        for (byte b : actual) {
-            sb.append(String.format(Locale.US, "%02x", b & 0xff));
-        }
-        return MessageDigest.isEqual(
-                sb.toString().getBytes(StandardCharsets.US_ASCII),
-                expectedHex.toLowerCase(Locale.US).getBytes(StandardCharsets.US_ASCII)
-        );
     }
 
     static void deleteRecursively(File f) {

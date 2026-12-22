@@ -13,11 +13,12 @@ const ACTION_FULL_SYNC_REQUEST = 5;
 const ENTITY_ALARM = 5;
 
 /** Accepts a WebSocket upgrade request into the Durable Object hibernation pool. */
-export function handleWebSocketUpgrade(ctx: DurableObjectState): Response {
+export function handleWebSocketUpgrade(ctx: DurableObjectState, selectedProtocol?: string): Response {
   const pair = new WebSocketPair();
   const [client, server] = Object.values(pair);
   ctx.acceptWebSocket(server);
-  return new Response(null, { status: 101, webSocket: client });
+  const headers = selectedProtocol ? { 'Sec-WebSocket-Protocol': selectedProtocol } : undefined;
+  return new Response(null, { status: 101, webSocket: client, headers });
 }
 
 /** Routes incoming WebSocket messages: catchup, full sync, LWW writes, ACKs, and peer broadcast. */

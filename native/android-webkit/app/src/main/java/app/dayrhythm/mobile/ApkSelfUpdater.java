@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
-import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -19,9 +18,6 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -106,8 +102,18 @@ final class ApkSelfUpdater {
             File apk = new File(app.getCacheDir(), "update.apk");
             String error = null;
             try {
-                download(apkUrl, apk);
-                error = verify(app, apk);
+                String ua = "DayRhythm-Android/" + BuildConfig.VERSION_NAME;
+                String expectedSha256 = UpdateManifestVerifier.verifyAssetSha256(apkUrl, null, ua);
+                if (expectedSha256 == null) {
+                    error = "تعذر التحقق من توقيع التحديث";
+                } else {
+                    download(apkUrl, apk);
+                    if (!UpdateManifestVerifier.matchesFileSha256(apk, expectedSha256)) {
+                        error = "ملف التحديث تالف أو غير موثوق";
+                    } else {
+                        error = verify(app, apk);
+                    }
+                }
                 if (error == null) {
                     if (canInstall(app)) commit(app, apk);
                     else awaitingPermission = true;
@@ -179,27 +185,13 @@ final class ApkSelfUpdater {
             PackageInfo installed = pm.getPackageInfo(ctx.getPackageName(), flags);
             long newCode = modern ? archive.getLongVersionCode() : archive.versionCode;
             if (newCode <= BuildConfig.VERSION_CODE) return "لديك أحدث إصدار بالفعل";
-            if (!signers(archive, modern).equals(signers(installed, modern))) {
+            if (!ApkCertAllowlist.isAllowedUpgrade(installed, archive, modern)) {
                 return "توقيع التحديث لا يطابق التطبيق المثبّت";
             }
             return null;
         } catch (Exception e) {
             return "تعذر التحقق من ملف التحديث";
         }
-    }
-
-    private static Set<String> signers(PackageInfo info, boolean modern) {
-        Signature[] sigs = null;
-        if (modern) {
-            if (info.signingInfo != null) sigs = info.signingInfo.getApkContentsSigners();
-        } else {
-            sigs = info.signatures;
-        }
-        Set<String> out = new HashSet<>();
-        if (sigs != null) {
-            for (Signature s : sigs) out.add(Arrays.toString(s.toByteArray()));
-        }
-        return out;
     }
 
     private static void commit(Context ctx, File apk) throws Exception {

@@ -17,6 +17,7 @@ namespace DayRhythm
         private CancellationTokenSource _spircAccount;
         private ClientWebSocket _activeWs;
         private string _activeSpircUid;
+        private string _spircAuthToken;
         private bool _canSendSpircAlerts;
         private long? _lastPhoneFrameAt;
 
@@ -38,13 +39,21 @@ namespace DayRhythm
             if (!Uri.TryCreate(url, UriKind.Absolute, out var endpoint) || endpoint.Scheme is not ("ws" or "wss")) return;
             var builder = new UriBuilder(endpoint);
             var query = HttpUtility.ParseQueryString(builder.Query);
+            string tokenFromQuery = query["token"]?.Trim() ?? "";
+            if (!string.IsNullOrEmpty(tokenFromQuery)) query.Remove("token");
             if (hasAccount && endpoint.Scheme == "wss")
             {
                 if (builder.Path == "/") builder.Path = "/ws";
                 query["uid"] = uid;
                 builder.Query = query.ToString();
             }
-            else uid = query["uid"];
+            else
+            {
+                uid = query["uid"];
+                if (!string.IsNullOrEmpty(tokenFromQuery)) builder.Query = query.ToString();
+            }
+            string configuredToken = AppConfig.GetSpircAuthToken(AppConfig.LoadSettings());
+            _spircAuthToken = !string.IsNullOrEmpty(configuredToken) ? configuredToken : tokenFromQuery;
             bool canSendAlerts = hasAccount && endpoint.Scheme == "wss";
             _spircAccount = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
             CancellationToken token = _spircAccount.Token;

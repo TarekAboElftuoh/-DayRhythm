@@ -2,6 +2,43 @@ import { ClusterDO, Env } from './cluster_do';
 
 export { ClusterDO };
 
+const SPIRC_WS_SUBPROTOCOL = 'dayrhythm-spirc';
+const BEARER_PROTOCOL_PREFIX = 'bearer.';
+const encoder = new TextEncoder();
+
+export function timingSafeEqual(a: string, b: string): boolean {
+  const aBytes = encoder.encode(a);
+  const bBytes = encoder.encode(b);
+  const len = Math.max(aBytes.length, bBytes.length);
+  let diff = aBytes.length ^ bBytes.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
+  }
+  return diff === 0 && aBytes.length > 0;
+}
+
+export function extractBearerToken(request: Request): string {
+  const auth = request.headers.get('Authorization')?.trim() ?? '';
+  if (/^Bearer\s+/i.test(auth)) {
+    return auth.replace(/^Bearer\s+/i, '').trim();
+  }
+  const protoHeader = request.headers.get('Sec-WebSocket-Protocol') ?? '';
+  if (protoHeader) {
+    for (const raw of protoHeader.split(',')) {
+      const part = raw.trim();
+      if (part.toLowerCase().startsWith(BEARER_PROTOCOL_PREFIX)) {
+        const encoded = part.slice(BEARER_PROTOCOL_PREFIX.length).trim();
+        try {
+          return decodeURIComponent(encoded);
+        } catch {
+          return '';
+        }
+      }
+    }
+  }
+  return '';
+}
+
 function resolveUid(url: URL): string | null {
   const q = url.searchParams.get('uid');
   if (q && q.trim()) return q.trim();
@@ -21,7 +58,7 @@ export default {
         headers: {
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization, Sec-WebSocket-Protocol',
         },
       });
     }
@@ -29,14 +66,14 @@ export default {
       return Response.json({ ok: true, service: 'dayrhythm-spirc-broker' });
     }
 
-    if (env.AUTH_TOKEN) {
-      const token =
-        request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ||
-        url.searchParams.get('token') ||
-        '';
-      if (token !== env.AUTH_TOKEN) {
-        return new Response('Unauthorized', { status: 401 });
-      }
+    const expected = env.AUTH_TOKEN?.trim() ?? '';
+    if (!expected) {
+      return new Response('Broker auth not configured', { status: 403 });
+    }
+
+    const presented = extractBearerToken(request);
+    if (!presented || !timingSafeEqual(presented, expected)) {
+      return new Response('Unauthorized', { status: 401 });
     }
 
     const uid = resolveUid(url);
@@ -53,3 +90,5 @@ export default {
     return out;
   },
 };
+
+export { SPIRC_WS_SUBPROTOCOL };

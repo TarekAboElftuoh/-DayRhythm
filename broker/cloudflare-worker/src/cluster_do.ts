@@ -1,4 +1,4 @@
-import { ClusterDoStorage, type ApplyResult, type ImportEntityInput } from './doStorage';
+import { ClusterDoStorage, type ApplyResult } from './doStorage';
 import { handleWebSocketUpgrade, routeWebSocketMessage } from './doSessionRouter';
 
 export interface Env {
@@ -7,6 +7,14 @@ export interface Env {
 }
 
 export type { ApplyResult };
+
+function selectWebSocketSubprotocol(request: Request): string | undefined {
+  const raw = request.headers.get('Sec-WebSocket-Protocol') ?? '';
+  for (const part of raw.split(',')) {
+    if (part.trim() === 'dayrhythm-spirc') return 'dayrhythm-spirc';
+  }
+  return undefined;
+}
 
 export class ClusterDO implements DurableObject {
   private ctx: DurableObjectState;
@@ -22,13 +30,7 @@ export class ClusterDO implements DurableObject {
     const url = new URL(request.url);
 
     if (request.headers.get('Upgrade') === 'websocket') {
-      return handleWebSocketUpgrade(this.ctx);
-    }
-
-    if (url.pathname.endsWith('/admin/import') && request.method === 'POST') {
-      const body = (await request.json()) as { entities?: ImportEntityInput[] };
-      const imported = this.storage.importEntities(body.entities ?? []);
-      return Response.json({ ok: true, imported });
+      return handleWebSocketUpgrade(this.ctx, selectWebSocketSubprotocol(request));
     }
 
     if (url.pathname.endsWith('/state')) {

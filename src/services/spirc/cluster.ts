@@ -36,6 +36,7 @@ export function connectSpircCluster(
   clientId: string,
   onRemoteState: (entityId: string, entityKind: number, payload: Record<string, unknown>, frame: SpircFrame) => void,
   replayFromStart = false,
+  authToken?: string,
 ): SpircClusterHandle {
   let lamportSeq = Date.now();
   const hlc = createHlc();
@@ -128,6 +129,7 @@ export function connectSpircCluster(
   const transport = createSpircTransport({
     workerBaseUrl,
     uid,
+    authToken,
     onBinary: processBinary,
     onOpen: () => {
       // v2: ask only for rows newer than our persisted cursor, then replay un-ACKed writes verbatim.

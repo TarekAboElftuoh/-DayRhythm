@@ -79,6 +79,40 @@ final class TrustedUpdateUrl {
         return uri.getRawUserInfo() == null && uri.getUserInfo() == null;
     }
 
+    /** Returns the sibling asset URL in the same GitHub release, or empty string if invalid. */
+    static String siblingAssetUrl(String assetUrl, String siblingName) {
+        if (assetUrl == null || siblingName == null || siblingName.trim().isEmpty()) return "";
+        String trimmed = assetUrl.trim();
+        int slash = trimmed.lastIndexOf('/');
+        if (slash <= 0) return "";
+        String candidate = trimmed.substring(0, slash + 1) + siblingName.trim();
+        return isTrustedReleaseAssetUrl(candidate, siblingName.trim()) ? candidate : "";
+    }
+
+    /** Extracts the filename segment of a trusted release asset URL, or empty string. */
+    static String extractAssetName(String assetUrl) {
+        if (assetUrl == null) return "";
+        String trimmed = assetUrl.trim();
+        int slash = trimmed.lastIndexOf('/');
+        return (slash >= 0 && slash < trimmed.length() - 1) ? trimmed.substring(slash + 1) : "";
+    }
+
+    /** Extracts the release tag segment from /<repo>/releases/download/<tag>/<asset>, or empty string. */
+    static String extractReleaseTag(String assetUrl) {
+        if (!isTrustedReleaseAssetUrl(assetUrl, null)) return "";
+        try {
+            String path = new URI(assetUrl.trim()).getRawPath();
+            String marker = "/releases/download/";
+            int idx = path.toLowerCase(Locale.US).indexOf(marker);
+            if (idx < 0) return "";
+            String rest = path.substring(idx + marker.length());
+            int slash = rest.indexOf('/');
+            return slash > 0 ? rest.substring(0, slash) : "";
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
     /**
      * Opens a connection to a trusted GitHub release asset URL and manually follows up to
      * {@value #MAX_REDIRECTS} HTTPS redirects strictly within GitHub's official asset hosts.

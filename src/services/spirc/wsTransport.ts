@@ -1,5 +1,7 @@
 export const SPIRC_PONG_TIMEOUT_MS = 5_000;
 export const SPIRC_MAX_BACKOFF_MS = 10_000;
+export const SPIRC_WS_SUBPROTOCOL = 'dayrhythm-spirc';
+export const SPIRC_AUTH_PROTOCOL_PREFIX = 'bearer.';
 
 export interface SpircTransport {
   isOpen: () => boolean;
@@ -10,8 +12,25 @@ export interface SpircTransport {
 interface CreateSpircTransportOpts {
   workerBaseUrl: string;
   uid: string;
+  authToken?: string;
   onOpen: () => void;
   onBinary: (bytes: Uint8Array) => void;
+}
+
+export function getConfiguredSpircAuthToken(): string {
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  return (env?.VITE_SPIRC_AUTH_TOKEN ?? '').trim();
+}
+
+export function buildSpircAuthHeaders(authToken?: string): Record<string, string> {
+  const token = (authToken ?? getConfiguredSpircAuthToken()).trim();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export function buildSpircWsProtocols(authToken?: string): string[] | undefined {
+  const token = (authToken ?? getConfiguredSpircAuthToken()).trim();
+  if (!token) return undefined;
+  return [SPIRC_WS_SUBPROTOCOL, `${SPIRC_AUTH_PROTOCOL_PREFIX}${encodeURIComponent(token)}`];
 }
 
 function toWsUrl(base: string, uid: string): string {
@@ -30,6 +49,7 @@ function toWsUrl(base: string, uid: string): string {
 export function createSpircTransport({
   workerBaseUrl,
   uid,
+  authToken,
   onOpen,
   onBinary,
 }: CreateSpircTransportOpts): SpircTransport {
@@ -54,7 +74,9 @@ export function createSpircTransport({
   const connect = () => {
     if (closed || !workerBaseUrl || !uid) return;
     try {
-      ws = new WebSocket(toWsUrl(workerBaseUrl, uid));
+      const wsUrl = toWsUrl(workerBaseUrl, uid);
+      const protocols = buildSpircWsProtocols(authToken);
+      ws = protocols ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
       ws.binaryType = 'arraybuffer';
       ws.onopen = () => {
         retryMs = 1500;

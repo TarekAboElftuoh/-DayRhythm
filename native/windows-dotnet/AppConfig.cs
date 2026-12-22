@@ -21,6 +21,7 @@ namespace DayRhythm
         public int? CapsuleX { get; set; }
         public int? CapsuleY { get; set; }
         public string SyncUid { get; set; } = "";
+        public string SpircAuthToken { get; set; } = "";
     }
 
     internal static class AppConfig
@@ -28,6 +29,7 @@ namespace DayRhythm
         public const string GithubRepo = "TarekAboElftuoh/-DayRhythm";
         public const string AppVersion = "DAYRHYTHM_APP_VERSION";
         public const string DefaultRemoteWsUrl = "DAYRHYTHM_REMOTE_WS_URL";
+        public const string DefaultSpircAuthToken = "DAYRHYTHM_SPIRC_AUTH_TOKEN";
 
         private const string RunRegistryKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string RunValueName = "DayRhythm";
@@ -56,6 +58,17 @@ namespace DayRhythm
                 }
             }
             return "";
+        }
+
+        public static string GetSpircAuthToken(UserSettings settings)
+        {
+            string fromSettings = settings?.SpircAuthToken?.Trim() ?? "";
+            if (!string.IsNullOrEmpty(fromSettings)) return fromSettings;
+            string fromEnv = (Environment.GetEnvironmentVariable("SPIRC_AUTH_TOKEN") ?? "").Trim();
+            if (!string.IsNullOrEmpty(fromEnv)) return fromEnv;
+            return DefaultSpircAuthToken.StartsWith("DAYRHYTHM_", StringComparison.Ordinal)
+                ? ""
+                : DefaultSpircAuthToken.Trim();
         }
 
         public static string GetDataDir()

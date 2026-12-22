@@ -77,6 +77,7 @@ namespace DayRhythm
             {
                 ClientWebSocket ws = new ClientWebSocket();
                 ws.Options.KeepAliveInterval = PingInterval;
+                if (!string.IsNullOrEmpty(_spircAuthToken)) ws.Options.SetRequestHeader("Authorization", "Bearer " + _spircAuthToken);
 
                 lock (_recoveryLock)
                 {
