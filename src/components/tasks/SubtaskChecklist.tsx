@@ -59,7 +59,7 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
             />
 
             <span
-              className={`min-w-0 flex-1 truncate text-xs ${
+              className={`min-w-0 flex-1 truncate text-[13px] ${
                 sub.done ? 'text-[var(--text-muted)] line-through opacity-60' : 'text-ink'
               }`}
             >

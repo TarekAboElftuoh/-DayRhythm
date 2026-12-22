@@ -12,14 +12,14 @@ export const TopBarUpdateBanner: React.FC<{
   <div
     data-update-banner
     dir={language === 'ar' ? 'rtl' : 'ltr'}
-    className="border-b border-[var(--dr-aqua)]/25 bg-well"
+    className="rounded-xl border border-[var(--dr-aqua)]/30 bg-[var(--bg-surface)] px-3.5 py-2.5 motion-safe:starting:opacity-0 motion-safe:transition-opacity motion-safe:duration-200"
   >
-    <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-2 px-3 sm:px-6 py-1 sm:py-2 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
       <div className="flex items-center gap-2 min-w-0">
-        <span className="px-2 py-0.5 rounded-full bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/30 font-mono-tabular text-xs font-bold text-[var(--dr-aqua)] shrink-0">
+        <span className="px-2 py-0.5 rounded-full bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/30 font-mono-tabular text-[13px] font-bold text-[var(--dr-aqua)] shrink-0">
           <bdi dir="ltr">{availableUpdate.latestVersion}</bdi>
         </span>
-        <span className="text-zinc-200 truncate">
+        <span className="text-ink truncate">
           {language === 'ar'
             ? <><span className="sm:hidden">يتوفر تحديث</span><span className="max-sm:hidden">يتوفر تحديث لإيقاع اليوم (الإصدار الحالي <bdi dir="ltr">{availableUpdate.currentVersion}</bdi>)</span></>
             : `New DayRhythm release available (current ${availableUpdate.currentVersion})`}
@@ -31,7 +31,7 @@ export const TopBarUpdateBanner: React.FC<{
             href={availableUpdate.downloadUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="dr-press glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex items-center gap-1.5"
+            className="dr-press glass-btn glass-btn--primary min-h-[44px] px-3 py-1.5 rounded-xl font-semibold inline-flex items-center gap-1.5"
           >
             <Download strokeWidth={1.75} className="w-4 h-4" />
             <span>{language === 'ar' ? 'تنزيل APK' : 'Download APK'}</span>
@@ -42,7 +42,7 @@ export const TopBarUpdateBanner: React.FC<{
             href={availableUpdate.apkUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="dr-press glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold inline-flex md:hidden items-center gap-1.5"
+            className="dr-press glass-btn glass-btn--primary min-h-[44px] px-3 py-1.5 rounded-xl font-semibold inline-flex md:hidden items-center gap-1.5"
           >
             <Download strokeWidth={1.75} className="w-4 h-4" />
             <span>{language === 'ar' ? 'تنزيل APK' : 'Download APK'}</span>
@@ -53,7 +53,7 @@ export const TopBarUpdateBanner: React.FC<{
             href={availableUpdate.downloadUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={`dr-press glass-btn glass-btn--primary min-h-[44px] sm:min-h-[32px] px-3 py-1 rounded-xl font-semibold items-center gap-1.5 ${
+            className={`dr-press glass-btn glass-btn--primary min-h-[44px] px-3 py-1.5 rounded-xl font-semibold items-center gap-1.5 ${
               availableUpdate.exeUrl ? 'hidden md:inline-flex' : 'inline-flex'
             }`}
           >
@@ -74,7 +74,7 @@ export const TopBarUpdateBanner: React.FC<{
             type="button"
             onClick={onDismissUpdate}
             aria-label={language === 'ar' ? 'إغلاق إشعار التحديث' : 'Dismiss update notice'}
-            className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] rounded-xl text-zinc-400 hover:text-ink hover:bg-ink/6 flex items-center justify-center dr-press dr-press--chip cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-xl text-[var(--text-muted)] hover:text-ink hover:bg-ink/6 flex items-center justify-center dr-press dr-press--chip cursor-pointer"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
           </button>

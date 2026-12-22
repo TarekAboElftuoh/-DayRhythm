@@ -111,7 +111,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         onOpenSettings={() => setIsLifeProfileModalOpen(true)}
         brandLogoSrc={activeBrandLogo?.src ?? null}
         availableUpdate={availableUpdate}
-        onDismissUpdate={() => setAvailableUpdate(null)}
         sunMode={sunMode}
         onToggleSunMode={handleToggleSunMode}
         syncPulseSeq={syncPulseSeq}
@@ -158,6 +157,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleToggleLowEnergyToday={handleToggleLowEnergyToday}
         lowEnergyActive={lowEnergyActive}
         availableUpdate={availableUpdate}
+        onDismissUpdate={() => setAvailableUpdate(null)}
         isCheckingUpdates={isCheckingUpdates}
         adhanOverrideSilent={adhanOverrideSilent}
         handleToggleAdhanOverrideSilent={handleToggleAdhanOverrideSilent}

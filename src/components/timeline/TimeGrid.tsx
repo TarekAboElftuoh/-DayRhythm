@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { glassSurface } from '../ui/sheetTokens';
 import type { FreeWindow } from '../../types/dayrhythm';
 import { scrollGapIntoView } from './scrollGapIntoView';
 import { FreeGapSlot, STACKED_CONTENT_PX } from './FreeGapSlot';
 import { TimeBlockCard } from './TimeBlockCard';
 import { TimeGridDragPreview, TimeGridHourLines, TimeGridNowLine, TimeGridRuler } from './TimeGridLayers';
+import { PastHoursFoldRow, computePastFoldOffset } from './PastHoursFoldRow';
 import { JumpToNowChip } from './JumpToNowChip';
 import { CollapseGridChip } from './CollapseGridChip';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
@@ -42,17 +43,10 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   const { vh, compactZoom, pillFloorPx, pillMaxMin } = useGridScale();
   const isDraggingRef = useRef(false);
-  const anchorCallbacksRef = useRef<GridFocusAnchorCallbacks>({
-    saveTapAnchor: () => {},
-    saveCenterAnchor: () => {},
-  });
+  const anchorCallbacksRef = useRef<GridFocusAnchorCallbacks>({ saveTapAnchor: () => {}, saveCenterAnchor: () => {} });
 
   const hardLockedBlocks = useMemo(() => model.lockedBlocks.filter((blk) => !isBackgroundLockedBlock(blk)), [model.lockedBlocks]);
-  const { focusRange, ticksVisible, toggleGap, selectExpandedGap, collapseRef } = useTimeGridFocus(
-    rootRef,
-    anchorCallbacksRef,
-    isDraggingRef
-  );
+  const { focusRange, ticksVisible, toggleGap, selectExpandedGap, collapseRef } = useTimeGridFocus(rootRef, anchorCallbacksRef, isDraggingRef);
   const selectFocusedGap = useCallback(
     (gap: FreeWindow, tap?: Parameters<typeof selectExpandedGap>[1]) => selectExpandedGap(gap, tap, onSelectFreeGap),
     [selectExpandedGap, onSelectFreeGap]
@@ -126,7 +120,10 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     return () => cancelAnimationFrame(id);
   }, [focusRange]);
 
+  const [showPast, setShowPast] = useState(false);
   const foldedRanges = useMemo(() => gapSlices.filter((s) => s.data.folded), [gapSlices]);
+  const { canFoldPast, pastFolded, foldOffsetPx } = computePastFoldOffset(nowTopPx, futureDay, showPast);
+  const pastItemCount = useMemo(() => activeSlices.filter((s) => s.endMin <= clampedNow).length, [activeSlices, clampedNow]);
 
   return (
     <section
@@ -146,7 +143,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
         </div>
       )}
 
-      <div className="relative flex gap-2 px-2 py-3">
+      {canFoldPast && (
+        <PastHoursFoldRow language={language} pastFolded={pastFolded} clampedNow={clampedNow} pastItemCount={pastItemCount} onToggle={() => setShowPast((v) => !v)} />
+      )}
+
+      <div className="overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none" style={{ height: `${Math.max(44, gridHeightPx + 24 - foldOffsetPx)}px` }}>
+      <div className="relative flex gap-2 px-2 py-3 transition-transform duration-200 ease-out motion-reduce:transition-none" style={foldOffsetPx > 0 ? { transform: `translateY(-${foldOffsetPx}px)` } : undefined}>
         <TimeGridRuler
           yMap={yMap} gridHeightPx={gridHeightPx} language={language} focusRange={focusRange}
           ticksVisible={ticksVisible} activeTicks={activeTicks} nowTopPx={nowTopPx} clampedNow={clampedNow}
@@ -223,6 +225,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             </>
           )}
         </div>
+      </div>
       </div>
 
     </section>

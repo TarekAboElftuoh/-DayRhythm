@@ -30,7 +30,7 @@ export function MedRow({ name, row, onOpen, onStock, onToggle }: MedRowProps) {
         )}
         {stock && (
           <button type="button" onClick={onStock} aria-haspopup="dialog" aria-label={`تعديل مخزون ${name}، المتبقي ${stock.remaining}`}
-            className="dr-press dr-press--flat ms-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-xs">
+            className="dr-press dr-press--flat ms-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[13px]">
             <span className="inline-flex items-center gap-2 text-[var(--text-muted)]">
               <Package aria-hidden="true" className="size-4" />
             </span>

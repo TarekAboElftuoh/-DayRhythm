@@ -209,6 +209,8 @@ export function AppModals(props: AppModalsProps) {
             onImportBackupJson={handleImportBackupJson}
             sunlightSettings={sunlightSettings}
             onUpdateSunlightSettings={handleUpdateSunlightSettings}
+            availableUpdate={props.availableUpdate}
+            onDismissUpdate={props.onDismissUpdate}
           />
         </Suspense>
       )}

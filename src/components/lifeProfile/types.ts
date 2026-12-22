@@ -1,4 +1,5 @@
 import type { PreviewAlertOptions } from './AlertExtraPreviews';
+import type { UpdateCheckResult } from '../../services/updateCheckService';
 import type {
   AppLanguage,
   LifeProfile,
@@ -65,6 +66,8 @@ export interface LifeProfileModalProps {
   }>;
   sunlightSettings?: SunlightSettings;
   onUpdateSunlightSettings?: (next: SunlightSettings) => void;
+  availableUpdate?: UpdateCheckResult | null;
+  onDismissUpdate?: () => void;
 }
 
 export type NumericProfileKey =

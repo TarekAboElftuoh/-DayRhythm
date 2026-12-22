@@ -14,6 +14,8 @@ import { GeminiMemorySection } from './GeminiMemorySection';
 import { AccountSection } from './AccountSection';
 import { SettingsPanes, type SettingsPane } from './SettingsPanes';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
+import { TopBarUpdateBanner } from '../TopBarUpdateBanner';
+import { resolveNavPlatform } from '../../services/platform';
 
 /** Header plus the eight cross-platform Settings sections, in fixed order. */
 export const SettingsLayout: React.FC<{
@@ -158,6 +160,14 @@ export const SettingsLayout: React.FC<{
         </div>
         <ModalCloseButton onClose={onClose} />
       </div>
+      {p.availableUpdate?.hasUpdate && (
+        <TopBarUpdateBanner
+          language={p.language}
+          availableUpdate={p.availableUpdate}
+          isMobileEnv={resolveNavPlatform() === 'mobile'}
+          onDismissUpdate={p.onDismissUpdate}
+        />
+      )}
       <SettingsPanes sections={sections} twoPane={twoPane} />
     </>
   );

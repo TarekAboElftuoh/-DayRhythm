@@ -86,6 +86,7 @@ export interface AppModalsProps {
   handleToggleLowEnergyToday: () => void;
   lowEnergyActive: boolean;
   availableUpdate: UpdateCheckResult | null;
+  onDismissUpdate?: () => void;
   isCheckingUpdates: boolean;
   adhanOverrideSilent: boolean;
   handleToggleAdhanOverrideSilent: () => void;

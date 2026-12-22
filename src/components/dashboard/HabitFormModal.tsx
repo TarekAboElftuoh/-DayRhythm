@@ -19,7 +19,7 @@ import type { DynamicHabit } from '../../types/dayrhythm';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
 import { HabitYearNote, SuhoorAsk } from '../habits/SuhoorAsk';
-import { draftHabitId, judgeHabitDraft, useHabitEditRequest, useHabitYearForm } from '../habits/useHabitYearForm';
+import { draftHabitId, judgeHabitDraft, useHabitYearForm } from '../habits/useHabitYearForm';
 import { LockMergeToggle } from './habitForm/LockMergeToggle';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
@@ -35,10 +35,9 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     habitCadence, setHabitCadence, habitDayOfMonth, setHabitDayOfMonth, habitBiweeklyStartIso, habitIntervalDays, setHabitIntervalDays, habitIntervalStartIso, habitFixedTime24, setHabitFixedTime24, habitConflict,
     prayers, dailyRhythmPlan, lifeProfile, sunlightSessions,
     habitMagnet, setHabitMagnet, previewHabitMagnet, todayCairoIso,
-    habitSuhoorPolicy, setHabitSuhoorPolicy, habitList, habitReminderOnly, setHabitReminderOnly, openEditHabitModal,
+    habitSuhoorPolicy, setHabitSuhoorPolicy, habitList, habitReminderOnly, setHabitReminderOnly,
     habitLockMerge, setHabitLockMerge, upcomingLeadDays, setUpcomingLeadDays,
   } = d;
-  useHabitEditRequest(habitList, openEditHabitModal);
   const isMobile = useIsMobileViewport();
   // Phones fade only: scaling a tall sheet while it lays out reads as a shake.
   const motion = useModalMotion();

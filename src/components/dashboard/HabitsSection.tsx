@@ -83,7 +83,7 @@ export const HabitsSection = React.memo(function HabitsSection({
             <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>العادات</span>
             {dueCount.total > 0 && (
-              <span className="font-mono-tabular text-xs font-medium text-[var(--text-muted)]">
+              <span className="font-mono-tabular text-[13px] font-medium text-[var(--text-muted)]">
                 · <bdi dir="ltr">{dueCount.done}/{dueCount.total}</bdi>
               </span>
             )}
@@ -138,12 +138,12 @@ export const HabitsSection = React.memo(function HabitsSection({
               {plannedHabits.map((ph) => {
                 const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[ph.anchor];
                 return (
-                  <div key={ph.id} className="py-2 flex items-center justify-between gap-2 text-xs">
+                  <div key={ph.id} className="py-2 flex items-center justify-between gap-2 text-[13px]">
                     <div className="min-w-0">
                       <div className="text-ink font-medium leading-5 [overflow-wrap:anywhere]">
                         <bdi dir="auto"><EmojiText text={ph.title} size={14} /></bdi>
                       </div>
-                      <div className="text-xs text-[var(--text-muted)]">
+                      <div className="text-[13px] text-[var(--text-muted)]">
                         {ph.magnet ? magnetLabelAr(ph.magnet) : anchorMeta.labelAr} · {ph.reminderOnly ? reminderLabelAr() : formatDurationAr(ph.durationMin)}
                       </div>
                     </div>

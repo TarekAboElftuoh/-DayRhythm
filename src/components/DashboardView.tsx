@@ -1,5 +1,6 @@
 import { isWaterPaused } from './dashboard/hydration/cupState';
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { HABIT_EDIT_EVENT } from '../engines/rhythm/habitOverlap';
 import { useDashboardController } from './dashboard/useDashboardController';
 import type { DashboardViewProps } from './dashboard/types';
 import { ContextBar } from './dashboard/ContextBar';
@@ -23,6 +24,21 @@ const HabitFormModal = lazy(() => import('./dashboard/HabitFormModal').then((m) 
 export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const d = useDashboardController(props);
   const split = useScheduleSplit();
+  const { habitList, openEditHabitModal } = d;
+  useEffect(() => {
+    const onEdit = (ev: Event) => {
+      const habit = habitList.find((h) => h.id === (ev as CustomEvent<{ habitId?: string }>).detail?.habitId);
+      if (habit) openEditHabitModal(habit);
+    };
+    window.addEventListener(HABIT_EDIT_EVENT, onEdit);
+    return () => window.removeEventListener(HABIT_EDIT_EVENT, onEdit);
+  }, [habitList, openEditHabitModal]);
+  const hasConfirmModal = Boolean(
+    d.confirmHeroCompleteId ||
+    d.confirmDeleteGoogleEv ||
+    d.pendingGmailEventConfirm ||
+    d.pendingCreativeCalendarConfirm?.suggestedSlot
+  );
 
   return (
     <div className="mx-auto max-w-[1380px] px-7 md:px-5 py-4 sm:py-5 space-y-3 sm:space-y-5 overflow-x-clip text-sm md:text-base">
@@ -111,10 +127,10 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
       </div>
 
       <UndoHost />
-      <Suspense fallback={null}><CreateEventModal d={d} /></Suspense>
-      <Suspense fallback={null}><ConfirmActionModals d={d} /></Suspense>
-      <Suspense fallback={null}><DeleteMedModal d={d} /></Suspense>
-      <Suspense fallback={null}><HabitFormModal d={d} /></Suspense>
+      {d.newEventModalOpen && <Suspense fallback={null}><CreateEventModal d={d} /></Suspense>}
+      {hasConfirmModal && <Suspense fallback={null}><ConfirmActionModals d={d} /></Suspense>}
+      {Boolean(d.pendingDeleteMed) && <Suspense fallback={null}><DeleteMedModal d={d} /></Suspense>}
+      {d.habitModalOpen && <Suspense fallback={null}><HabitFormModal d={d} /></Suspense>}
     </div>
   );
 };

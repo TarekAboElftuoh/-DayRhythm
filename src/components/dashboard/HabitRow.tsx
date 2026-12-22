@@ -43,7 +43,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
       ref={sweepRef}
       layout="position"
       transition={HABIT_LAYOUT_SPRING}
-      className="relative flex h-16 shrink-0 items-center justify-between gap-3 overflow-hidden px-1 text-xs"
+      className="relative flex h-16 shrink-0 items-center justify-between gap-3 overflow-hidden px-1 text-[13px]"
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <GlassButton
@@ -71,7 +71,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
           <div className={`font-medium truncate ${completedToday ? 'line-through text-[var(--text-muted)]' : 'text-ink'}`}>
             <EmojiText text={habit.title} size={14} />
           </div>
-          <div className="mt-0.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap text-xs text-[var(--text-muted)] [&>*]:shrink-0">
+          <div className="mt-0.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap text-[13px] text-[var(--text-muted)] [&>*]:shrink-0">
             <span className="min-w-0 shrink! truncate">
               <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
               {item.labelAr ? (

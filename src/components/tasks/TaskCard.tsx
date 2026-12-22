@@ -62,7 +62,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
 
   return (
     <div ref={sweepRef} className="@container relative min-w-0 shrink-0 overflow-hidden rounded-2xl">
-      <div aria-hidden="true" className={`absolute inset-0 flex items-center gap-2 px-4 text-xs font-semibold transition-colors ${rtlSwipeRevealSide(stage) === 'end' ? 'justify-end' : 'justify-start'} ${bg}`}>
+      <div aria-hidden="true" className={`absolute inset-0 flex items-center gap-2 px-4 text-[13px] font-semibold transition-colors ${rtlSwipeRevealSide(stage) === 'end' ? 'justify-end' : 'justify-start'} ${bg}`}>
         {stage === 'done' && <><CircleCheck strokeWidth={1.75} className="h-4 w-4" />{task.completed ? 'إعادة فتح' : 'تم'}</>}
         {stage === 'snooze' && <><CalendarClock strokeWidth={1.75} className="h-4 w-4" />تأجيل إلى الغد</>}
         {stage === 'delete' && <><Trash2 strokeWidth={1.75} className="h-4 w-4" />حذف</>}

@@ -5,7 +5,6 @@ import { ActiveTab, AppLanguage, QuietModeType } from '../types/dayrhythm';
 import { t } from '../engines/i18n';
 import { TopBarActions } from './TopBarActions';
 import type { UpdateCheckResult } from '../services/updateCheckService';
-import { TopBarUpdateBanner } from './TopBarUpdateBanner';
 import { SyncPulseDot } from './ui/SyncPulseDot';
 import { resolveNavPlatform } from '../services/platform';
 import { WindowControls, postWindowMessage, supportsBorderlessWindow } from './WindowControls';
@@ -23,7 +22,6 @@ interface TopBarProps {
   onOpenSettings: () => void;
   brandLogoSrc?: string | null;
   availableUpdate?: UpdateCheckResult | null;
-  onDismissUpdate?: () => void;
   sunMode?: boolean;
   onToggleSunMode?: () => void;
   syncPulseSeq?: number;
@@ -39,7 +37,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenSettings,
   brandLogoSrc,
   availableUpdate = null,
-  onDismissUpdate,
   sunMode = false,
   onToggleSunMode,
   syncPulseSeq = 0,
@@ -154,17 +151,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             {actions}
           </div>
         </header>
-      )}
-
-      {availableUpdate?.hasUpdate && (
-        <div className="contents [&_a]:min-h-[44px] [&_button]:min-h-[44px] [&_button]:min-w-[44px]">
-          <TopBarUpdateBanner
-            language={language}
-            availableUpdate={availableUpdate}
-            isMobileEnv={isMobileEnv}
-            onDismissUpdate={onDismissUpdate}
-          />
-        </div>
       )}
 
       {/* Mobile Bottom Thumb-Zone Navigation (hidden while soft keyboard is open) */}
