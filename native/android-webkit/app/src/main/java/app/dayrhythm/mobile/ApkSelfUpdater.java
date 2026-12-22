@@ -19,7 +19,6 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -98,7 +97,7 @@ final class ApkSelfUpdater {
     }
 
     static void start(Context context, String apkUrl) {
-        if (running || apkUrl == null || apkUrl.isEmpty()) return;
+        if (running || !TrustedUpdateUrl.isTrustedReleaseAssetUrl(apkUrl, ".apk")) return;
         running = true;
         lastPercent = 0;
         awaitingPermission = false;
@@ -141,11 +140,9 @@ final class ApkSelfUpdater {
     }
 
     private static void download(String url, File dest) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = TrustedUpdateUrl.openTrustedDownload(
+                url, ".apk", "DayRhythm-Android/" + BuildConfig.VERSION_NAME, 15000, 30000);
         try {
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(30000);
-            conn.setInstanceFollowRedirects(true);
             if (conn.getResponseCode() != 200) throw new java.io.IOException("HTTP " + conn.getResponseCode());
             long total = conn.getContentLengthLong();
             try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(dest, false)) {

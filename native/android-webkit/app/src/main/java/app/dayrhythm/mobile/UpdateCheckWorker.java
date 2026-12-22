@@ -72,8 +72,6 @@ public class UpdateCheckWorker extends Worker {
             if (nm != null) {
                 Intent openIntent = new Intent(ctx, MainActivity.class);
                 openIntent.putExtra("trigger_update", true);
-                openIntent.putExtra(DayRhythmSyncService.EXTRA_UPDATE_TAG, info.latestTag);
-                openIntent.putExtra(DayRhythmSyncService.EXTRA_UPDATE_URL, bestUrl);
                 openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
                 PendingIntent pi = PendingIntent.getActivity(

@@ -103,16 +103,11 @@ public class GitHubUpdater {
         return false;
     }
 
-    public static UpdateInfo checkLatestRelease() {
-        return checkLatestRelease(null);
-    }
+    public static UpdateInfo checkLatestRelease() { return checkLatestRelease(null); }
 
     public static UpdateInfo checkLatestRelease(Context context) {
         String repo = BuildConfig.GITHUB_REPO;
-        if (repo == null || repo.trim().isEmpty() || !repo.contains("/")) {
-            return null;
-        }
-
+        if (repo == null || repo.trim().isEmpty() || !repo.contains("/")) return null;
         HttpURLConnection conn = null;
         try {
             URL url = new URL("https://api.github.com/repos/" + repo.trim() + "/releases/latest");
@@ -122,18 +117,12 @@ public class GitHubUpdater {
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/vnd.github+json");
             conn.setRequestProperty("User-Agent", "DayRhythm-Android/" + getEffectiveLocalVersion(context));
-
-            if (conn.getResponseCode() != 200) {
-                return null;
-            }
-
+            if (conn.getResponseCode() != 200) return null;
             StringBuilder sb = new StringBuilder();
             try (BufferedReader br = new BufferedReader(
                     new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
-                while ((line = br.readLine()) != null) {
-                    sb.append(line);
-                }
+                while ((line = br.readLine()) != null) sb.append(line);
             }
 
             JSONObject json = new JSONObject(sb.toString());
@@ -148,11 +137,14 @@ public class GitHubUpdater {
                     if (asset == null) continue;
                     String name = asset.optString("name", "");
                     String dl = asset.optString("browser_download_url", "");
-                    if ("dayrhythm-web-ota.zip".equalsIgnoreCase(name)) {
+                    if ("dayrhythm-web-ota.zip".equalsIgnoreCase(name)
+                            && TrustedUpdateUrl.isTrustedReleaseAssetUrl(dl, ".zip")) {
                         webZipUrl = dl;
-                    } else if ("android-native.json".equalsIgnoreCase(name)) {
+                    } else if ("android-native.json".equalsIgnoreCase(name)
+                            && TrustedUpdateUrl.isTrustedReleaseAssetUrl(dl, "android-native.json")) {
                         nativeJsonUrl = dl;
-                    } else if (name.toLowerCase().endsWith(".apk")) {
+                    } else if (name.toLowerCase(java.util.Locale.US).endsWith(".apk")
+                            && TrustedUpdateUrl.isTrustedReleaseAssetUrl(dl, ".apk")) {
                         apkUrl = dl;
                     }
                 }
@@ -190,12 +182,11 @@ public class GitHubUpdater {
 
     /** Empty object when the asset is absent or unreadable. */
     private static JSONObject readNativeJson(String url) {
-        if (url == null || url.isEmpty()) return new JSONObject();
+        if (!TrustedUpdateUrl.isTrustedReleaseAssetUrl(url, "android-native.json")) return new JSONObject();
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(10000);
-            c.setReadTimeout(10000);
+            c = TrustedUpdateUrl.openTrustedDownload(
+                    url, "android-native.json", "DayRhythm-Android/" + BuildConfig.VERSION_NAME, 10000, 10000);
             if (c.getResponseCode() != 200) return new JSONObject();
             StringBuilder sb = new StringBuilder();
             try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
@@ -210,10 +201,6 @@ public class GitHubUpdater {
         }
     }
 
-    /**
-     * Lock-free atomic Web OTA update: extracts dayrhythm-web-ota.zip into a fresh versioned folder
-     * under filesDir/ota_releases/<tag>_<ts>/ and flips SharedPreferences pointer cleanly.
-     */
     public static boolean downloadAndApplyWebOta(Context context, String zipUrl, String tagName) {
         return WebOtaExtractor.downloadAndApply(context, zipUrl, tagName);
     }
