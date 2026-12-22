@@ -70,10 +70,14 @@ export function pruneKeysByDate(keys: string[], nowMs: number = Date.now()): str
 function writeKeyList(
   storage: Storage | undefined,
   storageKey: string,
-  keys: string[]
+  keys: string[],
+  keepKey?: string
 ): string[] {
   // Append-order dedupe (existing first, new at the end), then date-based prune — never a count cap on dated keys.
-  let deduped = pruneKeysByDate(Array.from(new Set(keys.filter((k) => k.length > 0))));
+  let deduped = Array.from(new Set(keys.filter((k) => k.length > 0)));
+  // `keepKey` (the alert that just fired) survives even when its date is old.
+  const kept = new Set(pruneKeysByDate(deduped));
+  deduped = deduped.filter((k) => k === keepKey || kept.has(k));
   const undated = deduped.filter((k) => occurrenceKeyDay(k) === null);
   if (undated.length > MAX_UNDATED_KEYS) {
     const drop = new Set(undated.slice(0, undated.length - MAX_UNDATED_KEYS));
@@ -97,7 +101,7 @@ export function markFiredInSession(occurrenceKey: string): void {
   if (!occurrenceKey || typeof window === 'undefined') return;
   const existing = readKeyList(window.sessionStorage, FIRED_KEYS_STORAGE_KEY);
   if (existing.includes(occurrenceKey)) return;
-  writeKeyList(window.sessionStorage, FIRED_KEYS_STORAGE_KEY, [...existing, occurrenceKey]);
+  writeKeyList(window.sessionStorage, FIRED_KEYS_STORAGE_KEY, [...existing, occurrenceKey], occurrenceKey);
 }
 
 export function readDismissedKeys(): string[] {

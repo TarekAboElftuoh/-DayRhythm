@@ -108,14 +108,10 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
       return;
     }
     const savedLead = saved ? splitLeadingEmoji(saved.title, '').emoji : '';
-    const cleanBody = savedLead && clean.startsWith(savedLead)
-      ? clean.slice(savedLead.length).trim()
-      : clean;
+    const cleanBody = savedLead && clean.startsWith(savedLead) ? clean.slice(savedLead.length).trim() : clean;
     const payload = {
       title: emoji && cleanBody ? `${emoji} ${cleanBody}` : clean,
-      status,
-      ...scheduleFields,
-      suhoorPolicy,
+      status, ...scheduleFields, suhoorPolicy,
     };
     if (editingHabitId && onUpdateHabit) {
       onUpdateHabit(editingHabitId, payload);
@@ -157,11 +153,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         <div dir="rtl" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] flex flex-col gap-3 [&>*]:shrink-0 lg:grid lg:grid-cols-[var(--habit-dial)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:content-start lg:gap-x-6 lg:gap-y-2">
         {/* a) Top input: emoji (start) · name · crescent fasting toggle (end) */}
         <HabitTitleField
-          habitTitle={habitTitle}
-          setHabitTitle={setHabitTitle}
-          emoji={emoji}
-          isEditing={isEditing}
-          skipsFasting={skipsFasting}
+          habitTitle={habitTitle} setHabitTitle={setHabitTitle} emoji={emoji}
+          isEditing={isEditing} skipsFasting={skipsFasting}
           onToggleSkipFasting={() => {
             setHabitSkipOnFasting(!skipsFasting);
             if (habitSuhoorPolicy === 'skip-fasting') setHabitSuhoorPolicy(undefined);
