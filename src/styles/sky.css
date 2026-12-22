@@ -1,31 +1,91 @@
-/* AMOLED sky over calm water: one fixed, static layer behind the page (mounted by AppShell).
-   Stars are SVG tiles, so they stay sharp at any density. No animation, no blur. */
+/* AMOLED night sky turning over living water: one fixed host behind the page (AppShell).
+   Every layer moves by transform and opacity only, so the compositor does all the work.
+   Text sits straight on the sky only in the page header, so light there stays below
+   #004C44 (4.5:1 for --text-muted). The bright water starts lower, behind smoked cards. */
 @layer components {
   .dr-sky {
-    --sky-water:
-      radial-gradient(130% 52% at 82% 100%, rgb(45 212 191 / 20%), transparent 72%),
-      radial-gradient(100% 38% at 0% 58%, rgb(56 120 190 / 13%), transparent 74%);
     position: fixed;
     inset: 0;
     z-index: -1;
+    overflow: hidden;
     pointer-events: none;
-    /* Edge strips keep bright stars in the 28px gutters, the only open sky on a phone */
     background:
-      url("../assets/sky/stars-edge.svg") left top / 28px 463px repeat-y,
-      url("../assets/sky/stars-edge.svg") right 0 top 231px / 28px 463px repeat-y,
-      url("../assets/sky/stars-field.svg") center top / 421px 926px repeat,
-      var(--sky-water),
+      linear-gradient(180deg, transparent 24%, #00302e 46%, #004540 72%, #002c30 100%),
       #000000;
   }
 
-  @media (min-width: 768px) {
-    .dr-sky {
-      background:
-        url("../assets/sky/stars-wide.svg") center top / 1373px 1187px repeat,
-        var(--sky-water),
-        #000000;
-    }
+  html.theme-sun .dr-sky { display: none; }
+
+  .dr-sky > i {
+    position: absolute;
+    display: block;
+    will-change: transform, opacity;
   }
 
-  html.theme-sun .dr-sky { display: none; }
+  .dr-sky__aurora {
+    inset: -8%;
+    background:
+      radial-gradient(72% 20% at 24% 24%, rgb(16 185 129 / 46%), transparent 100%),
+      radial-gradient(62% 26% at 88% 36%, rgb(45 212 191 / 40%), transparent 100%),
+      radial-gradient(90% 26% at 40% 62%, rgb(20 160 150 / 30%), transparent 100%);
+    animation: dr-sky-breathe 14s ease-in-out infinite alternate;
+  }
+
+  /* Square and at least one viewport diagonal wide, so no angle uncovers a corner.
+     Centred by margin: transform holds the rotation alone. */
+  .dr-sky__stars {
+    --sky-d: 142vmax;
+    top: 50%;
+    left: 50%;
+    width: var(--sky-d);
+    height: var(--sky-d);
+    margin: calc(var(--sky-d) / -2) 0 0 calc(var(--sky-d) / -2);
+    animation: dr-sky-turn 180s linear infinite;
+    background: url("../assets/sky/stars-near.svg") center / 640px 640px;
+  }
+
+  @supports (width: hypot(1px, 1px)) {
+    .dr-sky__stars { --sky-d: calc(hypot(100vw, 100vh) + 8px); }
+  }
+
+  .dr-sky__stars--far {
+    background: url("../assets/sky/stars-far.svg") center / 520px 520px;
+    animation-duration: 260s;
+  }
+
+  /* Two caustic nets drift against each other; their crossings shimmer like water */
+  .dr-sky__water {
+    inset: 22% -12% -8%;
+    background: url("../assets/sky/water.svg") center top / auto 100% repeat-x;
+    animation: dr-sky-drift 17s ease-in-out infinite alternate;
+  }
+
+  .dr-sky__water--deep {
+    background-position: 30% top;
+    animation: dr-sky-drift-deep 25s ease-in-out infinite alternate;
+  }
+
+  @keyframes dr-sky-turn {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes dr-sky-breathe {
+    from { opacity: 0.78; transform: translate3d(-3%, 0, 0) scale(1); }
+    to { opacity: 1; transform: translate3d(3%, 1%, 0) scale(1.06); }
+  }
+
+  @keyframes dr-sky-drift {
+    from { opacity: 0.62; transform: translate3d(-5%, 0, 0) scale(1.02); }
+    to { opacity: 0.95; transform: translate3d(5%, 2%, 0) scale(1.1); }
+  }
+
+  @keyframes dr-sky-drift-deep {
+    from { opacity: 0.55; transform: translate3d(4%, 2%, 0) scale(-1.24, 1.16); }
+    to { opacity: 0.3; transform: translate3d(-4%, 0, 0) scale(-1.12, 1.04); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dr-sky > i { animation-play-state: paused; }
+  }
 }

@@ -92,7 +92,13 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
           : 'app-root min-h-[100dvh] overflow-x-clip sun:bg-[var(--bg-canvas)] text-zinc-100'
       }
     >
-      <div aria-hidden="true" className="dr-sky" />
+      <div aria-hidden="true" className="dr-sky">
+        <i className="dr-sky__aurora" />
+        <i className="dr-sky__stars dr-sky__stars--far" />
+        <i className="dr-sky__stars" />
+        <i className="dr-sky__water dr-sky__water--deep" />
+        <i className="dr-sky__water" />
+      </div>
       {themeWaveDirection && (
         <div
           aria-hidden="true"
