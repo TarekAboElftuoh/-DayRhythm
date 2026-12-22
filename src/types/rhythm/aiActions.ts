@@ -39,4 +39,5 @@ export interface AiRuntimeState {
   pomodoro?: PomodoroState;
   shield?: { enabled: boolean; snoozeUntilEpochMs: number };
   rituals?: PeriodicRitualStatus[];
+  focusBlocks?: Array<{ blockId: string; title: string; durationMin: number }>;
 }

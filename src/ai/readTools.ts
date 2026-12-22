@@ -4,6 +4,7 @@ import { doseEntriesOn, doseKeyOf } from '../engines/rhythm/medDayContext';
 import { dateOf, getDay, getReadDate, getWaterHistory } from './readDay';
 import type { ActionDefinition } from './registry';
 import { getCloudMemories } from './memoryStore';
+import { readLiveStatus } from './readLiveStatus';
 
 export interface ReadToolContext {
   payload: ChatRequestPayload;
@@ -120,5 +121,10 @@ export const READ_TOOLS: ActionDefinition[] = [
     id: 'search_memory', riskLevel: 'read', handler: searchMemory,
     description: 'Look up saved user memories and rules by relevant words.',
     schema: { type: 'OBJECT', required: ['query'], properties: { query: { type: 'STRING' } } },
+  },
+  {
+    id: 'get_live_status', riskLevel: 'read', handler: readLiveStatus,
+    description: 'Read what is active right now: the ringing alert and its occurrenceKey, focus session and blocks, screen shield, periodic rituals and water.',
+    schema: { type: 'OBJECT', properties: {} },
   },
 ];

@@ -5,6 +5,7 @@ import { formatTime24To12h } from '../../engines/prayerEngine';
 import { FluentEmoji } from '../FluentEmoji';
 import type { AppLanguage, PersistedChatMessage } from '../../types/dayrhythm';
 import { TimeText } from '../ui/TimeText';
+import { ProposalRuntimeLists, TaskDetails } from './ProposalRuntimeLists';
 
 type PendingProposal = NonNullable<PersistedChatMessage['pendingProposal']>;
 
@@ -144,7 +145,8 @@ export const ProposalActionLists: React.FC<{
     {proposal.taskActions && proposal.taskActions.length > 0 && (
       <ul className="divide-y divide-hairline text-xs">
         {proposal.taskActions.map((tAct, idx) => (
-          <li key={`task-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
+          <li key={`task-${idx}`} className="py-1.5 space-y-0.5">
+          <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
               <SquareCheckBig strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-indigo-300 sun:text-indigo-700" aria-hidden="true" />
               <bdi className="truncate">{tAct.title}</bdi>
@@ -152,6 +154,8 @@ export const ProposalActionLists: React.FC<{
             <span className="font-mono-tabular text-indigo-300 sun:text-indigo-700 shrink-0 text-xs">
               {tAct.operation === 'delete' ? 'حذف مهمة' : tAct.operation === 'complete' ? 'تحديد كمكتملة' : tAct.operation === 'reopen' ? 'إعادة فتح' : tAct.operation === 'update' ? 'تعديل مهمة' : 'إضافة مهمة'}
             </span>
+          </div>
+          <TaskDetails task={tAct} language={language} />
           </li>
         ))}
       </ul>
@@ -172,5 +176,7 @@ export const ProposalActionLists: React.FC<{
         ))}
       </ul>
     )}
+
+    <ProposalRuntimeLists proposal={proposal} />
   </>
 );

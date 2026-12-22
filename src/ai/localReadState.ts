@@ -3,6 +3,7 @@ import type {
   MedicationItem, PrayerTimeItem, ResolvedHabitPlacement, ScheduleBlock, SunlightSettings, WeatherHydrationInfo,
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
+import type { AiRuntimeState } from '../types/rhythm/aiActions';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { formatMinutes24h, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 
@@ -18,6 +19,7 @@ export interface GeminiDayState {
   hydrationHistory: HydrationDayLog[];
   weather: WeatherHydrationInfo | null;
   sync: { status: GoogleLinkState; lastSyncedAt: string | null; pendingQueueCount: number };
+  runtime?: AiRuntimeState;
 }
 
 /** Local input to the read tools. Only the selected tool result is sent to Gemini. */

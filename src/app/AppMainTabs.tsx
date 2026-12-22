@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { AppDashboardTab } from './AppDashboardTab';
 import { Skeleton } from '../components/ui/Skeleton';
 import type { AppControllerModel } from './useAppController';
+import { useAiRuntimeActions } from './useAiRuntimeActions';
 
 const MobilePreviewView = lazy(() => import('../components/MobilePreviewView').then((m) => ({ default: m.MobilePreviewView })));
 const OverlaySimulatorView = lazy(() => import('../components/OverlaySimulatorView').then((m) => ({ default: m.OverlaySimulatorView })));
@@ -53,6 +54,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
     activeTab, language, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, hydrationToday, medications, quietMode, quietRemainingSec, needsAuth, authUser, isLoggingIn, calendarEvents, dayTasks, loadingEvents, chatMessages, setChatMessages, handleGoogleSignIn, handleGoogleSignOut, refreshWorkspace, handleExecuteCalendarActions, handleExecuteTaskActions, batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, smartChargeAlertEnabled, handleToggleSmartChargeAlertEnabled, firestoreSynced, googleDriveSynced, lifeProfile, setIsLifeProfileModalOpen, memories, handleDetectGpsLocation, isDetectingGps, creativePlacements, habits, resolvedHabits, liveBlocks, alarmRinging, handleToggleBypassCharging, handleDismissTwoWay, handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery, deviceSettings, handleUpdateDeviceSettings, activeLocation, activeTimeZone, dailyRhythmPlan, nowTickMin, handleSetVibrateFamilies, handleCheckAppUpdates, isCheckingUpdates, availableUpdate, capsuleTimerState, stealthAudioOnly, setStealthAudioOnly, handleSimulateWindowsWake, capsulePrefs, handleUpdateCapsulePrefs, hasOpenedAssistantRef, assistantContextSummary, handleResetChatMode, handleExecuteMedicationActions, handleExecuteCreativeActions, handleExecuteHabitActions, handleUpdateLifeProfile, handleApplyAppSettings, handleApplySettingsPatch, currentSettingsSnapshot, handleExecuteMemoryActions, pendingAssistantPrompt, setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice, handleAddMemory, handleUpdateMemory, handleDeleteMemory, handleSaveCloudApiUrl,
   } = a;
+  const ai = useAiRuntimeActions(a);
 
   return (
     <div className="relative min-w-0">
@@ -191,7 +193,9 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onApplyAppSettings={handleApplyAppSettings}
             onApplySettingsPatch={handleApplySettingsPatch}
             currentSettingsSnapshot={currentSettingsSnapshot}
+            runtimeActions={ai.runtimeActions}
             dayState={{
+              runtime: ai.runtime,
               dateIso: a.todayCairoIso, location: a.activeLocation, timeZone: a.activeTimeZone,
               plan: a.dailyRhythmPlan, prayers: a.prayers, sunSessions: a.sunlightSessions,
               sunlightSettings: a.sunlightSettings, blocks: a.liveBlocks, hydrationHistory: a.hydrationHistory,

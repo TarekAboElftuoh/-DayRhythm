@@ -21,7 +21,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     onExecuteCalendarActions, onExecuteTaskActions, onExecuteMedicationActions, onExecuteCreativeActions,
     onExecuteHabitActions, onApplyProfileUpdates, onApplyAppSettings, onApplySettingsPatch,
     currentSettingsSnapshot, onExecuteMemoryActions, initialPrompt, onConsumeInitialPrompt,
-    autoStartVoice, onConsumeAutoStartVoice, memories, lifeProfile,
+    autoStartVoice, onConsumeAutoStartVoice, memories, lifeProfile, runtimeActions,
   } = props;
 
   const [mode, setMode] = useState<AssistantMode>('chat');
@@ -41,7 +41,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const { executingProposalId, handleConfirmProposal, handleCancelProposal } = useProposalActions({
     lifeProfile, currentSettingsSnapshot, onApplySettingsPatch, onApplyAppSettings,
     onApplyProfileUpdates, onExecuteMemoryActions, onExecuteCalendarActions, onExecuteTaskActions,
-    onExecuteMedicationActions, onExecuteCreativeActions, onExecuteHabitActions, onChangeMessages,
+    onExecuteMedicationActions, onExecuteCreativeActions, onExecuteHabitActions, onChangeMessages, runtimeActions,
   });
 
   const abortControllersRef = useRef<Record<AssistantMode, AbortController | null>>({ chat: null, maps: null, search: null });

@@ -101,3 +101,6 @@ registerSnapshotSlice('sync', ({ payload }) => {
     pendingQueueCount: sync?.pendingQueueCount ?? 0,
   };
 }, 5);
+
+// Runtime tools need these keys even on turns that carry no read tools.
+registerSnapshotSlice('activeAlert', ({ payload }) => payload.localReadState?.day?.runtime?.activeAlert, 1);

@@ -224,7 +224,7 @@ export function useAppController() {
     handleExecuteHabitActions, handleApplyAppSettings, handleApplySettingsPatch,
     currentSettingsSnapshot, handleExecuteMemoryActions, pendingAssistantPrompt,
     setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice, handleSaveCloudApiUrl, quietRemainingSec,
-    alarmRinging: b.alarmRinging, isRefreshingWorkspaceToken: b.isRefreshingWorkspaceToken, nowTickMin: b.nowTickMin, handleSetVibrateFamilies,
+    alarmRinging: b.alarmRinging, hydrationHistoryRef: b.hydrationHistoryRef, isRefreshingWorkspaceToken: b.isRefreshingWorkspaceToken, nowTickMin: b.nowTickMin, handleSetVibrateFamilies,
     };
 }
 

@@ -28,6 +28,7 @@ import type {
   TaskExecutionResult,
   UnifiedSettingsPatch,
 } from '../../types/dayrhythm';
+import type { AiRuntimeActions } from '../../types/rhythm/aiActions';
 
 export type AssistantMode = 'chat' | 'maps' | 'search';
 export type SidebarTab = 'memories' | 'events' | 'tasks';
@@ -68,6 +69,7 @@ export interface GeminiAssistantViewProps {
     linkedCalendarIds?: Record<string, string>
   ) => Promise<CreativeExecutionResult[]>;
   onExecuteHabitActions?: (habitActions: HabitActionProposal[]) => Promise<HabitExecutionResult[]>;
+  runtimeActions?: AiRuntimeActions;
   onApplyProfileUpdates: (patch: Partial<LifeProfile>) => void;
   onApplyAppSettings?: (patch: AppSettingsPatch) => void;
   onApplySettingsPatch?: (patch: UnifiedSettingsPatch) => Promise<void> | void;

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { buildChatTools } from '../../ai/registry';
 import { PROPOSE_TASK_ACTIONS_TOOL } from './toolsTasks';
 
-const BASELINE_DIGEST_WITH_READ = 'f06772fa987e1c20821ac23fe10986968b987263a80d110ea1132dfc9726412c';
-const BASELINE_DIGEST_WITHOUT_READ = 'afad890fc2ecd62b26c2f225c6e4c698159ee07e0d8301fdaca54b93666237bb';
+const BASELINE_DIGEST_WITH_READ = 'db4e57563a50d98bda251bad081fd1c53bf7a6032d533c83a632316d80062d5c';
+const BASELINE_DIGEST_WITHOUT_READ = '819430bfcd4769047f081d42d4e2a9d0f147cba97ad43026894ea6fcc7ed0ccb';
 
 const EXPECTED_NAMES_WITH_READ = [
   'propose_calendar_actions',
@@ -12,6 +12,11 @@ const EXPECTED_NAMES_WITH_READ = [
   'propose_medication_actions',
   'propose_creative_actions',
   'propose_habit_actions',
+  'propose_hydration_actions',
+  'propose_focus_actions',
+  'propose_alarm_actions',
+  'propose_shield_actions',
+  'propose_ritual_actions',
   'propose_memory_actions',
   'propose_profile_updates',
   'update_app_settings',
@@ -19,19 +24,20 @@ const EXPECTED_NAMES_WITH_READ = [
   'get_history',
   'get_settings',
   'search_memory',
+  'get_live_status',
 ];
 
 function digestTools(includeRead: boolean): string {
   return createHash('sha256').update(JSON.stringify(buildChatTools(includeRead))).digest('hex');
 }
 
-describe('buildChatTools() snapshot equivalence (P0.3 split)', () => {
-  it('produces byte-identical output for includeRead=true and includeRead=false', () => {
+describe('buildChatTools() snapshot (18 tools, P1)', () => {
+  it('keeps declarations stable for includeRead=true and includeRead=false', () => {
     const withRead = buildChatTools(true);
     const withoutRead = buildChatTools(false);
 
     expect(withRead[0].functionDeclarations.map((d) => d.name)).toEqual(EXPECTED_NAMES_WITH_READ);
-    expect(withoutRead[0].functionDeclarations.map((d) => d.name)).toEqual(EXPECTED_NAMES_WITH_READ.slice(0, 8));
+    expect(withoutRead[0].functionDeclarations.map((d) => d.name)).toEqual(EXPECTED_NAMES_WITH_READ.slice(0, 13));
     expect(withRead[0].functionDeclarations[1]).toEqual(PROPOSE_TASK_ACTIONS_TOOL);
 
     expect(digestTools(true)).toBe(BASELINE_DIGEST_WITH_READ);

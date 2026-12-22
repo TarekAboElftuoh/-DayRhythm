@@ -7,6 +7,12 @@
 import type { PendingProposal } from '../types/dayrhythm';
 import { GEMINI_CORE_TOOLS } from '../services/gemini/toolsCore';
 import { GEMINI_SETTINGS_TOOLS } from '../services/gemini/toolsSettings';
+import { GEMINI_RUNTIME_TOOLS } from '../services/gemini/toolsRuntime';
+import { sanitizeAlarmAction } from './actions/alarm';
+import { sanitizeFocusAction } from './actions/focus';
+import { sanitizeHydrationAction } from './actions/hydration';
+import { sanitizeRitualAction } from './actions/ritual';
+import { sanitizeShieldAction } from './actions/shield';
 import { sanitizeMedicationProposal } from '../services/geminiSanitizer/medicationProposal';
 import { READ_TOOLS, type ReadToolContext } from './readTools';
 
@@ -138,6 +144,21 @@ seed('propose_habit_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',
   toProposal: listMapper('habitActions', 'habitActions'),
 });
+/** Runtime tools: drop invalid items; the executors check the rest against live state. */
+function seedRuntime(id: string, key: keyof PendingProposal, sanitize: (raw: unknown) => object | null): void {
+  seed(id, GEMINI_RUNTIME_TOOLS, {
+    riskLevel: 'confirm',
+    toProposal: (calls) => {
+      const items = calls.flatMap((c) => asArray<unknown>(c.args?.[key])).map(sanitize).filter((item) => item !== null);
+      return { summaryAr: firstSummary(calls), ...(items.length ? { [key]: items } : {}) };
+    },
+  });
+}
+seedRuntime('propose_hydration_actions', 'hydrationActions', sanitizeHydrationAction);
+seedRuntime('propose_focus_actions', 'focusActions', sanitizeFocusAction);
+seedRuntime('propose_alarm_actions', 'alarmActions', sanitizeAlarmAction);
+seedRuntime('propose_shield_actions', 'shieldActions', sanitizeShieldAction);
+seedRuntime('propose_ritual_actions', 'ritualActions', sanitizeRitualAction);
 seed('propose_memory_actions', GEMINI_SETTINGS_TOOLS, {
   riskLevel: 'confirm',
   toProposal: listMapper('memoryActions', 'memoryActions'),
