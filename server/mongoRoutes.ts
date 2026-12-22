@@ -22,13 +22,13 @@ function isMap(value: unknown): value is MongoData {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Firestore `merge: true` semantics: maps merge deeply, everything else is replaced. */
+/** Firestore `merge: true` semantics: non-empty maps merge deeply, everything else (incl. `{}`) replaces. */
 export function mergeData(current: MongoData, patch: MongoData): MongoData {
   const out: MongoData = { ...current };
   for (const [key, value] of Object.entries(patch)) {
     if (BLOCKED_KEYS.has(key)) continue;
     const previous = out[key];
-    out[key] = isMap(value) && isMap(previous) ? mergeData(previous, value) : value;
+    out[key] = isMap(value) && Object.keys(value).length > 0 && isMap(previous) ? mergeData(previous, value) : value;
   }
   return out;
 }
@@ -80,7 +80,8 @@ function writeHandler(isRoot: boolean): Handler {
   return async (req, res) => {
     const name = isRoot ? 'users' : subcollectionOf(req);
     const docId = isRoot ? null : String(req.params.docId);
-    const { data, deletePaths = [] } = (req.body ?? {}) as { data?: unknown; deletePaths?: unknown };
+    const body = (req.body ?? {}) as { data?: unknown; deletePaths?: unknown; mustExist?: unknown };
+    const { data, deletePaths = [] } = body;
     if (!name || (docId !== null && !ID_PATTERN.test(docId))) {
       res.status(404).json({ error: 'Unknown collection or document' });
       return;
@@ -89,8 +90,14 @@ function writeHandler(isRoot: boolean): Handler {
       res.status(400).json({ error: 'Invalid body' });
       return;
     }
-    await updateDocSerial(name, String(req.params.uid), docId, (current) =>
-      mergeData(deletePaths.reduce(deletePath, current), data),
+    // A delete-only patch mirrors `updateDoc`, so it must not create the document.
+    const mustExist = body.mustExist === true || (deletePaths.length > 0 && Object.keys(data).length === 0);
+    await updateDocSerial(
+      name,
+      String(req.params.uid),
+      docId,
+      (current) => mergeData(deletePaths.reduce(deletePath, current), data),
+      mustExist,
     );
     res.json({ ok: true });
   };

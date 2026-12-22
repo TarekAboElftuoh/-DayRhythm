@@ -74,9 +74,15 @@ export function updateDocSerial(
   uid: string,
   docId: string | null,
   change: (current: MongoData) => MongoData,
+  mustExist = false,
 ): Promise<number> {
   const chainKey = `${name}:${keyOf(uid, docId)}`;
-  const run = async () => upsertDocs(name, [toRecord(uid, docId, change((await readDoc(name, uid, docId)) ?? {}))]);
+  const run = async () => {
+    const current = await readDoc(name, uid, docId);
+    // Firestore `updateDoc` never creates a document.
+    if (current === null && mustExist) return 0;
+    return upsertDocs(name, [toRecord(uid, docId, change(current ?? {}))]);
+  };
   const next = (writeChains.get(chainKey) ?? Promise.resolve()).then(run, run);
   writeChains.set(chainKey, next);
   const cleanup = () => {

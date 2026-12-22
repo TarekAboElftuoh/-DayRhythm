@@ -5,7 +5,7 @@ vi.mock('./core', () => ({
   auth: { currentUser: { uid: 'a', getIdToken: async () => 't' } },
 }));
 
-import { isMongoProvider, mongoReadUser, toPlain } from './mongoBridge';
+import { isMongoProvider, mongoReadUser, mongoTimestamp, toPlain } from './mongoBridge';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -26,6 +26,10 @@ describe('mongoBridge', () => {
 
   it('refuses another user', async () => {
     await expect(mongoReadUser('b')).rejects.toThrow('signed-in user');
+  });
+
+  it('stamps writes in the Timestamp shape', () => {
+    expect(mongoTimestamp(1_234)).toEqual({ seconds: 1, nanoseconds: 234_000_000 });
   });
 
   it('flattens Firestore timestamps', () => {

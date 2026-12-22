@@ -14,8 +14,9 @@ vi.mock('./mongoAdapter', () => ({
   listDocs: vi.fn(async () => []),
   toRecord: (uid: string, docId: string | null, data: unknown) => ({ uid, docId, data }),
   upsertDocs: vi.fn(async (_name: string, records: unknown[]) => records.length),
-  updateDocSerial: vi.fn(async (name: string, uid: string, docId: string | null, change: (c: object) => Record<string, unknown>) => {
+  updateDocSerial: vi.fn(async (name: string, uid: string, docId: string | null, change: (c: object) => Record<string, unknown>, mustExist?: boolean) => {
     const key = `${name}:${uid}:${docId}`;
+    if (mustExist && !store.has(key)) return 0;
     store.set(key, change(store.get(key) ?? {}));
     return 1;
   }),
@@ -73,6 +74,18 @@ describe('mongo routes', () => {
     await call(path, 'a', 'PUT', { data: { uiPrefs: { x: 1, map: { old: 1 } }, list: [1, 2] } });
     await call(path, 'a', 'PUT', { data: { uiPrefs: { map: { new: 2 } }, list: [3] }, deletePaths: [['uiPrefs', 'map']] });
     expect((await (await call(path, 'a')).json()).data).toEqual({ uiPrefs: { x: 1, map: { new: 2 } }, list: [3] });
+  });
+
+  it('clears a map written as {}', async () => {
+    await call('/user/a', 'a', 'PUT', { data: { m: { old: 1 } } });
+    await call('/user/a', 'a', 'PUT', { data: { m: {} } });
+    expect((await (await call('/user/a', 'a')).json()).data).toEqual({ m: {} });
+  });
+
+  it('never creates a document from an update-only write', async () => {
+    await call('/user/a', 'a', 'PUT', { data: { phoneBattery: {} }, mustExist: true });
+    await call('/user/a/settings/profile', 'a', 'PUT', { data: {}, deletePaths: [['completedOverrides', 'x']] });
+    expect(store.size).toBe(0);
   });
 
   it('migrates the root doc and tolerates empty subcollections', async () => {

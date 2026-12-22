@@ -47,8 +47,17 @@ export async function mongoWriteProfile(uid: string, data: MongoData, deletePath
   await mongoFetch(uid, profilePath(uid), 'PUT', { data, deletePaths });
 }
 
-export async function mongoWriteUser(uid: string, data: MongoData): Promise<void> {
-  await mongoFetch(uid, userPath(uid), 'PUT', { data });
+export async function mongoWriteUser(
+  uid: string,
+  data: MongoData,
+  options: { deletePaths?: string[][]; mustExist?: boolean } = {},
+): Promise<void> {
+  await mongoFetch(uid, userPath(uid), 'PUT', { data, ...options });
+}
+
+/** JSON stand-in for `serverTimestamp()`, shaped like a migrated Firestore Timestamp. */
+export function mongoTimestamp(ms = Date.now()): { seconds: number; nanoseconds: number } {
+  return { seconds: Math.floor(ms / 1000), nanoseconds: (ms % 1000) * 1_000_000 };
 }
 
 /** Stand-in for onSnapshot: polls and reports only changes. */
