@@ -29,6 +29,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     calendarEvents = [],
     todayIso,
     timeZone,
+    nowMin,
   } = input;
   const weekday = input.weekday ?? resolveWeekdayFromIso(todayIso);
   const { lockedBlocks, collisionIntervals } = buildLockedIntervalsAndBlocks(prayers, plan, profile, weekday ?? undefined);
@@ -44,7 +45,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   const validFixedBlocks: ScheduleBlock[] = [];
   const deepWorkRanges: Array<[number, number]> = [];
 
-  // 1. Evaluate movable ScheduleBlocks (never force colliding items onto locked time)
+  // 1. Evaluate movable ScheduleBlocks, retaining a running event that overlaps a prayer guard.
   for (const blk of blocks) {
     if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || blk.isAnchor) continue;
     if (isFastingWakeDuplicate(blk, plan)) continue;
@@ -52,8 +53,11 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     const isSystem = isSystemBlockId(blk.id);
     const dur = isSystem ? Math.max(0, Math.round(blk.durationMin ?? 30)) : Math.max(MIN_DURATION_MIN, Math.round(blk.durationMin || 30));
     // Completed items never go back to "تحتاج توظيف"; they stay in المنتهي.
-    const collision = isSystem ? null : findLockedCollision(blk.startMin, blk.startMin + dur, collisionIntervals);
-    if (collision && !blk.completed) {
+    const endMin = blk.startMin + dur;
+    const collision = isSystem ? null : findLockedCollision(blk.startMin, endMin, collisionIntervals);
+    const activeGuardConflict = collision?.hitsPrePrayerGuard && !blk.completed &&
+      nowMin !== undefined && blk.startMin <= nowMin && nowMin < blk.startMin + Math.max(1, blk.durationMin);
+    if (collision && !blk.completed && !activeGuardConflict) {
       unplacedBlocks.push({
         id: `unplaced_blk_${blk.id}`,
         kind: 'event',
@@ -74,7 +78,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     if (!isSystem) validFixedBlocks.push(blk);
     const energy = classifyScientificTaskEnergy(blk.categoryAr);
     if (energy === 'deep_focus') {
-      deepWorkRanges.push([blk.startMin, blk.startMin + dur]);
+      deepWorkRanges.push([blk.startMin, endMin]);
     }
     placedBlocks.push({
       id: `placed_blk_${blk.id}`,
@@ -83,11 +87,12 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
       title: blk.categoryAr,
       emoji: blk.emojiPair || '📅',
       startMin: blk.startMin,
-      endMin: blk.startMin + dur,
+      endMin,
       durationMin: dur,
       completed: blk.completed,
       energyCategory: energy,
-      subtitleAr: blk.calendarTitle,
+      subtitleAr: activeGuardConflict ? collision.reasonAr : blk.calendarTitle,
+      ...(activeGuardConflict && { taskClash: true }),
       googleEventId: blk.googleEventId,
       googleCalendarId: blk.googleCalendarId,
       googleHtmlLink: blk.googleHtmlLink,
@@ -143,7 +148,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   // 5. Nearest valid slot per unplaced item: closest free position to the requested time (earlier
   //    or later), never before now, fitting the full duration. Null => auto-place is locked in the UI.
   const roundUpTo5 = (m: number) => Math.ceil(m / 5) * 5;
-  const earliestMin = roundUpTo5(Math.max(input.nowMin ?? plan.dayStartMin, plan.dayStartMin));
+  const earliestMin = roundUpTo5(Math.max(nowMin ?? plan.dayStartMin, plan.dayStartMin));
   const suggestionPool: FreeWindow[] = remaining.map((w) => ({ ...w }));
   for (const item of unplacedBlocks) {
     const itemEnergy = classifyScientificTaskEnergy(item.title);

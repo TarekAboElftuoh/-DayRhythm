@@ -12,21 +12,25 @@ import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
-import { durationForward, wrap1440 } from './constants';
+import { durationForward, formatDurationAr, wrap1440 } from './constants';
 import { foldSpan, prayerSpans, shownGuardFrom } from '../prayer/prayerSpans';
 import { parseTime24Minutes } from './freeWindows';
 import { SLEEP_TAIL_BLOCK_ID, type DayTimelineLockedBlock, type LockedInterval } from './timelineTypes';
 
 export { resolveSuhoorStartMin };
 
+type TimelineLockedInterval = LockedInterval & {
+  prayerGuard?: { endMin: number; reasonAr: string };
+};
+
 export function buildLockedIntervalsAndBlocks(
   prayers: PrayerTimeItem[],
   plan: DailyRhythmPlan,
   profile: LifeProfile,
   weekday: number | undefined = plan.weekday
-): { lockedBlocks: DayTimelineLockedBlock[]; collisionIntervals: LockedInterval[] } {
+): { lockedBlocks: DayTimelineLockedBlock[]; collisionIntervals: TimelineLockedInterval[] } {
   const lockedBlocks: DayTimelineLockedBlock[] = [];
-  const collisionIntervals: LockedInterval[] = [];
+  const collisionIntervals: TimelineLockedInterval[] = [];
 
   const bed = wrap1440(plan.bedtimeMin);
   const wake = wrap1440(plan.wakeMin);
@@ -99,8 +103,14 @@ export function buildLockedIntervalsAndBlocks(
     const adhanMod = ((span.adhan % 1440) + 1440) % 1440;
     const endMod = ((span.end % 1440) + 1440) % 1440;
     const reasonAr = `يتعارض مع صلاة ${span.nameAr} (${formatMinutes12h(adhanMod, 'ar')} – ${formatMinutes12h(endMod, 'ar')})`;
+    const guardPieces = foldSpan(span.guardFrom, span.adhan);
+    const guardReasonAr = `يتعارض مع فترة الحماية قبل أذان ${span.nameAr} (${formatDurationAr(span.adhan - span.guardFrom)})`;
     for (const [startMin, endMin] of foldSpan(span.guardFrom, span.end)) {
-      collisionIntervals.push({ kind: 'prayer', startMin, endMin, reasonAr, labelAr: span.nameAr });
+      const guardPiece = guardPieces.find(([start]) => start === startMin);
+      collisionIntervals.push({
+        kind: 'prayer', startMin, endMin, reasonAr, labelAr: span.nameAr,
+        ...(guardPiece && { prayerGuard: { endMin: guardPiece[1], reasonAr: guardReasonAr } }),
+      });
     }
     const pieces = foldSpan(shownGuardFrom(span, restSpans), span.end);
     const adhanIdx = pieces.findIndex(([s, e]) => s <= adhanMod && adhanMod < e);
@@ -175,11 +185,14 @@ export function buildLockedIntervalsAndBlocks(
 export function findLockedCollision(
   startMin: number,
   endMin: number,
-  intervals: LockedInterval[]
-): LockedInterval | null {
+  intervals: TimelineLockedInterval[]
+): (LockedInterval & { hitsPrePrayerGuard?: true }) | null {
   const safeEnd = Math.max(startMin + 1, endMin);
   for (const iv of intervals) {
     if (startMin < iv.endMin && safeEnd > iv.startMin) {
+      if (iv.prayerGuard && startMin < iv.prayerGuard.endMin) {
+        return { ...iv, reasonAr: iv.prayerGuard.reasonAr, hitsPrePrayerGuard: true };
+      }
       return iv;
     }
   }
