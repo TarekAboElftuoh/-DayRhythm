@@ -9,6 +9,8 @@ import { SyncPulseDot } from './ui/SyncPulseDot';
 import { resolveNavPlatform } from '../services/platform';
 import { WindowControls, postWindowMessage, supportsBorderlessWindow } from './WindowControls';
 import { TopBarDesktopNav } from './TopBarDesktopNav';
+import { SCRUB_SPRING } from './ui/scrub/tokens';
+import { haptic } from '../services/hapticBridge';
 
 const NO_DRAG = 'button, a, input, [role="button"]';
 
@@ -169,7 +171,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onSelectTab(item.id)}
+                onClick={() => { if (!active) haptic('tick'); onSelectTab(item.id); }}
                 aria-current={active ? 'page' : undefined}
                 className={`relative min-h-[48px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-1 dr-press cursor-pointer select-none ${
                   active ? 'text-[var(--dr-aqua)] font-semibold' : 'text-[var(--text-muted)] font-semibold hover:text-zinc-200'
@@ -178,7 +180,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 {active && (
                   <m.div
                     layoutId="topbar-mobile-active-pill"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    transition={SCRUB_SPRING}
                     className="absolute inset-0 rounded-xl glass-pill-active"
                   />
                 )}

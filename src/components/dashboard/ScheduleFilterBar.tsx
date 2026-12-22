@@ -7,6 +7,8 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
 import { ScheduleToolbarSlot } from './ScheduleToolbarSlot';
 import { TimeText } from '../ui/TimeText';
+import { SegmentPill } from '../ui/SegmentedTabs';
+import { haptic } from '../../services/hapticBridge';
 
 interface Props {
   d: DashboardController;
@@ -52,16 +54,11 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setTimelineFilter(tab.id)}
-                className={`dr-press dr-press--chip px-1 relative flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-aqua)] font-semibold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
+                onClick={() => { if (!active) haptic('tick'); setTimelineFilter(tab.id); }}
+                className={`dr-press dr-press--chip px-1 relative flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
               >
                 {active && (
-                  <m.span
-                    layoutId="schedule-filter-pill"
-                    layoutDependency={timelineFilter}
-                    transition={sweep}
-                    className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
-                  />
+                  <SegmentPill layoutId="schedule-filter-pill" layoutDependency={timelineFilter} className="rounded-[10px]" />
                 )}
                 <span className="relative z-10">{tab.label}</span>
                 {tab.count > 0 && <bdi dir="ltr" className={`relative z-10 rounded-full border px-1 font-mono-tabular text-xs transition-colors duration-200 motion-reduce:transition-none ${active

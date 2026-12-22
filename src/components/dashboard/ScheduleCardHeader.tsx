@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { m } from 'framer-motion';
 import { Columns2, ListTodo, Plus } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
+import { SegmentPill } from '../ui/SegmentedTabs';
+import { haptic } from '../../services/hapticBridge';
 import { scheduleHeaderModel } from './scheduleHeaderModel';
 import type { SplitPanel } from './useScheduleSplit';
 import { taskTabCue } from '../tasks/taskViews';
@@ -39,16 +40,11 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, panel, onTogg
         type="button"
         role="tab"
         aria-selected={active}
-        onClick={() => setScheduleCardMode(mode)}
-        className={`dr-press dr-press--chip px-2 sm:px-3 relative flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-aqua)] font-semibold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
+        onClick={() => { if (!active) haptic('tick'); setScheduleCardMode(mode); }}
+        className={`dr-press dr-press--chip px-2 sm:px-3 relative flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
       >
         {active && (
-          <m.span
-            layoutId="schedule-tasks-switch-pill"
-            layoutDependency={scheduleCardMode}
-            transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-            className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
-          />
+          <SegmentPill layoutId="schedule-tasks-switch-pill" layoutDependency={scheduleCardMode} className="rounded-[10px]" />
         )}
         <span className="relative z-10">{label}</span>
         {mode === 'tasks' && <TasksTabCue cue={cue} active={active} />}

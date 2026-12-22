@@ -26,7 +26,7 @@ describe('SegmentedTabs', () => {
     expect(html).toContain('role="tablist" aria-label="الفترة"');
     expect(html).toContain('role="tab" aria-selected="false" tabindex="-1"');
     expect(html).toContain('aria-label="عرض الأسبوع" aria-selected="true" tabindex="0"');
-    expect(html.match(/bg-\[var\(--dr-aqua\)\]\/15/g)).toHaveLength(1);
+    expect(html.match(/bg-\[var\(--dr-aqua\)\]\/12/g)).toHaveLength(1);
     expect(html).toContain('text-[var(--dr-ink-on-wash)]');
   });
 
@@ -43,7 +43,7 @@ describe('SegmentedTabs', () => {
     const html = render({ value: 'missing' });
     expect(html).toContain('aria-selected="false" tabindex="0"');
     expect(html).not.toContain('aria-selected="true"');
-    expect(html).not.toContain('bg-[var(--dr-aqua)]/15');
+    expect(html).not.toContain('bg-[var(--dr-aqua)]/12');
   });
 
   it('renders no tabs when the list is empty', () => {
