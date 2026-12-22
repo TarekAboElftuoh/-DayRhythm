@@ -14,24 +14,6 @@ struct dr_tokenizer {
   sentencepiece::SentencePieceProcessor processor;
 };
 
-namespace {
-// Hugging Face splits XLM-R input on whitespace first, so runs collapse and the ends are trimmed.
-std::string collapseSpaces(const char* text) {
-  std::string out;
-  bool gap = false;
-  for (; *text; ++text) {
-    if (*text == ' ' || (*text >= '\t' && *text <= '\r')) {
-      gap = !out.empty();
-      continue;
-    }
-    if (gap) out += ' ';
-    gap = false;
-    out += *text;
-  }
-  return out;
-}
-}  // namespace
-
 // No exception may cross the C ABI.
 dr_tokenizer_t* dr_tokenizer_load(const char* utf8_path) {
   if (!utf8_path) return nullptr;
@@ -54,7 +36,12 @@ int dr_tokenizer_encode(const dr_tokenizer_t* tokenizer, const char* utf8_text, 
   if (!tokenizer || !utf8_text || !out_ids || !out_len || max_tokens < 2) return -1;
   try {
     std::vector<int> pieces;
-    if (!tokenizer->processor.Encode(collapseSpaces(utf8_text), &pieces).ok()) return -2;
+    const std::string text(utf8_text);
+    if (!tokenizer->processor.Encode(text, &pieces).ok()) return -2;
+    // SentencePiece trims trailing spaces, Hugging Face's XLM-R keeps one (same probe as the Android JNI).
+    if (tokenizer->processor.Normalize(text + "!").ends_with("\xe2\x96\x81!")) {
+      pieces.push_back(tokenizer->processor.PieceToId("\xe2\x96\x81"));
+    }
     const size_t limit = static_cast<size_t>(std::min(max_tokens, DR_TOKENIZER_MAX_TOKENS));
     const size_t count = std::min(pieces.size(), limit - 2);
     out_ids[0] = 0;
