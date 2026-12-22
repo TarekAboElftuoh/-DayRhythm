@@ -6,7 +6,7 @@ import type { DayTask, TaskRolloverMode } from '../../types/rhythm/dayTask';
 import { markGuestDayData, mergeDayTasksById, takeGuestDayData } from './dayTaskSync';
 import { saveJson } from '../../utils/persistedSetter';
 import {
-  DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch, insertTask, migrateDayTask, normalizeListName, rolloverScheduled,
+  DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch, insertTask, migrateDayTask, normalizeListName, applyRollover,
   stampTask, toSpircPayload, visibleTasks,
 } from './dayTaskModel';
 import { applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeStale } from './dayTaskLww';
@@ -46,7 +46,10 @@ export function useDayTasks(todayIso: string) {
   const prevUidRef = useRef(uid);
 
   // Refs update eagerly so back-to-back writes (list rename loops, rollover) see each other.
-  const commit = useCallback((next: DayTask[]) => {
+  const rollRef = useRef({ todayIso, rolloverMode }); rollRef.current = { todayIso, rolloverMode };
+  const commit = useCallback((input: DayTask[]) => {
+    const { todayIso: day, rolloverMode: mode } = rollRef.current;
+    const next = day ? applyRollover(input, day, mode) : input; // every write lands rolled over
     if (Object.is(next, allRef.current)) return;
     allRef.current = next; rawSetAll(next); saveJson(LS_TASKS)(next);
   }, []);
@@ -213,10 +216,7 @@ export function useDayTasks(todayIso: string) {
   }, [applyListChange]);
 
   // Auto-rollover: incomplete live tasks scheduled in the past move to today; the deadline stays.
-  useEffect(() => {
-    if (!todayIso) return;
-    for (const t of rolloverScheduled(allRef.current, todayIso, rolloverMode)) upsert(t);
-  }, [todayIso, all, upsert, rolloverMode]);
+  useEffect(() => commit(allRef.current), [todayIso, commit, rolloverMode]);
 
   // Sync/backup planes reach this single instance through the bus. Remote applies never re-persist.
   useEffect(() => registerDayTaskSink({

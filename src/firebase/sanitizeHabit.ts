@@ -4,6 +4,7 @@ import { habitLeadDays } from '../engines/rhythm/habitLeadDays';
 import { anchorSides, clampHabitDuration, clampMagnetGap, sanitizeAllowOverlapWith, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
 import { migrateSunHabit } from '../engines/rhythm/migrateSunHabits';
 import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
+import { cleanHabitStamps } from '../utils/habitMerge';
 import { habitResilienceFields } from '../utils/waveOneSyncFields';
 
 const VALID_HABIT_ANCHORS: ReadonlyArray<DynamicHabitAnchor> = [
@@ -165,6 +166,7 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>, previous?: Dyna
     completedDates: completedDates.slice(-60),
     ...(previous && habitResilienceFields(previous)),
     ...habitResilienceFields(raw),
+    ...cleanHabitStamps(raw),
     ...(cleanDailyOverrides ? { dailyOverrides: cleanDailyOverrides } : {}),
   };
 }

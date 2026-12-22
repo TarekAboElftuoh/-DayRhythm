@@ -5,7 +5,9 @@ import { sanitizeMedicationItem } from '../firebase/medSanitizers';
 import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
 import { mergeRemoteDay } from '../engines/hydration/hydrationRemoteDays';
 import { parseEntityId } from '../services/spirc/codec';
-import { addDeletedHabitIds, clearDeletedHabitIds, loadDeletedHabitIds } from '../utils/deletedHabits';
+import { addDeletedHabitIds, clearDeletedHabitIds, loadDeletedHabitIds, loadHabitsUpdatedAt } from '../utils/deletedHabits';
+import { hasUnseenHabit, mergeHabit } from '../utils/habitMerge';
+import { announceMergedHabits } from './applyRemoteHabits';
 import { evaluateEntityUpsert, finitePositiveMs, shouldApplyEntityDelete } from '../utils/entityTombstones';
 import { mergeSyncedPomodoro } from '../utils/waveOneSyncFields';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY } from '../hooks/useMedications';
@@ -84,14 +86,21 @@ export function applyEntityDelta(
         if (verdict === 'blocked') return true;
         if (verdict === 'resurrect') clearDeletedHabitIds([id]);
       }
-      const next = deleted
-        ? removeById(ctx.habitsRef.current, id, (h) => h.id)
-        : upsertById(ctx.habitsRef.current, sanitizeDynamicHabit(
-            { ...payload, id }, ctx.habitsRef.current.find((h) => h.id === id),
-          ), (h) => h.id);
+      const current = ctx.habitsRef.current.find((h) => h.id === id);
+      const incoming = deleted ? undefined : sanitizeDynamicHabit({ ...payload, id });
+      const localAt = loadHabitsUpdatedAt();
+      const stale = frameTs !== undefined && frameTs < localAt;
+      const both = Boolean(incoming && current && localAt > 0);
+      const merged = incoming && (both && current
+        ? mergeHabit(stale ? current : incoming, stale ? incoming : current)
+        : sanitizeDynamicHabit({ ...payload, id }, current));
+      const next = merged
+        ? upsertById(ctx.habitsRef.current, merged, (h) => h.id)
+        : removeById(ctx.habitsRef.current, id, (h) => h.id);
       ctx.habitsRef.current = next;
       ctx.setHabits(next);
       store(ctx.HABITS_STORAGE_KEY, next);
+      if (both && merged && hasUnseenHabit(merged, incoming)) announceMergedHabits(frameTs ?? 0);
       recordFull(ctx, { habits: next });
       return true;
     }

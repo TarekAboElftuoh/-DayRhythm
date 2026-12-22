@@ -88,8 +88,8 @@ export class AccountHydration {
       for (const [key, value] of Object.entries(fields)) {
         if (metadata.has(key) || value === undefined) continue;
         const version = this.version(fields, key);
-        // Medications merge dose by dose, so an older list still reaches the merge.
-        const mergeable = key === 'medications';
+        // Medications and habits merge entry by entry, so an older list still reaches the merge.
+        const mergeable = key === 'medications' || key === 'habits';
         if (!mergeable && version < (this.versions.get(key) ?? 0)) continue;
         if (!mergeable && this.entityFields.has(key) && version <= (this.versions.get(key) ?? 0)) continue;
         if (JSON.stringify(value) !== JSON.stringify(this.values.get(key))) changes[key] = value;
@@ -113,7 +113,7 @@ export class AccountHydration {
         if (this.values.has(key) || this.entityFields.has(key)) {
           const proven = explicit ? explicit.has(key) : fieldVersion > previousVersion ||
             (prior && key in prior && JSON.stringify(prior[key]) !== JSON.stringify(value) && !Array.isArray(value));
-          const mergeable = key === 'medications' && fieldVersion > 0 && (!explicit || explicit.has(key)) &&
+          const mergeable = (key === 'medications' || key === 'habits') && fieldVersion > 0 && (!explicit || explicit.has(key)) &&
             JSON.stringify(value) !== JSON.stringify(this.values.get(key));
           if (!mergeable && (!proven || version <= previousVersion)) continue;
         } else if (explicit && !explicit.has(key)) continue;
@@ -140,6 +140,11 @@ export class AccountHydration {
         if (fields[key] !== undefined) related[key] = fields[key];
       }
     }
+    if ('habits' in changes) {
+      for (const key of ['habitsUpdatedAt', 'deletedHabitIds']) {
+        if (fields[key] !== undefined) related[key] = fields[key];
+      }
+    }
     const envelope = { updatedAtMs: fields.updatedAtMs, fieldUpdatedAtMs: fields.fieldUpdatedAtMs };
     this.applyFields({ ...changes, ...envelope }, (patch) => apply({ ...related, ...patch }));
   }
@@ -152,7 +157,7 @@ export class AccountHydration {
         completion: 'completedOverrides', timer: 'pomodoro', travel: 'travelState',
       };
       const field = kind === 'setting' ? setting : lists[kind];
-      if (kind !== 'med' && field && this.values.has(field) && version < (this.versions.get(field) ?? 0)) {
+      if (kind !== 'med' && kind !== 'habit' && field && this.values.has(field) && version < (this.versions.get(field) ?? 0)) {
         if (kind === 'setting' || (fieldVersions[field] && this.values.has(fieldVersions[field]))) return;
       }
       if (!apply() || !field) return;

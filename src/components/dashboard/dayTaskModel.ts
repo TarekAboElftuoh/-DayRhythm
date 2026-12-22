@@ -157,6 +157,15 @@ export const rolloverScheduled = (all: readonly DayTask[], todayIso: string, mod
   all.filter((t) => !t.deleted && !t.completed && t.scheduledDate && t.scheduledDate < todayIso)
     .map((t) => ({ ...t, scheduledDate: todayIso, rolledOver: true, ...(mode === 'unschedule' && { scheduledTime: undefined }) }));
 
+/**
+ * Day rollover is derived, not a user edit: `updatedAtMs` stays and nothing is written to the cloud, so a
+ * stale copy can never beat a completion made on another device. Same array when nothing moves.
+ */
+export function applyRollover(all: DayTask[], todayIso: string, mode?: TaskRolloverMode): DayTask[] {
+  const moved = rolloverScheduled(all, todayIso, mode);
+  return moved.length ? moved.reduce((list, t) => insertTask(list, t), all) : all;
+}
+
 export function sortTasks(list: DayTask[]): DayTask[] {
   return [...list].sort((a, b) => {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;

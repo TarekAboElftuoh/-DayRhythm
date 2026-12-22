@@ -112,6 +112,7 @@ export interface DynamicHabit extends HabitScheduleFields {
   consistency30Day?: HabitConsistency30Day | null;
   /** Date-keyed (YYYY-MM-DD) today-only overrides; preserves permanent dynamic anchor */
   dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
+  editedAtMs?: number; dayStamps?: Record<string, number>;
 }
 
 export interface ResolvedHabitPlacement {

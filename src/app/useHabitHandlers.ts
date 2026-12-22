@@ -4,6 +4,7 @@ import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecut
 import type { LifeProfile } from '../types/rhythm/profile';
 import type { TasksVaultPayload } from '../types/appTypes';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { stampHabitChanges } from '../utils/habitMerge';
 import { applyHabitActions } from './applyHabitActions';
 import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
 import { offerUndo } from '../components/ui/undoStore';
@@ -40,7 +41,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     (updater: (prev: DynamicHabit[]) => DynamicHabit[]) => {
       // Sync reads the new list immediately from this ref.
       const before = p.habitsRef.current;
-      const next = updater(before);
+      const next = stampHabitChanges(before, updater(before));
       if (JSON.stringify(next) === JSON.stringify(before)) return;
       p.habitsRef.current = next;
       p.setHabits(next);

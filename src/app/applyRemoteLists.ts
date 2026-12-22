@@ -1,11 +1,11 @@
 import { applyEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
 import type React from 'react';
-import { sanitizeCreativeActivityItem, sanitizeDynamicHabit, sanitizeUiPrefs } from '../firebase/habitSanitizers';
+import { sanitizeCreativeActivityItem, sanitizeUiPrefs } from '../firebase/habitSanitizers';
 import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { applyRemoteMeds } from './applyRemoteMeds';
 import { DEFAULT_TZ, getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { filterDeletedHabits, isStaleHabitList, mergeDeletedHabitIds, storeHabitsUpdatedAt } from '../utils/deletedHabits';
+import { applyRemoteHabits } from './applyRemoteHabits';
 import { applyRemoteHydration } from '../engines/hydration/hydrationRemoteDays';
 import { syncSavedCloudApiUrlFromRemote } from '../services/api/transport';
 import { getLast7DayLabels } from '../utils/appHelpers/hydration';
@@ -87,26 +87,7 @@ export function applyRemoteListsAndHydration(
     }
   }
 
-  const habitsMeta = remote as { deletedHabitIds?: string[]; habitsUpdatedAt?: number };
-  const deletedHabitIds = mergeDeletedHabitIds(habitsMeta.deletedHabitIds);
-  const freshHabits = Array.isArray(remote.habits) && !isStaleHabitList(habitsMeta.habitsUpdatedAt) ? remote.habits : null;
-  if (freshHabits) storeHabitsUpdatedAt(habitsMeta.habitsUpdatedAt);
-  // A stale or missing list still has to honour deletions made elsewhere.
-  if (freshHabits || deletedHabitIds.length > 0) {
-    const cleanHabits = filterDeletedHabits(
-      freshHabits
-        ? freshHabits.map((habit) => sanitizeDynamicHabit(habit, ctx.habitsRef.current.find((local) => local.id === habit.id)))
-        : ctx.habitsRef.current,
-      deletedHabitIds
-    );
-    const sig = JSON.stringify(cleanHabits);
-    if (sig !== JSON.stringify(ctx.habitsRef.current)) {
-      ctx.lastSyncedHabitsSigRef.current = sig;
-      ctx.habitsRef.current = cleanHabits;
-      ctx.setHabits(cleanHabits);
-      try { localStorage.setItem(ctx.HABITS_STORAGE_KEY, sig); } catch { /* ignore */ }
-    }
-  }
+  applyRemoteHabits(remote, ctx);
 
   if (remote.uiPrefs) {
     const cleanUi = sanitizeUiPrefs(remote.uiPrefs);
