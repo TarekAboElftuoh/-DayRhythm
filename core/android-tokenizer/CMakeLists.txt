@@ -16,6 +16,8 @@ if(NOT sentencepiece_POPULATED)
   add_subdirectory(${sentencepiece_SOURCE_DIR} ${sentencepiece_BINARY_DIR} EXCLUDE_FROM_ALL)
 endif()
 
+# SentencePiece's bundled protobuf uses Android logging in every static-library consumer.
+target_link_libraries(sentencepiece-static INTERFACE log)
 target_sources(dayrhythm_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tokenizer_jni.cpp")
 target_include_directories(dayrhythm_core PRIVATE ${sentencepiece_SOURCE_DIR}/src)
 target_link_libraries(dayrhythm_core PRIVATE sentencepiece-static)
