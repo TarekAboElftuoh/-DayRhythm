@@ -137,14 +137,17 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       }}
       className={`rounded-2xl border overflow-x-clip ${glassSurface}`}
     >
-      {(!futureDay || focusRange) && (
-        <div className="sticky top-[calc(var(--topbar-h,56px)+8px)] z-40 pointer-events-none flex items-center justify-end gap-2 px-2 pt-2">
-          <div className="pointer-events-auto flex items-center gap-2">
-            <CollapseGridChip visible={focusRange !== null} language={language} onCollapse={() => collapseRef.current()} />
-            <JumpToNowChip visible={!futureDay} direction={nowOutOfView ? nowDirection : null} language={language} onJump={scrollToNow} />
-          </div>
-        </div>
-      )}
+      <div className="sticky top-[calc(var(--topbar-h,56px)+8px)] z-40 pointer-events-none flex h-0 items-start justify-end px-2">
+        <CollapseGridChip visible={focusRange !== null} language={language} onCollapse={() => collapseRef.current()} />
+      </div>
+      <JumpToNowChip
+        visible={!futureDay && nowOutOfView} direction={nowDirection} language={language}
+        onJump={() => {
+          if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            nowSentinelRef.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+          } else scrollToNow();
+        }}
+      />
 
       <div className="relative flex gap-2 px-2 py-3">
         <TimeGridRuler

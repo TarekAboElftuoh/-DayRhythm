@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
@@ -18,24 +19,29 @@ export const JumpToNowChip: React.FC<JumpToNowChipProps> = ({
 }) => {
   const reducedMotion = useReducedMotion();
   const Icon = direction === 'up' ? ArrowUp : direction === 'down' ? ArrowDown : null;
-  return (
-    <AnimatePresence>
-      {visible && (
-        <m.button
-          type="button"
-          onClick={onJump}
-          aria-label={language === 'en' ? 'Jump to now' : 'الانتقال إلى الآن'}
-          initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-          transition={{ duration: reducedMotion ? 0 : 0.16, ease: 'easeOut' }}
-          className="dr-press dr-press--chip pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-hairline bg-[var(--dr-modal-surface)] px-3.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-[var(--dr-aqua)]/75 hover:bg-[var(--bg-canvas)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
-        >
-          <span className="h-2 w-2 rounded-full bg-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-          <span>{language === 'en' ? <bdi dir="ltr">Now</bdi> : 'الآن'}</span>
-          {Icon && <Icon strokeWidth={2} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-        </m.button>
-      )}
-    </AnimatePresence>
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <div dir="rtl" className="pointer-events-none fixed inset-x-0 bottom-[calc(64px+max(8px,env(safe-area-inset-bottom))+var(--dr-alert-space,0px))] z-40 flex justify-center md:bottom-[calc(16px+var(--dr-alert-h,0px))]">
+      <AnimatePresence>
+        {visible && (
+          <m.button
+            type="button"
+            onClick={onJump}
+            aria-label={language === 'en' ? 'Jump to now' : 'الانتقال إلى الآن'}
+            initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            transition={{ duration: reducedMotion ? 0 : 0.16, ease: 'easeOut' }}
+            className="dr-press dr-press--chip pointer-events-auto inline-flex size-11 items-center justify-center rounded-full text-[13px] font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] cursor-pointer"
+          >
+            <span className="flex h-11 w-8 flex-col items-center justify-center rounded-full border border-hairline bg-[var(--dr-modal-surface)] leading-4">
+              {language === 'en' ? 'Now' : 'الآن'}
+              {Icon && <Icon strokeWidth={2} className={`size-3 text-[var(--dr-aqua)] ${direction === 'up' ? 'order-first' : ''}`} aria-hidden="true" />}
+            </span>
+          </m.button>
+        )}
+      </AnimatePresence>
+    </div>,
+    document.body
   );
 };

@@ -1,10 +1,11 @@
-import { TriangleAlert, ChevronDown, ChevronUp } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronDown } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 
-function summaryLabel(total: number): string {
-  if (total === 1) return 'عنصر واحد يحتاج توظيف';
-  if (total === 2) return 'عنصران يحتاجان توظيف';
-  return `${total} ${total <= 10 ? 'عناصر' : 'عنصراً'} تحتاج توظيف`;
+function itemCount(count: number) {
+  if (count === 1) return 'عنصر واحد';
+  if (count === 2) return 'عنصران';
+  return <><bdi dir="ltr">{count}</bdi> {count <= 10 ? 'عناصر' : 'عنصرًا'}</>;
 }
 
 interface UnplacedTraySummaryProps {
@@ -20,7 +21,8 @@ interface UnplacedTraySummaryProps {
 export function UnplacedTraySummary({
   totalCount, placeableCount, expanded, listId, onToggle, onOpenAutoPlaceSheet, isSyncingAutoPlace,
 }: UnplacedTraySummaryProps) {
-  const Chevron = expanded ? ChevronUp : ChevronDown;
+  const remaining = totalCount - placeableCount;
+  const list = expanded && remaining > 0 && typeof document !== 'undefined' ? document.getElementById(listId) : null;
 
   return (
     <div className="flex items-center gap-2" dir="rtl">
@@ -29,14 +31,17 @@ export function UnplacedTraySummary({
         aria-expanded={expanded}
         aria-controls={listId}
         onClick={onToggle}
-        className="dr-press flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center gap-2 rounded-xl text-start text-xs font-bold text-ink focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] sm:text-sm"
+        className="dr-press flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center gap-2 rounded-xl text-start text-xs font-medium text-ink focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] sm:text-sm"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300 sun:text-amber-800">
-          <TriangleAlert aria-hidden="true" strokeWidth={1.75} className="size-4" />
-        </span>
-        <span className="flex-1">{summaryLabel(totalCount)}</span>
-        <Chevron aria-hidden="true" className="size-4 shrink-0" />
+        <span className="flex-1">بانتظار الجدولة · {itemCount(totalCount)}</span>
+        <ChevronDown aria-hidden="true" className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} />
       </button>
+      {list && createPortal(
+        <p className="mt-2 text-xs text-[var(--text-muted)]">
+          {remaining === 1 ? 'عنصر واحد بلا وقت مقترح. اختر له وقتًا يدويًا.' : <>بلا وقت مقترح · {itemCount(remaining)}. اختر وقتًا لكل عنصر يدويًا.</>}
+        </p>,
+        list
+      )}
       {placeableCount > 0 && onOpenAutoPlaceSheet && (
         <GlassButton
           variant="primary"

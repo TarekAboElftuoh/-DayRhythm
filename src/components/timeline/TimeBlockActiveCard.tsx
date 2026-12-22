@@ -69,7 +69,9 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   // Side-by-side blocks: on phones tighten chrome and allow 2-line titles when height permits.
   const sideBySide = (slot?.cols ?? 1) >= 2;
   // Render-time only: an event title often opens with the emoji already drawn beside it.
-  const title = item.kind === 'event' ? splitLeadingEmoji(item.title, '').cleanTitle || item.title : item.title;
+  const event = item.kind === 'event' ? splitLeadingEmoji(item.title, '') : null;
+  const title = event?.cleanTitle || item.title;
+  const eventEmoji = event && title !== event.emoji && (splitLeadingEmoji(item.emoji ?? '', '').emoji || event.emoji);
   const denseTitle = sideBySide ? `max-sm:text-xs ${isTiny ? '' : 'max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight'}` : '';
   const surface = KIND_SURFACE[item.kind];
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
@@ -146,8 +148,9 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
               onStart={(e) => onMovePointerDown?.(e, item, true)} onPointerMove={onPointerMove} onPointerEnd={onPointerEnd}
             />
           )}
-          <KindGlyph kind={item.kind} completed={item.completed} />
-          {!isMicro && item.emoji && (
+          {eventEmoji && <FluentEmoji emoji={eventEmoji} size={16} className="@max-[120px]:hidden" />}
+          {!event && <KindGlyph kind={item.kind} completed={item.completed} />}
+          {!event && !isMicro && item.emoji && (
             <FluentEmoji emoji={item.emoji} size={13} className="shrink-0 @max-[340px]:hidden" />
           )}
           <span
@@ -169,7 +172,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
         )}
       </div>
-      {!isCompact && <TimeBlockDetails item={item} language={language} className={showGrip ? 'ps-8' : ''} />}
+      {!isCompact && <TimeBlockDetails item={item} language={language} className={showGrip ? 'ps-8' : 'max-sm:-ms-1'} />}
 
       {movable && zones.resizePx > 0 && (!coarse || (heightPx >= 88 && widthPx >= 60)) && (
         <div
