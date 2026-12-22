@@ -29,6 +29,9 @@
       inset 1px 0 0 rgb(255 255 255 / 3%);
   }
 
+  /* Inside a sheet, cards stay black wells like their .settings-card neighbours */
+  [aria-modal="true"] .glass-card { --glass-base: #000000; }
+
   /* Modal sheets drop the gradient line, so the inset stays as their one lit edge */
   .glass-card[aria-modal="true"],
   :is([aria-modal="true"], [data-sweep-scope="modal"]) > .glass-card {
