@@ -5,9 +5,8 @@ export const sheetBackdrop =
 export const dashSheetBackdrop = `${sheetBackdrop} dr-phone-body text-sm md:text-base`;
 
 export const flatSurface = 'border-hairline bg-[var(--bg-surface)]';
-const glassBase = `${flatSurface} [html:not(.theme-sun)_&]:bg-none`;
-
-export const glassSurface = `glass-card ${glassBase}`;
+/** AMOLED: nested surfaces stay flat black wells; a top-level one gets the raised card tone and its lit top line. */
+export const glassSurface = `glass-card ${flatSurface} [html:not(.theme-sun)_.glass-card_&]:bg-none [html:not(.theme-sun)_&:not(.glass-card_*)]:bg-[var(--dr-kind-bg)]`;
 export const floatingGlassSurface = `glass-elevated border-hairline bg-[var(--dr-floating-surface)] [html:not(.theme-sun)_&]:bg-none [html:not(.theme-sun)_&]:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_60px_-24px_rgba(0,0,0,0.95)]`;
 
 export const sheetPanel =
