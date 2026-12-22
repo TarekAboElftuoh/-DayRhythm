@@ -1,10 +1,8 @@
 import React from 'react';
 import { BellOff, Check, Clock, X } from 'lucide-react';
 import { collapseRepeatedTitle, dedupeAlertBody } from './alertNameDedupe';
-import { AlertCardLarge } from './AlertCardLarge';
-import { FluentEmoji } from './FluentEmoji';
+import { AlertCardLarge, AlertEmojiBadge } from './AlertCardLarge';
 import {
-  ALERT_ICON_BADGE,
   ALERT_PRIMARY,
   AlertMetaRow,
   alertAccent,
@@ -63,11 +61,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
 
       <div className="relative space-y-3 p-4">
         <div className="flex items-start gap-3">
-          {data.emoji && (
-            <div className={`${ALERT_ICON_BADGE} h-11 w-11 rounded-2xl`} aria-hidden="true">
-              <FluentEmoji emoji={data.emoji} size={24} />
-            </div>
-          )}
+          {data.emoji && <AlertEmojiBadge emoji={data.emoji} size="compact" />}
 
           <div className="min-w-0 flex-1 space-y-1">
             <AlertMetaRow data={data} countdownText={countdownText} queuedCount={queuedCount} className="text-xs" />

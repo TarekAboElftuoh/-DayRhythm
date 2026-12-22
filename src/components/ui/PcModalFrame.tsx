@@ -116,38 +116,18 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
   }, [isOpen]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.defaultPrevented || e.nativeEvent.isComposing || (e.key !== 'Tab' && e.key !== 'Escape')) return;
-    const top = activeModal();
-    if (!top) return;
-    if (e.key === 'Escape') {
-      if (top !== e.currentTarget) return;
+    if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+    if (e.key === 'Tab') {
       e.preventDefault();
       e.stopPropagation();
-      (onEscape ?? onClose)?.();
       return;
     }
-    const container = top === e.currentTarget ? (panelRef.current ?? top) : top;
-
-    const focusables = getFocusable(container);
-    if (focusables.length === 0) {
-      e.preventDefault();
-      backdropRef.current?.focus();
-      return;
-    }
-
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = document.activeElement;
-
-    if (e.shiftKey) {
-      if (active === first || !container.contains(active)) {
-        e.preventDefault();
-        last.focus();
-      }
-    } else if (active === last || !container.contains(active)) {
-      e.preventDefault();
-      first.focus();
-    }
+    if (e.key !== 'Escape') return;
+    const top = activeModal();
+    if (!top || top !== e.currentTarget) return;
+    e.preventDefault();
+    e.stopPropagation();
+    (onEscape ?? onClose)?.();
   };
 
   const motion = useModalMotion();

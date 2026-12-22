@@ -52,6 +52,13 @@ function installAppShellGuards(): void {
       e.preventDefault();
     }
   });
+  window.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 }
 
 async function boot() {
