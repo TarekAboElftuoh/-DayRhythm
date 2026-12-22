@@ -71,12 +71,14 @@ export interface AiLlmMessage {
   content: string;
 }
 
-type NoArgs = Record<never, never>;
+/** Rejects stray keys: the envelope would silently overwrite a `uid` passed as an arg. */
+type NoArgs = Record<string, never>;
 interface PackArgs { packId: string; allowMetered?: boolean }
 
 export interface AiOpArgs {
   'caps': NoArgs;
-  'account.set': NoArgs;
+  /** `""` means signed out. */
+  'account.set': { uid: string };
   'pack.status': PackArgs;
   'pack.download': PackArgs;
   'pack.pause': PackArgs;

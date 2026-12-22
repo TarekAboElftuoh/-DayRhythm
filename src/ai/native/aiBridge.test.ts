@@ -73,8 +73,15 @@ describe('aiBridge', () => {
 
   it('is unavailable at once in a plain browser', async () => {
     await expect(getAiCaps()).resolves.toEqual({ ok: false, reason: 'unavailable' });
-    expect(aiSend('account.set', {})).toBe(false);
+    expect(aiSend('account.set', { uid: '' })).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('puts the account.set uid into the envelope, including sign-out', () => {
+    win.DayRhythmAi = { postMessage: record };
+    aiSend('account.set', { uid: 'u1' });
+    aiSend('account.set', { uid: '' });
+    expect(sent.map((m) => m.uid)).toEqual(['u1', '']);
   });
 
   it('ignores answers that belong to another request', async () => {
@@ -102,7 +109,7 @@ describe('aiBridge', () => {
 
   it('keeps the envelope fields over args and survives a throwing host', async () => {
     win.DayRhythmAi = { postMessage: record };
-    aiSend('llm.abort', { op: 'x', type: 'x' } as Record<never, never>, { reqId: 'r1' });
+    aiSend('llm.abort', { op: 'x', type: 'x' } as unknown as Record<string, never>, { reqId: 'r1' });
     expect(sent[0]).toMatchObject({ type: 'ai', op: 'llm.abort', reqId: 'r1', uid: '' });
     win.DayRhythmAi = { postMessage: () => { throw new Error('gone'); } };
     await expect(getAiCaps()).resolves.toEqual({ ok: false, reason: 'unavailable' });

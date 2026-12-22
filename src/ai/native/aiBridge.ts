@@ -50,7 +50,8 @@ function getAiPost(): ((message: string) => void) | undefined {
 export function aiSend<Op extends AiOp>(op: Op, args: AiOpArgs[Op], options: AiSendOptions = {}): boolean {
   const post = getAiPost();
   if (!post) return false;
-  const { uid = '', reqId = createAiReqId() } = options;
+  // `account.set` carries its uid as an arg.
+  const { uid = (args as { uid?: string }).uid ?? '', reqId = createAiReqId() } = options;
   try {
     post(JSON.stringify({ ...args, type: 'ai', v: AI_BRIDGE_VERSION, op, reqId, uid }));
     return true;
