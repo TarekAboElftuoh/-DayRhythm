@@ -35,6 +35,9 @@
     <Content Include="DayRhythmCore.dll" Condition="Exists('DayRhythmCore.dll')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\core\ai-packs.json" Link="ai-packs.json" Condition="Exists('..\..\core\ai-packs.json')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
 </Project>

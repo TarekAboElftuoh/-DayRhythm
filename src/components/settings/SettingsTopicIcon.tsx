@@ -98,6 +98,20 @@ const GLYPHS = {
       <rect x="3.5" y="13.5" width="17" height="7" rx="2" />
     </>
   ),
+  localAi: (
+    <>
+      <rect x="6" y="6" width="12" height="12" rx="3" {...tint} />
+      <rect x="6" y="6" width="12" height="12" rx="3" />
+      <path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3M12 9.5v5M9.5 12h5" />
+    </>
+  ),
+  voice: (
+    <>
+      <rect x="9" y="3.5" width="6" height="10" rx="3" {...tint} />
+      <rect x="9" y="3.5" width="6" height="10" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6" />
+    </>
+  ),
 } satisfies Record<string, React.ReactNode>;
 
 export type SettingsTopic = keyof typeof GLYPHS;

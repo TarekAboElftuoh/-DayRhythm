@@ -77,6 +77,21 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    sourceSets {
+        main {
+            assets.srcDirs += layout.buildDirectory.dir('generated/ai-packs-assets')
+        }
+    }
+}
+
+def syncAiPacksAsset = tasks.register('syncAiPacksAsset', Copy) {
+    from('../../../core/ai-packs.json')
+    into(layout.buildDirectory.dir('generated/ai-packs-assets'))
+}
+
+tasks.named('preBuild') {
+    dependsOn(syncAiPacksAsset)
 }
 
 dependencies {

@@ -19,6 +19,11 @@ namespace DayRhythm
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         };
 
+        private AiPackDownloader _aiPackDownloader;
+
+        private AiPackDownloader GetAiPackDownloader() =>
+            _aiPackDownloader ??= new AiPackDownloader(DispatchAiEvent);
+
         private bool TryRouteAi(string type, JsonElement message)
         {
             if (!string.Equals(type, "ai", StringComparison.Ordinal)) return false;
@@ -35,6 +40,10 @@ namespace DayRhythm
                 return true;
 
             string op = opEl.GetString() ?? "";
+            string packId = message.TryGetProperty("packId", out var pidEl) && pidEl.ValueKind == JsonValueKind.String
+                ? (pidEl.GetString() ?? "")
+                : "";
+
             switch (op)
             {
                 case "caps":
@@ -43,21 +52,38 @@ namespace DayRhythm
                 case "account.set":
                     HandleAiAccountSet(message);
                     return true;
+                case "pack.status":
+                    GetAiPackDownloader().RequestStatus(packId);
+                    return true;
+                case "pack.download":
+                case "pack.resume":
+                    GetAiPackDownloader().StartDownload(packId);
+                    return true;
+                case "pack.pause":
+                    GetAiPackDownloader().Pause(packId);
+                    return true;
+                case "pack.verify":
+                    GetAiPackDownloader().Verify(packId);
+                    return true;
+                case "pack.delete":
+                    GetAiPackDownloader().Delete(packId);
+                    return true;
                 default:
                     return true;
             }
         }
 
-        private static object BuildAiCaps()
+        private object BuildAiCaps()
         {
             bool corePresent = File.Exists(Path.Combine(AppContext.BaseDirectory, CoreDllFileName));
             long totalRamMb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024L * 1024L);
+            long freeDisk = AiPackStore.AvailableDiskBytes();
 
             return new
             {
                 v = AiBridgeVersion,
                 platform = "windows",
-                packs = Array.Empty<object>(),
+                packs = GetAiPackDownloader().GetAllPackStatuses(),
                 engines = new
                 {
                     embed = false,
@@ -66,6 +92,7 @@ namespace DayRhythm
                     voiceprint = false,
                 },
                 totalRamMb = totalRamMb > 0 ? (long?)totalRamMb : null,
+                freeDiskBytes = freeDisk >= 0 ? (long?)freeDisk : null,
                 llmAudio = false,
                 reason = corePresent ? null : "engine_unavailable",
             };

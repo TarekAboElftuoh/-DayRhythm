@@ -39,6 +39,7 @@ export interface AiCaps {
   packs: AiPackStatus[];
   engines: { embed: boolean; llm: boolean; stt: boolean; voiceprint: boolean };
   totalRamMb?: number;
+  freeDiskBytes?: number;
   llmAudio?: boolean;
   reason?: string;
 }

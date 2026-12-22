@@ -1,12 +1,13 @@
 package app.dayrhythm.mobile;
 
+import android.app.ActivityManager;
+import android.content.Context;
 import android.webkit.WebView;
 
 import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -19,6 +20,7 @@ final class AiBridge {
     private AiBridge() {}
 
     static void attach(WebView webView) {
+        AiPackController.attachWebView(webView);
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
         WebViewCompat.addWebMessageListener(webView, "DayRhythmAi",
                 Collections.singleton(ALLOWED_ORIGIN), (view, message, origin, isMainFrame, reply) -> {
@@ -28,18 +30,34 @@ final class AiBridge {
                 });
     }
 
+    static void dispatchEvent(WebView webView, String eventName, JSONObject detail) {
+        // Navigation can happen between the request and script execution.
+        webView.evaluateJavascript("if (window.location.origin === " + JSONObject.quote(ALLOWED_ORIGIN)
+                + ") window.dispatchEvent(new CustomEvent(" + JSONObject.quote(eventName)
+                + ",{detail:" + detail + "}));", null);
+    }
+
     private static void route(WebView webView, String data) {
         if (data == null) return;
         try {
             JSONObject request = new JSONObject(data);
             if (!"ai".equals(request.opt("type")) || !Integer.valueOf(VERSION).equals(request.opt("v"))) return;
+            Context ctx = webView.getContext();
+            String packId = request.optString("packId", "");
+            boolean allowMetered = request.optBoolean("allowMetered", false);
             switch (request.optString("op")) {
                 case "caps" -> sendCaps(webView);
                 case "account.set" -> {
                     if (request.opt("uid") instanceof String uid) {
-                        AiAccount.setUid(webView.getContext(), uid);
+                        AiAccount.setUid(ctx, uid);
                     }
                 }
+                case "pack.status" -> AiPackController.handleStatus(ctx, packId);
+                case "pack.download" -> AiPackController.handleDownload(ctx, packId, allowMetered);
+                case "pack.pause" -> AiPackController.handlePause(ctx, packId);
+                case "pack.resume" -> AiPackController.handleResume(ctx, packId, allowMetered);
+                case "pack.verify" -> AiPackController.handleVerify(ctx, packId);
+                case "pack.delete" -> AiPackController.handleDelete(ctx, packId);
                 default -> { }
             }
         } catch (JSONException ignored) {
@@ -48,13 +66,27 @@ final class AiBridge {
     }
 
     private static void sendCaps(WebView webView) throws JSONException {
+        Context ctx = webView.getContext();
         JSONObject engines = new JSONObject()
                 .put("embed", false).put("llm", false).put("stt", false).put("voiceprint", false);
         JSONObject caps = new JSONObject()
-                .put("v", VERSION).put("platform", "android").put("packs", new JSONArray())
-                .put("engines", engines).put("reason", "engine_unavailable");
-        // Navigation can happen between the request and script execution.
-        webView.evaluateJavascript("if (window.location.origin === " + JSONObject.quote(ALLOWED_ORIGIN)
-                + ") window.dispatchEvent(new CustomEvent('dayrhythm:ai-caps',{detail:" + caps + "}));", null);
+                .put("v", VERSION)
+                .put("platform", "android")
+                .put("packs", AiPackController.getAllPackStatuses(ctx))
+                .put("engines", engines)
+                .put("reason", "engine_unavailable");
+        long totalRamMb = readTotalRamMb(ctx);
+        if (totalRamMb > 0L) caps.put("totalRamMb", totalRamMb);
+        long freeDisk = AiPackStore.availableDiskBytes(ctx);
+        if (freeDisk >= 0L) caps.put("freeDiskBytes", freeDisk);
+        dispatchEvent(webView, "dayrhythm:ai-caps", caps);
+    }
+
+    private static long readTotalRamMb(Context ctx) {
+        ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am == null) return 0L;
+        ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+        am.getMemoryInfo(mi);
+        return mi.totalMem / (1024L * 1024L);
     }
 }
