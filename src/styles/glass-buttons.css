@@ -5,9 +5,8 @@
     overflow: hidden;
     isolation: isolate;
     --btn-fill: linear-gradient(180deg, rgba(127, 255, 212, 0.06), rgba(127, 255, 212, 0.015));
-    --btn-rim: var(--dr-control-rim);
+    background: var(--btn-fill);
     border: 1px solid rgba(127, 255, 212, 0.12);
-    border-top-color: rgba(127, 255, 212, 0.24);
     color: #94b8b2;
     transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
@@ -16,10 +15,11 @@
     border-radius: 999px;
   }
 
-  /* One specular rim for every variant: states only swap --btn-fill / --btn-rim.
+  /* Lit rim only where it carries meaning: primary, danger, success, selected.
      A background layer, because both pseudo-elements belong to the sweeps. */
-  .glass-btn,
-  .glass-pill,
+  .glass-btn--primary,
+  .glass-btn--danger,
+  .glass-btn--success,
   .glass-pill-active {
     background:
       linear-gradient(90deg, transparent 10%, var(--btn-rim) 50%, transparent 90%) top / 100% 1px no-repeat,
@@ -31,6 +31,9 @@
     background-size: 100% 1px;
     background-repeat: no-repeat;
   }
+
+  /* Fields, checkboxes and accordions rest without the rim; the selected thumb keeps it */
+  .dr-rim:is(.glass-input, .glass-check__box, :has(> .glass-accordion__body)) { background-image: none; }
 
   /* specular sweep: compositor-only transform, primary CTA only */
   .glass-btn--primary::before {
@@ -83,7 +86,7 @@
   .glass-btn--primary:disabled::before,
   .glass-btn--primary:disabled::after { content: none; }
 
-  .glass-btn--ghost { --btn-fill: transparent; --btn-rim: transparent; border-color: transparent; color: #94b8b2; }
+  .glass-btn--ghost { --btn-fill: transparent; border-color: transparent; color: #94b8b2; }
   .glass-btn--danger {
     --btn-fill: linear-gradient(180deg, rgba(244, 63, 94, 0.16), rgba(244, 63, 94, 0.06));
     --btn-rim: color-mix(in srgb, var(--dr-danger) 55%, transparent);
