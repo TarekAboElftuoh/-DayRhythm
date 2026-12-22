@@ -13,8 +13,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { GlassButton } from '../ui/GlassButton';
 import { HabitRow } from './HabitRow';
 import { groupHabitsForDisplay } from '../../engines/rhythm/habitUpcoming';
-import { HabitReveal } from './HabitReveal';
-import { HabitLaterList } from './HabitLaterList';
+import { HabitUpcomingButton } from './HabitUpcomingButton';
 
 const EMPTY_HABITS: DynamicHabit[] = [];
 const EMPTY_RESOLVED_HABITS: ResolvedHabitPlacement[] = [];
@@ -100,11 +99,14 @@ export const HabitsSection = React.memo(function HabitsSection({
                 مؤجلة (<bdi dir="ltr">{plannedHabits.length}</bdi>)
               </GlassButton>
             )}
-            {canAddHabit && (
-              <GlassButton variant="primary" size="icon" onClick={onOpenNewHabitModal} aria-label="إضافة عادة" title="إضافة عادة">
-                <Plus strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
-              </GlassButton>
-            )}
+            <div className="flex items-center">
+              <HabitUpcomingButton upcoming={upcoming} later={later} canUpdateHabit={canUpdateHabit} onEdit={onOpenEditHabitModal} />
+              {canAddHabit && (
+                <GlassButton variant="primary" size="icon" onClick={onOpenNewHabitModal} aria-label="إضافة عادة" title="إضافة عادة">
+                  <Plus strokeWidth={2} className="w-4 h-4" aria-hidden="true" />
+                </GlassButton>
+              )}
+            </div>
           </div>
         </div>
 
@@ -128,38 +130,6 @@ export const HabitsSection = React.memo(function HabitsSection({
               ))}
             </div>
           )}
-
-          <HabitReveal>
-            {upcoming.length > 0 && (
-              <section aria-label="قادم" className="pt-3">
-                <h3 className="border-t border-hairline pt-3 text-sm font-semibold text-ink">قادم</h3>
-                <ul className="divide-y divide-[var(--border-subtle)]">
-                  {upcoming.map(({ habit, days }) => (
-                    <li key={habit.id} className="flex min-h-[44px] items-center gap-2 text-sm">
-                      <bdi dir="auto" className="min-w-0 flex-1 truncate text-ink">
-                        <EmojiText text={habit.title} size={14} />
-                      </bdi>
-                      <span className="shrink-0 text-xs font-medium text-[var(--dr-aqua)]">
-                        {days === 1 ? 'غدًا' : days === 2 ? 'بعد يومين' : <>بعد <bdi dir="ltr">{days}</bdi> أيام</>}
-                      </span>
-                      {canUpdateHabit && (
-                        <button type="button" className="dr-press grid size-[44px] shrink-0 place-items-center rounded-xl text-ink"
-                          aria-label={`تعديل ${habit.title}`} onClick={() => onOpenEditHabitModal(habit)}>
-                          <Pencil strokeWidth={1.75} className="size-4" aria-hidden="true" />
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </HabitReveal>
-
-          <HabitReveal>
-            {later.length > 0 && (
-              <HabitLaterList habits={later} canUpdateHabit={canUpdateHabit} onEdit={onOpenEditHabitModal} />
-            )}
-          </HabitReveal>
         </div>
 
         {showPlannedHabits && plannedHabits.length > 0 && (

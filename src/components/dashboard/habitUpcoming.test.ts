@@ -7,7 +7,7 @@ import { createSanitizedHabit, buildPatchedHabit } from '../../app/habitHandlerH
 import { sanitizeDynamicHabit } from '../../firebase/sanitizeHabit';
 import { buildHabitPayload, formFieldsFromHabit } from './habitForm/habitPayload';
 import { HabitsSection } from './HabitsSection';
-import { HabitLaterList } from './HabitLaterList';
+import { HabitUpcomingList } from './HabitUpcomingList';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
 
 const sunday = '2026-12-20';
@@ -84,27 +84,47 @@ describe('habit visibility', () => {
     }),
   );
 
-  it('keeps distant habits behind a collapsed toggle', () => {
-    expect(render([])).not.toContain('مجدولة لاحقاً');
+  const entry = /<button[^>]*aria-label="العادات المجدولة[^>]*>/;
+
+  it('hides the header entry without scheduled habits', () => {
+    expect(render([])).not.toMatch(entry);
+    expect(render([row({ cadence: 'daily', daysOfWeek: [] }, true)])).not.toMatch(entry);
+  });
+
+  it('shows a 44px header entry without a badge when every habit is distant', () => {
     const html = render([row({ daysOfWeek: [4] })]);
-    expect(html).toMatch(/aria-expanded="false"[^>]*><span>مجدولة لاحقاً \(<bdi dir="ltr">1</);
-    expect(html).not.toContain('قادم');
+    const button = html.match(entry)?.[0];
+    expect(button).toContain('aria-label="العادات المجدولة"');
+    expect(button).toContain('aria-haspopup="dialog"');
+    expect(button).toContain('min-h-[44px] min-w-[44px]');
+    expect(html).not.toContain('<bdi');
     expect(html).not.toContain('مراجعة');
   });
 
-  it('offers a 44px edit button for each habit once the toggle is open', () => {
-    const list = (canUpdateHabit: boolean) => renderToStaticMarkup(createElement(HabitLaterList, {
-      habits: [row().habit], canUpdateHabit, onEdit() {}, defaultOpen: true,
-    }));
-    expect(list(true)).toContain('aria-label="تعديل مراجعة"');
-    expect(list(true)).toContain('size-[44px]');
-    expect(list(false)).not.toContain('تعديل');
+  it('counts approaching habits only, and keeps their rows out of the card', () => {
+    const html = render([row(), row({ id: 'far', daysOfWeek: [4] })]);
+    expect(html).toContain('aria-label="العادات المجدولة، قادم: 1"');
+    expect(html).toMatch(/<bdi dir="ltr" aria-hidden="true"[^>]*>1<\/bdi>/);
+    expect(html).not.toContain('مراجعة');
+    expect(html).not.toContain('<h3');
   });
 
-  it('renders a single upcoming row with a due indicator', () => {
-    const html = render([row()]);
-    expect(html).toContain('>قادم</h3>');
-    expect(html).toContain('بعد يومين');
-    expect(html.match(/مراجعة/g)).toHaveLength(1);
+  const list = (canUpdateHabit: boolean, far = true) => renderToStaticMarkup(createElement(HabitUpcomingList, {
+    upcoming: [{ habit: row({ title: 'قراءة' }).habit, days: 2 }],
+    later: far ? [row({ id: 'far' }).habit] : [], canUpdateHabit, onEdit() {},
+  }));
+
+  it('lists approaching habits before distant ones and skips empty groups', () => {
+    const html = list(false);
+    expect(html.indexOf('قراءة')).toBeLessThan(html.indexOf('مراجعة'));
+    expect(html.match(/بعد يومين/g)).toHaveLength(1);
+    expect(html.match(/<h3/g)).toHaveLength(2);
+    expect(list(false, false)).not.toContain('مجدولة لاحقاً');
+  });
+
+  it('offers a 44px edit button for every habit when editing is allowed', () => {
+    expect(list(true).match(/aria-label="تعديل [^"]+"/g)).toHaveLength(2);
+    expect(list(true).match(/size-\[44px\]/g)).toHaveLength(2);
+    expect(list(false)).not.toContain('تعديل');
   });
 });
