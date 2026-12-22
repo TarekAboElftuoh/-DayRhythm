@@ -2,26 +2,17 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import type {
   AppLanguage,
-  AppSettingsPatch,
-  CalendarActionProposal,
-  CreativeActivityActionProposal,
-  HabitActionProposal,
   LifeProfile,
-  MedicationActionProposal,
-  MemoryActionProposal,
-  PersistedChatMessage,
-  SettingsPatchProposal,
+  PendingProposal,
   SettingsSnapshotContext,
-  TaskActionProposal,
 } from '../../types/dayrhythm';
+import { countProposalItems } from '../../services/geminiSanitizer/proposalPayload';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 import { ProposalActionLists } from './ProposalActionLists';
 import { ProposalFooterActions, ProposalSettingsDiffPanel } from './ProposalConfirmParts';
 import { saveCorrectionMemory } from '../../ai/memoryStore';
 
 export { ProposalFooterActions, ProposalSettingsDiffPanel } from './ProposalConfirmParts';
-
-type PendingProposal = NonNullable<PersistedChatMessage['pendingProposal']>;
 
 export const ProposalConfirmBlock: React.FC<{
   msgId: string;
@@ -31,18 +22,7 @@ export const ProposalConfirmBlock: React.FC<{
   needsAuth: boolean;
   language: AppLanguage;
   executingProposalId: string | null;
-  onConfirm: (
-    msgId: string,
-    actions: CalendarActionProposal[],
-    taskActions: TaskActionProposal[],
-    medicationActions: MedicationActionProposal[],
-    creativeActions: CreativeActivityActionProposal[],
-    profileUpdates?: Partial<LifeProfile>,
-    memoryActions?: MemoryActionProposal[],
-    appSettings?: AppSettingsPatch,
-    settingsPatchProposal?: SettingsPatchProposal,
-    habitActions?: HabitActionProposal[]
-  ) => void;
+  onConfirm: (msgId: string, proposal: PendingProposal) => void;
   onCancel: (msgId: string) => void;
 }> = ({
   msgId,
@@ -77,25 +57,14 @@ export const ProposalConfirmBlock: React.FC<{
   const displayedErrors =
     proposal.settingsPatchProposal?.errors ?? settingsValidation?.errors ?? [];
   const [correctionSaved, setCorrectionSaved] = React.useState(false);
-  const totalProposalCount =
-    proposal.actions.length +
-    (proposal.taskActions?.length ?? 0) +
-    (proposal.medicationActions?.length ?? 0) +
-    (proposal.creativeActions?.length ?? 0) +
-    (displayedDiffs.length > 0 ? displayedDiffs.length : proposal.profileUpdates || proposal.appSettings ? 1 : 0) +
-    (proposal.memoryActions?.length ?? 0);
+  const totalProposalCount = countProposalItems(proposal, displayedDiffs.length || undefined);
 
   const confirmDisabled =
     executingProposalId === msgId ||
     (hasSettingsInput &&
       displayedErrors.length > 0 &&
       displayedDiffs.length === 0 &&
-      proposal.actions.length === 0 &&
-      (proposal.taskActions?.length ?? 0) === 0 &&
-      (proposal.medicationActions?.length ?? 0) === 0 &&
-      (proposal.creativeActions?.length ?? 0) === 0 &&
-      (proposal.habitActions?.length ?? 0) === 0 &&
-      (proposal.memoryActions?.length ?? 0) === 0);
+      countProposalItems(proposal, 0) === 0);
 
   return (
     <div dir="rtl" className="mt-3 pt-3 border-t border-[var(--dr-aqua)]/30 space-y-2.5">
@@ -147,20 +116,7 @@ export const ProposalConfirmBlock: React.FC<{
         isExecuting={executingProposalId === msgId}
         confirmDisabled={confirmDisabled}
         correctionSaved={correctionSaved}
-        onConfirmClick={() =>
-          onConfirm(
-            msgId,
-            proposal.actions,
-            proposal.taskActions ?? [],
-            proposal.medicationActions ?? [],
-            proposal.creativeActions ?? [],
-            proposal.profileUpdates,
-            proposal.memoryActions ?? [],
-            proposal.appSettings,
-            proposal.settingsPatchProposal,
-            proposal.habitActions ?? []
-          )
-        }
+        onConfirmClick={() => onConfirm(msgId, proposal)}
         onCancelClick={() => onCancel(msgId)}
         onSaveCorrection={() => setCorrectionSaved(saveCorrectionMemory(proposal.summaryAr) !== null)}
       />

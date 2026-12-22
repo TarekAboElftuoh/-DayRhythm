@@ -6,6 +6,7 @@ import type { CreativeActivityPlacement, DynamicHabit, FreeTimeSlot, FreeWindow,
 import type { CreativeActivityActionProposal, CreativeActivityItem, GoogleCalendarEventItem, MedicationActionProposal, MedicationItem, TaskActionProposal, CalendarActionProposal } from './integrations';
 import type { ActiveSanctuaryState, GmailDigestItem, HydrationScheduleSlot, LifeProfile, MemoryActionProposal, MemoryItem, SilentNotificationItem, WeatherHydrationInfo } from './profile';
 import type { FocusSession } from './waveOne';
+import type { AiRuntimeActionLists } from './aiActions';
 
 import type { SeasonalSleepGuidance, SeasonalSleepMode } from './sleepPlanTypes';
 export type * from './sleepPlanTypes';
@@ -80,7 +81,7 @@ export interface GroundingSource {
   uri: string;
 }
 
-export interface PendingProposal {
+export interface PendingProposal extends Partial<AiRuntimeActionLists> {
   summaryAr: string;
   actions: CalendarActionProposal[];
   taskActions?: TaskActionProposal[];

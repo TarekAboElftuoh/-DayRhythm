@@ -12,15 +12,17 @@ import type {
   MedicationActionProposal,
   MedicationExecutionResult,
   MemoryActionProposal,
+  PendingProposal,
   PersistedChatMessage,
-  SettingsPatchProposal,
   SettingsSnapshotContext,
   TaskActionProposal,
   TaskExecutionResult,
   UnifiedSettingsPatch,
 } from '../../types/dayrhythm';
+import type { AiRuntimeActionLists, AiRuntimeActions } from '../../types/rhythm/aiActions';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 import { cleanDisplayMessageText } from '../../services/geminiClient';
+import { hasProposalPayload, runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
 
 interface UseProposalActionsArgs {
   lifeProfile: LifeProfile;
@@ -44,6 +46,7 @@ interface UseProposalActionsArgs {
     linkedCalendarIds?: Record<string, string>
   ) => Promise<CreativeExecutionResult[]>;
   onExecuteHabitActions?: (habitActions: HabitActionProposal[]) => Promise<HabitExecutionResult[]>;
+  runtimeActions?: AiRuntimeActions;
   onChangeMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
 }
 
@@ -59,24 +62,33 @@ export function useProposalActions({
   onExecuteMedicationActions,
   onExecuteCreativeActions,
   onExecuteHabitActions,
+  runtimeActions,
   onChangeMessages,
 }: UseProposalActionsArgs) {
   const [executingProposalId, setExecutingProposalId] = useState<string | null>(null);
 
-  const handleConfirmProposal = async (
-    msgId: string,
-    actions: CalendarActionProposal[],
-    taskActions: TaskActionProposal[] = [],
-    medicationActions: MedicationActionProposal[] = [],
-    creativeActions: CreativeActivityActionProposal[] = [],
-    profileUpdates?: Partial<LifeProfile>,
-    memoryActions: MemoryActionProposal[] = [],
-    appSettings?: AppSettingsPatch,
-    settingsPatchProposal?: SettingsPatchProposal,
-    habitActions: HabitActionProposal[] = []
-  ) => {
+  const handleConfirmProposal = async (msgId: string, proposal: PendingProposal) => {
+    if (proposal.status !== 'pending') return;
+    const {
+      actions, taskActions = [], medicationActions = [], creativeActions = [],
+      profileUpdates, memoryActions = [], appSettings, settingsPatchProposal, habitActions = [],
+    } = proposal;
     setExecutingProposalId(msgId);
     try {
+      if (!hasProposalPayload(proposal)) throw new Error('لا توجد تعديلات قابلة للتنفيذ');
+      if (habitActions.length > 0 && !onExecuteHabitActions) {
+        throw new Error('تنفيذ تعديلات العادات غير متاح');
+      }
+      // Resolve every requested executor before applying any part of a mixed proposal.
+      const runtimeLists: Partial<AiRuntimeActionLists> = proposal;
+      const runRuntimeActions = runtimeActionKeys.map(<K extends keyof AiRuntimeActionLists>(key: K) => {
+        const items = runtimeLists[key];
+        if (!items?.length) return undefined;
+        const execute = runtimeActions?.[key];
+        if (!execute) throw new Error('تنفيذ بعض التعديلات المقترحة غير متاح في هذا الإصدار');
+        return () => execute(items);
+      });
+
       const links: Array<{ title: string; htmlLink: string }> = [];
       const linkedCalendarIds: Record<string, string> = {};
       let queuedOffline = false;
@@ -100,9 +112,18 @@ export function useProposalActions({
           if (onApplySettingsPatch) {
             await onApplySettingsPatch(validated.normalizedPatch);
           } else {
-            if (Object.keys(validated.appSettingsPatch).length > 0) {
-              onApplyAppSettings?.(validated.appSettingsPatch);
+            const hasAppSettings = Object.keys(validated.appSettingsPatch).length > 0;
+            if (
+              (hasAppSettings && !onApplyAppSettings) ||
+              validated.fastingOverride !== undefined ||
+              validated.sanctuaryOverrideUntilMs !== undefined ||
+              validated.cancelActiveSanctuaryEarly ||
+              validated.travelStatePatch !== undefined ||
+              validated.medicationFastingPolicies.length > 0
+            ) {
+              throw new Error('تنفيذ بعض تعديلات الإعدادات غير متاح');
             }
+            if (hasAppSettings) onApplyAppSettings?.(validated.appSettingsPatch);
             if (Object.keys(validated.profilePatch).length > 0) {
               onApplyProfileUpdates(validated.profilePatch);
             }
@@ -145,6 +166,10 @@ export function useProposalActions({
 
       if (habitActions.length > 0 && onExecuteHabitActions) {
         await onExecuteHabitActions(habitActions);
+      }
+
+      for (const execute of runRuntimeActions) {
+        await execute?.();
       }
 
       const queuedNote = queuedOffline

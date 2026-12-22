@@ -1,4 +1,5 @@
-import { PersistedChatMessage } from '../../types/dayrhythm';
+import type { PersistedChatMessage } from '../../types/dayrhythm';
+import { restoreProposal } from '../geminiSanitizer/proposalPayload';
 
 export function sanitizePersistedChats(
   raw: unknown,
@@ -28,43 +29,6 @@ export function sanitizePersistedChats(
         ? (obj.mode as PersistedChatMessage['mode'])
         : 'chat';
 
-    const pendingProposal =
-      obj.pendingProposal && typeof obj.pendingProposal === 'object'
-        ? {
-            summaryAr:
-              typeof obj.pendingProposal.summaryAr === 'string'
-                ? obj.pendingProposal.summaryAr
-                : 'تعديل مقترح',
-            actions: Array.isArray(obj.pendingProposal.actions) ? obj.pendingProposal.actions : [],
-            taskActions: Array.isArray(obj.pendingProposal.taskActions)
-              ? obj.pendingProposal.taskActions
-              : undefined,
-            medicationActions: Array.isArray(obj.pendingProposal.medicationActions)
-              ? obj.pendingProposal.medicationActions
-              : undefined,
-            creativeActions: Array.isArray(obj.pendingProposal.creativeActions)
-              ? obj.pendingProposal.creativeActions
-              : undefined,
-            profileUpdates:
-              obj.pendingProposal.profileUpdates &&
-              typeof obj.pendingProposal.profileUpdates === 'object'
-                ? obj.pendingProposal.profileUpdates
-                : undefined,
-            memoryActions: Array.isArray(obj.pendingProposal.memoryActions)
-              ? obj.pendingProposal.memoryActions
-              : undefined,
-            appSettings:
-              obj.pendingProposal.appSettings && typeof obj.pendingProposal.appSettings === 'object'
-                ? obj.pendingProposal.appSettings
-                : undefined,
-            status:
-              obj.pendingProposal.status === 'confirmed' ||
-              obj.pendingProposal.status === 'cancelled'
-                ? obj.pendingProposal.status
-                : ('pending' as const),
-          }
-        : undefined;
-
     cleaned.push({
       id,
       role,
@@ -73,7 +37,7 @@ export function sanitizePersistedChats(
       createdAtIso: typeof obj.createdAtIso === 'string' ? obj.createdAtIso : undefined,
       places: Array.isArray(obj.places) ? obj.places : undefined,
       sources: Array.isArray(obj.sources) ? obj.sources : undefined,
-      pendingProposal,
+      pendingProposal: restoreProposal(obj.pendingProposal),
       executionLinks: Array.isArray(obj.executionLinks) ? obj.executionLinks : undefined,
       latencyMs: typeof obj.latencyMs === 'number' ? obj.latencyMs : undefined,
       memoriesAppliedCount:

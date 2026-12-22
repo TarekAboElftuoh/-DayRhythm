@@ -3,18 +3,11 @@ import { ExternalLink, LoaderCircle, RefreshCw } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type {
   AppLanguage,
-  AppSettingsPatch,
-  CalendarActionProposal,
-  CreativeActivityActionProposal,
   GeoLocation,
-  HabitActionProposal,
   LifeProfile,
-  MedicationActionProposal,
-  MemoryActionProposal,
+  PendingProposal,
   PersistedChatMessage,
-  SettingsPatchProposal,
   SettingsSnapshotContext,
-  TaskActionProposal,
 } from '../../types/dayrhythm';
 import { DEFAULT_TZ, formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanDisplayMessageText } from '../../services/geminiClient';
@@ -44,18 +37,7 @@ export const ChatMessageList: React.FC<{
   userCoords: { lat: number; lng: number };
   executingProposalId: string | null;
   onRetryMessage: (prompt?: string, targetMode?: AssistantMode) => void;
-  onConfirmProposal: (
-    msgId: string,
-    actions: CalendarActionProposal[],
-    taskActions: TaskActionProposal[],
-    medicationActions: MedicationActionProposal[],
-    creativeActions: CreativeActivityActionProposal[],
-    profileUpdates?: Partial<LifeProfile>,
-    memoryActions?: MemoryActionProposal[],
-    appSettings?: AppSettingsPatch,
-    settingsPatchProposal?: SettingsPatchProposal,
-    habitActions?: HabitActionProposal[]
-  ) => void;
+  onConfirmProposal: (msgId: string, proposal: PendingProposal) => void;
   onCancelProposal: (msgId: string) => void;
 }> = ({
   mode, visibleMessages, loading, streamingMsgId, streamStatusText,

@@ -1,40 +1,24 @@
 import type {
-  AppSettingsPatch,
   CalendarActionProposal,
-  CreativeActivityActionProposal,
-  DailyRhythmPlan,
-  DynamicHabitAnchor,
-  FreeWindow,
   HabitActionProposal,
-  LifeProfile,
-  MedicationActionProposal,
-  MemoryActionProposal,
   PendingProposal,
-  PrayerTimeItem,
-  ScheduleBlock,
-  SettingsPatchProposal,
-  SettingsSnapshotContext,
   TaskActionProposal,
 } from '../../types/dayrhythm';
 import {
   DEFAULT_LIFE_PROFILE,
-  SEASONAL_SLEEP_CONSTANTS,
   classifyScientificTaskEnergy,
   computeDailyRhythmPlan,
   computeFreeWindows,
-  pickScientificFreeSlot,
 } from '../../engines/lifeRhythmEngine';
 import {
   getActiveTimeZone, calculateEgyptianPrayerTimes,
-  formatMinutes12h,
   getDateIsoInTimeZone,
   getNowMinutesInTimeZone,
 } from '../../engines/prayerEngine';
 import { sleepContextFor } from '../../app/sleepContext';
-import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
-
-import { formatMinutes24Str, parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardResult, type GeminiScheduleGuardViolation } from './guardTypes';
+import { parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardResult, type GeminiScheduleGuardViolation } from './guardTypes';
 import { checkProposedSlotConstraints, getAnchorBoundsForGuard } from './guardConstraints';
+import { hasProposalPayload } from './proposalPayload';
 
 export function validateGeminiScheduleProposal(
   proposal: PendingProposal,
@@ -208,29 +192,16 @@ export function validateGeminiScheduleProposal(
     }
   }
 
-  const hasRemainingPayload =
-    validActions.length > 0 ||
-    validTasks.length > 0 ||
-    validHabits.length > 0 ||
-    Boolean(proposal.medicationActions && proposal.medicationActions.length > 0) ||
-    Boolean(proposal.creativeActions && proposal.creativeActions.length > 0) ||
-    Boolean(proposal.memoryActions && proposal.memoryActions.length > 0) ||
-    Boolean(proposal.profileUpdates) ||
-    Boolean(proposal.appSettings) ||
-    Boolean(proposal.settingsPatchProposal);
-
-  const filteredProposal: PendingProposal | undefined = hasRemainingPayload
-    ? {
-        ...proposal,
-        actions: validActions,
-        taskActions: validTasks.length > 0 ? validTasks : undefined,
-        habitActions: validHabits.length > 0 ? validHabits : undefined,
-      }
-    : undefined;
+  const filteredProposal: PendingProposal = {
+    ...proposal,
+    actions: validActions,
+    taskActions: validTasks.length > 0 ? validTasks : undefined,
+    habitActions: validHabits.length > 0 ? validHabits : undefined,
+  };
 
   return {
     allowed: violations.length === 0,
-    filteredProposal,
+    filteredProposal: hasProposalPayload(filteredProposal) ? filteredProposal : undefined,
     violations,
     refusalMessageAr: violations.length > 0 ? violations.map((v) => v.reasonAr).join(' · ') : null,
   };
