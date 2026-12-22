@@ -21,10 +21,12 @@ const KIND_FAMILY: Record<ExactAlarmEntry['kind'], SoundFamily> = {
 /** Android's batch limit. */
 const ALARM_CAP = 60;
 
-/** Over the cap: wake / Suhoor stay first, then today's prayers and doses, today's rest, then tomorrow's batch. */
-const capRank = (a: ExactAlarmEntry, nextDayIds: ReadonlySet<string>) => {
-  if (a.id.startsWith('wake_') || a.id.startsWith('suhoor_')) return 0;
-  if (nextDayIds.has(a.id)) return 3;
+/** Keep near-term alarms first, then spend the remaining slots on future coverage. */
+const capRank = (a: ExactAlarmEntry, nextDayIds: ReadonlySet<string>, tomorrow?: string) => {
+  const future = nextDayIds.has(a.id);
+  const wakeOrSuhoor = a.id.startsWith('wake_') || a.id.startsWith('suhoor_');
+  if (wakeOrSuhoor && (!future || a.id.endsWith(`_${tomorrow}`))) return 0;
+  if (future) return a.kind === 'water' ? 4 : 3;
   return a.kind === 'prayer' || a.kind === 'medication' ? 1 : 2;
 };
 
@@ -87,8 +89,9 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
   const sunlightDeferred = input.travelState.active && (input.travelState.deferredCategories?.includes('sunlight') ?? false);
   const habitBatch = buildHabitAlarms(input, ctx);
   const calendarBatch = buildCalendarAndTaskAlarms(input, ctx);
-  const wakeAlarms = buildWakeAndSuhoorAlarms(input, ctx);
-  const nextDayAlarms = buildNextDayAlarms(input, ctx, wakeAlarms);
+  const wakeAlarms = buildWakeAndSuhoorAlarms(input, ctx)
+    .filter((a) => a.id !== `wake_${input.tomorrow?.iso}`);
+  const nextDayAlarms = buildNextDayAlarms(input, ctx);
   const nextDayIds = new Set(nextDayAlarms.map((a) => a.id));
   const lateIshaId = tonightLateIshaId(input);
   if (lateIshaId) nextDayIds.delete(lateIshaId);
@@ -117,7 +120,7 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
   const seenKeys = new Set<string>();
   const seenNames = new Map<string, number[]>();
   const deduped = alarms
-    .sort((a, b) => capRank(a, nextDayIds) - capRank(b, nextDayIds) || a.triggerAtMs - b.triggerAtMs)
+    .sort((a, b) => capRank(a, nextDayIds, input.tomorrow?.iso) - capRank(b, nextDayIds, input.tomorrow?.iso) || a.triggerAtMs - b.triggerAtMs)
     .filter((alarm) => {
       if (seenIds.has(alarm.id)) return false;
       if (alarm.occurrenceKey && seenKeys.has(alarm.occurrenceKey)) return false;

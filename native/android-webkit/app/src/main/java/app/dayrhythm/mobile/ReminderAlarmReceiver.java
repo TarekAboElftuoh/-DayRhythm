@@ -52,6 +52,14 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         if (context == null || intent == null) return;
         String action = intent.getAction();
         if (action == null) return;
+        if (!DirectBootAlarms.isUnlocked(context) || intent.getBooleanExtra(DirectBootAlarms.EXTRA_REPLAY, false)) {
+            if (ACTION_FIRE_ALARM.equals(action)) {
+                synchronized (ExactAlarmScheduler.class) {
+                    DirectBootAlarms.fire(context, intent);
+                }
+            }
+            return;
+        }
         if (FocusNotification.ACTION.equals(action)) {
             ExactAlarmScheduler.onFocusAction(context, intent, tap);
             return;

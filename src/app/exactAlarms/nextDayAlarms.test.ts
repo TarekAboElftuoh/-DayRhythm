@@ -7,6 +7,7 @@ vi.mock('../../engines/trueClock', () => ({ trueNowMs: () => clock.now }));
 vi.mock('../../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
 
 import { buildExactAlarms, type BuildExactAlarmsInput } from '../buildExactAlarms';
+import { buildAlarmHorizon } from './nextDayAlarms';
 
 const at = (day: number, min: number) => Date.UTC(2026, 0, day, 0, min);
 const prayer = (id: string, adhanMinutes: number, isObligatory = true) =>
@@ -89,6 +90,54 @@ describe('next-day batch', () => {
     const ids = idsOf({ prayers: day(1430), tomorrow: { iso: '2026-01-02', prayers: day(5), plan } });
     expect(ids).not.toContain('prayer_2026-01-02_isha');
     expect(ids).toContain('prayer_2026-01-02_maghrib');
+  });
+});
+
+describe('seven-day alarm horizon', () => {
+  it('queues dated prayers, doses and wake-ups with unique IDs and occurrence keys', () => {
+    const p = input({
+      activeTimeZone: 'Africa/Cairo',
+      lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: true, fastingDays: [] },
+      medications: [med],
+    });
+    const horizon = buildAlarmHorizon({
+      ...p,
+      location: { id: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', lat: 30.04, lng: 31.24, tzOffsetHours: 2, timeZone: 'Africa/Cairo' },
+    });
+    const alarms = buildExactAlarms({ ...p, ...horizon });
+    expect(alarms.length).toBeLessThanOrEqual(60);
+    for (let date = 2; date <= 8; date++) {
+      const iso = `2026-01-0${date}`;
+      const ids = on(alarms.map((alarm) => alarm.id), iso);
+      expect(ids).toEqual(expect.arrayContaining(obligatory.map((prayerId) => `prayer_${iso}_${prayerId}`)));
+      expect(ids).toContain(`wake_${iso}`);
+      expect(ids.some((id) => id.startsWith(`med_${iso}_m_`))).toBe(true);
+    }
+    expect(new Set(alarms.map((alarm) => alarm.id)).size).toBe(alarms.length);
+    const keys = alarms.flatMap((alarm) => alarm.occurrenceKey ? [alarm.occurrenceKey] : []);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('carries late Isha across the next midnight once', () => {
+    const alarms = buildExactAlarms(input({
+      tomorrow: { iso: '2026-01-02', prayers: day(5), plan },
+      laterAlarmDays: [{ iso: '2026-01-03', prayers: day(6), plan }],
+    })).filter((alarm) => alarm.id.endsWith('_isha'));
+    expect(alarms.map(({ id, triggerAtMs }) => [id, triggerAtMs])).toEqual([
+      ['prayer_2026-01-01_isha', at(1, 1170)],
+      ['prayer_2026-01-03_isha', at(3, 6)],
+    ]);
+  });
+
+  it('keeps both Ishas when the late one and the next evening one share a date', () => {
+    const alarms = buildExactAlarms(input({
+      tomorrow: { iso: '2026-01-02', prayers: day(5), plan },
+      laterAlarmDays: [{ iso: '2026-01-03', prayers: day(), plan }],
+    })).filter((alarm) => alarm.id.startsWith('prayer_2026-01-03_') && alarm.id.endsWith('_isha'));
+    expect(alarms.map(({ id, triggerAtMs }) => [id, triggerAtMs])).toEqual([
+      ['prayer_2026-01-03_late_isha', at(3, 5)],
+      ['prayer_2026-01-03_isha', at(3, 1170)],
+    ]);
   });
 });
 

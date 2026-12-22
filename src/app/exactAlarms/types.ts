@@ -71,6 +71,7 @@ export interface BuildExactAlarmsInput {
   resolvedHabits?: ResolvedHabitPlacement[];
   /** Omitted → nothing is scheduled past today's own alarms. */
   tomorrow?: TomorrowAlarmDay;
+  laterAlarmDays?: TomorrowAlarmDay[];
 }
 
 export interface AlarmBuildCtx {

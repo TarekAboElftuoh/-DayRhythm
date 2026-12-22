@@ -83,7 +83,8 @@ final class ExactAlarmScheduler {
 
         SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
         String prevBatch = prefs.getString("last_batch_raw", "");
-        if (pcUpdatedAtMs == null && !forceReschedule && jsonArrayStr.equals(prevBatch)) return;
+        if (pcUpdatedAtMs == null && !forceReschedule && jsonArrayStr.equals(prevBatch)
+                && DirectBootAlarms.hasSchedule(context)) return;
 
         String prevCached = prefs.getString(KEY_CACHED_SCHEDULE, "[]");
         Map<Integer, String> prevMap = StaleAlarmCleaner.readSignatures(prefs, prevCached);
@@ -92,11 +93,18 @@ final class ExactAlarmScheduler {
         boolean anyAlarmChanged = false;
 
         String alarmsArrayStr;
+        JSONArray bootSchedule = new JSONArray();
         try {
             String trimmed = jsonArrayStr.trim();
             JSONObject wrapper = trimmed.startsWith("{") ? new JSONObject(trimmed) : null;
             JSONArray arr = wrapper == null ? new JSONArray(trimmed) : wrapper.optJSONArray("alarms");
-            if (arr == null) { if (wrapper != null && pcUpdatedAtMs == null) SilencePolicy.save(context, wrapper); return; }
+            if (arr == null) {
+                if (wrapper != null && pcUpdatedAtMs == null) {
+                    SilencePolicy.save(context, wrapper);
+                    DirectBootAlarms.save(context, prefs, null);
+                }
+                return;
+            }
             String zoneId = wrapper == null ? "" : wrapper.optString("timeZone");
             if (pcUpdatedAtMs != null) {
                 if (!PcScheduleGate.accept(context, pcUpdatedAtMs)) return;
@@ -139,6 +147,7 @@ final class ExactAlarmScheduler {
                 int reqCode = codes.get(alarmId);
                 String sig = alarmId + "|" + triggerAtMs + "|" + kind + "|" + title + "|" + body + "|" + medId + "|" + doseTime + "|" + snoozeMin + "|" + fusionJson;
                 nextMap.put(reqCode, sig);
+                bootSchedule.put(DirectBootAlarms.entry(item, reqCode, alarmId, kind, triggerAtMs));
 
                 String oldSig = prevMap.get(reqCode);
                 if (forceReschedule || !sig.equals(oldSig)) {
@@ -166,6 +175,7 @@ final class ExactAlarmScheduler {
             editor.putString("last_batch_raw", jsonArrayStr);
         }
         editor.apply();
+        DirectBootAlarms.save(context, prefs, bootSchedule);
         if (anyAlarmChanged || !alarmsArrayStr.equals(prevCached) || forceReschedule) {
             DayRhythmSyncService.onScheduleUpdated(context);
         }

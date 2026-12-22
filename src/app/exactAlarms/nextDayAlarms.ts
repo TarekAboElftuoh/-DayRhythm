@@ -1,34 +1,44 @@
 import type { GeoLocation, LifeProfile, PrayerTimeItem, TravelState } from '../../types/dayrhythm';
-import { formatMinutes12h } from '../../engines/prayerEngine';
 import { ishaAlarmAfterMidnight } from '../../engines/prayer/prayerWindows';
-import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
-import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
+import { buildDayContext } from '../../engines/rhythm/dayContext';
+import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
+import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
 import { isTravelActiveOn } from '../../engines/schedule/travelPause';
 import { loadSpecialFastDecisions } from '../../utils/specialFastDecisions';
-import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
-import { SUHOOR_EMOJI, SUHOOR_TITLE_AR } from './alarmLabels';
 import { buildMedAlarms, buildWaterAlarms } from './medWaterAlarms';
-import { addDaysIso, buildPrayerAndSolarAlarms } from './prayerSunAlarms';
+import { addDaysIso, buildPrayerAndSolarAlarms, buildWakeAndSuhoorAlarms } from './prayerSunAlarms';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry, TomorrowAlarmDay } from './types';
 
 /** Tomorrow's own date, prayers and plan (fasting included), same model as the Tomorrow card. */
-export function buildTomorrowAlarmDay(p: {
+type AlarmDayInput = {
   todayCairoIso: string;
   location: GeoLocation;
   activeTimeZone: string;
   lifeProfile: LifeProfile;
   travelState: TravelState;
-}): TomorrowAlarmDay {
-  const iso = addDaysIso(p.todayCairoIso, 1);
-  const { prayers, plan } = buildTomorrowTimeline({
-    tomorrowIso: iso,
+};
+
+function buildAlarmDay(p: AlarmDayInput, iso: string, decisions: ReturnType<typeof loadSpecialFastDecisions>): TomorrowAlarmDay {
+  const { prayers, plan } = buildDayContext({
+    iso,
     location: p.location,
     timeZone: p.activeTimeZone,
     profile: p.lifeProfile,
     travelState: p.travelState,
-    specialFastDecisions: loadSpecialFastDecisions(),
+    specialFastDecisions: decisions,
   });
   return { iso, prayers, plan };
+}
+
+export function buildTomorrowAlarmDay(p: AlarmDayInput): TomorrowAlarmDay {
+  return buildAlarmDay(p, addDaysIso(p.todayCairoIso, 1), loadSpecialFastDecisions());
+}
+
+/** Seven future local dates. A later refresh replaces entries by their normal date-based IDs. */
+export function buildAlarmHorizon(p: AlarmDayInput) {
+  const decisions = loadSpecialFastDecisions();
+  const days = Array.from({ length: 7 }, (_, i) => buildAlarmDay(p, addDaysIso(p.todayCairoIso, i + 1), decisions));
+  return { tomorrow: days[0], laterAlarmDays: days.slice(1) };
 }
 
 /** High-latitude summers: tonight's Isha rings after midnight, so it is queued on tomorrow's date. */
@@ -43,61 +53,58 @@ function tonightLateIsha(today: PrayerTimeItem[], tomorrow: PrayerTimeItem[]): P
 /** Id of tonight's post-midnight Isha: it sits in the next-day batch but is still tonight's prayer. */
 export function tonightLateIshaId(input: BuildExactAlarmsInput): string | null {
   const day = input.tomorrow;
-  return day && tonightLateIsha(input.prayers, day.prayers).length ? `prayer_${day.iso}_isha` : null;
+  if (!day || !tonightLateIsha(input.prayers, day.prayers).length) return null;
+  return lateIshaId(day);
 }
 
-/**
- * Tomorrow's prayers, doses, water, Suhoor and a post-midnight Isha, so they ring even if the app stays closed.
- * Ids carry tomorrow's date, exactly as tomorrow's own build writes them, so that build replaces them.
- */
-export function buildNextDayAlarms(
+function lateIshaId(day: TomorrowAlarmDay) {
+  const isha = day.prayers.find((p) => p.id === 'isha');
+  // A seasonal transition can put the previous night's Isha and this evening's Isha on the same date.
+  const suffix = isha && !ishaAlarmAfterMidnight(isha, day.prayers) ? 'late_isha' : 'isha';
+  return `prayer_${day.iso}_${suffix}`;
+}
+
+function buildFutureDayAlarms(
   input: BuildExactAlarmsInput,
   ctx: AlarmBuildCtx,
-  wakeAlarms: ExactAlarmEntry[]
+  day: TomorrowAlarmDay,
+  previousPrayers: PrayerTimeItem[],
+  isTomorrow: boolean,
 ): ExactAlarmEntry[] {
-  const day = input.tomorrow;
-  if (!day) return [];
   const next: BuildExactAlarmsInput = {
     ...input,
     todayCairoIso: day.iso,
     prayers: day.prayers,
     dailyRhythmPlan: day.plan,
-    hydrationToday: { slots: [], cupsLogged: 0 } as unknown as BuildExactAlarmsInput['hydrationToday'],
+    hydrationToday: undefined,
     lowEnergyActive: input.lifeProfile.lowEnergyDateKey === day.iso,
     travelState: isTravelActiveOn(input.travelState, day.iso) ? input.travelState : { ...input.travelState, active: false },
   };
-  const nextCtx: AlarmBuildCtx = { ...ctx, msForMinuteToday: (min) => ctx.msForMinuteToday(min + 1440) };
+  const { isAsleepAt } = buildMedDayContext({ dateIso: day.iso, prayers: day.prayers, plan: day.plan });
+  const nextCtx: AlarmBuildCtx = {
+    ...ctx,
+    msForMinuteToday: (min) => zonedMinuteToEpochMs(day.iso, min, input.activeTimeZone),
+    isSilencedAt: (min, at) => input.sanctuaryOverrideUntilMs <= at && isAsleepAt(min),
+  };
 
-  // Tonight's late Isha takes the `prayer_<tomorrow>_isha` id. A tomorrow Isha that is itself past midnight
-  // belongs to the day after: queued on tomorrow's date it would ring a day early.
-  const lateIsha = tonightLateIsha(input.prayers, day.prayers);
-  const nextPrayers = [
-    ...day.prayers.filter((p) => p.id !== 'isha' || (!lateIsha.length && !ishaAlarmAfterMidnight(p, day.prayers))),
-    ...lateIsha,
-  ];
-  const alarms = [
-    // Prayers only: tomorrow's solar (red sun / sunset) alerts stay with tomorrow's own build.
+  // Isha after midnight belongs to the following civil date.
+  const lateIsha = tonightLateIsha(previousPrayers, day.prayers);
+  const nextPrayers = day.prayers.filter((p) => p.id !== 'isha' || !ishaAlarmAfterMidnight(p, day.prayers));
+  return [
     ...buildPrayerAndSolarAlarms({ ...next, prayers: nextPrayers }, nextCtx).filter((a) => a.id.startsWith('prayer_')),
+    ...buildPrayerAndSolarAlarms({ ...next, prayers: lateIsha }, nextCtx).map((alarm) => ({ ...alarm, id: lateIshaId(day) })),
     ...buildMedAlarms(next, nextCtx),
-    ...buildWaterAlarms(next, nextCtx),
+    ...buildWakeAndSuhoorAlarms(next, nextCtx).filter((a) => a.id === `wake_${day.iso}` || a.id === `suhoor_${day.iso}`),
+    ...(isTomorrow ? buildWaterAlarms({
+      ...next, hydrationToday: { slots: [], cupsLogged: 0 } as unknown as BuildExactAlarmsInput['hydrationToday'],
+    }, nextCtx) : []),
   ];
+}
 
-  const fajrMin = day.prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  const suhoorMin = resolveSuhoorStartMin(day.plan, input.lifeProfile, fajrMin);
-  // A queued wake for tomorrow that is already the combined Suhoor alarm covers it.
-  const coveredByWake =
-    wakeAlarms.some((a) => a.id === `wake_${day.iso}`) &&
-    input.dailyRhythmPlan.suhoorStartMin === input.dailyRhythmPlan.wakeMin;
-  if (day.plan.isFastingToday && suhoorMin < fajrMin && !coveredByWake) {
-    alarms.push({
-      id: `suhoor_${day.iso}`,
-      occurrenceKey: buildOccurrenceKey('suhoor', day.iso, suhoorMin),
-      kind: 'event',
-      title: `${SUHOOR_EMOJI} ${SUHOOR_TITLE_AR}`,
-      body: `حان وقت الاستيقاظ للسحور (${formatMinutes12h(suhoorMin, 'ar')})`,
-      triggerAtMs: nextCtx.msForMinuteToday(suhoorMin),
-      snoozeMinutes: ctx.snoozeMinutes,
-    });
-  }
-  return alarms.filter((a) => a.triggerAtMs > ctx.nowMs + 1_000);
+export function buildNextDayAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
+  if (!input.tomorrow) return [];
+  const days = [input.tomorrow, ...(input.laterAlarmDays ?? [])];
+  return days.flatMap((day, index) =>
+    buildFutureDayAlarms(input, ctx, day, days[index - 1]?.prayers ?? input.prayers, index === 0),
+  );
 }

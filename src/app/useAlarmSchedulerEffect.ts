@@ -8,7 +8,7 @@ import { cancelSnoozeTimersForTarget } from './alertSnoozeTimers';
 import { removeQueuedAlerts } from './alertQueue';
 import { purgeStaleSlots } from './purgeStaleSlots';
 import { buildExactAlarmBatch, type BuildExactAlarmsInput } from './buildExactAlarms';
-import { buildTomorrowAlarmDay } from './exactAlarms/nextDayAlarms';
+import { buildAlarmHorizon } from './exactAlarms/nextDayAlarms';
 import { buildPrayerSilenceWindows, buildSleepSilenceWindows } from './exactAlarms/prayerSilenceWindows';
 
 export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
@@ -45,7 +45,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
   useEffect(() => {
     const androidBridge = getAndroidBridge();
 
-    const batch = buildExactAlarmBatch({ ...p, tomorrow: buildTomorrowAlarmDay(p) });
+    const batch = buildExactAlarmBatch({ ...p, ...buildAlarmHorizon(p) });
     const { alarms, ...slotSchedule } = batch;
     const previous = previousHabitSlots.current;
     if (previous?.habitDate === batch.habitDate) {

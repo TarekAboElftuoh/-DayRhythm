@@ -24,6 +24,16 @@ final class AlarmRegistration {
 
     static void register(Context context, int requestCode, String alarmId, String kind, String title, String body,
             String medId, String doseTime, long triggerAtMs, int snoozeMinutes, String fusionJson) {
+        register(context, requestCode, alarmId, kind, title, body, medId, doseTime, triggerAtMs, snoozeMinutes, fusionJson, false);
+    }
+
+    static void registerDirectBoot(Context context, int requestCode, String alarmId, String kind,
+            long triggerAtMs, String fusionJson) {
+        register(context, requestCode, alarmId, kind, "", "", "", "", triggerAtMs, 5, fusionJson, true);
+    }
+
+    private static void register(Context context, int requestCode, String alarmId, String kind, String title, String body,
+            String medId, String doseTime, long triggerAtMs, int snoozeMinutes, String fusionJson, boolean directBoot) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
@@ -39,6 +49,7 @@ final class AlarmRegistration {
         fireIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
         fireIntent.putExtra(EXTRA_SNOOZE_MIN, ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMinutes));
         fireIntent.putExtra(EXTRA_FUSION, fusionJson != null ? fusionJson : "");
+        fireIntent.putExtra(DirectBootAlarms.EXTRA_REPLAY, directBoot);
 
         PendingIntent pi = PendingIntent.getBroadcast(
                 context,
