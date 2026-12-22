@@ -73,7 +73,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
             <div className="min-w-0 flex-1 space-y-1">
               {(nextAlarmBlock || guestNextPrayer) && (
                 <p
-                  className={`text-[13px] leading-4 font-semibold ${
+                  className={`dr-phone-meta text-[13px] leading-4 font-semibold ${
                     isNextBlockHappeningNow ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'
                   }`}
                 >
@@ -83,7 +83,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
 
               <div className="flex items-start justify-between gap-3 sm:justify-start">
                 <div className="min-w-0 flex-1 sm:flex-initial">
-                  <h2 className="text-lg sm:text-xl font-semibold text-ink leading-snug break-words text-balance">
+                  <h2 className="dr-phone-title text-lg sm:text-xl font-semibold text-ink leading-snug break-words text-balance">
                     {nextAlarmBlock
                       ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers)
                       : guestNextPrayer
@@ -93,12 +93,12 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                         : language === 'ar' ? 'نظرة على اليوم' : 'Today'}
                   </h2>
                   {detailText && (
-                    <p className="text-[13px] text-[var(--text-muted)] mt-0.5 leading-5 line-clamp-1">
+                    <p className="dr-phone-meta text-[13px] text-[var(--text-muted)] mt-0.5 leading-5 line-clamp-1">
                       {detailText}
                     </p>
                   )}
                   {(nextAlarmBlock || guestNextPrayer) && (
-                    <div className="font-mono-tabular text-[13px] text-[var(--text-muted)] mt-0.5">
+                    <div className="font-mono-tabular dr-phone-meta text-[13px] text-[var(--text-muted)] mt-0.5">
                       {nextAlarmBlock
                         ? nextAlarmBlock.isAllDay
                           ? 'طوال اليوم'

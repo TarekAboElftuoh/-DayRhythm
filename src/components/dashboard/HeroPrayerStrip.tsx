@@ -41,14 +41,14 @@ export function HeroPrayerStrip({
                   className={`mx-auto block size-[18px] sm:size-[22px] ${isPassed ? 'opacity-55' : ''}`}
                 />
                 <div
-                  className={`mt-1 truncate text-[13px] ${
+                  className={`mt-1 truncate dr-phone-meta text-[13px] ${
                     isNextPrayer ? 'font-bold text-ink' : isPassed ? 'font-medium text-[var(--text-muted)]' : 'font-medium text-ink'
                   }`}
                 >
                   {language === 'ar' ? p.nameAr : p.nameEn}
                 </div>
                 <div
-                  className={`mt-1 whitespace-nowrap font-mono-tabular text-xs sm:text-sm font-semibold ${
+                  className={`mt-1 whitespace-nowrap font-mono-tabular dr-phone-meta text-xs sm:text-sm font-semibold ${
                     showLivePrayer
                       ? isNextPrayer
                         ? 'text-[var(--dr-aqua)]'
@@ -59,7 +59,7 @@ export function HeroPrayerStrip({
                   <TimeText value={showLivePrayer ? formatMinutes12h(p.adhanMinutes, language) : '--:--'} />
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
-                  <div className="mt-1 text-[11px] leading-tight text-[var(--text-muted)]">
+                  <div className="mt-1 dr-phone-meta text-[11px] leading-tight text-[var(--text-muted)]">
                     <div className="truncate">{language === 'ar' ? 'تنبيه' : 'Alert'}</div>
                     <div className="whitespace-nowrap font-mono-tabular">
                       <TimeText value={formatMinutes12h(p.alarmMinutes, language)} />
@@ -72,7 +72,7 @@ export function HeroPrayerStrip({
       </div>
 
       {!showLivePrayer && (
-        <div className="mt-2 text-[13px] text-[var(--text-muted)] text-center">
+        <div className="mt-2 dr-phone-meta text-[13px] text-[var(--text-muted)] text-center">
           {locationResolutionState === 'resolving_gps'
             ? 'جارٍ تحديد الموقع لحساب المواقيت'
             : 'بانتظار تحديد الموقع'}
