@@ -21,6 +21,10 @@ public final class NativeCore {
         return loaded;
     }
 
+    static native long openTokenizer(String modelPath);
+    static native int[] tokenize(long handle, byte[] utf8);
+    static native void closeTokenizer(long handle);
+
     public static native byte[] encodeSpircFrame(
             int action,
             int entityKind,

@@ -8,14 +8,16 @@ final class AiAccount {
 
     private AiAccount() {}
 
-    static void setUid(Context context, String uid) {
-        SharedPreferences.Editor editor = context.getSharedPreferences(
-                MainActivity.PREFS_NAME, Context.MODE_PRIVATE).edit();
+    static boolean setUid(Context context, String uid) {
+        SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        if (uid.equals(prefs.getString(KEY_UID, ""))) return false;
+        SharedPreferences.Editor editor = prefs.edit();
         if (uid.isEmpty()) {
             editor.remove(KEY_UID);
         } else {
             editor.putString(KEY_UID, uid);
         }
         editor.apply();
+        return true;
     }
 }

@@ -43,7 +43,15 @@ android {
 
     externalNativeBuild {
         cmake {
-            path file('../../../core/CMakeLists.txt')
+            path file('CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+
+    // The app still supports armv7. Both local inference runtimes are arm64 only.
+    packaging {
+        jniLibs {
+            excludes += ['lib/armeabi-v7a/libonnxruntime.so', 'lib/armeabi-v7a/libonnxruntime4j_jni.so']
         }
     }
 
@@ -100,6 +108,7 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.18.0'
     implementation 'androidx.work:work-runtime:2.12.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.23.2'
 }
 
 // AGP 8.13.2 caps at compileSdk 36; core/core-ktx >=1.18 need newer AGP/compileSdk,

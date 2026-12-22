@@ -24,7 +24,7 @@ final class DayRhythmJsBridge {
         this.haptics = new HapticPlayer(activity, activity::webView);
         this.location = new PreciseLocationHelper(activity.getApplicationContext(), executor);
     }
-
+    void attachLocalAi(android.webkit.WebView webView) { AiBridge.attach(webView); }
     @JavascriptInterface
     public void requestPreciseLocation() {
         location.requestPreciseLocation(

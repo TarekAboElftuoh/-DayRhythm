@@ -12,10 +12,14 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.Collections;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 final class AiBridge {
     private static final int VERSION = 1;
     private static final String ALLOWED_ORIGIN = "https://" + MainActivity.APP_HOST;
+    // All reads and writes occur on the WebView thread.
+    private static long accountEpoch;
 
     private AiBridge() {}
 
@@ -38,7 +42,7 @@ final class AiBridge {
     }
 
     private static void route(WebView webView, String data) {
-        if (data == null) return;
+        if (data == null || data.length() > 220_000) return;
         try {
             JSONObject request = new JSONObject(data);
             if (!"ai".equals(request.opt("type")) || !Integer.valueOf(VERSION).equals(request.opt("v"))) return;
@@ -46,10 +50,11 @@ final class AiBridge {
             String packId = request.optString("packId", "");
             boolean allowMetered = request.optBoolean("allowMetered", false);
             switch (request.optString("op")) {
-                case "caps" -> sendCaps(webView);
+                case "caps" -> CompletableFuture.runAsync(() -> sendCaps(webView, ctx.getApplicationContext()));
                 case "account.set" -> {
-                    if (request.opt("uid") instanceof String uid) {
-                        AiAccount.setUid(ctx, uid);
+                    if (request.opt("uid") instanceof String uid && AiAccount.setUid(ctx, uid)) {
+                        accountEpoch++;
+                        LocalLlmEngine.abort(null);
                     }
                 }
                 case "pack.status" -> AiPackController.handleStatus(ctx, packId);
@@ -58,6 +63,11 @@ final class AiBridge {
                 case "pack.resume" -> AiPackController.handleResume(ctx, packId, allowMetered);
                 case "pack.verify" -> AiPackController.handleVerify(ctx, packId);
                 case "pack.delete" -> AiPackController.handleDelete(ctx, packId);
+                case "embed" -> LocalEmbedEngine.submit(ctx.getApplicationContext(), request,
+                        resultTo(webView, "dayrhythm:local-embed-result"));
+                case "llm.prompt" -> LocalLlmEngine.submit(ctx.getApplicationContext(), request,
+                        resultTo(webView, "dayrhythm:local-llm-chunk"));
+                case "llm.abort" -> LocalLlmEngine.abort(request.optString("reqId"));
                 default -> { }
             }
         } catch (JSONException ignored) {
@@ -65,21 +75,30 @@ final class AiBridge {
         }
     }
 
-    private static void sendCaps(WebView webView) throws JSONException {
-        Context ctx = webView.getContext();
-        JSONObject engines = new JSONObject()
-                .put("embed", false).put("llm", false).put("stt", false).put("voiceprint", false);
-        JSONObject caps = new JSONObject()
-                .put("v", VERSION)
-                .put("platform", "android")
-                .put("packs", AiPackController.getAllPackStatuses(ctx))
-                .put("engines", engines)
-                .put("reason", "engine_unavailable");
-        long totalRamMb = readTotalRamMb(ctx);
-        if (totalRamMb > 0L) caps.put("totalRamMb", totalRamMb);
-        long freeDisk = AiPackStore.availableDiskBytes(ctx);
-        if (freeDisk >= 0L) caps.put("freeDiskBytes", freeDisk);
-        dispatchEvent(webView, "dayrhythm:ai-caps", caps);
+    private static Consumer<JSONObject> resultTo(WebView webView, String event) {
+        long epoch = accountEpoch;
+        return result -> webView.post(() -> {
+            if (epoch == accountEpoch) dispatchEvent(webView, event, result);
+        });
+    }
+
+    private static void sendCaps(WebView webView, Context ctx) {
+        try {
+            boolean embed = LocalEmbedEngine.isAvailable();
+            boolean llm = NativeLlm.isLoaded();
+            JSONObject engines = new JSONObject()
+                    .put("embed", embed).put("llm", llm).put("stt", false).put("voiceprint", false);
+            JSONObject caps = new JSONObject().put("v", VERSION).put("platform", "android")
+                    .put("packs", AiPackController.getAllPackStatuses(ctx)).put("engines", engines);
+            if (!embed && !llm) caps.put("reason", "engine_unavailable");
+            long totalRamMb = readTotalRamMb(ctx);
+            if (totalRamMb > 0L) caps.put("totalRamMb", totalRamMb);
+            long freeDisk = AiPackStore.availableDiskBytes(ctx);
+            if (freeDisk >= 0L) caps.put("freeDiskBytes", freeDisk);
+            webView.post(() -> dispatchEvent(webView, "dayrhythm:ai-caps", caps));
+        } catch (JSONException ignored) {
+            // Only strings, booleans, numbers and pack data are emitted.
+        }
     }
 
     private static long readTotalRamMb(Context ctx) {

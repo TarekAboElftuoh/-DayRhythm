@@ -56,9 +56,10 @@ final class AiPackManifest {
         final List<String> platforms;
         final List<String> requires;
         final List<PackFile> files;
+        final JSONObject llm;
 
         Pack(String packId, String slot, String version, boolean comingSoon, boolean candidate,
-             List<String> platforms, List<String> requires, List<PackFile> files) {
+             List<String> platforms, List<String> requires, List<PackFile> files, JSONObject llm) {
             this.packId = packId;
             this.slot = slot;
             this.version = version;
@@ -67,6 +68,7 @@ final class AiPackManifest {
             this.platforms = platforms;
             this.requires = requires;
             this.files = files;
+            this.llm = llm;
         }
 
         boolean appliesToAndroid() {
@@ -185,7 +187,8 @@ final class AiPackManifest {
                 o.optBoolean("candidate", false),
                 platforms,
                 requires,
-                Collections.unmodifiableList(files)
+                Collections.unmodifiableList(files),
+                o.optJSONObject("llm")
         );
     }
 

@@ -127,12 +127,16 @@ final class AiPackController {
         Context appCtx = context.getApplicationContext();
         PAUSED_OR_DELETED.add(packId);
         WorkManager.getInstance(appCtx).cancelAllWorkByTag(tagFor(packId));
-        IO_EXEC.execute(() -> {
-            unloadEngineForPack(packId);
+        Runnable delete = () -> {
             AiPackStore.deletePack(appCtx, packId);
             LIVE_STATES.remove(packId);
             emitProgress(appCtx, pack, "absent", 0L, pack.totalBytes(), 0L, null);
-        });
+        };
+        switch (packId) {
+            case LocalEmbedEngine.PACK_ID -> LocalEmbedEngine.beforeDelete(delete);
+            case LocalLlmEngine.PACK_ID -> LocalLlmEngine.beforeDelete(delete);
+            default -> IO_EXEC.execute(delete);
+        }
     }
 
     static void emitProgress(
@@ -178,10 +182,6 @@ final class AiPackController {
 
     private static String tagFor(String packId) {
         return "ai_pack_" + packId;
-    }
-
-    private static void unloadEngineForPack(String packId) {
-        // Hook for P4+ inference engines to unload weights before file deletion.
     }
 
     private static void dispatchEvent(JSONObject detail) {
