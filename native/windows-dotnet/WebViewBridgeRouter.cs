@@ -82,7 +82,7 @@ namespace DayRhythm
                                 {
                                     alertPayload.theme = string.IsNullOrWhiteSpace(alertPayload.theme) ? _activeTheme : NormalizeTheme(alertPayload.theme);
                                     _activeTheme = alertPayload.theme;
-                                    RunOnUi(() => RouteNativeAlert(alertPayload));
+                                    UnloadAiLlmForAlert(); RunOnUi(() => RouteNativeAlert(alertPayload));
                                 }
                             }
                             else if (string.Equals(msgType, "theme-sync", StringComparison.OrdinalIgnoreCase))

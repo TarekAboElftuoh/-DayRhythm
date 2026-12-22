@@ -25,6 +25,14 @@ namespace DayRhythm.Ai
         }
     }
 
+    internal sealed class AiPackLlmConfig
+    {
+        public string Profile { get; init; } = "";
+        public int Ctx { get; init; } = 2048;
+        public string Model { get; init; } = "";
+        public string Mmproj { get; init; } = "";
+    }
+
     internal sealed class AiPackDefinition
     {
         public string PackId { get; init; } = "";
@@ -34,6 +42,7 @@ namespace DayRhythm.Ai
         public bool Candidate { get; init; }
         public string[] Platforms { get; init; } = Array.Empty<string>();
         public string[] Requires { get; init; } = Array.Empty<string>();
+        public AiPackLlmConfig Llm { get; init; }
         public AiPackFile[] Files { get; init; } = Array.Empty<AiPackFile>();
 
         public bool AppliesToWindows() =>
@@ -162,7 +171,21 @@ namespace DayRhythm.Ai
                 Candidate = el.TryGetProperty("candidate", out var ca) && ca.ValueKind == JsonValueKind.True,
                 Platforms = StrArray(el, "platforms"),
                 Requires = StrArray(el, "requires"),
+                Llm = ParseLlm(el),
                 Files = files.ToArray(),
+            };
+        }
+
+        private static AiPackLlmConfig ParseLlm(JsonElement el)
+        {
+            if (!el.TryGetProperty("llm", out var llm) || llm.ValueKind != JsonValueKind.Object) return null;
+            int ctx = llm.TryGetProperty("ctx", out var c) && c.TryGetInt32(out int cv) && cv > 0 ? cv : 2048;
+            return new AiPackLlmConfig
+            {
+                Profile = Str(llm, "profile"),
+                Ctx = ctx,
+                Model = Str(llm, "model"),
+                Mmproj = Str(llm, "mmproj"),
             };
         }
 

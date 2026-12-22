@@ -24,11 +24,13 @@ internal sealed class AiPackDownloader
     }) { Timeout = Timeout.InfiniteTimeSpan };
 
     private readonly Action<string, object> _dispatch;
+    private readonly Action<string> _onBeforeDelete;
     private readonly SemaphoreSlim _serialLock = new SemaphoreSlim(1, 1);
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _activeCts = new();
     private readonly ConcurrentDictionary<string, string> _liveStates = new();
 
-    internal AiPackDownloader(Action<string, object> dispatchEvent) => _dispatch = dispatchEvent;
+    internal AiPackDownloader(Action<string, object> dispatchEvent, Action<string> onBeforeDelete = null)
+    { _dispatch = dispatchEvent; _onBeforeDelete = onBeforeDelete; }
 
     internal object[] GetAllPackStatuses()
     {
@@ -94,6 +96,7 @@ internal sealed class AiPackDownloader
         CancelExisting(packId);
         _ = Task.Run(() =>
         {
+            _onBeforeDelete?.Invoke(packId);
             AiPackStore.DeletePackAndUnusedRequires(manifest, pack);
             _liveStates.TryRemove(packId, out _);
             Emit(pack, "absent", 0L, manifest.TotalBytesWithRequired(pack), 0L);

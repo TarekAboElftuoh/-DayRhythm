@@ -20,9 +20,35 @@ namespace DayRhythm
         };
 
         private AiPackDownloader _aiPackDownloader;
+        private LocalEmbedService _localEmbedService;
+        private LocalLlmService _localLlmService;
 
         private AiPackDownloader GetAiPackDownloader() =>
-            _aiPackDownloader ??= new AiPackDownloader(DispatchAiEvent);
+            _aiPackDownloader ??= new AiPackDownloader(DispatchAiEvent, UnloadAiPack);
+
+        private LocalEmbedService GetLocalEmbedService() =>
+            _localEmbedService ??= new LocalEmbedService(DispatchAiEvent);
+
+        private LocalLlmService GetLocalLlmService() =>
+            _localLlmService ??= new LocalLlmService(DispatchAiEvent);
+
+        private void UnloadAiPack(string packId)
+        {
+            if (string.Equals(packId, LocalEmbedService.PackId, StringComparison.Ordinal))
+                _localEmbedService?.Unload();
+            else
+                _localLlmService?.Unload(packId);
+        }
+
+        private void UnloadAiLlmForAlert() => _localLlmService?.Unload();
+
+        private void DisposeAiServices()
+        {
+            try { _localLlmService?.Dispose(); } catch { }
+            try { _localEmbedService?.Dispose(); } catch { }
+            _localLlmService = null;
+            _localEmbedService = null;
+        }
 
         private bool TryRouteAi(string type, JsonElement message)
         {
@@ -40,6 +66,9 @@ namespace DayRhythm
                 return true;
 
             string op = opEl.GetString() ?? "";
+            string reqId = message.TryGetProperty("reqId", out var ridEl) && ridEl.ValueKind == JsonValueKind.String
+                ? (ridEl.GetString() ?? "")
+                : "";
             string packId = message.TryGetProperty("packId", out var pidEl) && pidEl.ValueKind == JsonValueKind.String
                 ? (pidEl.GetString() ?? "")
                 : "";
@@ -68,6 +97,15 @@ namespace DayRhythm
                 case "pack.delete":
                     GetAiPackDownloader().Delete(packId);
                     return true;
+                case "embed":
+                    HandleAiEmbed(reqId, message);
+                    return true;
+                case "llm.prompt":
+                    HandleAiLlmPrompt(reqId, packId, message);
+                    return true;
+                case "llm.abort":
+                    _localLlmService?.Abort(reqId);
+                    return true;
                 default:
                     return true;
             }
@@ -86,8 +124,8 @@ namespace DayRhythm
                 packs = GetAiPackDownloader().GetAllPackStatuses(),
                 engines = new
                 {
-                    embed = false,
-                    llm = false,
+                    embed = NativeCore.IsTokenizerAvailable(),
+                    llm = true,
                     stt = false,
                     voiceprint = false,
                 },
@@ -98,12 +136,38 @@ namespace DayRhythm
             };
         }
 
-        private static void HandleAiAccountSet(JsonElement message)
+        private void HandleAiAccountSet(JsonElement message)
         {
             string uid = message.TryGetProperty("uid", out var uidEl) && uidEl.ValueKind == JsonValueKind.String
                 ? (uidEl.GetString() ?? "")
                 : "";
+            _localLlmService?.Abort("");
             AiAccount.SetUid(uid);
+        }
+
+        private void HandleAiEmbed(string reqId, JsonElement message)
+        {
+            string kind = message.TryGetProperty("kind", out var kindEl) && kindEl.ValueKind == JsonValueKind.String
+                ? (kindEl.GetString() ?? "query")
+                : "query";
+            string[] texts = Array.Empty<string>();
+            if (message.TryGetProperty("texts", out var arrEl) && arrEl.ValueKind == JsonValueKind.Array)
+            {
+                int count = arrEl.GetArrayLength();
+                texts = new string[count];
+                int i = 0;
+                foreach (var item in arrEl.EnumerateArray())
+                    texts[i++] = item.ValueKind == JsonValueKind.String ? (item.GetString() ?? "") : "";
+            }
+            GetLocalEmbedService().Embed(reqId, texts, kind);
+        }
+
+        private void HandleAiLlmPrompt(string reqId, string packId, JsonElement message)
+        {
+            string messagesJson = message.TryGetProperty("messages", out var msgEl) ? msgEl.GetRawText() : "[]";
+            string schemaJson = message.TryGetProperty("jsonSchema", out var schEl) ? schEl.GetRawText() : "";
+            int maxTokens = message.TryGetProperty("maxTokens", out var maxEl) && maxEl.TryGetInt32(out int mt) ? mt : 512;
+            GetLocalLlmService().Prompt(reqId, packId, messagesJson, schemaJson, maxTokens);
         }
 
         private void DispatchAiEvent(string eventName, object detail)

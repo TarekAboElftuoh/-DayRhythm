@@ -37,6 +37,77 @@ namespace DayRhythm
             [MarshalAs(UnmanagedType.LPUTF8Str)] string incomingClientId
         );
 
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr dr_tokenizer_load([MarshalAs(UnmanagedType.LPUTF8Str)] string modelPath);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        private static extern void dr_tokenizer_free(IntPtr handle);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        private static extern int dr_tokenizer_encode(
+            IntPtr handle,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string text,
+            int maxTokens,
+            [Out] int[] outIds,
+            out int outLen
+        );
+
+        private static bool? _tokenizerAvailable;
+
+        public static bool IsTokenizerAvailable()
+        {
+            if (_tokenizerAvailable.HasValue) return _tokenizerAvailable.Value;
+            try
+            {
+                if (!NativeLibrary.TryLoad(DllName, typeof(NativeCore).Assembly, null, out IntPtr lib))
+                {
+                    _tokenizerAvailable = false;
+                    return false;
+                }
+                bool ok = NativeLibrary.TryGetExport(lib, "dr_tokenizer_load", out _)
+                    && NativeLibrary.TryGetExport(lib, "dr_tokenizer_encode", out _)
+                    && NativeLibrary.TryGetExport(lib, "dr_tokenizer_free", out _);
+                NativeLibrary.Free(lib);
+                _tokenizerAvailable = ok;
+                return ok;
+            }
+            catch
+            {
+                _tokenizerAvailable = false;
+                return false;
+            }
+        }
+
+        public static IntPtr LoadTokenizer(string modelPath)
+        {
+            if (string.IsNullOrWhiteSpace(modelPath)) return IntPtr.Zero;
+            try { return dr_tokenizer_load(modelPath); }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return IntPtr.Zero; }
+        }
+
+        public static void FreeTokenizer(IntPtr handle)
+        {
+            if (handle == IntPtr.Zero) return;
+            try { dr_tokenizer_free(handle); }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
+        }
+
+        public static int[] Tokenize(IntPtr handle, string text, int maxTokens = 512)
+        {
+            if (handle == IntPtr.Zero || maxTokens <= 0) return null;
+            try
+            {
+                int[] buffer = new int[maxTokens];
+                int rc = dr_tokenizer_encode(handle, text ?? "", maxTokens, buffer, out int len);
+                if (rc != 0 || len <= 0 || len > maxTokens) return null;
+                if (len == maxTokens) return buffer;
+                int[] trimmed = new int[len];
+                Array.Copy(buffer, trimmed, len);
+                return trimmed;
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return null; }
+        }
+
         public static byte[] EncodeSpircFrame(
             uint action,
             uint entityKind,
