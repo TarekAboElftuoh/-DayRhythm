@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Droplets, Lock, Unlock } from 'lucide-react';
+import { Lock, Unlock } from 'lucide-react';
 import type { DailyRhythmPlan, LifeProfile } from '../../types/dayrhythm';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
-import { SettingsCard } from './SettingsCard';
+import { SettingsCard, settingsRow } from './SettingsCard';
 import { GlassSwitch } from '../ui/GlassSwitch';
 import { NUMERIC_FIELD_BOUNDS, type WaterRemindersControl } from './types';
 
@@ -21,7 +21,7 @@ export const WaterBodySection: React.FC<{
   };
 
   return (
-    <SettingsCard title="الماء والجسم" Icon={Droplets}>
+    <SettingsCard title="الماء والجسم" emoji="💧">
       <div className="grid grid-cols-1 sm:grid-cols-3 sm:items-end gap-3 text-start">
         <div className="space-y-2">
           <span className="flex sm:min-h-[36px] items-center text-[var(--text-muted)]">الوزن (كجم)</span>
@@ -50,7 +50,8 @@ export const WaterBodySection: React.FC<{
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-3 text-start">
+      <div>
+      <div className={`${settingsRow} flex-wrap text-start`}>
         <span className="text-ink font-semibold">الهدف اليومي للماء</span>
         <span className="font-mono-tabular text-[var(--dr-aqua)]">
           العادي {previewPlan.normalTargetCups} كوب ({previewPlan.normalTargetMl} مل) · الصيام {previewPlan.fastingTargetCups} كوب ({previewPlan.fastingMinTargetMl} مل)
@@ -58,7 +59,7 @@ export const WaterBodySection: React.FC<{
       </div>
 
       {reminders && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-start">
+        <div className={`${settingsRow} flex-wrap text-start`}>
           <span id="water-reminders-label" className="text-ink font-semibold">تذكير الماء</span>
           <div className="ms-auto flex items-center gap-2">
             {reminders.permission !== 'granted' && reminders.permission !== 'unsupported' && (
@@ -74,6 +75,7 @@ export const WaterBodySection: React.FC<{
           </div>
         </div>
       )}
+      </div>
     </SettingsCard>
   );
 };

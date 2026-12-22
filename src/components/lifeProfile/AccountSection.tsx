@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LogIn, LogOut, UserRound } from 'lucide-react';
+import { LogIn, LogOut } from 'lucide-react';
 import { APP_VERSION } from '../../types/dayrhythm';
 import { signInWithGoogleCalendar } from '../../services/googleCalendarAuth';
 import { CloudBackupSection } from './CloudBackupSection';
@@ -43,7 +43,7 @@ export const AccountSection: React.FC<{
   };
 
   return (
-    <SettingsCard title="الحساب والنسخ" Icon={UserRound}>
+    <SettingsCard title="الحساب والنسخ" emoji="🔐">
       {calendarConnected ? (
         onSignOut && (
           <GlassButton
@@ -57,7 +57,7 @@ export const AccountSection: React.FC<{
           </GlassButton>
         )
       ) : (
-        <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3 space-y-2 text-start">
+        <div className="space-y-2 text-start">
           <div className="space-y-1">
             <div className="font-semibold text-ink">ربط حساب <bdi dir="ltr">Google</bdi></div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">

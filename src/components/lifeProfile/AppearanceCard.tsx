@@ -1,5 +1,5 @@
 import React from 'react';
-import { SunMoon } from 'lucide-react';
+
 import type { DailyRhythmPlan, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../../app/autoSunThemeStore';
 import { haptic } from '../../services/hapticBridge';
 import { GlassSwitch } from '../ui/GlassSwitch';
-import { SettingsCard } from './SettingsCard';
+import { SettingsCard, settingsRow } from './SettingsCard';
 import { TimeText } from '../ui/TimeText';
 
 export const AppearanceCard: React.FC<{
@@ -24,10 +24,10 @@ export const AppearanceCard: React.FC<{
   const maghrib12h = formatMinutes12h(maghribMin, 'ar');
 
   return (
-    <SettingsCard title="المظهر والشعار" Icon={SunMoon}>
+    <SettingsCard title="المظهر والشعار" emoji="🎨">
       <label
         htmlFor="auto-sun-theme-switch"
-        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
+        className={`${settingsRow} text-start cursor-pointer`}
       >
         <div className="min-w-0 space-y-1">
           <span id="auto-sun-theme-label" className="text-ink font-semibold block">
@@ -51,7 +51,7 @@ export const AppearanceCard: React.FC<{
       </label>
 
       {onOpenLogoPicker && (
-        <div className="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-3 text-xs text-start">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-start">
           <div className="flex items-center gap-3 min-w-0">
             {activeBrandLogo?.src && (
               <img

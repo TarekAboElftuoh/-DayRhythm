@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarCheck, Globe, Leaf, Plane } from 'lucide-react';
+import { Globe, Leaf, Plane } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { SettingsCard, chipClass } from './SettingsCard';
 
@@ -11,7 +11,7 @@ export const DayModesSection: React.FC<{
   travelActive: boolean;
   onOpenTravel: () => void;
 }> = (p) => (
-  <SettingsCard title="اليوم والأوضاع" Icon={CalendarCheck}>
+  <SettingsCard title="اليوم والأوضاع" emoji="🗓️">
     <div className="grid grid-cols-3 gap-2 w-full">
       <button
         type="button"

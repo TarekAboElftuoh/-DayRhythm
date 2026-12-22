@@ -1,5 +1,5 @@
 import React from 'react';
-import { Power, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { APP_VERSION } from '../../types/dayrhythm';
 import type { UpdateCheckResult } from '../../services/updateCheckService';
 import { GlassButton } from '../ui/GlassButton';
@@ -24,7 +24,7 @@ export const PcSystemGroup: React.FC<PcSystemGroupProps> = ({
   isCheckingUpdates = false,
   availableUpdate = null,
 }) => (
-  <SettingsGroup title="النظام" Icon={Power}>
+  <SettingsGroup title="النظام" emoji="🔄">
     {isNativeWindowsExe && (
       <SettingsRow
         id="win-autolaunch-label"

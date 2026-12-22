@@ -1,17 +1,16 @@
 import React from 'react';
 import { flatSurface } from '../ui/sheetTokens';
-
-type Icon = React.ComponentType<{ className?: string; strokeWidth?: number }>;
+import { SectionEmoji } from '../ui/SettingsGroup';
 
 /** Card shell shared by the Settings sections. */
 export const SettingsCard: React.FC<{
   title: string;
-  Icon: Icon;
+  emoji: string;
   children: React.ReactNode;
-}> = ({ title, Icon: SectionIcon, children }) => (
+}> = ({ title, emoji, children }) => (
   <section dir="rtl" className={`settings-card rounded-2xl border p-4 space-y-3 text-xs ${flatSurface}`}>
     <h3 className="text-sm font-bold text-ink flex items-center gap-2">
-      <SectionIcon strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+      <SectionEmoji emoji={emoji} />
       <span>{title}</span>
     </h3>
     {children}

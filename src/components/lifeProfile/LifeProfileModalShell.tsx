@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Drawer } from 'vaul';
-import { Sparkles } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { keepOpenUnlessOverlayTap } from '../travel/constants';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { sheetTitle } from '../ui/sheetTokens';
@@ -32,7 +32,7 @@ export const LifeProfileModalShell: React.FC<{
             aria-describedby={undefined}
             aria-modal="true"
             onPointerDownOutside={keepOpenUnlessOverlayTap}
-            aria-label="الإعدادات والثوابت وذاكرة Gemini"
+            aria-label="الإعدادات"
             className={`bg-[var(--dr-modal-surface)] border-hairline fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom)-var(--dr-alert-space,0px))] md:max-w-2xl md:mx-auto flex-col overflow-hidden rounded-[28px] border text-ink outline-none`}
           >
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
@@ -40,8 +40,8 @@ export const LifeProfileModalShell: React.FC<{
             </div>
             {renderFormContent(
               <Drawer.Title className={`${sheetTitle} flex items-center gap-2`}>
-                <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-                <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
+                <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                <span>الإعدادات</span>
               </Drawer.Title>,
               true
             )}
@@ -56,14 +56,14 @@ export const LifeProfileModalShell: React.FC<{
       isOpen={isOpen}
       onClose={onClose}
       dir="rtl"
-      ariaLabel="الإعدادات والثوابت وذاكرة Gemini"
+      ariaLabel="الإعدادات"
       backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4 md:pb-[calc(20px+var(--dr-alert-h,0px))]"
       panelClassName="w-full max-w-3xl flex items-center justify-center rounded-2xl overflow-hidden"
     >
       {renderFormContent(
         <h2 className={`${sheetTitle} flex items-center gap-2`}>
-          <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
-          <span>الإعدادات والثوابت وذاكرة <bdi dir="ltr">Gemini</bdi></span>
+          <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+          <span>الإعدادات</span>
         </h2>,
         false
       )}

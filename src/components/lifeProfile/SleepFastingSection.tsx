@@ -1,5 +1,5 @@
 import React from 'react';
-import { Moon } from 'lucide-react';
+
 import type { DailyRhythmPlan, LifeProfile } from '../../types/dayrhythm';
 import type { WorkDayNapPolicy } from '../../types/rhythm/profile';
 import { ARABIC_WEEKDAYS, formatDurationAr } from '../../engines/lifeRhythmEngine';
@@ -9,7 +9,7 @@ import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { GlassSwitch } from '../ui/GlassSwitch';
 import { GlassAccordion } from '../ui/GlassAccordion';
 import { haptic } from '../../services/hapticBridge';
-import { SettingsCard } from './SettingsCard';
+import { SettingsCard, settingsRow } from './SettingsCard';
 import { SLEEP_HOURS_MAX, SLEEP_HOURS_MIN, applySleepHours, sleepHoursOf } from './draftState';
 import { TimeText } from '../ui/TimeText';
 
@@ -39,7 +39,7 @@ export const SleepFastingSection: React.FC<{
   const napDuration = previewPlan.qailulahDurationMin ?? 0;
 
   return (
-    <SettingsCard title="النوم والصيام" Icon={Moon}>
+    <SettingsCard title="النوم والصيام" emoji="😴">
       <div className="space-y-2 text-start">
         <span className="text-[var(--text-muted)] block">أيام الصيام الأسبوعية</span>
         <div className="grid grid-cols-7 gap-1">
@@ -74,7 +74,7 @@ export const SleepFastingSection: React.FC<{
 
       <label
         htmlFor="enable-wake-alarm-switch"
-        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
+        className={`${settingsRow} text-start cursor-pointer`}
       >
         <span id="enable-wake-alarm-label" className="text-ink font-semibold">منبه الاستيقاظ</span>
         <GlassSwitch
@@ -88,7 +88,7 @@ export const SleepFastingSection: React.FC<{
         />
       </label>
 
-      <div className="glass-card flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline px-3 py-3 text-start">
+      <div className={`${settingsRow} flex-wrap text-start`}>
         <div className="flex items-center gap-2 font-mono-tabular text-ink">
           <span>
             <TimeText value={formatMinutes12h(previewPlan.bedtimeMin)} /> ← <TimeText value={formatMinutes12h(previewPlan.wakeMin)} />
@@ -129,7 +129,7 @@ export const SleepFastingSection: React.FC<{
           </div>
           <label
             htmlFor="sunnah-nap-switch"
-            className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-start cursor-pointer"
+            className={`${settingsRow} text-start cursor-pointer`}
           >
             <span id="sunnah-nap-label" className="text-ink font-semibold">قيلولة السنة (20 د)</span>
             <GlassSwitch

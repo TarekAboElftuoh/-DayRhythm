@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, Shield, X } from 'lucide-react';
+import { Check, ChevronDown, Copy, X } from 'lucide-react';
 import { useScreenShield } from '../../hooks/useScreenShield';
 import { getAndroidBridge } from '../../services/nativeBridgeTypes';
 import { methodLabel, readAndroidShieldReport, stageLabel } from '../lifeProfile/shieldCapability';
@@ -85,7 +85,7 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
   const brightnessText = cap ? methodLabel(cap.brightnessMethod) : 'غير متاح';
 
   return (
-    <SettingsGroup title="درع الشاشة على الهاتف" Icon={Shield}>
+    <SettingsGroup title="درع الشاشة على الهاتف" emoji="🌙">
       <div className="py-2.5 space-y-2.5 text-xs">
         {androidReport && (
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -106,7 +106,7 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
         )}
 
         {cap && (
-          <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] px-3">
+          <div className="border-t border-hairline">
             <button
               type="button"
               onClick={() => setCapsOpen((v) => !v)}
@@ -142,7 +142,7 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
         )}
 
         {!nativeStatus?.hasSecureSettings && (
-          <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] px-3">
+          <div className="border-t border-hairline">
             <button
               type="button"
               onClick={() => setAdbOpen((v) => !v)}

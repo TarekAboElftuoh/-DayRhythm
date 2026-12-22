@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Brain, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { MemoryCategory, MemoryItem } from '../../types/dayrhythm';
 import { MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
 import { MemoryList } from '../MemoryList';
@@ -137,7 +137,7 @@ export const GeminiMemorySection: React.FC<{
 }> = ({ isOpen, memories, onAddMemory, onUpdateMemory, onDeleteMemory }) => (
   <div className="space-y-4">
     <GeminiApiKeySection isOpen={isOpen} />
-    <SettingsCard title={`الذاكرة الدائمة (${memories.length})`} Icon={Brain}>
+    <SettingsCard title={`الذاكرة الدائمة (${memories.length})`} emoji="📖">
       <PermanentMemoryEditor
         memories={memories}
         onAddMemory={onAddMemory}

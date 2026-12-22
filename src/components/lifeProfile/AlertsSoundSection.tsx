@@ -44,7 +44,7 @@ export const AlertsSoundSection: React.FC<{
   const pauseSec = Math.min(6, draft.ringPauseSeconds ?? 2);
 
   return (
-    <SettingsCard title="التنبيهات والصوت" Icon={Volume2}>
+    <SettingsCard title="التنبيهات والصوت" emoji="🔔">
       <div className="space-y-2 text-start">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-semibold text-ink">مدة التأجيل الافتراضية</span>
@@ -122,7 +122,7 @@ export const AlertsSoundSection: React.FC<{
         <button
           type="button"
           onClick={onOpenDeviceTab}
-          className="dr-press glass-card w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-hairline px-3 py-3 text-start text-ink hover:border-[var(--dr-aqua)]/40 transition-colors cursor-pointer"
+          className="dr-press w-full min-h-[44px] flex items-center justify-between gap-2 border-t border-hairline py-2 text-start text-ink hover:text-[var(--dr-aqua)] transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2 font-semibold">
             <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />

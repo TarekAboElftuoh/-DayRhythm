@@ -114,7 +114,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
             </div>
           </div>
 
-          <div className="divide-y divide-hairline rounded-xl border border-hairline bg-[var(--bg-surface)] px-3">
+          <div className="divide-y divide-hairline border-t border-hairline">
             {SESSION_ORDER.map((id) => (
               <SunlightSessionRow
                 key={id}

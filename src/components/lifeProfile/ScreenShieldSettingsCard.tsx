@@ -1,10 +1,10 @@
 import React from 'react';
-import { RotateCcw, Shield } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { formatEpochClock12h } from '../../engines/screenShieldEngine';
 import { useScreenShield } from '../../hooks/useScreenShield';
 import { haptic } from '../../services/hapticBridge';
 import { GlassSwitch } from '../ui/GlassSwitch';
-import { SettingsCard } from './SettingsCard';
+import { SettingsCard, settingsRow } from './SettingsCard';
 import { TimeText } from '../ui/TimeText';
 
 const STAGE_TITLE_AR: Record<0 | 1 | 2 | 3, string> = {
@@ -27,10 +27,10 @@ export const ScreenShieldSettingsCard: React.FC<{
   });
 
   return (
-    <SettingsCard title="درع الشاشة قبل النوم" Icon={Shield}>
+    <SettingsCard title="درع الشاشة قبل النوم" emoji="🌙">
       <label
         htmlFor="screen-shield-enabled-switch"
-        className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
+        className={`${settingsRow} text-start cursor-pointer`}
       >
         <div className="min-w-0 space-y-1">
           <span id="screen-shield-enabled-label" className="text-ink font-semibold block">
@@ -53,7 +53,7 @@ export const ScreenShieldSettingsCard: React.FC<{
 
       {prefs.enabled && (
         <>
-          <div className="glass-card rounded-xl border border-hairline px-3 py-3 space-y-2 text-start">
+          <div className="space-y-2 py-1 text-start">
             {payload.stages.map((s) => (
               <div key={s.stage} className="flex items-center justify-between gap-2 text-ink">
                 <span className="truncate">{STAGE_TITLE_AR[s.stage]}</span>

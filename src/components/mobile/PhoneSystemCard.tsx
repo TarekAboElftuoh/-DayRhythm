@@ -17,7 +17,7 @@ export const PhoneSystemCard: React.FC<PhoneSystemCardProps> = ({
   isCheckingUpdates = false,
   availableUpdate = null,
 }) => (
-  <SettingsGroup title="النظام" Icon={RefreshCw}>
+  <SettingsGroup title="النظام" emoji="🔄">
     <SettingsRow
       label="التحديثات"
       hint={

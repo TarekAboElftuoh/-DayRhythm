@@ -1,11 +1,11 @@
 import React from 'react';
-import { VolumeX } from 'lucide-react';
+
 import type { LifeProfile } from '../../types/dayrhythm';
 import type { SanctuarySilenceMode } from '../../services/cloudStateService';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
 import { PrayerDurationControls } from './PrayerDurationControls';
-import { SettingsCard } from './SettingsCard';
+import { SettingsCard, settingsRow } from './SettingsCard';
 import { GlassSwitch } from '../ui/GlassSwitch';
 
 const SILENCE_OPTIONS: ReadonlyArray<{ id: SanctuarySilenceMode; title: string; desc: string }> = [
@@ -30,13 +30,13 @@ export const PrayerSettingsSection: React.FC<{
   adhanOverrideSilent,
   onToggleAdhanOverrideSilent,
 }) => (
-  <SettingsCard title="الصلاة" Icon={VolumeX}>
+  <SettingsCard title="الصلاة" emoji="🕌">
     {(onToggleIncludePrayerAnchors || onToggleAdhanOverrideSilent) && (
-      <div className="space-y-2">
+      <div>
         {onToggleIncludePrayerAnchors && (
           <label
             htmlFor="include-prayer-anchors-switch"
-            className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
+            className={`${settingsRow} text-start cursor-pointer`}
           >
             <span id="include-prayer-anchors-label" className="text-xs font-semibold text-ink">
               تنبيه الأذان
@@ -52,7 +52,7 @@ export const PrayerSettingsSection: React.FC<{
         {onToggleAdhanOverrideSilent && (
           <label
             htmlFor="adhan-override-silent-switch"
-            className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
+            className={`${settingsRow} text-start cursor-pointer`}
           >
             <span id="adhan-override-silent-label" className="text-xs font-semibold text-ink">
               نداء الأذان أثناء الصمت

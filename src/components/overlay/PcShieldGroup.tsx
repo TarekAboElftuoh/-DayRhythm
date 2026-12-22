@@ -1,5 +1,4 @@
 import React from 'react';
-import { Monitor } from 'lucide-react';
 import { useScreenShield } from '../../hooks/useScreenShield';
 import { haptic } from '../../services/hapticBridge';
 import { ShieldCapabilityStatus } from '../lifeProfile/ShieldCapabilityStatus';
@@ -30,7 +29,7 @@ export const PcShieldGroup: React.FC<PcShieldGroupProps> = ({
   });
 
   return (
-    <SettingsGroup title="درع الشاشة على ويندوز" Icon={Monitor}>
+    <SettingsGroup title="درع الشاشة على ويندوز" emoji="🌙">
       <SettingsRow
         id="pc-shield-grayscale-label"
         label="تدرّج رمادي (المرحلتان 2 و3)"

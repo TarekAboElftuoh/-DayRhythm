@@ -1,13 +1,6 @@
 import { DEFAULT_TZ } from '../../engines/prayer/defaultTimeZone';
 import React from 'react';
-import {
-  BatteryCharging,
-  BellRing,
-  MapPin,
-  RefreshCw,
-  RotateCcw,
-  Volume2,
-} from 'lucide-react';
+import { BellRing, RefreshCw, RotateCcw, Volume2 } from 'lucide-react';
 import { QUIET_MODE_LABELS } from '../../engines/i18n';
 import { ChargeLimitControl } from '../ChargeLimitControl';
 import { GlassButton } from '../ui/GlassButton';
@@ -49,7 +42,7 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
   hasShakeUndoActive,
   onTriggerShakeUndo,
 }) => (
-  <SettingsGroup title="تنبيهات شحن الهاتف" Icon={BatteryCharging}>
+  <SettingsGroup title="تنبيهات شحن الهاتف" emoji="🔋">
       <SettingsRow
         label="حالة البطارية"
         hint={
@@ -162,7 +155,7 @@ export const PhoneGpsCard: React.FC<PhoneGpsCardProps> = ({
   onRefreshGps,
   gpsSyncing,
 }) => (
-  <SettingsGroup title="توحيد GPS مع الكمبيوتر" Icon={MapPin}>
+  <SettingsGroup title="توحيد GPS مع الكمبيوتر" emoji="📍">
     <SettingsRow
       stacked
       label={activeLocation?.nameAr || 'جاري تحديد الموقع...'}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { BellRing, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import {
   getDesktopVolume,
   previewFamilyBurst,
@@ -55,7 +55,7 @@ export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
   };
 
   return (
-    <SettingsGroup title="الصوت والتنبيهات" Icon={BellRing}>
+    <SettingsGroup title="الصوت والتنبيهات" emoji="🔔">
       <SettingsRow
         stacked
         label={

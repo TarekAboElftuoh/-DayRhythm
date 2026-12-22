@@ -5,7 +5,6 @@ import {
   CircleCheck,
   Droplets,
   Moon,
-  Sparkles,
   Sun,
   Sunrise,
   Sunset,
@@ -50,7 +49,7 @@ const PREVIEWS: Preview[] = [
   { label: 'بداية جلسة الشمس (صباح)', Icon: Sunrise, emoji: '🌅', title: 'ابدأ جلسة شمس الصباح الآن', category: 'general', soundFamily: 'sunrise', source: 'الأشعة المفيدة' },
   { label: 'جلسة الشمس (ظهر)', Icon: Sun, emoji: '🌤️', title: 'ابدأ جلسة شمس الظهيرة الآن', category: 'general', soundFamily: 'noon_sun', source: 'الأشعة المفيدة' },
   { label: 'الشمس الحمراء / الغروب', Icon: Sunset, emoji: '🌇', title: 'الشمس الحمراء · الساعة الذهبية', category: 'general', soundFamily: 'sunset', source: 'مواقيت شمسية' },
-  { label: 'انتهاء جلسة الشمس', Icon: Sparkles, emoji: '✨', title: 'انتهت جلسة الشمس', category: 'general', soundFamily: 'sunlight_end', description: 'اكتملت مدة التعرّض للشمس اليوم', source: 'الأشعة المفيدة' },
+  { label: 'انتهاء جلسة الشمس', Icon: Sun, emoji: '☀️', title: 'انتهت جلسة الشمس', category: 'general', soundFamily: 'sunlight_end', description: 'اكتملت مدة التعرّض للشمس اليوم', source: 'الأشعة المفيدة' },
   { label: 'عادة يومية', Icon: CircleCheck, emoji: '✅', title: 'عادة يومية', category: 'walk_health', soundFamily: 'habit_done', source: 'العادات' },
 ];
 

@@ -1,10 +1,10 @@
 import React from 'react';
-import { Compass, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import type { LifeProfile } from '../../types/dayrhythm';
 import { getTimeZoneUtcOffsetHours } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
 import { GlassSwitch } from '../ui/GlassSwitch';
-import { SettingsCard } from './SettingsCard';
+import { SettingsCard, settingsRow } from './SettingsCard';
 
 export const LocationSection: React.FC<{
   draft: LifeProfile;
@@ -14,8 +14,9 @@ export const LocationSection: React.FC<{
 }> = ({ draft, updateDraft, onDetectGpsLocation, isDetectingGps }) => {
   const utcOffset = getTimeZoneUtcOffsetHours(draft.currentTimeZone);
   return (
-    <SettingsCard title="الموقع" Icon={Compass}>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-3 text-start">
+    <SettingsCard title="الموقع" emoji="📍">
+      <div>
+      <div className={`${settingsRow} flex-wrap text-start`}>
         <div className="min-w-0 space-y-1">
           <div className="font-semibold text-ink">{draft.currentCityName}</div>
           <bdi dir="ltr" className="block font-mono-tabular text-[var(--text-muted)]">
@@ -31,7 +32,7 @@ export const LocationSection: React.FC<{
         </button>
       </div>
 
-      <div className="glass-card flex items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start">
+      <div className={`${settingsRow} text-start`}>
         <span id="auto-location-sync-label" className="text-ink leading-relaxed">
           تحديث الموقع ومواقيت الصلاة تلقائياً عبر <bdi dir="ltr">GPS</bdi>
         </span>
@@ -43,6 +44,7 @@ export const LocationSection: React.FC<{
             updateDraft((p) => ({ ...p, autoLocationSync: checked }));
           }}
         />
+      </div>
       </div>
     </SettingsCard>
   );
