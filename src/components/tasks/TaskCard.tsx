@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { m, useDragControls } from 'framer-motion';
-import { CalendarClock, CircleCheck, ChevronDown, Circle, GripVertical, Trash2 } from 'lucide-react';
+import { CalendarClock, CircleCheck, ChevronDown, GripVertical, Trash2 } from 'lucide-react';
 import { previewFamilyBurst } from '../../engines/audio/tones';
 import { haptic } from '../../services/hapticBridge';
 import type { TaskPriority } from '../../types/rhythm/dayTask';
@@ -9,6 +9,7 @@ import { subtaskProgress } from '../dashboard/subtaskOps';
 import { EmojiText } from '../EmojiText';
 import { FluentEmoji } from '../FluentEmoji';
 import { useSweep } from '../../hooks/useSweep';
+import { CompletionCheckIcon, InkStrikeTitle } from '../ui/CompletionInk';
 import { GlassCounter } from '../ui/GlassCounter';
 import { QuickDeferRow } from './QuickDeferRow';
 import { SubtaskChecklist } from './SubtaskChecklist';
@@ -31,13 +32,11 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
   const [deferOpen, setDeferOpen] = useState(false);
   const controls = useDragControls();
   const { ref: sweepRef, fireSweep } = useSweep<HTMLDivElement>();
-  const toggledRef = useRef(false);
   /** A mouse swipe ends in a click on whatever it started on; that click must not act. */
   const swiped = useRef(false);
   const prio = useRef<{ y: number; start: TaskPriority; moved: boolean } | null>(null);
 
   const toggleDone = () => {
-    toggledRef.current = true;
     haptic('click');
     if (!task.completed) {
       previewFamilyBurst('habit_done');
@@ -129,10 +128,10 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
             aria-describedby={hasActions ? metaId : undefined}
             className="dr-press col-start-2 col-end-4 row-start-1 min-h-11 min-w-0 py-1 text-start cursor-pointer [&>span]:flex-wrap @min-[504px]:col-end-3"
           >
-            <span className={`block text-sm leading-6 font-medium [overflow-wrap:anywhere] ${task.completed ? 'text-[var(--text-muted)] line-through' : 'text-ink'}`}>
+            <InkStrikeTitle completed={task.completed} multilineCapable className="text-sm leading-6 font-medium">
               {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
               <TaskTitle title={task.title} />
-            </span>
+            </InkStrikeTitle>
             {!hasActions && meta}
           </button>
 
@@ -194,15 +193,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
             )}
           </div>
           <button type="button" onClick={toggleDone} className="dr-press col-start-4 row-start-1 flex size-12 items-center justify-center text-[var(--text-muted)] cursor-pointer @min-[504px]:row-end-3" aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}>
-            <m.span
-              key={String(task.completed)}
-              initial={toggledRef.current ? { scale: 0.6 } : false}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 700, damping: 24 }}
-              className="inline-flex"
-            >
-              {task.completed ? <CircleCheck strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-success)]" /> : <Circle strokeWidth={1.75} className="h-5 w-5" />}
-            </m.span>
+            <CompletionCheckIcon completed={task.completed} sizeClassName="h-5 w-5" />
           </button>
         </div>
         {showDefer && deferOpen && <QuickDeferRow task={task} todayIso={todayIso} tomorrowIso={tomorrowIso} onPatch={onPatch} onClose={() => setDeferOpen(false)} />}

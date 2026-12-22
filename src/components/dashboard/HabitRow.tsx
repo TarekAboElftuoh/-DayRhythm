@@ -1,6 +1,6 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import { m } from 'framer-motion';
-import { CircleCheck, Circle, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { magnetLabelAr } from '../../engines/rhythm/habitMagnet';
@@ -10,11 +10,11 @@ import type { AppLanguage, DynamicHabit, ResolvedHabitPlacement } from '../../ty
 import { useSweep } from '../../hooks/useSweep';
 import { EmojiText } from '../EmojiText';
 import { FluentEmoji } from '../FluentEmoji';
+import { CompletionCheckIcon, InkStrikeTitle } from '../ui/CompletionInk';
 import { GlassButton } from '../ui/GlassButton';
 import { TimeRange } from '../ui/TimeText';
 
 const HABIT_LAYOUT_SPRING = { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.9 };
-const CHECK_POP_SPRING = { type: 'spring' as const, stiffness: 700, damping: 24 };
 
 export interface HabitRowProps {
   item: ResolvedHabitPlacement;
@@ -30,10 +30,8 @@ export const HabitRow: React.FC<HabitRowProps> = ({
   const { habit, dueToday, completedToday, skippedReasonAr, slot, isFallbackSlot, isFlexibleUnplaced } = item;
   const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[item.activeAnchor ?? habit.anchor];
   const { ref: sweepRef, fireSweep } = useSweep<HTMLDivElement>();
-  const toggledRef = useRef(false);
 
   const handleToggle = () => {
-    toggledRef.current = true;
     haptic('click');
     if (!completedToday) fireSweep();
     onToggleToday?.(habit.id);
@@ -54,24 +52,16 @@ export const HabitRow: React.FC<HabitRowProps> = ({
           aria-label={completedToday ? `إلغاء إنجاز ${habit.title}` : `إنجاز ${habit.title}`}
           className="shrink-0"
         >
-          <m.span
-            key={String(completedToday)}
-            initial={toggledRef.current ? { scale: 0.6 } : false}
-            animate={{ scale: 1 }}
-            transition={CHECK_POP_SPRING}
-            className="inline-flex"
-          >
-            {completedToday ? (
-              <CircleCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)]" />
-            ) : (
-              <Circle strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] hover:text-[var(--dr-aqua)]" />
-            )}
-          </m.span>
+          <CompletionCheckIcon
+            completed={completedToday}
+            sizeClassName="h-4 w-4"
+            uncheckedClassName="text-[var(--text-muted)] hover:text-[var(--dr-aqua)]"
+          />
         </GlassButton>
         <div className="min-w-0 flex-1">
-          <div className={`font-medium truncate ${completedToday ? 'line-through text-[var(--text-muted)]' : 'text-ink'}`}>
+          <InkStrikeTitle completed={completedToday} className="font-medium">
             <EmojiText text={habit.title} size={14} />
-          </div>
+          </InkStrikeTitle>
           <div className="mt-0.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap text-[13px] text-[var(--text-muted)] [&>*]:shrink-0">
             <span className="min-w-0 shrink! truncate">
               <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
