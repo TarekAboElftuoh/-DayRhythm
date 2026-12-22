@@ -1,7 +1,7 @@
-/* AMOLED night sky turning over living water: one fixed host behind the page (AppShell).
-   Every layer moves by transform and opacity only, so the compositor does all the work.
-   Text sits straight on the sky only in the page header, so light there stays below
-   #004C44 (4.5:1 for --text-muted). The bright water starts lower, behind smoked cards. */
+/* AMOLED night: white stars turning over black water, one fixed host behind the page
+   (AppShell). Strictly neutral: the base is #000000 and every light is pure white.
+   Layers move by transform and opacity only, so the compositor does all the work.
+   The water starts below the page header, behind the smoked cards. */
 @layer components {
   .dr-sky {
     position: fixed;
@@ -9,9 +9,7 @@
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
-    background:
-      linear-gradient(180deg, transparent 24%, #00302e 46%, #004540 72%, #002c30 100%),
-      #000000;
+    background: #000000;
   }
 
   html.theme-sun .dr-sky { display: none; }
@@ -22,14 +20,8 @@
     will-change: transform, opacity;
   }
 
-  .dr-sky__aurora {
-    inset: -8%;
-    background:
-      radial-gradient(72% 20% at 24% 24%, rgb(16 185 129 / var(--sky-emerald, 46%)), transparent 100%),
-      radial-gradient(62% 26% at 88% 36%, rgb(45 212 191 / 40%), transparent 100%),
-      radial-gradient(90% 26% at 40% 62%, rgb(20 160 150 / 30%), transparent 100%);
-    animation: dr-sky-breathe 14s ease-in-out infinite alternate;
-  }
+  /* No color wash: the background stays pure black. */
+  .dr-sky > .dr-sky__aurora { display: none; }
 
   /* Square and at least one viewport diagonal wide, so no angle uncovers a corner.
      Centred by margin: transform holds the rotation alone. */
@@ -53,8 +45,7 @@
     animation-duration: 260s;
   }
 
-  /* Dims only the stars behind the page header, where they would read as Arabic dots.
-     The aurora and water paint above it and keep their full colour. */
+  /* Dims only the stars behind the page header, where they would read as Arabic dots. */
   .dr-sky__veil {
     position: absolute;
     inset: 0 0 auto;
@@ -63,7 +54,6 @@
   }
 
   @media (min-width: 768px) {
-    .dr-sky { --sky-emerald: 37%; }
     .dr-sky__veil { height: 202px; }
   }
 
@@ -84,19 +74,14 @@
     to { transform: rotate(360deg); }
   }
 
-  @keyframes dr-sky-breathe {
-    from { opacity: 0.78; transform: translate3d(-3%, 0, 0) scale(1); }
-    to { opacity: 1; transform: translate3d(3%, 1%, 0) scale(1.06); }
-  }
-
   @keyframes dr-sky-drift {
-    from { opacity: 0.62; transform: translate3d(-5%, 0, 0) scale(1.02); }
-    to { opacity: 0.95; transform: translate3d(5%, 2%, 0) scale(1.1); }
+    from { opacity: 0.16; transform: translate3d(-5%, 0, 0) scale(1.02); }
+    to { opacity: 0.26; transform: translate3d(5%, 2%, 0) scale(1.1); }
   }
 
   @keyframes dr-sky-drift-deep {
-    from { opacity: 0.55; transform: translate3d(4%, 2%, 0) scale(-1.24, 1.16); }
-    to { opacity: 0.3; transform: translate3d(-4%, 0, 0) scale(-1.12, 1.04); }
+    from { opacity: 0.15; transform: translate3d(4%, 2%, 0) scale(-1.24, 1.16); }
+    to { opacity: 0.08; transform: translate3d(-4%, 0, 0) scale(-1.12, 1.04); }
   }
 
   @media (prefers-reduced-motion: reduce) {
