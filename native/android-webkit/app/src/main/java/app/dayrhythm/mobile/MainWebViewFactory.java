@@ -54,8 +54,8 @@ final class MainWebViewFactory {
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(webView, true);
-        webView.addJavascriptInterface(
-                bridge, "DayRhythmNative");
+        webView.addJavascriptInterface(bridge, "DayRhythmNative");
+        AiBridge.attach(webView);
         webView.setWebViewClient(new AppWebViewClient(activity, assetLoader, battery));
         webView.setWebChromeClient(new AppWebChromeClient(activity, assetLoader, permissions));
         root.addView(webView, new FrameLayout.LayoutParams(
