@@ -19,9 +19,9 @@
     border: 1px solid rgb(255 255 255 / 8%);
   }
 
-  /* Raised tone on the black canvas; the gradient line is the only top highlight */
+  /* The gradient line is the only top highlight */
   .glass-card {
-    --glass-base: #040706;
+    --glass-base: #000000;
     --glass-peak: rgb(224 255 246 / 68%);
     background-size: 67% 1px, auto;
     box-shadow:
