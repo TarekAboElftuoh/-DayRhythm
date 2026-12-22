@@ -1,7 +1,8 @@
 import React, { Suspense, lazy } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'framer-motion';
+// Reserve the Assistant shell during the first lazy load.
+import '../components/GeminiAssistantView.css';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { isMobileDevice } from '../services/platform';
 import { AppDashboardTab } from './AppDashboardTab';
 import { Skeleton } from '../components/ui/Skeleton';
 import type { AppControllerModel } from './useAppController';
@@ -10,34 +11,61 @@ const MobilePreviewView = lazy(() => import('../components/MobilePreviewView').t
 const OverlaySimulatorView = lazy(() => import('../components/OverlaySimulatorView').then((m) => ({ default: m.OverlaySimulatorView })));
 const GeminiAssistantView = lazy(() => import('../components/GeminiAssistantView').then((m) => ({ default: m.GeminiAssistantView })));
 
+// Only the current panel sets the scroll height. Exits share its origin.
+function TabPanel({ active, children, className = '' }: React.PropsWithChildren<{
+  active?: boolean;
+  className?: string;
+}>) {
+  const present = useIsPresent();
+  const reduced = useReducedMotion();
+  const visible = active !== false && present;
+  const panel = React.useRef<HTMLDivElement>(null);
+
+  // Keep the chat viewport stable while a taller page fades in underneath it.
+  React.useLayoutEffect(() => {
+    const node = panel.current;
+    if (!active || !node) return;
+    const observer = new ResizeObserver(() => {
+      node.style.setProperty('--chat-height', node.offsetHeight + 'px');
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [active]);
+  return (
+    <m.div
+      ref={panel}
+      inert={!visible}
+      aria-hidden={!visible}
+      className={visible ? className : active === false
+        ? 'pointer-events-none absolute inset-x-0 top-0 flex flex-col h-[var(--chat-height)] overflow-clip'
+        : 'pointer-events-none absolute inset-0 overflow-clip'}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: active === false ? 0 : 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reduced ? 0 : 0.19, ease: 'easeOut' }}
+    >
+      {children}
+    </m.div>
+  );
+}
+
 export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
     activeTab, language, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, hydrationToday, medications, quietMode, quietRemainingSec, needsAuth, authUser, isLoggingIn, calendarEvents, dayTasks, loadingEvents, chatMessages, setChatMessages, handleGoogleSignIn, handleGoogleSignOut, refreshWorkspace, handleExecuteCalendarActions, handleExecuteTaskActions, batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, smartChargeAlertEnabled, handleToggleSmartChargeAlertEnabled, firestoreSynced, googleDriveSynced, lifeProfile, setIsLifeProfileModalOpen, memories, handleDetectGpsLocation, isDetectingGps, creativePlacements, habits, resolvedHabits, liveBlocks, alarmRinging, handleToggleBypassCharging, handleDismissTwoWay, handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery, deviceSettings, handleUpdateDeviceSettings, activeLocation, activeTimeZone, dailyRhythmPlan, nowTickMin, handleSetVibrateFamilies, handleCheckAppUpdates, isCheckingUpdates, availableUpdate, capsuleTimerState, stealthAudioOnly, setStealthAudioOnly, handleSimulateWindowsWake, capsulePrefs, handleUpdateCapsulePrefs, hasOpenedAssistantRef, assistantContextSummary, handleResetChatMode, handleExecuteMedicationActions, handleExecuteCreativeActions, handleExecuteHabitActions, handleUpdateLifeProfile, handleApplyAppSettings, handleApplySettingsPatch, currentSettingsSnapshot, handleExecuteMemoryActions, pendingAssistantPrompt, setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice, handleAddMemory, handleUpdateMemory, handleDeleteMemory, handleSaveCloudApiUrl,
   } = a;
 
   return (
-    <>
-        <AnimatePresence mode="wait" initial={false}>
+    <div className="relative min-w-0">
+        <AnimatePresence mode="sync" initial={false}>
         {activeTab === 'dashboard' && (
-          <m.div
-            key="tab-dashboard"
+          <TabPanel key="tab-dashboard"
             className="min-w-0 [&_:focus]:scroll-mt-[calc(72px+env(safe-area-inset-top))] [&_:focus]:scroll-mb-[calc(80px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px)+var(--dr-ime-bottom,0px))] md:[&_:focus]:scroll-mb-8"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.19, ease: 'easeOut' }}
           >
             <AppDashboardTab a={a} />
-          </m.div>
+          </TabPanel>
         )}
         {activeTab === 'mobile' && (
-          <m.div
-            key="tab-mobile"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.19, ease: 'easeOut' }}
-          >
+          <TabPanel key="tab-mobile">
           <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><MobilePreviewView
             activeLocation={activeLocation}
             onRefreshGps={handleDetectGpsLocation}
@@ -83,17 +111,11 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             availableUpdate={availableUpdate}
             firestoreSynced={firestoreSynced || googleDriveSynced}
           /></Suspense>
-          </m.div>
+          </TabPanel>
         )}
 
         {activeTab === 'overlay' && (
-          <m.div
-            key="tab-overlay"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.19, ease: 'easeOut' }}
-          >
+          <TabPanel key="tab-overlay">
           <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><OverlaySimulatorView
             blocks={liveBlocks}
             batteryGuard={batteryGuard}
@@ -129,19 +151,17 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             availableUpdate={availableUpdate}
             firestoreSynced={firestoreSynced || googleDriveSynced}
           /></Suspense>
-          </m.div>
+          </TabPanel>
         )}
-        </AnimatePresence>
         {/* Lazy-load GeminiAssistantView on first visit, then keep persistently mounted */}
         {hasOpenedAssistantRef.current && (
-          <m.div
-            initial={false}
-            animate={{ opacity: activeTab === 'assistant' ? 1 : 0 }}
-            transition={{ duration: 0.19, ease: 'easeOut' }}
-            className={activeTab === 'assistant' ? '' : 'hidden'}
-          >
+          <TabPanel key="tab-assistant" active={activeTab === 'assistant'}>
             <ErrorBoundary sectionTitle="مساعد Gemini" compact>
-            <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><GeminiAssistantView
+            <Suspense fallback={
+              <div data-gemini-active={activeTab === 'assistant' || undefined} data-keyboard-open="false">
+                <Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />
+              </div>
+            }><GeminiAssistantView
             isActive={activeTab === 'assistant'}
             language={language}
             activeLocation={activeLocation}
@@ -196,7 +216,8 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onUpdateMemory={handleUpdateMemory}
             onDeleteMemory={handleDeleteMemory}
             onSaveCloudApiUrl={handleSaveCloudApiUrl}
-          /></Suspense></ErrorBoundary></m.div>)}
-    </>
+          /></Suspense></ErrorBoundary></TabPanel>)}
+        </AnimatePresence>
+    </div>
   );
 };

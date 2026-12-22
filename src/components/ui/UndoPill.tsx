@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, m } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { Undo2 } from 'lucide-react';
 import { FluentEmoji } from '../FluentEmoji';
 import { clearUndoOffer, readUndoOffer, subscribeUndoOffer } from './undoStore';
@@ -8,11 +8,15 @@ import { shouldDismiss } from './swipeDismiss';
 
 const UNDO_MS = 8000;
 const DOCK_ID = 'dr-undo-dock';
-// Above the bottom nav, and above a live alert on phones (--dr-alert-space is 0 on desktop).
-const DOCK_CLASS =
-  'pointer-events-none fixed inset-x-7 z-[60] flex flex-col items-center gap-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] md:bottom-[calc(24px+var(--dr-alert-h,0px))]';
+// Both portals move together when the alert stack changes height.
+export const feedbackPosition = [
+  'pointer-events-none fixed inset-x-7 bottom-[max(calc(4.75rem+env(safe-area-inset-bottom)),calc(var(--dr-ime-bottom,0px)+8px))] md:bottom-6',
+  'translate-y-[calc(0px-var(--dr-alert-h,0px)-var(--undo-offset,0px))]',
+  'transition-[translate,opacity] duration-150 ease-out motion-reduce:transition-none',
+].join(' ');
+const DOCK_CLASS = feedbackPosition + ' z-[49] flex flex-col items-center gap-2';
 
-function getDock(): HTMLElement {
+export function getUndoDock(): HTMLElement {
   let dock = document.getElementById(DOCK_ID);
   if (!dock) {
     dock = document.createElement('div');
@@ -31,6 +35,7 @@ export const UndoPill: React.FC<{
   onUndo: () => void;
   onExpire?: () => void;
 }> = ({ id, label, emoji, onUndo, onExpire }) => {
+  const reduced = useReducedMotion();
   const expire = useRef(onExpire);
   expire.current = onExpire;
   // Local: the shake-undo caller has no onExpire to clear its own id.
@@ -40,15 +45,16 @@ export const UndoPill: React.FC<{
   // A swipe must never count as the tap that undoes.
   const draggingRef = useRef(false);
   const suppressTapUntilRef = useRef(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!visibleId) return undefined;
-    const dock = getDock();
+    const dock = getUndoDock();
     let remaining = UNDO_MS;
     let started = 0;
     let timer: number | undefined;
     const sync = () => {
       const blocked = Boolean(document.querySelector('[aria-modal="true"], [role="dialog"][data-state="open"]'));
-      dock.style.display = blocked ? 'none' : '';
+      dock.inert = blocked;
+      dock.style.opacity = blocked ? '0' : '1';
       if (blocked && timer !== undefined) {
         remaining -= performance.now() - started;
         window.clearTimeout(timer);
@@ -69,7 +75,7 @@ export const UndoPill: React.FC<{
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {visibleId && (
         <m.button
           key={visibleId} type="button" dir="rtl"
@@ -86,8 +92,8 @@ export const UndoPill: React.FC<{
             setDismissedId(visibleId);
             expire.current?.();
           }}
-          initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+          initial={{ y: reduced ? 0 : 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: reduced ? 0 : 12, opacity: 0 }}
+          transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 36 }}
           className="dr-press glass-elevated pointer-events-auto flex h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium text-ink"
         >
           {emoji && <FluentEmoji emoji={emoji} size={16} className="shrink-0" />}
@@ -98,7 +104,7 @@ export const UndoPill: React.FC<{
         </m.button>
       )}
     </AnimatePresence>,
-    getDock(),
+    getUndoDock(),
   );
 };
 
