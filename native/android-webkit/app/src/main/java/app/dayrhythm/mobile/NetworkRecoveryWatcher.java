@@ -9,7 +9,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
-/** Network loss/recovery handling plus the Firestore REST fallback poll used while offline from WS. */
+/** Network loss/recovery handling plus the Firestore schedule and signal polling. */
 final class NetworkRecoveryWatcher {
     private static final String TAG = DayRhythmSyncService.TAG;
 
@@ -31,14 +31,12 @@ final class NetworkRecoveryWatcher {
                 Log.w(TAG, "isInteractive check failed", e);
             }
 
-            // When WebSocket push is active, avoid spamming Firestore REST (safety poll every 5m only).
-            // When offline from WS, poll every 30s with screen on or 120s with screen off.
-            if (!hasWs) {
-                try {
-                    CloudSignalClient.pollRemoteSignals(service);
-                } catch (Exception e) {
-                    Log.w(TAG, "cloud signal poll failed", e);
-                }
+            // WebSocket carries live signals but never the PC schedule.
+            try {
+                if (hasWs) RemoteSignalPoller.pollScheduleOnly(service);
+                else CloudSignalClient.pollRemoteSignals(service);
+            } catch (Exception e) {
+                Log.w(TAG, "cloud signal poll failed", e);
             }
             long nextDelay = hasWs ? 300_000L : (screenOn ? 30_000L : 120_000L);
             service.handler.postDelayed(this, nextDelay);

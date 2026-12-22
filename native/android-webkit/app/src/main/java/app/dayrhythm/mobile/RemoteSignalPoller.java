@@ -70,12 +70,24 @@ final class RemoteSignalPoller {
 
     /** One poll pass: live bus, syncSignal fallback, then PC-scheduled alarms. */
     static void pollRemoteSignals(Context context) {
+        poll(context, false);
+    }
+
+    static void pollScheduleOnly(Context context) {
+        poll(context, true);
+    }
+
+    private static void poll(Context context, boolean scheduleOnly) {
         final Context app = context.getApplicationContext();
         CloudSignalClient.EXEC.execute(() -> {
             try {
                 JSONObject auth = FirebaseRestAuth.readAuth(app);
                 if (auth == null) return;
                 String token = FirebaseRestAuth.getIdToken(app, auth);
+                if (scheduleOnly) {
+                    fetchSchedule(app, auth, token);
+                    return;
+                }
                 long now = System.currentTimeMillis();
 
                 // Priority 1: Check users/{uid}/sync/live (fast-path bus carrying rich metadata)
@@ -172,28 +184,31 @@ final class RemoteSignalPoller {
                     }
                 }
 
-                // Priority 3: Check users/{uid}/sync/scheduled_alarms (Syncs exact alarms scheduled from PC)
-                Request reqAlarms = getRequest(auth, token, "/sync/scheduled_alarms");
-                try (Response res = HTTP.newCall(reqAlarms).execute()) {
-                    if (res.isSuccessful() && res.body() != null) {
-                        JSONObject doc = new JSONObject(res.body().string());
-                        JSONObject fields = doc.optJSONObject("fields");
-                        if (fields != null) {
-                            String alarmsJson = getFirestoreString(fields, "alarmsJson", "");
-                            String habitScheduleJson = getFirestoreString(fields, "habitScheduleJson", "");
-                            String originClientId = getFirestoreString(fields, "originClientId", "");
-                            long updatedAt = getFirestoreLong(fields, "updatedAtMs", 0L);
-                            if (!alarmsJson.isEmpty() && !CLIENT_ID.equals(originClientId)) {
-                                ExactAlarmScheduler.schedulePcBatchFromJson(app, alarmsJson, updatedAt, habitScheduleJson);
-                            }
-                        }
-                    }
-                } catch (Throwable t) {
-                    Log.w(TAG, "pollRemoteSignals scheduled_alarms check failed: " + describe(t));
-                }
+                fetchSchedule(app, auth, token);
             } catch (Throwable t) {
                 Log.w(TAG, "pollRemoteSignals failed: " + describe(t));
             }
         });
+    }
+
+    private static void fetchSchedule(Context app, JSONObject auth, String token) throws Exception {
+        Request reqAlarms = getRequest(auth, token, "/sync/scheduled_alarms");
+        try (Response res = HTTP.newCall(reqAlarms).execute()) {
+            if (res.isSuccessful() && res.body() != null) {
+                JSONObject doc = new JSONObject(res.body().string());
+                JSONObject fields = doc.optJSONObject("fields");
+                if (fields != null) {
+                    String alarmsJson = getFirestoreString(fields, "alarmsJson", "");
+                    String habitScheduleJson = getFirestoreString(fields, "habitScheduleJson", "");
+                    String originClientId = getFirestoreString(fields, "originClientId", "");
+                    long updatedAt = getFirestoreLong(fields, "updatedAtMs", 0L);
+                    if (!alarmsJson.isEmpty() && !CLIENT_ID.equals(originClientId)) {
+                        ExactAlarmScheduler.schedulePcBatchFromJson(app, alarmsJson, updatedAt, habitScheduleJson);
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "pollRemoteSignals scheduled_alarms check failed: " + describe(t));
+        }
     }
 }

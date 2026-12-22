@@ -30,7 +30,8 @@ final class PermissionStatusJson {
                         Manifest.permission.POST_NOTIFICATIONS
                 ) == PackageManager.PERMISSION_GRANTED;
             }
-            obj.put("notifications", notif);
+            obj.put("notifications", notif && AlarmNotifier.channelImportance(activity, false)
+                    >= NotificationManager.IMPORTANCE_DEFAULT);
 
             // 2. Exact Alarm (Android 12+ / SDK 31)
             boolean exact = true;
@@ -82,11 +83,12 @@ final class PermissionStatusJson {
             obj.put("location", loc);
 
             // 7. Live Alerts / Promoted Notifications (Android 16 / OxygenOS 16)
-            boolean promotedAlerts = notif;
+            boolean promotedAlerts = false;
             try {
                 NotificationManager nm =
                         (NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) {
+                if (notif && nm != null && nm.areNotificationsEnabled()) {
+                    promotedAlerts = true;
                     if (Build.VERSION.SDK_INT >= 36) {
                         java.lang.reflect.Method canPromote =
                                 NotificationManager.class.getMethod("canPostPromotedNotifications");

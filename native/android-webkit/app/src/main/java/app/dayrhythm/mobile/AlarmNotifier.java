@@ -87,23 +87,49 @@ final class AlarmNotifier {
                 .putExtra(EXTRA_FUSION, fusion);
     }
 
-    static boolean showInteractiveNotification(
-            Context context, int notifId, String alarmId, String kind, String title, String body,
-            String medId, String doseTime, int snoozeMin, boolean fullScreen, String fusionJson, boolean silent
-    ) {
-        final String fusion = fusionJson != null ? fusionJson : "";
-        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null || !nm.areNotificationsEnabled()) return false;
-
-        ensureAlarmChannel(context);
-        if (silent) PrayerSilence.ensureChannel(nm);
-        NotificationChannel channel = nm.getNotificationChannel(silent ? PrayerSilence.CHANNEL_ID : CHANNEL_ID);
-        if (channel == null || channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
-        if (Build.VERSION.SDK_INT >= 28 && channel.getGroup() != null) {
-            NotificationChannelGroup group = nm.getNotificationChannelGroup(channel.getGroup());
-            if (group != null && group.isBlocked()) return false;
+    // The engine supplies the sound. A null channel sound is normal, LOW/MIN are silent.
+    static int channelImportance(Context context, boolean silent) {
+        try {
+            NotificationManager nm = context.getSystemService(NotificationManager.class);
+            if (nm == null || !nm.areNotificationsEnabled()) return NotificationManager.IMPORTANCE_NONE;
+            String id = silent ? PrayerSilence.CHANNEL_ID : CHANNEL_ID;
+            NotificationChannel channel = nm.getNotificationChannel(id);
+            if (channel == null) {
+                if (silent) PrayerSilence.ensureChannel(nm);
+                else ensureAlarmChannel(context);
+                channel = nm.getNotificationChannel(id);
+            }
+            if (channel == null) return NotificationManager.IMPORTANCE_NONE;
+            if (Build.VERSION.SDK_INT >= 28 && channel.getGroup() != null) {
+                NotificationChannelGroup group = nm.getNotificationChannelGroup(channel.getGroup());
+                if (group != null && group.isBlocked()) return NotificationManager.IMPORTANCE_NONE;
+            }
+            return channel.getImportance();
+        } catch (RuntimeException unavailable) {
+            return NotificationManager.IMPORTANCE_NONE;
         }
+    }
 
+    static void showInteractiveNotification(
+            Context context, int notifId, String alarmId, String kind, String title, String body,
+            String medId, String doseTime, int snoozeMin, boolean fullScreen, String fusionJson, boolean silent) {
+        String fusion = fusionJson != null ? fusionJson : "";
+        try {
+            NotificationManager nm = context.getSystemService(NotificationManager.class);
+            if (nm != null && channelImportance(context, silent) > NotificationManager.IMPORTANCE_NONE) {
+                post(nm, context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fullScreen, fusion, silent);
+                lastPrimaryAlertPostedMs = System.currentTimeMillis();
+            } else if (silent) return;
+        } catch (RuntimeException ignored) {
+            if (silent) return;
+        }
+        // Keep ringing alerts addressable even if Android suppressed the notification.
+        String key = QuickActionProcessor.fusionOccurrenceKey(fusion);
+        ActiveAlertStore.put(context, notifId, new AlertIdentity(key, alarmId, kind, medId));
+    }
+
+    private static void post(NotificationManager nm, Context context, int notifId, String alarmId, String kind,
+            String title, String body, String medId, String doseTime, int snoozeMin, boolean fullScreen, String fusion, boolean silent) {
         Intent openIntent = new Intent(context, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent contentPi = PendingIntent.getActivity(context, notifId, openIntent, PI_FLAGS);
@@ -135,17 +161,16 @@ final class AlarmNotifier {
         String displayTitle = (title != null && !title.isEmpty()) ? title : "تنبيه إيقاع اليوم";
         String summary = displayTitle.contains(kindLabelAr) || AlertNames.within(kindLabelAr, displayTitle) ? time12h : kindLabelAr + " · " + time12h;
         String cleanBody = AlertNames.withoutEcho(body, displayTitle);
-        String baseDesc = cleanBody.isEmpty() ? summary : cleanBody;
         String occurrenceKey = QuickActionProcessor.fusionOccurrenceKey(fusion);
         String nextQueueHint = findNextScheduledSummary(context, alarmId, occurrenceKey, displayTitle);
 
+        String baseDesc = cleanBody.isEmpty() ? summary : cleanBody;
         StringBuilder richSb = new StringBuilder(baseDesc);
         if (doseTime != null && !doseTime.isEmpty() && "medication".equals(kind)) {
             richSb.append(" (").append(doseTime).append(")");
         }
         if (!nextQueueHint.isEmpty()) richSb.append("\nالتالي: ").append(nextQueueHint);
 
-        boolean isPrayer = "prayer".equals(kind);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, silent ? PrayerSilence.CHANNEL_ID : CHANNEL_ID)
                 .setSmallIcon(smallIconForKind(kind))
                 .setContentTitle(displayTitle)
@@ -164,6 +189,7 @@ final class AlarmNotifier {
                 .setContentIntent(contentPi)
                 .setDeleteIntent(dismissPi);
 
+        boolean isPrayer = "prayer".equals(kind);
         if (isPrayer) {
             builder.addAction(0, "إيقاف التنبيه", dismissPi);
         } else {
@@ -176,14 +202,7 @@ final class AlarmNotifier {
             builder.setSilent(true).setVibrate(null).setPriority(NotificationCompat.PRIORITY_LOW).setAutoCancel(true);
         }
 
-        try {
-            nm.notify(notifId, builder.build());
-            ActiveAlertStore.put(context, notifId, new AlertIdentity(occurrenceKey, alarmId, kind, medId));
-            lastPrimaryAlertPostedMs = System.currentTimeMillis();
-            return true;
-        } catch (SecurityException ignored) {
-            return false;
-        }
+        nm.notify(notifId, builder.build());
     }
 
     public static String findNextScheduledSummary(Context context, String excludeAlarmId) {

@@ -71,6 +71,7 @@ public class DayRhythmSyncService extends Service {
     }
 
     public static void startServiceCompat(Context context) {
+        ExactAlarmScheduler.restoreOnOpen(context);
         SyncServiceIntents.start(context, new Intent(context, DayRhythmSyncService.class));
     }
 

@@ -114,11 +114,11 @@ final class AlarmFirePipeline {
                         : key.isEmpty() ? "live_" + notifId : key;
                 boolean silent = !testRing && SilencePolicy.silences(context, kind, alarmId, fusionJson);
                 boolean fullScreen = !silent && AlarmScreen.shouldShowFullScreenAlert(context);
-                boolean posted = AlarmNotifier.showInteractiveNotification(context, notifId, alarmId,
+                AlarmNotifier.showInteractiveNotification(context, notifId, alarmId,
                         kind != null ? kind : "general", title != null ? title : "تنبيه إيقاع اليوم",
                         body != null ? body : "", medId, doseTime, ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMinutes),
                         fullScreen, fusionJson, silent);
-                if (!posted || silent) return;
+                if (silent) return;
                 scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
                 AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, testRing ? fusionJson : SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, testRing && key.isEmpty());
                 if (fullScreen) {
@@ -201,17 +201,15 @@ final class AlarmFirePipeline {
         boolean fullScreen = AlarmScreen.shouldShowFullScreenAlert(context);
         try {
             boolean isContinuous = !"water".equals(kind) || AlarmAudioEngine.getRingRepeats(context, kind) <= 0;
-            boolean posted = AlarmNotifier.showInteractiveNotification(context, notifId, alarmId, kind, title, body,
+            AlarmNotifier.showInteractiveNotification(context, notifId, alarmId, kind, title, body,
                     medId, doseTime, snoozeMin, fullScreen, fusionJson, false);
-            if (posted) {
-                scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-                AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, false);
-            }
+            scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
+            AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, false);
 
             // Locked / screen off → full-screen card; unlocked + app open → instant in-app Glass card.
-            if (posted && fullScreen) {
+            if (fullScreen) {
                 AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
-            } else if (posted) {
+            } else {
                 AlarmScreen.deliverToForegroundWebView(alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
             }
 
@@ -231,7 +229,7 @@ final class AlarmFirePipeline {
                     QuickActionProcessor.soundFamilyFrom(fusionJson), QuickActionProcessor.fusionMuted(fusionJson));
 
             // If the PC (or another device) stops this alert, stop it here too.
-            if (posted) CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis(), identity);
+            CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis(), identity);
 
             // Immediately advance the background Live Alerts countdown to the next scheduled event
             DayRhythmSyncService.advanceScheduleIfExpired(context);

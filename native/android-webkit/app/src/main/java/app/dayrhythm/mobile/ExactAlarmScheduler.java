@@ -1,26 +1,13 @@
 package app.dayrhythm.mobile;
 
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.ACTION_FIRE_ALARM;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_ALARM_ID;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_NOTIF_ID;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_KIND;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_TITLE;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_BODY;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_MED_ID;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_DOSE_TIME;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_SNOOZE_MIN;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_FUSION;
-import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_TRIGGER_AT_MS;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.PREFS_ALARMS;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.KEY_SCHEDULED_IDS;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.KEY_CACHED_SCHEDULE;
 
 import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.text.TextUtils;
 
 import org.json.JSONArray;
@@ -45,6 +32,25 @@ final class ExactAlarmScheduler {
         return 5;
     }
 
+    private static volatile boolean restoredThisProcess;
+
+    // A force-stop clears AlarmManager but leaves the native schedule and signatures intact.
+    static void restoreOnOpen(Context context) {
+        if (context == null || restoredThisProcess) return;
+        Context app = context.getApplicationContext();
+        new Thread(() -> {
+            try {
+                restoreOnOpenIfNeeded(app);
+            } catch (RuntimeException failure) {
+                android.util.Log.w("ExactAlarmScheduler", "Alarm restore failed", failure);
+            }
+        }, "DayRhythmAlarmRestore").start();
+    }
+
+    private static synchronized void restoreOnOpenIfNeeded(Context app) {
+        if (!restoredThisProcess) restore(app, false);
+    }
+
     static synchronized void restore(Context context, boolean zoneChanged) {
         if (context == null) return;
         FocusAlarm.restore(context);
@@ -54,6 +60,7 @@ final class ExactAlarmScheduler {
         if (cached == null || cached.trim().isEmpty()) cached = prefs.getString("last_batch_raw", "");
         String restored = ScheduleZone.restore(prefs, cached, zoneChanged);
         if (restored != null && !restored.isEmpty()) scheduleBatchInternal(context, restored, true, null);
+        restoredThisProcess = true;
     }
 
     public static void scheduleBatchFromJson(Context context, String jsonArrayStr) {
@@ -108,8 +115,8 @@ final class ExactAlarmScheduler {
             int maxItems = Math.min(arr.length(), MAX_BATCH_ITEMS);
             JSONObject taken = MedicationDose.recent(context);
             Predicate<String> staleSlots = StaleItemSlots.stale(arr, maxItems, wrapper, taken);
-            JSONArray allocation = forceReschedule ? arr
-                    : StaleAlarmCleaner.reserveDueAlarms(arr, maxItems, prevMap, nextMap, nowMs, staleSlots);
+            // A cold open may coincide with an in-flight alarm. Preserve its delivery grace.
+            JSONArray allocation = StaleAlarmCleaner.reserveDueAlarms(arr, maxItems, prevMap, nextMap, nowMs, staleSlots);
             Map<String, Integer> codes = AlarmIds.allocate(context, allocation,
                     allocation == arr ? maxItems : allocation.length());
             List<Runnable> replacements = new ArrayList<>();
@@ -119,7 +126,7 @@ final class ExactAlarmScheduler {
                 if ("medication".equals(item.opt("kind")) && (taken.has(MedicationDose.key(item))
                         || MedicationDose.epoch(item.opt("triggerAtMs")) == 0)) continue;
                 long triggerAtMs = item.optLong("triggerAtMs", 0L);
-                if (triggerAtMs <= nowMs + 1_000L) continue;
+                if (triggerAtMs <= nowMs || (!forceReschedule && triggerAtMs <= nowMs + 1_000L)) continue;
 
                 String alarmId = item.optString("id", "alarm_" + i);
                 String kind = item.optString("kind", "general");
@@ -208,61 +215,7 @@ final class ExactAlarmScheduler {
             int snoozeMinutes,
             String fusionJson
     ) {
-        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-
-        Intent fireIntent = new Intent(context, ReminderAlarmReceiver.class);
-        fireIntent.setAction(ACTION_FIRE_ALARM);
-        fireIntent.putExtra(EXTRA_NOTIF_ID, requestCode);
-        fireIntent.putExtra(EXTRA_TRIGGER_AT_MS, triggerAtMs);
-        fireIntent.putExtra(EXTRA_ALARM_ID, alarmId);
-        fireIntent.putExtra(EXTRA_KIND, kind);
-        fireIntent.putExtra(EXTRA_TITLE, title);
-        fireIntent.putExtra(EXTRA_BODY, body);
-        fireIntent.putExtra(EXTRA_MED_ID, medId);
-        fireIntent.putExtra(EXTRA_DOSE_TIME, doseTime);
-        fireIntent.putExtra(EXTRA_SNOOZE_MIN, sanitizeSnoozeMinutes(snoozeMinutes));
-        fireIntent.putExtra(EXTRA_FUSION, fusionJson != null ? fusionJson : "");
-
-        PendingIntent pi = PendingIntent.getBroadcast(
-                context,
-                requestCode,
-                fireIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-
-        Intent showIntent = new Intent(context, MainActivity.class);
-        showIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent showPi = PendingIntent.getActivity(
-                context,
-                requestCode + 300_000,
-                showIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-
-        boolean canExact = true;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            try {
-                canExact = am.canScheduleExactAlarms();
-            } catch (Throwable ignored) {
-                canExact = false;
-            }
-        }
-        if (canExact) {
-            try {
-                // setAlarmClock() bypasses OnePlus OxygenOS Doze & background throttling reliably!
-                am.setAlarmClock(new AlarmManager.AlarmClockInfo(triggerAtMs, showPi), pi);
-                return;
-            } catch (SecurityException ignored) {
-                // Exact alarm permission revoked (e.g. OxygenOS / Android 12-16); fall back safely.
-            } catch (Throwable ignored) {
-                // Fall back safely.
-            }
-        }
-        try {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
-        } catch (SecurityException ignored) {
-        } catch (Throwable ignored) {
-        }
+        AlarmRegistration.register(context, requestCode, alarmId, kind, title, body, medId, doseTime,
+                triggerAtMs, snoozeMinutes, fusionJson);
     }
 }
