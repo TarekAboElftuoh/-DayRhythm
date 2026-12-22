@@ -61,9 +61,7 @@ export const ScreenShieldSettingsCard: React.FC<{
                   <bdi dir="ltr" className="text-[var(--dr-aqua)]">
                     {s.kelvin}K · {s.brightnessPct}%
                   </bdi>
-                  <bdi className="text-[var(--text-muted)]">
-                    {formatEpochClock12h(s.startEpochMs, timeZone)}
-                  </bdi>
+                  <TimeText className="text-[var(--text-muted)]" value={formatEpochClock12h(s.startEpochMs, timeZone)} />
                 </div>
               </div>
             ))}

@@ -2,6 +2,7 @@ import React from 'react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { GlassButton } from '../ui/GlassButton';
+import { TimeText } from '../ui/TimeText';
 
 export interface CreateEventConfirmStepProps {
   title: string;
@@ -37,9 +38,7 @@ export const CreateEventConfirmStep: React.FC<CreateEventConfirmStepProps> = ({
           <bdi>{title}</bdi>
         </div>
         <div className="font-mono-tabular text-[var(--dr-aqua)]">
-          <bdi dir="ltr">
-            {dateIso} · {formatTime24To12h(startTime24, language)}
-          </bdi>{' '}
+          <bdi dir="ltr">{dateIso}</bdi> · <TimeText value={formatTime24To12h(startTime24, language)} />{' '}
           ({durationLabel})
         </div>
         {trimmedDescription && (

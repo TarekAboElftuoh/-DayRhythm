@@ -3,7 +3,7 @@ import { glassSurface } from '../ui/sheetTokens';
 import { Lock } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
-import { TimeRange } from '../ui/TimeText';
+import { TimeRange, TimeText } from '../ui/TimeText';
 import {
   formatDurationAr,
   type DayTimelineLockedBlock,
@@ -48,7 +48,7 @@ export const TimelineLockedNode: React.FC<{
               </div>
               <div className="font-mono-tabular text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-x-2.5 gap-y-1 flex-wrap">
                 {blk.durationMin === 0 ? (
-                  <span>{formatMinutes12h(blk.startMin, language)}</span>
+                  <span><TimeText value={formatMinutes12h(blk.startMin, language)} /></span>
                 ) : (
                   <>
                     <span>

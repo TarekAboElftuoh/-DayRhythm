@@ -6,6 +6,7 @@ import { formatDurationAr } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { SPRING_SNAPPY } from './types';
 import { DAY_MIN, DUR_MAX, DUR_MIN, STEP } from './TimeScrubber';
+import { TimeText } from '../ui/TimeText';
 
 const DUR_PX_PER_STEP = 14; // drag distance per 5-minute step in the duration bar
 const snapDur = (m: number) => Math.max(DUR_MIN, Math.min(DUR_MAX, Math.round(m / STEP) * STEP));
@@ -80,7 +81,7 @@ export const DurationBar = React.memo(function DurationBar({
         {formatDurationAr(value)}
       </span>
       <span className="relative z-10 pe-3 font-mono-tabular text-xs text-[var(--text-muted)]">
-        {language === 'ar' ? '←' : '→'} {formatMinutes12h((startMin + value) % DAY_MIN, language)}
+        {language === 'ar' ? '←' : '→'} <TimeText value={formatMinutes12h((startMin + value) % DAY_MIN, language)} />
       </span>
     </div>
   );

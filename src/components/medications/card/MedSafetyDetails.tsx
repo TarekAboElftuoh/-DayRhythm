@@ -6,6 +6,7 @@ import {
   type MedicationRefillAlertState,
 } from '../../../engines/rhythm/medicationSafety';
 import type { MedicationDoseLedgerEntry } from '../../../types/rhythm/waveOne';
+import { TimeText } from '../../ui/TimeText';
 
 export interface MedSafetyViewModel {
   earliestSafeDoseAtMs?: number;
@@ -63,9 +64,7 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
             />
             <span>أقرب جرعة آمنة</span>
           </span>
-          <bdi dir="ltr" className="font-mono-tabular font-semibold">
-            {formatEpochTime12Ar(safety.earliestSafeDoseAtMs, tz)}
-          </bdi>
+          <TimeText className="font-mono-tabular font-semibold" value={formatEpochTime12Ar(safety.earliestSafeDoseAtMs, tz)} />
         </div>
       )}
 
@@ -110,9 +109,7 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
                 <span className="text-[var(--text-muted)]">
                   <bdi dir="ltr" className="font-mono-tabular">{formatLedgerDateShort(entry.dateKey)}</bdi>
                 </span>
-                <bdi dir="ltr" className="font-mono-tabular font-medium text-[var(--dr-aqua)]">
-                  {formatEpochTime12Ar(entry.takenAtMs, tz)}
-                </bdi>
+                <TimeText className="font-mono-tabular font-medium text-[var(--dr-aqua)]" value={formatEpochTime12Ar(entry.takenAtMs, tz)} />
               </li>
             ))}
           </ul>

@@ -22,6 +22,7 @@ import { ProposalConfirmBlock } from './ProposalConfirmBlock';
 import { ChatMessageExtras } from './ChatMessageExtras';
 import { ChatEmptyState } from './ChatEmptyState';
 import type { AssistantMode } from './types';
+import { TimeText } from '../ui/TimeText';
 
 export { ChatEmptyState } from './ChatEmptyState';
 
@@ -103,12 +104,10 @@ export const ChatMessageList: React.FC<{
               </span>
               {m.createdAtIso && (
                 <span className="font-mono-tabular">
-                  <bdi>
-                    {formatIsoTo12h(m.createdAtIso, language, {
+                  <TimeText value={formatIsoTo12h(m.createdAtIso, language, {
                       includeDate: false,
                       timeZone: activeLocation.timeZone || lifeProfile.currentTimeZone || DEFAULT_TZ,
-                    })}
-                  </bdi>
+                    })} />
                 </span>
               )}
             </div>

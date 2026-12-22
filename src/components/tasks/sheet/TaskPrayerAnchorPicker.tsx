@@ -11,6 +11,7 @@ import {
   type PrayerAnchorContext,
 } from '../../../engines/rhythm/prayerAnchorResolver';
 import { haptic } from '../../../services/hapticBridge';
+import { TimeText } from '../../ui/TimeText';
 
 export interface TaskPrayerAnchorPickerProps {
   value: PrayerAnchor | null | undefined;
@@ -62,9 +63,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
           <span>{value ? formatPrayerAnchorAr(value) : 'ربط بصلاة (اختياري)'}</span>
         </button>
         {value && resolved12 && (
-          <bdi dir="ltr" className="ms-auto font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">
-            {resolved12}
-          </bdi>
+          <TimeText className="ms-auto font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]" value={resolved12} />
         )}
         {value && (
           <button

@@ -4,6 +4,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { FocusSanctuaryConflict } from '../../engines/focus/focusSanctuary';
 import type { FocusOutcome, FocusSession } from '../../types/dayrhythm';
 import { GlassButton } from '../ui/GlassButton';
+import { TimeText } from '../ui/TimeText';
 
 const OUTCOME_OPTIONS: readonly { value: FocusOutcome; labelAr: string }[] = [
   { value: 'completed', labelAr: 'مكتمل' },
@@ -48,7 +49,7 @@ export const FocusSanctuaryBanner: React.FC<FocusSanctuaryBannerProps> = ({
           onClick={onStartAfter}
           className="dr-press min-h-[44px] flex-1 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-ink hover:border-ink/25 sun:hover:border-[var(--sun-hairline-strong)] cursor-pointer"
         >
-          البدء بعد <bdi>{resumeLabel}</bdi>
+          البدء بعد <TimeText value={resumeLabel} />
         </button>
       </div>
     </div>

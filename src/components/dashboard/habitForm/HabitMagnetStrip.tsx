@@ -10,6 +10,7 @@ import { edgeChoice } from './habitChoiceConflict';
 import { MagnetRangePicker } from './MagnetRangePicker';
 import { CALM_REVEAL_EASE, useCalmDialReveal } from './useCalmDialReveal';
 import type { MagnetPeriodOption } from './useHabitMagnets';
+import { TimeRange, TimeText } from '../../ui/TimeText';
 
 const CHIP = 'dr-press dr-press--chip shrink-0 snap-start min-h-[44px] px-3 py-1 rounded-xl border cursor-pointer text-xs font-semibold transition-colors duration-[220ms] ease-out';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]';
@@ -88,7 +89,12 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
     : shownSlot.blocked
       ? shownSlot.blocked.reasonAr
       // A reminder has no length: one time, not a range.
-      : `${shownSlot.afterNapAr ? `${shownSlot.afterNapAr} · ` : ''}${formatMinutes12h(shownSlot.startMin, 'ar')}${shownSlot.endMin > shownSlot.startMin ? ` – ${formatMinutes12h(shownSlot.endMin, 'ar')}` : ''}`;
+      : <>
+        {shownSlot.afterNapAr ? `${shownSlot.afterNapAr} · ` : ''}
+        {shownSlot.endMin > shownSlot.startMin
+          ? <TimeRange from={formatMinutes12h(shownSlot.startMin, 'ar')} to={formatMinutes12h(shownSlot.endMin, 'ar')} />
+          : <TimeText value={formatMinutes12h(shownSlot.startMin, 'ar')} />}
+      </>;
 
   return (
     <div className="w-full space-y-2" dir="rtl">

@@ -6,6 +6,7 @@ import { formatDurationAr } from '../../engines/lifeRhythmEngine';
 import { DAY_MIN, TimeScrubber, type Span } from '../timeline/TimeScrubber';
 import { DurationChips, type DurationMinFloor } from './DurationChips';
 import { eventSheetBorder, eventSheetSurface, eventSheetTokens } from './eventSheetTokens';
+import { TimeText } from '../ui/TimeText';
 
 export interface EventTimeStripProps {
   startMin: number;
@@ -48,9 +49,10 @@ export const EventTimeStrip: React.FC<EventTimeStripProps> = ({
           <span>الوقت</span>
         </div>
         <div className="flex min-w-0 items-center gap-2 font-mono-tabular text-xs">
-          <bdi className="font-semibold text-[var(--dr-aqua)]">
-            {durationMin > 0 ? `${startLabel} ${language === 'ar' ? '←' : '→'} ${endLabel}` : startLabel}
-          </bdi>
+          <span dir={language === 'ar' ? 'rtl' : 'ltr'} className="font-semibold text-[var(--dr-aqua)]">
+            <TimeText value={startLabel} />
+            {durationMin > 0 && <>{language === 'ar' ? ' ← ' : ' → '}<TimeText value={endLabel} /></>}
+          </span>
           <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
           <span className="shrink-0 text-[var(--text-muted)]">{durationLabel}</span>
         </div>

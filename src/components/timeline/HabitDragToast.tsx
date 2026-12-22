@@ -5,6 +5,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { HabitDragToastState } from './types';
 import { SCRUB_SPRING } from '../ui/scrub/tokens';
 import { FluentEmoji } from '../FluentEmoji';
+import { TimeText } from '../ui/TimeText';
 
 export interface HabitDragToastProps {
   language: AppLanguage;
@@ -38,7 +39,7 @@ export const HabitDragToast: React.FC<HabitDragToastProps> = ({
           {habitToast.habit.title}
         </span>
         <span className="shrink-0 font-mono-tabular font-digits text-[var(--dr-aqua)]">
-          {formatMinutes12h(habitToast.nextStartMin, language)}
+          <TimeText value={formatMinutes12h(habitToast.nextStartMin, language)} />
         </span>
         <div className="flex shrink-0 items-center gap-1 border-s border-hairline ps-2">
           {onUndoHabitDrag && (

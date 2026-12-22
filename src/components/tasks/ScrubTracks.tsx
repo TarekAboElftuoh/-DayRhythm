@@ -117,9 +117,9 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
               <TimeText value={shortClockAr(scale.bedMin)} />
             </span>
           )}
-          <bdi className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">
-            {value ? formatTime24To12h(value, 'ar') : ''}
-          </bdi>
+          <span className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">
+            {value ? <TimeText value={formatTime24To12h(value, 'ar')} /> : ''}
+          </span>
         </ScrubTrack>
         <button
           type="button"

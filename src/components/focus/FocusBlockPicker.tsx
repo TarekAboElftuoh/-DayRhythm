@@ -5,6 +5,7 @@ import type { FocusBlockKind, FocusBlockOption } from '../../engines/focus/focus
 import type { FocusOutcome } from '../../types/dayrhythm';
 import { EmojiText } from '../EmojiText';
 import { EmptyState } from '../ui/EmptyState';
+import { TimeText } from '../ui/TimeText';
 
 const KIND_LABEL_AR: Record<FocusBlockKind, string> = {
   task: 'مهمة',
@@ -88,7 +89,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                   </span>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
-                  <span className="font-mono-tabular"><bdi>{timeLabel}</bdi></span>
+                  <span className="font-mono-tabular"><TimeText value={timeLabel} /></span>
                   <span className="font-mono-tabular"><bdi dir="ltr">{block.durationMin}</bdi> د</span>
                   <span>{KIND_LABEL_AR[block.kind]}</span>
                   {block.result && (

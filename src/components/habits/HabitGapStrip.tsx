@@ -27,7 +27,7 @@ export interface HabitGapStripProps {
   anchorEmoji: string;
   anchorLabelAr: string;
   /** The live resulting time, or why there is none. */
-  resultAr: string;
+  resultAr: React.ReactNode;
   blocked: boolean;
   /** Why a side cannot be used today; null when it can. */
   sideReason: (edge: AnchorSide) => string | null;

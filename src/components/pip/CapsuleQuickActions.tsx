@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Droplets, Pill } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
+import { TimeText } from '../ui/TimeText';
 
 export interface CapsuleQuickActionsProps {
   quickDoneFlash: string | null;
@@ -66,9 +67,7 @@ export const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
               <span className="truncate">أخذت {nextMedicationQuick.name}</span>
             </span>
             {nextMedicationQuick.timeLabel && (
-              <bdi className="font-mono-tabular text-xs text-rose-300 sun:text-rose-700 shrink-0">
-                {nextMedicationQuick.timeLabel}
-              </bdi>
+              <TimeText className="font-mono-tabular text-xs text-rose-300 sun:text-rose-700 shrink-0" value={nextMedicationQuick.timeLabel} />
             )}
           </GlassButton>
         )}

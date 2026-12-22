@@ -3,6 +3,7 @@ import { animate, m, useMotionValue } from 'framer-motion';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
+import { TimeText } from '../ui/TimeText';
 
 export const DAY_MIN = 1440;
 export const MAX_START = 1435; // last 5-min slot of the day
@@ -190,7 +191,7 @@ export const TimeScrubber = React.memo(function TimeScrubber({
           <div key={h} className="absolute top-0 bottom-0" style={{ left: h * 60 * PX_PER_MIN }}>
             <div className="absolute top-0 bottom-0 w-px bg-ink/45" />
             <span className="absolute top-1 left-1 whitespace-nowrap text-xs font-mono-tabular text-[var(--text-muted)]">
-              {formatTime24To12h(`${String(h).padStart(2, '0')}:00`, 'ar')}
+              <TimeText value={formatTime24To12h(`${String(h).padStart(2, '0')}:00`, 'ar')} />
             </span>
           </div>
         ))}

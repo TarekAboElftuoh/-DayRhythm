@@ -80,7 +80,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           <span className={`whitespace-nowrap font-mono-tabular font-digits text-[11px] sm:text-xs leading-4 ${
             focused ? 'text-[var(--accent-primary)]' : 'font-medium text-[var(--text-muted)]'
           }`}>
-            <bdi dir="ltr">{text}</bdi>
+            <TimeText value={text} />
           </span>
         </div>
       ))}
