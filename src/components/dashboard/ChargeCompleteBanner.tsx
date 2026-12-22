@@ -13,7 +13,7 @@ export function ChargeCompleteBanner({ d }: { d: ChargeProps }) {
   if (!smartChargeAudioActive && (!atLimit || phoneChargeAlertDismissed)) return null;
 
   return (
-    <div className="rounded-xl border border-[var(--dr-success)]/45 bg-[var(--dr-success)]/10 px-4 py-3 text-[13px] flex flex-wrap items-center justify-between gap-3">
+    <div className="rounded-xl border border-[var(--dr-success)]/45 bg-[color-mix(in_srgb,var(--dr-success)_10%,var(--bg-canvas))] sun:bg-[var(--dr-success)]/10 px-4 py-3 text-[13px] flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
         <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
         <span className="font-medium text-ink">

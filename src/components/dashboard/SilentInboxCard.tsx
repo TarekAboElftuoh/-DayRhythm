@@ -13,7 +13,7 @@ export function SilentInboxCard({ d }: { d: DashboardController }) {
       id="dashboard-silent-inbox"
       aria-label="الإشعارات الصامتة"
       hidden={!showSilentInbox}
-      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-[13px]"
+      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] [html:not(.theme-sun)_&]:bg-[#030D0D] p-4 text-[13px]"
     >
       {showSilentInbox && (silentNotifications.length === 0 ? (
         <EmptyState icon={BellOff} title="لا إشعارات صامتة" />

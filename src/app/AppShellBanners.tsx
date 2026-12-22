@@ -40,8 +40,8 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
           <div
             className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[13px] ${
               showRevokedBanner
-                ? 'border-amber-400/35 bg-amber-400/[0.06]'
-                : 'border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/[0.04]'
+                ? 'border-amber-400/35 bg-[color-mix(in_srgb,var(--color-amber-400)_6%,var(--bg-canvas))] sun:bg-amber-400/[0.06]'
+                : 'border-[var(--dr-aqua)]/25 bg-[color-mix(in_srgb,var(--dr-aqua)_4%,var(--bg-canvas))] sun:bg-[var(--dr-aqua)]/[0.04]'
             }`}
           >
             <span className={showRevokedBanner ? 'text-[var(--dr-warning)] font-semibold' : 'text-[var(--text-muted)]'}>
@@ -100,7 +100,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
 
       {failedGoogleOps.length > 0 && (
         <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
-          <div className="rounded-xl border border-rose-400/35 bg-rose-400/[0.06] px-4 py-3 text-[13px] text-[var(--dr-danger)] space-y-2">
+          <div className="rounded-xl border border-rose-400/35 bg-[color-mix(in_srgb,var(--color-rose-400)_6%,var(--bg-canvas))] sun:bg-rose-400/[0.06] px-4 py-3 text-[13px] text-[var(--dr-danger)] space-y-2">
             <div className="font-semibold">تعذرت مزامنة تعديلات <bdi dir="ltr">Google</bdi> (<bdi dir="ltr">{failedGoogleOps.length}</bdi>)</div>
             {failedGoogleOps.map((op) => (
               <div key={op.id} className="flex flex-wrap items-center justify-between gap-2 text-ink">

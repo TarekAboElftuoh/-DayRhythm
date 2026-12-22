@@ -53,7 +53,7 @@ export const AndroidPermissionsCard: React.FC = () => {
   const allGranted = grantedCount === items.length;
 
   return (
-    <section className="p-4 rounded-2xl border border-hairline bg-well/40 space-y-4 overflow-hidden">
+    <section className="p-4 rounded-2xl border border-hairline bg-[color-mix(in_srgb,var(--dr-well)_40%,var(--bg-canvas))] sun:bg-well/40 space-y-4 overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {allGranted ? (

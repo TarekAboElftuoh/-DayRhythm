@@ -130,7 +130,7 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2 }}
-            className="rounded-2xl border border-[#4ADE80]/35 bg-[#4ADE80]/10 p-4 flex flex-wrap items-center justify-between gap-4"
+            className="rounded-2xl border border-[#4ADE80]/35 bg-[color-mix(in_srgb,#4ADE80_10%,var(--bg-canvas))] sun:bg-[#4ADE80]/10 p-4 flex flex-wrap items-center justify-between gap-4"
           >
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--dr-success)] sun:text-emerald-700">
               <BellRing strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
