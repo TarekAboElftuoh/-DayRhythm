@@ -19,11 +19,19 @@
     border: 1px solid rgb(255 255 255 / 8%);
   }
 
+  /* Raised tone on the black canvas; the gradient line is the only top highlight */
   .glass-card {
-    --glass-base: #000000;
+    --glass-base: var(--dr-kind-bg);
     --glass-peak: rgb(224 255 246 / 68%);
     background-size: 67% 1px, auto;
-    border-top-color: rgb(127 255 212 / 24%);
+    box-shadow:
+      inset 0 -1px 0 rgb(255 255 255 / 4%),
+      inset 1px 0 0 rgb(255 255 255 / 3%);
+  }
+
+  /* Modal sheets drop the gradient line, so the inset stays as their one lit edge */
+  .glass-card[aria-modal="true"],
+  :is([aria-modal="true"], [data-sweep-scope="modal"]) > .glass-card {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 11%),
       inset 0 -1px 0 rgb(255 255 255 / 4%),
