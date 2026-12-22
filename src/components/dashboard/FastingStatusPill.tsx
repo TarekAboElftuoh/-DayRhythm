@@ -68,8 +68,8 @@ export const FastingStatusPill: React.FC<FastingStatusPillProps> = ({
         aria-label={isFastingToday ? 'تحويل اليوم إلى يوم عادي' : 'العودة إلى وضع الصيام اليوم'}
         className={
           isFastingToday
-            ? 'min-h-[44px] min-w-[44px] sm:min-h-[36px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 dr-press dr-press--chip cursor-pointer transition-colors duration-200 motion-reduce:transition-none hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] whitespace-nowrap'
-            : 'min-h-[44px] min-w-[44px] sm:min-h-[36px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 dr-press dr-press--chip cursor-pointer transition-colors duration-200 motion-reduce:transition-none hover:bg-[var(--dr-aqua)]/25 whitespace-nowrap'
+            ? 'min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 dr-press dr-press--chip cursor-pointer transition-colors duration-200 motion-reduce:transition-none hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] whitespace-nowrap'
+            : 'min-h-[44px] min-w-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 dr-press dr-press--chip cursor-pointer transition-colors duration-200 motion-reduce:transition-none hover:bg-[var(--dr-aqua)]/25 whitespace-nowrap'
         }
       >
         {isFastingToday ? (

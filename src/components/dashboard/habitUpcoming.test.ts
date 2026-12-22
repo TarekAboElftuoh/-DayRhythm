@@ -7,6 +7,7 @@ import { createSanitizedHabit, buildPatchedHabit } from '../../app/habitHandlerH
 import { sanitizeDynamicHabit } from '../../firebase/sanitizeHabit';
 import { buildHabitPayload, formFieldsFromHabit } from './habitForm/habitPayload';
 import { HabitsSection } from './HabitsSection';
+import { HabitLaterList } from './HabitLaterList';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
 
 const sunday = '2026-12-20';
@@ -41,13 +42,13 @@ describe('habit visibility', () => {
   ] as const)('lead %s, weekday %i, visible %s', (upcomingLeadDays, day, visible) => {
     const item = row({ upcomingLeadDays, daysOfWeek: [day] });
     expect(groupHabitsForDisplay([item], sunday)).toEqual({
-      today: [], upcoming: visible ? [{ habit: item.habit, days: day }] : [],
+      today: [], upcoming: visible ? [{ habit: item.habit, days: day }] : [], later: visible ? [] : [item.habit],
     });
   });
 
   it('keeps due, paused and daily rows in place even with another occurrence tomorrow', () => {
     const items = [row({ daysOfWeek: [0, 1] }, true), row({ daysOfWeek: [0] }), row({ cadence: 'daily' })];
-    expect(groupHabitsForDisplay(items, sunday)).toEqual({ today: items, upcoming: [] });
+    expect(groupHabitsForDisplay(items, sunday)).toEqual({ today: items, upcoming: [], later: [] });
   });
 
   it('respects alternating weeks, interval dates and nearest occurrence order', () => {
@@ -83,10 +84,21 @@ describe('habit visibility', () => {
     }),
   );
 
-  it('renders identical markup for no habits and only distant habits', () => {
-    const empty = render([]);
-    expect(empty).not.toContain('قادم');
-    expect(render([row({ daysOfWeek: [4] })])).toBe(empty);
+  it('keeps distant habits behind a collapsed toggle', () => {
+    expect(render([])).not.toContain('مجدولة لاحقاً');
+    const html = render([row({ daysOfWeek: [4] })]);
+    expect(html).toMatch(/aria-expanded="false"[^>]*><span>مجدولة لاحقاً \(<bdi dir="ltr">1</);
+    expect(html).not.toContain('قادم');
+    expect(html).not.toContain('مراجعة');
+  });
+
+  it('offers a 44px edit button for each habit once the toggle is open', () => {
+    const list = (canUpdateHabit: boolean) => renderToStaticMarkup(createElement(HabitLaterList, {
+      habits: [row().habit], canUpdateHabit, onEdit() {}, defaultOpen: true,
+    }));
+    expect(list(true)).toContain('aria-label="تعديل مراجعة"');
+    expect(list(true)).toContain('size-[44px]');
+    expect(list(false)).not.toContain('تعديل');
   });
 
   it('renders a single upcoming row with a due indicator', () => {

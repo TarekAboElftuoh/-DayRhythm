@@ -14,6 +14,7 @@ import { GlassButton } from '../ui/GlassButton';
 import { HabitRow } from './HabitRow';
 import { groupHabitsForDisplay } from '../../engines/rhythm/habitUpcoming';
 import { HabitReveal } from './HabitReveal';
+import { HabitLaterList } from './HabitLaterList';
 
 const EMPTY_HABITS: DynamicHabit[] = [];
 const EMPTY_RESOLVED_HABITS: ResolvedHabitPlacement[] = [];
@@ -58,7 +59,7 @@ export const HabitsSection = React.memo(function HabitsSection({
   const { held, hold, touch } = useCompletionHold();
   const [heldOrder, setHeldOrder] = useState<ReadonlyMap<string, number>>(() => new Map());
   const plannedHabits = habits.filter((h) => h.status === 'planned');
-  const { today, upcoming } = groupHabitsForDisplay(resolvedHabits, todayIso);
+  const { today, upcoming, later } = groupHabitsForDisplay(resolvedHabits, todayIso);
   const dueCount = countDueHabits(today);
   const orderedHabits = orderHabitsForDisplay(today, wakeMin, undefined, nowMinutes);
   if (held.size > 0) {
@@ -151,6 +152,12 @@ export const HabitsSection = React.memo(function HabitsSection({
                   ))}
                 </ul>
               </section>
+            )}
+          </HabitReveal>
+
+          <HabitReveal>
+            {later.length > 0 && (
+              <HabitLaterList habits={later} canUpdateHabit={canUpdateHabit} onEdit={onOpenEditHabitModal} />
             )}
           </HabitReveal>
         </div>

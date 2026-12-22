@@ -19,6 +19,14 @@ export function activeHabitPause(pause: HabitPause | null | undefined, date?: st
   return date && pause && pause.startDate <= date && date <= pause.endDate ? pause : undefined;
 }
 
+/** An explicit "normal day" choice ends a fasting pause for that date only; earlier paused days stay paused. */
+export function habitPauseForPlan(
+  pause: HabitPause | null | undefined, plan: { fastingPauseLiftedIso?: string } | undefined, date?: string,
+): HabitPause | null | undefined {
+  if (pause?.kind !== 'fasting' || !date || plan?.fastingPauseLiftedIso !== date) return pause;
+  return { ...pause, endDate: shiftHabitDate(date, -1) };
+}
+
 /** True when a profile pause or per-habit skipped outcome suppresses scheduling & alerts on `date`. */
 export function isHabitPausedOrSkippedOn(
   habit: Pick<DynamicHabit, 'dayOutcomes'>,

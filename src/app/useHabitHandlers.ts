@@ -10,7 +10,7 @@ import { offerUndo } from '../components/ui/undoStore';
 import { reissueDeletedHabitIds } from '../utils/deletedHabits';
 import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { habitSaveBlockReason } from '../engines/rhythm/habitYearCheck';
-import { applyHabitDayAction, recordHabitCompletion } from '../engines/rhythm/habitPause';
+import { applyHabitDayAction, habitPauseForPlan, recordHabitCompletion } from '../engines/rhythm/habitPause';
 import { dismissHabitReminders } from './habitAlarmOccurrences';
 import { HABIT_COMPLETE_EVENT } from './completeAlertItem';
 import {
@@ -26,6 +26,7 @@ export interface UseHabitHandlersParams {
   activeTimeZone: string;
   habitsRef: React.MutableRefObject<DynamicHabit[]>;
   lifeProfileRef?: React.MutableRefObject<LifeProfile>;
+  dailyRhythmPlan?: { fastingPauseLiftedIso?: string };
   updateLifeProfileLocal?: (update: (prev: LifeProfile) => LifeProfile) => LifeProfile;
   setHabits: React.Dispatch<React.SetStateAction<DynamicHabit[]>>;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
@@ -82,7 +83,8 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
             applyHabitDayAction(h, today, { kind: 'archive-pause', pause }),
           ));
         } else {
-          persistHabitsNext((prev) => prev.map((h) => h.id === id ? applyHabitDayAction(h, today, action, pause) : h));
+          const todayPause = habitPauseForPlan(pause, p.dailyRhythmPlan, today);
+          persistHabitsNext((prev) => prev.map((h) => h.id === id ? applyHabitDayAction(h, today, action, todayPause) : h));
         }
         return;
       }
@@ -105,13 +107,13 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       }
       p.showToast('تم تحديث العادة', 'success');
     },
-    [persistHabitsNext, p.habitsRef, p.showToast, p.activeTimeZone, p.lifeProfileRef, p.updateLifeProfileLocal]
+    [persistHabitsNext, p.habitsRef, p.showToast, p.activeTimeZone, p.lifeProfileRef, p.updateLifeProfileLocal, p.dailyRhythmPlan]
   );
 
   const handleToggleHabitToday = useCallback(
     (habitId: string) => {
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-      const pause = p.lifeProfileRef?.current.habitPause;
+      const pause = habitPauseForPlan(p.lifeProfileRef?.current.habitPause, p.dailyRhythmPlan, todayIso);
       let completedNow = false;
       let targetTitle = '';
       persistHabitsNext((prev) =>
@@ -124,10 +126,10 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
           return next;
         })
       );
-      if (completedNow && targetTitle) dismissHabitReminders(habitId, todayIso);
+      if (completedNow && targetTitle) dismissHabitReminders(habitId, todayIso, p.activeTimeZone);
       if (targetTitle) p.showToast(completedNow ? `تم إنجاز «${targetTitle}» اليوم` : `تم إلغاء إنجاز «${targetTitle}»`);
     },
-    [p.activeTimeZone, p.lifeProfileRef, persistHabitsNext, p.showToast]
+    [p.activeTimeZone, p.lifeProfileRef, p.dailyRhythmPlan, persistHabitsNext, p.showToast]
   );
 
   // Habit alert "تم" (web card or native): complete the habit for the day it was tapped, idempotently.
@@ -138,16 +140,15 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
       if (!habitId) return;
       const today = getDateIsoInTimeZone(p.activeTimeZone);
       const doneIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(detail.atMs || Date.now()));
-      persistHabitsNext((prev) =>
-        prev.map((h) => h.id === habitId ? recordHabitCompletion(h, doneIso, today, true, p.lifeProfileRef?.current.habitPause) : h)
-      );
+      const pause = habitPauseForPlan(p.lifeProfileRef?.current.habitPause, p.dailyRhythmPlan, today);
+      persistHabitsNext((prev) => prev.map((h) => h.id === habitId ? recordHabitCompletion(h, doneIso, today, true, pause) : h));
       if (p.habitsRef.current.some((h) => h.id === habitId && h.completedDates.includes(doneIso))) {
-        dismissHabitReminders(habitId, doneIso);
+        dismissHabitReminders(habitId, doneIso, p.activeTimeZone);
       }
     };
     window.addEventListener(HABIT_COMPLETE_EVENT, onComplete);
     return () => window.removeEventListener(HABIT_COMPLETE_EVENT, onComplete);
-  }, [p.activeTimeZone, p.habitsRef, p.lifeProfileRef, persistHabitsNext]);
+  }, [p.activeTimeZone, p.habitsRef, p.lifeProfileRef, p.dailyRhythmPlan, persistHabitsNext]);
 
   const handleDeleteHabit = useCallback(
     (habitId: string) => {

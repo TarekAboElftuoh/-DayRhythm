@@ -1,8 +1,8 @@
 import type { DailyRhythmPlan, DynamicHabit, HabitSunSessions, LifeProfile, PrayerTimeItem, ResolvedHabitPlacement, TravelState } from '../types/dayrhythm';
 import { addDaysToIso, buildDayContext, profileLocationOf } from '../engines/rhythm/dayContext';
-import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { filterTravelPausedHabits, resolveLocationOn } from '../engines/schedule/travelPause';
-import { isHabitPausedOrSkippedOn } from '../engines/rhythm/habitPause';
+import { habitPauseForPlan, isHabitPausedOrSkippedOn } from '../engines/rhythm/habitPause';
 import { isSkippedOnFasting, resolvePinnedSlots } from '../engines/rhythm/habitPriority';
 import { isHabitCadenceDue, resolveHabitAlarmMin } from '../engines/rhythm/habitSchedule';
 import { currentHabitYearEnv } from '../engines/rhythm/habitYearCheck';
@@ -32,7 +32,8 @@ interface Input extends Day {
 }
 
 const nights = new Map<string, { day: Day; profile: LifeProfile }>();
-const knownKeys = new Map<string, Set<string>>();
+/** Date -> occurrence key -> wall minute it rings (magnet keys do not carry it). */
+const knownKeys = new Map<string, Map<string, number>>();
 
 export const HABIT_REMINDERS_CLEARED_EVENT = 'dayrhythm:habit-reminders-cleared';
 export interface HabitRemindersCleared { habitId: string; dateIso: string; keys: string[] }
@@ -44,8 +45,14 @@ export function isHabitOccurrenceOn(key: string, habitId: string, dateIso: strin
     key.startsWith(id + suffix) && /^-?\d+$/.test(key.slice(id.length + suffix.length)));
 }
 
-export function dismissHabitReminders(habitId: string, dateIso: string): void {
-  const keys = new Set([...knownKeys.get(dateIso) ?? []].filter((key) => isHabitOccurrenceOn(key, habitId, dateIso)));
+/** Dismisses only reminders that already rang, so undoing "done" leaves later ones armed.
+ * `completedDates` is what keeps the later ones silent while the habit stays done. */
+export function dismissHabitReminders(habitId: string, dateIso: string, timeZone: string): void {
+  const today = getDateIsoInTimeZone(timeZone);
+  const nowMin = dateIso === today ? getNowMinutesInTimeZone(timeZone) : dateIso < today ? Infinity : -Infinity;
+  const keys = new Set([...knownKeys.get(dateIso) ?? []]
+    .filter(([key, minute]) => minute <= nowMin && isHabitOccurrenceOn(key, habitId, dateIso))
+    .map(([key]) => key));
   try {
     const fired: unknown = JSON.parse(window.sessionStorage.getItem(FIRED_KEYS_STORAGE_KEY) ?? '[]');
     if (Array.isArray(fired)) for (const key of fired) {
@@ -118,7 +125,8 @@ export function habitAlarmOccurrences(input: Input) {
       if (carry && slot?.occurrenceIso !== input.todayIso) return [];
       if (slot?.blocked || habit.status !== 'active' || habit.completedDates.includes(day.todayIso)) return [];
       if (isSkippedOnFasting(habit, day.plan) || !isHabitCadenceDue(habit, day.todayIso, day.weekday)) return [];
-      if (isHabitPausedOrSkippedOn(habit, day.todayIso, input.profile.habitPause)) return [];
+      const pauseOn = (date: string) => habitPauseForPlan(input.profile.habitPause, input.plan, date);
+      if (isHabitPausedOrSkippedOn(habit, day.todayIso, pauseOn(day.todayIso))) return [];
       const listed = carry ? undefined : input.resolved;
       const placement = listed?.find((r) => r.habit.id === habit.id);
       if (placement?.dueToday && !placement.slot) return [];
@@ -126,13 +134,13 @@ export function habitAlarmOccurrences(input: Input) {
         ?? resolveHabitAlarmMin(habit, day.todayIso, day.prayers, day.plan, input.profile, day.sunSessions, pinned);
       if (start === null) return [];
       const { occurrenceIso, minute } = civilMinute(day.todayIso, start);
-      if (habit.completedDates.includes(occurrenceIso) || isHabitPausedOrSkippedOn(habit, occurrenceIso, input.profile.habitPause)) return [];
+      if (habit.completedDates.includes(occurrenceIso) || isHabitPausedOrSkippedOn(habit, occurrenceIso, pauseOn(occurrenceIso))) return [];
       const ledgerId = occurrenceIso === day.todayIso ? habit.id : habit.id + '@' + day.todayIso;
       const occurrenceKey = slot?.tier === 'linked'
         ? magnetOccurrenceKey(ledgerId, occurrenceIso)
         : buildOccurrenceKey(`habit_${ledgerId}`, occurrenceIso, minute);
-      const keys = knownKeys.get(occurrenceIso) ?? new Set<string>();
-      keys.add(occurrenceKey);
+      const keys = knownKeys.get(occurrenceIso) ?? new Map<string, number>();
+      keys.set(occurrenceKey, minute);
       knownKeys.set(occurrenceIso, keys);
       return [{ habit, slot, startMin: minute, occurrenceIso, ledgerId, occurrenceKey, fromToday: carry ? minute : start }];
     });

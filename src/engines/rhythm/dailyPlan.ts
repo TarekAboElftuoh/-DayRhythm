@@ -148,6 +148,7 @@ export function computeDailyRhythmPlan(
     fastingReasonAr,
     autoFastToday,
     ...(effectiveHabitPause ? { habitPause: effectiveHabitPause } : {}),
+    ...(options.fastingOverride === 'normal' && options.todayIso ? { fastingPauseLiftedIso: options.todayIso } : {}),
     heatBonusMl: hydration.appliedHeatBonusMl,
     normalTargetMl: hydration.normalTargetMl,
     fastingMinTargetMl: hydration.fastingMinTargetMl,

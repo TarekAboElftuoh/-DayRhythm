@@ -60,16 +60,11 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
   });
 
   const {
-    handleAddHabit,
-    handleUpdateHabit,
-    handleToggleHabitToday,
-    handleDeleteHabit,
-    handleToggleHabitStatus,
-    handleToggleHabitLockMerge,
-    handleExecuteHabitActions,
+    handleAddHabit, handleUpdateHabit, handleToggleHabitToday, handleDeleteHabit, handleToggleHabitStatus,
+    handleToggleHabitLockMerge, handleExecuteHabitActions,
   } = useHabitHandlers({
     activeTimeZone,
-    habitsRef: b.habitsRef, lifeProfileRef: b.lifeProfileRef, updateLifeProfileLocal: b.updateLifeProfileLocal,
+    habitsRef: b.habitsRef, lifeProfileRef: b.lifeProfileRef, updateLifeProfileLocal: b.updateLifeProfileLocal, dailyRhythmPlan,
     setHabits,
     pushToTasksVaultImmediately,
     pushFullCloudBackupImmediately,
@@ -78,14 +73,9 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
   });
 
   const {
-    isStartingPermanentLink,
-    permanentLinkHintDismissed,
-    setPermanentLinkHintDismissed,
-    handleStartPermanentLink,
-    handleToggleWaterReminders,
-    handleRequestNotificationPermission,
-    handleDismissTwoWay,
-    handleToggleDailyCommitmentStreak,
+    isStartingPermanentLink, permanentLinkHintDismissed, setPermanentLinkHintDismissed,
+    handleStartPermanentLink, handleToggleWaterReminders, handleRequestNotificationPermission,
+    handleDismissTwoWay, handleToggleDailyCommitmentStreak,
   } = useAppMiscHandlers({
     authUser,
     appSettingsRef,

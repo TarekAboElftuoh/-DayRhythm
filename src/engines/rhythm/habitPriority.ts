@@ -12,7 +12,7 @@ import { pushPastDawnBlocks } from './dawnGuard';
 import { barredHabitIntervals, findHabitClash, habitClashReasonAr, type TakenHabitSlot } from './habitOverlap';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import { clampHabitDuration } from './habitLimits';
-import { isHabitPausedOrSkippedOn } from './habitPause';
+import { habitPauseForPlan, isHabitPausedOrSkippedOn } from './habitPause';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
 import { isRangeMagnet, resolveRangeSlot } from './magnetRange';
 import { findLockedCollision } from './timelineIntervals';
@@ -78,7 +78,7 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
     const tier = moved ? 0 : parseHabitFixedMin(habit) !== null ? 1 : habit.magnet ? 2 : -1;
     if (tier < 0 || input.pausedHabitIds?.has(habit.id)) return;
     if (!isHabitCadenceDue(habit, todayIso, weekday) || isSkippedOnFasting(habit, plan)) return;
-    if (isHabitPausedOrSkippedOn(habit, todayIso, profile.habitPause)) return;
+    if (isHabitPausedOrSkippedOn(habit, todayIso, habitPauseForPlan(profile.habitPause, plan, todayIso))) return;
     queue.push({ habit, tier, order, range: tier === 2 && isRangeMagnet(habit.magnet, habit.reminderOnly) ? 1 : 0 });
   });
   if (queue.length === 0) return out;

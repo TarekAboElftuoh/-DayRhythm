@@ -11,6 +11,7 @@ import {
   buildWidgetHabits, buildWidgetHydration, buildWidgetNextDose,
   buildWidgetTasks, buildWidgetTimeline, withEmojiKey, type WidgetNextDoseInput,
 } from './widgetSnapshotItems';
+import { habitPauseForPlan } from '../engines/rhythm/habitPause';
 
 export type ObligatoryPrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
 
@@ -64,7 +65,7 @@ export interface BuildWidgetSnapshotInput {
   nowMs?: number; todayIso: string; timeZone: string; sunMode: boolean; autoSun: boolean;
   prayers: readonly PrayerTimeItem[];
   dailyRhythmPlan: Pick<DailyRhythmPlan, 'bedtimeMin' | 'bedtimeAbsMin' | 'sunriseMin' | 'maghribMin'>
-    & Partial<Pick<DailyRhythmPlan, 'isFastingToday' | 'dayStartMin' | 'todaySuhoorStartMin'>> & { habitPause?: HabitPause };
+    & Partial<Pick<DailyRhythmPlan, 'isFastingToday' | 'dayStartMin' | 'todaySuhoorStartMin' | 'fastingPauseLiftedIso'>> & { habitPause?: HabitPause };
   tasks: readonly DayTask[];
   resolvedHabits: readonly ResolvedHabitPlacement[];
   liveBlocks: readonly ScheduleBlock[];
@@ -101,7 +102,8 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
   const sleepEpochMs = resolveSleepEpochMs(todayIso, timeZone, nowMin, sunriseMin, dailyRhythmPlan);
 
   const tasks = buildWidgetTasks(input.tasks, todayIso);
-  const habitPause = dailyRhythmPlan.habitPause ?? input.lifeProfile?.habitPause ?? undefined;
+  const habitPause = dailyRhythmPlan.habitPause
+    ?? habitPauseForPlan(input.lifeProfile?.habitPause, dailyRhythmPlan, todayIso) ?? undefined;
   const habits = buildWidgetHabits(input.resolvedHabits, todayIso, habitPause, dailyRhythmPlan.isFastingToday);
   const neutralHabitIds = new Set(habits.filter((h) => h.state === 'paused' || h.state === 'skipped').map((h) => h.id));
   const timeline = buildWidgetTimeline({

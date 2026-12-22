@@ -18,6 +18,8 @@ export interface DailyRhythmPlan {
   fastingReasonAr: string;
   /** Whether today is scheduled as a fasting day before any manual override. */
   autoFastToday?: boolean;
+  /** Set to the plan date when the user chose a normal day, which lifts a fasting habit pause. */
+  fastingPauseLiftedIso?: string;
   heatBonusMl: number;
   normalTargetMl: number;
   fastingMinTargetMl: number;
