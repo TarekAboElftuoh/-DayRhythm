@@ -1,7 +1,3 @@
-/* AMOLED night: white stars turning over black water, one fixed host behind the page
-   (AppShell). Strictly neutral: the base is #000000 and every light is pure white.
-   Layers move by transform and opacity only, so the compositor does all the work.
-   The water starts below the page header, behind the smoked cards. */
 @layer components {
   .dr-sky {
     position: fixed;
@@ -14,59 +10,55 @@
 
   html.theme-sun .dr-sky { display: none; }
 
-  .dr-sky > i {
-    position: absolute;
-    display: block;
-    will-change: transform, opacity;
-  }
-
-  /* No color wash: the background stays pure black. */
-  .dr-sky > .dr-sky__aurora { display: none; }
-
-  /* Square and at least one viewport diagonal wide, so no angle uncovers a corner.
-     Centred by margin: transform holds the rotation alone. */
+  /* A centered square wider than the diagonal covers every rotation angle. */
   .dr-sky__stars {
-    --sky-d: 142vmax;
-    top: 50%;
-    left: 50%;
+    --sky-d: calc(142vmax + 8px);
+    --orbit: 180s;
+    position: absolute;
+    inset: 50% auto auto 50%;
     width: var(--sky-d);
     height: var(--sky-d);
-    margin: calc(var(--sky-d) / -2) 0 0 calc(var(--sky-d) / -2);
-    animation: dr-sky-turn 180s linear infinite;
-    background: url("../assets/sky/stars-near.svg") center / 640px 640px;
+    margin: calc(var(--sky-d) / -2);
+    background-position: center;
+    animation:
+      dr-sky-turn var(--orbit) linear infinite,
+      dr-sky-pulse var(--period) ease-in-out var(--phase) infinite;
   }
 
   @supports (width: hypot(1px, 1px)) {
     .dr-sky__stars { --sky-d: calc(hypot(100vw, 100vh) + 8px); }
   }
 
+  /* Intrinsic tile sizes differ to keep repeated patterns out of alignment. */
   .dr-sky__stars--far {
-    background: url("../assets/sky/stars-far.svg") center / 520px 520px;
-    animation-duration: 260s;
+    --orbit: 260s;
+    --period: 17s;
+    --phase: -9.7s;
+    background-image: url("../assets/sky/stars-far.svg");
   }
 
-  /* Dims only the stars behind the page header, where they would read as Arabic dots. */
+  .dr-sky__stars--near {
+    --period: 11s;
+    --phase: -1.6s;
+    background-image: url("../assets/sky/stars-near.svg");
+  }
+
+  .dr-sky__stars--bright {
+    --period: 7s;
+    --phase: -4.9s;
+    background-image: url("../assets/sky/stars-bright.svg");
+  }
+
+  /* Even a white anchor behind the Arabic date is capped at #0d0d0d. */
   .dr-sky__veil {
     position: absolute;
     inset: 0 0 auto;
-    height: calc(172px + env(safe-area-inset-top));
-    background: linear-gradient(180deg, rgb(0 0 0 / 95%) calc(100% - 40px), transparent);
+    height: calc(144px + env(safe-area-inset-top));
+    background: rgb(0 0 0 / 95%);
   }
 
   @media (min-width: 768px) {
-    .dr-sky__veil { height: 202px; }
-  }
-
-  /* Two caustic nets drift against each other; their crossings shimmer like water */
-  .dr-sky__water {
-    inset: max(22%, 200px) -12% -8%;
-    background: url("../assets/sky/water.svg") center top / auto 100% repeat-x;
-    animation: dr-sky-drift 17s ease-in-out infinite alternate;
-  }
-
-  .dr-sky__water--deep {
-    background-position: 30% top;
-    animation: dr-sky-drift-deep 25s ease-in-out infinite alternate;
+    .dr-sky__veil { height: calc(172px + env(safe-area-inset-top)); }
   }
 
   @keyframes dr-sky-turn {
@@ -74,17 +66,16 @@
     to { transform: rotate(360deg); }
   }
 
-  @keyframes dr-sky-drift {
-    from { opacity: 0.16; transform: translate3d(-5%, 0, 0) scale(1.02); }
-    to { opacity: 0.26; transform: translate3d(5%, 2%, 0) scale(1.1); }
-  }
-
-  @keyframes dr-sky-drift-deep {
-    from { opacity: 0.15; transform: translate3d(4%, 2%, 0) scale(-1.24, 1.16); }
-    to { opacity: 0.08; transform: translate3d(-4%, 0, 0) scale(-1.12, 1.04); }
+  @keyframes dr-sky-pulse {
+    0%, 100% { opacity: 0.74; }
+    14% { opacity: 0.98; }
+    37% { opacity: 0.61; }
+    53% { opacity: 0.84; }
+    64% { opacity: 0.7; }
+    82% { opacity: 0.94; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .dr-sky > i { animation-play-state: paused; }
+    .dr-sky__stars { animation-play-state: paused; }
   }
 }
