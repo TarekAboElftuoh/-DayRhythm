@@ -10,6 +10,7 @@ import { HeroCountdownClock } from './HeroCountdownClock';
 import { HeroPrayerStrip } from './HeroPrayerStrip';
 import { FluentEmoji } from '../FluentEmoji';
 import { TimeRange, TimeText } from '../ui/TimeText';
+import { HeroDayRibbon } from './HeroDayRibbon';
 
 function formatHeroPrayerLabel(title: string, prayers: readonly PrayerTimeItem[]): string {
   const match = title.match(/^أذان\s*-\s*\d+\s*د(?:\s*·\s*(.+))?$/);
@@ -37,7 +38,6 @@ export interface FocalHeroCardProps {
   isNextBlockHappeningNow: boolean;
   nextAlarmDisplay: { title: string; detail: string };
   guestNextPrayer: { prayer: PrayerTimeItem; targetSec: number } | null;
-  heroProgressPct: number;
 }
 
 export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroCardProps) {
@@ -47,7 +47,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     activeTimeZone,
     setConfirmHeroCompleteId, nowMinutes,
     nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
-    guestNextPrayer, heroProgressPct,
+    guestNextPrayer,
   } = props;
   const heroEmoji = nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? null;
   const detailText = nextAlarmBlock ? nextAlarmDisplay.detail.trim() : '';
@@ -55,6 +55,15 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
   const nextPrayer = nextAlarmBlock && (nextAlarmBlock.source === 'prayer' || nextAlarmBlock.id.startsWith('prayer_'))
     ? prayers.find((p) => `prayer_${p.id}` === nextAlarmBlock.id)
     : undefined;
+  // Prayer events start at the adhan, matching the time range above. All-day events have no place on the ribbon.
+  const ribbonStart = nextPrayer?.adhanMinutes ?? nextAlarmBlock?.startMin ?? 0;
+  const ribbonSpan = nextAlarmBlock
+    ? nextAlarmBlock.isAllDay ? null : {
+      startMin: ribbonStart,
+      durationMin: nextAlarmBlock.durationMin > 0 ? nextAlarmBlock.startMin + nextAlarmBlock.durationMin - ribbonStart : 0,
+      running: isNextBlockHappeningNow,
+    }
+    : guestNextPrayer ? { startMin: guestNextPrayer.prayer.adhanMinutes, durationMin: 0, running: false } : null;
   return (
     <>
       <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
@@ -139,19 +148,13 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
               <PomodoroHeroButton pomodoro={pomodoro} onOpenPomodoro={onOpenPomodoro} />
             </div>
 
-            <div
-              className="order-last lg:order-none col-span-full lg:row-start-2 h-[2px] w-full rounded-full bg-[var(--dr-aqua)]/10 sun:bg-track overflow-hidden"
-              role="progressbar"
-              aria-label={language === 'ar' ? 'تقدم الحدث' : 'Event progress'}
-              aria-valuenow={heroProgressPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-            >
-              <div
-                className={`h-full w-full rounded-full bg-[var(--dr-aqua)] transition-transform duration-[600ms] ease-out motion-reduce:transition-none ${language === 'ar' ? 'origin-right' : 'origin-left'}`}
-                style={{ transform: `scaleX(${Math.max(0, Math.min(1, heroProgressPct / 100))})` }}
-              />
-            </div>
+            <HeroDayRibbon
+              className="order-last lg:order-none col-span-full lg:row-start-2"
+              language={language}
+              nowMinutes={nowMinutes}
+              prayers={(prayersReady ?? calendarConnected) ? prayers : []}
+              span={ribbonSpan}
+            />
 
             {nextAlarmBlock && canComplete && (
               <Pressable

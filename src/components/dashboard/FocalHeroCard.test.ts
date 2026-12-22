@@ -45,7 +45,6 @@ function makeProps(overrides: Partial<FocalHeroCardProps> = {}): FocalHeroCardPr
     isNextBlockHappeningNow: false,
     nextAlarmDisplay: { title: 'وقت الشمس', detail: '' },
     guestNextPrayer: null,
-    heroProgressPct: 25,
     ...overrides,
   };
 }

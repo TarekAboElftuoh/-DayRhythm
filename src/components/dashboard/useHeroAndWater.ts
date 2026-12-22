@@ -93,26 +93,6 @@ export function useHeroAndWater({
     return { prayer, targetSec: (prayer.adhanMinutes + (isTomorrow ? 1440 : 0)) * 60 };
   }, [calendarConnected, prayersReady, prayers, nextObligatoryPrayerId, nowMinutes]);
 
-  const heroProgressPct = useMemo(() => {
-    const nowSecOfDay = nowMinutes * 60;
-    if (!calendarConnected) {
-      if (!guestNextPrayer) return 0;
-      const obligatory = prayers.filter((p) => p.isObligatory);
-      const nextIdx = obligatory.findIndex((p) => p.id === guestNextPrayer.prayer.id);
-      const prevPrayer = nextIdx > 0 ? obligatory[nextIdx - 1] : obligatory[obligatory.length - 1];
-      const startSec = prevPrayer ? (prevPrayer.adhanMinutes > guestNextPrayer.prayer.adhanMinutes ? prevPrayer.adhanMinutes - 1440 : prevPrayer.adhanMinutes) * 60 : 0;
-      const adjustedNow = nowSecOfDay < startSec ? nowSecOfDay + 1440 : nowSecOfDay;
-      return Math.min(100, Math.max(4, Math.round(((adjustedNow - startSec) / Math.max(60, guestNextPrayer.targetSec - startSec)) * 100)));
-    }
-    if (!nextAlarmBlock) return 100;
-    if (isNextBlockHappeningNow) {
-      return Math.min(100, Math.max(2, Math.round(((nowSecOfDay - nextAlarmBlock.startMin * 60) / Math.max(60, nextAlarmBlock.durationMin * 60)) * 100)));
-    }
-    const lastFinished = finishedTodayBlocks[finishedTodayBlocks.length - 1];
-    const windowStartSec = lastFinished ? (lastFinished.startMin + Math.max(0, lastFinished.durationMin)) * 60 : 0;
-    return Math.min(100, Math.max(4, Math.round(((nowSecOfDay - windowStartSec) / Math.max(60, nextAlarmBlock.startMin * 60 - windowStartSec)) * 100)));
-  }, [calendarConnected, guestNextPrayer, prayers, nextAlarmBlock, isNextBlockHappeningNow, finishedTodayBlocks, nowMinutes]);
-
   const scheduledHydrationSlots = dailyRhythmPlan.hydrationSlots;
   const scheduledTargetCups = scheduledHydrationSlots.length;
   const displayedCupsLogged = hydrationToday.slots.filter(Boolean).length; // may exceed a lowered target
@@ -127,7 +107,7 @@ export function useHeroAndWater({
 
   return {
     nextAlarmBlock, upNextSecond, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
-    guestNextPrayer, heroProgressPct, scheduledHydrationSlots,
+    guestNextPrayer, scheduledHydrationSlots,
     scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextCup,
   };
 }

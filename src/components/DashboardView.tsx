@@ -63,7 +63,6 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         isNextBlockHappeningNow={d.isNextBlockHappeningNow}
         nextAlarmDisplay={d.nextAlarmDisplay}
         guestNextPrayer={d.guestNextPrayer}
-        heroProgressPct={d.heroProgressPct}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start">
