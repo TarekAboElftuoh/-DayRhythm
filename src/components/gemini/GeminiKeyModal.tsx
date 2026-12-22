@@ -34,7 +34,7 @@ export const GeminiKeyModal: React.FC<{
     <div className="flex items-center justify-between gap-3 border-b border-hairline pb-3">
       <div className="flex items-center gap-2">
         <Key strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-        <h3 className="text-base font-bold text-ink">
+        <h3 className="dr-phone-title text-base font-bold text-ink">
           مفتاح <bdi dir="ltr">Gemini API</bdi>
         </h3>
       </div>

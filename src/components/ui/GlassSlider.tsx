@@ -25,7 +25,7 @@ export function GlassSlider({
   const text = format(value);
   return (
     <div className={`min-w-0 space-y-1 ${disabled ? 'opacity-45' : ''} ${className}`.trim()}>
-      <div className="flex min-h-6 items-center justify-between gap-2 text-xs">
+      <div className="flex min-h-6 items-center justify-between gap-2 dr-phone-meta text-xs">
         <span className="min-w-0 text-ink">{label}</span>
         <span className="flex shrink-0 items-center gap-1 font-bold text-[var(--dr-aqua)]">
           {showCounter ? <GlassCounter text={text} /> : <bdi dir="ltr" className="font-mono-tabular">{text}</bdi>}

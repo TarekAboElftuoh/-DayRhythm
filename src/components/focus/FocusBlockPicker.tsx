@@ -42,8 +42,8 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
   return (
     <div className="mb-4 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-2.5">
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
-        <span className="text-xs font-semibold text-ink">ربط التركيز بكتل اليوم</span>
-        <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+        <span className="dr-phone-meta text-xs font-semibold text-ink">ربط التركيز بكتل اليوم</span>
+        <span className="font-mono-tabular dr-phone-meta text-[11px] text-[var(--text-muted)]">
           <bdi dir="ltr">{blocks.length}</bdi> كتل اليوم
         </span>
       </div>
@@ -53,14 +53,14 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
           type="button"
           disabled={locked}
           onClick={() => onSelectBlock(null)}
-          className={`dr-press flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3 py-2 text-start text-xs font-medium ${
+          className={`dr-press flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3 py-2 text-start dr-phone-meta text-xs font-medium ${
             isFree
               ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
               : 'border-hairline bg-transparent text-[var(--text-muted)] hover:text-ink'
           } ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
         >
           <span>تركيز حر (غير مرتبط بكتلة)</span>
-          <span className="font-mono-tabular text-[11px] opacity-75 sun:opacity-100"><bdi dir="ltr">25 / 50</bdi> د</span>
+          <span className="font-mono-tabular dr-phone-meta text-[11px] opacity-75 sun:opacity-100"><bdi dir="ltr">25 / 50</bdi> د</span>
         </button>
 
         {blocks.map((block) => {
@@ -83,12 +83,12 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                   locked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                 }`}
               >
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                <div className="flex items-center gap-1.5 dr-phone-body text-xs font-semibold text-ink">
                   <span className="truncate">
                     <EmojiText text={`${block.emoji} ${block.title}`} size={13} />
                   </span>
                 </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
+                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 dr-phone-meta text-[11px] text-[var(--text-muted)]">
                   <span className="font-mono-tabular"><TimeText value={timeLabel} /></span>
                   <span className="font-mono-tabular"><bdi dir="ltr">{block.durationMin}</bdi> د</span>
                   <span>{KIND_LABEL_AR[block.kind]}</span>
@@ -106,7 +106,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                 aria-checked={block.autoStart}
                 aria-label={`بدء تلقائي لـ ${block.title}`}
                 onClick={() => onToggleAutoStart(block.blockId)}
-                className={`dr-press dr-press--chip min-h-[44px] shrink-0 rounded-lg border px-2 text-[11px] font-medium cursor-pointer ${
+                className={`dr-press dr-press--chip min-h-[44px] shrink-0 rounded-lg border px-2 dr-phone-meta text-[11px] font-medium cursor-pointer ${
                   block.autoStart
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                     : 'border-hairline bg-transparent text-[var(--text-muted)] hover:text-ink'

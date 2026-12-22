@@ -4,7 +4,7 @@ const HAIRLINE = 'border-hairline';
 const SURFACE = 'bg-well';
 // Shared controls inside the sheet also read the app's border and surface variables.
 const INHERITED_COLORS = '[--border-locked:var(--dr-hairline)] [--border-subtle:var(--border-locked)] [--bg-card-elevated:var(--dr-well)] sun:[--bg-card-elevated:var(--dr-modal-surface)]';
-const CHIP_BASE = 'dr-press dr-press--chip inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium';
+const CHIP_BASE = 'dr-press dr-press--chip inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 dr-phone-meta text-xs font-medium';
 const CHIP_OFF = `${HAIRLINE} ${SURFACE} text-[var(--text-muted)] hover:text-ink`;
 const CHIP_ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]';
 
@@ -17,7 +17,7 @@ export const taskSheetTokens = {
   body: 'flex-1 min-h-0 overflow-y-auto overflow-x-clip overscroll-contain scroll-py-4 px-5 sm:px-4 divide-y divide-hairline',
   rail: `${sheetRail} ${SECTION}`,
   footer: `flex shrink-0 flex-wrap items-center gap-2 border-t px-5 py-2 sm:py-3 ${HAIRLINE}`,
-  field: `min-h-11 w-full rounded-xl border bg-transparent px-3 text-sm text-ink placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--text-muted)] sun:border-[var(--dr-control-boundary)] ${HAIRLINE}`,
+  field: `min-h-11 w-full rounded-xl border bg-transparent px-3 dr-phone-body text-sm text-ink placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--text-muted)] sun:border-[var(--dr-control-boundary)] ${HAIRLINE}`,
   chip: `${CHIP_BASE} min-w-11 shrink-0 ${CHIP_OFF}`,
   chipOn: `${CHIP_BASE} min-w-11 shrink-0 ${CHIP_ON}`,
   pill: `${CHIP_BASE} w-full min-w-0 ${CHIP_OFF}`,

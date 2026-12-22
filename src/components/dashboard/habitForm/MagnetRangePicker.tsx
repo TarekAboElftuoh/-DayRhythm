@@ -5,7 +5,7 @@ import type { HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { haptic } from '../../../services/hapticBridge';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 
-const CHIP = 'dr-press dr-press--chip shrink-0 min-h-11 min-w-11 px-3 rounded-xl border cursor-pointer text-xs font-bold';
+const CHIP = 'dr-press dr-press--chip shrink-0 min-h-11 min-w-11 px-3 rounded-xl border cursor-pointer dr-phone-meta text-xs font-bold';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
 const OFF = 'border-hairline bg-well text-[var(--text-muted)]';
 
@@ -34,13 +34,13 @@ export const MagnetRangePicker: React.FC<MagnetRangePickerProps> = ({ magnet, pe
   const length = magnet.untilPeriod && slot && !slot.blocked ? slot.endMin - slot.startMin : null;
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto px-3 py-0.5" dir="rtl" role="group" aria-label="ينتهي عند">
-      <span className="shrink-0 text-[11px] text-[var(--text-muted)]">ينتهي عند</span>
+      <span className="shrink-0 dr-phone-meta text-[11px] text-[var(--text-muted)]">ينتهي عند</span>
       <button type="button" aria-pressed={!magnet.untilPeriod} onClick={() => set()} className={`${CHIP} ${magnet.untilPeriod ? OFF : ON}`}>بدون</button>
       {options.map((p) => (
         <button key={p.period} type="button" aria-pressed={magnet.untilPeriod === p.period} onClick={() => set(p.period)}
           className={`${CHIP} ${magnet.untilPeriod === p.period ? ON : OFF}`}>{p.labelAr}</button>
       ))}
-      {length !== null && <span className="shrink-0 text-[11px] text-[var(--text-muted)]">المدة {length} د</span>}
+      {length !== null && <span className="shrink-0 dr-phone-meta text-[11px] text-[var(--text-muted)]">المدة {length} د</span>}
     </div>
   );
 };

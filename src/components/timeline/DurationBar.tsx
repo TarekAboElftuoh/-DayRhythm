@@ -77,10 +77,10 @@ export const DurationBar = React.memo(function DurationBar({
         animate={{ scaleX: fillRatio }}
         transition={SPRING_SNAPPY}
       />
-      <span className="relative z-10 flex-1 text-center font-mono-tabular text-sm font-bold text-[var(--dr-aqua)]">
+      <span className="relative z-10 flex-1 text-center font-mono-tabular dr-phone-body text-sm font-bold text-[var(--dr-aqua)]">
         {formatDurationAr(value)}
       </span>
-      <span className="relative z-10 pe-3 font-mono-tabular text-xs text-[var(--text-muted)]">
+      <span className="relative z-10 pe-3 font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)]">
         {language === 'ar' ? '←' : '→'} <TimeText value={formatMinutes12h((startMin + value) % DAY_MIN, language)} />
       </span>
     </div>

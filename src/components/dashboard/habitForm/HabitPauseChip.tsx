@@ -23,7 +23,7 @@ const DAY_LABEL = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', mont
 const dayLabel = (iso: string) => DAY_LABEL.format(new Date(`${iso}T00:00:00Z`));
 
 const BUTTON = 'dr-press min-h-11 cursor-pointer rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 text-ink transition-colors hover:border-[var(--dr-aqua)]';
-const CHIP = 'dr-press dr-press--chip flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-start text-xs font-medium transition-colors';
+const CHIP = 'dr-press dr-press--chip flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-start dr-phone-meta text-xs font-medium transition-colors';
 
 /** One 44px chip for the profile-wide habit pause; the options open underneath it. */
 export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: HabitPauseControlsProps) {
@@ -48,7 +48,7 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
   };
 
   return (
-    <div dir="rtl" className="space-y-2 text-xs text-[var(--text-muted)]">
+    <div dir="rtl" className="space-y-2 dr-phone-meta text-xs text-[var(--text-muted)]">
       <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)} className={`${CHIP} ${chipTone}`}>
         <CirclePause strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 truncate">{chipText}</span>

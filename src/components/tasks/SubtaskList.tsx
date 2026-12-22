@@ -53,7 +53,7 @@ export const SubtaskList: React.FC<{ subtasks: Subtask[]; onChange: (next: Subta
                   className={`${taskSheetTokens.field} flex-1 text-xs`}
                 />
               ) : (
-                <button type="button" onClick={() => setEditing({ id: s.id, title: s.title })} className={`dr-press min-h-11 min-w-0 flex-1 truncate px-1 text-start text-xs cursor-text ${s.done ? 'text-[var(--text-muted)] line-through' : 'text-ink'}`}>
+                <button type="button" onClick={() => setEditing({ id: s.id, title: s.title })} className={`dr-press min-h-11 min-w-0 flex-1 truncate px-1 text-start dr-phone-body text-xs cursor-text ${s.done ? 'text-[var(--text-muted)] line-through' : 'text-ink'}`}>
                   {s.title}
                 </button>
               )}

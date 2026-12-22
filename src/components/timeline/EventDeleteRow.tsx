@@ -13,10 +13,10 @@ export const EventDeleteRow: React.FC<{ isGoogle: boolean; disabled: boolean; on
   if (confirming) {
     return (
       <div className="flex items-center gap-2">
-        <GlassButton variant="danger" size="md" disabled={disabled} onClick={onDelete} className="flex-1 text-xs font-bold">
+        <GlassButton variant="danger" size="md" disabled={disabled} onClick={onDelete} className="flex-1 dr-phone-meta text-xs font-bold">
           تأكيد الحذف
         </GlassButton>
-        <button type="button" onClick={() => setConfirming(false)} className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline text-xs text-ink hover:bg-[var(--border-locked)] cursor-pointer">
+        <button type="button" onClick={() => setConfirming(false)} className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline dr-phone-meta text-xs text-ink hover:bg-[var(--border-locked)] cursor-pointer">
           إلغاء
         </button>
       </div>
@@ -28,7 +28,7 @@ export const EventDeleteRow: React.FC<{ isGoogle: boolean; disabled: boolean; on
       size="md"
       disabled={disabled}
       onClick={isGoogle ? onDelete : () => setConfirming(true)}
-      className="w-full text-xs font-semibold"
+      className="w-full dr-phone-meta text-xs font-semibold"
     >
       <Trash2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
       <span>حذف الموعد</span>

@@ -91,7 +91,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
       <FormSection view={mode}>
       {mode === 'fixed' ? (
         fixedContent ?? (
-          <p className="rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-3 text-xs text-[var(--text-muted)]">
+          <p className="rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-3 dr-phone-meta text-xs text-[var(--text-muted)]">
             اختر وقتاً ثابتاً من شريط اليوم
           </p>
         )
@@ -110,7 +110,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
           />
           <FormSection show={!!collision && !!prayer && prayer !== 'sunrise'}>
           {collision && prayer && prayer !== 'sunrise' && (
-            <div className="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-2 text-sm text-ink">
+            <div className="mt-3 space-y-2 border-t border-[var(--border-subtle)] pt-2 dr-phone-body text-sm text-ink">
               <p>
                 يتعارض مع {REF_LABEL[prayer]} · الموعد المقترح {prayerSideLabel(prayer, collision.chosenSide)}{' '}
                 <TimeText className="font-mono-tabular" value={resolvedTime12 ?? ''} />
@@ -129,7 +129,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
           </FormSection>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-hairline">
-            <div className="min-w-0 text-xs text-[var(--text-muted)] truncate">
+            <div className="min-w-0 dr-phone-meta text-xs text-[var(--text-muted)] truncate">
               {anchor && resolvedTime12 ? (
                 <>
                   {effectiveEdge === 'before' ? 'قبل' : 'بعد'} {REF_LABEL[effectiveRef]}{' '}
@@ -145,7 +145,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
               type="button"
               disabled={!canAdd}
               onClick={() => add(anchor)}
-              className="dr-press min-h-[44px] shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="dr-press min-h-[44px] shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
               <span>{collision ? 'أضف في الموعد المقترح' : 'أضف'}</span>

@@ -64,7 +64,7 @@ export const EventEditBody: React.FC<EventEditBodyProps> = ({
       {/* Tier 1: title, time strip, conflict badge */}
       <div className="space-y-3">
         <EventTitleField value={title} onChange={onTitleChange} emoji={item.emoji} readOnly={!editable} />
-        {allDay ? <p className="text-xs text-[var(--text-muted)]">طوال اليوم</p> : (
+        {allDay ? <p className="dr-phone-meta text-xs text-[var(--text-muted)]">طوال اليوم</p> : (
           <>
             <EventTimeStrip
               startMin={startMin}
@@ -119,7 +119,7 @@ export const EventEditBody: React.FC<EventEditBodyProps> = ({
                 تأجيل الأحداث التالية <bdi dir="ltr">+15</bdi> د
               </span>
               {rippleChanges.length > 0 && (
-                <bdi dir="ltr" className="rounded-full bg-[var(--dr-aqua)]/15 px-2 py-1 font-mono-tabular text-xs text-[var(--dr-aqua)]">
+                <bdi dir="ltr" className="rounded-full bg-[var(--dr-aqua)]/15 px-2 py-1 font-mono-tabular dr-phone-meta text-xs text-[var(--dr-aqua)]">
                   {rippleChanges.length}
                 </bdi>
               )}

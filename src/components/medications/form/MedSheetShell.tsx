@@ -129,7 +129,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
                   {title}
                 </h2>
                 {subtitle && (
-                  <div className="text-xs text-[var(--text-muted)] [overflow-wrap:anywhere] mt-1">
+                  <div className="dr-phone-meta text-xs text-[var(--text-muted)] [overflow-wrap:anywhere] mt-1">
                     {subtitle}
                   </div>
                 )}

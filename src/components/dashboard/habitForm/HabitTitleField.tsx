@@ -36,7 +36,7 @@ export const HabitTitleField: React.FC<HabitTitleFieldProps> = ({
         value={habitTitle}
         onChange={(e) => setHabitTitle(e.target.value)}
         placeholder="مثال: مشي صباحي أو قراءة 20 صفحة"
-        className="w-full min-h-11 rounded-xl border border-hairline bg-[var(--bg-surface)] ps-11 pe-12 py-2 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]/50"
+        className="w-full min-h-11 rounded-xl border border-hairline bg-[var(--bg-surface)] ps-11 pe-12 py-2 dr-phone-body text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]/50"
       />
       <button
         type="button"

@@ -39,15 +39,15 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                       : <>التأكيد النهائي — المرحلة <bdi dir="ltr">2</bdi> من <bdi dir="ltr">2</bdi></>}
                   </span>
                 </h2>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                <p className="mt-1 dr-phone-meta text-xs text-[var(--text-muted)]">
                   حماية من الحذف غير المقصود
                 </p>
               </div>
               <ModalCloseButton onClose={cancel} />
             </div>
 
-            <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3.5 text-xs space-y-1.5">
-              <div className="font-bold text-ink flex items-center gap-1.5">
+            <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3.5 dr-phone-meta text-xs space-y-1.5">
+              <div className="dr-phone-body font-bold text-ink flex items-center gap-1.5">
                 <Pill size={16} strokeWidth={1.5} className="shrink-0 text-ink" aria-hidden="true" />
                 <span>{pendingDeleteMed.name}</span>
               </div>
@@ -59,7 +59,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                       ? [pendingDeleteMed.time24]
                       : [];
                 return times.length > 0 ? (
-                  <div className="font-mono-tabular text-xs text-ink">
+                  <div className="font-mono-tabular dr-phone-meta text-xs text-ink">
                     المواعيد:{' '}
                     {times.map((t24, i) => (
                       <React.Fragment key={`${i}-${t24}`}>{i > 0 && ' · '}<TimeText value={formatTime24To12h(t24, language)} /></React.Fragment>
@@ -69,7 +69,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
               })()}
               {typeof pendingDeleteMed.remainingDoses === 'number' &&
                 pendingDeleteMed.remainingDoses >= 0 && (
-                  <div className="font-mono-tabular text-xs text-[var(--text-muted)]">
+                  <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)]">
                     الجرعات المتبقية المسجلة: <bdi dir="ltr">{pendingDeleteMed.remainingDoses}</bdi>
                   </div>
                 )}
@@ -77,14 +77,14 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
             {deleteMedStep === 1 ? (
               <div className="space-y-2.5">
-                <p className="text-xs text-ink leading-relaxed">
+                <p className="dr-phone-meta text-xs text-ink leading-relaxed">
                   هل تريد حذف هذا العلاج نهائياً وإيقاف تنبيهاته؟ يمكن أيضاً أن يراجع <bdi dir="ltr">Gemini</bdi> الحذف ويزيل حدثه من التقويم
                 </p>
                 <div className="flex flex-col gap-2">
                   <GlassButton
                     variant="default"
                     onClick={cancel}
-                    className="w-full text-xs"
+                    className="w-full dr-phone-meta text-xs"
                   >
                     إلغاء — الاحتفاظ بالعلاج
                   </GlassButton>
@@ -99,7 +99,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                         `احذف علاج «${medName}» من قائمة العلاجات والمكملات نهائياً واحذف حدثه المرتبط في Google Calendar لو موجود`
                       );
                     }}
-                    className="w-full text-xs"
+                    className="w-full dr-phone-meta text-xs"
                   >
                     اطلب من <bdi dir="ltr">Gemini</bdi> الحذف والمراجعة
                   </GlassButton>
@@ -109,7 +109,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                       setDeleteMedStep(2);
                       setDeleteMedConfirmed(false);
                     }}
-                    className="w-full text-xs font-bold"
+                    className="w-full dr-phone-meta text-xs font-bold"
                   >
                     متابعة للحذف
                   </GlassButton>
@@ -124,7 +124,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
                     onChange={setDeleteMedConfirmed}
                     ariaLabelledBy="delete-med-confirm-label"
                   />
-                  <span id="delete-med-confirm-label" className="text-xs text-ink leading-relaxed">
+                  <span id="delete-med-confirm-label" className="dr-phone-meta text-xs text-ink leading-relaxed">
                     نعم، أؤكد حذف <strong className="text-ink">«<bdi>{pendingDeleteMed.name}</bdi>»</strong> نهائياً من قائمتي والسحابة وإيقاف التذكير به
                   </span>
                 </label>

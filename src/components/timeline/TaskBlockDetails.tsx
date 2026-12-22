@@ -27,7 +27,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
   return (
     <div className="space-y-2">
       {(priority || task.recurrence) && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-ink">
+        <div className="flex flex-wrap items-center gap-2 dr-phone-meta text-xs text-ink">
           {priority && (
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${priority.dot}`} />
@@ -44,7 +44,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
       )}
 
       {task.notes && (
-        <p className="whitespace-pre-wrap line-clamp-4 [overflow-wrap:anywhere] text-xs text-ink">
+        <p className="whitespace-pre-wrap line-clamp-4 [overflow-wrap:anywhere] dr-phone-meta text-xs text-ink">
           <LinkifiedText text={task.notes} />
         </p>
       )}
@@ -55,7 +55,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
             <li key={s.id}>
               <button
                 type="button" role="checkbox" aria-checked={s.done} onClick={() => toggleSubtask(s.id)}
-                className="dr-press flex min-h-[44px] w-full cursor-pointer items-center gap-2 text-start text-xs"
+                className="dr-press flex min-h-[44px] w-full cursor-pointer items-center gap-2 text-start dr-phone-body text-xs"
               >
                 {s.done
                   ? <CircleCheck strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--dr-success)]" />

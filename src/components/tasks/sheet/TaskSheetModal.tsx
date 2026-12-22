@@ -192,7 +192,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
 
       {confirmDiscard ? (
         <div role="alertdialog" aria-label="تجاهل التغييرات غير المحفوظة؟" className={taskSheetTokens.footer}>
-          <p className="w-full text-sm font-medium">تجاهل التغييرات غير المحفوظة؟</p>
+          <p className="w-full dr-phone-body text-sm font-medium">تجاهل التغييرات غير المحفوظة؟</p>
           <button type="button" autoFocus className={`${taskSheetTokens.chipOn} flex-1`} onClick={requestClose}>
             متابعة التعديل
           </button>

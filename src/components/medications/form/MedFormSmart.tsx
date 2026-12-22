@@ -34,7 +34,7 @@ export function MedFormSmart({ form, focusStock }: { form: MedDraftForm; focusSt
         <RefillAlertPicker value={draft.refillAlertDays} onChange={days => form.changeField('refillAlertDays', days)} />
         </div>
       </FormSection>
-      <FormSection show={!!courseEnd}><p className="pt-2 text-xs text-[var(--text-muted)]">
+      <FormSection show={!!courseEnd}><p className="pt-2 dr-phone-meta text-xs text-[var(--text-muted)]">
         {draft.courseEndSource ? 'نهاية العلاج' : 'يكفي المخزون حتى'} <bdi dir="ltr"><time dateTime={courseEnd}>{courseEnd}</time></bdi>
       </p></FormSection>
     </div>

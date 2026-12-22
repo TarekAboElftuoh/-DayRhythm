@@ -23,15 +23,15 @@ export const footer =
 export const rail = sheetRail;
 
 export const field =
-  `w-full min-h-11 rounded-xl border bg-transparent px-3 py-2 text-sm text-ink placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--text-muted)] sun:border-[var(--dr-control-boundary)] ${eventSheetBorder}`;
+  `w-full min-h-11 rounded-xl border bg-transparent px-3 py-2 dr-phone-body text-sm text-ink placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--text-muted)] sun:border-[var(--dr-control-boundary)] ${eventSheetBorder}`;
 
 export const chip =
-  `dr-press dr-press--chip flex min-h-11 flex-1 items-center justify-center rounded-xl border px-2 text-xs font-medium text-[var(--text-muted)] cursor-pointer hover:text-ink ${eventSheetBorder} ${eventSheetSurface}`;
+  `dr-press dr-press--chip flex min-h-11 flex-1 items-center justify-center rounded-xl border px-2 dr-phone-meta text-xs font-medium text-[var(--text-muted)] cursor-pointer hover:text-ink ${eventSheetBorder} ${eventSheetSurface}`;
 
 export const chipOn =
-  'dr-press dr-press--chip flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2 text-xs font-semibold text-[var(--dr-ink-on-wash)] cursor-pointer';
+  'dr-press dr-press--chip flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2 dr-phone-meta text-xs font-semibold text-[var(--dr-ink-on-wash)] cursor-pointer';
 
-export const hint = 'text-xs text-[var(--text-muted)]';
+export const hint = 'dr-phone-meta text-xs text-[var(--text-muted)]';
 
 export const eventSheetTokens = {
   panel,

@@ -52,7 +52,7 @@ export function GlassSelectList<T extends string>({ label, value, options, onSel
             aria-selected={active}
             tabIndex={index === selected ? 0 : -1}
             onClick={() => onSelect(option.id)}
-            className={`dr-press dr-press--flat flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-start text-sm focus-visible:-outline-offset-2 ${active ? 'bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-ink-on-wash)]' : 'text-ink'}`}
+            className={`dr-press dr-press--flat flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-start dr-phone-body text-sm focus-visible:-outline-offset-2 ${active ? 'bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-ink-on-wash)]' : 'text-ink'}`}
           >
             <span className="min-w-0">{option.label}</span>
             {active && <Check className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />}

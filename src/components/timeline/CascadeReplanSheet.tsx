@@ -67,7 +67,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                 <div className="flex shrink-0 items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <FastForward strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-                    <h3 id="cascade-replan-title" className="text-sm font-bold text-ink truncate">
+                    <h3 id="cascade-replan-title" className="dr-phone-title text-sm font-bold text-ink truncate">
                       إزاحة الجدول
                     </h3>
                   </div>
@@ -75,7 +75,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                 </div>
 
                 <CascadeShiftControl shiftMin={shiftMin} onChange={onShiftChange} disabled={isApplying} />
-                {hasChanges && <p className="shrink-0 text-xs text-[var(--text-muted)]">
+                {hasChanges && <p className="shrink-0 dr-phone-meta text-xs text-[var(--text-muted)]">
                   {plan.summaryAr}
                 </p>}
                 <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
@@ -91,7 +91,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                           disabled={isApplying}
                           aria-pressed={overflowToTomorrow === opt.tomorrow}
                           onClick={() => { haptic('tick'); setOverflowToTomorrow(opt.tomorrow); }}
-                          className={`dr-press min-h-[44px] rounded-lg px-2 text-xs font-medium cursor-pointer transition-colors ${
+                          className={`dr-press min-h-[44px] rounded-lg px-2 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
                             overflowToTomorrow === opt.tomorrow
                               ? 'bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] border border-[var(--dr-aqua)]/40 font-semibold'
                               : 'text-[var(--text-muted)] border border-transparent hover:text-ink'
@@ -113,7 +113,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                     size="md"
                     onClick={() => void onApply(overflowToTomorrow)}
                     disabled={isApplying || !hasChanges}
-                    className="flex-1 min-h-[44px] text-xs sm:text-sm"
+                    className="flex-1 min-h-[44px] dr-phone-meta text-xs sm:text-sm"
                   >
                     {isApplying ? 'جارٍ التحديث' : 'تأكيد الإزاحة'}
                   </GlassButton>
@@ -121,7 +121,7 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
                     type="button"
                     onClick={onClose}
                     disabled={isApplying}
-                    className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline text-ink text-xs sm:text-sm font-medium hover:text-ink cursor-pointer transition-colors sun:text-[var(--text-muted)]"
+                    className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline text-ink dr-phone-meta text-xs sm:text-sm font-medium hover:text-ink cursor-pointer transition-colors sun:text-[var(--text-muted)]"
                   >
                     إلغاء
                   </button>

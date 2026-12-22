@@ -35,10 +35,10 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
           <Palette strokeWidth={1.75} className="w-5 h-5" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-base sm:text-lg font-bold text-ink truncate">
+          <h2 className="dr-phone-title text-base sm:text-lg font-bold text-ink truncate">
             شعار برنامج «إيقاع اليوم»
           </h2>
-          <p className="mt-0.5 text-xs text-[var(--text-muted)] truncate">
+          <p className="mt-0.5 dr-phone-meta text-xs text-[var(--text-muted)] truncate">
             الافتراضي: أفق الشروق الزجاجي <bdi dir="ltr">#1</bdi>
           </p>
         </div>
@@ -67,21 +67,21 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute top-2.5 end-2.5 rounded-xl bg-veil/80 border border-ink/15 sun:border-on-accent/15 px-2 py-0.5 font-digits text-xs font-bold text-[#7FFFD4] sun:text-on-accent!">
+                  <span className="absolute top-2.5 end-2.5 rounded-xl bg-veil/80 border border-ink/15 sun:border-on-accent/15 px-2 py-0.5 font-digits dr-phone-meta text-xs font-bold text-[#7FFFD4] sun:text-on-accent!">
                     <bdi dir="ltr">#{logo.number}</bdi>
                   </span>
                   {isSelected && (
-                    <span className="absolute top-2.5 start-2.5 rounded-xl bg-[var(--dr-aqua)] px-2 py-0.5 text-xs font-bold text-on-accent">
+                    <span className="absolute top-2.5 start-2.5 rounded-xl bg-[var(--dr-aqua)] px-2 py-0.5 dr-phone-meta text-xs font-bold text-on-accent">
                       نشط
                     </span>
                   )}
                 </div>
 
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-ink">
+                  <h3 className="dr-phone-body text-sm font-bold text-ink">
                     <bdi>{logo.number}</bdi>. {logo.titleAr}
                   </h3>
-                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  <p className="dr-phone-meta text-xs text-[var(--text-muted)] leading-relaxed">
                     {logo.descriptionAr}
                   </p>
                 </div>
@@ -94,7 +94,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       referrerPolicy="no-referrer"
                       className="w-10 h-10 rounded-xl object-cover border border-hairline shrink-0"
                     />
-                    <div className="text-xs text-[var(--text-muted)] leading-tight">
+                    <div className="dr-phone-meta text-xs text-[var(--text-muted)] leading-tight">
                       <div className="flex items-center gap-1 text-ink font-semibold">
                         <Smartphone strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                         <span>الموبايل</span>
@@ -115,7 +115,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                       />
                       <span className="h-1 w-2 rounded-full bg-[var(--dr-aqua)]" />
                     </div>
-                    <div className="text-xs text-[var(--text-muted)] leading-tight">
+                    <div className="dr-phone-meta text-xs text-[var(--text-muted)] leading-tight">
                       <div className="flex items-center gap-1 text-ink font-semibold">
                         <Monitor strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
                         <span>ويندوز</span>
@@ -130,7 +130,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
                 variant={isSelected ? 'primary' : 'default'}
                 size="md"
                 onClick={() => onSelectLogo(logo.id)}
-                className="w-full min-h-[44px] text-xs"
+                className="w-full min-h-[44px] dr-phone-meta text-xs"
               >
                 {isSelected
                   ? logo.id === DEFAULT_LOGO_ID
@@ -144,8 +144,8 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
       </div>
     </div>
 
-    <footer className={`${sheetFooter} sm:px-6 text-xs`}>
-      <GlassButton variant="primary" size="md" onClick={onClose} className="flex-1 sm:flex-none min-h-[44px] px-6 text-xs">
+    <footer className={`${sheetFooter} sm:px-6 dr-phone-meta text-xs`}>
+      <GlassButton variant="primary" size="md" onClick={onClose} className="flex-1 sm:flex-none min-h-[44px] px-6 dr-phone-meta text-xs">
         تم
       </GlassButton>
       {selectedLogoId !== DEFAULT_LOGO_ID && (

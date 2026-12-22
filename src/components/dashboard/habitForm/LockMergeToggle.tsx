@@ -16,7 +16,7 @@ export const LockMergeToggle: React.FC<{ locked: boolean; onChange: (next: boole
       }`}
     >
       <Icon aria-hidden="true" strokeWidth={1.75} className={`h-4 w-4 shrink-0 ${locked ? 'text-[var(--text-muted)]' : 'text-[var(--dr-aqua)]'}`} />
-      <span className="min-w-0 flex-1 text-xs font-bold text-ink">يسمح بالتداخل</span>
+      <span className="min-w-0 flex-1 dr-phone-meta text-xs font-bold text-ink">يسمح بالتداخل</span>
       <GlassSwitch
         checked={!locked}
         disabled={disabled}

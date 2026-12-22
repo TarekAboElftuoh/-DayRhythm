@@ -38,12 +38,12 @@ export function GlassAccordion({
         onClick={toggle}
         className="dr-press dr-press--flat flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2 text-start"
       >
-        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
+        <span className="flex min-w-0 items-center gap-2 dr-phone-body text-sm font-semibold text-ink">
           {icon && <span aria-hidden="true" className="shrink-0 text-[var(--dr-aqua)]">{icon}</span>}
           <span className="truncate">{title}</span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          {summary && <span className="text-xs font-medium text-[var(--dr-aqua)]">{summary}</span>}
+          {summary && <span className="dr-phone-meta text-xs font-medium text-[var(--dr-aqua)]">{summary}</span>}
           <ChevronDown
             aria-hidden="true"
             strokeWidth={1.75}

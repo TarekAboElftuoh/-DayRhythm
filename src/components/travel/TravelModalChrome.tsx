@@ -23,7 +23,7 @@ export const TravelModalHeader: React.FC<{
       </div>
       <div className="min-w-0">
         {headerTitle}
-        <p className="text-xs text-[var(--text-muted)] mt-0.5 truncate">
+        <p className="dr-phone-meta text-xs text-[var(--text-muted)] mt-0.5 truncate">
           {active
             ? 'مفعّل حالياً — اختر ما يستمر وما يؤجّل مؤقتاً'
             : 'أدِر تنبيهاتك وعلاجاتك بمرونة أثناء السفر'}
@@ -43,7 +43,7 @@ export const TravelStatusBanners: React.FC<{
   <>
     {travelState.active && (
       <div className="mt-4 rounded-2xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs space-y-0.5">
+        <div className="dr-phone-meta text-xs space-y-0.5">
           <div className="font-semibold text-[var(--dr-aqua)]">أنت الآن في وضع السفر</div>
           <div className="text-ink font-mono-tabular">
             {travelState.returnDate ? (
@@ -53,14 +53,14 @@ export const TravelStatusBanners: React.FC<{
             )}
           </div>
         </div>
-        <GlassButton variant="primary" size="md" onClick={onReturnNow} className="min-h-[44px] text-xs">
+        <GlassButton variant="primary" size="md" onClick={onReturnNow} className="min-h-[44px] dr-phone-meta text-xs">
           <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
           <span>عدت من السفر</span>
         </GlassButton>
       </div>
     )}
 
-    <div className="mt-4 rounded-2xl border border-hairline bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+    <div className="mt-4 rounded-2xl border border-hairline bg-[var(--bg-surface)] px-3.5 py-2.5 flex items-center justify-between gap-2 dr-phone-meta text-xs">
       <span className="flex items-center gap-2 text-[var(--text-muted)]">
         <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
         <span>
@@ -68,7 +68,7 @@ export const TravelStatusBanners: React.FC<{
           <strong className="text-ink font-semibold">{locationNameAr}</strong>
         </span>
       </span>
-      <span className="font-mono-tabular text-xs text-[var(--text-muted)] shrink-0">
+      <span className="font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)] shrink-0">
         {adhanLeadMinutes > 0 ? (
           <>مواقيت <bdi dir="ltr">GPS</bdi> · تنبيه <bdi dir="ltr">-{adhanLeadMinutes}</bdi> د</>
         ) : (
@@ -85,10 +85,10 @@ export const TravelModalFooter: React.FC<{
   onClose: () => void;
 }> = ({ active, onConfirm, onClose }) => (
   <footer className={sheetFooter}>
-    <GlassButton variant="primary" size="md" className="flex-1 min-h-[44px] text-xs" onClick={onConfirm}>
+    <GlassButton variant="primary" size="md" className="flex-1 min-h-[44px] dr-phone-meta text-xs" onClick={onConfirm}>
       {active ? 'حفظ التعديلات' : 'تفعيل وضع السفر'}
     </GlassButton>
-    <GlassButton size="md" className="min-h-[44px] px-4 text-xs" onClick={onClose}>
+    <GlassButton size="md" className="min-h-[44px] px-4 dr-phone-meta text-xs" onClick={onClose}>
       إلغاء
     </GlassButton>
   </footer>

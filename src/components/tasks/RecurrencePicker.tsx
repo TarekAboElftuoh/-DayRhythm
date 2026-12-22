@@ -30,7 +30,7 @@ function build(mode: Mode, anchorIso: string, until: string | undefined): TaskRe
 }
 
 const Stepper: React.FC<{ label: React.ReactNode; name: string; value: number; max: number; onChange: (v: number) => void }> = ({ label, name, value, max, onChange }) => (
-  <div className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
+  <div className="flex items-center gap-1 dr-phone-meta text-xs text-[var(--text-muted)]">
     <button type="button" aria-label={`إنقاص ${name}`} disabled={value <= 1} onClick={() => onChange(value - 1)} className={`${sheetChip(false)} disabled:opacity-40`}>
       <Minus strokeWidth={1.75} className="h-4 w-4" />
     </button>
@@ -97,7 +97,7 @@ export const RecurrencePicker: React.FC<{
         />
       )}
       {value && (
-        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+        <div className="flex items-center gap-2 dr-phone-meta text-xs text-[var(--text-muted)]">
           <span>ينتهي</span>
           <div className="h-11 min-w-[104px] [&>div]:h-full">
             <CreateEventDatePicker tone="aqua" value={value.until ?? anchorIso} todayIso={todayIso} onPick={(until) => set({ ...value, until })} />

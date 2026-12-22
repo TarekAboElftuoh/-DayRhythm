@@ -7,7 +7,7 @@ const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = ' Â
   const isPresent = useIsPresent();
   const reducedMotion = useReducedMotion();
   const hidden = { opacity: 0, y: reducedMotion ? 0 : -4 };
-  const row = 'flex min-h-11 w-full flex-wrap content-center items-center gap-x-1 text-start text-xs font-medium leading-5';
+  const row = 'flex min-h-11 w-full flex-wrap content-center items-center gap-x-1 text-start dr-phone-meta text-xs font-medium leading-5';
 
   return (
     <m.div

@@ -55,7 +55,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
           type="button"
           aria-expanded={open}
           onClick={toggleOpen}
-          className={`dr-press min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors ${
+          className={`dr-press min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
             value ? ACTIVE_CLS : IDLE_CLS
           }`}
         >
@@ -63,7 +63,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
           <span>{value ? formatPrayerAnchorAr(value) : 'ربط بصلاة (اختياري)'}</span>
         </button>
         {value && resolved12 && (
-          <TimeText className="ms-auto font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]" value={resolved12} />
+          <TimeText className="ms-auto font-mono-tabular dr-phone-meta text-xs font-semibold text-[var(--dr-aqua)]" value={resolved12} />
         )}
         {value && (
           <button
@@ -86,7 +86,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
                 type="button"
                 aria-pressed={value?.edge === edge}
                 onClick={() => commit({ ...current, edge })}
-                className={`dr-press min-h-[44px] min-w-[52px] rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors ${
+                className={`dr-press min-h-[44px] min-w-[52px] rounded-xl border px-3 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
                   value?.edge === edge ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >
@@ -102,7 +102,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
                 type="button"
                 aria-pressed={value?.ref === ref}
                 onClick={() => commit({ ...current, ref })}
-                className={`dr-press min-h-[44px] min-w-[44px] rounded-xl border px-3 text-xs font-medium cursor-pointer transition-colors ${
+                className={`dr-press min-h-[44px] min-w-[44px] rounded-xl border px-3 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
                   value?.ref === ref ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >
@@ -118,7 +118,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
                 type="button"
                 aria-pressed={value?.offsetMin === off}
                 onClick={() => commit({ ...current, offsetMin: off })}
-                className={`dr-press min-h-[44px] min-w-[46px] rounded-xl border px-2 text-xs font-medium cursor-pointer transition-colors ${
+                className={`dr-press min-h-[44px] min-w-[46px] rounded-xl border px-2 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
                   value?.offsetMin === off ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >

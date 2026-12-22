@@ -43,14 +43,14 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
             ) : (
               <span className="absolute inset-y-0 inset-x-0.5 rounded-xl border border-[var(--border-locked)]" />
             )}
-            <span className={`relative whitespace-nowrap text-[11px] font-medium leading-snug ${i === index ? 'text-[var(--sun-accent-ink,var(--dr-aqua))]' : 'text-[var(--text-muted)]'}`}>
+            <span className={`relative whitespace-nowrap dr-phone-meta text-[11px] font-medium leading-snug ${i === index ? 'text-[var(--sun-accent-ink,var(--dr-aqua))]' : 'text-[var(--text-muted)]'}`}>
               {label}
             </span>
           </div>
         ))}
       </ScrubTrack>
       {customLabel && (
-        <span className="inline-flex min-h-11 items-center rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2 text-[11px] font-medium text-[var(--dr-aqua)]">
+        <span className="inline-flex min-h-11 items-center rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2 dr-phone-meta text-[11px] font-medium text-[var(--dr-aqua)]">
           <bdi dir="ltr">{customLabel}</bdi>
         </span>
       )}
@@ -103,7 +103,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           </span>
           {scale.wakeMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
+              className="pointer-events-none absolute bottom-1 dr-phone-meta text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.wakeMin) * 100}%`, transform: 'translateX(4px)' }}
             >
               <TimeText value={shortClockAr(scale.wakeMin)} />
@@ -111,13 +111,13 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           )}
           {scale.bedMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-1 text-xs text-[var(--text-muted)]"
+              className="pointer-events-none absolute bottom-1 dr-phone-meta text-xs text-[var(--text-muted)]"
               style={{ left: `${scale.minToFrac(scale.bedMin) * 100}%`, transform: 'translateX(calc(-100% - 4px))' }}
             >
               <TimeText value={shortClockAr(scale.bedMin)} />
             </span>
           )}
-          <span className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular text-xs font-semibold text-[var(--dr-aqua)]">
+          <span className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular dr-phone-meta text-xs font-semibold text-[var(--dr-aqua)]">
             {value ? <TimeText value={formatTime24To12h(value, 'ar')} /> : ''}
           </span>
         </ScrubTrack>

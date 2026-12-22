@@ -63,14 +63,14 @@ export const TimelineSheets: React.FC<{
               <EmptyState icon={CalendarClock} title="لا توجد أوقات مناسبة للتوزيع التلقائي" />
             ) : (
               <>
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                <p className="dr-phone-meta text-xs text-[var(--text-muted)] leading-relaxed">
                   نختار أقرب وقت متاح لكل عنصر مع مراعاة أوقات الصلاة والنوم والسحور والقيلولة
                 </p>
                 <div className="divide-y divide-[var(--border-locked)] sun:divide-hairline rounded-xl border border-hairline bg-[var(--bg-surface)] px-3">
                   {placeableItems.map((item) => (
-                    <div key={`plan-${item.id}`} className="py-2.5 space-y-1 text-xs">
+                    <div key={`plan-${item.id}`} className="py-2.5 space-y-1 dr-phone-meta text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-ink truncate">
+                        <span className="dr-phone-body font-semibold text-ink truncate">
                           <FluentEmoji emoji={item.emoji} size={14} className="align-[-2px] me-1" /><bdi>{item.title}</bdi>
                         </span>
                         {item.suggestedSlot && (
@@ -80,7 +80,7 @@ export const TimelineSheets: React.FC<{
                         )}
                       </div>
                       {item.suggestedSlot && (
-                        <div className="text-xs text-[var(--text-muted)]">
+                        <div className="dr-phone-meta text-xs text-[var(--text-muted)]">
                           {item.suggestedSlot.scientificNoteAr.replace(/[.۔]+$/, '')}
                         </div>
                       )}
@@ -96,7 +96,7 @@ export const TimelineSheets: React.FC<{
                 size="md"
                 onClick={() => void onApplyAutoPlace()}
                 disabled={isSyncingAutoPlace || placeableItems.length === 0}
-                className="flex-1 min-h-11 text-xs sm:text-sm"
+                className="flex-1 min-h-11 dr-phone-meta text-xs sm:text-sm"
               >
                 {isSyncingAutoPlace ? 'جارٍ التوزيع' : 'تأكيد التوزيع'}
               </GlassButton>
@@ -104,7 +104,7 @@ export const TimelineSheets: React.FC<{
                 type="button"
                 onClick={onCloseAutoPlace}
                 disabled={isSyncingAutoPlace}
-                className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline text-ink text-xs sm:text-sm font-medium hover:text-ink cursor-pointer"
+                className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline text-ink dr-phone-meta text-xs sm:text-sm font-medium hover:text-ink cursor-pointer"
               >
                 إلغاء
               </button>

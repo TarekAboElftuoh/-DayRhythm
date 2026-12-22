@@ -26,7 +26,7 @@ export const EventTitleField: React.FC<EventTitleFieldProps> = ({
 }) => {
   if (readOnly) {
     return (
-      <div className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] px-3 py-2 text-sm font-semibold text-ink">
+      <div className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] px-3 py-2 dr-phone-body text-sm font-semibold text-ink">
         {emoji && (
           <span className="shrink-0 text-lg leading-none" aria-hidden="true">
             {emoji}

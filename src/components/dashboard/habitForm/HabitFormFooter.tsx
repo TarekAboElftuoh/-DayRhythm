@@ -44,14 +44,14 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
       <GlassButton
         variant="primary" size="md" disabled={!canSave}
         onClick={() => { haptic('tick'); onSaveTap(); }}
-        className="min-h-[44px] min-w-0 flex-1 text-sm font-semibold"
+        className="min-h-[44px] min-w-0 flex-1 dr-phone-body text-sm font-semibold"
       >
         {isEditing ? 'حفظ التعديل' : 'حفظ'}
       </GlassButton>
       <GlassButton
         variant="ghost" size="md" disabled={!canSave}
         onClick={() => { haptic('tick'); onSaveDeferred(); }}
-        className="min-h-[44px] shrink-0 whitespace-nowrap px-3 text-sm font-medium"
+        className="min-h-[44px] shrink-0 whitespace-nowrap px-3 dr-phone-body text-sm font-medium"
       >
         مؤجلة
       </GlassButton>
@@ -59,7 +59,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
         <GlassButton
           variant="danger" size="md" onClick={handleDeleteClick}
           aria-label={confirmDelete ? 'تأكيد الحذف' : 'حذف العادة'}
-          className="min-h-[44px] min-w-11 shrink-0 px-3 text-sm font-semibold"
+          className="min-h-[44px] min-w-11 shrink-0 px-3 dr-phone-body text-sm font-semibold"
         >
           {confirmDelete ? 'تأكيد' : <Trash2 strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />}
         </GlassButton>

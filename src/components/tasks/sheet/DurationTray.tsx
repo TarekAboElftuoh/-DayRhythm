@@ -53,7 +53,7 @@ export const DurationTray: React.FC<DurationTrayProps> = ({ value, onChange }) =
         >
           <Minus strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         </button>
-        <span className="text-xs font-medium text-ink">
+        <span className="dr-phone-meta text-xs font-medium text-ink">
           <bdi dir="ltr" className="font-mono-tabular">{value ?? 0}</bdi> د
         </span>
         <button

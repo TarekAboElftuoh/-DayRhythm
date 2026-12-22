@@ -49,7 +49,7 @@ export const DayPaintRow: React.FC<{
             onClick={event => { if (event.detail === 0) paint(day.id, !on); }}
             aria-label={day.fullAr}
             title={day.fullAr}
-            className={`min-h-[44px] rounded-xl border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
+            className={`min-h-[44px] rounded-xl border dr-phone-meta text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
               on
                 ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                 : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-ink/20 sun:hover:border-[var(--dr-hairline-strong)]'

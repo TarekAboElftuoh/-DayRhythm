@@ -31,7 +31,7 @@ export function MedFormFooter({ form, step, selectStep, onSave, editable, onOpen
   const issue = step === 'medicine' && !isFinal ? medicationIdentityIssue(form.draft) : form.issue;
   return (
     <div className="min-w-0">
-      <FormSection show={!!issue || !editable} view={issue}><p role="status" className="pb-2 text-xs text-[var(--dr-warning-ink)]">
+      <FormSection show={!!issue || !editable} view={issue}><p role="status" className="pb-2 dr-phone-meta text-xs text-[var(--dr-warning-ink)]">
         {editable ? issue.split(/(\d+)/).map((part, i) => i % 2 ? <bdi key={i} dir="ltr">{part}</bdi> : part) : 'التعديل غير متاح'}
       </p></FormSection>
       <div className="flex items-center gap-2">

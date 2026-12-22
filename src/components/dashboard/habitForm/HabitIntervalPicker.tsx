@@ -21,7 +21,7 @@ export const HabitIntervalPicker: React.FC<{
           type="button"
           aria-pressed={days === n}
           onClick={() => { haptic('tick'); onChange(n); }}
-          className={`dr-press dr-press--chip min-h-11 cursor-pointer rounded-xl border text-[13px] font-semibold ${
+          className={`dr-press dr-press--chip min-h-11 cursor-pointer rounded-xl border dr-phone-meta text-[13px] font-semibold ${
             days === n
               ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
               : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -32,7 +32,7 @@ export const HabitIntervalPicker: React.FC<{
       ))}
     </div>
     <NumberScrub label="عدد الأيام" value={days || 30} min={INTERVAL_MIN} max={INTERVAL_MAX} step={1} unit="يوم" typedHint onChange={onChange} />
-    <p className="text-center text-[13px] text-[var(--text-muted)]">
+    <p className="text-center dr-phone-meta text-[13px] text-[var(--text-muted)]">
       {days > 0 ? (
         <>تتكرر كل <bdi dir="ltr">{days}</bdi> يوماً بدءاً من <bdi dir="ltr">{startIso}</bdi></>
       ) : (

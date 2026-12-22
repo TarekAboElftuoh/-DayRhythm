@@ -32,9 +32,9 @@ export const CreateEventConfirmStep: React.FC<CreateEventConfirmStepProps> = ({
   const durationLabel = durationMinutes === 0 ? 'بدون مدة' : `${durationMinutes} دقيقة`;
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-4 dr-phone-meta text-xs">
       <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card-elevated)] p-4">
-        <div className="text-sm font-semibold text-ink">
+        <div className="dr-phone-body text-sm font-semibold text-ink">
           <bdi>{title}</bdi>
         </div>
         <div className="font-mono-tabular text-[var(--dr-aqua)]">
@@ -42,7 +42,7 @@ export const CreateEventConfirmStep: React.FC<CreateEventConfirmStepProps> = ({
           ({durationLabel})
         </div>
         {trimmedDescription && (
-          <p className="whitespace-pre-wrap line-clamp-3 text-xs leading-relaxed text-[var(--text-muted)] [overflow-wrap:anywhere]">
+          <p className="whitespace-pre-wrap line-clamp-3 dr-phone-meta text-xs leading-relaxed text-[var(--text-muted)] [overflow-wrap:anywhere]">
             {trimmedDescription}
           </p>
         )}

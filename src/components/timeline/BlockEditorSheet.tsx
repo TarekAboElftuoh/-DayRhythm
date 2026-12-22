@@ -153,7 +153,7 @@ export const BlockEditorSheet: React.FC<{
                     <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
                     <div className="min-w-0">
                       <h2 id="block-editor-sheet-title" className={`${sheetTitle} truncate`}><bdi>{shown.title}</bdi></h2>
-                      <div className="font-mono-tabular text-xs text-[var(--dr-aqua)]">{timeLabel}</div>
+                      <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--dr-aqua)]">{timeLabel}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
@@ -179,14 +179,14 @@ export const BlockEditorSheet: React.FC<{
                 {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}
                 {item.dayTaskId && <TaskGridVisibilityRow dayTaskId={item.dayTaskId} onHide={onClose} />}
                 <div className="space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                  <div className="flex items-center gap-1.5 dr-phone-meta text-xs font-semibold text-ink">
                     <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span>وقت البداية</span>
                   </div>
                   <TimeScrubber startMin={startMin} language={language} conflict={conflict.hasConflict} busy={busySpans} locked={lockedSpans} onChange={setStartMin} />
                 </div>
                 {!point && (
                   <div className="space-y-2">
-                    <div className="text-xs font-semibold text-ink">المدة</div>
+                    <div className="dr-phone-meta text-xs font-semibold text-ink">المدة</div>
                     <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
                   </div>
                 )}

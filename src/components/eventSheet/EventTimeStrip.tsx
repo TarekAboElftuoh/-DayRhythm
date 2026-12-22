@@ -44,11 +44,11 @@ export const EventTimeStrip: React.FC<EventTimeStripProps> = ({
   return (
     <div className={`space-y-3 rounded-xl border py-3 ${eventSheetBorder} ${eventSheetSurface}`}>
       <div className="flex items-center justify-between gap-2 px-3">
-        <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+        <div className="flex items-center gap-2 dr-phone-meta text-xs font-medium text-[var(--text-muted)]">
           <Clock strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
           <span>الوقت</span>
         </div>
-        <div className="flex min-w-0 items-center gap-2 font-mono-tabular text-xs">
+        <div className="flex min-w-0 items-center gap-2 font-mono-tabular dr-phone-meta text-xs">
           <span dir={language === 'ar' ? 'rtl' : 'ltr'} className="font-semibold text-[var(--dr-aqua)]">
             <TimeText value={startLabel} />
             {durationMin > 0 && <>{language === 'ar' ? ' ← ' : ' → '}<TimeText value={endLabel} /></>}

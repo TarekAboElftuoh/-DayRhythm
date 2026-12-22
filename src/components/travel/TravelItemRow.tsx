@@ -26,10 +26,10 @@ export const TravelItemRow: React.FC<{
       <span className="flex items-center gap-2 min-w-0">
         {icon}
         <span className="min-w-0">
-          <span className={`block text-xs font-medium truncate ${deferred ? 'text-amber-100' : 'text-ink'}`}>
+          <span className={`block dr-phone-meta text-xs font-medium truncate ${deferred ? 'text-amber-100' : 'text-ink'}`}>
             <bdi>{title}</bdi>
           </span>
-          {subtitle && <span className="block text-xs text-[var(--text-muted)] truncate"><bdi>{subtitle}</bdi></span>}
+          {subtitle && <span className="block dr-phone-meta text-xs text-[var(--text-muted)] truncate"><bdi>{subtitle}</bdi></span>}
         </span>
       </span>
       <ActionIcon strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />

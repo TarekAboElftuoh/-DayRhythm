@@ -35,7 +35,7 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
 
   if (visible.length === 0) {
     return (
-      <p dir="rtl" className={`text-xs text-[var(--text-muted)] ${className}`.trim()}>
+      <p dir="rtl" className={`dr-phone-meta text-xs text-[var(--text-muted)] ${className}`.trim()}>
         {emptyText}
       </p>
     );
@@ -54,7 +54,7 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
             {doseAnchors?.[t24] && (
               <Link2 role="img" aria-label="جرعة مرتبطة" className="me-1 h-3.5 w-3.5 text-[var(--text-muted)]" />
             )}
-            <TimeText className="font-mono-tabular text-xs font-semibold" value={label12} />
+            <TimeText className="font-mono-tabular dr-phone-meta text-xs font-semibold" value={label12} />
             <button
               type="button"
               onClick={() => {

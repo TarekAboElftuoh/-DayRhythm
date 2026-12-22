@@ -76,7 +76,7 @@ export function HabitDialArtwork({
         // The wider side labels sit at their own radius so all four clear the frame evenly.
         const p = pt(h === 18 ? 149.5 : 146, minToDeg(h * 60));
         return (
-          <text key={h} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="700" fill="var(--text-muted)">{t}</text>
+          <text key={h} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" className="dr-phone-meta" fontSize="11" fontWeight="700" fill="var(--text-muted)">{t}</text>
         );
       })}
       {!anyFree && !reminderOnly && (

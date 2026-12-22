@@ -48,7 +48,7 @@ export const NotesTray: React.FC<NotesTrayProps> = ({ value, open, onChange }) =
         className={`${taskSheetTokens.field} py-2.5`}
       />
       {hasLinks && (
-        <p className="whitespace-pre-wrap text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">
+        <p className="whitespace-pre-wrap dr-phone-meta text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">
           <LinkifiedText text={value} />
         </p>
       )}

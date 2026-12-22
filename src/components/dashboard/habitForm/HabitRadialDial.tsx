@@ -115,13 +115,13 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--dr-modal-surface)] border border-hairline flex flex-col items-center justify-center gap-1 md:gap-2 px-2 overflow-hidden"
           style={{ width: pct(R_HUB * 2), height: pct(R_HUB * 2) }}
         >
-          <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap text-lg sm:text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-semibold ${anyFree ? 'invisible' : 'text-[var(--dr-aqua)]'}`} aria-live="polite" aria-hidden={anyFree}>
+          <span className={`font-mono-tabular inline-flex items-baseline justify-center gap-[0.3em] whitespace-nowrap dr-phone-title text-lg sm:text-xl md:text-3xl lg:text-[length:calc(var(--habit-dial)*0.08)] font-semibold ${anyFree ? 'invisible' : 'text-[var(--dr-aqua)]'}`} aria-live="polite" aria-hidden={anyFree}>
             {/* Fixed widths: ص / م and 9:55 / 10:00 never shift the text. */}
             <bdi dir="ltr" className="inline-block w-[5ch] text-center">{clock}</bdi>
             <span className="inline-block w-[1.2em] text-center">{meridiem}</span>
           </span>
           <span
-            className="inline-flex items-center gap-1 px-2 md:px-3 py-1 rounded-full whitespace-nowrap max-w-[92%] truncate text-[11px] md:text-sm lg:text-base font-semibold border border-hairline text-ink"
+            className="inline-flex items-center gap-1 px-2 md:px-3 py-1 rounded-full whitespace-nowrap max-w-[92%] truncate dr-phone-body text-[11px] md:text-sm lg:text-base font-semibold border border-hairline text-ink"
           >
             <FluentEmoji emoji={activeMeta.emoji} size={12} />
             {linkedLabel ?? activeMeta.labelAr}
@@ -143,15 +143,15 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             className="dr-press dr-press--flat flex min-h-11 min-w-11 items-center gap-1 md:gap-2 px-2 md:px-4 rounded-full border border-hairline cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
             style={{ touchAction: 'none' }}
           >
-            <span className="text-[11px] md:text-sm text-[var(--text-muted)]" aria-hidden="true">‹</span>
-            <span className="font-mono-tabular text-xs md:text-sm lg:text-base font-semibold text-ink min-w-[34px] md:min-w-[42px] lg:min-w-[52px] text-center"><bdi dir="ltr">{habitDurationMin}</bdi> د</span>
-            <span className="text-[11px] md:text-sm text-[var(--text-muted)]" aria-hidden="true">›</span>
+            <span className="dr-phone-body text-[11px] md:text-sm text-[var(--text-muted)]" aria-hidden="true">‹</span>
+            <span className="font-mono-tabular dr-phone-meta text-xs md:text-sm lg:text-base font-semibold text-ink min-w-[34px] md:min-w-[42px] lg:min-w-[52px] text-center"><bdi dir="ltr">{habitDurationMin}</bdi> د</span>
+            <span className="dr-phone-body text-[11px] md:text-sm text-[var(--text-muted)]" aria-hidden="true">›</span>
           </div>}
           <button
             type="button"
             aria-pressed={reminderOnly}
             onClick={onToggleReminder}
-            className={`dr-press dr-press--chip relative whitespace-nowrap rounded-full border px-2 py-1 text-[11px] md:text-sm font-semibold cursor-pointer transition-colors after:absolute after:top-1/2 after:-translate-y-1/2 after:inset-x-0 after:min-h-11 after:content-[''] ${
+            className={`dr-press dr-press--chip relative whitespace-nowrap rounded-full border px-2 py-1 dr-phone-body text-[11px] md:text-sm font-semibold cursor-pointer transition-colors after:absolute after:top-1/2 after:-translate-y-1/2 after:inset-x-0 after:min-h-11 after:content-[''] ${
               reminderOnly ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]' : 'border-hairline text-[var(--text-muted)]'
             }`}
           >
@@ -160,9 +160,9 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           </div>
           <div className="h-[18px] flex items-center justify-center" aria-live="polite">
             {linkedLabel ? (
-              <span className="text-[11px] lg:text-xs font-semibold text-[var(--dr-aqua)]">مربوط</span>
+              <span className="dr-phone-meta text-[11px] lg:text-xs font-semibold text-[var(--dr-aqua)]">مربوط</span>
             ) : bound ? (
-              <span className="text-[11px] lg:text-xs font-semibold text-ink">
+              <span className="dr-phone-meta text-[11px] lg:text-xs font-semibold text-ink">
                 {SUN_START_LABEL[bound.key] ?? DYNAMIC_HABIT_ANCHOR_LABELS[bound.key].labelAr}
               </span>
             ) : null}

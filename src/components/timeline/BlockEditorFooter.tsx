@@ -37,7 +37,7 @@ export const BlockEditorFooter: React.FC<{
       {conflict.hasConflict ? (
         <EventConflictBadge conflict={conflict} language={language} onApplySuggested={onApplySuggested} />
       ) : (
-        <div aria-live="polite" className="flex min-h-11 items-center text-xs text-[var(--dr-aqua)]">الوقت متاح</div>
+        <div aria-live="polite" className="flex min-h-11 items-center dr-phone-meta text-xs text-[var(--dr-aqua)]">الوقت متاح</div>
       )}
 
       {item.kind === 'habit' && item.habit ? (
@@ -73,7 +73,7 @@ export const BlockEditorFooter: React.FC<{
         >
           <FastForward strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" /><span>إزاحة المواعيد التالية <bdi dir="ltr">+15</bdi> د</span>
           {rippleChanges.length > 0 && (
-            <span className="rounded-full bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[var(--dr-aqua)]"><bdi dir="ltr">{rippleChanges.length}</bdi></span>
+            <span className="rounded-full bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 font-mono-tabular dr-phone-meta text-[11px] text-[var(--dr-aqua)]"><bdi dir="ltr">{rippleChanges.length}</bdi></span>
           )}
         </GlassButton>
       )}
@@ -81,7 +81,7 @@ export const BlockEditorFooter: React.FC<{
       {dayTaskId && (canReturn || onDeleteDayTask) && (
         <div className="grid grid-cols-2 gap-2">
           {canReturn && (
-            <GlassButton size="md" disabled={isSaving} onClick={() => { onClose(); void onMoveToUnplaced?.(item); }} className={`text-xs font-semibold ${onDeleteDayTask ? '' : 'col-span-2'}`}>
+            <GlassButton size="md" disabled={isSaving} onClick={() => { onClose(); void onMoveToUnplaced?.(item); }} className={`dr-phone-meta text-xs font-semibold ${onDeleteDayTask ? '' : 'col-span-2'}`}>
               <Undo2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" /><span>إعادة إلى القائمة</span>
             </GlassButton>
           )}
@@ -89,7 +89,7 @@ export const BlockEditorFooter: React.FC<{
             <GlassButton
               variant="danger" size="md" disabled={isSaving} aria-pressed={confirmDelete}
               onClick={() => { if (!confirmDelete) { setConfirmDelete(true); return; } onClose(); onDeleteDayTask(dayTaskId); }}
-              className={`text-xs font-semibold ${canReturn ? '' : 'col-span-2'}`}
+              className={`dr-phone-meta text-xs font-semibold ${canReturn ? '' : 'col-span-2'}`}
             >
               <Trash2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" /><span>{confirmDelete ? 'تأكيد الحذف' : 'حذف المهمة'}</span>
             </GlassButton>

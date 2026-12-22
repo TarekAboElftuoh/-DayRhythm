@@ -45,7 +45,7 @@ export function GlassInput(
           onChange={(e) => onValueChange(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="min-w-0 flex-1 self-stretch bg-transparent px-2 text-base text-ink placeholder:text-[var(--text-muted)] focus:outline-none disabled:opacity-45 sm:text-sm"
+          className="min-w-0 flex-1 self-stretch bg-transparent px-2 dr-phone-body text-base text-ink placeholder:text-[var(--text-muted)] focus:outline-none disabled:opacity-45 sm:text-sm"
           {...rest}
         />
         {showClear && (
@@ -62,7 +62,7 @@ export function GlassInput(
         )}
         {end && <span className="flex shrink-0 items-center">{end}</span>}
       </m.div>
-      {error && <p id={errorId} role="alert" className="text-xs text-[var(--dr-danger-ink)]">{error}</p>}
+      {error && <p id={errorId} role="alert" className="dr-phone-meta text-xs text-[var(--dr-danger-ink)]">{error}</p>}
     </div>
   );
 }

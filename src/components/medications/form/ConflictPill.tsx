@@ -29,7 +29,7 @@ export function PrayerEdgeChoices({ prayer, primary, options, onChoose }: Prayer
           type="button"
           disabled={options[side].disabled}
           onClick={() => onChoose(side)}
-          className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] rounded-xl border px-3 text-sm cursor-pointer focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
+          className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] rounded-xl border px-3 dr-phone-body text-sm cursor-pointer focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
             ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-ink-on-wash)]'
             : 'border-hairline bg-[var(--bg-surface)] text-ink'}`}
         >
@@ -80,10 +80,10 @@ function ConflictDetails({ conflicts, onApply, onAskGemini, className }: Conflic
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`dr-press flex min-h-[44px] w-full items-center gap-2 rounded-full border bg-[var(--bg-surface)] px-4 text-start text-sm cursor-pointer ${tone}`}
+        className={`dr-press flex min-h-[44px] w-full items-center gap-2 rounded-full border bg-[var(--bg-surface)] px-4 text-start dr-phone-body text-sm cursor-pointer ${tone}`}
       >
         <span className="min-w-0 flex-1 truncate">{first.message}</span>
-        {extra > 0 && <bdi dir="ltr" className="shrink-0 text-xs tabular-nums">+{extra}</bdi>}
+        {extra > 0 && <bdi dir="ltr" className="shrink-0 dr-phone-meta text-xs tabular-nums">+{extra}</bdi>}
       </button>
       {conflicts.map(({ id, prayerChoices }) => prayerChoices && (
         <PrayerEdgeChoices key={id} {...prayerChoices} onChoose={(side) => onApply(id, side)} />
@@ -92,7 +92,7 @@ function ConflictDetails({ conflicts, onApply, onAskGemini, className }: Conflic
         <ul className="mt-2 flex flex-col gap-2 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-3 text-ink">
           {conflicts.map((c) => (
             <li key={c.id} className="flex flex-col gap-2">
-              <p className="text-sm">{c.message}</p>
+              <p className="dr-phone-body text-sm">{c.message}</p>
               {c.suggestion !== undefined && (
                 <GlassButton size="sm" variant="primary" onClick={() => onApply(c.id)}>
                   ← <bdi dir="ltr" className="font-mono-tabular">{c.suggestion}</bdi>

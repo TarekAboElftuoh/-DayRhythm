@@ -27,7 +27,7 @@ export function StockGauge({ remaining, total, daysLeft, expanded = false, class
         <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${pct}%` }} />
       </div>
       {expanded && (
-        <div className="flex items-center justify-between gap-3 text-xs">
+        <div className="flex items-center justify-between gap-3 dr-phone-meta text-xs">
           <span className={tone.label}>
             متبقي <bdi dir="ltr">{remaining}/{total}</bdi> · يكفي <bdi dir="ltr">{Math.floor(daysLeft)}</bdi> يوم
           </span>

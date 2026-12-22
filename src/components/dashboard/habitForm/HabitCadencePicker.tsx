@@ -38,7 +38,7 @@ export const HabitCadencePicker: React.FC<Props> = ({
             setHabitCadence(c.id);
             if (c.id !== 'daily') requestAnimationFrame(() => group?.scrollIntoView({ block: 'nearest' }));
           }}
-          className={`dr-press dr-press--chip flex-1 min-h-11 px-2 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+          className={`dr-press dr-press--chip flex-1 min-h-11 px-2 py-2 rounded-xl dr-phone-meta text-xs font-semibold border cursor-pointer transition-colors ${
             habitCadence === c.id
               ? 'bg-[var(--dr-aqua)]/15 border-[var(--dr-aqua)]/50 text-[var(--dr-ink-on-wash)]'
               : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
@@ -58,7 +58,7 @@ export const HabitCadencePicker: React.FC<Props> = ({
             />
           )}
           {habitCadence === 'biweekly' && (
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="dr-phone-meta text-xs text-[var(--text-muted)]">
               يبدأ العد من{' '}
               {habitBiweeklyStartIso ? (
                 <bdi dir="ltr" className="tabular-nums">{habitBiweeklyStartIso}</bdi>
@@ -72,13 +72,13 @@ export const HabitCadencePicker: React.FC<Props> = ({
             <HabitIntervalPicker days={habitIntervalDays} onChange={setHabitIntervalDays} startIso={habitIntervalStartIso} dayOfMonth={habitDayOfMonth} />
           )}
           <fieldset className="min-w-0">
-            <legend className="text-xs font-medium text-ink">إظهار العادة قبل موعدها (بالأيام)</legend>
+            <legend className="dr-phone-meta text-xs font-medium text-ink">إظهار العادة قبل موعدها (بالأيام)</legend>
             <div className="flex flex-wrap gap-1 pt-1">
               {LEAD_DAY_OPTIONS.map((days) => (
                 <button
                   key={days} type="button" aria-pressed={days === upcomingLeadDays}
                   onClick={() => setUpcomingLeadDays(days)}
-                  className="dr-press flex-1 min-w-[44px] min-h-[44px] rounded-xl border border-hairline text-sm font-medium text-ink transition-colors duration-200 motion-reduce:transition-none aria-pressed:border-[var(--dr-aqua)] aria-pressed:bg-[var(--dr-aqua)]/15"
+                  className="dr-press flex-1 min-w-[44px] min-h-[44px] rounded-xl border border-hairline dr-phone-body text-sm font-medium text-ink transition-colors duration-200 motion-reduce:transition-none aria-pressed:border-[var(--dr-aqua)] aria-pressed:bg-[var(--dr-aqua)]/15"
                 >
                   <bdi dir="ltr">{days}</bdi>
                 </button>

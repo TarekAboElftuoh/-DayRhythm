@@ -49,11 +49,11 @@ export const HabitConflictSlot: React.FC<{
                 <m.div key={key} {...fade} className="w-full min-w-0 flex items-center justify-center gap-2">
                   <CircleAlert className="w-4 h-4 shrink-0 text-[#f59e0b] sun:text-[var(--dr-warning-ink)]" aria-hidden="true" />
                   <div className="min-w-0 flex flex-col items-start gap-0.5">
-                    <p className="min-w-0 line-clamp-2 text-[13px] leading-4 font-semibold text-[#f59e0b] sun:text-[var(--dr-warning-ink)]" title={shown.message}>
+                    <p className="min-w-0 line-clamp-2 dr-phone-meta text-[13px] leading-4 font-semibold text-[#f59e0b] sun:text-[var(--dr-warning-ink)]" title={shown.message}>
                       {shown.message}
                     </p>
                     {shown.whenAr && (
-                      <p className="min-w-0 text-[12px] leading-4 text-[var(--text-muted)]">
+                      <p className="min-w-0 dr-phone-meta text-[12px] leading-4 text-[var(--text-muted)]">
                         وقت التداخل {shown.whenAr}
                         {shown.beforeAdhan && ' · قبل الأذان'}
                       </p>
@@ -63,7 +63,7 @@ export const HabitConflictSlot: React.FC<{
                     <button
                       type="button"
                       onClick={onJump}
-                      className="dr-press dr-press--chip shrink-0 min-h-[44px] px-2.5 rounded-full border text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 border-[#f59e0b88] bg-[#f59e0b1a] text-[#f59e0b] sun:border-[var(--dr-warning)]/50 sun:bg-[var(--dr-warning)]/10 sun:text-[var(--dr-warning-ink)]"
+                      className="dr-press dr-press--chip shrink-0 min-h-[44px] px-2.5 rounded-full border dr-phone-meta text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 border-[#f59e0b88] bg-[#f59e0b1a] text-[#f59e0b] sun:border-[var(--dr-warning)]/50 sun:bg-[var(--dr-warning)]/10 sun:text-[var(--dr-warning-ink)]"
                     >
                       ← {shown.suggestionAr}
                     </button>
@@ -73,7 +73,7 @@ export const HabitConflictSlot: React.FC<{
                 <m.p
                   key={key}
                   {...fade}
-                  className="min-w-0 line-clamp-2 text-center text-[13px] leading-4 text-[var(--text-muted)]"
+                  className="min-w-0 line-clamp-2 text-center dr-phone-meta text-[13px] leading-4 text-[var(--text-muted)]"
                   title={shown.softNote}
                 >
                   {shown.softNote}

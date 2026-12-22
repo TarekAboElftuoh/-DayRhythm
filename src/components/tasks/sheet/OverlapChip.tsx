@@ -19,7 +19,7 @@ export const OverlapChip: React.FC<OverlapChipProps> = ({ checked, onChange }) =
         strokeWidth={1.75}
         className="w-4 h-4 shrink-0"
       />
-      <span className="min-w-0 flex-1 text-xs font-medium">يسمح بالتداخل</span>
+      <span className="min-w-0 flex-1 dr-phone-meta text-xs font-medium">يسمح بالتداخل</span>
       <GlassSwitch
         checked={checked}
         size="sm"

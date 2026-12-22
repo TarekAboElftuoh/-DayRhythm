@@ -76,7 +76,7 @@ export interface DoseInstructionPickerProps {
 }
 
 const STEP_BTN = 'dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
-const PILL_BTN = 'dr-press dr-press--chip inline-flex min-h-[44px] items-center justify-center rounded-full border px-3 text-xs sm:text-sm whitespace-nowrap cursor-pointer';
+const PILL_BTN = 'dr-press dr-press--chip inline-flex min-h-[44px] items-center justify-center rounded-full border px-3 dr-phone-meta text-xs sm:text-sm whitespace-nowrap cursor-pointer';
 const IDLE = 'border-hairline bg-[var(--bg-surface)] text-ink';
 const ON = 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold';
 
@@ -102,16 +102,16 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
 
   return (
     <div dir="rtl" className={`flex flex-col gap-2 ${className}`.trim()}>
-      <span className="text-xs text-[var(--text-muted)]">الجرعة</span>
+      <span className="dr-phone-meta text-xs text-[var(--text-muted)]">الجرعة</span>
       <div className="inline-flex self-start items-center rounded-2xl border border-hairline bg-[var(--bg-surface)]">
         <div dir="ltr" role="group" aria-label="الكمية" className="inline-flex items-center">
           <button type="button" aria-label="إنقاص" disabled={atMin} onClick={() => stepAmount(-1)} className={STEP_BTN}>
             <Minus aria-hidden="true" strokeWidth={1.75} className="h-4 w-4" />
           </button>
           {p.amount === null ? (
-            <span className="min-w-[44px] px-1 text-center text-xs font-medium text-[var(--text-muted)]">بدون</span>
+            <span className="min-w-[44px] px-1 text-center dr-phone-meta text-xs font-medium text-[var(--text-muted)]">بدون</span>
           ) : (
-            <bdi dir="ltr" className="min-w-[44px] px-1 text-center font-mono-tabular text-base font-semibold tabular-nums text-[var(--dr-aqua)]">
+            <bdi dir="ltr" className="min-w-[44px] px-1 text-center font-mono-tabular dr-phone-body text-base font-semibold tabular-nums text-[var(--dr-aqua)]">
               {formatAmount(p.amount)}
             </bdi>
           )}
@@ -120,7 +120,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           </button>
         </div>
         <span aria-hidden="true" className="h-6 w-px bg-hairline" />
-        <span className="px-3 text-sm text-ink">{p.unit}</span>
+        <span className="px-3 dr-phone-body text-sm text-ink">{p.unit}</span>
       </div>
 
       <div role="group" aria-label="وحدة الجرعة" className="flex flex-wrap gap-2">
@@ -155,7 +155,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
         <button
           type="button"
           onClick={() => onSuggestAnchor(anchor)}
-          className="dr-press dr-press--chip mt-2 inline-flex min-h-[44px] items-center rounded-full border border-dashed border-[var(--dr-aqua)]/40 px-4 text-xs text-[var(--dr-aqua)] cursor-pointer"
+          className="dr-press dr-press--chip mt-2 inline-flex min-h-[44px] items-center rounded-full border border-dashed border-[var(--dr-aqua)]/40 px-4 dr-phone-meta text-xs text-[var(--dr-aqua)] cursor-pointer"
         >
           {anchor === 'wake' ? 'ربط بالاستيقاظ' : 'ربط بالنوم'}
         </button>
@@ -176,10 +176,10 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
           }}
           placeholder="ملاحظة"
           aria-label="ملاحظة الجرعة"
-          className="min-h-[44px] w-full rounded-xl border border-hairline sun:border-[var(--dr-control-boundary)] bg-[var(--bg-surface)] px-3 text-sm text-ink"
+          className="min-h-[44px] w-full rounded-xl border border-hairline sun:border-[var(--dr-control-boundary)] bg-[var(--bg-surface)] px-3 dr-phone-body text-sm text-ink"
         />
       ) : (
-        <button type="button" onClick={() => setNoteOpen(true)} className="dr-press self-start inline-flex min-h-[44px] items-center gap-1 px-2 text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer">
+        <button type="button" onClick={() => setNoteOpen(true)} className="dr-press self-start inline-flex min-h-[44px] items-center gap-1 px-2 dr-phone-meta text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer">
           <Plus aria-hidden="true" strokeWidth={1.75} className="h-3.5 w-3.5" />
           <span>ملاحظة</span>
         </button>

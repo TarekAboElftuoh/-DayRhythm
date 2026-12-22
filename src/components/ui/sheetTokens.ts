@@ -2,7 +2,7 @@
 export const sheetBackdrop =
   'dr-sheet-backdrop fixed inset-x-0 top-[var(--dr-ime-top,0px)] bottom-[var(--dr-ime-bottom,0px)] z-50 flex items-end justify-center overscroll-contain bg-[var(--backdrop-scrim)] px-2 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] sm:items-center sm:px-4 sm:pb-[calc(16px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] md:pb-[calc(20px+env(safe-area-inset-bottom)+var(--dr-alert-h,0px))]';
 
-export const dashSheetBackdrop = `${sheetBackdrop} text-sm md:text-base`;
+export const dashSheetBackdrop = `${sheetBackdrop} dr-phone-body text-sm md:text-base`;
 
 export const flatSurface = 'border-hairline bg-[var(--bg-surface)]';
 const glassBase = `${flatSurface} [html:not(.theme-sun)_&]:bg-none`;
@@ -16,7 +16,7 @@ export const sheetPanel =
 export const sheetHandle =
   'mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[var(--text-muted)]/40 sm:hidden';
 
-export const sheetTitle = 'text-base font-semibold text-ink';
+export const sheetTitle = 'dr-phone-title text-base font-semibold text-ink';
 
 export const sheetFooter =
   'flex shrink-0 items-center gap-2 border-t border-[var(--dr-modal-footer-border)] bg-[var(--dr-modal-footer-surface)] px-4 py-3';

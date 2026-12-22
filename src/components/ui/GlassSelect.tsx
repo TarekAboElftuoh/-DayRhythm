@@ -72,7 +72,7 @@ export function GlassSelect<T extends string>({
               <div className="flex shrink-0 justify-center pb-1 pt-2.5">
                 <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
               </div>
-              <Drawer.Title className="shrink-0 py-2 text-sm font-bold">{label}</Drawer.Title>
+              <Drawer.Title className="shrink-0 py-2 dr-phone-title text-sm font-bold">{label}</Drawer.Title>
               <div className="min-h-0 overflow-y-auto overscroll-contain">{list}</div>
             </Drawer.Content>
           </Drawer.Portal>

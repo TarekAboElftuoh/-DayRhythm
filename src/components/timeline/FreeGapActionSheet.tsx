@@ -28,7 +28,7 @@ const ActionBtn: React.FC<{ icon: LucideIcon; label: string; onClick: () => void
   <button
     type="button"
     onClick={onClick}
-    className="dr-press flex min-h-12 min-w-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-hairline bg-[var(--bg-surface)] px-2 py-2.5 text-xs font-semibold text-ink transition-[background-color,border-color,color] duration-150 hover:border-[var(--dr-aqua)]/40 sun:hover:bg-[var(--sun-hover)] sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
+    className="dr-press flex min-h-12 min-w-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-hairline bg-[var(--bg-surface)] px-2 py-2.5 dr-phone-meta text-xs font-semibold text-ink transition-[background-color,border-color,color] duration-150 hover:border-[var(--dr-aqua)]/40 sun:hover:bg-[var(--sun-hover)] sm:flex-row sm:gap-2 sm:px-3 sm:text-sm"
   >
     <Icon strokeWidth={1.75} className="h-5 w-5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
     <span className="min-w-0 truncate">{label}</span>
@@ -71,7 +71,7 @@ export const FreeGapActionSheet: React.FC<Props> = ({ d, dateIso, slot, onClose 
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-5 py-3">
               <div className="min-w-0">
                 <h2 id="free-gap-sheet-title" className={sheetTitle}>وقت متاح · {formatDurationAr(slot.lengthMin)}</h2>
-                <div className="text-xs text-[var(--text-muted)]">
+                <div className="dr-phone-meta text-xs text-[var(--text-muted)]">
                   من <TimeText value={formatMinutes12h(slot.startMin, d.language)} /> إلى <TimeText value={formatMinutes12h(slot.startMin + slot.lengthMin, d.language)} />
                 </div>
               </div>

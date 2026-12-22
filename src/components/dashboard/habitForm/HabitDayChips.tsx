@@ -81,7 +81,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
                       paintDay(chip.id, !on);
                     }
                   }}
-                  className={`h-11 w-full min-w-0 rounded-full border flex items-center justify-center text-xs font-semibold transition-colors cursor-pointer select-none ${
+                  className={`h-11 w-full min-w-0 rounded-full border flex items-center justify-center dr-phone-meta text-xs font-semibold transition-colors cursor-pointer select-none ${
                     on
                       ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                       : 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
@@ -92,7 +92,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
               );
             })}
           </div>
-          <p className="mt-2 text-center text-xs text-[var(--text-muted)]">
+          <p className="mt-2 text-center dr-phone-meta text-xs text-[var(--text-muted)]">
             {biweekly
               ? <>دون تحديد تتكرر كل <bdi dir="ltr" className="tabular-nums">14</bdi> يوماً</>
               : 'اختر أيام الأسبوع · اختيار الكل يعني يومياً'}

@@ -28,13 +28,13 @@ export const PomodoroDial: React.FC<{
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xs font-semibold mb-1" style={{ color: accent }}>
+          <span className="dr-phone-meta text-xs font-semibold mb-1" style={{ color: accent }}>
             {isFocus ? 'تركيز' : 'استراحة'}
           </span>
-          <span className="font-mono-tabular text-4xl font-semibold text-[var(--text-primary)]">
+          <span className="font-mono-tabular dr-phone-title text-4xl font-semibold text-[var(--text-primary)]">
             <bdi dir="ltr">{String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}</bdi>
           </span>
-          <span className="font-mono-tabular text-xs text-[var(--text-muted)] mt-1">
+          <span className="font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)] mt-1">
             الدورات المكتملة: <bdi dir="ltr">{completedCycles}</bdi>
           </span>
         </div>

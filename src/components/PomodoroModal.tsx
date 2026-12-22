@@ -75,7 +75,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
           </div>
           <div className="min-w-0">
             {headerTitle}
-            <p className="text-xs text-[var(--text-muted)] mt-1 truncate">
+            <p className="dr-phone-meta text-xs text-[var(--text-muted)] mt-1 truncate">
               {isFocus
                 ? <>جلسة تركيز تليها استراحة <bdi dir="ltr">{breakMinutes}</bdi> دقائق</>
                 : <>استراحة <bdi dir="ltr">{breakMinutes}</bdi> دقائق قبل الجلسة التالية</>}
