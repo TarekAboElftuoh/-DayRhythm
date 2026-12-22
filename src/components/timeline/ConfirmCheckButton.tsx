@@ -31,10 +31,14 @@ export const ConfirmCheckButton: React.FC<{ completed: boolean; disabled?: boole
         disabled={disabled}
         onClick={press}
         aria-label={completed ? 'إلغاء الإتمام' : 'إتمام'}
-        className={`dr-press flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-[box-shadow,border-color] duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${
-          armed ? 'border-amber-400 ring-2 ring-amber-400/70' : completed ? 'border-[var(--dr-success)]/50' : 'border-hairline'
+        className={`dr-press relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border disabled:cursor-not-allowed disabled:opacity-45 ${
+          completed ? 'border-[var(--dr-success)]/50' : 'border-hairline'
         }`}
       >
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-px rounded-[inherit] border border-amber-400 ring-2 ring-amber-400/70 transition-opacity duration-150 motion-reduce:transition-none ${armed ? 'opacity-100' : 'opacity-0'}`}
+        />
         <Check strokeWidth={2} aria-hidden="true" className={`h-5 w-5 ${completed ? 'text-[var(--dr-success)]' : 'text-ink'}`} />
       </button>
       {/* Always mounted: a live region that appears with its text is not announced. */}

@@ -106,17 +106,21 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
             </button>
           ))}
 
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={onDone}
-            className={`dr-press flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-[13px] font-bold transition-opacity duration-150 disabled:pointer-events-none disabled:opacity-60 ${doneClassName ?? ALERT_PRIMARY}`}
+          <div
+            className={`flex min-w-[44px] flex-1 transition-opacity duration-150 motion-reduce:transition-none ${disabled ? 'opacity-60' : 'opacity-100'}`}
           >
-            {doneIcon ?? (data.isContinuous
-              ? <BellOff strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
-              : <Check strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />)}
-            <span>{doneLabel}</span>
-          </button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onDone}
+              className={`dr-press flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-[13px] font-bold disabled:pointer-events-none ${doneClassName ?? ALERT_PRIMARY}`}
+            >
+              {doneIcon ?? (data.isContinuous
+                ? <BellOff strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
+                : <Check strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />)}
+              <span>{doneLabel}</span>
+            </button>
+          </div>
 
           {showSnooze && onSnooze && (
             <button
