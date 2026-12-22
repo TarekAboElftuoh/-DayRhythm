@@ -57,6 +57,12 @@
     background: rgb(0 0 0 / 95%);
   }
 
+  /* Same dimming on the header itself, so banners can push it below the veil. */
+  html:not(.theme-sun) .dr-sky-backing {
+    background: rgb(0 0 0 / 95%);
+    box-shadow: 0 0 0 8px rgb(0 0 0 / 95%);
+  }
+
   @media (min-width: 768px) {
     .dr-sky__veil { height: calc(172px + env(safe-area-inset-top)); }
   }

@@ -29,7 +29,7 @@ export const TimelineLockedNode: React.FC<{
       />
       <div
         aria-label={blk.med ? blk.titleAr : `${blk.titleAr} (وقت محمي غير قابل للتعديل)`}
-        className={`flex-1 rounded-2xl border px-3.5 py-2.5 select-none transition-colors ${glassSurface} ${
+        className={`min-w-0 flex-1 rounded-2xl border px-3.5 py-2.5 select-none transition-colors ${glassSurface} ${
           isNow
             ? 'ring-1 ring-inset ring-[var(--dr-aqua)]'
             : 'opacity-85'
@@ -40,7 +40,7 @@ export const TimelineLockedNode: React.FC<{
             <FluentEmoji emoji={blk.emoji} size={18} className="shrink-0" />
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="dr-phone-body text-xs sm:text-sm font-semibold text-ink truncate">
+                <span className={`dr-phone-body min-w-0 text-xs sm:text-sm font-semibold text-ink ${blk.med ? '[overflow-wrap:anywhere]' : 'truncate'}`}>
                   {blk.titleAr}
                 </span>
                 {!blk.med && <Lock strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />}

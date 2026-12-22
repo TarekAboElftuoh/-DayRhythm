@@ -13,7 +13,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
   const isMobile = useIsMobileViewport();
   return (
     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-x-4 gap-y-3 pb-1">
-      <div className="space-y-1 min-w-0">
+      <div className="dr-sky-backing space-y-1 min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 className="text-xl sm:text-2xl font-semibold text-ink">
             {language === 'ar' ? todayCalendarMeta.weekdayAr : todayCalendarMeta.weekdayEn}

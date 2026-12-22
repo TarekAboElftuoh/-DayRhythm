@@ -63,7 +63,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
             <EmojiText text={habit.title} size={14} />
           </InkStrikeTitle>
           <div className="mt-0.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap dr-phone-meta text-[13px] text-[var(--text-muted)] [&>*]:shrink-0">
-            <span className="min-w-0 shrink! truncate">
+            <span className="max-w-28 truncate">
               <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
               {item.labelAr ? (
                 <EmojiText text={item.labelAr} size={13} />
@@ -81,16 +81,16 @@ export const HabitRow: React.FC<HabitRowProps> = ({
             )}
             {habit.reminderOnly && !slot && <span>{reminderLabelAr()}</span>}
             {!dueToday && skippedReasonAr ? (
-              <span className="text-[var(--text-muted)]">{skippedReasonAr}</span>
+              <span className="min-w-0 shrink! truncate text-[var(--text-muted)]">{skippedReasonAr}</span>
             ) : slot ? (
-              <span className="font-mono-tabular text-[var(--dr-aqua)]">
+              <span className={`font-mono-tabular text-[var(--dr-aqua)] ${isFallbackSlot ? 'min-w-0 shrink! truncate' : ''}`}>
                 {habit.reminderOnly
                   ? reminderLabelAr(slot.startMin)
                   : <><TimeRange from={formatMinutes12h(slot.startMin, language)} to={formatMinutes12h(slot.endMin, language)} /></>}
                 {isFallbackSlot ? ' (بديل متاح)' : ''}
               </span>
             ) : isFlexibleUnplaced ? (
-              <span className="text-amber-300 sun:text-amber-800">{skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
+              <span className="min-w-0 shrink! truncate text-amber-300 sun:text-amber-800">{skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
             ) : null}
           </div>
         </div>
