@@ -60,7 +60,7 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
             />
 
             <span
-              className={`min-w-0 flex-1 truncate text-[13px] ${
+              className={`min-w-0 flex-1 truncate dr-phone-body text-[13px] ${
                 sub.done ? 'text-[var(--text-muted)] line-through opacity-60' : 'text-ink'
               }`}
             >
@@ -68,7 +68,7 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
             </span>
 
             {doneTime && (
-              <TimeText className="shrink-0 font-mono-tabular text-[11px] text-[var(--text-muted)] opacity-60" value={doneTime} />
+              <TimeText className="shrink-0 font-mono-tabular dr-phone-meta text-[11px] text-[var(--text-muted)] opacity-60" value={doneTime} />
             )}
 
             <ArmedDeleteButton

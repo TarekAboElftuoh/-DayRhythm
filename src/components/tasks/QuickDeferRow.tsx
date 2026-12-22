@@ -15,7 +15,7 @@ export interface QuickDeferRowProps {
 }
 
 const chipCls =
-  'dr-press flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-hairline bg-well px-2 text-xs font-medium text-ink transition-colors hover:border-[var(--dr-aqua)]';
+  'dr-press flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-hairline bg-well px-2 dr-phone-meta text-xs font-medium text-ink transition-colors hover:border-[var(--dr-aqua)]';
 
 /** Inline expandable defer row under a Today task card. Always preserves dueDate via schedulePatch. */
 export const QuickDeferRow: React.FC<QuickDeferRowProps> = ({

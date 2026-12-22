@@ -8,7 +8,7 @@ export const UpcomingGroups: React.FC<{ groups: UpcomingGroup[]; renderTask: (ta
   <AnimatePresence initial={false} propagate>
     {groups.map((group) => (
       <section key={group.dateIso} aria-label={group.labelAr} className="space-y-1.5">
-        <h3 className="flex items-center gap-2 px-1 pt-1 text-xs font-bold text-ink">
+        <h3 className="flex items-center gap-2 px-1 pt-1 dr-phone-title text-xs font-bold text-ink">
           <span>{group.labelAr}</span>
           <bdi dir="ltr" className="font-mono-tabular font-normal text-[var(--text-muted)]">{group.dateIso.slice(5)}</bdi>
           <span aria-hidden="true" className="h-px flex-1 bg-hairline" />

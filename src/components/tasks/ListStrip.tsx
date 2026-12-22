@@ -67,7 +67,7 @@ export const ListStrip: React.FC<{
           className={`${listPill(on)} select-none`}
         >
           <span>{label}</span>
-          {count > 0 && <bdi dir="ltr" className="font-mono-tabular text-[11px]">{count}</bdi>}
+          {count > 0 && <bdi dir="ltr" className="font-mono-tabular dr-phone-meta text-[11px]">{count}</bdi>}
         </button>
         {on && custom && (
           <button
@@ -124,7 +124,7 @@ export const ListStrip: React.FC<{
           onBlur={commitAdd}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitAdd(); } else if (e.key === 'Escape') { e.preventDefault(); cancelledRef.current = true; setAdding(null); } }}
           placeholder="اسم القائمة"
-          className="min-h-[44px] shrink-0 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] focus:border-[var(--dr-aqua)] px-3 text-xs text-ink focus:outline-none"
+          className="min-h-[44px] shrink-0 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] focus:border-[var(--dr-aqua)] px-3 dr-phone-meta text-xs text-ink focus:outline-none"
         />
       )}
     </div>

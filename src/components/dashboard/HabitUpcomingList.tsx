@@ -28,17 +28,17 @@ export function HabitUpcomingList({ upcoming, later, canUpdateHabit, onEdit }: H
     <div className="space-y-4">
       {groups.map(({ title, rows }) => (
         <section key={title} aria-label={title}>
-          <h3 className="text-[13px] font-semibold text-[var(--text-muted)]">
+          <h3 className="dr-phone-title text-[13px] font-semibold text-[var(--text-muted)]">
             {title} · <bdi dir="ltr" className="font-mono-tabular">{rows.length}</bdi>
           </h3>
           <ul className="divide-y divide-[var(--border-subtle)]">
             {rows.map(({ habit, days }) => (
-              <li key={habit.id} className="flex min-h-12 items-center gap-2 text-sm">
+              <li key={habit.id} className="flex min-h-12 items-center gap-2 dr-phone-body text-sm">
                 <bdi dir="auto" className="min-w-0 flex-1 truncate text-start text-ink">
                   <EmojiText text={habit.title} size={14} />
                 </bdi>
                 {days !== null && (
-                  <span className="shrink-0 text-[13px] font-medium text-[var(--dr-aqua)]">{daysLabel(days)}</span>
+                  <span className="shrink-0 dr-phone-meta text-[13px] font-medium text-[var(--dr-aqua)]">{daysLabel(days)}</span>
                 )}
                 {canUpdateHabit && (
                   <button type="button" className="dr-press grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-xl text-ink"

@@ -4,7 +4,7 @@ import { haptic } from '../../services/hapticBridge';
 
 const DELETE_CONFIRM_MS = 3000;
 export const listPill = (selected: boolean) =>
-  `dr-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border px-3 text-xs cursor-pointer transition-colors ${
+  `dr-press flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-xl border px-3 dr-phone-meta text-xs cursor-pointer transition-colors ${
     selected
       ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]'
       : 'border-[var(--border-locked)] bg-[var(--bg-surface)] font-medium text-[var(--text-muted)] hover:text-ink'
@@ -76,7 +76,7 @@ export function ListStripEditor({ name, count, lists, onClose, onRename, onRemov
             setValue(e.target.value);
           }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(); } else if (e.key === 'Escape') onClose(); }}
-          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] focus:border-[var(--dr-aqua)] px-4 text-xs text-ink focus:outline-none"
+          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] focus:border-[var(--dr-aqua)] px-4 dr-phone-meta text-xs text-ink focus:outline-none"
         />
         <button type="button" onClick={commitEdit} aria-label="حفظ" className={listPill(false)}>
           <Check strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
@@ -87,7 +87,7 @@ export function ListStripEditor({ name, count, lists, onClose, onRename, onRemov
           aria-label={confirmDelete ? 'تأكيد حذف القائمة' : 'حذف القائمة'}
           className={
             confirmDelete
-              ? 'dr-press flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-full bg-rose-500 px-3 text-xs font-semibold text-ink sun:text-on-accent cursor-pointer transition-colors'
+              ? 'dr-press flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-full bg-rose-500 px-3 dr-phone-meta text-xs font-semibold text-ink sun:text-on-accent cursor-pointer transition-colors'
               : 'flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-rose-400/30 text-rose-300 cursor-pointer transition-colors'
           }
         >
@@ -95,7 +95,7 @@ export function ListStripEditor({ name, count, lists, onClose, onRename, onRemov
           {confirmDelete && <span>تأكيد</span>}
         </button>
       </div>
-      <div aria-live="polite" className="empty:hidden px-3 text-xs">
+      <div aria-live="polite" className="empty:hidden px-3 dr-phone-meta text-xs">
         {editError && <p className="text-rose-400">{editError}</p>}
         {confirmDelete && (
           <p className="text-rose-300 sun:text-rose-700">

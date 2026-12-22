@@ -20,7 +20,7 @@ export const TaskMetaChips: React.FC<{ task: DayTask; todayIso: string; tomorrow
   const anchorLabel = task.prayerAnchor ? formatPrayerAnchorAr(task.prayerAnchor) : null;
   const dateLabel = date === todayIso ? 'اليوم' : date === tomorrowIso ? 'غدًا' : date ? <bdi dir="ltr">{date.slice(5)}</bdi> : null;
   return (
-    <span className="mt-1 flex min-w-0 items-center gap-1 overflow-hidden text-[13px] text-[var(--text-muted)]">
+    <span className="mt-1 flex min-w-0 items-center gap-1 overflow-hidden dr-phone-meta text-[13px] text-[var(--text-muted)]">
       {showList && <span className="truncate rounded-full bg-ink/6 sun:bg-veil/5 px-1">{task.listId}</span>}
       {date && (
         <span className="shrink-0 font-mono-tabular text-[var(--dr-aqua)]">

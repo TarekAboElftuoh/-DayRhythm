@@ -42,7 +42,7 @@ export function HabitUpcomingButton(props: HabitUpcomingListProps) {
                 <CalendarClock strokeWidth={1.75} className="size-4" aria-hidden="true" />
                 {near > 0 && (
                   <bdi dir="ltr" aria-hidden="true"
-                    className="pointer-events-none absolute end-1 top-1 text-[11px] font-semibold leading-none font-mono-tabular text-[var(--dr-aqua)]">
+                    className="pointer-events-none absolute end-1 top-1 dr-phone-meta text-[11px] font-semibold leading-none font-mono-tabular text-[var(--dr-aqua)]">
                     {near}
                   </bdi>
                 )}

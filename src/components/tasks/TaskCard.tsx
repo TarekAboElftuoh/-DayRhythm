@@ -61,7 +61,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
 
   return (
     <div ref={sweepRef} className="@container relative min-w-0 shrink-0 overflow-hidden rounded-2xl">
-      <div aria-hidden="true" className={`absolute inset-0 flex items-center gap-2 px-4 text-[13px] font-semibold transition-colors ${rtlSwipeRevealSide(stage) === 'end' ? 'justify-end' : 'justify-start'} ${bg}`}>
+      <div aria-hidden="true" className={`absolute inset-0 flex items-center gap-2 px-4 dr-phone-meta text-[13px] font-semibold transition-colors ${rtlSwipeRevealSide(stage) === 'end' ? 'justify-end' : 'justify-start'} ${bg}`}>
         {stage === 'done' && <><CircleCheck strokeWidth={1.75} className="h-4 w-4" />{task.completed ? 'إعادة فتح' : 'تم'}</>}
         {stage === 'snooze' && <><CalendarClock strokeWidth={1.75} className="h-4 w-4" />تأجيل إلى الغد</>}
         {stage === 'delete' && <><Trash2 strokeWidth={1.75} className="h-4 w-4" />حذف</>}
@@ -128,7 +128,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
             aria-describedby={hasActions ? metaId : undefined}
             className="dr-press col-start-2 col-end-4 row-start-1 min-h-11 min-w-0 py-1 text-start cursor-pointer [&>span]:flex-wrap @min-[504px]:col-end-3"
           >
-            <InkStrikeTitle completed={task.completed} multilineCapable className="text-sm leading-6 font-medium">
+            <InkStrikeTitle completed={task.completed} multilineCapable className="dr-phone-body text-sm leading-6 font-medium">
               {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
               <TaskTitle title={task.title} />
             </InkStrikeTitle>
@@ -150,7 +150,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
                 onClick={() => { haptic('tick'); onToggleSubtasks(task.id); }}
                 className="dr-press flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 px-1 text-[var(--text-muted)] transition-colors hover:text-ink"
               >
-                <GlassCounter text={`${progress.done}/${progress.total}`} className="text-[11px]" />
+                <GlassCounter text={`${progress.done}/${progress.total}`} className="dr-phone-meta text-[11px]" />
                 <ChevronDown strokeWidth={1.75} className={`h-3.5 w-3.5 transition-transform duration-150 ${subtasksOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
             )}

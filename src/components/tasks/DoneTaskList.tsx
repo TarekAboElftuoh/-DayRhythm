@@ -35,11 +35,11 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
           className="bg-well flex items-center gap-2 rounded-2xl border border-hairline px-3 py-2"
         >
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="truncate text-sm font-medium text-[var(--text-muted)] line-through">
+            <p className="truncate dr-phone-body text-sm font-medium text-[var(--text-muted)] line-through">
               {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
               <EmojiText text={task.title} size={15} />
             </p>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-muted)]">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 dr-phone-meta text-xs text-[var(--text-muted)]">
               {created !== null && (
                 <span>أُضيفت {renderStamp(created)}</span>
               )}
@@ -67,7 +67,7 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
       );
     })}
 
-    <p className="pt-2 text-center text-[11px] text-[var(--text-muted)]">
+    <p className="pt-2 text-center dr-phone-meta text-[11px] text-[var(--text-muted)]">
       تُحذف المهام المنجزة تلقائيًا بعد <bdi dir="ltr">30</bdi> يومًا
     </p>
   </div>

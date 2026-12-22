@@ -79,11 +79,11 @@ export const HabitsSection = React.memo(function HabitsSection({
     <ErrorBoundary sectionTitle="العادات" compact>
       <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 transition-colors duration-200 focus-within:border-[var(--border-active)] ${glassSurface}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
-          <h2 className="text-base font-semibold text-ink flex items-center gap-2">
+          <h2 className="dr-phone-title text-base font-semibold text-ink flex items-center gap-2">
             <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>العادات</span>
             {dueCount.total > 0 && (
-              <span className="font-mono-tabular text-[13px] font-medium text-[var(--text-muted)]">
+              <span className="font-mono-tabular dr-phone-meta text-[13px] font-medium text-[var(--text-muted)]">
                 · <bdi dir="ltr">{dueCount.done}/{dueCount.total}</bdi>
               </span>
             )}
@@ -141,12 +141,12 @@ export const HabitsSection = React.memo(function HabitsSection({
               {plannedHabits.map((ph) => {
                 const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[ph.anchor];
                 return (
-                  <div key={ph.id} className="py-2 flex items-center justify-between gap-2 text-[13px]">
+                  <div key={ph.id} className="py-2 flex items-center justify-between gap-2 dr-phone-meta text-[13px]">
                     <div className="min-w-0">
-                      <div className="text-ink font-medium leading-5 [overflow-wrap:anywhere]">
+                      <div className="text-ink dr-phone-body font-medium leading-5 [overflow-wrap:anywhere]">
                         <bdi dir="auto"><EmojiText text={ph.title} size={14} /></bdi>
                       </div>
-                      <div className="text-[13px] text-[var(--text-muted)]">
+                      <div className="dr-phone-meta text-[13px] text-[var(--text-muted)]">
                         {ph.magnet ? magnetLabelAr(ph.magnet) : anchorMeta.labelAr} · {ph.reminderOnly ? reminderLabelAr() : formatDurationAr(ph.durationMin)}
                       </div>
                     </div>
