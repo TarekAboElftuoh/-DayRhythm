@@ -29,6 +29,16 @@
       inset 1px 0 0 rgb(255 255 255 / 3%);
   }
 
+  /* Page cards are one pane of smoked glass over .dr-sky. Portaled sheets, popovers and
+     the capsule/alert windows sit outside this scope and stay opaque. */
+  :where(html:not(.theme-sun) .app-root > main) .glass-card:where(:not([aria-modal="true"])) {
+    --glass-base: rgb(0 0 0 / 74%);
+    box-shadow:
+      inset 0 -1px 0 rgb(255 255 255 / 4%),
+      inset 1px 0 0 rgb(255 255 255 / 3%),
+      0 6px 12px -6px rgb(0 0 0 / 70%);
+  }
+
   /* Inside a sheet, cards stay black wells like their .settings-card neighbours */
   [aria-modal="true"] .glass-card { --glass-base: #000000; }
 
