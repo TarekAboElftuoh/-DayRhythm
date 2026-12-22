@@ -1,0 +1,31 @@
+/* AMOLED sky over calm water: one fixed, static layer behind the page (mounted by AppShell).
+   Stars are SVG tiles, so they stay sharp at any density. No animation, no blur. */
+@layer components {
+  .dr-sky {
+    --sky-water:
+      radial-gradient(130% 52% at 82% 100%, rgb(45 212 191 / 20%), transparent 72%),
+      radial-gradient(100% 38% at 0% 58%, rgb(56 120 190 / 13%), transparent 74%);
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    /* Edge strips keep bright stars in the 28px gutters, the only open sky on a phone */
+    background:
+      url("../assets/sky/stars-edge.svg") left top / 28px 463px repeat-y,
+      url("../assets/sky/stars-edge.svg") right 0 top 231px / 28px 463px repeat-y,
+      url("../assets/sky/stars-field.svg") center top / 421px 926px repeat,
+      var(--sky-water),
+      #000000;
+  }
+
+  @media (min-width: 768px) {
+    .dr-sky {
+      background:
+        url("../assets/sky/stars-wide.svg") center top / 1373px 1187px repeat,
+        var(--sky-water),
+        #000000;
+    }
+  }
+
+  html.theme-sun .dr-sky { display: none; }
+}

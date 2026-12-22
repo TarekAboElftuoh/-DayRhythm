@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import '../styles/sky.css';
 import { TopBar } from '../components/TopBar';
 import { supportsBorderlessWindow } from '../components/WindowControls';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -87,10 +88,11 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     <div
       className={
         borderless
-          ? 'app-root h-[100dvh] flex flex-col overflow-hidden bg-[var(--bg-canvas)] text-zinc-100'
-          : 'app-root min-h-[100dvh] overflow-x-clip bg-[var(--bg-canvas)] text-zinc-100'
+          ? 'app-root h-[100dvh] flex flex-col overflow-hidden sun:bg-[var(--bg-canvas)] text-zinc-100'
+          : 'app-root min-h-[100dvh] overflow-x-clip sun:bg-[var(--bg-canvas)] text-zinc-100'
       }
     >
+      <div aria-hidden="true" className="dr-sky" />
       {themeWaveDirection && (
         <div
           aria-hidden="true"
