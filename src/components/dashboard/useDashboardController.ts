@@ -44,7 +44,6 @@ export function useDashboardController(props: DashboardViewProps) {
   const [showSleepCheckinEdit, setShowSleepCheckinEdit] = useState(false);
   const [scheduleCardMode, setScheduleCardMode] = useState<'schedule' | 'tasks'>('schedule');
   const [confirmHeroCompleteId, setConfirmHeroCompleteId] = useState<string | null>(null);
-  const [timelineFilter, setTimelineFilter] = useState<'today' | 'tomorrow' | 'special' | 'done'>('today');
   const [syncLoading, setSyncLoading] = useState(false);
   const [confirmDeleteGoogleEv, setConfirmDeleteGoogleEv] = useState<GoogleCalendarEventItem | null>(null);
   const [pendingGmailEventConfirm, setPendingGmailEventConfirm] = useState<GmailDigestItem | null>(null);
@@ -79,7 +78,7 @@ export function useDashboardController(props: DashboardViewProps) {
     lifeProfile: props.lifeProfile, habits: scheduledHabits, medications: scheduledMeds,
     calendarEvents: props.calendarEvents, todayCairoIso,
     todayWeekday: weekdayOfIso(todayCairoIso) ?? medSummary.last7CairoDays[medSummary.last7CairoDays.length - 1]?.weekdayNum,
-    activeTimeZone, language: props.language, timelineFilter, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds,
+    activeTimeZone, language: props.language, calendarConnected: props.calendarConnected, localEventDetails, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds,
     sunSessions: props.sunlightSessions,
   });
 
@@ -215,7 +214,7 @@ export function useDashboardController(props: DashboardViewProps) {
     showGmailDrawer, setShowGmailDrawer, showTaskScheduleRow, setShowTaskScheduleRow, creatingTaskNow, setCreatingTaskNow,
     showAllCreative, setShowAllCreative, showPlannedHabits, setShowPlannedHabits,
     showSleepCheckinEdit, setShowSleepCheckinEdit, scheduleCardMode, setScheduleCardMode,
-    confirmHeroCompleteId, setConfirmHeroCompleteId, timelineFilter, setTimelineFilter,
+    confirmHeroCompleteId, setConfirmHeroCompleteId, futureScheduleInput, moveDeps,
     syncLoading, setSyncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv,
     pendingGmailEventConfirm, setPendingGmailEventConfirm, pendingCreativeCalendarConfirm, setPendingCreativeCalendarConfirm,
     addedGmailIds, setAddedGmailIds,

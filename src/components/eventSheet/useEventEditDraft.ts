@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
+import { isSystemBlockId, type DayTimelinePlacedItem } from '../../engines/rhythm/timelineTypes';
 import {
   getEventOverlap,
   subscribeEventOverlap,
@@ -72,12 +72,12 @@ export function useEventEditDraft({
     }
   };
 
+  const googleId = item?.googleEventId ?? item?.scheduleBlock?.googleEventId;
   const editable = Boolean(
     item &&
       onUpdateEventDetails &&
-      calendarConnected &&
       !item.scheduleBlock?.isMidnightTail &&
-      (item.googleEventId ?? item.scheduleBlock?.googleEventId)
+      (googleId ? calendarConnected : item.scheduleBlock && !isSystemBlockId(item.scheduleBlock.id))
   );
 
   const plan = planEventEditSave({
@@ -104,9 +104,13 @@ export function useEventEditDraft({
     savingRef.current = true;
     setSavingDetails(Boolean(plan.detailsPatch));
     try {
+      // Time updates also carry a title. Keep a simultaneous rename intact.
+      const rename = plan.detailsPatch?.title;
+      const { emoji } = splitLeadingEmoji(item.title, '');
+      const nextTitle = rename && emoji && splitLeadingEmoji(rename, '').emoji !== emoji ? `${emoji} ${rename}` : rename;
       return await executeEventEditSavePlan(plan, {
         saveDetails: onUpdateEventDetails ? (patch) => onUpdateEventDetails(item, patch) : undefined,
-        saveTime: (scope) => onSaveTime(item, { startMin, durationMin, scope }),
+        saveTime: (scope) => onSaveTime(nextTitle ? { ...item, title: nextTitle } : item, { startMin, durationMin, scope }),
         onClose,
       });
     } finally {

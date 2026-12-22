@@ -1,7 +1,6 @@
-import type { HabitSunSessions } from '../../types/dayrhythm';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type {
-  AppLanguage,
+  AppLanguage, HabitSunSessions,
   DailyRhythmPlan,
   DynamicHabit,
   GoogleCalendarEventItem,
@@ -15,25 +14,19 @@ import { useMinuteClock } from './HeroCountdownClock';
 import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask, type UntimedDayTask } from '../../engines/lifeRhythmEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 import { eventOverlapSnapshot, subscribeEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
-import { applyLocalMoves } from '../../engines/rhythm/localMoves';
+import { applyLocalMoves, type LocalEventDetails } from '../../engines/rhythm/localMoves';
 import { advanceReopenedKeys, type ReopenedKeys } from './reopenedKeys';
 import { buildRoutineEventTest, selectNonRoutineUpcomingEvents } from './upcomingEvents';
 
 export function useTimelineModel({
-  blocks,
-  prayers,
-  dailyRhythmPlan,
-  lifeProfile,
-  habits,
+  blocks, prayers, dailyRhythmPlan, lifeProfile, habits,
   medications = [],
-  dayTasks,
-  untimedDayTasks,
-  calendarEvents,
+  dayTasks, untimedDayTasks, calendarEvents,
   todayCairoIso,
   todayWeekday,
   activeTimeZone,
   language,
-  timelineFilter,
+  calendarConnected, localEventDetails,
   autoPlacedBlockStarts,
   autoPlacedBlockDurations = {},
   unplacedLocalBlockIds,
@@ -52,7 +45,8 @@ export function useTimelineModel({
   todayWeekday?: number;
   activeTimeZone: string;
   language: AppLanguage;
-  timelineFilter: 'today' | 'tomorrow' | 'special' | 'done';
+  calendarConnected: boolean;
+  localEventDetails: Record<string, LocalEventDetails>;
   autoPlacedBlockStarts: Record<string, number>;
   autoPlacedBlockDurations?: Record<string, number>;
   unplacedLocalBlockIds: Record<string, boolean>;
@@ -73,9 +67,7 @@ export function useTimelineModel({
 
   const nowMinutes = useMinuteClock(activeTimeZone);
 
-  // Post-midnight guard: a block whose startMin < wakeMin is a late-night block belonging to
-  // the biological next day — shift its effective start by +1440 so it is never marked
-  // "passed" during daytime before wakeMin.
+  // Pre-wake starts belong to the next biological day.
   const effectiveStartMin = (b: ScheduleBlock): number =>
     b.startMin < wakeMin ? b.startMin + 1440 : b.startMin;
 
@@ -91,8 +83,8 @@ export function useTimelineModel({
   };
 
   const effectiveBlocksForTimeline = useMemo(
-    () => applyLocalMoves(blocks, todayCairoIso, { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, unplaced: unplacedLocalBlockIds }, dailyRhythmPlan.bedtimeMin),
-    [blocks, todayCairoIso, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, dailyRhythmPlan.bedtimeMin]
+    () => applyLocalMoves(blocks, todayCairoIso, { details: localEventDetails, starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, unplaced: unplacedLocalBlockIds }, dailyRhythmPlan.bedtimeMin),
+    [blocks, todayCairoIso, localEventDetails, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds, dailyRhythmPlan.bedtimeMin]
   );
   const effectiveActiveBlocks = useMemo(() => effectiveBlocksForTimeline.filter((b) => !b.deleted), [effectiveBlocksForTimeline]);
 
@@ -176,15 +168,15 @@ export function useTimelineModel({
   );
 
   const nonRoutineUpcomingEvents = useMemo(
-    () => selectNonRoutineUpcomingEvents(calendarEvents, todayCairoIso, Date.now(), getEventCairoDateIso, isRoutineEvent),
+    () => calendarConnected ? selectNonRoutineUpcomingEvents(calendarEvents, todayCairoIso, Date.now(), getEventCairoDateIso, isRoutineEvent) : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [calendarEvents, todayCairoIso, isRoutineEvent]
+    [calendarConnected, calendarEvents, todayCairoIso, isRoutineEvent, nowMinutes]
   );
 
-  const filteredBlocks = useMemo(
-    () => (timelineFilter === 'done' ? finishedTodayBlocks : remainingTodayBlocks),
-    [finishedTodayBlocks, remainingTodayBlocks, timelineFilter]
-  );
+  const [selected, setTimelineFilter] = useState<'today' | 'tomorrow' | 'special' | 'done'>('today');
+  const timelineFilter = selected === 'special' && !nonRoutineUpcomingEvents.length ? 'today' : selected;
+  if (selected !== timelineFilter) setTimelineFilter(timelineFilter);
+  const filteredBlocks = timelineFilter === 'done' ? finishedTodayBlocks : remainingTodayBlocks;
 
   const eventOverlap = useSyncExternalStore(subscribeEventOverlap, eventOverlapSnapshot);
   const rawDayTimelineModel = useMemo(
@@ -236,7 +228,7 @@ export function useTimelineModel({
   return {
     activeBlocks, deletedBlocks, nowMinutes, remainingTodayBlocks,
     finishedTodayBlocks, filteredBlocks, tomorrowCairoIso, tomorrowEvents,
-    nonRoutineUpcomingEvents, dayTimelineModel, formatDurationLabel,
+    timelineFilter, setTimelineFilter, nonRoutineUpcomingEvents, dayTimelineModel, formatDurationLabel,
     // Unfiltered: task bar and event modal busy/locked time must not follow the schedule filter.
     todayPlaced: rawDayTimelineModel.placedBlocks, todayLocked: rawDayTimelineModel.lockedBlocks,
     getEventCairoDateIso, formatCairoDayHeading, resolveCalendarEventText, restoreTimelineItem,

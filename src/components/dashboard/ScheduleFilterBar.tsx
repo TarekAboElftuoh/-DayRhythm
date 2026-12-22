@@ -1,5 +1,5 @@
 import React from 'react';
-import { m } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
@@ -17,6 +17,19 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
     language, onRestoreBlock, onRestoreAllDeleted, showTrash,
     setShowTrash, timelineFilter, setTimelineFilter, deletedBlocks, nonRoutineUpcomingEvents,
   } = d;
+  const available = nonRoutineUpcomingEvents.length > 0;
+  const reduced = useReducedMotion();
+  const sweep = { duration: reduced ? 0 : 0.2, ease: 'easeOut' } as const;
+  const today = React.useRef<HTMLButtonElement>(null);
+  const special = React.useRef<HTMLDivElement>(null);
+  const previous = React.useRef(timelineFilter);
+  React.useLayoutEffect(() => {
+    if (!available && (special.current?.contains(document.activeElement)
+      || (previous.current === 'special' && document.activeElement === document.body))) {
+      today.current?.focus({ preventScroll: true });
+    }
+    previous.current = timelineFilter;
+  }, [available, timelineFilter]);
   const tabs = [
     { id: 'today', label: 'اليوم', count: 0 },
     { id: 'tomorrow', label: 'غدًا', count: 0 },
@@ -26,29 +39,47 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
   return (
     <>
       <div className="mt-3 space-y-2" role="group" aria-label="أدوات الجدول">
-        <div role="tablist" aria-label="تصفية الجدول" className="grid grid-cols-4 min-w-0 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] sun:border-hairline">
+        <div role="tablist" aria-label="تصفية الجدول" style={{ gridTemplateColumns: available ? '1fr 1fr 1fr 1fr' : '1fr 1fr 0fr 1fr' }}
+          className="grid motion-safe:transition-[grid-template-columns] duration-200 ease-out min-w-0 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] sun:border-hairline">
           {tabs.map((tab) => {
             const active = timelineFilter === tab.id;
-            return (
+            const featured = tab.id === 'special';
+            const button = (
               <button
+                ref={tab.id === 'today' ? today : undefined}
                 key={tab.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTimelineFilter(tab.id)}
-                className={`dr-press dr-press--chip px-1 sm:px-3 relative flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-aqua)] font-semibold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
+                className={`dr-press dr-press--chip px-1 relative flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1 rounded-xl py-1 text-xs md:text-sm cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-aqua)] font-semibold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
               >
                 {active && (
                   <m.span
                     layoutId="schedule-filter-pill"
                     layoutDependency={timelineFilter}
-                    transition={{ type: 'spring', stiffness: 460, damping: 35 }}
+                    transition={sweep}
                     className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/12 border border-[var(--dr-aqua)]/25"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
-                {tab.count > 0 && <bdi dir="ltr" className="relative z-10 font-mono-tabular text-xs">{tab.count}</bdi>}
+                {tab.count > 0 && <bdi dir="ltr" className={`relative z-10 rounded-full border px-1 font-mono-tabular text-xs transition-colors duration-200 motion-reduce:transition-none ${active
+                  ? 'border-transparent' : 'border-[var(--dr-control-rim)] bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'}`}>{tab.count}</bdi>}
               </button>
+            );
+            if (!featured) return button;
+            return (
+              <div key={tab.id} ref={special} inert={!available} aria-hidden={!available}
+                className={`min-w-0 overflow-clip ${available ? '' : 'pointer-events-none'}`}>
+                <AnimatePresence initial={false}>
+                  {available && (
+                    <m.div key="featured" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                      transition={sweep} className="min-w-[44px]">
+                      {button}
+                    </m.div>
+                  )}
+                </AnimatePresence>
+              </div>
             );
           })}
         </div>

@@ -54,7 +54,8 @@ export const EventEditBody: React.FC<EventEditBodyProps> = ({
   onDeleteEvent, onClose,
 }) => {
   const [scrubbing, setScrubbing] = useState(false);
-  const showRipple = Boolean(onRippleShiftFollowing && !point);
+  const allDay = item.scheduleBlock?.isAllDay;
+  const showRipple = Boolean(onRippleShiftFollowing && !point && !allDay);
   const showDelete = Boolean(onDeleteEvent && (item.googleEventId || item.scheduleBlockId));
   const readOnlyFallback = !editable ? resolveDisplayEventDescription(seedTitle, fullDescriptionText) : undefined;
 
@@ -63,30 +64,34 @@ export const EventEditBody: React.FC<EventEditBodyProps> = ({
       {/* Tier 1: title, time strip, conflict badge */}
       <div className="space-y-3">
         <EventTitleField value={title} onChange={onTitleChange} emoji={item.emoji} readOnly={!editable} />
-        <EventTimeStrip
-          startMin={startMin}
-          durationMin={durationMin}
-          language={language}
-          conflict={conflict.hasConflict}
-          busy={busySpans}
-          locked={lockedSpans}
-          minDuration={point ? 0 : 5}
-          hideDuration={point}
-          onStartChange={onStartChange}
-          onDurationChange={onDurationChange}
-          onScrubbing={setScrubbing}
-        />
-        <EventConflictBadge
-          conflict={conflict}
-          language={language}
-          scrubbing={scrubbing}
-          onApplySuggested={onApplySuggested}
-        />
+        {allDay ? <p className="text-xs text-[var(--text-muted)]">طوال اليوم</p> : (
+          <>
+            <EventTimeStrip
+              startMin={startMin}
+              durationMin={durationMin}
+              language={language}
+              conflict={conflict.hasConflict}
+              busy={busySpans}
+              locked={lockedSpans}
+              minDuration={point ? 0 : 5}
+              hideDuration={point}
+              onStartChange={onStartChange}
+              onDurationChange={onDurationChange}
+              onScrubbing={setScrubbing}
+            />
+            <EventConflictBadge
+              conflict={conflict}
+              language={language}
+              scrubbing={scrubbing}
+              onApplySuggested={onApplySuggested}
+            />
+          </>
+        )}
       </div>
 
       {/* Tier 2: immediate overlap toggle (always visible without pencil) + collapsible description */}
       <div className="space-y-2">
-        <AllowOverlapRow checked={allowOverlap} onChange={onAllowOverlapChange} label="السماح بالتداخل" />
+        {!allDay && <AllowOverlapRow checked={allowOverlap} onChange={onAllowOverlapChange} label="السماح بالتداخل" />}
         <EventDescriptionRow
           value={description}
           onChange={onDescriptionChange}

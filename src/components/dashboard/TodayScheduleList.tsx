@@ -1,4 +1,5 @@
 import React from 'react';
+import { m, useReducedMotion } from 'framer-motion';
 import { CalendarDays, FlaskConical, X } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
 import { ScheduleViewTools } from './ScheduleToolbarSlot';
@@ -17,6 +18,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, onToggleHabitLockMerge, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
     timelineFilter, restoreTimelineItem, dayTasks, onDeleteDayTask, calendarConnected, handleUpdateEventDetails,
   } = d;
+  const reduced = useReducedMotion();
   const picker = useFreeGapPicker(nowMinutes);
   const demoLabel = d.useOfflineDemo ? 'إنهاء العرض التجريبي' : 'عرض جدول تجريبي';
   const DemoIcon = d.useOfflineDemo ? X : FlaskConical;
@@ -47,6 +49,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     && dayTimelineModel.placedBlocks.every(isBackgroundTimelineItem);
   return (
     <MedDoseToggleContext.Provider value={d.onToggleMedication}>
+    <m.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
     <DayTimelineView
       listOnly={timelineFilter === 'done'}
       renderToolbar={(tools) => (
@@ -112,6 +115,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       onPostponeUnplaced={handlePostponeUnplaced}
       onSelectFreeGap={picker.openGap}
     />
+    </m.div>
     <FreeGapActionSheet d={d} dateIso={todayCairoIso} slot={picker.slot} onClose={picker.closeGap} />
     </MedDoseToggleContext.Provider>
   );
