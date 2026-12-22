@@ -96,5 +96,5 @@ export function resolveDailyFasting(profile: LifeProfile, options: DailyFastingO
       ? 'إفطار مستثنى لليوم'
       : 'يوم عادي';
 
-  return { isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow, fastingReasonAr };
+  return { isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow, fastingReasonAr, autoFastToday };
 }

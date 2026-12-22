@@ -16,6 +16,8 @@ export interface DailyRhythmPlan {
   isFastingTomorrow: boolean;
   isRamadan: boolean;
   fastingReasonAr: string;
+  /** Whether today is scheduled as a fasting day before any manual override. */
+  autoFastToday?: boolean;
   heatBonusMl: number;
   normalTargetMl: number;
   fastingMinTargetMl: number;

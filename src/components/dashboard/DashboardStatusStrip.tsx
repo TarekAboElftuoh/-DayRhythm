@@ -3,6 +3,7 @@ import { Thermometer } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 import { ChargingStatusCard, shouldShowChargingCard } from './ChargingStatusCard';
 import { NoticeBanner } from '../ui/NoticeBanner';
+import { FastingStatusPill } from './FastingStatusPill';
 import { ScreenShieldPill } from './ScreenShieldPill';
 
 export { ChargingStatusCard, shouldShowChargingCard };
@@ -11,7 +12,7 @@ export { ChargingStatusCard, shouldShowChargingCard };
 export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     calendarConnected, isLoggingIn, onGoogleSignIn, phoneBattery, phoneChargeLimitPct,
-    dailyRhythmPlan, activeTimeZone,
+    dailyRhythmPlan, activeTimeZone, onChangeFastingOverride, showToast,
   } = d;
   const isChargingVisible = shouldShowChargingCard(phoneBattery, phoneChargeLimitPct);
   const temperatureC = phoneBattery?.temperatureC;
@@ -20,6 +21,13 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
 
   return (
     <>
+      <FastingStatusPill
+        isFastingToday={Boolean(dailyRhythmPlan.isFastingToday)}
+        autoFastToday={Boolean(dailyRhythmPlan.autoFastToday)}
+        fastingReasonAr={dailyRhythmPlan.fastingReasonAr}
+        onChangeFastingOverride={onChangeFastingOverride}
+        showToast={showToast}
+      />
       <ScreenShieldPill
         bedtimeMin={dailyRhythmPlan.bedtimeMin}
         wakeMin={dailyRhythmPlan.wakeMin}

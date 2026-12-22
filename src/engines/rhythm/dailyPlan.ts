@@ -26,8 +26,10 @@ export function computeDailyRhythmPlan(
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
 
   const habitPause = activeHabitPause(profile.habitPause, options.todayIso);
-  const { isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow, fastingReasonAr } = resolveDailyFasting(profile, options);
-  const fastingForHydration = isFastingToday || habitPause?.kind === 'fasting';
+  const { isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow, fastingReasonAr, autoFastToday } = resolveDailyFasting(profile, options);
+  const effectiveHabitPause =
+    options.fastingOverride === 'normal' && habitPause?.kind === 'fasting' ? undefined : habitPause;
+  const fastingForHydration = isFastingToday || effectiveHabitPause?.kind === 'fasting';
   const hydration = computeScientificHydration(profile, fastingForHydration, options.heatBonusMl ?? 0);
 
   const rules = sleepRulesFor({
@@ -144,7 +146,8 @@ export function computeDailyRhythmPlan(
     isFastingTomorrow,
     isRamadan: isRamadanToday,
     fastingReasonAr,
-    ...(habitPause ? { habitPause } : {}),
+    autoFastToday,
+    ...(effectiveHabitPause ? { habitPause: effectiveHabitPause } : {}),
     heatBonusMl: hydration.appliedHeatBonusMl,
     normalTargetMl: hydration.normalTargetMl,
     fastingMinTargetMl: hydration.fastingMinTargetMl,
