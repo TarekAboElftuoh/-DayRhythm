@@ -22,7 +22,7 @@ function runSweep(el: HTMLElement) {
     if (event.target === el) clearSweepOnEnd(el, event.animationName);
   };
   // Mirrors --dr-sweep-modal-dur and --dr-sweep-dur without a style read.
-  const duration = el.getAttribute('data-sweep-scope') === 'modal' ? 1200 : 600;
+  const duration = el.getAttribute('data-sweep-scope') === 'modal' ? 450 : 600;
   const fallback = setTimeout(() => cancelSweep(el), duration + 120);
   el.addEventListener('animationend', finish);
   el.addEventListener('animationcancel', finish);

@@ -84,7 +84,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   useEffect(() => {
     if (!habitModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') attemptCloseRef.current(false); };
-    const sweepTimer = window.setTimeout(() => triggerSweep(panelRef.current), 200);
+    const sweepTimer = window.setTimeout(() => triggerSweep(panelRef.current), 120);
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.clearTimeout(sweepTimer);

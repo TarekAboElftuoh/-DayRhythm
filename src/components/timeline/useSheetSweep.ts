@@ -10,7 +10,7 @@ export function useSheetSweep(open: boolean) {
       if (event.target === panel) clearSweepOnEnd(panel, event.animationName);
     };
     panel.addEventListener('animationend', onEnd);
-    const timer = window.setTimeout(() => triggerSweep(panel), 200);
+    const timer = window.setTimeout(() => triggerSweep(panel), 120);
     return () => {
       window.clearTimeout(timer);
       panel.removeEventListener('animationend', onEnd);

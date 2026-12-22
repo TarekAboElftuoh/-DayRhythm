@@ -17,7 +17,7 @@ function start(modal = false) {
   return host;
 }
 
-it.each([[false, 600], [true, 1200]] as const)('clears a stalled sweep after duration + 120ms (modal %s)', (modal, duration) => {
+it.each([[false, 600], [true, 450]] as const)('clears a stalled sweep after duration + 120ms (modal %s)', (modal, duration) => {
   const host = start(modal);
   host.setAttribute('disabled', '');
   vi.advanceTimersByTime(duration + 119);
