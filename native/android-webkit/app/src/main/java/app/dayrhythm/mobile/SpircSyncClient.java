@@ -191,10 +191,11 @@ final class SpircSyncClient {
             public void onMessage(@NonNull WebSocket webSocket, @NonNull ByteString bytes) {
                 byte[] raw = bytes.toByteArray();
                 SpircWireCodec.SpircFrame frame = SpircWireCodec.decodeFrame(raw);
+                final String effectiveWsUrl = finalWsUrl;
                 service.handler.post(() -> {
                     if (service.isDestroyed || activeWebSocket != webSocket) return;
                     service.handler.removeCallbacks(pongWatchdogRunnable);
-                    dispatcher.onBinaryFrame(frame, raw, uid, finalWsUrl);
+                    dispatcher.onBinaryFrame(frame, raw, uid, effectiveWsUrl);
                 });
             }
 
