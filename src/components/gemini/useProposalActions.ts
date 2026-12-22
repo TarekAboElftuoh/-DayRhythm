@@ -98,7 +98,6 @@ export function useProposalActions({
         if (!execute) throw new Error('تنفيذ بعض التعديلات المقترحة غير متاح في هذا الإصدار');
         return async () => { await execute(items); done.push(key); };
       });
-
       const links: Array<{ title: string; htmlLink: string }> = [];
       const linkedCalendarIds: Record<string, string> = {};
       let queuedOffline = false;
@@ -121,7 +120,7 @@ export function useProposalActions({
         if (validated.hasChanges) {
           if (onApplySettingsPatch) {
             await onApplySettingsPatch(validated.normalizedPatch);
-          checkAccount();
+            checkAccount();
           } else {
             const hasAppSettings = Object.keys(validated.appSettingsPatch).length > 0;
             if (
@@ -141,7 +140,6 @@ export function useProposalActions({
           }
         }
       }
-
       done.push('settingsPatchProposal', 'appSettings', 'profileUpdates');
 
       if (memoryActions.length > 0) {

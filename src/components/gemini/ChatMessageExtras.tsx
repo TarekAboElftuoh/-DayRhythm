@@ -12,7 +12,8 @@ export const ChatMessageExtras: React.FC<{
     {m.provider && <span className="block text-xs text-[var(--text-muted)]">
       {m.provider === 'cloud' ? 'رد سحابي' : m.provider === 'local' ? 'رد محلي' : 'أمر سريع'}
     </span>}
-    {m.pendingProposal?.status === 'confirmed' && <LearningOfferButton id={m.id} />}    {m.places && m.places.length > 0 && (
+    {m.pendingProposal?.status === 'confirmed' && <LearningOfferButton id={m.id} />}
+    {m.places && m.places.length > 0 && (
       <div className="mt-3 pt-3 border-t border-hairline space-y-2.5">
         <div className="text-xs font-semibold text-[var(--dr-aqua)]">الأماكن على خرائط جوجل:</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -37,7 +38,7 @@ export const ChatMessageExtras: React.FC<{
       </div>
     )}
 
-    {m.role === 'model' && m.mode === 'maps' && m.provider === 'cloud' && (() => {
+    {m.role === 'model' && m.mode === 'maps' && (m.provider === 'cloud' || m.places?.length) && (() => {
       const msgIdx = visibleMessages.findIndex((item) => item.id === m.id);
       const prevUserMsg = msgIdx > 0 ? [...visibleMessages.slice(0, msgIdx)].reverse().find((item) => item.role === 'user') : undefined;
       const rawQuery = (m.retryPrompt || prevUserMsg?.text || m.text || '').trim();

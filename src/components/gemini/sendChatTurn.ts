@@ -78,7 +78,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     timeBucket10m,
     normalizedQueryKey,
     contextDependent ? chatHistory.slice(-4) : '',
-    contextSummary.slice(0, 800),
+    contextSummary,
     serializedMemories.map((m) => `${m.id}:${m.category}:${m.ruleText}`),
     calendarEvents.slice(0, 30).map((e) => `${e.id}:${e.start}:${e.summary}`),
     wireTasks,
@@ -152,10 +152,8 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       })),
     ],
   };
-
   let streamInserted = false;
   let streamedSuccessfully = false;
-
   const finalize = (payload: {
     text?: string;
     sources?: Array<{ title: string; uri: string }>;
@@ -166,7 +164,8 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     cached?: boolean;
     usedReadTools?: boolean;
   }) => {
-    signal.throwIfAborted(); args.onTextStarted?.();
+    signal.throwIfAborted();
+    args.onTextStarted?.();
     const latencyMs = payload.latencyMs ?? Math.max(1, Date.now() - startedAt);
     setGeminiStatus({
       ok: true, connected: true, status: 'online',
@@ -195,12 +194,12 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       onChangeMessages((prev) => prev.map((m) => (m.id === streamId ? finalMsg : m)));
     }
   };
-
   const chatStreamHandlers = {
     signal,
     onStatus: setStreamStatus,
     onDelta: (deltaText: string) => {
-      signal.throwIfAborted(); args.onTextStarted?.();
+      signal.throwIfAborted();
+      args.onTextStarted?.();
       if (!streamInserted) {
         streamInserted = true;
         setStreamingMsgId(streamId);
@@ -211,7 +210,6 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     },
     onDone: finalize,
   };
-
   try {
     streamedSuccessfully = await apiStreamGeminiOverWs(requestBody, chatStreamHandlers);
   } catch (wsErr: unknown) {
