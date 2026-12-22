@@ -42,7 +42,7 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
   hasShakeUndoActive,
   onTriggerShakeUndo,
 }) => (
-  <SettingsGroup title="تنبيهات شحن الهاتف" emoji="🔋">
+  <SettingsGroup title="تنبيهات شحن الهاتف" topic="charging">
       <SettingsRow
         label="حالة البطارية"
         hint={
@@ -155,7 +155,7 @@ export const PhoneGpsCard: React.FC<PhoneGpsCardProps> = ({
   onRefreshGps,
   gpsSyncing,
 }) => (
-  <SettingsGroup title="توحيد GPS مع الكمبيوتر" emoji="📍">
+  <SettingsGroup title="توحيد GPS مع الكمبيوتر" topic="location">
     <SettingsRow
       stacked
       label={activeLocation?.nameAr || 'جاري تحديد الموقع...'}

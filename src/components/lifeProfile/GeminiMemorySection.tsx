@@ -137,7 +137,7 @@ export const GeminiMemorySection: React.FC<{
 }> = ({ isOpen, memories, onAddMemory, onUpdateMemory, onDeleteMemory }) => (
   <div className="space-y-4">
     <GeminiApiKeySection isOpen={isOpen} />
-    <SettingsCard title={`الذاكرة الدائمة (${memories.length})`} emoji="📖">
+    <SettingsCard title={`الذاكرة الدائمة (${memories.length})`} topic="memory">
       <PermanentMemoryEditor
         memories={memories}
         onAddMemory={onAddMemory}

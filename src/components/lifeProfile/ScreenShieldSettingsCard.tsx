@@ -27,7 +27,7 @@ export const ScreenShieldSettingsCard: React.FC<{
   });
 
   return (
-    <SettingsCard title="درع الشاشة قبل النوم" emoji="🌙">
+    <SettingsCard title="درع الشاشة قبل النوم" topic="shield">
       <label
         htmlFor="screen-shield-enabled-switch"
         className={`${settingsRow} text-start cursor-pointer`}

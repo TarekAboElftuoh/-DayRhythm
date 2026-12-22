@@ -16,7 +16,7 @@ const ANDROID_WIDGET_PILLS: ReadonlyArray<{ kind: AndroidWidgetKind; labelAr: st
 
 /** Android-only home-screen widget pinning card. */
 export const PhoneWidgetsCard: React.FC = () => (
-  <SettingsGroup title="ودجتس الشاشة الرئيسية" emoji="📱">
+  <SettingsGroup title="ودجتس الشاشة الرئيسية" topic="widgets">
     <div className="space-y-2.5 py-3">
       <p className="text-xs text-[var(--text-muted)]">
         ثبّت أي بطاقة مباشرة على الشاشة الرئيسية للهاتف بضغطة واحدة

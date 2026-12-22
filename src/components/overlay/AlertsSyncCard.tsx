@@ -55,7 +55,7 @@ export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
   };
 
   return (
-    <SettingsGroup title="الصوت والتنبيهات" emoji="🔔">
+    <SettingsGroup title="الصوت والتنبيهات" topic="alerts">
       <SettingsRow
         stacked
         label={

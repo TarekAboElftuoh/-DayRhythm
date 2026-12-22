@@ -14,7 +14,7 @@ export const LocationSection: React.FC<{
 }> = ({ draft, updateDraft, onDetectGpsLocation, isDetectingGps }) => {
   const utcOffset = getTimeZoneUtcOffsetHours(draft.currentTimeZone);
   return (
-    <SettingsCard title="الموقع" emoji="📍">
+    <SettingsCard title="الموقع" topic="location">
       <div>
       <div className={`${settingsRow} flex-wrap text-start`}>
         <div className="min-w-0 space-y-1">

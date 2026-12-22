@@ -21,7 +21,7 @@ export const WaterBodySection: React.FC<{
   };
 
   return (
-    <SettingsCard title="الماء والجسم" emoji="💧">
+    <SettingsCard title="الماء والجسم" topic="water">
       <div className="grid grid-cols-1 sm:grid-cols-3 sm:items-end gap-3 text-start">
         <div className="space-y-2">
           <span className="flex sm:min-h-[36px] items-center text-[var(--text-muted)]">الوزن (كجم)</span>

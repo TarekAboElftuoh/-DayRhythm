@@ -2,7 +2,7 @@ import React from 'react';
 import { Volume2 } from 'lucide-react';
 import { playSunlightChime } from '../engines/audioEngine';
 import { GlassSwitch } from './ui/GlassSwitch';
-import { SectionEmoji } from './ui/SettingsGroup';
+import { SettingsTopicIcon } from './settings/SettingsTopicIcon';
 
 export const SunlightHeaderControls: React.FC<{
   enabled: boolean;
@@ -10,7 +10,7 @@ export const SunlightHeaderControls: React.FC<{
 }> = ({ enabled, onToggle }) => (
   <div className="flex flex-wrap items-center justify-between gap-2">
     <h3 className="text-sm font-bold text-ink flex items-center gap-2">
-      <SectionEmoji emoji="☀️" />
+      <SettingsTopicIcon topic="sun" />
       <span>الأشعة المفيدة</span>
     </h3>
 

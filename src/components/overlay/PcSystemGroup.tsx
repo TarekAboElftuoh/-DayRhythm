@@ -24,7 +24,7 @@ export const PcSystemGroup: React.FC<PcSystemGroupProps> = ({
   isCheckingUpdates = false,
   availableUpdate = null,
 }) => (
-  <SettingsGroup title="النظام" emoji="🔄">
+  <SettingsGroup title="النظام" topic="system">
     {isNativeWindowsExe && (
       <SettingsRow
         id="win-autolaunch-label"

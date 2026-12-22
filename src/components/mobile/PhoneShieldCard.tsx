@@ -85,7 +85,7 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
   const brightnessText = cap ? methodLabel(cap.brightnessMethod) : 'غير متاح';
 
   return (
-    <SettingsGroup title="درع الشاشة على الهاتف" emoji="🌙">
+    <SettingsGroup title="درع الشاشة على الهاتف" topic="shield">
       <div className="py-2.5 space-y-2.5 text-xs">
         {androidReport && (
           <div className="flex flex-wrap items-center justify-between gap-2">

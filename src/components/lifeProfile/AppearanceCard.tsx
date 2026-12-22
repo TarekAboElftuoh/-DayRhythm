@@ -24,7 +24,7 @@ export const AppearanceCard: React.FC<{
   const maghrib12h = formatMinutes12h(maghribMin, 'ar');
 
   return (
-    <SettingsCard title="المظهر والشعار" emoji="🎨">
+    <SettingsCard title="المظهر والشعار" topic="appearance">
       <label
         htmlFor="auto-sun-theme-switch"
         className={`${settingsRow} text-start cursor-pointer`}

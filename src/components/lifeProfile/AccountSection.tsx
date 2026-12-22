@@ -43,7 +43,7 @@ export const AccountSection: React.FC<{
   };
 
   return (
-    <SettingsCard title="الحساب والنسخ" emoji="🔐">
+    <SettingsCard title="الحساب والنسخ" topic="account">
       {calendarConnected ? (
         onSignOut && (
           <GlassButton

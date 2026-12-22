@@ -44,7 +44,7 @@ export const AlertsSoundSection: React.FC<{
   const pauseSec = Math.min(6, draft.ringPauseSeconds ?? 2);
 
   return (
-    <SettingsCard title="التنبيهات والصوت" emoji="🔔">
+    <SettingsCard title="التنبيهات والصوت" topic="alerts">
       <div className="space-y-2 text-start">
         <div className="flex flex-wrap items-center justify-between gap-2 dr-phone-meta text-xs">
           <span className="dr-phone-body font-semibold text-ink">مدة التأجيل الافتراضية</span>

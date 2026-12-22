@@ -39,7 +39,7 @@ export const SleepFastingSection: React.FC<{
   const napDuration = previewPlan.qailulahDurationMin ?? 0;
 
   return (
-    <SettingsCard title="النوم والصيام" emoji="😴">
+    <SettingsCard title="النوم والصيام" topic="sleep">
       <div className="space-y-2 text-start">
         <span className="text-[var(--text-muted)] block">أيام الصيام الأسبوعية</span>
         <div className="grid grid-cols-7 gap-1">

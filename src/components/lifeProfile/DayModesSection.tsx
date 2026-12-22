@@ -11,7 +11,7 @@ export const DayModesSection: React.FC<{
   travelActive: boolean;
   onOpenTravel: () => void;
 }> = (p) => (
-  <SettingsCard title="اليوم والأوضاع" emoji="🗓️">
+  <SettingsCard title="اليوم والأوضاع" topic="days">
     <div className="grid grid-cols-3 gap-2 w-full">
       <button
         type="button"

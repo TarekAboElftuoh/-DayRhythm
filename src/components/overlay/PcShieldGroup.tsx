@@ -29,7 +29,7 @@ export const PcShieldGroup: React.FC<PcShieldGroupProps> = ({
   });
 
   return (
-    <SettingsGroup title="درع الشاشة على ويندوز" emoji="🌙">
+    <SettingsGroup title="درع الشاشة على ويندوز" topic="shield">
       <SettingsRow
         id="pc-shield-grayscale-label"
         label="تدرّج رمادي (المرحلتان 2 و3)"

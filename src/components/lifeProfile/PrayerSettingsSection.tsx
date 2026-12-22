@@ -30,7 +30,7 @@ export const PrayerSettingsSection: React.FC<{
   adhanOverrideSilent,
   onToggleAdhanOverrideSilent,
 }) => (
-  <SettingsCard title="الصلاة" emoji="🕌">
+  <SettingsCard title="الصلاة" topic="prayer">
     {(onToggleIncludePrayerAnchors || onToggleAdhanOverrideSilent) && (
       <div>
         {onToggleIncludePrayerAnchors && (
