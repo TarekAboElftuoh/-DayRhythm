@@ -81,8 +81,11 @@ describe('post-midnight Isha alarm', () => {
     expect(isha('2027-06-19T22:05:00Z', june(20), june(19)).map(([id]) => id)).toEqual(['prayer_2027-06-20_isha', 'prayer_2027-06-21_isha']);
   });
 
-  it("uses today's minute when tomorrow's Isha is back before midnight", () => {
-    expect(isha(noon, june(1), june(1438))).toEqual([tonight(1, '2027-06-20T22:01:00.000Z')]);
+  it("keeps tonight's late Isha and tomorrow's evening Isha on the same date", () => {
+    expect(isha(noon, june(1), june(1438))).toEqual([
+      ['prayer_2027-06-21_late_isha', 'prayer_isha_2027-06-21_1', '2027-06-20T22:01:00.000Z'],
+      tonight(1438, '2027-06-21T21:58:00.000Z'),
+    ]);
   });
 
   it("adds nothing when tonight's Isha rings before midnight", () => {

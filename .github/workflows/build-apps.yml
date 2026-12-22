@@ -17,14 +17,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Verify OTA signing secret is configured
-        env:
-          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
-        run: |
-          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
-            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
-            exit 1
-          fi
       - name: Configure, build, and test C++20 core
         run: |
           cmake -S core -B core/build-linux -DCMAKE_BUILD_TYPE=Release
@@ -32,21 +24,11 @@ jobs:
           ctest --test-dir core/build-linux --output-on-failure
 
   build-web-bundle:
-    name: Build Web Bundle & Create GitHub Release
-    permissions:
-      contents: write
+    name: Build Web Bundle
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Verify OTA signing secret is configured
-        env:
-          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
-        run: |
-          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
-            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
-            exit 1
-          fi
       - uses: pnpm/action-setup@v4
       - name: Set up Node.js 24
         uses: actions/setup-node@v4
@@ -73,6 +55,25 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           overwrite: true
+
+  create-draft-release:
+    name: Sign Web OTA Bundle & Create Draft GitHub Release
+    needs: [build-web-bundle]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Download native web bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: dayrhythm-native-web
+          path: dist/
       - name: Package lightweight Web OTA bundle (dayrhythm-web-ota.zip)
         run: |
           mkdir -p release-ota
@@ -86,53 +87,17 @@ jobs:
       - name: Create GitHub Release with Web OTA bundle
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="v2.0.${{ github.run_number }}"
-          cat <<'EOF' > release-notes.md
-          ## إيقاع اليوم | DayRhythm — تحديثات فورية (OTA) + تطبيقات أصلية خفيفة
-
-          - **تحديث فوري بدون إعادة تثبيت (`dayrhythm-web-ota.zip`):**
-            - يقوم كل من تطبيق **الموبايل (Android)** وتطبيق **الكمبيوتر (Windows Setup & Portable)** بتنزيل وتطبيق هذا الملف تلقائياً في ثانيتين داخل التطبيق دون الحاجة لإعادة تحميل APK أو فك ضغط Portable في كل مرة.
-          - **OnePlus 12R (أندرويد):** `DayRhythm-OnePlus12R.apk`
-          - **الكمبيوتر (Windows 64-bit):** `DayRhythm-Setup.exe` و `DayRhythm-Portable.zip`
-          EOF
-          gh release delete "$TAG" --repo "${{ github.repository }}" --cleanup-tag --yes 2>/dev/null || true
-          for attempt in 1 2 3; do
-            echo "Creating release $TAG (attempt $attempt/3)..."
-            if gh release create "$TAG" \
-              --repo "${{ github.repository }}" \
-              --target "${{ github.sha }}" \
-              release-ota/dayrhythm-web-ota.zip \
-              release-ota/update-manifest.json \
-              release-ota/update-manifest.json.sig \
-              --title "إيقاع اليوم | DayRhythm ($TAG)" \
-              --notes-file release-notes.md \
-              --draft; then
-              exit 0
-            fi
-            echo "Attempt $attempt failed; retrying in 5s..."
-            gh release delete "$TAG" --repo "${{ github.repository }}" --cleanup-tag --yes 2>/dev/null || true
-            sleep 5
-          done
-          exit 1
+        run: bash scripts/create-draft-release.sh
 
   build-android-apk:
     name: Build & Upload Android APK
     permissions:
       contents: write
-    needs: [build-web-bundle]
+    needs: [create-draft-release]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Verify OTA signing secret is configured
-        env:
-          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
-        run: |
-          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
-            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
-            exit 1
-          fi
       - name: Download native web bundle
         uses: actions/download-artifact@v4
         with:
@@ -226,146 +191,21 @@ jobs:
           gh release upload "$TAG" release-android/DayRhythm-OnePlus12R.apk release-android/android-native.json --repo "${{ github.repository }}" --clobber
 
   build-windows-exe:
-    name: Build & Upload Windows EXE
     permissions:
       contents: write
-    needs: [build-web-bundle]
-    runs-on: windows-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Verify OTA signing secret is configured
-        env:
-          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
-        run: |
-          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
-            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
-            exit 1
-          fi
-
-      - name: Download native web bundle
-        uses: actions/download-artifact@v4
-        with:
-          name: dayrhythm-native-web
-          path: dist/
-
-      - name: Set up Node.js 24 for icon generation
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-
-      - name: Copy DayRhythm web bundle & generate Windows icon
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "native/windows-dotnet/www" | Out-Null
-          Copy-Item -Path "dist\*" -Destination "native/windows-dotnet/www" -Recurse -Force
-          node scripts/png-to-ico.mjs public/pwa-512x512.png native/windows-dotnet/app.ico
-
-      - name: Set up .NET 10 SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-${{ runner.arch }}-nuget-net10-${{ hashFiles('native/windows-dotnet/**/*.csproj') }}
-          restore-keys: ${{ runner.os }}-${{ runner.arch }}-nuget-net10-
-
-      - name: Inject version, GitHub repo & WebSocket config
-        shell: pwsh
-        run: |
-          $repoFull = "${{ github.repository }}"
-          $parts = $repoFull.Split("/")
-          $repoOwner = $parts[0]
-          $repoName = $parts[1]
-          $ver = "2.0.${{ github.run_number }}"
-          $wsUrl = "${{ inputs.remote_ws_url || '' }}"
-
-          $cfgPath = "native/windows-dotnet/AppConfig.cs"
-          $cfg = Get-Content $cfgPath -Raw
-          $cfg = $cfg.Replace("DAYRHYTHM_GITHUB_OWNER", $repoOwner)
-          $cfg = $cfg.Replace("DAYRHYTHM_GITHUB_REPO", $repoName)
-          $cfg = $cfg.Replace("DAYRHYTHM_APP_VERSION", $ver)
-          $cfg = $cfg.Replace("DAYRHYTHM_REMOTE_WS_URL", $wsUrl)
-          $cfg = $cfg.Replace("DAYRHYTHM_SPIRC_AUTH_TOKEN", "${{ secrets.SPIRC_AUTH_TOKEN }}")
-          Set-Content -Path $cfgPath -Value $cfg -NoNewline
-
-          $csprojPath = "native/windows-dotnet/DayRhythm.csproj"
-          $csproj = Get-Content $csprojPath -Raw
-          $csproj = $csproj.Replace("<Version>1.0.0</Version>", "<Version>$ver</Version>")
-          Set-Content -Path $csprojPath -Value $csproj -NoNewline
-
-      - name: Build C++20 DayRhythmCore.dll
-        shell: pwsh
-        run: |
-          try {
-            $gen = if (Get-Command ninja -ErrorAction SilentlyContinue) { @("-G","Ninja","-DCMAKE_BUILD_TYPE=Release") } else { @("-A","x64") }
-            Write-Host "CMake generator args: $gen"
-            cmake -S core -B core/build-win @gen
-            if ($LASTEXITCODE -ne 0) { throw "CMake configure failed with exit code $LASTEXITCODE" }
-            $buildCfg = if ($gen -contains "Ninja") { @() } else { @("--config","Release") }
-            cmake --build core/build-win @buildCfg --verbose
-            if ($LASTEXITCODE -ne 0) { throw "CMake build failed with exit code $LASTEXITCODE" }
-            $dll = Get-ChildItem -Recurse core/build-win -Filter "DayRhythmCore.dll" | Select-Object -First 1
-            if ($dll) {
-              Copy-Item $dll.FullName "native/windows-dotnet/DayRhythmCore.dll" -Force
-              Write-Host "DayRhythmCore.dll copied successfully ($($dll.Length) bytes)"
-            } else {
-              Write-Host "::warning::DayRhythmCore.dll not found — Windows app will use managed fallback"
-            }
-          } catch {
-            Write-Host "::warning::C++ core build failed: $_  — Windows app will use managed fallback"
-          }
-        continue-on-error: true
-
-      - name: Publish self-contained .NET 10 + WebView2 Windows app
-        shell: pwsh
-        run: |
-          $lsOut = (git -C "${{ github.workspace }}" ls-files -s native/windows-dotnet) -join "`n"
-          if ($lsOut.Length -gt 0) { $lsOut += "`n" }
-          $hashBytes = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($lsOut))
-          $winNativeRev = ([System.BitConverter]::ToString($hashBytes) -replace '-', '').ToLowerInvariant().Substring(0, 16)
-          "WIN_NATIVE_REV=$winNativeRev" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-          dotnet publish native/windows-dotnet/DayRhythm.csproj `
-            -c Release `
-            -r win-x64 `
-            --self-contained true `
-            -p:Version=2.0.${{ github.run_number }} `
-            -p:NativeRev=$winNativeRev `
-            -o native/windows-dotnet/publish-out
-
-      - name: Build DayRhythm-Setup.exe (Inno Setup) and DayRhythm-Portable.zip
-        shell: pwsh
-        run: |
-          $ver = "2.0.${{ github.run_number }}"
-          New-Item -ItemType Directory -Force -Path "release-windows" | Out-Null
-
-          Compress-Archive -Path "native/windows-dotnet/publish-out\*" -DestinationPath "release-windows/DayRhythm-Portable.zip" -Force
-
-          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) {
-            choco install innosetup -y --no-progress
-          }
-          & $iscc "/DAppVersion=$ver" "native/windows-dotnet/installer.iss"
-          Copy-Item "native/windows-dotnet/installer-out/DayRhythm-Setup.exe" "release-windows/DayRhythm-Setup.exe" -Force
-          @{ nativeVersion = $ver; nativeRev = $env:WIN_NATIVE_REV } | ConvertTo-Json -Compress | Set-Content -Path "release-windows/windows-native.json" -Encoding utf8 -NoNewline
-
-      - name: Upload Windows EXE & Portable directly to GitHub Release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release upload "v2.0.${{ github.run_number }}" "release-windows/DayRhythm-Setup.exe" "release-windows/DayRhythm-Portable.zip" "release-windows/windows-native.json" --repo "${{ github.repository }}" --clobber
+    needs: [create-draft-release]
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      remote_ws_url: ${{ inputs.remote_ws_url || '' }}
+    secrets:
+      SPIRC_AUTH_TOKEN: ${{ secrets.SPIRC_AUTH_TOKEN }}
 
   sign-and-publish-release:
     name: Sign Full Update Manifest & Publish Release
     permissions:
       contents: write
-    needs: [build-web-bundle, build-android-apk, build-windows-exe]
-    if: ${{ !cancelled() && needs.build-web-bundle.result == 'success' }}
+    needs: [create-draft-release, build-android-apk, build-windows-exe]
+    if: ${{ !cancelled() && needs.create-draft-release.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
