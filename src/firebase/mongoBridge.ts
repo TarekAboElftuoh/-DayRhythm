@@ -5,7 +5,17 @@
 import { collection, doc, getDocFromServer, getDocsFromServer } from 'firebase/firestore';
 import { auth, db } from './core';
 
-const SUBCOLLECTIONS = ['settings', 'active_alarms', 'medications', 'creativeActivities', 'memories'] as const;
+const SUBCOLLECTIONS = [
+  'settings',
+  'active_alarms',
+  'medications',
+  'creativeActivities',
+  'memories',
+  'ai_memory',
+  'dayTasks',
+  'dayTaskMeta',
+  'sync',
+] as const;
 const POLL_MS = 15_000;
 
 export type MongoData = Record<string, unknown>;

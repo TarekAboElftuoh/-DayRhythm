@@ -8,6 +8,10 @@ export const MONGO_SUBCOLLECTIONS = [
   'medications',
   'creativeActivities',
   'memories',
+  'ai_memory',
+  'dayTasks',
+  'dayTaskMeta',
+  'sync',
 ] as const;
 export type MongoSubcollection = (typeof MONGO_SUBCOLLECTIONS)[number];
 

@@ -6,9 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 const store = new Map<string, Record<string, unknown>>();
 
 // The adapter is mocked so tests never reach Atlas, even when CI provides MONGO_URI.
-vi.mock('./mongoAdapter', () => ({
-  MONGO_DB_NAME: 'TA13-DayRhythm',
-  MONGO_SUBCOLLECTIONS: ['settings', 'active_alarms', 'medications', 'creativeActivities', 'memories'],
+vi.mock('./mongoAdapter', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./mongoAdapter')>(),
   pingMongo: vi.fn(async () => {}),
   readDoc: vi.fn(async (name: string, uid: string, docId: string | null) => store.get(`${name}:${uid}:${docId}`) ?? null),
   listDocs: vi.fn(async () => []),
@@ -95,5 +94,23 @@ describe('mongo routes', () => {
       subcollections: { settings: [{ id: 'profile', data: { n: 2 } }], memories: [] },
     });
     expect((await res.json()).counts).toMatchObject({ users: 1, settings: 1, memories: 0, medications: 0 });
+  });
+
+  it.each(['ai_memory', 'dayTasks', 'dayTaskMeta', 'sync'])('migrates and serves %s', async (name) => {
+    const { upsertDocs } = await import('./mongoAdapter');
+    const doc = { id: 'sample', data: { n: 1 } };
+    const migrated = await call('/migrate', 'a', 'POST', {
+      uid: 'a',
+      rootDoc: null,
+      subcollections: { [name]: [doc] },
+    });
+    expect(migrated.status).toBe(200);
+    expect((await migrated.json()).counts[name]).toBe(1);
+    expect(upsertDocs).toHaveBeenCalledWith(name, [{ uid: 'a', docId: doc.id, data: doc.data }]);
+
+    const path = `/user/a/${name}`;
+    expect(await (await call(path, 'a')).json()).toEqual({ ok: true, docs: [] });
+    expect((await call(`${path}/sample`, 'a', 'PUT', { data: doc.data })).status).toBe(200);
+    expect(await (await call(`${path}/sample`, 'a')).json()).toEqual({ ok: true, data: doc.data });
   });
 });
