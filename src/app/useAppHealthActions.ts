@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { auth } from '../firebase/core';
 import { useAppMiscHandlers } from './useAppMiscHandlers';
 import { useMedicationActions } from '../hooks/useMedications';
@@ -7,7 +7,7 @@ import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { useWorkspaceActions } from './useWorkspaceActions';
 import { useHydrationHandlers } from './useHydrationHandlers';
-import { useSettingsPatchHandler } from './useSettingsPatchHandler';
+import { useSettingsPatchWiring } from './useSettingsPatchWiring';
 import { useRemindersEffect } from './useRemindersEffect';
 import { useBatteryTelemetryEffect } from './useBatteryTelemetryEffect';
 import { useSmartChargeAlertEffect } from './useSmartChargeAlertEffect';
@@ -213,57 +213,8 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   });
   handleToggleMedicationRef.current = handleToggleMedication;
 
-  const [settingsAlarmEpoch, setSettingsAlarmEpoch] = useState(0);
-
-  const { handleApplyAppSettings, currentSettingsSnapshot, handleApplySettingsPatch } =
-    useSettingsPatchHandler({
-      lifeProfile,
-      lifeProfileRef,
-      appSettingsRef,
-      localWriteLockUntilRef,
-      adhanOverrideSilentRef,
-      sanctuaryOverrideUntilMsRef,
-      travelStateRef,
-      lastScheduledAlarmsJsonRef,
-      lastSyncedCloudAlarmsJsonRef,
-      phoneChargeLimitPct,
-      smartChargeAlertEnabled,
-      smartChargeKeepUntilUnplugged,
-      waterRemindersEnabled,
-      quietMode,
-      adhanOverrideSilent,
-      sunMode,
-      language,
-      capsulePrefs,
-      deviceSettings,
-      includePrayerAnchors,
-      fastingOverride,
-      travelState,
-      sanctuaryOverrideUntilMs,
-      freeSlotsToday,
-      dailyRhythmPlan,
-      medications,
-      setLifeProfile,
-      setSmartChargeAudioActive,
-      setAdhanOverrideSilent,
-      setLanguage,
-      setSanctuaryOverrideUntilMs,
-      setSettingsAlarmEpoch,
-      updateAppSettings,
-      handleSetQuietMode,
-      handleToggleAdhanOverrideSilent,
-      handleUpdateCapsulePrefs,
-      handleUpdateDeviceSettings,
-      handleUpdateSoundRepeat,
-      handleChangeFastingOverride,
-      handleCancelActiveSanctuaryEarly,
-      handleDisableTravel,
-      handleApplyTravel,
-      handleExecuteMedicationActions,
-      saveCloudUserSettingsImmediately,
-      pushFullCloudBackupImmediately,
-      showToast,
-    });
+  const { settingsAlarmEpoch, handleApplyAppSettings, currentSettingsSnapshot, handleApplySettingsPatch } =
+    useSettingsPatchWiring(b, p0, p1, p2, handleExecuteMedicationActions);
 
 
   return {

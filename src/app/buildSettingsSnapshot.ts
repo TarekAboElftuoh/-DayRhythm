@@ -6,10 +6,12 @@ import type {
   MedicationItem,
   QuietModeType,
   SettingsSnapshotContext,
+  SunlightSettings,
   TravelState,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
+import { readStoredShowSystemEvents, readStoredViewMode } from '../components/timeline/useTimelineViewMode';
 
 export interface BuildSettingsSnapshotParams {
   lifeProfile: LifeProfile;
@@ -30,6 +32,7 @@ export interface BuildSettingsSnapshotParams {
   freeSlotsToday: FreeWindow[];
   dailyRhythmPlan: DailyRhythmPlan;
   medications: MedicationItem[];
+  sunlightSettings: SunlightSettings;
 }
 
 export function buildSettingsSnapshot(p: BuildSettingsSnapshotParams): SettingsSnapshotContext {
@@ -55,6 +58,8 @@ export function buildSettingsSnapshot(p: BuildSettingsSnapshotParams): SettingsS
     },
     fastingOverride: p.fastingOverride,
     travelState: p.travelState,
+    sunlightSettings: p.sunlightSettings,
+    timeline: { timelineView: readStoredViewMode(), showSystemEvents: readStoredShowSystemEvents() },
     sanctuaryOverrideUntilMs: p.sanctuaryOverrideUntilMs,
     freeWindows: p.freeSlotsToday,
     seasonalSleepMode: p.dailyRhythmPlan.sleepMode ?? 'long_night',

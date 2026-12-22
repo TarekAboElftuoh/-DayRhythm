@@ -1,3 +1,5 @@
+import { EXTRA_SETTINGS_PROPERTIES } from './toolsSettingsExtra';
+
 export const GEMINI_SETTINGS_TOOLS = [
       {
         name: 'propose_profile_updates',
@@ -137,8 +139,10 @@ export const GEMINI_SETTINGS_TOOLS = [
                     sleep_suhoor: { type: 'INTEGER' },
                     meeting_event: { type: 'INTEGER' },
                     general: { type: 'INTEGER' },
+                    pomodoro: { type: 'INTEGER' },
                   },
                 },
+                ...EXTRA_SETTINGS_PROPERTIES,
                 medicationFastingPolicies: {
                   type: 'ARRAY',
                   description: 'تحديث سياسة صيام دواء أو مكمل موجود (مثال: فيتامين د لبعد المغرب).',

@@ -16,6 +16,8 @@ import { sanitizeLifeProfile } from './sanitizers';
 import { applyAppSettingsPatch } from './applyAppSettingsHelper';
 import { buildTravelFromPatch } from './buildTravelFromPatch';
 import { writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
+import { applySettingsExtras } from './applySettingsExtras';
+import type { SunlightSettings } from '../types/dayrhythm';
 import { buildSettingsSnapshot, type BuildSettingsSnapshotParams } from './buildSettingsSnapshot';
 
 export interface UseSettingsPatchHandlerParams extends BuildSettingsSnapshotParams {
@@ -47,6 +49,7 @@ export interface UseSettingsPatchHandlerParams extends BuildSettingsSnapshotPara
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
   pushFullCloudBackupImmediately: (customToken?: string, overrides?: Partial<FullDayRhythmCloudBackup> & { travelState?: TravelState }) => Promise<boolean>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
+  handleUpdateSunlightSettings: (next: SunlightSettings) => void;
 }
 
 export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
@@ -66,7 +69,7 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
       p.deviceSettings.liveAlertsShowCharging, p.deviceSettings.persistentCountdownNotif, p.fastingOverride,
       p.freeSlotsToday, p.includePrayerAnchors, p.language, p.lifeProfile, p.medications,
       p.phoneChargeLimitPct, p.quietMode, p.sanctuaryOverrideUntilMs, p.smartChargeAlertEnabled,
-      p.smartChargeKeepUntilUnplugged, p.sunMode, p.travelState, p.waterRemindersEnabled,
+      p.smartChargeKeepUntilUnplugged, p.sunMode, p.sunlightSettings, p.travelState, p.waterRemindersEnabled,
     ]
   );
 
@@ -184,6 +187,7 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
           operation: 'update', medicationId: m.medicationId, name: m.name, fastingPolicy: m.fastingPolicy,
         })));
       }
+      applySettingsExtras(validated, p);
       if (validated.affectsAlarms) {
         p.lastScheduledAlarmsJsonRef.current = ''; p.lastSyncedCloudAlarmsJsonRef.current = '';
         p.setSettingsAlarmEpoch((n) => n + 1);

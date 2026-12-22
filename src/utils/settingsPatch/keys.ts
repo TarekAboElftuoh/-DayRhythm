@@ -114,6 +114,16 @@ export const WHITELISTED_KEYS: ReadonlySet<string> = new Set([
   'personalNotes',
   // Medication fasting policies
   'medicationFastingPolicies',
+  // Rhythm extras
+  'sunlightSettings',
+  'enableWakeAlarm',
+  'workDayNapPolicy',
+  'sunnahNapMin',
+  'habitPause',
+  'ringPauseSeconds',
+  'vibrateSoundFamilies',
+  'timelineView',
+  'showSystemEvents',
   // Optional metadata stripped cleanly when passed from Gemini tool args
   'summaryAr',
 ]);

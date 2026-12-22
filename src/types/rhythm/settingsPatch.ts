@@ -3,7 +3,18 @@ import type { CapsuleOrientation, CapsuleSize, QuietModeType, SurfaceTheme, Trav
 import type { FreeWindow } from './habits';
 import type { MedicationFastingPolicy } from './integrations';
 import type { SeasonalSleepMode } from './plan';
-import type { LifeProfile, PrayerDurations, SleepStrategy, TaskSoundCategory } from './profile';
+import type { LifeProfile, PrayerDurations, SleepStrategy, SunlightSessionConfig, SunlightSessionId, SunlightSettings, TaskSoundCategory, WorkDayNapPolicy } from './profile';
+import type { HabitPause } from './waveOne';
+import type { AlarmFamily } from '../../services/nativeBridgeTypes';
+
+export type SunlightSettingsPatch = Partial<Omit<SunlightSettings, 'sessions'>> & {
+  sessions?: Partial<Record<SunlightSessionId, Partial<Pick<SunlightSessionConfig, 'enabled' | 'autoDuration' | 'customMinutes'>>>>;
+};
+
+export interface TimelinePrefsSettings {
+  timelineView: 'grid' | 'list';
+  showSystemEvents: boolean;
+}
 
 /**
  * App settings Gemini can change from the chat (everything outside the life profile).
@@ -118,6 +129,17 @@ export interface UnifiedSettingsPatch extends AppSettingsPatch {
 
   // Medication fasting policies
   medicationFastingPolicies?: MedicationFastingPolicyUpdate[];
+
+  // Rhythm extras
+  sunlightSettings?: SunlightSettingsPatch;
+  enableWakeAlarm?: boolean;
+  workDayNapPolicy?: WorkDayNapPolicy;
+  sunnahNapMin?: number;
+  habitPause?: HabitPause | null;
+  ringPauseSeconds?: number;
+  vibrateSoundFamilies?: AlarmFamily[];
+  timelineView?: 'grid' | 'list';
+  showSystemEvents?: boolean;
 }
 
 export interface SettingsDiffItem {
@@ -144,6 +166,8 @@ export interface SettingsSnapshotContext {
   sanctuaryOverrideUntilMs?: number;
   freeWindows?: FreeWindow[];
   seasonalSleepMode?: SeasonalSleepMode;
+  sunlightSettings?: SunlightSettings;
+  timeline?: TimelinePrefsSettings;
   medications?: Array<{
     id: string;
     name: string;

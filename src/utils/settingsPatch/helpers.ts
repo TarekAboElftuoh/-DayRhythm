@@ -10,6 +10,8 @@ import type {
   SleepStrategy,
   TaskSoundCategory,
   TravelDeferrableCategory,
+  SunlightSettingsPatch,
+  TimelinePrefsSettings,
   TravelDurationMode,
   TravelStatePatch,
   UnifiedSettingsPatch,
@@ -26,6 +28,8 @@ export interface SettingsPatchValidationResult {
   sanctuaryOverrideUntilMs?: number;
   cancelActiveSanctuaryEarly?: boolean;
   travelStatePatch?: TravelStatePatch;
+  sunlightPatch?: SunlightSettingsPatch;
+  timelinePatch?: Partial<TimelinePrefsSettings>;
   medicationFastingPolicies: MedicationFastingPolicyUpdate[];
   diffs: SettingsDiffItem[];
   errors: string[];
@@ -189,5 +193,7 @@ export interface SettingsValidationCtx {
   sanctuaryOverrideUntilMsOut: number | undefined;
   cancelActiveSanctuaryEarlyOut: boolean | undefined;
   travelStatePatchOut: TravelStatePatch | undefined;
+  sunlightPatchOut?: SunlightSettingsPatch;
+  timelinePatchOut?: Partial<TimelinePrefsSettings>;
   affectsAlarms: boolean;
 }

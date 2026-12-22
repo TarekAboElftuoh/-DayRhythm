@@ -29,6 +29,7 @@ import { applyPrayerDurationsSection } from './settingsPatch/prayerDurations';
 import { applyBatteryAndModesSection } from './settingsPatch/batteryAndModes';
 import { applyUiAndAlertsSection } from './settingsPatch/uiAndAlerts';
 import { applyWorkAndLocationSection } from './settingsPatch/workAndLocation';
+import { applyRhythmExtrasSection } from './settingsPatch/rhythmExtras';
 import { applyMedicationsSection, formatSettingsSchemaForGemini } from './settingsPatch/medicationsAndSchema';
 
 export { isBlockedSettingKey, type SettingsPatchValidationResult } from './settingsPatch/helpers';
@@ -111,6 +112,7 @@ export function validateAndNormalizeSettingsPatch(
   applyUiAndAlertsSection(ctx);
   applyWorkAndLocationSection(ctx);
   applyMedicationsSection(ctx);
+  applyRhythmExtrasSection(ctx);
 
   const hasChanges =
     Object.keys(profilePatch).length > 0 ||
@@ -119,6 +121,8 @@ export function validateAndNormalizeSettingsPatch(
     ctx.sanctuaryOverrideUntilMsOut !== undefined ||
     ctx.cancelActiveSanctuaryEarlyOut === true ||
     ctx.travelStatePatchOut !== undefined ||
+    ctx.sunlightPatchOut !== undefined ||
+    ctx.timelinePatchOut !== undefined ||
     medicationFastingPolicies.length > 0;
 
   return {
@@ -131,6 +135,8 @@ export function validateAndNormalizeSettingsPatch(
     sanctuaryOverrideUntilMs: ctx.sanctuaryOverrideUntilMsOut,
     cancelActiveSanctuaryEarly: ctx.cancelActiveSanctuaryEarlyOut,
     travelStatePatch: ctx.travelStatePatchOut,
+    sunlightPatch: ctx.sunlightPatchOut,
+    timelinePatch: ctx.timelinePatchOut,
     medicationFastingPolicies,
     diffs,
     errors,

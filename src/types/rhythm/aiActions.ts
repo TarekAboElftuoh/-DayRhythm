@@ -1,7 +1,7 @@
 import type { PeriodicRitualStatus, PomodoroState } from './plan';
 
 export type HydrationActionProposal =
-  | { operation: 'add_cups'; cups: number }
+  | { operation: 'add_cups'; cups: number; dateIso?: string }
   | { operation: 'undo_last' }
   | { operation: 'set_slot'; slotIndex: number; done: boolean };
 
