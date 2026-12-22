@@ -8,7 +8,9 @@ import { parseEntityId } from '../services/spirc/codec';
 import { addDeletedHabitIds, clearDeletedHabitIds, loadDeletedHabitIds } from '../utils/deletedHabits';
 import { evaluateEntityUpsert, finitePositiveMs, shouldApplyEntityDelete } from '../utils/entityTombstones';
 import { mergeSyncedPomodoro } from '../utils/waveOneSyncFields';
-import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY } from '../hooks/useMedications';
+import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY } from '../hooks/useMedications';
+import { hasUnseenDoses } from '../hooks/medications/doseMerge';
+import { announceMergedMeds, mergeKeepingLocal } from './applyRemoteMeds';
 import { sanitizeTravelState } from './sanitizers';
 import { TASK_SIGNAL_ID, applyRemoteDayTask } from '../components/dashboard/dayTaskBus';
 import type { ApplyRemoteFullCtx } from './applyRemote';
@@ -105,14 +107,24 @@ export function applyEntityDelta(
           store(MEDS_DELETED_IDS_STORAGE_KEY, deletedMeds.filter((mid) => mid !== id));
         }
       }
-      const next = deleted
-        ? removeById(ctx.medicationsRef.current, id, (m) => m.id)
-        : upsertById(ctx.medicationsRef.current, sanitizeMedicationItem(
-            { ...payload, id }, ctx.medicationsRef.current.find((m) => m.id === id),
-          ), (m) => m.id);
+      // A frame older than this device's list may only add dose logs; it never replaces the item.
+      const localAt = loadMedicationsUpdatedAt();
+      const stale = frameTs !== undefined && frameTs < localAt;
+      const current = ctx.medicationsRef.current.find((m) => m.id === id);
+      const incoming = deleted ? undefined : sanitizeMedicationItem({ ...payload, id });
+      let merged = incoming && sanitizeMedicationItem(incoming, current);
+      const both = Boolean(incoming && current && localAt > 0);
+      if (both && incoming && current) {
+        const [base, other] = stale ? [current, incoming] : [incoming, current];
+        merged = mergeKeepingLocal(base, other, current);
+      }
+      const next = merged
+        ? upsertById(ctx.medicationsRef.current, merged, (m) => m.id)
+        : removeById(ctx.medicationsRef.current, id, (m) => m.id);
       ctx.medicationsRef.current = next;
       ctx.setMedications(next);
       store(MEDS_STORAGE_KEY, next);
+      if (both && merged && incoming && hasUnseenDoses(merged, incoming)) announceMergedMeds(frameTs ?? 0);
       recordFull(ctx, { medications: next });
       return true;
     }

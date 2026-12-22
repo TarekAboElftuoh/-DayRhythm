@@ -129,7 +129,7 @@ function doseFollowUp(raw: unknown): MedicationDoseFollowUp | null | undefined {
   if (occurrenceKey && dueAtMs) return { occurrenceKey, dueAtMs };
 }
 
-export function medicationSafetyFields(raw: object): Pick<MedicationItem, 'doseLedger' | 'minimumDoseIntervalMinutes' | 'doseFollowUp'> {
+export function medicationSafetyFields(raw: object): Pick<MedicationItem, 'doseLedger' | 'doseStamps' | 'minimumDoseIntervalMinutes' | 'doseFollowUp'> {
   const input = record(raw);
   const doseLedger = mapFields(input?.doseLedger, doseEntry);
   const rawInterval = input?.minimumDoseIntervalMinutes;
@@ -137,6 +137,7 @@ export function medicationSafetyFields(raw: object): Pick<MedicationItem, 'doseL
   const followUp = doseFollowUp(input?.doseFollowUp);
   return {
     ...(doseLedger && { doseLedger }),
+    ...(input?.doseStamps !== undefined && { doseStamps: mapFields(input.doseStamps, (v) => nonnegative(v)) }),
     ...(interval || interval === null ? { minimumDoseIntervalMinutes: interval } : {}),
     ...(followUp !== undefined ? { doseFollowUp: followUp } : {}),
   };

@@ -1,4 +1,5 @@
 import type { MutableRefObject } from 'react';
+import { noteKnownSettings } from './settingsOutbox';
 
 type Fields = Record<string, unknown>;
 type Apply = (fields: Fields) => void;
@@ -70,8 +71,9 @@ export class AccountHydration {
     for (const [key, value] of Object.entries(fields)) {
       if (value === undefined) continue;
       this.values.set(key, value);
-      this.versions.set(key, this.version(fields, key));
+      this.versions.set(key, Math.max(this.version(fields, key), this.versions.get(key) ?? 0));
     }
+    noteKnownSettings(this.uid, fields);
   }
 
   private version(fields: Fields, key: string): number {
@@ -86,8 +88,10 @@ export class AccountHydration {
       for (const [key, value] of Object.entries(fields)) {
         if (metadata.has(key) || value === undefined) continue;
         const version = this.version(fields, key);
-        if (version < (this.versions.get(key) ?? 0)) continue;
-        if (this.entityFields.has(key) && version <= (this.versions.get(key) ?? 0)) continue;
+        // Medications merge dose by dose, so an older list still reaches the merge.
+        const mergeable = key === 'medications';
+        if (!mergeable && version < (this.versions.get(key) ?? 0)) continue;
+        if (!mergeable && this.entityFields.has(key) && version <= (this.versions.get(key) ?? 0)) continue;
         if (JSON.stringify(value) !== JSON.stringify(this.values.get(key))) changes[key] = value;
       }
       if (Object.keys(changes).length) this.applyChanges(fields, changes, apply);
@@ -109,7 +113,9 @@ export class AccountHydration {
         if (this.values.has(key) || this.entityFields.has(key)) {
           const proven = explicit ? explicit.has(key) : fieldVersion > previousVersion ||
             (prior && key in prior && JSON.stringify(prior[key]) !== JSON.stringify(value) && !Array.isArray(value));
-          if (!proven || version <= previousVersion) continue;
+          const mergeable = key === 'medications' && fieldVersion > 0 && (!explicit || explicit.has(key)) &&
+            JSON.stringify(value) !== JSON.stringify(this.values.get(key));
+          if (!mergeable && (!proven || version <= previousVersion)) continue;
         } else if (explicit && !explicit.has(key)) continue;
         changes[key] = value;
       }
@@ -129,6 +135,11 @@ export class AccountHydration {
         }
       }
     }
+    if ('medications' in changes) {
+      for (const key of ['medicationsUpdatedAt', 'deletedMedicationIds']) {
+        if (fields[key] !== undefined) related[key] = fields[key];
+      }
+    }
     const envelope = { updatedAtMs: fields.updatedAtMs, fieldUpdatedAtMs: fields.fieldUpdatedAtMs };
     this.applyFields({ ...changes, ...envelope }, (patch) => apply({ ...related, ...patch }));
   }
@@ -141,7 +152,7 @@ export class AccountHydration {
         completion: 'completedOverrides', timer: 'pomodoro', travel: 'travelState',
       };
       const field = kind === 'setting' ? setting : lists[kind];
-      if (field && this.values.has(field) && version < (this.versions.get(field) ?? 0)) {
+      if (kind !== 'med' && field && this.values.has(field) && version < (this.versions.get(field) ?? 0)) {
         if (kind === 'setting' || (fieldVersions[field] && this.values.has(fieldVersions[field]))) return;
       }
       if (!apply() || !field) return;

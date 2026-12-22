@@ -37,6 +37,12 @@ export function applyDose(med: MedicationItem, change: DoseChange): MedicationIt
   const taken = isDoseTakenOn(med, dateIso, doseKey);
   const skips = med.skippedDoseLog?.[dateIso] ?? [];
   const skipped = skips.includes(doseKey);
+  // When each dose was last changed, so two devices can tell which log or undo is newer.
+  const stamped = (): Record<string, number> => {
+    const since = addDaysIso(todayIso, -(DOSE_LOG_DAYS - 1));
+    const kept = Object.entries(med.doseStamps ?? {}).filter(([id]) => id >= since);
+    return { ...Object.fromEntries(kept), [`${dateIso}|${doseKey}`]: change.takenAtMs ?? Date.now() };
+  };
   if (action === 'skip' || (action === 'undo' && skipped)) {
     if (action === 'skip' && (taken || skipped || !keys.includes(doseKey) || dateIso > todayIso)) return med;
     const cutoff = addDaysIso(todayIso, -(DOSE_LOG_DAYS - 1));
@@ -46,7 +52,7 @@ export function applyDose(med: MedicationItem, change: DoseChange): MedicationIt
     else delete skippedDoseLog[dateIso];
     const clearFollowUp = action === 'skip' && change.occurrenceKey &&
       med.doseFollowUp?.occurrenceKey === followUpOccurrenceKey(change.occurrenceKey);
-    const updated = { ...med, skippedDoseLog, ...(clearFollowUp ? { doseFollowUp: null } : {}) };
+    const updated = { ...med, skippedDoseLog, doseStamps: stamped(), ...(clearFollowUp ? { doseFollowUp: null } : {}) };
     if (action === 'undo' && !isDayComplete(updated, dateIso, skippedKeys.filter((k) => k !== doseKey))) {
       updated.takenDates = med.takenDates?.filter((d) => d !== dateIso);
     }
@@ -82,6 +88,7 @@ export function applyDose(med: MedicationItem, change: DoseChange): MedicationIt
     remainingDoses: remaining,
     doseLog,
     doseLedger,
+    doseStamps: stamped(),
     ...(action === 'take' ? { doseFollowUp: null } : {}),
     takenDates: otherDates,
     // Legacy fields stay readable by older app versions.

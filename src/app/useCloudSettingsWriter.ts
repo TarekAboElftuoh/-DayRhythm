@@ -22,6 +22,8 @@ import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
 import { persistCloudSettingsPatch } from './persistCloudSettingsPatch';
+import { recordSettingsEdit } from './settingsOutbox';
+import { useMergedMedsPush } from './useMergedMedsPush';
 import { eventOverlapSnapshot } from '../engines/rhythm/eventOverlapPrefs';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
@@ -110,6 +112,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       const session = p.account.current;
       if (!session || session.uid !== p.firebaseUser?.uid || p.firebaseUser.isAnonymous) return;
       const { uid } = session;
+      if (patch) recordSettingsEdit(uid, toCloudPayload(patch));
       const urgent = patch !== undefined && ('syncSignal' in patch || 'dismissedKeys' in patch);
       if (!session.ready && !urgent) {
         console.warn('[CloudSync] Write queued: settings are currently unhydrated or loading from cloud.');
@@ -122,10 +125,8 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
         const { quietMode, quietUntilTs, quietModeUpdatedAt, ...settingsPatch } = patch;
         const quietFields = readQuietSyncFields({ quietMode, quietUntilTs, quietModeUpdatedAt });
         if (!quietFields && Object.keys(toCloudPayload(settingsPatch)).length === 0) return;
-        const hasMedField =
-          patch.medications !== undefined ||
-          patch.medicationsUpdatedAt !== undefined ||
-          patch.deletedMedicationIds !== undefined;
+        const hasMedField = patch.medications !== undefined ||
+          patch.medicationsUpdatedAt !== undefined || patch.deletedMedicationIds !== undefined;
         payload = {
           ...settingsPatch,
           ...(settingsPatch.uiPrefs && {
@@ -135,8 +136,8 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
           ...(patch.habits && { habits: filterDeletedHabits(patch.habits) }),
           ...habitSyncFields(Boolean(patch.habits)),
           ...(hasMedField ? medSyncFields(patch.medications !== undefined) : {}),
-          ...(patch.medicationsUpdatedAt !== undefined ? { medicationsUpdatedAt: patch.medicationsUpdatedAt } : {}),
-          ...(patch.deletedMedicationIds !== undefined ? { deletedMedicationIds: patch.deletedMedicationIds } : {}),
+          ...(patch.medicationsUpdatedAt !== undefined && { medicationsUpdatedAt: patch.medicationsUpdatedAt }),
+          ...(patch.deletedMedicationIds !== undefined && { deletedMedicationIds: patch.deletedMedicationIds }),
           originClientId: p.clientIdRef.current,
           updatedAtMs: Date.now(),
           schemaVersion: SCHEMA_VERSION,
@@ -225,19 +226,15 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       await persistCloudSettingsPatch(p, session, payload, urgent, nowBurstMs);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      p.firebaseUser?.uid, p.firebaseUser?.isAnonymous, p.hydrationHistory, p.lifeProfile,
+    [p.firebaseUser?.uid, p.firebaseUser?.isAnonymous, p.hydrationHistory, p.lifeProfile,
       p.quietMode, p.quietUntilTs, p.adhanOverrideSilent,
       p.medications, p.creativeActivities, p.habits, p.memories, p.phoneChargeLimitPct,
       p.smartChargeAlertEnabled, p.smartChargeKeepUntilUnplugged, p.waterRemindersEnabled,
-      p.sunMode, p.selectedLogoId, p.capsulePrefs,
-    ]
+      p.sunMode, p.selectedLogoId, p.capsulePrefs]
   );
 
-  return {
-    handleIncomingRemoteSync,
-    handleIncomingRemoteSyncRef,
-    saveCloudUserSettingsImmediately,
-    pushToTasksVaultImmediately: saveCloudUserSettingsImmediately,
-  };
+  useMergedMedsPush(saveCloudUserSettingsImmediately);
+
+  return { handleIncomingRemoteSync, handleIncomingRemoteSyncRef, saveCloudUserSettingsImmediately,
+    pushToTasksVaultImmediately: saveCloudUserSettingsImmediately };
 }

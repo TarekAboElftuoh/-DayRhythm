@@ -108,6 +108,8 @@ export interface MedicationItem {
   skippedDoseLog?: Record<string, string[]>; // Cairo date -> manually skipped dose keys
   /** Actual tap times keyed by occurrence key. Legacy doseLog rows have no known timestamp. */
   doseLedger?: Record<string, MedicationDoseLedgerEntry>;
+  /** Last change per `date|dose`, for merging two devices. */
+  doseStamps?: Record<string, number>;
   minimumDoseIntervalMinutes?: number | null;
   /** At most one pending follow-up, cleared on logging or cancellation. */
   doseFollowUp?: MedicationDoseFollowUp | null;

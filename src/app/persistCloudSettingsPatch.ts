@@ -6,6 +6,7 @@ import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { RHYTHM_FIELD_GROUPS } from '../utils/appHelpers/misc';
 import { sanitizeRhythmPayload } from './sanitizers';
 import { toPlainRecord } from './syncBoundaryGuards';
+import { confirmSettingsWrite } from './settingsOutbox';
 
 type CloudWriteRefs = Pick<UseCloudSyncHandlersParams,
   'account' | 'recentCloudWriteTimestampsRef' | 'pendingBurstPatchRef' |
@@ -49,6 +50,7 @@ export async function persistCloudSettingsPatch(
       const ok = await enqueueCloudSettingsSave(uid, batch, immediate);
       if (p.account.current !== session) return;
       if (ok) {
+        confirmSettingsWrite(uid, batch);
         p.setFirestoreSynced(true);
         try {
           const present = toPlainRecord(batch);

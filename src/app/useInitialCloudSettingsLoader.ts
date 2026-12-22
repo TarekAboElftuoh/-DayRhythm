@@ -12,6 +12,8 @@ import type { UserSettingsPayload } from '../services/cloudState/types';
 import { ACCOUNT_UID_STORAGE_KEY, accountSeedPatch } from './accountSeed';
 import { filterQueuedPatches, getDeviceLocationFix, overlayDeviceLocation } from './hydrationMerge';
 import { setSpircHydrated } from '../services/spirc/entityBus';
+import { noteKnownSettings, overlaySettingsOutbox, pruneSettingsOutbox, seedKnownSettings } from './settingsOutbox';
+import { refreshQueuedMeds } from './useMergedMedsPush';
 import { awaitNetworkRecovery } from '../firebase/errorAndRecovery';
 import { noteAccount, noteHydrated, noteReadFailure } from '../services/cloudState/syncDiagnostics';
 import type { LifeProfile } from '../types/dayrhythm';
@@ -65,7 +67,9 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
           await awaitNetworkRecovery();
           if (!isCurrent()) return;
           cloudData = await fetchCloudUserSettings(session.uid, (cached) => {
-            if (isCurrent() && isExtendedRemotePayload(cached)) p.applyOrDeferRef.current(cached);
+            seedKnownSettings(session.uid, cached);
+            const { data } = overlaySettingsOutbox(session.uid, cached);
+            if (isCurrent() && isExtendedRemotePayload(data)) p.applyOrDeferRef.current(data);
           });
         } catch (err) {
           // Unknown cloud state: stay unhydrated (no seeding, patches stay queued) and try again.
@@ -76,9 +80,15 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
         }
         if (!isCurrent()) return;
         p.localWriteLockUntilRef.current = 0;
-        session.applyBaseline({ ...cloudData }, (patch) => {
+        // Offline edits go on top of the cloud copy before anything is applied.
+        const pending = cloudData ? overlaySettingsOutbox(session.uid, cloudData) : null;
+        session.applyBaseline({ ...pending?.data }, (patch) => {
           if (isExtendedRemotePayload(patch)) p.applyOrDeferRef.current(patch);
         });
+        if (cloudData) {
+          pruneSettingsOutbox(session.uid, cloudData);
+          noteKnownSettings(session.uid, cloudData);
+        }
         if (cloudData) {
           const now = Date.now();
           persistToNativeSqlite(accountCacheId(session.uid), SPIRC_ENTITY.STATE_V3, now, '', now, false, cloudData);
@@ -108,8 +118,15 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
           const queued = filterQueuedPatches(p.pendingPatchesBeforeHydrationRef.current, cloudData);
           p.pendingPatchesBeforeHydrationRef.current = [];
           for (const patch of queued) {
-            void p.saveCloudUserSettingsImmediately(patch);
+            void p.saveCloudUserSettingsImmediately(refreshQueuedMeds(patch));
           }
+        }
+
+        const fix = getDeviceLocationFix();
+        for (const field of pending?.fields ?? []) {
+          const value = pending?.data[field];
+          void p.saveCloudUserSettingsImmediately(
+            { [field]: field === 'lifeProfile' ? { ...value, ...fix } : value } as Partial<UserSettingsPayload>);
         }
 
         try {

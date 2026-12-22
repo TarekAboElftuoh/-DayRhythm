@@ -1,3 +1,4 @@
+import { overlaySettingsOutbox, seedKnownSettings } from './settingsOutbox';
 import { accountCacheId, type AccountHydrationRef } from './accountHydration';
 import type { LogWaterCupOptions } from './useHydrationHandlers';
 import { isExtendedRemotePayload } from './syncBoundaryGuards';
@@ -55,7 +56,9 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
     const { uid } = session;
     const cached = loadFromNativeSqlite().find((row) => row.entityId === accountCacheId(uid) && !row.deleted);
     if (cached && !session.ready && isExtendedRemotePayload(cached.payload)) {
-      p.applyOrDeferRef.current(cached.payload);
+      seedKnownSettings(uid, cached.payload);
+      const { data } = overlaySettingsOutbox(uid, cached.payload);
+      if (isExtendedRemotePayload(data)) p.applyOrDeferRef.current(data);
     }
 
     let closed = false;

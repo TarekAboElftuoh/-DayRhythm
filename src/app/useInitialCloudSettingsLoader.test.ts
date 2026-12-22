@@ -31,6 +31,7 @@ vi.mock('./hydrationMerge', () => ({
   filterQueuedPatches: () => [], getDeviceLocationFix: () => null, overlayDeviceLocation: () => null,
 }));
 
+import { noteKnownSettings, recordSettingsEdit } from './settingsOutbox';
 import { useInitialCloudSettingsLoader, type UseInitialCloudSettingsLoaderParams } from './useInitialCloudSettingsLoader';
 
 const ref = <T,>(current: T) => ({ current });
@@ -47,7 +48,7 @@ function mount() {
     lifeProfileRef: ref({}), setLifeProfile: vi.fn(),
   };
   useInitialCloudSettingsLoader(p as unknown as UseInitialCloudSettingsLoaderParams);
-  return { session };
+  return { session, p };
 }
 
 beforeEach(() => { vi.useFakeTimers(); h.fetch.mockReset(); h.recovery.mockReset().mockResolvedValue(undefined); });
@@ -76,6 +77,21 @@ it('resets the backoff when the app returns online instead of waiting out the de
   h.win.dispatchEvent(new Event('online'));
   await flush();
   expect(h.fetch).toHaveBeenCalledTimes(3);
+});
+
+it('applies and re-sends settings edited before an offline restart, over an older cloud copy', async () => {
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); },
+  });
+  noteKnownSettings('u1', { lifeProfile: { adhanLeadMinutes: 10 } });
+  recordSettingsEdit('u1', { lifeProfile: { adhanLeadMinutes: 20 } } as never);
+  h.fetch.mockResolvedValue({ lifeProfile: { adhanLeadMinutes: 10, cupSizeMl: 400 }, updatedAtMs: 1 });
+  const { session, p } = mount();
+  await flush();
+  const lifeProfile = { adhanLeadMinutes: 20, cupSizeMl: 400 };
+  expect(session.applyBaseline).toHaveBeenCalledWith(expect.objectContaining({ lifeProfile }), expect.any(Function));
+  expect(p.saveCloudUserSettingsImmediately).toHaveBeenCalledWith({ lifeProfile });
 });
 
 it('resets the backoff when the app returns to the foreground', async () => {

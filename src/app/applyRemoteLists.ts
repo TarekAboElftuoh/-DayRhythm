@@ -1,16 +1,9 @@
 import { applyEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
 import type React from 'react';
 import { sanitizeCreativeActivityItem, sanitizeDynamicHabit, sanitizeUiPrefs } from '../firebase/habitSanitizers';
-import { sanitizeMedicationItem } from '../firebase/medSanitizers';
 import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
-import {
-  loadDeletedMedicationIds,
-  loadMedicationsUpdatedAt,
-  MEDS_DELETED_IDS_STORAGE_KEY,
-  MEDS_STORAGE_KEY,
-  MEDS_UPDATED_AT_STORAGE_KEY,
-} from '../hooks/useMedications';
+import { applyRemoteMeds } from './applyRemoteMeds';
 import { DEFAULT_TZ, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { filterDeletedHabits, isStaleHabitList, mergeDeletedHabitIds, storeHabitsUpdatedAt } from '../utils/deletedHabits';
 import { applyRemoteHydration } from '../engines/hydration/hydrationRemoteDays';
@@ -70,45 +63,7 @@ export function applyRemoteListsAndHydration(
   },
   ctx: ApplyRemoteListsCtx
 ): void {
-  if (Array.isArray(remote.medications)) {
-    const rMedsMeta = remote as { medicationsUpdatedAt?: number; deletedMedicationIds?: string[]; updatedAtMs?: number };
-    const remoteMedsUpdatedAt =
-      typeof rMedsMeta.medicationsUpdatedAt === 'number'
-        ? rMedsMeta.medicationsUpdatedAt
-        : typeof rMedsMeta.updatedAtMs === 'number'
-          ? rMedsMeta.updatedAtMs
-          : 0;
-    const localMedsUpdatedAt = loadMedicationsUpdatedAt();
-    const mergedDeleted = Array.from(new Set([...loadDeletedMedicationIds(), ...(Array.isArray(rMedsMeta.deletedMedicationIds) ? rMedsMeta.deletedMedicationIds : [])])).slice(-100);
-    try { localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(mergedDeleted)); } catch { /* ignore */ }
-    const deletedSet = new Set(mergedDeleted);
-    const shouldApplyMeds =
-      (remoteMedsUpdatedAt === 0 &&
-        localMedsUpdatedAt === 0 &&
-        !(remote.medications.length === 0 && ctx.medicationsRef.current.length > 0)) ||
-      (remoteMedsUpdatedAt > 0 && remoteMedsUpdatedAt >= localMedsUpdatedAt);
-    if (shouldApplyMeds) {
-      const cleanMeds = remote.medications
-        .map((med) => sanitizeMedicationItem(med, ctx.medicationsRef.current.find((local) => local.id === med.id)))
-        .filter((med) => !deletedSet.has(med.id));
-      const sig = JSON.stringify(cleanMeds);
-      if (sig !== JSON.stringify(ctx.medicationsRef.current)) {
-        ctx.medicationsRef.current = cleanMeds;
-        ctx.setMedications(cleanMeds);
-        try {
-          localStorage.setItem(MEDS_STORAGE_KEY, sig);
-          if (remoteMedsUpdatedAt > 0) localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(remoteMedsUpdatedAt));
-        } catch { /* ignore */ }
-      }
-    } else if (mergedDeleted.length > 0) {
-      const filtered = ctx.medicationsRef.current.filter((m) => !deletedSet.has(m.id));
-      if (filtered.length !== ctx.medicationsRef.current.length) {
-        ctx.medicationsRef.current = filtered;
-        ctx.setMedications(filtered);
-        try { localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify(filtered)); } catch { /* ignore */ }
-      }
-    }
-  }
+  applyRemoteMeds(remote, ctx);
 
   if (Array.isArray(remote.memories)) {
     const cleanMems = remote.memories.map((m) => sanitizeMemoryItem(m));
