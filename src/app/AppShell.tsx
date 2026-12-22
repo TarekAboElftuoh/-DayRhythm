@@ -93,9 +93,10 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       }
     >
       <div aria-hidden="true" className="dr-sky">
-        <i className="dr-sky__aurora" />
         <i className="dr-sky__stars dr-sky__stars--far" />
         <i className="dr-sky__stars" />
+        <b className="dr-sky__veil" />
+        <i className="dr-sky__aurora" />
         <i className="dr-sky__water dr-sky__water--deep" />
         <i className="dr-sky__water" />
       </div>

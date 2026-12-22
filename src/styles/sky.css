@@ -25,7 +25,7 @@
   .dr-sky__aurora {
     inset: -8%;
     background:
-      radial-gradient(72% 20% at 24% 24%, rgb(16 185 129 / 46%), transparent 100%),
+      radial-gradient(72% 20% at 24% 24%, rgb(16 185 129 / var(--sky-emerald, 46%)), transparent 100%),
       radial-gradient(62% 26% at 88% 36%, rgb(45 212 191 / 40%), transparent 100%),
       radial-gradient(90% 26% at 40% 62%, rgb(20 160 150 / 30%), transparent 100%);
     animation: dr-sky-breathe 14s ease-in-out infinite alternate;
@@ -53,9 +53,23 @@
     animation-duration: 260s;
   }
 
+  /* Dims only the stars behind the page header, where they would read as Arabic dots.
+     The aurora and water paint above it and keep their full colour. */
+  .dr-sky__veil {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(172px + env(safe-area-inset-top));
+    background: linear-gradient(180deg, rgb(0 0 0 / 95%) calc(100% - 40px), transparent);
+  }
+
+  @media (min-width: 768px) {
+    .dr-sky { --sky-emerald: 37%; }
+    .dr-sky__veil { height: 202px; }
+  }
+
   /* Two caustic nets drift against each other; their crossings shimmer like water */
   .dr-sky__water {
-    inset: 22% -12% -8%;
+    inset: max(22%, 200px) -12% -8%;
     background: url("../assets/sky/water.svg") center top / auto 100% repeat-x;
     animation: dr-sky-drift 17s ease-in-out infinite alternate;
   }
