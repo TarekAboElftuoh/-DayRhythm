@@ -71,13 +71,15 @@ export function isAlertSoundMuted(
   return vibrates || policySilences(role, state) || state.meeting === 'vibrate';
 }
 
-/** Unanswered in-app card. Android native runs its own auto-snooze; like it, skip water and charge cards. */
+/** Unanswered in-app card. Android native runs its own auto-snooze; like it, skip water, charge and bedtime cards. */
 export function shouldAutoSnooze(
-  alert: { id: string; category: TaskSoundCategory; createdAtMs: number; durationMs: number; isTest?: boolean },
+  alert: { id: string; category: TaskSoundCategory; createdAtMs: number; durationMs: number; isTest?: boolean; occurrenceKey?: string; blockId?: string },
   nowMs: number,
   isAndroidNative: boolean
 ): boolean {
   if (isAndroidNative || alert.isTest || alert.category === 'water' || alert.id.startsWith('charge_')) return false;
+  // Bedtime would otherwise repeat all night: nobody is awake to answer it.
+  if (classifyAlertRole(alert.occurrenceKey ?? alert.blockId, alert.category) === 'bedtime') return false;
   return nowMs - alert.createdAtMs >= alert.durationMs;
 }
 

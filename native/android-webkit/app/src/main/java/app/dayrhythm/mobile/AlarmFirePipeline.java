@@ -75,7 +75,7 @@ final class AlarmFirePipeline {
             ActiveAlertCloser.closeAlert(app, notifId);
             // The web card has no timer of its own on Android: release it (and its queue) by key.
             QuickActionProcessor.notifyWebDismissed("", identity.signalAlertId(), "auto_snooze");
-            if ("charge".equals(kind) || "water".equals(kind)) return; // close only
+            if ("charge".equals(kind) || "water".equals(kind) || SilencePolicy.isBedtime(alarmId, identity.occurrenceKey)) return; // close only
             if (isSunlightAlert(identity.occurrenceKey, kind, QuickActionProcessor.soundFamilyFrom(fusionJson))) return;
             long retryAtMs = System.currentTimeMillis() + 5L * 60_000L;
             SnoozeStore.schedule(app, notifId, alarmId != null ? alarmId : ("autosnooze_" + notifId),
@@ -120,7 +120,7 @@ final class AlarmFirePipeline {
                         fullScreen, fusionJson, silent);
                 if (!posted || silent) return;
                 scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-                AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, fusionJson, alarmId, title, testRing && key.isEmpty());
+                AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, testRing ? fusionJson : SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, testRing && key.isEmpty());
                 if (fullScreen) {
                     AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind != null ? kind : "general",
                             title != null ? title : "تنبيه إيقاع اليوم", body != null ? body : "", medId, doseTime,
@@ -205,7 +205,7 @@ final class AlarmFirePipeline {
                     medId, doseTime, snoozeMin, fullScreen, fusionJson, false);
             if (posted) {
                 scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-                AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, fusionJson, alarmId, title, false);
+                AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, false);
             }
 
             // Locked / screen off → full-screen card; unlocked + app open → instant in-app Glass card.

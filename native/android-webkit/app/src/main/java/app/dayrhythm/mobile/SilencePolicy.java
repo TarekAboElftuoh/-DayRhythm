@@ -77,8 +77,6 @@ final class SilencePolicy {
 
     static boolean vibrateOnly(Context context, String family) {
         SharedPreferences settings = prefs(context);
-        if (!family.matches("prayer|fajr|wake|pomodoro") && PrayerSilence.inWindows(
-                settings.getString(KEY_SLEEP_WINDOWS, "[]"), System.currentTimeMillis())) return true;
         if ("vibrate_only".equals(settings.getString(KEY_QUIET_MODE, "normal"))) {
             long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
             if (until <= 0L || System.currentTimeMillis() <= until) return true;
@@ -129,16 +127,13 @@ final class SilencePolicy {
         long now = System.currentTimeMillis();
         String id = alarmId != null ? alarmId : "";
         String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
-        if (BEDTIME.matcher(id).find() || BEDTIME.matcher(key).find()) return false;
-        // A custom sound on a task must never grant it a sanctuary exemption.
-        boolean wake = "wake".equals(kind) || VibrateFamilies.isWakeId(id, key);
-        boolean prayer = ("prayer".equals(kind) || "fajr".equals(kind))
-                && !solar(id) && !solar(key) && !QuickActionProcessor.soundFamilyFrom(fusionJson)
-                .matches("sunrise|noon_sun|sunset|sunlight_end");
+        if (isBedtime(id, key)) return false;
+        boolean wake = isWake(kind, id, key);
+        boolean prayer = isPrayer(kind, id, key, fusionJson);
         SharedPreferences settings = prefs(context);
         if (PrayerSilence.inWindows(settings.getString(PrayerSilence.KEY_WINDOWS, "[]"), now)) return !prayer;
         // Returns before the meeting / slider checks: a sleep-hours dose must still vibrate.
-        if (PrayerSilence.inWindows(settings.getString(KEY_SLEEP_WINDOWS, "[]"), now)) return "charge".equals(kind);
+        if (PrayerSilence.inWindows(settings.getString(KEY_SLEEP_WINDOWS, "[]"), now)) return "charge".equals(kind) || id.startsWith("charge_") || key.startsWith("charge_");
 
         String mode = settings.getString(KEY_QUIET_MODE, "normal");
         long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
@@ -148,6 +143,36 @@ final class SilencePolicy {
         if ("charge".equals(kind) && meeting) return true;
         boolean fullMute = sliderMuted || (meeting && !"vibrate_only".equals(mode)) || alarmInFullMute(fusionJson, now);
         return fullMute && !prayer && !wake;
+    }
+
+    static boolean isBedtime(String alarmId, String key) {
+        return BEDTIME.matcher(String.valueOf(alarmId)).find() || BEDTIME.matcher(String.valueOf(key)).find();
+    }
+
+    // Kind and id only: a custom sound on a task must never grant it a sanctuary exemption.
+    private static boolean isWake(String kind, String id, String key) {
+        return "wake".equals(kind) || VibrateFamilies.isWakeId(id, key);
+    }
+
+    private static boolean isPrayer(String kind, String id, String key, String fusionJson) {
+        return ("prayer".equals(kind) || "fajr".equals(kind))
+                && !solar(id) && !solar(key) && !QuickActionProcessor.soundFamilyFrom(fusionJson)
+                .matches("sunrise|noon_sun|sunset|sunlight_end");
+    }
+
+    /** The blob to ring with: inside a sleep window all but prayer, wake-up and focus is marked muted. */
+    static String nightFusion(Context context, String kind, String alarmId, String fusionJson) {
+        String windows = prefs(context).getString(KEY_SLEEP_WINDOWS, "[]");
+        if (!PrayerSilence.inWindows(windows, System.currentTimeMillis())) return fusionJson;
+        String id = alarmId != null ? alarmId : "";
+        String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
+        if (isWake(kind, id, key) || isPrayer(kind, id, key, fusionJson) || "pomodoro".equals(kind)) return fusionJson;
+        try {
+            boolean empty = fusionJson == null || fusionJson.isEmpty();
+            return new JSONObject(empty ? "{}" : fusionJson).put("muted", true).toString();
+        } catch (org.json.JSONException e) {
+            return "{\"muted\":true}";
+        }
     }
 
     private static boolean solar(String id) {

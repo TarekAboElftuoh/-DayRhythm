@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { isAlertSoundMuted } from './alertAudioPolicy';
+import { isAlertSoundMuted, shouldAutoSnooze } from './alertAudioPolicy';
+import { handleSanctuaryAlert } from './handleSanctuaryAlert';
 import { classifyAlertRole, policySilences, policyVibratesOnly, silenceStateOf, type AlertRole, type SilenceState } from './silencePolicy';
+import type { LifeProfile } from '../types/dayrhythm';
 
 const state = (over: Partial<SilenceState> = {}): SilenceState => ({ inPrayerSilence: false, meeting: 'off', inSleep: false, ...over });
 const roles: AlertRole[] = ['prayer', 'wake', 'bedtime', 'charge', 'other'];
@@ -70,6 +72,24 @@ describe('sleep hours: vibrate only, never dropped', () => {
     expect(policyVibratesOnly('other', silenceStateOf(asleep))).toBe(true);
     expect(isAlertSoundMuted(dose, asleep)).toBe(true);
     expect(isAlertSoundMuted(dose, { type: 'none' })).toBe(false);
+  });
+
+  it.each(['medication', 'sleep_suhoor'] as const)('%s card is shown, not inboxed or hidden, without a bypass', (category) => {
+    const handled = handleSanctuaryAlert({
+      activeSanctuary: { type: 'sleep', labelAr: '', vibrateOnly: false },
+      lifeProfile: { sanctuarySilenceMode: 'hide_all' } as LifeProfile,
+      category,
+      alertKey: category === 'medication' ? dose.occurrenceKey : 'sleep_alarm',
+      visibleTitle: 't', visibleDescription: '', visibleSource: '', isAndroidNative: true, activeTimeZone: 'Africa/Cairo',
+      setSilentNotifications: () => {}, showToast: () => {},
+    });
+    expect(handled).toBe(false);
+  });
+
+  it('an unanswered bedtime card does not repeat, a dose does', () => {
+    const card = { id: 'a1', createdAtMs: 0, durationMs: 1000 };
+    expect(shouldAutoSnooze({ ...card, category: 'sleep_suhoor', blockId: 'sleep_alarm' }, 2000, false)).toBe(false);
+    expect(shouldAutoSnooze({ ...card, category: 'medication', occurrenceKey: dose.occurrenceKey }, 2000, false)).toBe(true);
   });
 
   it('wake-up and focus still sound during sleep', () => {
