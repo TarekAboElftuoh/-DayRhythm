@@ -27,7 +27,6 @@ const VARIANT_MAP: Record<string, string> = {
 const COERCE_ALIASES: Record<string, string> = {
   '🏦': '💼',
   '🛒': '📦',
-  '🎉': '✨',
   '🧘': '😌',
   '🚗': '✈️',
   '🧾': '📈',
@@ -44,7 +43,6 @@ const COERCE_ALIASES: Record<string, string> = {
   '📆': '📅',
   '🌞': '☀️',
   '🌙': '🌙',
-  '💡': '✨',
   '🎯': '🎯',
 };
 
@@ -75,7 +73,7 @@ function lookupKey(candidate: string): string | null {
 }
 
 /**
- * Resolves any emoji or asset key to its bundled Fluent 3D key (110 assets) or `null`.
+ * Resolves any emoji or asset key to its bundled Fluent 3D key (112 assets) or `null`.
  * Fallback chain: full key -> strip FE0F -> base codepoint (drop ZWJ tail & skin tones) -> null.
  */
 export function emojiKeyFor(raw: string | undefined | null): string | null {
@@ -98,7 +96,7 @@ export function emojiKeyFor(raw: string | undefined | null): string | null {
   );
 }
 
-/** Coerces any emoji into one guaranteed to be in the bundled 110 Fluent 3D set. */
+/** Coerces any emoji into one guaranteed to be in the bundled 112 Fluent 3D set. */
 export function coerceToBundled(raw: string | undefined | null, fallback = DEFAULT_BUNDLED_EMOJI): string {
   if (!raw) return fallback;
   const trimmed = raw.trim();

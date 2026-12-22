@@ -2,7 +2,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
 import React from 'react';
 import { sheetBackdrop, sheetPanel, sheetTitle } from '../ui/sheetTokens';
-import { Sparkles } from 'lucide-react';
+import { CalendarClock } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
@@ -51,7 +51,7 @@ export const TimelineSheets: React.FC<{
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
+          <CalendarClock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
           <h2 id="auto-place-sheet-title" className={sheetTitle}>
             تأكيد التوزيع التلقائي
           </h2>
@@ -60,7 +60,7 @@ export const TimelineSheets: React.FC<{
       </div>
 
             {placeableItems.length === 0 ? (
-              <EmptyState icon={Sparkles} title="لا توجد أوقات مناسبة للتوزيع التلقائي" />
+              <EmptyState icon={CalendarClock} title="لا توجد أوقات مناسبة للتوزيع التلقائي" />
             ) : (
               <>
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">

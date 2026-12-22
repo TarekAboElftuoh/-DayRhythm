@@ -56,7 +56,7 @@ export function buildWidgetHabits(
     .flatMap((r) => {
       const state = habitWidgetState(r.habit, todayIso, r.dueToday, r.completedToday, pause, fasting);
       if (!state) return [];
-      const { emoji, cleanTitle } = splitLeadingEmoji(r.habit.title, '✨');
+      const { emoji, cleanTitle } = splitLeadingEmoji(r.habit.title, '🌿');
       const neutral = state === 'paused' || state === 'skipped';
       const startMin = neutral ? null : r.slot?.startMin ?? null;
       const labelAr = state === 'paused' && pause ? `متوقفة مؤقتاً · ${HABIT_PAUSE_LABELS[pause.kind]}`
@@ -112,7 +112,7 @@ export function buildWidgetTimeline(params: {
 
   for (const r of resolvedHabits) {
     if (!r.dueToday || r.habit.status !== 'active' || !r.slot || seenHabitIds.has(r.habit.id) || params.neutralHabitIds?.has(r.habit.id)) continue;
-    const { emoji, cleanTitle } = splitLeadingEmoji(r.habit.title, '✨');
+    const { emoji, cleanTitle } = splitLeadingEmoji(r.habit.title, '🌿');
     pushItem({
       id: `habit_${r.habit.id}`, kind: 'habit', title: cleanTitle || r.habit.title, emoji,
       startMin: r.slot.startMin, durationMin: Math.max(0, r.slot.endMin - r.slot.startMin),

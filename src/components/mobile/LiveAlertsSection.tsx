@@ -7,7 +7,7 @@ import {
   ExternalLink,
   TriangleAlert,
   Clock,
-  Sparkles,
+  Smartphone,
 } from 'lucide-react';
 import { type LiveAlertsLeadMinutes } from '../../firebase';
 import { openLiveAlertSettings } from '../../services/androidPermissions';
@@ -47,7 +47,7 @@ export const LiveAlertsSection: React.FC<{
       >
         <div className="space-y-1 min-w-0">
           <h2 id="live-alerts-label" className="text-sm font-semibold text-ink flex items-center gap-2">
-            <Sparkles strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+            <Smartphone strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
             <span>
               كبسولة شريط الحالة (<bdi dir="ltr">Live Alerts</bdi>)
             </span>

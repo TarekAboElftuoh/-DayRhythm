@@ -135,7 +135,7 @@ export const QuickOverlayRoot: React.FC = () => {
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-center gap-2">
-            <FluentEmoji emoji={nowCard?.emoji ?? '✨'} size={18} className="shrink-0" />
+            <FluentEmoji emoji={nowCard?.emoji ?? '🌿'} size={18} className="shrink-0" />
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[var(--dr-aqua)]">إيقاع اليوم · سريع</div>
               {nowCard && (

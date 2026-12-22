@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { CalendarClock, GripVertical, Lock, Pencil, Sparkles, X } from 'lucide-react';
+import { CalendarClock, GripVertical, Lock, Pencil, X } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
@@ -167,7 +167,7 @@ export const UnplacedRow: React.FC<{
           aria-pressed={pane === 'auto'} title={autoLocked ? 'لا يوجد وقت كافٍ اليوم' : undefined}
           className={ACTION_LAYOUT}
         >
-          {autoLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4" />}
+          {autoLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <CalendarClock strokeWidth={1.75} className="w-4 h-4" />}
           <span>جدولة</span>
         </GlassButton>
         <GlassButton

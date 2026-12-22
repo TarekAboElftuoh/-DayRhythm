@@ -113,8 +113,11 @@ export const HabitsSection = React.memo(function HabitsSection({
         <div>
           {today.length === 0 ? (
             <EmptyState
-              icon={ListTodo}
+              emoji="🌿"
               title="لا عادات مجدولة اليوم"
+              actionLabel={canAddHabit ? 'أضف أول عادة' : undefined}
+              onAction={canAddHabit ? onOpenNewHabitModal : undefined}
+              compact
             />
           ) : (
             <div className="divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>

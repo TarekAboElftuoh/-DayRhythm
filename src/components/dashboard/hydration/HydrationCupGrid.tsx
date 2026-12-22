@@ -1,5 +1,6 @@
 import React from 'react';
-import { Clock, Droplet, Pause, Plus, Sparkles } from 'lucide-react';
+import { Clock, Droplet, Pause, Plus } from 'lucide-react';
+import { FluentEmoji } from '../../FluentEmoji';
 import { EmptyState } from '../../ui/EmptyState';
 import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { cupViewCount } from '../../../engines/hydration/hydrationDays';
@@ -24,7 +25,7 @@ const REST = 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--t
 const TILE_TONE: Record<CupVisualState, string> = {
   logged: 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-on-accent',
   'logged-extra': 'border-dashed border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]',
-  late: 'border-[var(--dr-warning)]/60 bg-[var(--dr-warning)]/10 text-ink',
+  late: REST,
   paused: 'border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[var(--text-muted)]',
   elapsed: REST,
   next: 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/10 text-[var(--dr-ink-on-wash)]',
@@ -127,8 +128,11 @@ export const HydrationCupGrid: React.FC<{
               {state === 'logged-extra' && <Plus className="w-3 h-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />}
               {state === 'paused' && <Pause className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />}
               {state === 'elapsed' && <Clock className="w-3 h-3 shrink-0 opacity-75" strokeWidth={2} aria-hidden="true" />}
+              {state === 'next' && !isWakeElectrolyte && (
+                <FluentEmoji emoji="💧" size={14} className="shrink-0" />
+              )}
               {isWakeElectrolyte && state !== 'logged' && state !== 'paused' && (
-                <Sparkles className="w-3 h-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <FluentEmoji emoji="🌅" size={14} className="shrink-0" />
               )}
             </span>
 

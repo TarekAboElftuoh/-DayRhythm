@@ -3,9 +3,9 @@ import { FLUENT_3D_KEY_LIST, FLUENT_3D_KEYS } from './fluentEmojiKeys';
 import { coerceToBundled, DEFAULT_BUNDLED_EMOJI, emojiKeyFor, resolveFluentEmoji } from './fluentEmojiResolver';
 
 describe('fluentEmojiResolver', () => {
-  it('ships 110 unique bundled Fluent 3D keys', () => {
-    expect(FLUENT_3D_KEY_LIST.length).toBe(110);
-    expect(FLUENT_3D_KEYS.size).toBe(110);
+  it('ships 112 unique bundled Fluent 3D keys', () => {
+    expect(FLUENT_3D_KEY_LIST.length).toBe(112);
+    expect(FLUENT_3D_KEYS.size).toBe(112);
   });
 
   it('resolves full key -> strip FE0F -> base codepoint (ZWJ & skin tone) -> null', () => {
@@ -25,7 +25,16 @@ describe('fluentEmojiResolver', () => {
     expect(resolveFluentEmoji('🧲').assetUrl).toContain('fluent-3d/1f517.png');
   });
 
-  it('coerceToBundled always returns an emoji backed by one of the 110 bundled keys', () => {
+  it('resolves lightbulb and party popper to their own bundled assets instead of sparkles', () => {
+    expect(emojiKeyFor('💡')).toBe('1f4a1');
+    expect(emojiKeyFor('🎉')).toBe('1f389');
+    expect(coerceToBundled('💡')).toBe('💡');
+    expect(coerceToBundled('🎉')).toBe('🎉');
+    expect(resolveFluentEmoji('💡').assetUrl).toContain('fluent-3d/1f4a1.png');
+    expect(resolveFluentEmoji('🎉').assetUrl).toContain('fluent-3d/1f389.png');
+  });
+
+  it('coerceToBundled always returns an emoji backed by one of the 112 bundled keys', () => {
     const samples = ['🏦', '🛒', '🎉', '🧘', '🚗', '👨‍👩‍👧', '🧾', '🦄', '🎹', '🏋🏽‍♂️', '🕌', '', '   '];
     for (const s of samples) {
       const coerced = coerceToBundled(s);
