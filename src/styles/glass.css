@@ -21,7 +21,7 @@
 
   /* Raised tone on the black canvas; the gradient line is the only top highlight */
   .glass-card {
-    --glass-base: var(--dr-kind-bg);
+    --glass-base: #040706;
     --glass-peak: rgb(224 255 246 / 68%);
     background-size: 67% 1px, auto;
     box-shadow:
