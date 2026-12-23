@@ -3,7 +3,6 @@ import { APP_HELP, asksForHelp } from '../router/appHelp';
 import { matchCommandPatterns } from '../router/commandPatterns';
 import { replyToCommand } from '../router/localReply';
 import { getLocalBrain } from './localBrain';
-import { guardChatReply, withoutRepeats } from './localChat';
 import { completeRequest } from './localFollowUp';
 import { MAX_PROMPT_CHARS } from './localPrompt';
 import { refreshLocalPacks } from './localPacks';
@@ -11,7 +10,7 @@ import { chooseTools } from './localTools';
 import { dropProtected, localSettingsProperties } from './settingsKeys';
 import { buildLocalSchema } from './toolJsonSchema';
 import { getAction } from '../registry';
-import { fakeEngine, NOW, state, TODAY, TOMORROW, type Prompt } from './localTestState';
+import { execute, fakeEngine, NOW, state, TODAY, TOMORROW, type Prompt } from './localTestState';
 import type { PersistedChatMessage } from '../../types/dayrhythm';
 
 let prompts: Prompt[];
@@ -21,7 +20,7 @@ const ask = (text: string, live = state) =>
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-  output = () => '{"tool":"none"}';
+  output = () => '{"kind":"unsupported"}';
   const engine = fakeEngine((prompt) => ({ deltaText: output(prompt) }));
   prompts = engine.prompts;
   vi.stubGlobal('window', engine.window);
@@ -61,7 +60,7 @@ describe('read-only questions', () => {
       expect(chooseTools(text).certain).toBe(false);
       expect(chooseTools(text).settings).toEqual([]);
       await ask(text);
-      expect(JSON.stringify(prompts[0].jsonSchema)).toContain('"none"');
+      expect(JSON.stringify(prompts[0].jsonSchema)).toContain('"unsupported"');
     });
 
   it('still takes the same words as commands where they are commands', () => {
@@ -76,12 +75,11 @@ describe('read-only questions', () => {
     expect(reply?.text).not.toContain('فاضي');
   });
 
-  it('gives free chat the same live state', async () => {
-    output = () => 'ابدأ بفاتورة النت.';
-    expect(await ask('تنصحني أبدأ بإيه من مهامي؟')).toEqual({ text: 'ابدأ بفاتورة النت.' });
-    const system = prompts[0].messages[0].content;
-    for (const part of ['دفع فاتورة النت', 'اجتماع الشغل', 'كونكور', 'شرب 3 من 9', TOMORROW]) expect(system).toContain(part);
-    expect(system).not.toContain('task-net');
+  it('answers advice from live state instead of prose, and offers nothing to run', async () => {
+    output = () => '{"kind":"read_data","scope":"tasks"}';
+    const reply = await ask('تنصحني أبدأ بإيه من مهامي؟');
+    expect(reply?.text).toContain('دفع فاتورة النت');
+    expect(JSON.stringify(prompts[0].jsonSchema)).not.toContain('"execute"');
   });
 
   it('keeps the prompt inside the 4096-token window with a very full app', async () => {
@@ -135,7 +133,7 @@ describe('prayer times and medicine stay protected', () => {
   });
 
   it('ignores a prayer patch the model smuggles in', async () => {
-    output = () => '{"tool":"update_app_settings","args":{"patch":{"prayerDurations":{"fajr":30}}}}';
+    output = () => JSON.stringify(execute({ tool: 'update_app_settings', args: { patch: { prayerDurations: { fajr: 30 } } } }));
     expect((await ask('ظبط إعدادات الصيام'))?.pendingProposal).toBeUndefined();
   });
 
@@ -147,7 +145,7 @@ describe('prayer times and medicine stay protected', () => {
   });
 
   it('drops a dose time nobody said', async () => {
-    output = () => '{"tool":"propose_medication_actions","args":{"medicationActions":[{"operation":"add","name":"أوميجا","time24":"08:00"}]}}';
+    output = () => JSON.stringify(execute({ tool: 'propose_medication_actions', args: { medicationActions: [{ operation: 'add', name: 'أوميجا', time24: '08:00' }] } }));
     const card = (await ask('ضيف دوا أوميجا'))?.pendingProposal;
     expect(card?.medicationActions?.[0].time24).toBeUndefined();
     expect(card?.summaryAr).toContain('من غير ميعاد ثابت');
@@ -165,12 +163,6 @@ describe('capabilities, persona and follow-ups', () => {
   it('names every feature and leaves other questions alone', () => {
     for (const part of ['المهام', 'التقويم', 'العادات', 'الأدوية', 'المية', 'التركيز', 'المنبه', 'درع الشاشة', 'الهوايات', 'إعدادات', 'توافق']) expect(APP_HELP).toContain(part);
     expect(['هعمل ايه بكرة', 'ممكن تعمل مهمة', 'عامل ايه'].filter(asksForHelp)).toEqual([]);
-  });
-
-  it('never shows a cold line or a loop', () => {
-    expect(guardChatReply('ازيك', 'مش عايز أكون صديق.')).not.toContain('صديق');
-    expect(withoutRepeats('أنا معاك. أنا معاك. قولّي عايز إيه.')).toBe('أنا معاك. قولّي عايز إيه.');
-    expect(withoutRepeats('تمام تمام تمام تمام')).toBe('تمام');
   });
 
   it('asks for approval even for one cup of water', () => {

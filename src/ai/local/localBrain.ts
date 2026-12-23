@@ -1,32 +1,36 @@
-/** The on-device assistant after Tier-0: answers from live state, proposes cards, or chats. It never executes. */
+/** The on-device assistant after Tier-0: answers from live state or proposes cards. It never executes. */
 import { EXTRA_ACTION } from '../router/commandPatterns';
 import { getAiAccount } from '../memory/accountScope';
 import { replyToCommand, type LocalReply } from '../router/localReply';
 import { NEGATION } from '../router/slotBuilders';
 import { normalizeEgyptian, normalizePhrase } from '../egyptian/normalize';
-import { asksMedicineIntake, ASK_DOCTOR, chatLocally, REPHRASE, type ChatPair } from './localChat';
+import { asksForHelp, APP_HELP } from '../router/appHelp';
+import { asksMedicineIntake, ASK_DOCTOR, REPHRASE, type ChatPair } from './localChat';
 import { greetBack, isCasualChat } from '../router/greetings';
 import { buildCard } from './localCard';
-import { localErrorText, LocalLlmError } from './localErrors';
+import { numbersIn } from './localDetails';
+import type { EnvelopeKind, LocalCall } from './localEnvelope';
+import { localErrorText } from './localErrors';
 import { examplesFor } from './localExamples';
-import { isLocalPackReady, needsReplyEnvelope } from './localPacks';
+import { isLocalPackReady } from './localPacks';
 import { finishArgs } from './localArgs';
 import { generateLocalRound } from './localProvider';
-import { ALL_SECTIONS, buildSnapshot } from './localSnapshot';
+import { renderEnvelope } from './localReplies';
 import { chooseTools, REMEMBER } from './localTools';
-import { FIELD_GUIDE, inquiryReply, missingName } from '../router/inquiry';
+import { inquiryReply, missingName } from '../router/inquiry';
 import { COMMAND } from './localVerbs';
 import { indexItems, todayOf, type LocalState } from './liveState';
 import { answerQuestion } from './readAnswer';
 import { matchReadQuestion } from './readQuestion';
 import { answerRead, answerSettingQuestion } from './readTool';
 import { resolveClauses } from './localMulti';
-import { hasSecondCommand, splitClauses } from '../router/multiIntent';
+import { commandCount, hasSecondCommand, splitClauses } from '../router/multiIntent';
+import { readWhen } from './localWhen';
 import { resolveTaskListMove } from './taskListMove';
 
 export interface LocalTurn extends LocalState {
   text: string;
-  /** Set in Local mode, where nothing answers after this model: it must chat, or say exactly what failed. */
+  /** Set in Local mode, where nothing answers after this model: it must reply, or say exactly what failed. */
   chat?: readonly ChatPair[];
   /** Instant commands, tried on each half of a two-command message before the model. */
   tierZero?: (part: string) => LocalReply | undefined;
@@ -35,9 +39,8 @@ export interface LocalTurn extends LocalState {
 export type LocalBrainReply = LocalReply & { error?: boolean; retryPrompt?: string };
 type Answer = (signal: AbortSignal) => Promise<LocalBrainReply | undefined>;
 
-/** The long tool prompt was refused, not the engine: the much shorter chat prompt may still work. */
-const ROUTING_ONLY = new Set(['context_length', 'http', 'http_400']);
-const CHAT_SNAPSHOT_CHARS = 2_200 - FIELD_GUIDE.length;
+const TO_GEMINI: ReadonlySet<EnvelopeKind> = new Set<EnvelopeKind>(['greeting', 'needs_web', 'unsupported']);
+const ONE_BY_ONE = 'عشان التفاصيل ما تتلخبطش، ابعت كل طلب في رسالة لوحده.';
 const REST_LATER = 'ده أول طلب بس، ابعت الباقي في رسالة لوحده.';
 
 export const LOCAL_GATES = { tier2: true };
@@ -47,7 +50,7 @@ export const isLocalLlmReady = () => LOCAL_GATES.tier2 && isLocalPackReady();
 const PRAYER_CHANGE = /(?:^| )(?:و|ف)?(?:ت)?(?:خلي|غير|عدل|زود|قلل|قدم|اخر|اجل|ظبط|اظبط|انقل|طول|قصر)(?:لي)? (?:(?:مواقيت|ميعاد|معاد|موعد|وقت|مده|صمت) )?(?:ال)?(?:صلاه|صلوات|اذان|فجر|ضهر|ظهر|عصر|مغرب)(?= |$)/u;
 const PRAYER_FIXED = 'مواقيت الصلاة ومدتها ثابتة ومحمية، ومش بتتغير من الشات. أقدر أقولك المواقيت، أو أحط أي مهمة قبل الصلاة أو بعدها.';
 
-/** Health, news and "why/who/how" questions are never commands. Local mode answers them in guarded free chat. */
+/** Health, news and "why/who/how" questions are never commands. Without a tool on offer they can only get a fixed reply. */
 const KNOWLEDGE = /(?:^| )(?:مين|ليه|ازاي|اخد ايه|هل|نصيحه|علاج|صداع|وجع)(?: |$)/u;
 const ALWAYS_TALK = /(?:^| )(?:ليه|ازاي|مين|اخد ايه|تنصح|تنصحني|تنصحيني|نصيحه|رايك|اقترح|اقترحلي|تقترح|احسن|افضل|انسب)(?: |$)/u;
 
@@ -86,7 +89,7 @@ export function getLocalBrain(turn: LocalTurn): { answer?: Answer } | undefined 
 function singleBrain(turn: LocalTurn): { answer?: Answer } {
   const nowMs = Date.now();
   const { text } = turn;
-  const reply = inquiryReply(text) ?? missingName(text);
+  const reply = inquiryReply(text) ?? missingName(text) ?? (asksForHelp(text) ? APP_HELP : undefined);
   if (reply) return { answer: async () => ({ text: reply }) };
   const question = matchReadQuestion(text, turn, nowMs);
   const known = PRAYER_CHANGE.test(normalizePhrase(text)) ? PRAYER_FIXED : question ? answerQuestion(question, text, turn, nowMs) : answerSettingQuestion(text, turn);
@@ -104,57 +107,54 @@ function singleBrain(turn: LocalTurn): { answer?: Answer } {
     ? chooseTools(text, items) : { tools: [], settings: [], certain: false };
   if (!tools.length && !turn.chat) return {};
 
-  /** `none`: the model saw no command. Nothing: it saw one, but the details are unusable. */
-  const runTool = async (signal: AbortSignal): Promise<LocalReply | 'none' | undefined> => {
-    const round = await generateLocalRound({
-      text, tools, examples: examplesFor(tools, todayOf(turn, nowMs)), context: { ...turn, nowMs, settings, certain, items },
-    }, signal);
-    const call = round.parts[0]?.functionCall;
-    if (!call) return round.declined ? 'none' : undefined;
-    const args = call.args ?? {};
-    if (call.name.startsWith('get_') || call.name === 'search_memory') {
-      return (await answerRead(call.name, args, text, turn, nowMs)) ?? replyToCommand({ tool: call.name, args }, turn.day, undefined);
+  /** One validated call as a card, an answer or a question. */
+  const runCall = async ({ tool, args }: LocalCall, shared: boolean): Promise<LocalReply | undefined> => {
+    if (tool.startsWith('get_') || tool === 'search_memory') {
+      return (await answerRead(tool, args, text, turn, nowMs)) ?? replyToCommand({ tool, args }, turn.day, undefined);
     }
-    const fixed = finishArgs(call.name, args, { text, state: turn, items, nowMs });
+    const fixed = finishArgs(tool, args, { text, state: turn, items, nowMs, shared });
     if ('ask' in fixed) return { text: fixed.ask };
     if ('say' in fixed) return { text: fixed.say };
-    const card = buildCard(call.name, fixed.args, { state: turn, items, nowMs });
+    const card = buildCard(tool, fixed.args, { state: turn, items, nowMs });
     const single = Object.values(fixed.args).every((value) => !Array.isArray(value) || value.length < 2);
-    return card?.pendingProposal && single && (EXTRA_ACTION.test(normalizeEgyptian(text)) || hasSecondCommand(text))
+    return card?.pendingProposal && single && !shared && (EXTRA_ACTION.test(normalizeEgyptian(text)) || hasSecondCommand(text))
       ? { ...card, text: `${card.text}\n${REST_LATER}` } : card;
   };
 
-  const converse = async (history: readonly ChatPair[], signal: AbortSignal): Promise<LocalBrainReply> => {
-    if (asksMedicineIntake(text) && !COMMAND.test(normalizeEgyptian(text))) return { text: ASK_DOCTOR };
-    if (tools.length) {
-      try {
-        const done = await runTool(signal);
-        // A command with unusable details must not reach free chat, which could pretend it was done.
-        if (done !== 'none') return done ?? { text: REPHRASE };
-      } catch (error) {
-        if (error instanceof LocalLlmError && error.code === 'invalid_json') return { text: REPHRASE };
-        if (!(error instanceof LocalLlmError && ROUTING_ONLY.has(error.code))) throw error;
-      }
-      signal.throwIfAborted();
+  const runCalls = async (calls: readonly LocalCall[]): Promise<LocalReply | undefined> => {
+    if (calls.length < 2) return runCall(calls[0], false);
+    // One day or number in a message that could not be split belongs to one half only, and nobody knows which.
+    const when = readWhen(text, turn, nowMs);
+    if (when.hintsDate || when.hintsTime || when.spanMin || when.recurrence || numbersIn(text).size || commandCount(text) > 2) {
+      return { text: ONE_BY_ONE };
     }
-    const snapshot = buildSnapshot({
-      text, state: turn, items, nowMs, sections: ALL_SECTIONS, aliases: false, maxChars: CHAT_SNAPSHOT_CHARS,
-    });
-    return { text: await chatLocally({
-      text, history, nowMs, timeZone: turn.timeZone, snapshot, envelope: needsReplyEnvelope(),
-    }, signal) };
+    const replies: LocalReply[] = [];
+    for (const call of calls) {
+      const reply = await runCall(call, true);
+      if (!reply?.pendingProposal) return reply;
+      replies.push(reply);
+    }
+    const [first, ...more] = replies;
+    return { ...first, more };
   };
 
   const answer: Answer = async (outer) => {
     const signal = AbortSignal.any([outer, getAiAccount().signal]);
-    if (!turn.chat) {
-      const done = await runTool(signal);
-      return done === 'none' ? undefined : done;
-    }
+    const localOnly = Boolean(turn.chat);
+    if (localOnly && asksMedicineIntake(text) && !COMMAND.test(normalizeEgyptian(text))) return { text: ASK_DOCTOR };
     try {
-      return await converse(turn.chat, signal);
+      const { envelope } = await generateLocalRound({
+        text, tools, examples: examplesFor(tools, todayOf(turn, nowMs)), context: { ...turn, nowMs, settings, certain, items },
+      }, signal);
+      signal.throwIfAborted();
+      // In Auto, Gemini answers whatever this model cannot.
+      if (envelope && !localOnly && TO_GEMINI.has(envelope.kind)) return undefined;
+      const reply = envelope?.kind === 'execute' ? await runCalls(envelope.calls)
+        : envelope && { text: renderEnvelope(envelope, text, turn, nowMs) };
+      return reply ?? (localOnly ? { text: REPHRASE } : undefined);
     } catch (error) {
       signal.throwIfAborted();
+      if (!localOnly) throw error;
       return { text: localErrorText(error), error: true, retryPrompt: text };
     }
   };

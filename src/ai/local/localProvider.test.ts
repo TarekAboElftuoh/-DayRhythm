@@ -12,6 +12,8 @@ const context = {
   tasks: [], medications: [{ id: 'm1', name: 'كونكور' }], habits: [], creative: [],
 };
 const schema = buildLocalSchema(['propose_hydration_actions']);
+const call = { tool: 'propose_hydration_actions', args: { hydrationActions: [{ operation: 'add_cups', cups: 1 }] } };
+const envelope = JSON.stringify({ kind: 'execute', calls: [call] });
 const good = JSON.stringify({ tool: 'propose_hydration_actions', args: { hydrationActions: [{ operation: 'add_cups', cups: 1 }] } });
 
 describe('local model replies', () => {
@@ -32,7 +34,7 @@ describe('local model replies', () => {
   });
 
   it('sends only the ids the routed tools need', async () => {
-    const complete = vi.fn<Complete>(async () => good);
+    const complete = vi.fn<Complete>(async () => envelope);
     await generateLocalRound({ text: 'شربت', tools: ['propose_hydration_actions'], context, examples: [] }, new AbortController().signal, complete);
     const [prompt] = complete.mock.calls[0];
     expect(prompt.packId).toBe('llm-qwen35-4b');
@@ -56,7 +58,7 @@ describe('Qwen readiness and direct tool selection', () => {
         packs: [{ packId, state: 'ready' }],
       });
       if (request.op === 'llm.prompt') emit(AI_EVENTS.llmChunk, {
-        reqId: request.reqId, deltaText: good, done: true, finishReason: 'stop',
+        reqId: request.reqId, deltaText: envelope, done: true, finishReason: 'stop',
       });
     });
     vi.stubGlobal('window', Object.assign(win, { DayRhythmAi: { postMessage } }));

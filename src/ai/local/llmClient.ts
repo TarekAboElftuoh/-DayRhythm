@@ -1,5 +1,5 @@
 /** Collects the streamed native chunks of one local prompt. */
-import { getBridgeWindow } from '../../services/nativeBridgeTypes';
+import { getBridgeWindow, type LocalPromptSampling } from '../../services/nativeBridgeTypes';
 import { aiSend, createAiReqId } from '../native/aiBridge';
 import { AI_EVENTS, type AiLlmChunk, type AiOpArgs } from '../native/aiBridgeTypes';
 import { LocalLlmError } from './localErrors';
@@ -8,21 +8,21 @@ export const LLM_TIMEOUT_MS = 150_000;
 const MAX_REPLY_CHARS = 8_000;
 
 /** Older native builds read only the fields they know, so these are safe to send. */
-export interface Sampling { temperature: number; top_p: number; repeat_penalty: number }
-export const TOOL_SAMPLING: Sampling = { temperature: 0.1, top_p: 0.8, repeat_penalty: 1.05 };
-export const CHAT_SAMPLING: Sampling = { temperature: 0.65, top_p: 0.9, repeat_penalty: 1.12 };
+export interface Sampling extends LocalPromptSampling { temperature: number; top_p: number; repeat_penalty: number }
+/** Qwen3.5 non-thinking values. The native side turns thinking off and the schema into `response_format`. */
+export const LOCAL_SAMPLING: Sampling = {
+  temperature: 0.1, top_p: 0.8, top_k: 20, min_p: 0, presence_penalty: 1.5, repeat_penalty: 1,
+};
 
-export interface CompleteOptions {
-  /** Free chat keeps a reply that hit the token limit; cut-off JSON is useless, so it is dropped. */
-  keepCutOff?: boolean;
-}
 export type Complete = (
-  prompt: AiOpArgs['llm.prompt'] & Partial<Sampling>, signal: AbortSignal, options?: CompleteOptions,
+  prompt: AiOpArgs['llm.prompt'] & Partial<Sampling>, signal: AbortSignal,
 ) => Promise<string | undefined>;
 
 /** Rejects with `LocalLlmError` when the engine fails; the user's own abort resolves to nothing. */
-export const completeWithLocalLlm: Complete = (prompt, signal, options) => {
+export const completeWithLocalLlm: Complete = (prompt, signal) => {
   if (signal.aborted) return Promise.resolve(undefined);
+  // The one door to the model: without a schema it would write free text, so such a prompt never leaves.
+  if (!Object.keys(prompt.jsonSchema).length) return Promise.reject(new LocalLlmError('schema_required'));
   const win = getBridgeWindow();
   if (!win) return Promise.reject(new LocalLlmError('bridge_unavailable'));
   const reqId = createAiReqId();
@@ -44,7 +44,8 @@ export const completeWithLocalLlm: Complete = (prompt, signal, options) => {
       if (text.length > MAX_REPLY_CHARS) return finish(undefined, true);
       if (!chunk.done) return;
       if (chunk.finishReason === 'aborted') return finish(new LocalLlmError('aborted'), false);
-      finish(chunk.finishReason === 'length' && !options?.keepCutOff ? undefined : text, false);
+      // Cut-off JSON is useless, so it is dropped.
+      finish(chunk.finishReason === 'length' ? undefined : text, false);
     };
     const onAbort = () => finish(undefined, true);
     const timer = setTimeout(() => finish(new LocalLlmError('timeout'), true), LLM_TIMEOUT_MS);

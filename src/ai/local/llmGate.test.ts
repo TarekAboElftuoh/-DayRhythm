@@ -5,7 +5,7 @@ import { getAction } from '../registry';
 import { holdout, isAction, stateFor, toolOf } from '../router/gateFixtures';
 import type { AiLlmMessage } from '../native/aiBridgeTypes';
 import devRows from './llmDevSet.json';
-import type { Complete } from './llmClient';
+import { LOCAL_SAMPLING, type Complete } from './llmClient';
 import { llmTools } from './localBrain';
 import { examplesFor } from './localExamples';
 import { buildLocalMessages, type LocalPromptContext } from './localPrompt';
@@ -72,7 +72,7 @@ async function callLlama(spec: VariantSpec): Promise<string | undefined> {
   const response = await fetch(`${url}/v1/chat/completions`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      messages: spec.messages, max_tokens: 256, temperature: 0.1,
+      messages: spec.messages, max_tokens: 384, ...LOCAL_SAMPLING,
       chat_template_kwargs: { enable_thinking: false },
       response_format: { type: 'json_schema', json_schema: { name: 'call', schema: spec.schema } },
     }),

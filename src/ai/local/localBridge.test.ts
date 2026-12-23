@@ -16,7 +16,7 @@ function fakeNative(onMessage: (message: Message, emit: (event: string, detail: 
 
 afterEach(() => vi.unstubAllGlobals());
 
-const prompt = { messages: [], jsonSchema: {}, maxTokens: 8 };
+const prompt = { messages: [], jsonSchema: { type: 'object' }, maxTokens: 8 };
 
 describe('local engine clients', () => {
   it('sends the e5 kind, leaves the prefix to native and normalizes vectors', async () => {
@@ -32,6 +32,12 @@ describe('local engine clients', () => {
   it('returns nothing for an engine error or a wrong vector size', async () => {
     fakeNative(({ reqId }, emit) => emit(AI_EVENTS.embedResult, { reqId, latencyMs: 1, vectors: [[1, 2]] }));
     expect(await embedTexts(['x'], 'query')).toBeUndefined();
+  });
+
+  it('refuses a prompt without a schema before it reaches the engine', async () => {
+    const sent = fakeNative(() => undefined);
+    await expect(completeWithLocalLlm({ ...prompt, jsonSchema: {} }, new AbortController().signal)).rejects.toMatchObject({ code: 'schema_required' });
+    expect(sent).toEqual([]);
   });
 
   it('joins chunks, drops cut-off text and aborts the engine', async () => {

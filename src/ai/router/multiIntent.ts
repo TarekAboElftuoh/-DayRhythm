@@ -55,6 +55,7 @@ function read(text: string) {
 
 /** A second command anywhere, even in a message too doubtful to split, so it is never dropped without a word. */
 export const hasSecondCommand = (text: string): boolean => read(text).cuts.length > 0;
+export const commandCount = (text: string): number => read(text).cuts.length + 1;
 
 export function splitClauses(text: string): [string, string] | undefined {
   const { raw, words, cuts } = read(text);

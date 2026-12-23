@@ -11,7 +11,7 @@ import { readWhen, type When } from './localWhen';
 import { dropProtected } from './settingsKeys';
 import { resolveTaskListMove } from './taskListMove';
 
-export interface ArgsRequest { text: string; state: LocalState; items: readonly LiveItem[]; nowMs: number }
+export interface ArgsRequest { text: string; state: LocalState; items: readonly LiveItem[]; nowMs: number; /** Another call shares this message, so its words are not all about this item. */ shared?: boolean }
 export interface ItemRequest extends ArgsRequest { when: When; /** The message is about one item, so its dates belong to it. */ single: boolean; /** The words about this item only. */ focus: string }
 export type FixedItem = Item | { ask: string } | { say: string };
 export type FixedArgs = { args: Record<string, unknown> } | { ask: string } | { say: string };
@@ -219,11 +219,11 @@ export function finishArgs(tool: string, args: Record<string, unknown>, request:
     if (move) return 'ask' in move ? move : { args: { [key]: [move.task] } };
   }
   const when = readWhen(request.text, request.state, request.nowMs);
-  const single = rows.length === 1 && !when.conflict;
+  const single = rows.length === 1 && !when.conflict && !request.shared;
   if (single && when.ask && !['delete', 'remove', 'complete', 'reopen'].includes(String(rows[0].operation))) return { ask: when.ask };
   const fixed: Item[] = [];
   for (const row of rows) {
-    const focus = rows.length === 1 ? request.text : String(row.title ?? row.name ?? row.ruleText ?? request.text);
+    const focus = rows.length === 1 && !request.shared ? request.text : String(row.title ?? row.name ?? row.ruleText ?? request.text);
     const next = fixItem(tool, row, { ...request, focus, when, single });
     if ('ask' in next) return { ask: String(next.ask) };
     if ('say' in next) return { say: String(next.say) };

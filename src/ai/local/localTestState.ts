@@ -49,6 +49,9 @@ export const state: LocalState = {
   memories: [{ id: 'mem-1', category: 'general', ruleText: 'بحب الاجتماعات الصبح', source: 'user' }],
 };
 
+/** What the model must emit to run these calls. */
+export const execute = (...calls: Array<{ tool: string; args: object }>) => ({ kind: 'execute', calls });
+
 export type Prompt = AiOpArgs['llm.prompt'];
 /** A window whose native bridge answers `caps` as ready and passes every prompt to `reply`. */
 export function fakeEngine(reply: (prompt: Prompt) => Partial<AiLlmChunk>, platform: 'windows' | 'android' = 'windows') {

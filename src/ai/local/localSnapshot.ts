@@ -9,7 +9,6 @@ import { dayOn, listNames, settingsNow, todayOf, type ItemKind, type LiveItem, t
 import { settingLabel } from './settingsKeys';
 
 export type SnapshotSection = 'events' | 'tasks' | 'habits' | 'meds' | 'water' | 'now' | 'prayers' | 'activities' | 'memory';
-export const ALL_SECTIONS: readonly SnapshotSection[] = ['events', 'tasks', 'habits', 'meds', 'water', 'now', 'prayers', 'activities'];
 
 export interface SnapshotRequest {
   text: string; state: LocalState; items: readonly LiveItem[]; nowMs: number;

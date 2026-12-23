@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { routeTierZero } from '../router/aliasRouter';
 import { getLocalBrain, llmTools } from './localBrain';
-import { buildChatMessages, guardChatReply } from './localChat';
 import { refreshLocalPacks } from './localPacks';
 import { generateLocalRound } from './localProvider';
-import { fakeEngine, NOW, state, TOMORROW, type Prompt } from './localTestState';
+import { execute, fakeEngine, NOW, state, TOMORROW, type Prompt } from './localTestState';
 import { matchReadQuestion } from './readQuestion';
 
 let prompts: Prompt[];
@@ -14,7 +13,7 @@ const ask = (text: string) => getLocalBrain({ ...state, text, chat: [] })?.answe
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-  output = { tool: 'none' };
+  output = { kind: 'unsupported' };
   const engine = fakeEngine(() => ({ deltaText: JSON.stringify(output) }));
   prompts = engine.prompts;
   vi.stubGlobal('window', engine.window);
@@ -74,19 +73,19 @@ it.each(['ضيف مهمة', 'ضيف عادة', 'ضيف دوا', 'ضيف حدث',
 
 it('repairs echoed command titles and overrides an invented wake anchor', async () => {
   const title = 'ضيف عادة شرب مية بعد الفجر';
-  output = { tool: 'propose_habit_actions', args: { habitActions: [{ operation: 'add', title, anchor: 'after-wake' }] } };
+  output = execute({ tool: 'propose_habit_actions', args: { habitActions: [{ operation: 'add', title, anchor: 'after-wake' }] } });
   expect((await ask(title))?.pendingProposal).toMatchObject({
     status: 'pending', habitActions: [{ title: 'شرب مية', anchor: 'after-fajr' }],
   });
   const task = 'ممكن تضيف مهمة أكلم أحمد بكرة';
-  output = { tool: 'propose_task_actions', args: { taskActions: [{ operation: 'create', title: task }] } };
+  output = execute({ tool: 'propose_task_actions', args: { taskActions: [{ operation: 'create', title: task }] } });
   expect((await ask(task))?.pendingProposal).toMatchObject({
     status: 'pending', taskActions: [{ title: 'أكلم أحمد', scheduledDate: TOMORROW }],
   });
 });
 
 it.each(['ضيف عادة بعد الفجر', 'ضيف عادة قراءة'])('avoids missing details and invented anchors for %s', async (title) => {
-  output = { tool: 'propose_habit_actions', args: { habitActions: [{ operation: 'add', title, anchor: 'after-wake' }] } };
+  output = execute({ tool: 'propose_habit_actions', args: { habitActions: [{ operation: 'add', title, anchor: 'after-wake' }] } });
   expect(await ask(title)).toEqual({ text: expect.stringContaining('محتاج أعرف') });
 });
 
@@ -95,7 +94,7 @@ it('rejects parsed reads and writes for inquiries', async () => {
     ['get_day', { dateIso: '2026-12-23' }], ['propose_habit_actions', { habitActions: [{ operation: 'add', title: 'قراءة' }] }],
   ] as const) {
     const round = await generateLocalRound({ context, text: 'تقدر تضيف عادة؟', tools: [tool], examples: [] },
-      new AbortController().signal, async () => JSON.stringify({ tool, args }));
+      new AbortController().signal, async () => JSON.stringify(execute({ tool, args })));
     expect(round.declined).toBe(true);
     expect(round.parts).toEqual([]);
   }
@@ -110,13 +109,10 @@ it.each(['ينفع تغير موقعي؟', 'تقدر تغير مدة الصلا�
 
 it('rejects an unsupported prayer edge without silently moving the habit', async () => {
   expect((await ask('ينفع تربط عادة قبل الفجر؟'))?.text).toContain('مش متاح');
-  output = { tool: 'propose_habit_actions', args: { habitActions: [{ operation: 'add', title: 'قراءة', anchor: 'after-fajr' }] } };
+  output = execute({ tool: 'propose_habit_actions', args: { habitActions: [{ operation: 'add', title: 'قراءة', anchor: 'after-fajr' }] } });
   expect(await ask('ضيف عادة قراءة قبل الفجر')).toEqual({ text: expect.stringContaining('محتاج أعرف') });
 });
 
-it('corrects the reward follow-up and trims only the broken tail', async () => {
+it('corrects the reward follow-up', async () => {
   expect((await ask('ايه موضوع المكافأة دا ؟'))?.text).toContain('مفيش خانة مكافأة');
-  expect(buildChatMessages({ ...context, history: [], text: 'وبعدين' })[0].content).toContain('مفيش مكافأة');
-  expect(guardChatReply('', 'قولّي اسم العادة، إن حلّتها')).toBe('قولّي اسم العادة');
-  expect(guardChatReply('', 'لو حلّتها قولّي')).toBe('لو حلّتها قولّي');
 });

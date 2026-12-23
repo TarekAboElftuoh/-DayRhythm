@@ -4,6 +4,7 @@ import type { LiveItem, LocalState } from './liveState';
 import { indexItems } from './liveState';
 import { buildSnapshot, type SnapshotSection } from './localSnapshot';
 import { TOOL_GUIDE } from './localTools';
+import { envelopeShots, KIND_GUIDE, type EnvelopeKind } from './localEnvelope';
 
 export interface LocalPromptContext extends LocalState {
   nowMs: number;
@@ -30,22 +31,39 @@ const SECTION: Record<string, SnapshotSection> = {
   propose_hydration_actions: 'water', propose_focus_actions: 'now', propose_alarm_actions: 'now', propose_shield_actions: 'now',
 };
 
+export interface PromptOptions {
+  /** The envelope kinds on offer. Without them the prompt asks for one bare call, as `scripts/ai-gate` does. */
+  kinds?: readonly EnvelopeKind[];
+  /** The retry: fewer examples and a short live state. */
+  compact?: boolean;
+}
+
+const COMPACT_SNAPSHOT_CHARS = 600;
+
 export function buildLocalMessages(
   text: string, tools: readonly string[], context: LocalPromptContext, examples: readonly LocalExample[],
+  { kinds, compact = false }: PromptOptions = {},
 ): AiLlmMessage[] {
   const guide = [
-    'You turn one Egyptian Arabic request into one JSON tool call for the DayRhythm app.',
-    'Tools and their arguments:',
+    ...(kinds ? [
+      'You sort one Egyptian Arabic message for the DayRhythm app into one JSON object. You never write a reply.',
+      'Kinds:',
+      ...kinds.map((kind) => `- ${kind}: ${KIND_GUIDE[kind]}`),
+    ] : ['You turn one Egyptian Arabic request into one JSON tool call for the DayRhythm app.']),
+    ...(tools.length ? ['Tools and their arguments:'] : []),
     ...tools.map((tool) => `- ${tool}: ${TOOL_GUIDE[tool] ?? ''}`),
     'Rules:',
-    '- Use {"tool":"none"} for chat, advice, negations and anything outside these tools.',
+    kinds ? '- A question about what you can do is app_help, never execute.'
+      : '- Use {"tool":"none"} for chat, advice, negations and anything outside these tools.',
     '- Include every detail the user said: day, time, list, duration, repeat. Dates are YYYY-MM-DD, times are 24h HH:MM.',
     '- Never add a time, amount or note the user did not say. Titles use the user\'s own words, without the day or time.',
     '- To edit, finish or delete something, copy its code (like t2 or e1) from the live state into the id field.',
   ].join('\n');
-  const shots = examples.slice(0, 4).flatMap((example): AiLlmMessage[] => [
-    { role: 'user', content: example.text },
-    { role: 'assistant', content: JSON.stringify({ tool: example.tool, args: example.args }) },
+  const picked = examples.slice(0, compact ? 1 : 4);
+  const replies = kinds ? envelopeShots(kinds, picked) : picked.map(({ text: said, tool, args }) => ({ text: said, reply: { tool, args } }));
+  const shots = replies.flatMap(({ text: said, reply }): AiLlmMessage[] => [
+    { role: 'user', content: said },
+    { role: 'assistant', content: JSON.stringify(reply) },
   ]);
   const user = text.slice(0, MAX_USER_CHARS);
   const used = guide.length + shots.reduce((sum, { content }) => sum + content.length, 0) + user.length;
@@ -53,7 +71,7 @@ export function buildLocalMessages(
     text, state: context, nowMs: context.nowMs, items: context.items ?? indexItems(context, context.nowMs), aliases: true,
     sections: [...new Set(tools.flatMap((tool) => SECTION[tool] ?? []))],
     settings: tools.includes('update_app_settings') ? context.settings : undefined,
-    maxChars: Math.max(300, Math.min(MAX_SNAPSHOT_CHARS, MAX_PROMPT_CHARS - used)),
+    maxChars: Math.max(300, Math.min(compact ? COMPACT_SNAPSHOT_CHARS : MAX_SNAPSHOT_CHARS, MAX_PROMPT_CHARS - used)),
   });
   return [
     { role: 'system', content: guide },

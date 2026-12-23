@@ -178,6 +178,9 @@ export interface WindowsScreenShieldStatus {
   activeStage: number;
 }
 
+/** Optional sampling keys of a local prompt. Older native builds ignore keys they do not know. */
+export interface LocalPromptSampling { presence_penalty?: number; top_k?: number; min_p?: number }
+
 export interface WindowsWebViewBridge {
   postMessage?: (message: string) => void;
   addEventListener?: (type: 'message', listener: (ev: { data: unknown }) => void) => void;

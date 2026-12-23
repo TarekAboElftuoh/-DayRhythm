@@ -1,5 +1,6 @@
 /** Which tools a message is offered, and the one-line argument guide the model sees for each. */
 import { normalizePhrase } from '../egyptian/normalize';
+import { hasSecondCommand } from '../router/multiIntent';
 import { settingsFor } from './settingsKeys';
 import { coverage } from './localText';
 import { COMMAND } from './localVerbs';
@@ -65,8 +66,14 @@ export interface ToolChoice {
 /** What follows is a fact to keep, so a "not" inside it is content. */
 export const REMEMBER = /^(?:(?:ممكن|عايزك) )?(?:ت)?(?:افتكر|احفظ|حفظ|فتكر|خليك فاكر) /u;
 
+/** "ضيف عادة شرب مية": the user named the kind of item, so a word inside its title must not offer another tool. */
+const ADD_NAMED = /^(?:(?:ممكن|لو سمحت|من فضلك|عايزك|عاوزك|لو|تقدر|يلا|طب|طيب) )*(?:ت|ا)?(?:ضيف|ضف|اضف|اعمل|سجل)(?:لي)? (?:ال)?(?:(عاده)|(مهمه|تاسك)|(دوا|دواء)|(ميعاد|معاد|موعد|حدث|اجتماع)) \S/u;
+const NAMED_TOOLS = ['propose_habit_actions', 'propose_task_actions', 'propose_medication_actions', 'propose_calendar_actions'];
+
 export function chooseTools(text: string, items: readonly LiveItem[] = []): ToolChoice {
   const clean = normalizePhrase(text);
+  const named = hasSecondCommand(text) ? undefined : ADD_NAMED.exec(clean)?.slice(1).findIndex(Boolean);
+  if (named !== undefined) return { tools: [NAMED_TOOLS[named]], settings: [], certain: true };
   const settings = settingsFor(text, clean);
   const picked = new Set(TOPICS.flatMap(([pattern, tools]) => pattern.test(clean) ? tools : []));
   for (const item of items) {

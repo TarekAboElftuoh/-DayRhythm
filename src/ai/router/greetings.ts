@@ -20,9 +20,12 @@ const REPLIES: ReadonlyArray<[RegExp, readonly string[]]> = [
 ];
 const HELLO = ['أهلاً بيك! أساعدك في إيه؟', 'أهلاً وسهلاً! قولّي محتاج إيه النهارده.'];
 
-export function greetBack(text: string, nowMs: number): string | undefined {
+/** The reply to a message already known to be a greeting. */
+export function greetingReply(text: string, nowMs: number): string {
   const clean = normalizePhrase(text);
-  if (!CASUAL.test(clean)) return undefined;
   const replies = REPLIES.find(([pattern]) => pattern.test(clean))?.[1] ?? HELLO;
   return replies[Math.floor(nowMs / 1000) % replies.length];
 }
+
+export const greetBack = (text: string, nowMs: number): string | undefined =>
+  isCasualChat(text) ? greetingReply(text, nowMs) : undefined;

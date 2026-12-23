@@ -43,7 +43,7 @@ export function onlySaid(item: Item, text: string): Item {
   return out;
 }
 
-const LEAD = /^(?:(?:لو سمحت|من فضلك|ممكن|هل|عايز|عايزك|عاوز|عاوزك|محتاج|محتاجك|تقدر|ينفع|يلا|بقولك|يسطا|ياسطا) )*(?:(?:و|ف)?(?:ا|ت|ن)?(?:ضيف|ضف|اضف|اضيف|سجل|اكتب|اعمل|عمل|حط|احجز|حجز|فكر|ذكر|نبه|صحي)(?:لي|ني|ها|ه)? )(?:(?:ال)?(?:مهمه|تاسك|ميعاد|معاد|موعد|حدث|تذكير|منبه|تنبيه|عاده|نشاط|دوا|دواء|علاج)(?: جديد| جديده)?(?: |$))?(?:(?:اني|ان|اسمها|اسمه|بعنوان) )?/u;
+const LEAD = /^(?:(?:لو سمحت|من فضلك|ممكن|هل|عايز|عايزك|عاوز|عاوزك|محتاج|محتاجك|لو تقدر|لو ممكن|تقدر|ينفع|يلا|بقولك|يسطا|ياسطا) )*(?:(?:و|ف)?(?:ا|ت|ن)?(?:ضيف|ضف|اضف|اضيف|سجل|اكتب|اعمل|عمل|حط|احجز|حجز|فكر|ذكر|نبه|صحي)(?:لي|ني|ها|ه)? )(?:(?:ال)?(?:مهمه|تاسك|ميعاد|معاد|موعد|حدث|تذكير|منبه|تنبيه|عاده|نشاط|دوا|دواء|علاج)(?: جديد| جديده)?(?: |$))?(?:(?:اني|ان|اسمها|اسمه|بعنوان) )?/u;
 const LIST = /(?:^| )(?:(?:في|ل|علي) )?(?:لل|بال|ال|ل)?(?:قائمه|قايمه|لسته|ليسته) \S+/u;
 
 /** The user's own words for a new item, without the command, the list and the time. */
@@ -57,6 +57,8 @@ export function cleanTitle(title: unknown, text: string, focus = text): string {
   const own = titleFromText(focus);
   if (!own && /(?:^| )(?:صحيني|تصحيني|منبه|تنبيه)(?= |$)/u.test(normalizePhrase(text))) return 'منبه';
   if (invalidTitle(own)) return '';
+  // With several items the focus is the model's own title, which must also be made of the user's words.
+  if (focus !== text && coverage(own, text) < 0.75) return '';
   if (typeof title !== 'string' || !title.trim() || coverage(title, text) < 0.75) return own;
   const words = titleFromText(title);
   return keywords(words).length && !invalidTitle(words) ? words : own;

@@ -3,7 +3,7 @@ import { countProposalItems } from '../../services/geminiSanitizer/proposalPaylo
 import { getLocalBrain } from './localBrain';
 import { refreshLocalPacks } from './localPacks';
 import { LOCAL_LLM_TOOLS } from './toolJsonSchema';
-import { fakeEngine, NOW, state, TODAY, TOMORROW, type Prompt } from './localTestState';
+import { execute, fakeEngine, NOW, state, TODAY, TOMORROW, type Prompt } from './localTestState';
 import type { LocalState } from './liveState';
 
 let prompts: Prompt[];
@@ -11,7 +11,7 @@ let output: object;
 
 /** The model's raw call goes in; what the user would see comes out. */
 async function ask(text: string, tool: string, args: object, live: LocalState = state) {
-  output = { tool, args };
+  output = execute({ tool, args });
   const reply = await getLocalBrain({ ...live, text, chat: [] })?.answer?.(new AbortController().signal);
   return { text: reply?.text, card: reply?.pendingProposal };
 }
