@@ -1,5 +1,6 @@
-"""CI only: run the pinned INT8 e5 file on seeds (passage and query) and holdout (query) for the accuracy gate."""
+"""CI only: run the pinned INT8 e5 file on seeds (raw and normalized, passage and query) and holdout (query)."""
 import json
+import subprocess
 import sys
 
 import numpy as np
@@ -28,16 +29,35 @@ def rows(path):
         return json.load(data)
 
 
+# The app's own normalizer (Node strips the types), so Python never re-implements it.
+NORMALIZE = """
+const { normalizeEgyptian } = await import('./src/ai/egyptian/normalize.ts');
+const chunks = [];
+for await (const chunk of process.stdin) chunks.push(chunk);
+process.stdout.write(JSON.stringify(JSON.parse(Buffer.concat(chunks).toString('utf8')).map(normalizeEgyptian)));
+"""
+
+
+def normalize(texts):
+    done = subprocess.run(
+        ["node", "--input-type=module", "-e", NORMALIZE],
+        input=json.dumps(texts), capture_output=True, encoding="utf-8", check=True,
+    )
+    return json.loads(done.stdout)
+
+
 seed_paths = (
     "src/ai/seed/egyptianSeeds.json",
     "src/ai/seed/egyptianSeedsMore.json",
     "src/ai/seed/tierZeroSeeds.json",
 )
 seeds = [row for path in seed_paths for row in rows(path)]
+raw_texts = [row["text"] for row in seeds]
+texts = dict.fromkeys(raw_texts + normalize(raw_texts))  # Unique, in order.
 vectors = {}
-for prefix in ("passage: ", "query: "):  # Seed queries support leave-one-out threshold choice.
-    for row in seeds:
-        vectors[prefix + row["text"]] = embed(prefix + row["text"])
+for prefix in ("passage: ", "query: "):  # Seed queries support leave-group-out.
+    for text in texts:
+        vectors[prefix + text] = embed(prefix + text)
 for row in rows("src/ai/seed/egyptianHoldout.json"):
     vectors["query: " + row["text"]] = embed("query: " + row["text"])
 with open(out_path, "w", encoding="utf-8") as out:

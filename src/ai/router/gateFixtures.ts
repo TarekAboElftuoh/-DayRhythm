@@ -5,7 +5,7 @@ import { rankTools, registryTool } from './semanticRouter';
 import type { SlotContext } from './slotBuilders';
 
 export { holdout };
-export const seeds = seedSet.map(({ text, tool }) => ({ text, tool: registryTool(tool) }));
+export const seeds = seedSet.map(({ text, tool, group }) => ({ text, tool: registryTool(tool), group }));
 export const toolOf = registryTool;
 export const isAction = (tool: string) => tool !== 'ASK' && tool !== 'NONE';
 
@@ -24,4 +24,21 @@ export function stateFor(id: string): SlotContext {
 export function rankerFrom(vectors: Record<string, number[]>) {
   const passages = seeds.map((s) => vectors[`passage: ${s.text}`]);
   return (text: string) => rankTools(vectors[`query: ${text}`], seeds, passages);
+}
+
+/**
+ * Each seed ranked without its own frame `group`, so no near-copy of it stays in the index.
+ * `prep` rewrites both sides. A row whose rewritten text equals the query is left out too.
+ */
+export function groupedRanks(vectors: Record<string, number[]>, prep: (text: string) => string = (text) => text) {
+  const texts = seeds.map((s) => prep(s.text));
+  const vector = (key: string) => {
+    if (!vectors[key]) throw new Error(`no vector for "${key}": re-run scripts/ai-gate/embed.py`);
+    return vectors[key];
+  };
+  const passages = texts.map((text) => vector(`passage: ${text}`));
+  return seeds.map((seed, i) => {
+    const keep = seeds.map((other, j) => other.group !== seed.group && texts[j] !== texts[i]);
+    return rankTools(vector(`query: ${texts[i]}`), seeds.filter((_, j) => keep[j]), passages.filter((_, j) => keep[j]));
+  });
 }

@@ -1,9 +1,11 @@
 /** P4.5 accuracy gate. Runs only in `ai-models.yml`, where AI_GATE_VECTORS points at real e5 vectors. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { confidentTool, rankTools, ROUTER_THRESHOLDS } from './semanticRouter';
+import { normalizeEgyptian } from '../egyptian/normalize';
+import { confidentTool, ROUTER_THRESHOLDS } from './semanticRouter';
+import { report } from './gateReport';
 import { buildSlots } from './slotBuilders';
-import { holdout, isAction, rankerFrom, seeds, stateFor, toolOf } from './gateFixtures';
+import { groupedRanks, holdout, isAction, rankerFrom, stateFor, toolOf } from './gateFixtures';
 
 const path = process.env.AI_GATE_VECTORS;
 const one = (listKey: string, operation: string, extra: object = {}) => ({ [listKey]: [{ operation, ...extra }] });
@@ -24,24 +26,14 @@ const ALLOWED: Record<string, object> = {
 describe.skipIf(!path)('Tier-1 accuracy gate', () => {
   const vectors = path ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, number[]>) : {};
 
-  it('prints thresholds chosen from the seeds only (leave one out)', () => {
-    const passages = seeds.map((s) => vectors[`passage: ${s.text}`]);
-    // Production compares a query vector with passage vectors, so do the same here.
-    const ranked = seeds.map((seed, i) => rankTools(vectors[`query: ${seed.text}`],
-      seeds.filter((__, j) => j !== i), passages.filter((__, j) => j !== i)));
-    let best = { score: 1, margin: 0, coverage: 0, precision: 1 };
-    for (let score = 0.8; score <= 0.97; score += 0.005) {
-      for (let margin = 0; margin <= 0.05; margin += 0.0025) {
-        const hits = ranked.map((r, i) => [confidentTool(r, { score, margin, llmFloor: 0 }), seeds[i].tool])
-          .filter(([tool]) => tool);
-        const precision = hits.filter(([tool, want]) => tool === want).length / (hits.length || 1);
-        if (precision >= 0.99 && hits.length / seeds.length > best.coverage) {
-          best = { score, margin, coverage: hits.length / seeds.length, precision };
-        }
-      }
-    }
-    console.info('thresholds from seeds', JSON.stringify(best), 'shipped', JSON.stringify(ROUTER_THRESHOLDS));
-  });
+  it('scores the seeds with the whole frame group left out, raw and normalized', () => {
+    const raw = report('raw', groupedRanks(vectors));
+    const normalized = report('normalized', groupedRanks(vectors, normalizeEgyptian));
+    // Fixed before any run: normalized must be strictly better on top-1. A tie keeps raw.
+    console.info(`winner: ${normalized > raw ? 'normalized (apply it in semanticRouter.ts)' : 'raw'}`);
+    // The stop rule in plan P4.5, measured on the text the router embeds today.
+    expect(raw).toBeGreaterThanOrEqual(0.9);
+  }, 60_000);
 
   it('has no wrong hit and at least 90% tool accuracy on the holdout', () => {
     const rank = rankerFrom(vectors);
