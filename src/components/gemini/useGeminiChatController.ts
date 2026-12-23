@@ -87,12 +87,7 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     }
   };
 
-  const { requestBrowserGps, resolveFreshGpsCoords } = useChatGps({
-    activeLocation,
-    userCoords,
-    setUserCoords,
-    setGpsStatus,
-  });
+  const { requestBrowserGps, resolveFreshGpsCoords } = useChatGps({ activeLocation, userCoords, setUserCoords, setGpsStatus });
 
   useEffect(() => { void refreshLocalPacks(); }, []);
 

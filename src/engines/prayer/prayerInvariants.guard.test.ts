@@ -90,19 +90,19 @@ describe('adhanMinutes & prayerDurations guard invariants', () => {
     expect(fridayWindows.find((w) => w.prayer.id === 'fajr')?.durationMin).toBe(40);
   });
 
-  it('guards settingsPatch prayerDurations clamping and bounds checks', () => {
-    const res = validateAndNormalizeSettingsPatch(
-      DEFAULT_LIFE_PROFILE,
-      { prayerDurations: { fajr: 10, dhuhr: 99, jumuah: 55 } }
-    );
-    expect(res.errors).toEqual([]);
-    expect(res.profilePatch.prayerDurations).toMatchObject({ fajr: 30, dhuhr: 30, jumuah: 55 });
-    expect(res.affectsAlarms).toBe(true);
-
-    const invalidLegacy = validateAndNormalizeSettingsPatch(
-      DEFAULT_LIFE_PROFILE,
-      { prayerSilenceMinutes: 120 }
-    );
-    expect(invalidLegacy.errors.length).toBeGreaterThan(0);
+  it('blocks assistant settingsPatch from changing prayer durations', () => {
+    const patches = [
+      { prayerDurations: { fajr: 10, dhuhr: 99, jumuah: 55 } },
+      { prayerSilenceMinutes: 120 },
+      { fajrSilenceMinutes: 30 },
+    ];
+    for (const patch of patches) {
+      const res = validateAndNormalizeSettingsPatch(DEFAULT_LIFE_PROFILE, patch);
+      expect(res.blockedKeys).toEqual(Object.keys(patch));
+      expect(res.profilePatch).toEqual({});
+      expect(res.normalizedPatch).toEqual({});
+      expect(res.hasChanges).toBe(false);
+      expect(res.affectsAlarms).toBe(false);
+    }
   });
 });

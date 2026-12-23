@@ -112,11 +112,7 @@ export function useProposalActions({
           ...(appSettings ?? {}),
           ...(settingsPatchProposal?.patch ?? {}),
         };
-        const validated = validateAndNormalizeSettingsPatch(
-          lifeProfile,
-          rawCombined,
-          currentSettingsSnapshot
-        );
+        const validated = validateAndNormalizeSettingsPatch(lifeProfile, rawCombined, currentSettingsSnapshot);
         if (validated.hasChanges) {
           if (onApplySettingsPatch) {
             await onApplySettingsPatch(validated.normalizedPatch);
