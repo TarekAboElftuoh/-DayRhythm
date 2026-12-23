@@ -53,7 +53,7 @@
         {
           "name": "llama-b13633-bin-win-cpu-x64.zip",
           "url": "https://github.com/TarekAboElftuoh/-DayRhythm/releases/download/ai-models-v1/llama-b13633-bin-win-cpu-x64.zip",
-          "bytes": 27262976,
+          "bytes": 27765146,
           "sha256": "c90624d21b191db76947fed6600feae1e735476782903e8cc245bdda8f422dcc",
           "unzip": true
         }
