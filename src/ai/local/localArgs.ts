@@ -1,6 +1,7 @@
 /** Turns the model's rough tool call into exact arguments, or into one short question when a detail is missing. */
 import { invalidTitle } from '../router/inquiry';
 import { normalizePhrase } from '../egyptian/normalize';
+import { HABIT_WAKE, namesMoment } from './localClarify';
 import { calendarItem, taskItem } from './localSchedule';
 import { cleanTitle, numbersIn, onlySaid, timesWereSaid, validOnly, type Item } from './localDetails';
 import { listNames, type ItemKind, type LiveItem, type LocalState } from './liveState';
@@ -72,9 +73,7 @@ function habitItem(item: Item, r: ItemRequest, target: LiveItem | undefined): Fi
   if (link) out.anchor = link;
   else {
     const clean = normalizePhrase(r.text);
-    const wake = /صحيان|استيقاظ|اصحي|الصبح/u.test(clean);
-    const named = wake || /نوم|انام|شروق|ضحي|شمس|الظهر|المسا|فاضي|فراغ/u.test(clean);
-    if (!named || (out.anchor === 'after-wake' && !wake)) delete out.anchor;
+    if (!namesMoment(clean) || (out.anchor === 'after-wake' && !HABIT_WAKE.test(clean))) delete out.anchor;
     if (out.operation === 'add' && !out.anchor) {
       return { ask: 'محتاج أعرف أربط العادة بإيه؟ مثلًا بعد الفجر ولا بعد ما تصحى؟' };
     }

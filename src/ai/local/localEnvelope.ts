@@ -3,7 +3,7 @@
  * Arabic word the user reads comes from code. The grammar enforces the shape, and `parseEnvelope` checks it again.
  */
 import { HELP_TOPICS, type HelpTopic } from './appHelpKb';
-import { ENTITIES, MISSING, type Clarify } from './localClarify';
+import { entitiesFor, MISSING, type Clarify } from './localClarify';
 import type { LocalExample } from './localPrompt';
 import { buildLocalSchema, matchesSchema, type JsonSchema, type SchemaOptions } from './toolJsonSchema';
 
@@ -23,7 +23,8 @@ export type LocalEnvelope =
 /** A clear command is run or completed, never chatted about. Without tools (advice, negation) nothing can be run. */
 export function kindsFor(tools: readonly string[], certain = false): EnvelopeKind[] {
   if (!tools.length) return KINDS.filter((kind) => kind !== 'execute' && kind !== 'clarify');
-  return certain ? ['execute', 'clarify'] : [...KINDS];
+  const allowed: EnvelopeKind[] = certain ? ['execute', 'clarify'] : [...KINDS];
+  return entitiesFor(tools).length ? allowed : allowed.filter((kind) => kind !== 'clarify');
 }
 
 const option = (kind: EnvelopeKind, fields: Record<string, JsonSchema> = {}): JsonSchema => ({
@@ -41,7 +42,7 @@ export function buildEnvelopeSchema(
   const calls = buildLocalSchema(tools, { ...rest, certain: true });
   const fields: Partial<Record<EnvelopeKind, Record<string, JsonSchema>>> = {
     execute: { calls: { type: 'array', items: calls, minItems: 1, maxItems: maxCalls } },
-    clarify: { targetEntity: oneOfWords(ENTITIES), missingField: oneOfWords(MISSING) },
+    clarify: { targetEntity: oneOfWords(entitiesFor(tools)), missingField: oneOfWords(MISSING) },
     read_data: { scope: oneOfWords(SCOPES) },
     app_help: { topic: oneOfWords(HELP_TOPICS) },
   };
@@ -70,7 +71,6 @@ export const KIND_GUIDE: Record<EnvelopeKind, string> = {
 
 /** Never copied from the holdout. Shown only for the kinds a message may use. */
 const KIND_EXAMPLES: ReadonlyArray<{ text: string; envelope: LocalEnvelope }> = [
-  { text: 'احجزلي ميعاد عند الحلاق', envelope: { kind: 'clarify', targetEntity: 'event', missingField: 'time' } },
   { text: 'بص كده على حالة المية', envelope: { kind: 'read_data', scope: 'water' } },
   { text: 'التطبيق ده ينفعني في إيه', envelope: { kind: 'app_help', topic: 'overview' } },
   { text: 'يا هلا منور', envelope: { kind: 'greeting' } },
@@ -78,10 +78,19 @@ const KIND_EXAMPLES: ReadonlyArray<{ text: string; envelope: LocalEnvelope }> = 
   { text: 'قولي نكتة', envelope: { kind: 'unsupported' } },
 ];
 
+const CLARIFY_EXAMPLES: ReadonlyArray<{ text: string; envelope: LocalEnvelope & Clarify }> = [
+  { text: 'احجزلي ميعاد عند الحلاق', envelope: { kind: 'clarify', targetEntity: 'event', missingField: 'time' } },
+  { text: 'ضيف عادة تمارين إطالة', envelope: { kind: 'clarify', targetEntity: 'habit', missingField: 'anchor' } },
+  { text: 'ضيف دوا ضغط', envelope: { kind: 'clarify', targetEntity: 'med', missingField: 'dose_times' } },
+  { text: 'عايز مهمة جديدة', envelope: { kind: 'clarify', targetEntity: 'task', missingField: 'name' } },
+];
+
 export interface EnvelopeShot { text: string; reply: object }
-export function envelopeShots(kinds: readonly EnvelopeKind[], examples: readonly LocalExample[]): EnvelopeShot[] {
+export function envelopeShots(kinds: readonly EnvelopeKind[], tools: readonly string[], examples: readonly LocalExample[]): EnvelopeShot[] {
+  const entities = entitiesFor(tools);
+  const clarify = kinds.includes('clarify') ? CLARIFY_EXAMPLES.filter(({ envelope }) => entities.includes(envelope.targetEntity)).slice(0, 1) : [];
   return [
-    ...KIND_EXAMPLES.filter(({ envelope }) => kinds.includes(envelope.kind)).map(({ text, envelope }) => ({ text, reply: envelope })),
+    ...[...clarify, ...KIND_EXAMPLES].filter(({ envelope }) => kinds.includes(envelope.kind)).map(({ text, envelope }) => ({ text, reply: envelope })),
     ...examples.map(({ text, tool, args }) => ({ text, reply: { kind: 'execute', calls: [{ tool, args }] } })),
   ];
 }

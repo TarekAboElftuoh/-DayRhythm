@@ -68,6 +68,8 @@ export const REMEMBER = /^(?:(?:ممكن|عايزك) )?(?:ت)?(?:افتكر|اح
 
 /** "ضيف عادة شرب مية": the user named the kind of item, so a word inside its title must not offer another tool. */
 const ADD_NAMED = /^(?:(?:ممكن|لو سمحت|من فضلك|عايزك|عاوزك|لو|تقدر|يلا|طب|طيب) )*(?:ت|ا)?(?:ضيف|ضف|اضف|اعمل|سجل)(?:لي)? (?:ال)?(?:(عاده)|(مهمه|تاسك)|(دوا|دواء)|(ميعاد|معاد|موعد|حدث|اجتماع)) \S/u;
+/** "ممكن تصحيني الساعة 7 الصبح": a reminder with an hour is an order, not a question. */
+const WAKE_AT = /^(?:(?:ممكن|لو سمحت|من فضلك|عايزك|عاوزك|لو|تقدر|يلا|طب|طيب) )*ت?(?:صحيني|فكرني|نبهني) (?:.* )?(?:ال)?ساعه \S/u;
 const NAMED_TOOLS = ['propose_habit_actions', 'propose_task_actions', 'propose_medication_actions', 'propose_calendar_actions'];
 
 export function chooseTools(text: string, items: readonly LiveItem[] = []): ToolChoice {
@@ -83,5 +85,5 @@ export function chooseTools(text: string, items: readonly LiveItem[] = []): Tool
   // Almost any request can also be a task or an appointment, so those two are always on offer.
   picked.add('propose_task_actions').add('propose_calendar_actions');
   if (settings.length) picked.add('update_app_settings');
-  return { tools: Object.keys(TOOL_GUIDE).filter((tool) => picked.has(tool)), settings, certain: COMMAND.test(clean) || REMEMBER.test(clean) };
+  return { tools: Object.keys(TOOL_GUIDE).filter((tool) => picked.has(tool)), settings, certain: COMMAND.test(clean) || REMEMBER.test(clean) || WAKE_AT.test(clean) };
 }

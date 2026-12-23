@@ -54,6 +54,9 @@ export async function generateLocalRound(
   };
 
   const kinds = kindsFor(tools, context.certain);
+  const titles = context.items?.map(({ title }) => title);
+  const isNeedless = (reply: LocalEnvelope | undefined) => reply?.kind === 'clarify'
+    && !clarifyIsReal(reply, text, readWhen(text, context, context.nowMs), titles);
   let envelope: LocalEnvelope | undefined;
   try {
     envelope = await attempt(kinds, false);
@@ -61,13 +64,13 @@ export async function generateLocalRound(
     signal.throwIfAborted();
     if (!(error instanceof LocalLlmError && RETRY_CODES.has(error.code))) throw error;
   }
-  const needless = envelope?.kind === 'clarify' && !clarifyIsReal(envelope, text, readWhen(text, context, context.nowMs));
+  const needless = isNeedless(envelope);
   if (!envelope || needless) {
     envelope = await attempt(needless ? kinds.filter((kind) => kind !== 'clarify') : kinds, true).catch((error: unknown) => {
       if (error instanceof LocalLlmError && error.code === 'invalid_json') return undefined;
       throw error;
     });
-    if (envelope?.kind === 'clarify' && !clarifyIsReal(envelope, text, readWhen(text, context, context.nowMs))) envelope = undefined;
+    if (isNeedless(envelope)) envelope = undefined;
   }
   if (!envelope) return { parts: [], model: LOCAL_MODEL };
   if (envelope.kind !== 'execute') return { parts: [], model: LOCAL_MODEL, declined: true, envelope };

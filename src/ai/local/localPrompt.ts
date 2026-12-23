@@ -60,7 +60,7 @@ export function buildLocalMessages(
     '- To edit, finish or delete something, copy its code (like t2 or e1) from the live state into the id field.',
   ].join('\n');
   const picked = examples.slice(0, compact ? 1 : 4);
-  const replies = kinds ? envelopeShots(kinds, picked) : picked.map(({ text: said, tool, args }) => ({ text: said, reply: { tool, args } }));
+  const replies = kinds ? envelopeShots(kinds, tools, picked) : picked.map(({ text: said, tool, args }) => ({ text: said, reply: { tool, args } }));
   const shots = replies.flatMap(({ text: said, reply }): AiLlmMessage[] => [
     { role: 'user', content: said },
     { role: 'assistant', content: JSON.stringify(reply) },
