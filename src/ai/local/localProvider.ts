@@ -2,7 +2,7 @@
 import type { GeminiRound } from '../toolLoop';
 import { buildLocalMessages, type LocalExample, type LocalPromptContext } from './localPrompt';
 import { buildLocalSchema, matchesSchema, type JsonSchema } from './toolJsonSchema';
-import { completeWithLocalLlm, type Complete } from './llmClient';
+import { completeWithLocalLlm, TOOL_SAMPLING, type Complete } from './llmClient';
 
 export const LOCAL_MODEL = 'llm-qwen35-4b';
 /** Room for a few items with every detail; the prompt budget in `localPrompt.ts` leaves this much free. */
@@ -35,7 +35,7 @@ export async function generateLocalRound(
     settings: request.context.settings, text: request.text, certain: request.context.certain,
   });
   const messages = buildLocalMessages(request.text, request.tools, request.context, request.examples);
-  const raw = await complete({ messages, jsonSchema: schema, maxTokens: MAX_TOKENS, packId: LOCAL_MODEL }, signal);
+  const raw = await complete({ messages, jsonSchema: schema, maxTokens: MAX_TOKENS, packId: LOCAL_MODEL, ...TOOL_SAMPLING }, signal);
   signal.throwIfAborted();
   return parseLocalReply(raw, schema);
 }

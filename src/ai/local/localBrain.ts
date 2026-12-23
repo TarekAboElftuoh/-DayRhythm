@@ -18,11 +18,15 @@ import { indexItems, todayOf, type LocalState } from './liveState';
 import { answerQuestion } from './readAnswer';
 import { matchReadQuestion } from './readQuestion';
 import { answerRead, answerSettingQuestion } from './readTool';
+import { resolveClauses } from './localMulti';
+import { splitClauses } from '../router/multiIntent';
 
 export interface LocalTurn extends LocalState {
   text: string;
   /** Set in Local mode, where nothing answers after this model: it must chat, or say exactly what failed. */
   chat?: readonly ChatPair[];
+  /** Instant commands, tried on each half of a two-command message before the model. */
+  tierZero?: (part: string) => LocalReply | undefined;
 }
 
 export type LocalBrainReply = LocalReply & { error?: boolean; retryPrompt?: string };
@@ -58,6 +62,23 @@ export function llmTools(text: string): string[] {
 
 export function getLocalBrain(turn: LocalTurn): { answer?: Answer } | undefined {
   if (!isLocalLlmReady()) return undefined;
+  const parts = splitClauses(turn.text);
+  if (!parts) return singleBrain(turn);
+  const localOnly = Boolean(turn.chat);
+  return { answer: async (outer) => {
+    const signal = AbortSignal.any([outer, getAiAccount().signal]);
+    try {
+      return await resolveClauses(parts, async (text) => turn.tierZero?.(text)
+        ?? singleBrain({ ...turn, text, chat: undefined }).answer?.(signal), localOnly);
+    } catch (error) {
+      signal.throwIfAborted();
+      if (!localOnly) throw error;
+      return { text: localErrorText(error), error: true, retryPrompt: turn.text };
+    }
+  } };
+}
+
+function singleBrain(turn: LocalTurn): { answer?: Answer } {
   const nowMs = Date.now();
   const { text } = turn;
   const question = matchReadQuestion(text, turn, nowMs);

@@ -6,7 +6,7 @@ import { routeProviderTurn } from '../providerRouter';
 import { getAction } from '../registry';
 import { classifyLane } from '../router/laneIntent';
 import { getLocalBrain } from './localBrain';
-import { ASK_DOCTOR, guardChatReply, isCasualChat, parseChatReply, recentPairs, REPHRASE, REPLY_ENVELOPE } from './localChat';
+import { ASK_DOCTOR, EXAMPLES, guardChatReply, isCasualChat, parseChatReply, recentPairs, REPHRASE, REPLY_ENVELOPE } from './localChat';
 import { laneForLocal } from './localLane';
 import { refreshLocalPacks } from './localPacks';
 
@@ -67,6 +67,7 @@ describe('Local mode conversation', () => {
     await send('ليه السما زرقا');
     expect(prompts).toHaveLength(1);
     expect(prompts[0].jsonSchema).toEqual({});
+    expect(prompts[0]).toMatchObject({ temperature: 0.65, top_p: 0.9, repeat_penalty: 1.12 });
     expect(prompts[0].messages.at(-1)).toEqual({ role: 'user', content: 'ليه السما زرقا' });
     expect(prompts[0].messages[0].content).not.toMatch(/صديق|صاحب/u);
   });
@@ -146,6 +147,10 @@ describe('Local mode conversation', () => {
 });
 
 describe('local chat helpers', () => {
+  it('teaches only replies the guards would let through', () => {
+    for (const { user, model } of EXAMPLES) expect(guardChatReply(user, model)).toBe(model);
+  });
+
   it('recognizes only whole-message greetings', () => {
     expect(isCasualChat('ازيك يا باشا؟')).toBe(true);
     expect(isCasualChat('هاي سجل كوباية مية')).toBe(false);

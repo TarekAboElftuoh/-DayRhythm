@@ -3,7 +3,7 @@ import type { PersistedChatMessage } from '../../types/dayrhythm';
 import { normalizePhrase } from '../egyptian/normalize';
 import { APP_SUMMARY } from '../router/appHelp';
 import type { AiLlmMessage } from '../native/aiBridgeTypes';
-import { completeWithLocalLlm, type Complete } from './llmClient';
+import { CHAT_SAMPLING, completeWithLocalLlm, type Complete } from './llmClient';
 import { LocalLlmError } from './localErrors';
 import { LOCAL_MODEL } from './localProvider';
 import type { JsonSchema } from './toolJsonSchema';
@@ -60,13 +60,16 @@ export function greetBack(text: string, nowMs: number): string | undefined {
   return replies[Math.floor(nowMs / 1000) % replies.length];
 }
 
-const EXAMPLES: readonly ChatPair[] = [
+export const EXAMPLES: readonly ChatPair[] = [
   { user: 'أعمل إيه الأول النهارده؟', model: 'ابدأ بأقرب حاجة ليها ميعاد، وبعدها أكتر حاجة محتاجة تركيز، وسيب الخفيف للآخر.' },
   { user: 'مين انت', model: 'أنا مساعد DayRhythm. بساعدك ترتب مهامك ومواعيدك وعاداتك، وأي تغيير بعرضه عليك الأول.' },
   { user: 'انت كويس؟', model: 'آه الحمد لله تمام، تسلم على سؤالك! إنت أخبارك إيه؟' },
   { user: 'ازاي اركز في المذاكرة؟', model: 'اقفل الموبايل، وذاكر 25 دقيقة وريّح 5. ابدأ بأصعب حاجة وانت لسه فايق.' },
   { user: 'انت مش بترد ليه', model: 'حقك عليا، أنا معاك أهو. قولّي عايز إيه وهرد عليك.' },
   { user: 'زهقان اوي', model: 'معلش، بتحصل لينا كلنا. قوم اتمشى شوية أو كلّم حد بتحبه. إيه اللي مزهقك؟' },
+  { user: 'يومي كان طويل', model: 'يا ساتر، حمد الله على السلامة. ريّح شوية وبعدين نشوف اللي فاضل.' },
+  { user: 'مش عارف ابدأ منين', model: 'ولا يهمك، خد أصغر حاجة وخلّصها، والباقي هييجي.' },
+  { user: 'ماشي تمام', model: 'تمام، أنا معاك لو عوزت حاجة.' },
 ];
 
 const SYSTEM = [
@@ -158,6 +161,7 @@ export async function chatLocally(
     jsonSchema: request.envelope ? REPLY_ENVELOPE : {},
     maxTokens: MAX_TOKENS,
     packId: LOCAL_MODEL,
+    ...CHAT_SAMPLING,
   }, signal, { keepCutOff: true });
   signal.throwIfAborted();
   const reply = withoutRepeats(parseChatReply(raw, request.envelope));

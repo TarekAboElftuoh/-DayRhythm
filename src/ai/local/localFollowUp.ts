@@ -3,6 +3,8 @@ import type { PersistedChatMessage } from '../../types/dayrhythm';
 import { DATE } from '../egyptian/dates';
 import { normalizeEgyptian, normalizePhrase } from '../egyptian/normalize';
 import { CLOCK } from '../egyptian/times';
+import { splitClauses } from '../router/multiIntent';
+import { ABOUT } from './localMulti';
 import { COMMAND } from './localVerbs';
 import { joinAnswer } from './localWhen';
 
@@ -24,6 +26,14 @@ export function completeRequest(messages: readonly PersistedChatMessage[], answe
   if (last.pendingProposal) {
     // "خليها بعد بكرة" while the card still waits: a corrected card, not an edit of a saved item.
     return last.pendingProposal.status === 'pending' && CORRECTION.test(clean) && timed ? joinAnswer(before.text, answer) : undefined;
+  }
+  const about = ABOUT.exec(last.text);
+  if (about) {
+    // The question was about one half of a two-command message: complete that half and keep the other.
+    const asked = last.text.slice(about[0].length);
+    const parts = splitClauses(before.text);
+    if (!parts?.includes(about[1]) || !QUESTION.test(normalizePhrase(asked))) return undefined;
+    return parts.map((part) => part === about[1] ? joinAnswer(part, answer) : part).join(' وكمان ');
   }
   return QUESTION.test(normalizePhrase(last.text)) ? joinAnswer(before.text, answer) : undefined;
 }

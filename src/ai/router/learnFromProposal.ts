@@ -2,6 +2,7 @@ import type { PendingProposal } from '../../types/dayrhythm';
 import { normalizeEgyptian, normalizePhrase } from '../egyptian/normalize';
 import { isAiAccount, subscribeAiAccount, type AiAccountScope } from '../memory/accountScope';
 import { canSaveAlias, getAliases, type LearnedCommand } from '../memory/aliasStore';
+import { splitClauses } from './multiIntent';
 
 export type LearningOffer =
   | { kind: 'alias'; phrase: string; command: LearnedCommand }
@@ -37,7 +38,8 @@ export function learnFromProposal(
 ): LearningOffer | undefined {
   if (!account.uid || !isAiAccount(account)) return undefined;
   const norm = normalizePhrase(phrase);
-  if (!norm) return undefined;
+  // A card holds one half of a two-command message; learning the whole phrase from it would drop the other half.
+  if (!norm || splitClauses(phrase)) return undefined;
   if (edited || /^(?:لا|لاه|لأ|لاء)?\s*قصدي(?: |$)/u.test(normalizeEgyptian(phrase))) {
     return { kind: edited ? 'edit' : 'correction', phrase, command };
   }

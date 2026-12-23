@@ -7,12 +7,17 @@ import { LocalLlmError } from './localErrors';
 export const LLM_TIMEOUT_MS = 150_000;
 const MAX_REPLY_CHARS = 8_000;
 
+/** Older native builds read only the fields they know, so these are safe to send. */
+export interface Sampling { temperature: number; top_p: number; repeat_penalty: number }
+export const TOOL_SAMPLING: Sampling = { temperature: 0.1, top_p: 0.8, repeat_penalty: 1.05 };
+export const CHAT_SAMPLING: Sampling = { temperature: 0.65, top_p: 0.9, repeat_penalty: 1.12 };
+
 export interface CompleteOptions {
   /** Free chat keeps a reply that hit the token limit; cut-off JSON is useless, so it is dropped. */
   keepCutOff?: boolean;
 }
 export type Complete = (
-  prompt: AiOpArgs['llm.prompt'], signal: AbortSignal, options?: CompleteOptions,
+  prompt: AiOpArgs['llm.prompt'] & Partial<Sampling>, signal: AbortSignal, options?: CompleteOptions,
 ) => Promise<string | undefined>;
 
 /** Rejects with `LocalLlmError` when the engine fails; the user's own abort resolves to nothing. */

@@ -11,6 +11,8 @@ import { routeProviderTurn } from '../../ai/providerRouter';
 import { getLocalBrain, LOCAL_GATES, type LocalBrainReply } from '../../ai/local/localBrain';
 import { recentPairs } from '../../ai/local/localChat';
 import { completeRequest } from '../../ai/local/localFollowUp';
+import { replyMessages } from '../../ai/local/localMulti';
+import { splitClauses, tierZeroTurn } from '../../ai/router/multiIntent';
 import { laneForLocal } from '../../ai/local/localLane';
 import { LLM_TIMEOUT_MS } from '../../ai/local/llmClient';
 import { refreshLocalPacks } from '../../ai/local/localPacks';
@@ -163,20 +165,21 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     try {
       const timeZone = p.dayState?.timeZone ?? activeLocation.timeZone ?? lifeProfile.currentTimeZone ?? DEFAULT_TZ;
       const online = navigator.onLine !== false;
+      const tierZero = (text: string) => runAssistantTierZero(text, streamId, timeZone, p.dayState);
       const local = activeMode === 'chat' ? getLocalBrain({
         text: request, timeZone, day: p.dayState, settingsSnapshot: currentSettingsSnapshot ?? { lifeProfile },
         events: calendarEvents, tasks: dayTasks, medications, habits, resolvedHabits, memories,
         creative: creativePlacements.map(({ activity }) => activity),
-        chat: engine === 'local' ? recentPairs(messages) : undefined,
+        chat: engine === 'local' ? recentPairs(messages) : undefined, tierZero,
       }) : undefined;
-      // Local mode may run two prompts: tool routing, then the chat reply.
-      startHangTimeout(engine !== 'cloud' && local?.answer ? LLM_TIMEOUT_MS * (engine === 'local' ? 2 : 1) + 5_000 : undefined);
+      // Two prompts may run: routing then the chat reply, or one per half of a two-command message.
+      startHangTimeout(engine !== 'cloud' && local?.answer ? LLM_TIMEOUT_MS * (engine === 'local' || splitClauses(request) ? 2 : 1) + 5_000 : undefined);
       const result = await routeProviderTurn<LocalBrainReply | null, typeof shared>({
         mode: engine, lane: activeMode, online,
         context: shared, signal, local,
         // A lane picked by hand is not a command. No cup logger is passed: every change waits for approval.
         tierZero: () => forcedLane && forcedLane !== 'chat' ? undefined
-          : runAssistantTierZero(request, streamId, timeZone, p.dayState),
+          : tierZeroTurn(request, tierZero),
         cloud: async (cloudTurn, requestSignal, onTextStarted) => {
           startHangTimeout();
           if (activeMode === 'chat') {
@@ -201,10 +204,8 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       const reply = unavailable ? { text: unavailableText(result.unavailable, {
         mode: engine, lane: activeMode, online, localGate: LOCAL_GATES.tier2,
       }) } : result.value;
-      if (reply) updateMessages((prev) => [...prev, {
-        ...reply, id: streamId, role: 'model', mode: 'chat', createdAtIso: new Date().toISOString(),
-        provider: unavailable ? undefined : result.provider,
-      }]);
+      const provider = unavailable ? undefined : result.provider;
+      if (reply) updateMessages((prev) => [...prev, ...replyMessages(reply, streamId, provider)]);
     } catch (err: unknown) {
       if (!isAiAccount(account)) return;
       if (err instanceof DOMException && err.name === 'AbortError' && !hangTimedOut) return;

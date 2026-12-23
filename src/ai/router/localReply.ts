@@ -13,6 +13,8 @@ import { formatMinutes12h, getDateIsoInTimeZone } from '../../engines/prayer/for
 export interface LocalReply {
   text: string;
   pendingProposal?: PendingProposal;
+  /** Further cards from the same message, each approved on its own. */
+  more?: LocalReply[];
 }
 
 /** A saved shortcut may be older than the rule that prayer times and windows are never an AI change. */
