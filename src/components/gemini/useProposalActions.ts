@@ -20,11 +20,14 @@ import type {
   UnifiedSettingsPatch,
 } from '../../types/dayrhythm';
 import type { AiRuntimeActionLists, AiRuntimeActions } from '../../types/rhythm/aiActions';
-import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 import { cleanDisplayMessageText } from '../../services/geminiClient';
 import { getAiAccount, isAiAccount, type AiAccountScope } from '../../ai/memory/accountScope';
-import { keepUnfinished } from './partialProposal';
-import { countProposalItems, hasProposalPayload, runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
+import { applyProposalSettings, keepUnfinished } from './partialProposal';
+import { hasProposalPayload, runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
+import {
+  bindUndoExecutors, busyAccounts, calendarSteps, creativeSteps, habitSteps, medicationSteps, recordUndo,
+  snapshotTasks, taskSteps, waterSteps,
+} from '../../app/aiUndoLog';
 
 interface UseProposalActionsArgs {
   lifeProfile: LifeProfile;
@@ -53,8 +56,6 @@ interface UseProposalActionsArgs {
   onChangeMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
 }
 
-const executingAccounts = new WeakSet<AiAccountScope>();
-
 export function useProposalActions({
   lifeProfile,
   currentSettingsSnapshot,
@@ -73,14 +74,22 @@ export function useProposalActions({
 }: UseProposalActionsArgs) {
   const account = getAiAccount();
   const [executingProposalId, setExecutingProposalId] = useState<string | null>(null);
+  // Rebound every render: the task and calendar executors close over the current store.
+  bindUndoExecutors({
+    calendar: onExecuteCalendarActions,
+    task: onExecuteTaskActions,
+    medication: (items) => onExecuteMedicationActions(items as MedicationActionProposal[]),
+    creative: onExecuteCreativeActions,
+    habit: onExecuteHabitActions,
+    water: runtimeActions?.hydrationActions,
+  });
 
   const handleConfirmProposal = async (msgId: string, proposal: PendingProposal) => {
-    if (proposal.status !== 'pending' || executingAccounts.has(account) || !isAiAccount(account)) return;
+    if (proposal.status !== 'pending' || busyAccounts.has(account) || !isAiAccount(account)) return;
     const checkAccount = () => account.signal.throwIfAborted();
-    executingAccounts.add(account);
+    busyAccounts.add(account);
     const {
-      actions, taskActions = [], medicationActions = [], creativeActions = [],
-      profileUpdates, memoryActions = [], appSettings, settingsPatchProposal, habitActions = [],
+      actions, taskActions = [], medicationActions = [], creativeActions = [], memoryActions = [], habitActions = [],
     } = proposal;
     setExecutingProposalId(msgId);
     const done: Array<keyof PendingProposal> = [];
@@ -96,58 +105,36 @@ export function useProposalActions({
         if (!items?.length) return undefined;
         const execute = runtimeActions?.[key];
         if (!execute) throw new Error('تنفيذ بعض التعديلات المقترحة غير متاح في هذا الإصدار');
-        return async () => { await execute(items); done.push(key); };
+        return async () => {
+          await execute(items);
+          done.push(key);
+          recordUndo(msgId, account, items.length,
+            key === 'hydrationActions' ? waterSteps(runtimeLists.hydrationActions ?? []) : []);
+        };
       });
       const links: Array<{ title: string; htmlLink: string }> = [];
       const linkedCalendarIds: Record<string, string> = {};
       let queuedOffline = false;
 
-      if (
-        settingsPatchProposal ||
-        (appSettings && Object.keys(appSettings).length > 0) ||
-        (profileUpdates && Object.keys(profileUpdates).length > 0)
-      ) {
-        const rawCombined: Record<string, unknown> = {
-          ...(profileUpdates ?? {}),
-          ...(appSettings ?? {}),
-          ...(settingsPatchProposal?.patch ?? {}),
-        };
-        const validated = validateAndNormalizeSettingsPatch(lifeProfile, rawCombined, currentSettingsSnapshot);
-        if (validated.hasChanges) {
-          if (onApplySettingsPatch) {
-            await onApplySettingsPatch(validated.normalizedPatch);
-            checkAccount();
-          } else {
-            const hasAppSettings = Object.keys(validated.appSettingsPatch).length > 0;
-            if (
-              (hasAppSettings && !onApplyAppSettings) ||
-              validated.fastingOverride !== undefined ||
-              validated.sanctuaryOverrideUntilMs !== undefined ||
-              validated.cancelActiveSanctuaryEarly ||
-              validated.travelStatePatch !== undefined ||
-              validated.medicationFastingPolicies.length > 0
-            ) {
-              throw new Error('تنفيذ بعض تعديلات الإعدادات غير متاح');
-            }
-            if (hasAppSettings) onApplyAppSettings?.(validated.appSettingsPatch);
-            if (Object.keys(validated.profilePatch).length > 0) {
-              onApplyProfileUpdates(validated.profilePatch);
-            }
-          }
-        } else if (countProposalItems(proposal, 0) === 0) {
-          throw new Error(validated.warnings[0] ?? validated.errors[0] ?? 'لا توجد تعديلات قابلة للتنفيذ');
-        }
+      const settingsDeps = {
+        lifeProfile, currentSettingsSnapshot, onApplySettingsPatch, onApplyAppSettings, onApplyProfileUpdates,
+      };
+      if (await applyProposalSettings(proposal, settingsDeps)) {
+        checkAccount();
+        done.push('settingsPatchProposal', 'appSettings', 'profileUpdates');
+        recordUndo(msgId, account, 1);
       }
-      done.push('settingsPatchProposal', 'appSettings', 'profileUpdates');
 
       if (memoryActions.length > 0) {
         onExecuteMemoryActions(memoryActions);
         done.push('memoryActions');
+        recordUndo(msgId, account, memoryActions.length);
       }
       if (actions.length > 0) {
         const calRes = await onExecuteCalendarActions(actions);
         done.push('actions');
         checkAccount();
+        recordUndo(msgId, account, actions.length, calendarSteps(actions, calRes.results));
         if (calRes.queued) queuedOffline = true;
         calRes.results.forEach((r) => {
           if (r.htmlLink) links.push({ title: r.title, htmlLink: r.htmlLink });
@@ -162,25 +149,30 @@ export function useProposalActions({
         });
       }
       if (taskActions.length > 0) {
+        const before = snapshotTasks();
         const taskRes = await onExecuteTaskActions(taskActions);
         done.push('taskActions');
         checkAccount();
+        recordUndo(msgId, account, taskActions.length, taskSteps(taskRes.results, before));
         if (taskRes.queued) queuedOffline = true;
       }
       if (medicationActions.length > 0) {
-        await onExecuteMedicationActions(medicationActions, linkedCalendarIds);
+        const medRes = await onExecuteMedicationActions(medicationActions, linkedCalendarIds);
         done.push('medicationActions');
         checkAccount();
+        recordUndo(msgId, account, medicationActions.length, medicationSteps(medicationActions, medRes));
       }
       if (creativeActions.length > 0) {
-        await onExecuteCreativeActions(creativeActions, linkedCalendarIds);
+        const creativeRes = await onExecuteCreativeActions(creativeActions, linkedCalendarIds);
         done.push('creativeActions');
         checkAccount();
+        recordUndo(msgId, account, creativeActions.length, creativeSteps(creativeRes));
       }
       if (habitActions.length > 0 && onExecuteHabitActions) {
-        await onExecuteHabitActions(habitActions);
+        const habitRes = await onExecuteHabitActions(habitActions);
         done.push('habitActions');
         checkAccount();
+        recordUndo(msgId, account, habitActions.length, habitSteps(habitRes));
       }
       for (const execute of runRuntimeActions) {
         await execute?.();
@@ -192,13 +184,12 @@ export function useProposalActions({
       onChangeMessages((prev) =>
         prev.map((m): PersistedChatMessage => {
           if (!isAiAccount(account) || m.id !== msgId) return m;
-          const prop = m.pendingProposal;
           return {
             ...m,
             text: queuedNote
               ? `${cleanDisplayMessageText(m.text)}${queuedNote}`
               : cleanDisplayMessageText(m.text),
-            pendingProposal: prop ? { ...prop, status: 'confirmed' as const } : m.pendingProposal,
+            pendingProposal: m.pendingProposal ? { ...proposal, status: 'confirmed' as const } : m.pendingProposal,
             executionLinks: links.length > 0 ? links : m.executionLinks,
           };
         })
@@ -212,7 +203,7 @@ export function useProposalActions({
       ]);
       return;
     } finally {
-      executingAccounts.delete(account);
+      busyAccounts.delete(account);
       setExecutingProposalId((current) => current === msgId ? null : current);
     }
     if (isAiAccount(account)) onConfirmed?.(msgId, proposal);

@@ -1,9 +1,75 @@
-import React from 'react';
-import { CircleAlert, TriangleAlert, Check, LoaderCircle, X } from 'lucide-react';
+import React, { useSyncExternalStore } from 'react';
+import { CircleAlert, TriangleAlert, Check, LoaderCircle, Undo2, X } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type { PersistedChatMessage, SettingsDiffItem } from '../../types/dayrhythm';
 
+import { rowKey, type ProposalSelection } from './proposalSelection';
+import { getUndoEntry, runUndo, subscribeUndo } from '../../app/aiUndoLog';
+import { isAiAccount } from '../../ai/memory/accountScope';
+
 type PendingProposal = NonNullable<PersistedChatMessage['pendingProposal']>;
+
+const fade = 'transition-opacity duration-200 motion-reduce:transition-none';
+
+/** A list row; with `selection` the whole row is the checkbox's 44px touch target. */
+export const ProposalRow: React.FC<{
+  list: string;
+  index?: number;
+  selection?: ProposalSelection;
+  className: string;
+  children: React.ReactNode;
+}> = ({ list, index, selection, className, children }) => {
+  if (!selection) return <li className={className}>{children}</li>;
+  const key = index === undefined ? list : rowKey(list, index);
+  const checked = !selection.deselected.has(key);
+  return (
+    <li>
+      <label className="flex items-center gap-1 min-h-[44px] cursor-pointer">
+        <span className="w-11 h-11 -ms-3 shrink-0 flex items-center justify-center">
+          <input
+            type="checkbox"
+            className="w-5 h-5 accent-[var(--dr-aqua)] cursor-pointer"
+            checked={checked}
+            disabled={selection.disabled}
+            onChange={() => selection.toggle(key)}
+          />
+        </span>
+        <div className={`${className} flex-1 min-w-0 ${fade} ${checked ? '' : 'opacity-50'}`}>{children}</div>
+      </label>
+    </li>
+  );
+};
+
+/** One tap reverts what this card wrote. Says up front when only part of it can be reverted. */
+export const ProposalUndoBar: React.FC<{ msgId: string }> = ({ msgId }) => {
+  const read = () => getUndoEntry(msgId);
+  const entry = useSyncExternalStore(subscribeUndo, read, read);
+  if (!entry || !isAiAccount(entry.account) || (entry.steps.length === 0 && entry.undone === 0)) return null;
+  const { state, total, undone, steps, error } = entry;
+  const count = (n: number) => <><bdi dir="ltr">{n}</bdi> من <bdi dir="ltr">{total}</bdi></>;
+  return (
+    <div className="flex items-center justify-between gap-2 min-h-[44px] text-xs" aria-live="polite">
+      <span className={error ? 'text-rose-300 sun:text-rose-700' : 'text-[var(--text-muted)]'}>
+        {error ?? (state === 'done'
+          ? undone === total ? 'تم التراجع' : <>تم التراجع عن {count(undone)} فقط</>
+          : steps.length + undone < total ? <>يمكن التراجع عن {count(steps.length + undone)}</> : null)}
+      </span>
+      {state !== 'done' && (
+        <button
+          type="button"
+          disabled={state === 'running'}
+          onClick={() => void runUndo(msgId)}
+          className="dr-press min-h-[44px] min-w-[44px] px-4 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+        >
+          {state === 'running'
+            ? <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin" aria-hidden="true" />
+            : <Undo2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />}
+          <span>تراجع</span>
+        </button>
+      )}
+    </div>
+  );
+};
 
 export const ProposalSettingsDiffPanel: React.FC<{
   displayedDiffs: SettingsDiffItem[];

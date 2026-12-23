@@ -9,7 +9,8 @@ import type {
 import { countProposalItems } from '../../services/geminiSanitizer/proposalPayload';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 import { ProposalActionLists } from './ProposalActionLists';
-import { ProposalFooterActions, ProposalSettingsDiffPanel } from './ProposalConfirmParts';
+import { ProposalFooterActions, ProposalRow, ProposalSettingsDiffPanel, ProposalUndoBar } from './ProposalConfirmParts';
+import { countSelectableRows, selectProposal, SETTINGS_ROW, toggleRow } from './proposalSelection';
 import { saveCorrectionMemory } from '../../ai/memoryStore';
 import { extractMemorySuggestion, refuseMemorySuggestion } from '../../ai/memory/suggestions';
 
@@ -59,14 +60,29 @@ export const ProposalConfirmBlock: React.FC<{
     proposal.settingsPatchProposal?.errors ?? settingsValidation?.errors ?? [];
   const [correctionSaved, setCorrectionSaved] = React.useState(false);
   const isMemorySuggestion = extractMemorySuggestion(proposal) !== null;
-  const totalProposalCount = countProposalItems(proposal, displayedDiffs.length || undefined);
+  const [deselected, setDeselected] = React.useState<ReadonlySet<string>>(() => new Set());
+  const selected = selectProposal(proposal, deselected);
+  const rowCount = countSelectableRows(proposal);
+  const selectedRows = countSelectableRows(selected);
+  // A single change needs no checkbox: cancel already covers it.
+  const selection = proposal.status === 'pending' && rowCount > 1
+    ? {
+        deselected,
+        toggle: (key: string) => setDeselected((prev) => toggleRow(prev, key)),
+        disabled: executingProposalId === msgId,
+      }
+    : undefined;
+  const settingsSelected = !deselected.has(SETTINGS_ROW);
+  const totalProposalCount = countProposalItems(selected, settingsSelected ? displayedDiffs.length || undefined : 0);
 
   const confirmDisabled =
     executingProposalId === msgId ||
+    (selection !== undefined && selectedRows === 0) ||
     (hasSettingsInput &&
+      settingsSelected &&
       displayedErrors.length > 0 &&
       displayedDiffs.length === 0 &&
-      countProposalItems(proposal, 0) === 0);
+      countProposalItems(selected, 0) === 0);
 
   return (
     <div dir="rtl" className="mt-3 pt-3 border-t border-[var(--dr-aqua)]/30 space-y-2.5">
@@ -96,6 +112,14 @@ export const ProposalConfirmBlock: React.FC<{
 
       <p className="text-xs text-[var(--text-muted)]">{proposal.summaryAr}</p>
 
+      {hasSettingsInput && selection && (
+        <ul className="text-xs">
+          <ProposalRow list={SETTINGS_ROW} selection={selection} className="text-ink font-medium">
+            تعديلات الإعدادات
+          </ProposalRow>
+        </ul>
+      )}
+
       {hasSettingsInput && (
         <ProposalSettingsDiffPanel
           displayedDiffs={displayedDiffs}
@@ -110,7 +134,15 @@ export const ProposalConfirmBlock: React.FC<{
         </p>
       )}
 
-      <ProposalActionLists proposal={proposal} language={language} />
+      <ProposalActionLists proposal={proposal} language={language} selection={selection} />
+
+      {selection && (
+        <p className="text-xs text-[var(--text-muted)]" aria-live="polite">
+          {selectedRows === 0 ? 'اختر عنصراً واحداً على الأقل' : <>المحدد <bdi dir="ltr">{selectedRows}</bdi> من <bdi dir="ltr">{rowCount}</bdi></>}
+        </p>
+      )}
+
+      {executingProposalId !== msgId && <ProposalUndoBar msgId={msgId} />}
 
       <ProposalFooterActions
         proposal={proposal}
@@ -119,7 +151,7 @@ export const ProposalConfirmBlock: React.FC<{
         confirmDisabled={confirmDisabled}
         correctionSaved={correctionSaved}
         isMemorySuggestion={isMemorySuggestion}
-        onConfirmClick={() => onConfirm(msgId, proposal)}
+        onConfirmClick={() => onConfirm(msgId, selected)}
         onCancelClick={() => { refuseMemorySuggestion(proposal); onCancel(msgId); }}
         onSaveCorrection={() => setCorrectionSaved(saveCorrectionMemory(proposal.summaryAr) !== null)}
       />

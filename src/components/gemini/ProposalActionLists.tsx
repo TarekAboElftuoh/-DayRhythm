@@ -5,19 +5,23 @@ import { formatTime24To12h } from '../../engines/prayerEngine';
 import { FluentEmoji } from '../FluentEmoji';
 import type { AppLanguage, PersistedChatMessage } from '../../types/dayrhythm';
 import { TimeText } from '../ui/TimeText';
-import { ProposalRuntimeLists, TaskDetails } from './ProposalRuntimeLists';
+import { ProposalRuntimeLists, RUNTIME_ROWS, TaskDetails } from './ProposalRuntimeLists';
+import { ProposalRow } from './ProposalConfirmParts';
+import type { ProposalSelection } from './proposalSelection';
+import { runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
 
 type PendingProposal = NonNullable<PersistedChatMessage['pendingProposal']>;
 
 export const ProposalActionLists: React.FC<{
   proposal: PendingProposal;
   language: AppLanguage;
-}> = ({ proposal, language }) => (
+  selection?: ProposalSelection;
+}> = ({ proposal, language, selection }) => (
   <>
     {proposal.actions.length > 0 && (
       <ul className="divide-y divide-hairline text-xs">
         {proposal.actions.map((act, idx) => (
-          <li key={`cal-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
+          <ProposalRow key={`cal-${idx}`} className="py-1.5 flex items-center justify-between gap-2" list="actions" index={idx} selection={selection}>
             <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
               <Calendar strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <bdi className="truncate">{act.title}</bdi>
@@ -38,7 +42,7 @@ export const ProposalActionLists: React.FC<{
                 </>
               )}
             </span>
-          </li>
+          </ProposalRow>
         ))}
       </ul>
     )}
@@ -53,7 +57,7 @@ export const ProposalActionLists: React.FC<{
               : '';
           const interval = mAct.operation === 'add' || mAct.operation === 'update' ? mAct.minimumDoseIntervalMinutes : undefined;
           return (
-            <li key={`med-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
+            <ProposalRow key={`med-${idx}`} className="py-1.5 flex items-center justify-between gap-2" list="medicationActions" index={idx} selection={selection}>
               <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
                 <Pill strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[var(--dr-success)]" aria-hidden="true" />
                 <span className="truncate">
@@ -83,7 +87,7 @@ export const ProposalActionLists: React.FC<{
                   </>
                 )}
               </span>
-            </li>
+            </ProposalRow>
           );
         })}
       </ul>
@@ -92,7 +96,7 @@ export const ProposalActionLists: React.FC<{
     {proposal.creativeActions && proposal.creativeActions.length > 0 && (
       <ul className="divide-y divide-hairline text-xs">
         {proposal.creativeActions.map((cAct, idx) => (
-          <li key={`cr-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
+          <ProposalRow key={`cr-${idx}`} className="py-1.5 flex items-center justify-between gap-2" list="creativeActions" index={idx} selection={selection}>
             <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
               {cAct.emoji ? (
                 <FluentEmoji emoji={cAct.emoji} size={14} className="shrink-0" />
@@ -104,7 +108,7 @@ export const ProposalActionLists: React.FC<{
             <span className="font-mono-tabular text-cyan-300 sun:text-cyan-700 shrink-0 text-xs">
               {cAct.operation === 'remove' ? 'حذف نشاط' : `${cAct.goalCount ?? cAct.weeklyGoalSessions ?? 3}× · ${cAct.sessionMinutes ?? 30} د`}
             </span>
-          </li>
+          </ProposalRow>
         ))}
       </ul>
     )}
@@ -128,7 +132,7 @@ export const ProposalActionLists: React.FC<{
                         ? 'إضافة مستقبلية'
                         : 'إضافة حالية';
           return (
-            <li key={`hab-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
+            <ProposalRow key={`hab-${idx}`} className="py-1.5 flex items-center justify-between gap-2" list="habitActions" index={idx} selection={selection}>
               <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
                 {anchorMeta?.emoji ? (
                   <FluentEmoji emoji={anchorMeta.emoji} size={14} className="shrink-0" />
@@ -143,7 +147,7 @@ export const ProposalActionLists: React.FC<{
               <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0 text-xs">
                 {opLabel}{hAct.durationMin ? ` · ${hAct.durationMin} د` : ''}
               </span>
-            </li>
+            </ProposalRow>
           );
         })}
       </ul>
@@ -152,7 +156,7 @@ export const ProposalActionLists: React.FC<{
     {proposal.taskActions && proposal.taskActions.length > 0 && (
       <ul className="divide-y divide-hairline text-xs">
         {proposal.taskActions.map((tAct, idx) => (
-          <li key={`task-${idx}`} className="py-1.5 space-y-0.5">
+          <ProposalRow key={`task-${idx}`} className="py-1.5 space-y-0.5" list="taskActions" index={idx} selection={selection}>
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
               <SquareCheckBig strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-indigo-300 sun:text-indigo-700" aria-hidden="true" />
@@ -163,7 +167,7 @@ export const ProposalActionLists: React.FC<{
             </span>
           </div>
           <TaskDetails task={tAct} language={language} />
-          </li>
+          </ProposalRow>
         ))}
       </ul>
     )}
@@ -171,7 +175,7 @@ export const ProposalActionLists: React.FC<{
     {proposal.memoryActions && proposal.memoryActions.length > 0 && (
       <ul className="divide-y divide-hairline text-xs">
         {proposal.memoryActions.map((memAct, idx) => (
-          <li key={`mem-${idx}`} className="py-1.5 space-y-0.5">
+          <ProposalRow key={`mem-${idx}`} className="py-1.5 space-y-0.5" list="memoryActions" index={idx} selection={selection}>
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-purple-300 sun:text-purple-700">
                 {memAct.operation === 'remove' ? 'حذف من الذاكرة الدائمة' : 'حفظ في الذاكرة الدائمة'}
@@ -179,11 +183,27 @@ export const ProposalActionLists: React.FC<{
               <span className="text-[var(--text-muted)]">{MEMORY_CATEGORY_LABELS[memAct.category] ?? 'قواعد عامة'}</span>
             </div>
             <div className="text-ink">{memAct.ruleText}</div>
-          </li>
+          </ProposalRow>
         ))}
       </ul>
     )}
 
-    <ProposalRuntimeLists proposal={proposal} />
+    {!selection ? <ProposalRuntimeLists proposal={proposal} /> : runtimeActionKeys.map((key) => {
+      const { icon, row } = RUNTIME_ROWS[key];
+      const items: unknown[] = proposal[key] ?? [];
+      return items.length === 0 ? null : (
+        <ul key={key} className="divide-y divide-hairline text-xs">
+          {items.map((item, idx) => {
+            const { title, detail } = row(item as never);
+            return (
+              <ProposalRow key={`${key}-${idx}`} className="py-1.5 flex items-center justify-between gap-2" list={key} index={idx} selection={selection}>
+                <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">{icon}<span className="truncate">{title}</span></span>
+                <span className="text-[var(--dr-aqua)] shrink-0 text-xs">{detail}</span>
+              </ProposalRow>
+            );
+          })}
+        </ul>
+      );
+    })}
   </>
 );
