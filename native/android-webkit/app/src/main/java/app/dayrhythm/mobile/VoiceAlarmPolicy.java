@@ -9,8 +9,9 @@ public final class VoiceAlarmPolicy {
     private static final Pattern MARKS = Pattern.compile("[\\p{M}\\p{Cf}ـ]");
     private static final Pattern MEDICINE = Pattern.compile(
             "💊|💉|🩹|دوا(?!م)|ادوي|علاج|جرع|حبوب|حباي|حقن|كبسول|انسولين|برشام|فيتامين"
+            + "|حب[ةه]|حبتين|حبتان|مضاد\\s*حيو|قطر[ةه]|مرهم|بخاخ|مسكن|شراب\\s*(?:ال)?كح|روشت[ةه]|تداوي"
             + "|(?<![a-z])(?:meds?|medications?|medicines?|treatments?|doses?|dosage|pills?"
-            + "|capsules?|tablets?|insulin|injections?|vitamins?)(?![a-z])");
+            + "|antibiotics?|inhalers?|capsules?|tablets?|insulin|injections?|vitamins?)(?![a-z])");
 
     private VoiceAlarmPolicy() {}
 
@@ -24,7 +25,8 @@ public final class VoiceAlarmPolicy {
         };
     }
 
-    private static boolean mentionsMedicine(String title) {
+    static boolean mentionsMedicine(String title) {
+        if (title == null) return false;
         String normalized = Normalizer.normalize(title, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
         return MEDICINE.matcher(MARKS.matcher(normalized).replaceAll("")).find();
     }
@@ -41,7 +43,13 @@ public final class VoiceAlarmPolicy {
     static boolean hasMedicationMarker(String alarmId, String key, String medicationId,
             String doseTime, String family) {
         return (medicationId != null && !medicationId.isEmpty()) || (doseTime != null && !doseTime.isEmpty())
-                || "medication".equalsIgnoreCase(family)
-                || (alarmId != null && alarmId.startsWith("med_")) || (key != null && key.startsWith("med_"));
+                || (family != null && ("medication".equalsIgnoreCase(family.trim()) || "med".equalsIgnoreCase(family.trim())))
+                || medicationIdPrefix(alarmId) || medicationIdPrefix(key);
+    }
+
+    private static boolean medicationIdPrefix(String id) {
+        if (id == null) return false;
+        String lower = id.trim().toLowerCase(Locale.ROOT);
+        return lower.startsWith("med_") || lower.startsWith("medication_");
     }
 }

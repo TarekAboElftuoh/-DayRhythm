@@ -105,14 +105,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         synchronized (ExactAlarmScheduler.class) {
             if (voiceFireTime > 0) {
                 String command = ACTION_MARK_DONE.equals(action) ? "done" : ACTION_SNOOZE.equals(action) ? "snooze" : "dismiss";
-                String family = QuickActionProcessor.soundFamilyFrom(fusionJson);
-                boolean quiet = SilencePolicy.silences(context, kind, alarmId, fusionJson)
-                        || SilencePolicy.vibrateOnly(context, family) || SilencePolicy.isBedtime(alarmId, identity.occurrenceKey)
-                        || QuickActionProcessor.fusionMuted(SilencePolicy.nightFusion(context, kind, alarmId, fusionJson));
-                if (!VoiceAlarmPolicy.isVoiceCommandAllowed(kind, title, quiet, command)
-                        || VoiceAlarmPolicy.hasMedicationMarker(alarmId, identity.occurrenceKey, medId, doseTime, family)
-                        || !intent.hasExtra(EXTRA_NOTIF_ID)
-                        || !matchesVoiceAlert(context, notifId, identity, voiceFireTime)) return;
+                if (VoiceAlertGate.eligibleFireTime(context, intent, command) != voiceFireTime) return;
             }
             if (ACTION_DISMISS.equals(action)) {
                 QuickActionProcessor.onDismiss(context, notifId, kind, identity);
@@ -141,16 +134,6 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         }
     }
 
-    private static boolean matchesVoiceAlert(Context context, int notifId, AlertIdentity id, long firedAtMs) {
-        long age = System.currentTimeMillis() - firedAtMs;
-        if (age < 0 || age >= 60_000L) return false;
-        for (ActiveAlertStore.Entry entry : ActiveAlertStore.all(context)) {
-            AlertIdentity live = entry.identity;
-            if (entry.notifId == notifId) return entry.firedAtMs == firedAtMs && live.medicationId.isEmpty()
-                    && live.kind.equals(id.kind) && live.alertId.equals(id.alertId) && live.occurrenceKey.equals(id.occurrenceKey);
-        }
-        return false;
-    }
     static String fusionJsonFrom(JSONObject item) {
         return QuickActionProcessor.fusionJsonFrom(item);
     }

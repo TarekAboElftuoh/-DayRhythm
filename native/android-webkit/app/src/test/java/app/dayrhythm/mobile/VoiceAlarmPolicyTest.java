@@ -2,6 +2,7 @@ package app.dayrhythm.mobile;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -44,6 +45,8 @@ public class VoiceAlarmPolicyTest {
         for (String kind : new String[] {"task", "habit", "event", "calendar", "meeting_event"}) {
             for (String word : new String[] {"دواء", "دوا", "الدوا", "علاج", "جرعة", "جُـرْعَة", "حبوب",
                     "كبسولة", "أنسولين", "إنسولين", "برشام", "فيتامين", "حباية", "حقنة", "أدوية",
+                    "حبة الضغط", "حبتين بنادول", "مضاد حيوي", "قطرة العين", "مرهم", "بخاخ الربو",
+                    "مسكن", "شراب الكحة", "روشتة", "التداوي", "antibiotic", "inhaler", "دَواء",
                     "💊", "💉", "🩹", "med", "MEDS", "medicine", "Medication", "treatment", "dose",
                     "pills", "pill", "capsule", "insulin", "vitamin", "tablet", "injection"}) {
                 assertBlocked(kind, "موعد " + word + " المساء", false);
@@ -73,5 +76,40 @@ public class VoiceAlarmPolicyTest {
                 assertFalse(kind, VoiceAlarmPolicy.isVoiceCommandAllowed(kind, title, false, command));
             }
         }
+    }
+
+    @Test public void vibrateOnlyFajrRejectsMicAndCommandsEvenWhenPrayerCanRing() {
+        AlertIdentity fajr = new AlertIdentity("prayer_fajr", "alarm", "prayer", "");
+        AlertIdentity noon = new AlertIdentity("prayer_noon", "alarm", "prayer", "");
+        for (String command : new String[] {null, "done", "dismiss", "snooze"}) {
+            for (String family : new String[] {"prayer", ""}) {
+                assertFalse(VoiceAlertGate.allowed(fajr, "صلاة", null, null, family, false,
+                        resolved -> !"prayer".equals(resolved), command));
+                assertTrue(VoiceAlertGate.allowed(noon, "صلاة", null, null, family, false,
+                        resolved -> !"prayer".equals(resolved), command));
+            }
+        }
+    }
+
+    @Test public void micAndCommandsShareBodyAndMarkerChecks() {
+        AlertIdentity task = new AlertIdentity("", "task", "task", "");
+        for (String command : new String[] {null, "done", "dismiss", "snooze"}) {
+            assertFalse(VoiceAlertGate.allowed(task, "موعد", "حقنة", "", "", false, f -> false, command));
+            assertFalse(VoiceAlertGate.allowed(task, "موعد", "", "08:00", "", false, f -> false, command));
+            assertFalse(VoiceAlertGate.allowed(task, "موعد", "", "", "", true, f -> false, command));
+        }
+        assertTrue(VoiceAlarmPolicy.hasMedicationMarker(" Medication_123", "", "", "", ""));
+        assertTrue(VoiceAlarmPolicy.hasMedicationMarker("", "", "", "", "med"));
+    }
+
+    @Test public void openingOrRecreatingCardDoesNotRestartMicWindow() {
+        long fired = 1_000_000L;
+        assertEquals(60_000, VoiceAlertGate.remainingMs(fired, fired));
+        assertEquals(15_000, VoiceAlertGate.remainingMs(fired, fired + 45_000));
+        assertEquals(1, VoiceAlertGate.remainingMs(fired, fired + 59_999));
+        assertEquals(0, VoiceAlertGate.remainingMs(fired, fired + 60_000));
+        assertEquals(0, VoiceAlertGate.remainingMs(fired, fired + 80_000));
+        assertEquals(0, VoiceAlertGate.remainingMs(fired, fired - 1));
+        assertEquals(0, VoiceAlertGate.remainingMs(0, 10));
     }
 }
