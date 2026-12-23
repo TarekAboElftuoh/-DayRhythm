@@ -97,7 +97,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     emitCrossDeviceSync,
   });
 
-  // Handle PWA Home Screen App Shortcuts (/?action=water | meeting | voice)
+  // Handle PWA Home Screen App Shortcuts (/?action=water | meeting)
   // URL shortcut & open-assistant effects moved to useAppMiscHandlers
 
   // Active Water Cup & Multi-Dose Medication Reminder Engine (fires every 5s/30s tick, respects Fasting & Silence Sanctuaries)
