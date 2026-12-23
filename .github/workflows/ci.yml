@@ -25,9 +25,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Run Android local tests
+      - name: Copy DayRhythm icons into Android resources
+        run: |
+          mkdir -p native/android-webkit/app/src/main/res/mipmap-xxxhdpi
+          mkdir -p native/android-webkit/app/src/main/res/mipmap-xhdpi
+          cp public/pwa-512x512.png native/android-webkit/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp public/pwa-512x512.png native/android-webkit/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          cp public/pwa-192x192.png native/android-webkit/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp public/pwa-192x192.png native/android-webkit/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+      - name: Run Android medication-safety and unit tests
         working-directory: native/android-webkit
-        run: gradle :app:testDebugUnitTest
+        run: |
+          gradle :app:testDebugUnitTest
+          # Fails when the policy tests did not run at all, not only when one breaks.
+          grep -o '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/TEST-app.dayrhythm.mobile.VoiceAlarmPolicyTest.xml
 
   typecheck-and-build:
     name: TypeScript check & build

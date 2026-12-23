@@ -130,6 +130,13 @@ jobs:
           cp public/pwa-512x512.png native/android-webkit/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
           cp public/pwa-192x192.png native/android-webkit/app/src/main/res/mipmap-xhdpi/ic_launcher.png
           cp public/pwa-192x192.png native/android-webkit/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+      # Before the keystore decode: build.gradle rejects a keystore path without its passwords.
+      - name: Run Android medication-safety and unit tests
+        working-directory: native/android-webkit
+        run: |
+          gradle :app:testReleaseUnitTest
+          # Fails when the policy tests did not run at all, not only when one breaks.
+          grep -o '<testsuite [^>]*' app/build/test-results/testReleaseUnitTest/TEST-app.dayrhythm.mobile.VoiceAlarmPolicyTest.xml
       - name: Decode Android release signing keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
