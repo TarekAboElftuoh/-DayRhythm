@@ -74,9 +74,10 @@ final class LocalLlmEngine {
         if (isRinging()) return "alarm_active";
         JSONObject spec = pack.llm;
         String prompt = formatPrompt(spec.getString("profile"), json.getJSONArray("messages"));
-        String schema = json.getJSONObject("jsonSchema").toString();
+        JSONObject schema = json.isNull("jsonSchema") ? new JSONObject() : json.getJSONObject("jsonSchema");
         int maxTokens = json.getInt("maxTokens");
-        if (schema.length() > 16384 || maxTokens < 1 || maxTokens > 1024) throw new JSONException("bounds");
+        if (schema.toString().length() > 16384 || maxTokens < 1 || maxTokens > 1024) throw new JSONException("bounds");
+        byte[] options = generationOptions(json, schema);
 
         String modelName = spec.getString("model");
         AiPackManifest.PackFile file = null;
@@ -92,14 +93,28 @@ final class LocalLlmEngine {
             if (model == 0) return "model_load_failed";
         }
         int result = NativeLlm.generate(model, cancellation, prompt.getBytes(StandardCharsets.UTF_8),
-                schema.getBytes(StandardCharsets.UTF_8), spec.getInt("ctx"), maxTokens, request);
+                options, spec.getInt("ctx"), maxTokens, request);
         return switch (result) {
-            case NativeLlm.STOP -> request.validJson() ? "stop" : "invalid_json";
+            case NativeLlm.STOP -> schema.length() == 0 || request.validJson() ? "stop" : "invalid_json";
             case NativeLlm.LENGTH -> "length";
             case NativeLlm.ABORT -> "abort";
             case NativeLlm.CONTEXT_FULL -> "context_length";
             default -> "inference_failed";
         };
+    }
+
+    private static Double number(JSONObject json, String key) {
+        Object value = json.opt(key);
+        return value instanceof Number n && Double.isFinite(n.doubleValue()) ? n.doubleValue() : null;
+    }
+
+    private static byte[] generationOptions(JSONObject json, JSONObject schema) throws JSONException {
+        Double penalty = number(json, "repeat_penalty");
+        JSONObject options = new JSONObject().put("jsonSchema", schema)
+                .put("temperature", number(json, "temperature"))
+                .put("top_p", number(json, "top_p"))
+                .put("repeat_penalty", penalty != null ? penalty : number(json, "repeatPenalty"));
+        return options.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     private static String formatPrompt(String profile, JSONArray messages) throws JSONException {

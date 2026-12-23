@@ -29,7 +29,7 @@ final class NativeLlm {
     static native void destroyCancellation(long cancellation);
     static native long load(String path, long cancellation);
     static native void unload(long model);
-    static native int generate(long model, long cancellation, byte[] prompt, byte[] schema,
+    static native int generate(long model, long cancellation, byte[] prompt, byte[] options,
                                int contextSize, int maxTokens, Stream stream);
 
     interface Stream {

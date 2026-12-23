@@ -41,6 +41,7 @@ public class MainActivity extends ComponentActivity {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private WebView webView;
+    final AppWebChromeClient.Microphone microphone = new AppWebChromeClient.Microphone(this);
     private final OnBackPressedCallback webBack = new OnBackPressedCallback(false) {
         @Override public void handleOnBackPressed() {
             MainWebViewFactory.handleBackPress(webView, () -> moveTaskToBack(true));
@@ -98,9 +99,7 @@ public class MainActivity extends ComponentActivity {
         webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('dayrhythm:native-quick-actions'));", null);
     }
 
-    WebView webView() {
-        return webView;
-    }
+    WebView webView() { return webView; }
 
     public void evaluateJavascriptInWebView(String script) {
         MainWebViewFactory.evaluateJavascript(webView, script);
@@ -182,6 +181,7 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onDestroy() {
+        microphone.finish(false);
         isInForeground = false;
         if (activeInstance == this) activeInstance = null;
         CookieManager.getInstance().flush();

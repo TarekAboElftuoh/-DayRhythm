@@ -34,8 +34,9 @@ internal sealed class LocalLlmService : IDisposable
         _dispatch = dispatchEvent;
         _idleTimer = new Timer(_ => OnIdleTimeout(), null, Timeout.Infinite, Timeout.Infinite);
     }
-
-    internal void Prompt(string reqId, string packId, string messagesJson, string jsonSchemaJson, int maxTokens)
+    internal readonly record struct Sampling(double? Temperature, double? TopP, double? RepeatPenalty);
+    internal void Prompt(string reqId, string packId, string messagesJson, string jsonSchemaJson, int maxTokens,
+                         Sampling sampling = default)
     {
         string safeReqId = reqId ?? "";
         if (_disposed) { EmitChunk(safeReqId, "", true, null, "engine_unavailable"); return; }
@@ -50,7 +51,7 @@ internal sealed class LocalLlmService : IDisposable
             _activeReqId = safeReqId;
         }
         _idleTimer.Change(Timeout.Infinite, Timeout.Infinite);
-        _ = Task.Run(() => RunPromptAsync(safeReqId, targetPack, messagesJson, jsonSchemaJson, maxTokens, cts));
+        _ = Task.Run(() => RunPromptAsync(safeReqId, targetPack, messagesJson, jsonSchemaJson, maxTokens, sampling, cts));
     }
 
     internal void Abort(string reqId)
@@ -89,7 +90,7 @@ internal sealed class LocalLlmService : IDisposable
     }
 
     private async Task RunPromptAsync(
-        string reqId, string packId, string messagesJson, string schemaJson, int maxTokens, CancellationTokenSource cts)
+        string reqId, string packId, string messagesJson, string schemaJson, int maxTokens, Sampling sampling, CancellationTokenSource cts)
     {
         CancellationToken ct = cts.Token;
         try { await _gate.WaitAsync(ct).ConfigureAwait(false); }
@@ -105,7 +106,7 @@ internal sealed class LocalLlmService : IDisposable
                 EmitChunk(reqId, "", true, aborted ? "aborted" : null, aborted ? null : startErr);
                 return;
             }
-            await StreamChatAsync(reqId, messagesJson, schemaJson, maxTokens, ct).ConfigureAwait(false);
+            await StreamChatAsync(reqId, messagesJson, schemaJson, maxTokens, sampling, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { EmitChunk(reqId, "", true, "aborted", null); }
         catch (Exception ex)
@@ -121,9 +122,9 @@ internal sealed class LocalLlmService : IDisposable
         }
     }
 
-    private async Task StreamChatAsync(string reqId, string messagesJson, string schemaJson, int maxTokens, CancellationToken ct)
+    private async Task StreamChatAsync(string reqId, string messagesJson, string schemaJson, int maxTokens, Sampling sampling, CancellationToken ct)
     {
-        string body = BuildRequestBody(messagesJson, schemaJson, maxTokens);
+        string body = BuildRequestBody(messagesJson, schemaJson, maxTokens, sampling);
         using var req = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{_host.Port}/v1/chat/completions");
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _host.ApiKey);
         req.Content = new StringContent(body, Encoding.UTF8, "application/json");
@@ -164,15 +165,12 @@ internal sealed class LocalLlmService : IDisposable
         EmitChunk(reqId, pending.ToString(), true, error == null ? finishReason ?? "stop" : null, error);
     }
 
-    private static async Task<string> ReadHttpErrorAsync(HttpResponseMessage resp, CancellationToken ct)
-    {
-        return ErrorCode(await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "http_" + (int)resp.StatusCode);
-    }
-
+    private static async Task<string> ReadHttpErrorAsync(HttpResponseMessage resp, CancellationToken ct) =>
+        ErrorCode(await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "http_" + (int)resp.StatusCode);
     private static string ErrorCode(string detail, string fallback) =>
         detail.Contains("exceed_context_size", StringComparison.Ordinal) ? "context_length" : fallback;
 
-    private static string BuildRequestBody(string messagesJson, string schemaJson, int maxTokens)
+    private static string BuildRequestBody(string messagesJson, string schemaJson, int maxTokens, Sampling sampling)
     {
         using var messages = JsonDocument.Parse(string.IsNullOrWhiteSpace(messagesJson) ? "[]" : messagesJson);
         using var schema = JsonDocument.Parse(string.IsNullOrWhiteSpace(schemaJson) ? "{}" : schemaJson);
@@ -183,17 +181,19 @@ internal sealed class LocalLlmService : IDisposable
             ["max_tokens"] = Math.Clamp(maxTokens > 0 ? maxTokens : 512, 16, 2048),
             ["chat_template_kwargs"] = new { enable_thinking = false },
         };
-        // An empty schema means free chat: no response_format at all, and looser sampling.
-        if (schema.RootElement.ValueKind == JsonValueKind.Object && schema.RootElement.EnumerateObject().MoveNext())
+        bool structured = schema.RootElement.ValueKind == JsonValueKind.Object && schema.RootElement.EnumerateObject().MoveNext();
+        if (structured)
         {
-            body["temperature"] = 0.1;
             var format = new { name = "response", strict = true, schema = schema.RootElement };
             body["response_format"] = new { type = "json_schema", json_schema = format };
         }
+        if (structured && sampling == default) body["temperature"] = 0.1;
         else
         {
-            (body["temperature"], body["top_p"]) = (0.3, 0.8);
-            (body["repeat_penalty"], body["repeat_last_n"]) = (1.05, 32);
+            body["temperature"] = Math.Clamp(sampling.Temperature ?? 0.3, 0, 1.5);
+            body["top_p"] = Math.Clamp(sampling.TopP ?? 0.8, 0.1, 1);
+            body["repeat_penalty"] = Math.Clamp(sampling.RepeatPenalty ?? 1.05, 1, 1.4);
+            body["repeat_last_n"] = 32;
         }
         return JsonSerializer.Serialize(body);
     }

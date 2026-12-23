@@ -174,7 +174,13 @@ namespace DayRhythm
             string messagesJson = message.TryGetProperty("messages", out var msgEl) ? msgEl.GetRawText() : "[]";
             string schemaJson = message.TryGetProperty("jsonSchema", out var schEl) ? schEl.GetRawText() : "";
             int maxTokens = message.TryGetProperty("maxTokens", out var maxEl) && maxEl.TryGetInt32(out int mt) ? mt : 512;
-            GetLocalLlmService().Prompt(reqId, packId, messagesJson, schemaJson, maxTokens);
+            double? Number(string key) =>
+                message.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number
+                && value.TryGetDouble(out double n) && double.IsFinite(n) ? n : null;
+
+            var sampling = new LocalLlmService.Sampling(Number("temperature"), Number("top_p"),
+                Number("repeat_penalty") ?? Number("repeatPenalty"));
+            GetLocalLlmService().Prompt(reqId, packId, messagesJson, schemaJson, maxTokens, sampling);
         }
 
         private void DispatchAiEvent(string eventName, object detail)

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include <mutex>
 #include <new>
@@ -89,7 +90,7 @@ class Stream {
 };
 
 int generate(JNIEnv* env, llama_model* model, Cancellation* cancel, const std::string& chat,
-             const std::string& schema, int context_size, int max_tokens, Stream& stream) {
+             const std::string& options, int context_size, int max_tokens, Stream& stream) {
   if (is_cancelled(cancel)) return aborted;
   if (context_size < 256 || context_size > 8192 || max_tokens >= context_size) return context_full;
   // Qwen3.5 generation prefix with enable_thinking=false.
@@ -102,8 +103,12 @@ int generate(JNIEnv* env, llama_model* model, Cancellation* cancel, const std::s
     return error;
   }
 
-  const std::string grammar = json_schema_to_grammar(common_json::parse(schema), true);
-  if (grammar.empty()) return error;
+  const auto request = common_json::parse(options);
+  const auto& schema = request.contains("jsonSchema") ? request.at("jsonSchema") : request;
+  auto sample = [&](const char* key, double fallback, double low, double high) -> float {
+    const double value = request.value(key, fallback);
+    return static_cast<float>(std::isfinite(value) ? std::clamp(value, low, high) : fallback);
+  };
   auto params = llama_context_default_params();
   params.n_ctx = context_size;
   params.n_batch = batch_size;
@@ -120,17 +125,25 @@ int generate(JNIEnv* env, llama_model* model, Cancellation* cancel, const std::s
   const std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler(
       llama_sampler_chain_init(llama_sampler_chain_default_params()), llama_sampler_free);
   if (!sampler) return error;
-  auto* constrained = llama_sampler_init_grammar(vocab, grammar.c_str(), "root");
-  if (!constrained) return error;
-  llama_sampler_chain_add(sampler.get(), constrained);
-  // Tool routing is a `oneOf` schema and stays greedy. Free chat (the reply envelope) loops under greedy sampling.
-  if (schema.find("\"oneOf\"") != std::string::npos) {
+  if (!schema.empty()) {
+    const std::string grammar = json_schema_to_grammar(schema, true);
+    if (grammar.empty()) return error;
+    auto* constrained = llama_sampler_init_grammar(vocab, grammar.c_str(), "root");
+    if (!constrained) return error;
+    llama_sampler_chain_add(sampler.get(), constrained);
+  }
+  // Preserve greedy tool routing unless the caller explicitly selects sampling.
+  const bool custom = request.contains("temperature") || request.contains("top_p") || request.contains("repeat_penalty");
+  if (!custom && options.find("\"oneOf\"") != std::string::npos) {
     llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
   } else {
-    llama_sampler_chain_add(sampler.get(), llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 32, 1.05f, 0.0f, 0.0f));
-    llama_sampler_chain_add(sampler.get(), llama_sampler_init_top_p(0.8f, 1));
-    llama_sampler_chain_add(sampler.get(), llama_sampler_init_temp(0.3f));
-    llama_sampler_chain_add(sampler.get(), llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+    const float penalty = sample("repeat_penalty", 1.05, 1.0, 1.4);
+    const float temp = sample("temperature", 0.3, 0.0, 1.5);
+    llama_sampler_chain_add(sampler.get(), llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 32, penalty, 0.0f, 0.0f));
+    llama_sampler_chain_add(sampler.get(), llama_sampler_init_top_p(sample("top_p", 0.8, 0.1, 1.0), 1));
+    if (temp > 0) llama_sampler_chain_add(sampler.get(), llama_sampler_init_temp(temp));
+    llama_sampler_chain_add(sampler.get(), temp > 0 ? llama_sampler_init_dist(LLAMA_DEFAULT_SEED)
+                                                   : llama_sampler_init_greedy());
   }
 
   int active_threads = params.n_threads;
@@ -202,16 +215,16 @@ Java_app_dayrhythm_mobile_NativeLlm_unload(JNIEnv*, jclass, jlong model) {
 
 extern "C" JNIEXPORT jint JNICALL
 Java_app_dayrhythm_mobile_NativeLlm_generate(JNIEnv* env, jclass, jlong model, jlong cancellation,
-    jbyteArray prompt, jbyteArray schema, jint context_size, jint max_tokens, jobject callback) {
+    jbyteArray prompt, jbyteArray options, jint context_size, jint max_tokens, jobject callback) {
   try {
     const std::string prompt_bytes = read_bytes(env, prompt);
     if (env->ExceptionCheck()) return error;
-    const std::string schema_bytes = read_bytes(env, schema);
+    const std::string option_bytes = read_bytes(env, options);
     if (env->ExceptionCheck()) return error;
     Stream stream(env, callback);
     if (!stream.ready()) return error;
     return generate(env, reinterpret_cast<llama_model*>(model), reinterpret_cast<Cancellation*>(cancellation),
-                    prompt_bytes, schema_bytes, context_size, max_tokens, stream);
+                    prompt_bytes, option_bytes, context_size, max_tokens, stream);
   } catch (...) {
     return error;
   }
