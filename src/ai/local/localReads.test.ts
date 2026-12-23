@@ -113,7 +113,7 @@ describe('prayer times and medicine stay protected', () => {
     });
     const local = new Set(Object.keys(localSettingsProperties()));
     expect(gemini.filter((key) => key !== 'summaryAr' && !local.has(key)).sort())
-      .toEqual(['currentCityName', 'currentLat', 'currentLng', 'currentTimeZone', 'prayerDurations', 'prayerDurations']);
+      .toEqual(['currentCityName', 'currentLat', 'currentLng', 'currentTimeZone']);
   });
 
   it.each(['خلي صلاة الفجر 45 دقيقة', 'غير ميعاد العصر', 'قدم أذان المغرب'])('refuses "%s" without the model', async (text) => {

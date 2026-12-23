@@ -37,6 +37,7 @@ import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchVali
 
 import type { GeminiFunctionCall } from './callParser';
 import { collectProposalFragments, hasRegisteredCall } from '../../ai/registry';
+import { hasProposalPayload } from './proposalPayload';
 
 export function extractPendingProposalFromFunctionCalls(
   fnCalls?: GeminiFunctionCall[],
@@ -96,14 +97,16 @@ export function extractPendingProposalFromFunctionCalls(
       (typeof profileSummaryAr === 'string' && profileSummaryAr) ||
       'تعديل إعدادات التطبيق';
 
-    settingsPatchProposal = {
-      summaryAr: settingsSummary,
-      patch: validation.normalizedPatch,
-      diffs: validation.diffs,
-      warnings: validation.warnings.length > 0 ? validation.warnings : undefined,
-      errors: validation.errors.length > 0 ? validation.errors : undefined,
-      blockedKeys: validation.blockedKeys.length > 0 ? validation.blockedKeys : undefined,
-    };
+    if (validation.hasChanges) {
+      settingsPatchProposal = {
+        summaryAr: settingsSummary,
+        patch: validation.normalizedPatch,
+        diffs: validation.diffs,
+        warnings: validation.warnings.length > 0 ? validation.warnings : undefined,
+        errors: validation.errors.length > 0 ? validation.errors : undefined,
+        blockedKeys: validation.blockedKeys.length > 0 ? validation.blockedKeys : undefined,
+      };
+    }
 
     if (Object.keys(validation.profilePatch).length > 0) {
       profileUpdates = validation.profilePatch;
@@ -125,6 +128,8 @@ export function extractPendingProposalFromFunctionCalls(
     status: 'pending',
     fromTextFallback: isFromFallback || undefined,
   };
+
+  if (!hasProposalPayload(rawProposal)) return undefined;
 
   const guardCtx: GeminiScheduleGuardContext | null =
     options?.guardContext ??

@@ -136,7 +136,7 @@ const VoiceCalibrationSheet: React.FC<{ open: boolean; onClose: () => void }> = 
 const currentUid = () => getAiAccount().uid;
 
 /** The one entry point: the sheet mounts on first open, and starts over when the account changes. */
-export const VoiceCalibrationEntry: React.FC<{ canExport?: boolean }> = () => {
+export const VoiceCalibrationEntry: React.FC = () => {
   const uid = useSyncExternalStore(subscribeAiAccount, currentUid, currentUid);
   const [open, setOpen] = useState(false);
   const [visited, setVisited] = useState(false);

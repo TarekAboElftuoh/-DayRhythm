@@ -91,7 +91,7 @@ export const LocalAiSectionView: React.FC<LocalAiSectionViewProps> = ({ model })
 
           <VoiceprintCard voicePackReady={packs['voice-owner']?.state === 'ready'} />
 
-          <VoiceCalibrationEntry canExport={platform !== 'android'} />
+          <VoiceCalibrationEntry />
         </div>
       )}
     </SettingsCard>

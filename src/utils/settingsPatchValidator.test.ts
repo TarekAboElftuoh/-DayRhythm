@@ -226,22 +226,24 @@ describe('settingsPatchValidator', () => {
     expect(schemaText).toContain('فيتامين د: auto-nearest');
   });
 
-  it('maps legacy silence patches onto stored prayerDurations, stably across re-validation', () => {
-    const prayerDurations = { fajr: 40, dhuhr: 20, asr: 20, maghrib: 20, isha: 20, jumuah: 50 };
-    const profile = { ...DEFAULT_LIFE_PROFILE, prayerDurations };
-    const first = validateAndNormalizeSettingsPatch(profile, { prayerSilenceMinutes: 25, fajrSilenceMinutes: 15 });
-    expect(first.profilePatch.prayerDurations).toEqual({ fajr: 30, dhuhr: 25, asr: 25, maghrib: 25, isha: 25, jumuah: 50 });
-    expect(first.warnings).toHaveLength(1);
-    expect(first.affectsAlarms).toBe(true);
-    const again = validateAndNormalizeSettingsPatch(profile, { ...first.profilePatch, ...first.normalizedPatch });
-    expect(again.profilePatch.prayerDurations).toEqual(first.profilePatch.prayerDurations);
-  });
-
-  it('clamps prayerDurations to range and lets them beat legacy keys', () => {
-    const res = validateAndNormalizeSettingsPatch(DEFAULT_LIFE_PROFILE, {
-      prayerSilenceMinutes: 30,
-      prayerDurations: { asr: 22, jumuah: 90 },
+  it('blocks prayerDurations, adhanMinutes, and legacy silence keys with an Arabic note', () => {
+    const mixed = validateAndNormalizeSettingsPatch(DEFAULT_LIFE_PROFILE, {
+      prayerDurations: { fajr: 30, dhuhr: 25 }, adhanMinutes: 300,
+      prayerSilenceMinutes: 25, fajrSilenceMinutes: 35, phoneChargeLimitPct: 85,
     });
-    expect(res.profilePatch.prayerDurations).toMatchObject({ dhuhr: 30, asr: 22, jumuah: 60 });
+    expect(mixed.blockedKeys).toEqual(
+      expect.arrayContaining(['prayerDurations', 'adhanMinutes', 'prayerSilenceMinutes', 'fajrSilenceMinutes'])
+    );
+    expect(mixed.warnings.some((w) => w.includes('مواقيت الأذان ومدد الصلاة محمية'))).toBe(true);
+    expect(mixed.profilePatch.prayerDurations).toBeUndefined();
+    expect(mixed.normalizedPatch.prayerDurations).toBeUndefined();
+    expect(mixed.appSettingsPatch.phoneChargeLimitPct).toBe(85);
+
+    const prayerOnly = validateAndNormalizeSettingsPatch(DEFAULT_LIFE_PROFILE, {
+      prayerDurations: { asr: 22, jumuah: 60 }, adhanMinutes: 720,
+    });
+    expect(prayerOnly.hasChanges).toBe(false);
+    expect(prayerOnly.profilePatch).toEqual({});
+    expect(prayerOnly.blockedKeys).toEqual(['prayerDurations', 'adhanMinutes']);
   });
 });

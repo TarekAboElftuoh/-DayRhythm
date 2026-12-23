@@ -24,7 +24,7 @@ import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchVali
 import { cleanDisplayMessageText } from '../../services/geminiClient';
 import { getAiAccount, isAiAccount, type AiAccountScope } from '../../ai/memory/accountScope';
 import { keepUnfinished } from './partialProposal';
-import { hasProposalPayload, runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
+import { countProposalItems, hasProposalPayload, runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
 
 interface UseProposalActionsArgs {
   lifeProfile: LifeProfile;
@@ -138,6 +138,8 @@ export function useProposalActions({
               onApplyProfileUpdates(validated.profilePatch);
             }
           }
+        } else if (countProposalItems(proposal, 0) === 0) {
+          throw new Error(validated.warnings[0] ?? validated.errors[0] ?? 'لا توجد تعديلات قابلة للتنفيذ');
         }
       }
       done.push('settingsPatchProposal', 'appSettings', 'profileUpdates');
