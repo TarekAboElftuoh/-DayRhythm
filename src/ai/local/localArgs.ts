@@ -1,4 +1,5 @@
 /** Turns the model's rough tool call into exact arguments, or into one short question when a detail is missing. */
+import { invalidTitle } from '../router/inquiry';
 import { normalizePhrase } from '../egyptian/normalize';
 import { calendarItem, taskItem } from './localSchedule';
 import { cleanTitle, numbersIn, onlySaid, timesWereSaid, validOnly, type Item } from './localDetails';
@@ -65,7 +66,19 @@ function habitItem(item: Item, r: ItemRequest, target: LiveItem | undefined): Fi
   }
   const { anchor, recurrence } = r.when;
   const link = anchor && ANCHOR[`${anchor.relation === 'before' ? 'before' : 'after'} ${anchor.prayer}`];
+  if (anchor && (!link || anchor.relation === 'at' || anchor.offsetMinutes)) {
+    return { ask: 'محتاج أعرف أربط العادة بعد أنهي صلاة؟ ينفع كمان قبل المغرب.' };
+  }
   if (link) out.anchor = link;
+  else {
+    const clean = normalizePhrase(r.text);
+    const wake = /صحيان|استيقاظ|اصحي|الصبح/u.test(clean);
+    const named = wake || /نوم|انام|شروق|ضحي|شمس|الظهر|المسا|فاضي|فراغ/u.test(clean);
+    if (!named || (out.anchor === 'after-wake' && !wake)) delete out.anchor;
+    if (out.operation === 'add' && !out.anchor) {
+      return { ask: 'محتاج أعرف أربط العادة بإيه؟ مثلًا بعد الفجر ولا بعد ما تصحى؟' };
+    }
+  }
   if (r.single && r.when.spanMin) out.durationMin = r.when.spanMin;
   else if (typeof out.durationMin === 'number' && !numbersIn(r.text).has(out.durationMin)) delete out.durationMin;
   if (typeof recurrence === 'object') out.daysOfWeek = [recurrence.weekday];
@@ -144,6 +157,7 @@ function fixItem(tool: string, raw: Item, r: ItemRequest): FixedItem {
     // Executors write the title back, so an echo of it must be the stored one unless this is a rename.
     if (spec.kind !== 'memory' || raw.operation === 'remove') {
       const renamed = raw.operation === 'update' && RENAME.test(normalizePhrase(r.text)) && item[spec.title];
+      if (renamed && invalidTitle(String(item[spec.title]))) return { ask: 'محتاج أعرف الاسم الجديد إيه؟' };
       if (!renamed) item[spec.title] = target.title;
     }
   }

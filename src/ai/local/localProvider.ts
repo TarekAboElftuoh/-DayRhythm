@@ -1,4 +1,5 @@
 /** Tier-2: the on-device model. Returns a `GeminiRound`, the same shape the cloud model returns. */
+import { inquiryReply, missingName } from '../router/inquiry';
 import type { GeminiRound } from '../toolLoop';
 import { buildLocalMessages, type LocalExample, type LocalPromptContext } from './localPrompt';
 import { buildLocalSchema, matchesSchema, type JsonSchema } from './toolJsonSchema';
@@ -37,5 +38,9 @@ export async function generateLocalRound(
   const messages = buildLocalMessages(request.text, request.tools, request.context, request.examples);
   const raw = await complete({ messages, jsonSchema: schema, maxTokens: MAX_TOKENS, packId: LOCAL_MODEL, ...TOOL_SAMPLING }, signal);
   signal.throwIfAborted();
-  return parseLocalReply(raw, schema);
+  const round = parseLocalReply(raw, schema);
+  if (round.parts[0]?.functionCall && (inquiryReply(request.text) || missingName(request.text))) {
+    return { parts: [], model: LOCAL_MODEL, declined: true };
+  }
+  return round;
 }

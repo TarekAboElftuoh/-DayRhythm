@@ -3,6 +3,7 @@ import { normalizeEgyptian } from '../egyptian/normalize';
 import { parseEgyptian, type EgyptianParseContext } from '../egyptian/parse';
 import { nextDateFor, nextWeekday } from '../local/localWhen';
 import type { LearnedCommand } from '../memory/aliasStore';
+import { inquiryReply } from './inquiry';
 import { asksForHelp } from './appHelp';
 import { isQuickTaskTitle, matchDailyCommands } from './dailyCommandPatterns';
 import { greetBack } from './greetings';
@@ -34,6 +35,8 @@ function rawTaskTitle(text: string, title: string): string | undefined {
 
 export function matchCommandPatterns(text: string, context: EgyptianParseContext): TierZeroMatch {
   const clean = normalizeEgyptian(text).replace(/[.!،؟?]+$/u, '').trim();
+  const answer = inquiryReply(text);
+  if (answer) return { kind: 'ask', text: answer };
   if (asksForHelp(text)) return found('app_help', {});
   const greeting = greetBack(text, context.nowMs);
   if (greeting) return found('greeting', { text: greeting });

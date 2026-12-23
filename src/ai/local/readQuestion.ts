@@ -1,5 +1,6 @@
 /** Recognizes read-only questions about the user's own data, so they are answered from live state and not guessed. */
 import { normalizePhrase } from '../egyptian/normalize';
+import { inquiryReply } from '../router/inquiry';
 import { listInText } from './localDetails';
 import { listNames, type LocalState } from './liveState';
 import { coverage } from './localText';
@@ -31,6 +32,7 @@ const DAY = /(?:^| )(?:ورايا|جدولي|جدول|يومي|برنامجي)(?
 const OPEN = /(?:^| )(?:فاضل|فاضله|باقي|باقيه|لسه|ناقص|متاخر|متاخره)(?= |$)/u;
 
 export function matchReadQuestion(text: string, state: LocalState, nowMs: number): ReadQuestion | undefined {
+  if (inquiryReply(text)) return undefined;
   const clean = normalizePhrase(text);
   if (clean.length > 90 || !(ASKS.test(clean) || /[?؟]/u.test(text)) || !isRead(clean)) return undefined;
   const topics = TOPICS.filter(([, pattern]) => pattern.test(clean)).map(([topic]) => topic);

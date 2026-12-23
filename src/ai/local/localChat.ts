@@ -2,6 +2,7 @@
 import type { PersistedChatMessage } from '../../types/dayrhythm';
 import { normalizePhrase } from '../egyptian/normalize';
 import { APP_SUMMARY } from '../router/appHelp';
+import { FIELD_GUIDE } from '../router/inquiry';
 import type { AiLlmMessage } from '../native/aiBridgeTypes';
 import { CHAT_SAMPLING, completeWithLocalLlm, type Complete } from './llmClient';
 import { LocalLlmError } from './localErrors';
@@ -53,6 +54,7 @@ export const EXAMPLES: readonly ChatPair[] = [
 ];
 
 const SYSTEM = [
+  FIELD_GUIDE,
   'أنت مساعد DayRhythm، تطبيق تنظيم اليوم. شغال على جهاز المستخدم من غير إنترنت.',
   'بتتكلم مصري طبيعي بأدب وود وبساطة. جملة أو اتنين بالكتير، من غير قوايم ولا علامات تنسيق.',
   'استخدم كلام أهل القاهرة بس: «بتاعك» و«عايز» و«دلوقتي» و«كده».',
@@ -124,6 +126,8 @@ export function withoutRepeats(reply: string): string {
 
 /** The prompt asks for this too, but a small model does not always listen. */
 export function guardChatReply(question: string, reply: string): string {
+  reply = reply.replace(/(?:^|[\s،,.!؟]+)[إا]ن حلّ?تها[.!؟]*$/u, '').trim();
+  if (!reply) return REPHRASE;
   const clean = normalizePhrase(reply);
   if (CLAIM.test(clean)) return REPHRASE;
   if (COLD.test(clean)) return WARM;

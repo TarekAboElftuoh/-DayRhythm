@@ -4,6 +4,7 @@
  */
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { egyptianNumber, NUMBER } from '../egyptian/numbers';
+import { inquiryReply } from './inquiry';
 import { normalizeEgyptian } from '../egyptian/normalize';
 import { parseEgyptian, type EgyptianParseContext } from '../egyptian/parse';
 import type { AiRuntimeState } from '../../types/rhythm/aiActions';
@@ -77,7 +78,7 @@ function writeCommand(tool: string, text: string, runtime: AiRuntimeState | unde
 
 export function buildSlots(tool: string, raw: string, context: SlotContext): LearnedCommand | undefined {
   const text = normalizeEgyptian(raw).replace(/[.!،]+/gu, ' ').replace(/\s+/g, ' ').trim();
-  if (text.length > 80 || NEGATION.test(text) || COMPOUND.test(text)) return undefined;
+  if (text.length > 80 || NEGATION.test(text) || COMPOUND.test(text) || inquiryReply(raw)) return undefined;
   const parsed = parseEgyptian(raw, context);
   if (parsed.ambiguous.length) return undefined;
   if (tool === 'get_day') {

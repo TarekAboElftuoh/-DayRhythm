@@ -2,6 +2,7 @@
 import { egyptianNumber, NUMBER } from '../egyptian/numbers';
 import { normalizeEgyptian, normalizePhrase } from '../egyptian/normalize';
 import { coverage, cutPhrase, isDate, isTime, keywords } from './localText';
+import { invalidTitle } from '../router/inquiry';
 import { withoutWhen, type When } from './localWhen';
 
 export type Item = Record<string, unknown>;
@@ -42,7 +43,7 @@ export function onlySaid(item: Item, text: string): Item {
   return out;
 }
 
-const LEAD = /^(?:(?:لو سمحت|من فضلك|ممكن|هل|عايز|عايزك|عاوز|عاوزك|محتاج|محتاجك|تقدر|ينفع|يلا|بقولك|يسطا|ياسطا) )*(?:(?:و|ف)?(?:ا|ت|ن)?(?:ضيف|ضف|اضف|اضيف|سجل|اكتب|اعمل|عمل|حط|احجز|حجز|فكر|ذكر|نبه|صحي)(?:لي|ني|ها|ه)? )(?:(?:ال)?(?:مهمه|تاسك|ميعاد|معاد|موعد|حدث|تذكير|منبه|عاده|نشاط|دوا|علاج)(?: جديد| جديده)?(?: |$))?(?:(?:اني|ان|اسمها|اسمه|بعنوان) )?/u;
+const LEAD = /^(?:(?:لو سمحت|من فضلك|ممكن|هل|عايز|عايزك|عاوز|عاوزك|محتاج|محتاجك|تقدر|ينفع|يلا|بقولك|يسطا|ياسطا) )*(?:(?:و|ف)?(?:ا|ت|ن)?(?:ضيف|ضف|اضف|اضيف|سجل|اكتب|اعمل|عمل|حط|احجز|حجز|فكر|ذكر|نبه|صحي)(?:لي|ني|ها|ه)? )(?:(?:ال)?(?:مهمه|تاسك|ميعاد|معاد|موعد|حدث|تذكير|منبه|تنبيه|عاده|نشاط|دوا|دواء|علاج)(?: جديد| جديده)?(?: |$))?(?:(?:اني|ان|اسمها|اسمه|بعنوان) )?/u;
 const LIST = /(?:^| )(?:(?:في|ل|علي) )?(?:لل|بال|ال|ل)?(?:قائمه|قايمه|لسته|ليسته) \S+/u;
 
 /** The user's own words for a new item, without the command, the list and the time. */
@@ -54,9 +55,11 @@ export function titleFromText(text: string): string {
 /** Trusts the model's title only when it is made of the user's words, and never leaves the time inside it. */
 export function cleanTitle(title: unknown, text: string, focus = text): string {
   const own = titleFromText(focus);
+  if (!own && /(?:^| )(?:صحيني|تصحيني|منبه|تنبيه)(?= |$)/u.test(normalizePhrase(text))) return 'منبه';
+  if (invalidTitle(own)) return '';
   if (typeof title !== 'string' || !title.trim() || coverage(title, text) < 0.75) return own;
-  const words = withoutWhen(cutPhrase(title.trim(), LIST));
-  return keywords(words).length ? words : own;
+  const words = titleFromText(title);
+  return keywords(words).length && !invalidTitle(words) ? words : own;
 }
 
 const hour12 = (time: string) => Number(time.slice(0, 2)) % 12;

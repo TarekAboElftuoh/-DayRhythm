@@ -14,6 +14,7 @@ import { finishArgs } from './localArgs';
 import { generateLocalRound } from './localProvider';
 import { ALL_SECTIONS, buildSnapshot } from './localSnapshot';
 import { chooseTools, REMEMBER } from './localTools';
+import { FIELD_GUIDE, inquiryReply, missingName } from '../router/inquiry';
 import { COMMAND } from './localVerbs';
 import { indexItems, todayOf, type LocalState } from './liveState';
 import { answerQuestion } from './readAnswer';
@@ -36,7 +37,7 @@ type Answer = (signal: AbortSignal) => Promise<LocalBrainReply | undefined>;
 
 /** The long tool prompt was refused, not the engine: the much shorter chat prompt may still work. */
 const ROUTING_ONLY = new Set(['context_length', 'http', 'http_400']);
-const CHAT_SNAPSHOT_CHARS = 2_200;
+const CHAT_SNAPSHOT_CHARS = 2_200 - FIELD_GUIDE.length;
 const REST_LATER = 'ده أول طلب بس، ابعت الباقي في رسالة لوحده.';
 
 export const LOCAL_GATES = { tier2: true };
@@ -59,13 +60,15 @@ function mayAskLocalModel(text: string): boolean {
 }
 
 export function llmTools(text: string): string[] {
-  return mayAskLocalModel(text) ? chooseTools(text).tools : [];
+  return !inquiryReply(text) && !missingName(text) && mayAskLocalModel(text) ? chooseTools(text).tools : [];
 }
 
 export function getLocalBrain(turn: LocalTurn): { answer?: Answer } | undefined {
   if (!isLocalLlmReady()) return undefined;
   const parts = splitClauses(turn.text);
   if (!parts) return singleBrain(turn);
+  const reply = inquiryReply(turn.text);
+  if (reply) return { answer: async () => ({ text: reply }) };
   const localOnly = Boolean(turn.chat);
   return { answer: async (outer) => {
     const signal = AbortSignal.any([outer, getAiAccount().signal]);
@@ -83,6 +86,8 @@ export function getLocalBrain(turn: LocalTurn): { answer?: Answer } | undefined 
 function singleBrain(turn: LocalTurn): { answer?: Answer } {
   const nowMs = Date.now();
   const { text } = turn;
+  const reply = inquiryReply(text) ?? missingName(text);
+  if (reply) return { answer: async () => ({ text: reply }) };
   const question = matchReadQuestion(text, turn, nowMs);
   const known = PRAYER_CHANGE.test(normalizePhrase(text)) ? PRAYER_FIXED : question ? answerQuestion(question, text, turn, nowMs) : answerSettingQuestion(text, turn);
   if (known) return { answer: () => Promise.resolve({ text: known }) };

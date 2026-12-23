@@ -109,10 +109,10 @@ export function nextWeekday(today: string, weekday: number): string {
 
 const WHEN_PHRASES = [/(?:^| )ل(?:بكره|بكرا|بعد بكره|النهارده)(?= |$)/u, IN_DAYS, DAY_MONTH, SLASH, NEXT_WEEK, PRAYER, RECURRENCE, RELATIVE_TIME, DURATION, DATE, CLOCK];
 
-/** "أكلم أحمد بكرة الساعة 5" → "أكلم أحمد". A title made only of time words is left alone. */
+/** "أكلم أحمد بكرة الساعة 5" → "أكلم أحمد". A time alone is not a title. */
 export function withoutWhen(raw: string): string {
   const title = WHEN_PHRASES.reduce((text, pattern) => cutPhrase(text, pattern), raw);
-  return title.replace(/^[\s،,.:-]+|[\s،,.:-]+$/gu, '') || raw.trim();
+  return title.replace(/^[\s،,.:-]+|[\s،,.:-]+$/gu, '');
 }
 
 const PERIOD_ONLY = /^(?:(?:لا|قصدي) )?(الصبح|صباحا|بالليل|بليل|مساء|العصر|الضهر|الظهر|المغرب|الفجر)$/u;
