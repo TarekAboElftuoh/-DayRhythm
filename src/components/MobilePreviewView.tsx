@@ -11,6 +11,7 @@ import {
 import type { MobilePreviewViewProps } from './mobile/types';
 import { LiveAlertsSection } from './mobile/LiveAlertsSection';
 import { PhoneAlertSliderCard } from './mobile/PhoneAlertSliderCard';
+import { PhoneVoiceAlarmCard } from './mobile/PhoneVoiceAlarmCard';
 import { PhoneChargingCard, PhoneGpsCard } from './mobile/GpsAndHardwareSection';
 import { PhoneWidgetsCard } from './mobile/PhoneWidgetsCard';
 import { PhoneShieldCard } from './mobile/PhoneShieldCard';
@@ -168,6 +169,8 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
           onChangeVibrateFamilies={onChangeVibrateFamilies}
         />
       )}
+
+      {isAndroid && <PhoneVoiceAlarmCard />}
 
       <PhoneChargingCard
         quietMode={quietMode}
