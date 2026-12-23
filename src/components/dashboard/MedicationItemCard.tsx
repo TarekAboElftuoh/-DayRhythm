@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { m, useReducedMotion } from 'framer-motion';
 import type { ResolveMedicationDosesOptions } from '../../engines/rhythm/medicationSchedule';
 import type { MedicationItem, TravelState } from '../../types/dayrhythm';
-import { MedDetailSheet, buyLabelFor } from '../medications/card/MedDetailSheet';
+import { useDeferredSheet } from '../ui/useDeferredSheet';
 import { MedRow } from '../medications/card/MedRow';
 import { buildMedRowModel, type MedDay, type MedRowModel } from './medCardModel';
+
+const loadMedDetailSheet = () => import('../medications/card/MedDetailSheet').then((m) => ({ default: m.MedDetailSheet }));
+const MedDetailSheet = lazy(loadMedDetailSheet);
 
 export interface MedicationItemCardProps {
   medications: MedicationItem[];
@@ -37,6 +40,7 @@ export const MedicationItemCard = React.memo(function MedicationItemCard({
     .map((med) => ({ med, row: buildMedRowModel({ med, days, fallbackCtx, nowMin, travelState, timeZone }) }))
     .sort((a, b) => rank(a.row) - rank(b.row));
   const shown = rows.find((r) => r.med.id === shownId);
+  const mountDetailSheet = useDeferredSheet(loadMedDetailSheet, Boolean(shown && open));
   const closeThen = (action: () => void) => () => {
     setOpen(false);
     action();
@@ -56,26 +60,29 @@ export const MedicationItemCard = React.memo(function MedicationItemCard({
           />
         </m.div>
       ))}
-      {shown && (
-        <MedDetailSheet
-          open={open}
-          name={shown.med.name}
-          subtitle={shown.row.subtitle}
-          onClose={() => setOpen(false)}
-          detail={{
-            todayDoses: shown.row.todayDoses,
-            onToggleDose: (doseId) => onToggleMedication(shown.med.id, doseId),
-            weekCells: shown.row.weekCells,
-            onToggleWeekDay: (dateIso) => onToggleMedicationDate(shown.med.id, dateIso),
-            stock: shown.row.stock,
-            buyLabel: buyLabelFor(shown.med, shown.row.stock, days[days.length - 1]?.dateIso ?? ''),
-            safety: shown.row.safety,
-            note: shown.med.doseNote,
-            onBuy: shown.row.stock ? closeThen(() => onEditMedication(shown.med.id, 'stock')) : undefined,
-            onEdit: closeThen(() => onEditMedication(shown.med.id)),
-            onDelete: closeThen(() => onRequestDelete(shown.med)),
-          }}
-        />
+      {shown && mountDetailSheet && (
+        <Suspense fallback={null}>
+          <MedDetailSheet
+            open={open}
+            name={shown.med.name}
+            subtitle={shown.row.subtitle}
+            onClose={() => setOpen(false)}
+            med={shown.med}
+            todayIso={days[days.length - 1]?.dateIso ?? ''}
+            detail={{
+              todayDoses: shown.row.todayDoses,
+              onToggleDose: (doseId) => onToggleMedication(shown.med.id, doseId),
+              weekCells: shown.row.weekCells,
+              onToggleWeekDay: (dateIso) => onToggleMedicationDate(shown.med.id, dateIso),
+              stock: shown.row.stock,
+              safety: shown.row.safety,
+              note: shown.med.doseNote,
+              onBuy: shown.row.stock ? closeThen(() => onEditMedication(shown.med.id, 'stock')) : undefined,
+              onEdit: closeThen(() => onEditMedication(shown.med.id)),
+              onDelete: closeThen(() => onRequestDelete(shown.med)),
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

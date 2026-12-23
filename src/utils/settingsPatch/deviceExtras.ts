@@ -1,5 +1,5 @@
 import { readAutoSunThemeEnabled, setAutoSunThemeEnabled } from '../../app/autoSunThemeStore';
-import { loadRolloverMode } from '../rolloverMode';
+import { isRolloverMode, loadRolloverMode } from '../rolloverMode';
 import type { OnePlusDeviceSettings } from '../../firebase/typesAndDefaults';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
 import type { SettingsValidationCtx } from './helpers';
@@ -13,7 +13,7 @@ const onOff = (v: boolean) => (v ? 'مفعّل' : 'متوقف');
 const MAX_AUTO_FOCUS_BLOCKS = 20;
 const ROLLOVER_LABELS: Record<TaskRolloverMode, string> = { tray: 'إلى الصينية', keep_time: 'بنفس الوقت', unschedule: 'بدون وقت' };
 
-export const isRolloverMode = (v: unknown): v is TaskRolloverMode => v === 'tray' || v === 'keep_time' || v === 'unschedule';
+export { isRolloverMode };
 
 /** The live state lives in useDayTasks, so the caller applies this one through its setter. */
 function rolloverMode(ctx: SettingsValidationCtx): void {

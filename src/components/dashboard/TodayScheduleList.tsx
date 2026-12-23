@@ -1,18 +1,22 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { m, useReducedMotion } from 'framer-motion';
 import { CalendarDays, FlaskConical, X } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
 import { ScheduleViewTools } from './ScheduleToolbarSlot';
 import { GlassButton } from '../ui/GlassButton';
+import { useDeferredSheet } from '../ui/useDeferredSheet';
 import { DayTimelineView } from '../DayTimelineView';
 import { MedDoseSheetContext, MedDoseToggleContext } from '../timeline/MedDoseButtons';
-import { MedDoseSheet } from '../timeline/MedDoseSheet';
 import { isBackgroundTimelineItem } from '../timeline/types';
 import { nextDayTaskCompleted, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { classifyTaskSound } from '../../engines/audioEngine';
-import { FreeGapActionSheet } from '../timeline/FreeGapActionSheet';
 import type { DashboardController } from './useDashboardController';
 import { useFreeGapPicker } from './useFreeGapPicker';
+
+const loadFreeGapSheet = () => import('../timeline/FreeGapActionSheet').then((m) => ({ default: m.FreeGapActionSheet }));
+const loadMedDoseSheet = () => import('../timeline/MedDoseSheet').then((m) => ({ default: m.MedDoseSheet }));
+const FreeGapActionSheet = lazy(loadFreeGapSheet);
+const MedDoseSheet = lazy(loadMedDoseSheet);
 
 export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -22,6 +26,8 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
   const reduced = useReducedMotion();
   const picker = useFreeGapPicker(nowMinutes);
   const [medBlockId, setMedBlockId] = useState<string | null>(null);
+  const mountFreeGapSheet = useDeferredSheet(loadFreeGapSheet, picker.slot !== null);
+  const mountMedDoseSheet = useDeferredSheet(loadMedDoseSheet, medBlockId !== null);
   const demoLabel = d.useOfflineDemo ? 'إنهاء العرض التجريبي' : 'عرض جدول تجريبي';
   const DemoIcon = d.useOfflineDemo ? X : FlaskConical;
   // Always flip the LIVE store value: the timeline item may be a stale/filtered projection.
@@ -119,8 +125,16 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       onSelectFreeGap={picker.openGap}
     />
     </m.div>
-    <FreeGapActionSheet d={d} dateIso={todayCairoIso} slot={picker.slot} onClose={picker.closeGap} />
-    <MedDoseSheet blocks={lockedBlocks} openId={medBlockId} language={language} onClose={() => setMedBlockId(null)} />
+    {mountFreeGapSheet && (
+      <Suspense fallback={null}>
+        <FreeGapActionSheet d={d} dateIso={todayCairoIso} slot={picker.slot} onClose={picker.closeGap} />
+      </Suspense>
+    )}
+    {mountMedDoseSheet && (
+      <Suspense fallback={null}>
+        <MedDoseSheet blocks={lockedBlocks} openId={medBlockId} language={language} onClose={() => setMedBlockId(null)} />
+      </Suspense>
+    )}
     </MedDoseSheetContext.Provider>
     </MedDoseToggleContext.Provider>
   );

@@ -8,22 +8,25 @@ import { DayTaskStoreProvider } from '../tasks/DayTaskStoreContext';
 import { TaskCreateHostProvider, TaskEditorHostProvider, type OpenTaskCreator } from '../tasks/TaskEditorHostContext';
 import type { TaskSheetSeed } from '../tasks/taskSheetDraft';
 import { UndoPill } from '../ui/UndoPill';
-import { useDeferredSheet } from '../ui/useDeferredSheet';
+import { runWhenIdle, useDeferredSheet } from '../ui/useDeferredSheet';
 import { useQuickDates } from '../tasks/sheet/useQuickDates';
 import { GridDragBridgeProvider } from '../timeline/GridDragBridge';
 import { LayoutGroup } from 'framer-motion';
 import { ScheduleToolbarTarget } from './ScheduleToolbarSlot';
 import { ScheduleCardHeader } from './ScheduleCardHeader';
 import { ScheduleFilterBar } from './ScheduleFilterBar';
-import { TasksTabPanel } from './TasksTabPanel';
 import { TodayScheduleList } from './TodayScheduleList';
-import { TomorrowSpecialTimeline } from './TomorrowSpecialTimeline';
-import { TomorrowTimeline } from './TomorrowTimeline';
 import type { DashboardController } from './useDashboardController';
 import type { useScheduleSplit } from './useScheduleSplit';
 
 const loadTaskSheet = () => import('../tasks/sheet/TaskSheetModal').then((m) => ({ default: m.TaskSheetModal }));
+const loadTasksTabPanel = () => import('./TasksTabPanel').then((m) => ({ default: m.TasksTabPanel }));
+const loadTomorrowTimeline = () => import('./TomorrowTimeline').then((m) => ({ default: m.TomorrowTimeline }));
+const loadTomorrowSpecial = () => import('./TomorrowSpecialTimeline').then((m) => ({ default: m.TomorrowSpecialTimeline }));
 const TaskSheetModal = lazy(loadTaskSheet);
+const TasksTabPanel = lazy(loadTasksTabPanel);
+const TomorrowTimeline = lazy(loadTomorrowTimeline);
+const TomorrowSpecialTimeline = lazy(loadTomorrowSpecial);
 
 type SheetState = { mode: 'add'; seed?: TaskSheetSeed } | { mode: 'edit'; id: string; schedule?: boolean } | null;
 
@@ -39,6 +42,10 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [undo, setUndo] = useState<DayTask | null>(null);
+
+  useEffect(() => runWhenIdle(() => {
+    void loadTasksTabPanel().catch(() => undefined);
+  }), []);
 
   useEffect(() => subscribeWidgetDeepLink((link) => {
     if (link.kind === 'add_task') { setSheet({ mode: 'add' }); return true; }
@@ -69,8 +76,8 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
       <LayoutGroup>
         <ScheduleFilterBar d={d} setTarget={setToolbar} />
       </LayoutGroup>
-      {timelineFilter === 'tomorrow' ? <TomorrowTimeline d={d} />
-        : timelineFilter === 'special' ? <TomorrowSpecialTimeline d={d} />
+      {timelineFilter === 'tomorrow' ? <Suspense fallback={null}><TomorrowTimeline d={d} /></Suspense>
+        : timelineFilter === 'special' ? <Suspense fallback={null}><TomorrowSpecialTimeline d={d} /></Suspense>
         : <TodayScheduleList d={d} />}
     </ScheduleToolbarTarget.Provider>
   );
@@ -90,7 +97,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
                   <div className={isSplit ? 'min-w-0 flex-1' : undefined}>
                     {isSplit || scheduleCardMode === 'schedule'
                       ? schedule
-                      : <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} />}
+                      : <Suspense fallback={null}><TasksTabPanel d={d} onDeleteTask={deleteWithUndo} /></Suspense>}
                   </div>
                   {isSplit && (
                     <aside
@@ -100,7 +107,9 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
                       onTransitionEnd={(e) => { if (e.target === e.currentTarget) finishClose(); }}
                       className="min-w-0 w-[clamp(368px,36%,472px)] shrink-0 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
                     >
-                      <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} onSchedule={(id) => setSheet({ mode: 'edit', id, schedule: true })} />
+                      <Suspense fallback={null}>
+                        <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} onSchedule={(id) => setSheet({ mode: 'edit', id, schedule: true })} />
+                      </Suspense>
                     </aside>
                   )}
                 </div>

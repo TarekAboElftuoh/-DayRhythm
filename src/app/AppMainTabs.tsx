@@ -8,7 +8,7 @@ import { Skeleton } from '../components/ui/Skeleton';
 import type { AppControllerModel } from './useAppController';
 import { UndoHost } from '../components/ui/UndoPill';
 import { useAiRuntimeActions } from './useAiRuntimeActions';
-import { isRolloverMode } from '../utils/settingsPatch/deviceExtras';
+import { isRolloverMode } from '../utils/rolloverMode';
 
 const MobilePreviewView = lazy(() => import('../components/MobilePreviewView').then((m) => ({ default: m.MobilePreviewView })));
 const OverlaySimulatorView = lazy(() => import('../components/OverlaySimulatorView').then((m) => ({ default: m.OverlaySimulatorView })));

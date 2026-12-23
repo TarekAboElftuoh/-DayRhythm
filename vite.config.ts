@@ -124,6 +124,13 @@ export default defineConfig(() => {
           codeSplitting: {
             // Match the legacy order for shared transitive dependencies.
             groups: [
+              // Firestore is a pure leaf above @firebase/app/component/util/logger, so splitting it
+              // avoids circular chunks while keeping both Firebase bundles under 500 kB.
+              {
+                name: 'vendor-firebase-firestore',
+                test: /node_modules[\\/](?:@firebase[\\/](?:firestore|webchannel-wrapper)|firebase[\\/]firestore)[\\/]/,
+                priority: 10,
+              },
               { name: 'vendor-firebase', test: /node_modules[\\/]@?firebase[\\/]/ },
               { name: 'vendor-icons', test: /node_modules[\\/]lucide-react[\\/]/ },
               { name: 'vendor-motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ },

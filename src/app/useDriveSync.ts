@@ -19,7 +19,7 @@ import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../serv
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
-import { hydrateDriveBackup, type HydrateDriveCtx } from './hydrateDriveBackup';
+import type { HydrateDriveCtx } from './hydrateDriveBackup';
 import { dayTaskBackupFields } from '../components/dashboard/dayTaskBus';
 
 export interface UseDriveSyncParams extends HydrateDriveCtx {
@@ -61,6 +61,7 @@ export function useDriveSync(p: UseDriveSyncParams) {
       }
       setIsSyncingGoogleDrive(true);
       try {
+        const { hydrateDriveBackup } = await import('./hydrateDriveBackup');
         return await hydrateDriveBackup(token, p);
       } catch (err) {
         console.warn('Failed hydrating Google Drive appData:', err);

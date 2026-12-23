@@ -1,9 +1,4 @@
 import { useMemo, useRef } from 'react';
-import { executeAlarmActions } from '../ai/actions/alarm';
-import { executeFocusActions } from '../ai/actions/focus';
-import { executeHydrationActions } from '../ai/actions/hydration';
-import { executeRitualActions } from '../ai/actions/ritual';
-import { executeShieldActions } from '../ai/actions/shield';
 import { computeEarliestSafeDoseAtMs, isDoseBeforeEarliestSafe } from '../engines/rhythm/medicationSafety';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { readScreenShieldPrefs, writeScreenShieldPrefs } from '../engines/screenShieldEngine';
@@ -35,19 +30,19 @@ function completeDeps(a: AiRuntimeSource): CompleteAlertDeps {
 /** `source` is read at execution time: a confirm awaits other writes first. */
 export function createAiRuntimeActions(source: () => AiRuntimeSource): Required<AiRuntimeActions> {
   return {
-    hydrationActions: (items) => executeHydrationActions(items, {
+    hydrationActions: async (items) => (await import('../ai/actions/hydration')).executeHydrationActions(items, {
       history: () => source().hydrationHistoryRef.current,
       todayIso: () => getDateIsoInTimeZone(source().activeTimeZone),
       logCup: (options) => source().handleLogWaterCup(options),
       toggleSlot: (index) => source().handleToggleWaterSlot(index),
       newOpId: () => `w_ai_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
     }),
-    focusActions: (items) => executeFocusActions(items, {
+    focusActions: async (items) => (await import('../ai/actions/focus')).executeFocusActions(items, {
       controller: () => source().focusController,
       pomodoro: () => source().pomodoro,
       sanctuary: () => source().activeSanctuary,
     }),
-    alarmActions: (items) => executeAlarmActions(items, {
+    alarmActions: async (items) => (await import('../ai/actions/alarm')).executeAlarmActions(items, {
       current: () => source().persistentAlert,
       queued: queuedAlerts,
       removeQueued: (id) => removeQueuedAlerts((item) => item.id === id),
@@ -73,10 +68,10 @@ export function createAiRuntimeActions(source: () => AiRuntimeSource): Required<
         return true;
       },
     }),
-    shieldActions: (items) => executeShieldActions(items, {
+    shieldActions: async (items) => (await import('../ai/actions/shield')).executeShieldActions(items, {
       read: readScreenShieldPrefs, write: writeScreenShieldPrefs, nowMs: trueNowMs,
     }),
-    ritualActions: (items) => executeRitualActions(items, {
+    ritualActions: async (items) => (await import('../ai/actions/ritual')).executeRitualActions(items, {
       rituals: () => source().periodicRituals,
       complete: (id) => source().handleCompletePeriodicRitual(id),
       postpone: (id, days) => source().handlePostponePeriodicRitual(id, days),

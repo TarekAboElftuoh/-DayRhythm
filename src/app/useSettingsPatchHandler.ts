@@ -11,12 +11,10 @@ import type { UserSettingsPayload } from '../services/cloudState/types';
 import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
-import { validateAndNormalizeSettingsPatch } from '../utils/settingsPatchValidator';
 import { sanitizeLifeProfile } from './sanitizers';
 import { applyAppSettingsPatch } from './applyAppSettingsHelper';
 import { buildTravelFromPatch } from './buildTravelFromPatch';
 import { writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
-import { applySettingsExtras } from './applySettingsExtras';
 import type { SunlightSettings } from '../types/dayrhythm';
 import { buildSettingsSnapshot, type BuildSettingsSnapshotParams } from './buildSettingsSnapshot';
 
@@ -75,6 +73,10 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
 
   const handleApplySettingsPatch = useCallback(
     async (rawPatch: UnifiedSettingsPatch) => {
+      const [{ validateAndNormalizeSettingsPatch }, { applySettingsExtras }] = await Promise.all([
+        import('../utils/settingsPatchValidator'),
+        import('./applySettingsExtras'),
+      ]);
       const validated = validateAndNormalizeSettingsPatch(p.lifeProfileRef.current, rawPatch, currentSettingsSnapshot);
       if (!validated.hasChanges) {
         if (validated.errors.length > 0) p.showToast(`⛔ ${validated.errors[0]}`, 'error');

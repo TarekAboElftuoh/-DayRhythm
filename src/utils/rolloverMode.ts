@@ -4,6 +4,9 @@ import { writeStorage } from './persistedSetter';
 /** Rollover preference. The picker ships with the Phase 2 Tasks redesign. */
 export const LS_ROLLOVER_MODE = 'dr.taskRolloverMode.v1';
 
+export const isRolloverMode = (v: unknown): v is TaskRolloverMode =>
+  v === 'tray' || v === 'keep_time' || v === 'unschedule';
+
 export function loadRolloverMode(): TaskRolloverMode {
   try {
     const raw = localStorage.getItem(LS_ROLLOVER_MODE);

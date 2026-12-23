@@ -1,5 +1,5 @@
 import { exactSlot, type DragMode } from '../engines/rhythm/resizeClamp';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react';
 import { formatMinutes24h } from '../engines/prayerEngine';
 import { mapMinutesToHabitAnchor, type DayTimelinePlacedItem } from '../engines/lifeRhythmEngine';
 import { isBlockingAnchor, SLEEP_TAIL_BLOCK_ID } from '../engines/rhythm/timelineTypes';
@@ -8,7 +8,6 @@ import {
   type DayTimelineViewProps,
   type TimelineRenderNode,
 } from './timeline/types';
-import { BlockEditorSheet } from './timeline/BlockEditorSheet';
 import { UnplacedTray } from './timeline/UnplacedTray';
 import { TimeGrid } from './timeline/TimeGrid';
 import { TimelineFilterBar } from './timeline/TimelineFilterBar';
@@ -16,13 +15,12 @@ import { withSystemTasks } from './timeline/gridVisibility';
 import { useRegisterGridDragStart } from './timeline/GridDragBridge';
 import { UnplacedDragGhost } from './timeline/UnplacedDragGhost';
 import { RippleShiftToast, useRippleToast } from './timeline/RippleShiftToast';
-import { CascadeReplanSheet } from './timeline/CascadeReplanSheet';
 import { useCascadeReplan } from './timeline/useCascadeReplan';
 import { useUnplacedTrayLayer } from './timeline/useUnplacedTrayLayer';
 import { useShowSystemEvents, useTimelineViewMode } from './timeline/useTimelineViewMode';
 import { TimelineNodes } from './timeline/TimelineNodes';
-import { TimelineSheets } from './timeline/TimelineSheets';
 import { useHabitDragToast } from './timeline/useHabitDragToast';
+import { useDeferredSheet } from './ui/useDeferredSheet';
 import type { TimelineUndoEntry } from './timeline/useTimeGridKeyboard';
 import { useTimelineKeyboardActions } from './timeline/useTimelineKeyboardActions';
 import { CalendarDays } from 'lucide-react';
@@ -33,6 +31,13 @@ import { cancelSnoozeTimersForTarget } from '../app/alertSnoozeTimers';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 
 export type { DayTimelineViewProps };
+
+const loadBlockEditor = () => import('./timeline/BlockEditorSheet').then((m) => ({ default: m.BlockEditorSheet }));
+const loadCascadeSheet = () => import('./timeline/CascadeReplanSheet').then((m) => ({ default: m.CascadeReplanSheet }));
+const loadTimelineSheets = () => import('./timeline/TimelineSheets').then((m) => ({ default: m.TimelineSheets }));
+const BlockEditorSheet = lazy(loadBlockEditor);
+const CascadeReplanSheet = lazy(loadCascadeSheet);
+const TimelineSheets = lazy(loadTimelineSheets);
 
 // List view only: passed fixed anchors/system events are hidden visually while leaving data untouched.
 const isPassedAnchorOrSystem = (node: TimelineRenderNode, nowMin: number): boolean => {
@@ -132,6 +137,9 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     model: rawModel, nowMinutes, todayIso, tomorrowIso,
     commitBlockChange: handleCommitBlockChange, onMoveToUnplaced, onBatchPatchDayTasks,
   });
+  const mountBlockEditor = useDeferredSheet(loadBlockEditor, editingItem !== null);
+  const mountCascadeSheet = useDeferredSheet(loadCascadeSheet, cascade.open || Boolean(cascade.undoToast));
+  const mountTimelineSheets = useDeferredSheet(loadTimelineSheets, confirmSheetOpen || Boolean(habitToast));
   useRegisterGridDragStart(startExternalDrag);
 
   // The block editor registers its own back handler (useBlockEditorDraft).
@@ -190,28 +198,40 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
         ) : (
           <TimelineNodes nodes={listNodes} language={language} nowMinutes={nowMinutes} onToggleMovable={handleToggleMovable} onRestoreItem={onRestoreItem} onDeleteItem={onDeleteEventBlock} onEditItem={setEditingItem} />
         )}
-        <TimelineSheets
-          language={language}
-          confirmSheetOpen={confirmSheetOpen} isSyncingAutoPlace={isSyncingAutoPlace} placeableItems={placeableItems}
-          onCloseAutoPlace={() => setConfirmSheetOpen(false)}
-          onApplyAutoPlace={async () => { if (placeableItems.length > 0 && !isSyncingAutoPlace) { await onConfirmAutoPlace(placeableItems); setConfirmSheetOpen(false); } }}
-          habitToast={habitToast}
-          onUndoHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'today', { startMin: habitToast.prevStartMin, durationMin: habitToast.prevDurationMin, suggestedAnchor: habitToast.prevAnchor, mode: 'resize' }); clearHabitToast(); } }}
-          onPinHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'permanent', { startMin: habitToast.nextStartMin, durationMin: habitToast.nextDurationMin, suggestedAnchor: habitToast.suggestedAnchor, mode: habitToast.mode }); clearHabitToast(); } }}
-        />
-        <BlockEditorSheet
-          item={editingItem} model={rawModel} occupiedPlacedBlocks={occupiedPlacedBlocks} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
-          onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onToggleHabitLockMerge={onToggleHabitLockMerge} onRippleShiftFollowing={handleRippleShift} onDeleteEvent={onDeleteEventBlock}
-          onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask} calendarConnected={calendarConnected} onUpdateEventDetails={onUpdateEventDetails}
-          onSave={async (item, next) => { setIsApplyingMove(true); try { await handleCommitBlockChange(item, next); setEditingItem(null); } finally { setIsApplyingMove(false); } }}
-        />
+        {mountTimelineSheets && (
+          <Suspense fallback={null}>
+            <TimelineSheets
+              language={language}
+              confirmSheetOpen={confirmSheetOpen} isSyncingAutoPlace={isSyncingAutoPlace} placeableItems={placeableItems}
+              onCloseAutoPlace={() => setConfirmSheetOpen(false)}
+              onApplyAutoPlace={async () => { if (placeableItems.length > 0 && !isSyncingAutoPlace) { await onConfirmAutoPlace(placeableItems); setConfirmSheetOpen(false); } }}
+              habitToast={habitToast}
+              onUndoHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'today', { startMin: habitToast.prevStartMin, durationMin: habitToast.prevDurationMin, suggestedAnchor: habitToast.prevAnchor, mode: 'resize' }); clearHabitToast(); } }}
+              onPinHabitDrag={() => { if (habitToast && onCommitHabitMove) { void onCommitHabitMove(habitToast.habit, 'permanent', { startMin: habitToast.nextStartMin, durationMin: habitToast.nextDurationMin, suggestedAnchor: habitToast.suggestedAnchor, mode: habitToast.mode }); clearHabitToast(); } }}
+            />
+          </Suspense>
+        )}
+        {mountBlockEditor && (
+          <Suspense fallback={null}>
+            <BlockEditorSheet
+              item={editingItem} model={rawModel} occupiedPlacedBlocks={occupiedPlacedBlocks} prayers={prayers} plan={plan} profile={profile} todayIso={todayIso} language={language} isSaving={isApplyingMove}
+              onClose={() => setEditingItem(null)} onToggleComplete={handleToggleMovable} onToggleHabitLockMerge={onToggleHabitLockMerge} onRippleShiftFollowing={handleRippleShift} onDeleteEvent={onDeleteEventBlock}
+              onMoveToUnplaced={onMoveToUnplaced} onDeleteDayTask={onDeleteDayTask} calendarConnected={calendarConnected} onUpdateEventDetails={onUpdateEventDetails}
+              onSave={async (item, next) => { setIsApplyingMove(true); try { await handleCommitBlockChange(item, next); setEditingItem(null); } finally { setIsApplyingMove(false); } }}
+            />
+          </Suspense>
+        )}
         <UnplacedDragGhost drag={externalDrag} />
         <RippleShiftToast count={rippleToast.count} onUndo={() => void handleUndo()} />
-        <CascadeReplanSheet
-          open={cascade.open} isApplying={cascade.isApplying} plan={cascade.plan} language={language} shiftMin={cascade.shiftMin} onShiftChange={cascade.setShiftMin}
-          canPostponeTomorrow={Boolean(tomorrowIso)} onClose={() => cascade.setOpen(false)}
-          onApply={cascade.applyCascade} undoToast={cascade.undoToast} onUndo={() => void cascade.undoCascade()}
-        />
+        {mountCascadeSheet && (
+          <Suspense fallback={null}>
+            <CascadeReplanSheet
+              open={cascade.open} isApplying={cascade.isApplying} plan={cascade.plan} language={language} shiftMin={cascade.shiftMin} onShiftChange={cascade.setShiftMin}
+              canPostponeTomorrow={Boolean(tomorrowIso)} onClose={() => cascade.setOpen(false)}
+              onApply={cascade.applyCascade} undoToast={cascade.undoToast} onUndo={() => void cascade.undoCascade()}
+            />
+          </Suspense>
+        )}
       </div>
     </>
   );

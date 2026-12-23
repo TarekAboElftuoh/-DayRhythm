@@ -61,8 +61,23 @@ describe('startup chunk', () => {
   it.each([
     ['services/api/transport.ts', /^import .*from '\.\.\/(?:geminiClient|gemini\/(?!config'))/m],
     ['components/dashboard/MedicationsCard.tsx', /^import (?!type).*\/MedEditorSheet'/m],
-    ['components/dashboard/ScheduleAndTasksCard.tsx', /^import (?!type).*\/TaskSheetModal'/m],
+    ['components/dashboard/MedicationItemCard.tsx', /^import (?!type).*\/MedDetailSheet'/m],
+    ['components/dashboard/ScheduleAndTasksCard.tsx', /^import (?!type).*\/(?:TaskSheetModal|TasksTabPanel|TomorrowTimeline|TomorrowSpecialTimeline)'/m],
+    ['components/dashboard/TodayScheduleList.tsx', /^import (?!type).*\/(?:FreeGapActionSheet|MedDoseSheet)'/m],
+    ['components/DayTimelineView.tsx', /^import (?!type).*\/(?:BlockEditorSheet|CascadeReplanSheet|TimelineSheets)'/m],
+    ['app/useSettingsPatchHandler.ts', /^import (?!type).*(?:settingsPatchValidator|applySettingsExtras)'/m],
+    ['app/AppMainTabs.tsx', /^import (?!type).*settingsPatch\/deviceExtras'/m],
+    ['app/useAiRuntimeActions.ts', /^import (?!type).*\/ai\/actions\//m],
+    ['app/useDriveSync.ts', /^import (?!type).*\/hydrateDriveBackup'/m],
   ])('%s does not statically import its deferred code', (file, staticImport) => {
     expect(read(file)).not.toMatch(staticImport);
+  });
+
+  it('splits Firestore ahead of the catch-all Firebase vendor chunk', () => {
+    const viteConfig = fs.readFileSync(path.resolve(import.meta.dirname, '../../..', 'vite.config.ts'), 'utf8');
+    const firestoreIdx = viteConfig.indexOf("name: 'vendor-firebase-firestore'");
+    const firebaseIdx = viteConfig.indexOf("name: 'vendor-firebase'");
+    expect(firestoreIdx).toBeGreaterThan(-1);
+    expect(firebaseIdx).toBeGreaterThan(firestoreIdx);
   });
 });
