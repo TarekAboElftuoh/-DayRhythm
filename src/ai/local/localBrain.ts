@@ -12,7 +12,8 @@ import { isLocalPackReady, needsReplyEnvelope } from './localPacks';
 import { finishArgs } from './localArgs';
 import { generateLocalRound } from './localProvider';
 import { ALL_SECTIONS, buildSnapshot } from './localSnapshot';
-import { chooseTools, COMMAND, REMEMBER } from './localTools';
+import { chooseTools, REMEMBER } from './localTools';
+import { COMMAND } from './localVerbs';
 import { indexItems, todayOf, type LocalState } from './liveState';
 import { answerQuestion } from './readAnswer';
 import { matchReadQuestion } from './readQuestion';
@@ -35,8 +36,8 @@ const REST_LATER = 'ده أول طلب بس، ابعت الباقي في رسا�
 export const LOCAL_GATES = { tier2: true };
 export const isLocalLlmReady = () => LOCAL_GATES.tier2 && isLocalPackReady();
 
-/** Prayer times and windows are read-only here, whichever words ask for a change. */
-const PRAYER_CHANGE = /(?:^| )(?:و|ف)?(?:ت)?(?:خلي|غير|عدل|زود|قلل|قدم|اخر|اجل|ظبط|اظبط|انقل|طول|قصر)(?:لي)? (?:(?:مواقيت|ميعاد|معاد|موعد|وقت|مده|صمت) )?(?:ال)?(?:صلاه|صلوات|اذان|فجر|ضهر|ظهر|عصر|مغرب|عشا|عشاء)(?= |$)/u;
+/** Prayer times and windows are read-only here, whichever words ask for a change. «العشا» alone is also dinner. */
+const PRAYER_CHANGE = /(?:^| )(?:و|ف)?(?:ت)?(?:خلي|غير|عدل|زود|قلل|قدم|اخر|اجل|ظبط|اظبط|انقل|طول|قصر)(?:لي)? (?:(?:مواقيت|ميعاد|معاد|موعد|وقت|مده|صمت) )?(?:ال)?(?:صلاه|صلوات|اذان|فجر|ضهر|ظهر|عصر|مغرب)(?= |$)/u;
 const PRAYER_FIXED = 'مواقيت الصلاة ومدتها ثابتة ومحمية، ومش بتتغير من الشات. أقدر أقولك المواقيت، أو أحط أي مهمة قبل الصلاة أو بعدها.';
 
 /** Health, news and "why/who/how" questions are never commands. Local mode answers them in guarded free chat. */

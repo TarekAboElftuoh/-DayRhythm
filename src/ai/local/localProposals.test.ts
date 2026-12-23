@@ -111,6 +111,16 @@ describe('edits hit the real item', () => {
     }]);
   });
 
+  it('never lets one new time erase the other doses of a medicine', async () => {
+    const twice = { ...state, medications: [{ ...state.medications[0], times24: ['09:00', '21:00'] }] };
+    const change = (times: object) => ['propose_medication_actions', { medicationActions: [{ operation: 'update', name: 'كونكور', medicationId: 'm1', ...times }] }] as const;
+    const one = await ask('غير ميعاد كونكور للساعة 10 الصبح', ...change({ time24: '10:00' }), twice);
+    expect(one.card).toBeUndefined();
+    expect(one.text).toContain('09:00');
+    const both = await ask('غير مواعيد كونكور للساعة 10 الصبح و10 بالليل', ...change({ times24: ['10:00', '22:00'] }), twice);
+    expect(both.card?.medicationActions?.[0]).toMatchObject({ medicationId: 'med-1', times24: ['10:00', '22:00'] });
+  });
+
   it('explains a refused slot instead of dropping it', async () => {
     const { text, card } = await ask('انقل اجتماع الشغل للساعة 3 الفجر', ...event({ operation: 'update', title: 'اجتماع الشغل', eventId: 'e1' }));
     expect(card).toBeUndefined();

@@ -48,6 +48,29 @@ describe('read-only questions', () => {
     expect(prompts).toEqual([]);
   });
 
+  it.each([['عندي شغل إيه النهارده؟', 'دفع فاتورة النت'], ['إيه المهام غير المكتملة؟', 'مراجعة العقد']])(
+    'reads "%s", where a word only looks like a command', async (text, shown) => {
+      const reply = await ask(text);
+      expect(reply?.text).toContain(shown);
+      expect(reply?.pendingProposal).toBeUndefined();
+      expect(prompts).toEqual([]);
+    });
+
+  it.each(['عندي شغل كتير النهارده', 'أنا مرهق، نظّم باقي يومي وخفف المهام غير الضرورية', 'المواعيد كتير والشغل متعب', 'اتأخرت بسبب شغل البيت'])(
+    'lets the model decline "%s"', async (text) => {
+      expect(chooseTools(text).certain).toBe(false);
+      expect(chooseTools(text).settings).toEqual([]);
+      await ask(text);
+      expect(JSON.stringify(prompts[0].jsonSchema)).toContain('"none"');
+    });
+
+  it('still takes the same words as commands where they are commands', () => {
+    for (const text of ['شغل درع الشاشة', 'ممكن تشغل درع الشاشة', 'غير ميعاد الاجتماع', 'لو سمحت سجل كوباية مية', 'ممكن تغير اسم المهمة']) {
+      expect(chooseTools(text).certain, text).toBe(true);
+    }
+    expect(chooseTools('غير وقت نومي').settings).toContain('bedtime24');
+  });
+
   it('does not call a day free when its data is missing', async () => {
     const reply = await ask('ورايا إيه النهارده؟', { ...state, day: undefined, settingsSnapshot: undefined });
     expect(reply?.text).not.toContain('فاضي');
@@ -98,6 +121,17 @@ describe('prayer times and medicine stay protected', () => {
     expect(reply?.text).toContain('ثابتة');
     expect(reply?.pendingProposal).toBeUndefined();
     expect(prompts).toEqual([]);
+  });
+
+  it.each(['أجل العشا مع أحمد ساعة', 'غير ميعاد العشا مع سارة'])('knows dinner from the prayer in "%s"', async (text) => {
+    expect((await ask(text))?.text).not.toContain('ثابتة');
+    expect(prompts.length).toBeGreaterThan(0);
+  });
+
+  it('spells out a saved shortcut before it is approved', () => {
+    const args = { actions: [{ operation: 'create', title: 'اجتماع', dateIso: '2027-03-04', startTime24: '15:00', durationMinutes: 30 }] };
+    const card = replyToCommand({ tool: 'confirmed_proposal', args }, undefined, undefined)?.pendingProposal;
+    expect(card?.summaryAr).toMatch(/اجتماع.*4 مارس.*03:00/u);
   });
 
   it('ignores a prayer patch the model smuggles in', async () => {

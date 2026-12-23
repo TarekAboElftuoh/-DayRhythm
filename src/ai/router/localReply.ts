@@ -79,7 +79,10 @@ export function replyToCommand(
   if (tool === 'confirmed_proposal') {
     const text = 'تنفيذ الاختصار المحفوظ';
     const pendingProposal = restoreProposal({ ...withoutPrayerSettings(args), summaryAr: text, status: 'pending' });
-    if (pendingProposal && hasProposalPayload(pendingProposal)) return { text, pendingProposal };
+    if (pendingProposal && hasProposalPayload(pendingProposal)) {
+      const summaryAr = describeProposal(pendingProposal, { todayIso: day?.dateIso ?? getDateIsoInTimeZone(), oldTitle: () => undefined });
+      return { text, pendingProposal: { ...pendingProposal, summaryAr: summaryAr || text } };
+    }
   }
   if (tool === 'get_day' && typeof args.dateIso === 'string' && day?.dateIso === args.dateIso) {
     if (args.view === 'agenda') return agendaReply(day, args.afterMin);

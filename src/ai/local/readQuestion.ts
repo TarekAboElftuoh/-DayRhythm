@@ -3,6 +3,7 @@ import { normalizePhrase } from '../egyptian/normalize';
 import { listInText } from './localDetails';
 import { listNames, type LocalState } from './liveState';
 import { coverage } from './localText';
+import { COMMAND, DO_IT } from './localVerbs';
 import { readWhen } from './localWhen';
 
 export type ReadTopic = 'day' | 'events' | 'tasks' | 'habits' | 'meds' | 'water' | 'focus' | 'prayers' | 'alert' | 'shield';
@@ -11,7 +12,8 @@ export interface ReadQuestion { topics: ReadTopic[]; dateIso: string; list?: str
 const words = (list: string) => new RegExp(`(?:^| )(?:و|ف|ب|ل)?(?:ال|لل)?(?:${list})(?= |$)`, 'u');
 const ASKS = /(?:^| )(?:ايه|اي|كام|امتي|هل|فين|وريني|ورايا|اعرض|اعرضلي|قولي|قوللي|عرفني|مين|شوف|show|what|when)(?= |$)/u;
 /** Advice, reasons and commands go to the model. */
-const NOT_A_READ = /(?:^| )(?:ازاي|ليه|لو|احسن|افضل|انسب|تنصح|تنصحني|نصيحه|رايك|اقترح|تقترح|رتب|نظم|لخص|يعني|معني|ينفع|المفروض|(?:و|ف)?(?:ممكن )?(?:ا|ت)?(?:ضيف|ضف|اضف|سجل|احذف|حذف|امسح|مسح|الغي|لغي|عدل|غير|انقل|نقل|اجل|حط|احجز|حجز|شغل|اقفل|وقف|ابدا|اكتب|اعمل|عمل|فكر|خلي|زود|شيل|علم)(?:لي|ني|ه|ها|هم)?)(?= |$)/u;
+const ADVICE = /(?:^| )(?:ازاي|ليه|لو|احسن|افضل|انسب|تنصح|تنصحني|نصيحه|رايك|اقترح|تقترح|يعني|معني|ينفع|المفروض)(?= |$)/u;
+const isRead = (clean: string) => !ADVICE.test(clean) && !DO_IT.test(clean) && !COMMAND.test(clean);
 
 const TOPICS: ReadonlyArray<[ReadTopic, RegExp]> = [
   ['tasks', words('مهمه|مهام|مهامي|تاسك|تاسكات|قايمه|قائمه|لسته|ليسته')],
@@ -25,12 +27,12 @@ const TOPICS: ReadonlyArray<[ReadTopic, RegExp]> = [
 ];
 const PRAYERS = words('فجر|شروق|ضهر|ظهر|عصر|مغرب|عشا|عشاء');
 const PRAYER_WORD = words('صلاه|صلوات|اذان|مواقيت');
-const DAY = /(?:^| )(?:ورايا|جدولي|جدول|يومي|برنامجي)(?= |$)|(?:^| )(?:عندي|فاضل|باقي) (?:ايه|اي)(?= |$)|(?:^| )(?:ايه|اي) (?:اللي )?(?:عندي|فاضل|باقي)(?: (?:النهارده|بكره|اليوم)|$)/u;
+const DAY = /(?:^| )(?:ورايا|جدولي|جدول|يومي|برنامجي)(?= |$)|(?:^| )(?:عندي|فاضل|باقي) (?:(?:شغل|حاجات|حاجه|التزامات) )?(?:ايه|اي)(?= |$)|(?:^| )(?:ايه|اي) (?:اللي )?(?:عندي|فاضل|باقي)(?: (?:النهارده|بكره|اليوم)|$)/u;
 const OPEN = /(?:^| )(?:فاضل|فاضله|باقي|باقيه|لسه|ناقص|متاخر|متاخره)(?= |$)/u;
 
 export function matchReadQuestion(text: string, state: LocalState, nowMs: number): ReadQuestion | undefined {
   const clean = normalizePhrase(text);
-  if (clean.length > 90 || !(ASKS.test(clean) || /[?؟]/u.test(text)) || NOT_A_READ.test(clean)) return undefined;
+  if (clean.length > 90 || !(ASKS.test(clean) || /[?؟]/u.test(text)) || !isRead(clean)) return undefined;
   const topics = TOPICS.filter(([, pattern]) => pattern.test(clean)).map(([topic]) => topic);
   if (!topics.includes('meds') && state.medications.some((med) => coverage(med.name, text) >= 0.6)) topics.push('meds');
   const asksPrayer = PRAYER_WORD.test(clean) || (PRAYERS.test(clean) && /(?:^| )(?:امتي|الساعه|كام)(?= |$)/u.test(clean));

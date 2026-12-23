@@ -2,6 +2,7 @@
 import { normalizePhrase } from '../egyptian/normalize';
 import { settingsFor } from './settingsKeys';
 import { coverage } from './localText';
+import { COMMAND } from './localVerbs';
 import type { ItemKind, LiveItem } from './liveState';
 
 const words = (list: string) => new RegExp(`(?:^| )(?:و|ف|ب|ل|ع)?(?:ال|لل)?(?:${list})(?= |$)`, 'u');
@@ -61,8 +62,6 @@ export interface ToolChoice {
   certain: boolean;
 }
 
-/** "ممكن تضيف…", "عايزك تسجل…": a request, even when it opens like a question or names a medicine. */
-export const COMMAND = /(?:^| )(?:و|ف)?(?:ا|ت)?(?:ضيف|ضف|اضف|سجل|احذف|حذف|امسح|مسح|شيل|الغي|لغي|عدل|غير|انقل|نقل|اجل|قدم|حط|احجز|حجز|فكر|شغل|اقفل|وقف|ابدا|علم)(?:لي|ني|ه|ها|هم|هولي|هالي)?(?= |$)/u;
 /** What follows is a fact to keep, so a "not" inside it is content. */
 export const REMEMBER = /^(?:(?:ممكن|عايزك) )?(?:ت)?(?:افتكر|احفظ|حفظ|فتكر|خليك فاكر) /u;
 

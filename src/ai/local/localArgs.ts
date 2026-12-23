@@ -4,7 +4,7 @@ import { calendarItem, taskItem } from './localSchedule';
 import { cleanTitle, numbersIn, onlySaid, timesWereSaid, validOnly, type Item } from './localDetails';
 import { listNames, type ItemKind, type LiveItem, type LocalState } from './liveState';
 import { findTarget } from './localTargets';
-import { coverage, cutPhrase } from './localText';
+import { clock, coverage, cutPhrase } from './localText';
 import { REMEMBER } from './localTools';
 import { readWhen, type When } from './localWhen';
 import { dropProtected } from './settingsKeys';
@@ -31,18 +31,30 @@ const ANCHOR: Record<string, string> = {
   'before maghrib': 'pre-maghrib', 'after maghrib': 'after-maghrib', 'after isha': 'after-isha',
 };
 
+/** Writing one time replaces the whole list, so a medicine with several doses needs all of them spelled out. */
+function losesDoses(item: Item, r: ItemRequest): string | undefined {
+  const stored = r.state.medications.find((med) => med.id === item.medicationId || med.name.trim() === String(item.name).trim());
+  const now = stored?.times24 ?? [];
+  const next = Array.isArray(item.times24) ? item.times24.length : item.time24 ? 1 : 0;
+  if (item.operation === 'mark_taken' || item.operation === 'remove' || !next || next >= now.length) return undefined;
+  return `«${stored?.name}» ليه ${now.length} جرعات: ${now.map(clock).join('، ')}. اكتب كل المواعيد الجديدة في رسالة واحدة عشان مافيش جرعة تضيع.`;
+}
+
 function medItem(item: Item, r: ItemRequest): FixedItem {
   const out = onlySaid(validOnly(item, ['courseEndDate'], ['time24']), r.text);
   const times = Array.isArray(out.times24) ? out.times24 : [];
   // Dose times are never guessed: only an hour the user said survives.
   if (!r.when.hintsTime || !times.length || !timesWereSaid(times, r.text)) delete out.times24;
   if (!r.when.hintsTime || !timesWereSaid([out.time24], r.text)) delete out.time24;
-  if (r.single && r.when.time24) { out.time24 = r.when.time24; delete out.times24; }
+  // "10 الصبح و10 بالليل": both hours were said, so the list stands.
+  const several = Array.isArray(out.times24) && out.times24.length > 1;
+  if (r.single && r.when.time24 && !several) { out.time24 = r.when.time24; delete out.times24; }
   if (Array.isArray(out.times24)) out.time24 = (out.times24 as string[])[0];
   if (!r.when.hintsDate) delete out.courseEndDate;
   if (!r.when.anchor) delete out.doseAnchors;
   if (!r.when.hintsDate && !r.when.recurrence) delete out.daysOfWeek;
-  return out;
+  const lost = losesDoses(out, r);
+  return lost ? { say: lost } : out;
 }
 
 function habitItem(item: Item, r: ItemRequest, target: LiveItem | undefined): FixedItem {

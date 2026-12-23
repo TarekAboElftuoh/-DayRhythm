@@ -4,6 +4,7 @@
  */
 import { getAction } from '../registry';
 import { keywords } from './localText';
+import { CHANGE } from './localVerbs';
 
 /** Prayer times and prayer windows are never an AI decision; moving the location would shift them too. */
 export const PROTECTED_SETTINGS: ReadonlySet<string> = new Set([
@@ -84,8 +85,6 @@ const WEAK = new Set(['قبل', 'بعد', 'وقت', 'ايام', 'يوم', 'حد'
   'مرات', 'ظهور', 'اضافه', 'ازاله', 'انهاء', 'شكل', 'يفضل', 'لحد', 'ما', 'ظاهره', 'مؤقت', 'لها', 'ليها', 'بين', 'وقتي', 'دلوقتي', 'نهارده', 'شغال', 'فاضي', 'سنه', 'جدول', 'فجر', 'اجتماع', 'خميس', 'اتنين', 'اظهار', 'true', 'false', 'hh', 'mm', 'yyyy', 'dd', 'active', 'normal', 'auto']);
 const index = Object.entries(KEYS).map(([key, text]) => ({ key, words: new Set(keywords(text).filter((word) => !WEAK.has(word) && !/^\d+$/.test(word))) }));
 const MAX_KEYS = 8;
-
-const CHANGE = /(?:^| )(?:و|ف)?(?:ممكن )?(?:ت)?(?:خلي|خليه|خليها|غير|غيري|ظبط|اظبط|اضبط|عدل|فعل|شغل|وقف|اوقف|اقفل|قفل|زود|زوّد|قلل|حدث|اعمل|حط|الغي|لغي|رجع|انهي|سكت|كتم|ضيف|شيل)(?:لي|لى)?(?= |$)|(?:^| )(?:وزني|طولي|وضع|بقي|بقيت|هصوم|صايم|مسافر|اعدادات|اعداد)(?= |$)/u;
 
 /** Settings the message names, best match first. */
 export function namedSettings(text: string): string[] {

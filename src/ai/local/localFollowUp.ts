@@ -3,7 +3,7 @@ import type { PersistedChatMessage } from '../../types/dayrhythm';
 import { DATE } from '../egyptian/dates';
 import { normalizeEgyptian, normalizePhrase } from '../egyptian/normalize';
 import { CLOCK } from '../egyptian/times';
-import { COMMAND } from './localTools';
+import { COMMAND } from './localVerbs';
 import { joinAnswer } from './localWhen';
 
 /** Every question the assistant asks to complete a command, here and in Tier-0. */
