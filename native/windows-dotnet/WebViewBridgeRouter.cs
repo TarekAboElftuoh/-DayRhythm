@@ -151,7 +151,7 @@ namespace DayRhythm
         }
 
         internal static bool IsAppMessageSource(string source) =>
-            Uri.TryCreate(source, UriKind.Absolute, out var uri) &&
+            Uri.TryCreate(source, UriKind.Absolute, out var uri) && uri.UserInfo.Length == 0 &&
             string.Equals(uri.GetLeftPart(UriPartial.Authority), VirtualAppOrigin, StringComparison.OrdinalIgnoreCase);
 
         private bool TryRouteWindowCommand(string type)
@@ -175,18 +175,18 @@ namespace DayRhythm
 
         private async void OnNewWindowRequested(object sender, CoreWebView2NewWindowRequestedEventArgs e)
         {
-            string uri = e.Uri ?? "";
-            if (!IsAuthOrAppUrl(uri))
+            if (!IsAuthOrAppUrl(e.Uri))
             {
                 e.Handled = true;
-                try { Process.Start(new ProcessStartInfo { FileName = uri, UseShellExecute = true }); } catch (Exception ex) { Debug.WriteLine("[MainForm] external link open failed: " + ex.Message); }
+                OpenExternalUrl(e.Uri);
                 return;
             }
 
             CoreWebView2Deferral deferral = e.GetDeferral();
+            Form popupForm = null;
             try
             {
-                Form popupForm = new Form
+                popupForm = new Form
                 {
                     Text = "تسجيل الدخول — إيقاع اليوم",
                     Width = 520,
@@ -206,6 +206,9 @@ namespace DayRhythm
                 popupForm.Show(this);
 
                 await popupWeb.EnsureCoreWebView2Async(_webViewEnv);
+                popupWeb.CoreWebView2.NavigationStarting += (_, args) => args.Cancel = !IsAuthOrAppUrl(args.Uri);
+                popupWeb.CoreWebView2.LaunchingExternalUriScheme += (_, args) => args.Cancel = true;
+                popupWeb.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
                 popupWeb.CoreWebView2.WindowCloseRequested += (_, __) => RunOnUi(() =>
                 {
                     if (!popupForm.IsDisposed) popupForm.Close();
@@ -214,26 +217,22 @@ namespace DayRhythm
                 e.NewWindow = popupWeb.CoreWebView2;
                 e.Handled = true;
             }
-            catch { e.Handled = false; }
+            catch { e.Handled = true; popupForm?.Dispose(); }
             finally { deferral.Complete(); }
         }
 
-        private static bool IsAuthOrAppUrl(string rawUrl)
-        {
-            if (string.IsNullOrWhiteSpace(rawUrl) || string.Equals(rawUrl, "about:blank", StringComparison.OrdinalIgnoreCase))
-                return true;
-            if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out Uri uri)) return false;
-            string host = uri.Host.ToLowerInvariant();
-            return host == VirtualAppHost
-                || host == "localhost"
-                || host == "127.0.0.1"
-                || host == "accounts.google.com"
-                || host.EndsWith(".google.com")
-                || host.EndsWith(".googleapis.com")
-                || host.EndsWith(".firebaseapp.com")
-                || host.EndsWith(".web.app")
-                || host.EndsWith(".gstatic.com");
-        }
+        private static bool IsAuthOrAppUrl(string url) =>
+            string.Equals(url, "about:blank", StringComparison.OrdinalIgnoreCase) ||
+            (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsWellFormedOriginalString() && uri.Scheme == Uri.UriSchemeHttps &&
+             uri.IsDefaultPort && uri.UserInfo.Length == 0 &&
+             uri.Host is VirtualAppHost or "gen-lang-client-0625331922.firebaseapp.com" or "accounts.google.com");
 
+        private static void OpenExternalUrl(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.IsWellFormedOriginalString() ||
+                (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeMailto)) return;
+            try { Process.Start(new ProcessStartInfo { FileName = uri.AbsoluteUri, UseShellExecute = true }); }
+            catch (Exception ex) { Debug.WriteLine("[MainForm] external link open failed: " + ex.Message); }
+        }
     }
 }

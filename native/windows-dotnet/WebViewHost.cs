@@ -110,30 +110,32 @@ namespace DayRhythm
             _webView.CoreWebView2.PermissionRequested += (_, args) =>
             {
                 if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
-                {
                     args.State = CoreWebView2PermissionState.Deny;
-                }
-                else if (args.Uri != null && args.Uri.StartsWith(VirtualAppOrigin, StringComparison.OrdinalIgnoreCase))
-                {
+                else if (IsAppMessageSource(args.Uri))
                     args.State = CoreWebView2PermissionState.Allow;
-                }
             };
 
             _webView.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
-            _webView.CoreWebView2.NavigationStarting += (_, _) => _appWebReady = false;
+            _webView.CoreWebView2.LaunchingExternalUriScheme += (_, args) => args.Cancel = true;
+            ulong? appNavigationId = null;
+            _webView.CoreWebView2.NavigationStarting += (_, args) =>
+            {
+                args.Cancel = !IsAuthOrAppUrl(args.Uri);
+                if (!args.Cancel) { appNavigationId = args.NavigationId; _appWebReady = false; }
+                else if (args.IsUserInitiated && !args.IsRedirected) OpenExternalUrl(args.Uri);
+            };
             // Windows' clock drifts (it was ~15 s fast) and only resyncs occasionally, so the PC
             // rang before the phone. Measure real time and let the page fire on it instead.
             _webView.CoreWebView2.NavigationCompleted += (_, args) =>
             {
-                _appWebReady = args.IsSuccess;
+                if (appNavigationId != args.NavigationId) return;
+                _appWebReady = args.IsSuccess && IsAppMessageSource(_webView.CoreWebView2.Source);
+                if (!_appWebReady) return;
                 PushClockOffsetToWeb();
                 PushWindowsPrefsToWeb();
                 PushWindowStateToWeb();
-                if (args.IsSuccess)
-                {
-                    PushScreenShieldStatusToWeb();
-                    PublishWindowsInteractions();
-                }
+                PushScreenShieldStatusToWeb();
+                PublishWindowsInteractions();
             };
             await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;window.addEventListener('keydown',function(e){if(!e.isComposing&&e.key==='Tab'){e.preventDefault();e.stopPropagation();}},true);");
             _webView.CoreWebView2.Navigate(VirtualAppUrl);

@@ -166,17 +166,11 @@ final class VoiceAlarmBridge implements Application.ActivityLifecycleCallbacks {
             try {
                 ModelState state = AlarmVoiceEngines.modelState(app);
                 VoiceprintStore store = new VoiceprintStore(app);
-                Status status = store.status(null);
-                if (state == ModelState.READY && status != Status.EMPTY) {
-                    try (AlarmVoiceEngine engine = AlarmVoiceEngines.openOrNull(app)) {
-                        if (engine != null) status = store.status(engine.modelId());
-                    }
-                }
-                Status result = status;
+                Status status = store.status(state == ModelState.READY ? SherpaVoiceEngine.MODEL_ID : null);
                 main.post(() -> {
                     if (request != revision) return;
                     model = state;
-                    stored = result;
+                    stored = status;
                     emit(null);
                 });
             } catch (Exception | LinkageError ignored) {

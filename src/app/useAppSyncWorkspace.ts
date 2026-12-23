@@ -144,7 +144,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
 
   const {
     lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso, setGmailLastSyncedIso,
-    gmailNextRetryInSec, clearGmailRetryTimers, fetchGmailDigest, refreshWorkspace, handleRefreshWorkspaceToken,
+    clearGmailRetryTimers, fetchGmailDigest, refreshWorkspace, handleRefreshWorkspaceToken,
   } = useGmailAndWorkspace({
     activeTimeZone, gmailNeedsReauth, authUser, needsAuth, setLoadingGmail, setGmailError,
     setGmailNeedsReauth, setGmailScannedCount, setGmailDigest, setAuthUser, setNeedsAuth,
@@ -193,7 +193,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
   return {
     emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, closeHabitAlert,
     handleSetQuietMode, handleToggleQuiet, lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso,
-    setGmailLastSyncedIso, gmailNextRetryInSec, clearGmailRetryTimers, fetchGmailDigest, 
+    setGmailLastSyncedIso, clearGmailRetryTimers, fetchGmailDigest,
     refreshWorkspace, handleRefreshWorkspaceToken, handleToggleSunMode, lastSyncedCreativeSigRef, 
     lastSyncedHabitsSigRef, lastSyncedMemoriesSigRef, 
     lastSyncedQuietSigRef, pushFullCloudBackupImmediately, handleWorkspaceUnauthorized, 

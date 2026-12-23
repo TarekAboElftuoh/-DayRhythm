@@ -48,7 +48,7 @@ export function useAppController() {
   } = b;
   const {
     handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, handleSetQuietMode, handleToggleQuiet,
-    gmailLastSyncedIso, gmailNextRetryInSec, fetchGmailDigest, refreshWorkspace, 
+    gmailLastSyncedIso, fetchGmailDigest, refreshWorkspace,
     handleRefreshWorkspaceToken, handleToggleSunMode, pushFullCloudBackupImmediately, 
     permanentLinkActive,
   } = sw;
@@ -207,7 +207,7 @@ export function useAppController() {
     dailyRhythmPlan, fastingOverride, handleChangeFastingOverride,
     handleQuickUpdateWeight, activeSanctuary, handleCancelActiveSanctuaryEarly, silentNotifications,
     handleClearSilentNotifications, activeAudioAlert, weatherInfo, gmailDigest, gmailScannedCount,
-    loadingGmail, gmailNeedsReauth, gmailError, gmailLastSyncedIso, gmailNextRetryInSec,
+    loadingGmail, gmailNeedsReauth, gmailError, gmailLastSyncedIso,
     fetchGmailDigest, handleLogSleepQuality, handleOpenAssistantWithPrompt, todayCalendarMeta,
     creativePlacements, freeSlotsToday, handleAddCreativeActivity, handleToggleCreativeToday,
     handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, waterRemindersEnabled,

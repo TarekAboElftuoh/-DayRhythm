@@ -55,9 +55,7 @@ export function useGmailAndWorkspace({
   const gmailNeedsReauthRef = useRef<boolean>(false);
   const gmailRetryAttemptRef = useRef<number>(0);
   const gmailRetryTimerRef = useRef<number | null>(null);
-  const gmailCountdownTimerRef = useRef<number | null>(null);
   const [gmailLastSyncedIso, setGmailLastSyncedIso] = useState<string>('');
-  const [gmailNextRetryInSec, setGmailNextRetryInSec] = useState<number>(0);
 
   useEffect(() => {
     gmailNeedsReauthRef.current = gmailNeedsReauth;
@@ -68,11 +66,6 @@ export function useGmailAndWorkspace({
       window.clearTimeout(gmailRetryTimerRef.current);
       gmailRetryTimerRef.current = null;
     }
-    if (gmailCountdownTimerRef.current !== null) {
-      window.clearInterval(gmailCountdownTimerRef.current);
-      gmailCountdownTimerRef.current = null;
-    }
-    setGmailNextRetryInSec(0);
   }, []);
 
   useEffect(() => {
@@ -104,11 +97,6 @@ export function useGmailAndWorkspace({
         const delaySec = backoffStepsSec[attempt];
         gmailRetryAttemptRef.current = attempt + 1;
         setGmailError(errMsg);
-        setGmailNextRetryInSec(delaySec);
-
-        gmailCountdownTimerRef.current = window.setInterval(() => {
-          setGmailNextRetryInSec((prev) => (prev <= 1 ? 0 : prev - 1));
-        }, 1000);
 
         gmailRetryTimerRef.current = window.setTimeout(() => {
           clearGmailRetryTimers();
@@ -229,6 +217,6 @@ export function useGmailAndWorkspace({
 
   return {
     lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso, setGmailLastSyncedIso,
-    gmailNextRetryInSec, clearGmailRetryTimers, fetchGmailDigest, refreshWorkspace, handleRefreshWorkspaceToken,
+    clearGmailRetryTimers, fetchGmailDigest, refreshWorkspace, handleRefreshWorkspaceToken,
   };
 }
