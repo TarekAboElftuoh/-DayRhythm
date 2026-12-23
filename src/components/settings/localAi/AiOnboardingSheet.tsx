@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Drawer } from 'vaul';
 import { useBackPressHandler } from '../../../utils/useBackPressHandler';
+import { HabitReveal } from '../../dashboard/HabitReveal';
 import { useSheetSweep } from '../../timeline/useSheetSweep';
 import { ModalCloseButton } from '../../ui/ModalCloseButton';
 import { sheetTitle } from '../../ui/sheetTokens';
@@ -14,7 +15,7 @@ export interface AiOnboardingSheetProps {
 }
 
 /**
- * Voice, then style. A vaul drawer, because Settings on the phone is one: a plain
+ * Voice, then style. The caller keys each open, so closing never swaps the step on screen. A vaul drawer, because Settings on the phone is one: a plain
  * portal would lose focus and taps to it. The third step (test ring) has no bridge op yet.
  */
 export const AiOnboardingSheet: React.FC<AiOnboardingSheetProps> = ({ open, voiceAvailable, onClose }) => {
@@ -26,14 +27,10 @@ export const AiOnboardingSheet: React.FC<AiOnboardingSheetProps> = ({ open, voic
     setAttached(Boolean(node));
   }, [panelRef]);
   const [step, setStep] = useState<'voice' | 'style'>('voice');
-  const close = () => {
-    setStep('voice');
-    onClose();
-  };
-  useBackPressHandler(open, close, 'modal');
+  useBackPressHandler(open, onClose, 'modal');
 
   return (
-    <Drawer.Root open={open} onOpenChange={(next) => { if (!next) close(); }} direction="bottom">
+    <Drawer.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }} direction="bottom">
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-[var(--backdrop-scrim)]" />
         <Drawer.Content
@@ -46,12 +43,13 @@ export const AiOnboardingSheet: React.FC<AiOnboardingSheetProps> = ({ open, voic
         >
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-5 py-2">
             <Drawer.Title className={sheetTitle}>{step === 'voice' ? 'بصمة صوتك' : 'أسلوبك واختصاراتك'}</Drawer.Title>
-            <ModalCloseButton onClose={close} />
+            <ModalCloseButton onClose={onClose} />
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-            {step === 'voice'
-              ? <VoiceEnrollStep available={voiceAvailable} onNext={() => setStep('style')} />
-              : <StyleAliasStep onDone={close} />}
+            <HabitReveal>
+              {step === 'voice' && <VoiceEnrollStep available={voiceAvailable} onNext={() => setStep('style')} />}
+            </HabitReveal>
+            <HabitReveal>{step === 'style' && <StyleAliasStep onDone={onClose} />}</HabitReveal>
           </div>
         </Drawer.Content>
       </Drawer.Portal>

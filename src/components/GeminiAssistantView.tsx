@@ -155,7 +155,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           <ChatComposer
             mode={mode} loading={loading} input={input} setInput={setInput} textareaRef={textareaRef}
             isListeningVoice={voice.isListeningVoice} voiceNote={voice.voiceNote} onToggleVoiceInput={voice.toggleVoiceInput}
-            onStopVoiceIfListening={() => { if (voice.isListeningVoice) { voice.recognitionRef.current?.stop(); voice.setIsListeningVoice(false); } }}
+            onStopVoiceIfListening={() => { voice.recognitionRef.current?.abort(); voice.setIsListeningVoice(false); }}
             onSendMessage={(text) => void sendMessage(text)} onStopGeneration={() => stopGeneration(mode)}
           />
         </section>

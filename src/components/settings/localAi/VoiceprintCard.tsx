@@ -20,7 +20,8 @@ const VoiceprintCardBody: React.FC<{ uid: string; voicePackReady: boolean }> = (
   const [engine, setEngine] = useState(false);
   const [enrolled, setEnrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [opened, setOpened] = useState(false);
+  // Counts opens: each one mounts a fresh sheet at the first step.
+  const [visit, setVisit] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const available = Boolean(uid) && !VOICE_COMING_SOON && voicePackReady && engine;
 
@@ -59,7 +60,7 @@ const VoiceprintCardBody: React.FC<{ uid: string; voicePackReady: boolean }> = (
               : enrolled ? 'بصمة صوتك جاهزة' : 'لسه ما سجلتش صوتك'}
           </p>
         </div>
-        <GlassButton size="sm" disabled={!uid} onClick={() => { setOpened(true); setOpen(true); }}>إعداد</GlassButton>
+        <GlassButton size="sm" disabled={!uid} onClick={() => { setVisit((n) => n + 1); setOpen(true); }}>إعداد</GlassButton>
         {available && enrolled && !confirming && (
           <GlassButton size="sm" variant="danger" onClick={() => setConfirming(true)}>حذف البصمة</GlassButton>
         )}
@@ -72,7 +73,7 @@ const VoiceprintCardBody: React.FC<{ uid: string; voicePackReady: boolean }> = (
           labels={{ idle: 'حذف البصمة', pending: HOST_COPY.confirmDeletePending }}
         />
       )}
-      {opened && <AiOnboardingSheet open={open} voiceAvailable={available} onClose={() => setOpen(false)} />}
+      {visit > 0 && <AiOnboardingSheet key={visit} open={open} voiceAvailable={available} onClose={() => setOpen(false)} />}
     </div>
   );
 };
