@@ -28,13 +28,17 @@ def rows(path):
         return json.load(data)
 
 
+seed_paths = (
+    "src/ai/seed/egyptianSeeds.json",
+    "src/ai/seed/egyptianSeedsMore.json",
+    "src/ai/seed/tierZeroSeeds.json",
+)
+seeds = [row for path in seed_paths for row in rows(path)]
 vectors = {}
-for prefix, path in (
-    ("passage: ", "src/ai/seed/egyptianSeeds.json"),
-    ("query: ", "src/ai/seed/egyptianSeeds.json"),  # leave-one-out threshold choice
-    ("query: ", "src/ai/seed/egyptianHoldout.json"),
-):
-    for row in rows(path):
+for prefix in ("passage: ", "query: "):  # Seed queries support leave-one-out threshold choice.
+    for row in seeds:
         vectors[prefix + row["text"]] = embed(prefix + row["text"])
+for row in rows("src/ai/seed/egyptianHoldout.json"):
+    vectors["query: " + row["text"]] = embed("query: " + row["text"])
 with open(out_path, "w", encoding="utf-8") as out:
     json.dump(vectors, out)

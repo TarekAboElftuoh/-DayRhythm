@@ -12,7 +12,7 @@ export interface RankedTool { tool: string; score: number }
 export const registryTool = (tool: string): string =>
   tool === 'propose_screen_shield_actions' ? 'propose_shield_actions' : tool;
 
-export const loadSeeds = async (): Promise<RouterSeed[]> => (await import('../seed/egyptianSeeds.json')).default
+export const loadSeeds = async (): Promise<RouterSeed[]> => (await import('../seed/seedSet')).seedSet
   .map(({ text, tool }) => ({ text, tool: registryTool(tool) }));
 
 function hash(text: string): string {

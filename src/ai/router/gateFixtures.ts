@@ -1,11 +1,11 @@
 /** Test-only: the fixed state of Appendix A and the vectors computed by `scripts/ai-gate/embed.py`. */
 import holdout from '../seed/egyptianHoldout.json';
-import rawSeeds from '../seed/egyptianSeeds.json';
+import { seedSet } from '../seed/seedSet';
 import { rankTools, registryTool } from './semanticRouter';
 import type { SlotContext } from './slotBuilders';
 
 export { holdout };
-export const seeds = rawSeeds.map(({ text, tool }) => ({ text, tool: registryTool(tool) }));
+export const seeds = seedSet.map(({ text, tool }) => ({ text, tool: registryTool(tool) }));
 export const toolOf = registryTool;
 export const isAction = (tool: string) => tool !== 'ASK' && tool !== 'NONE';
 
