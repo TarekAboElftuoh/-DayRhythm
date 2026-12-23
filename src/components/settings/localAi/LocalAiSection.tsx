@@ -1,6 +1,7 @@
 import React from 'react';
 import { SettingsCard } from '../../lifeProfile/SettingsCard';
 import { useAiPacks, type UseAiPacksResult } from '../../../hooks/useAiPacks';
+import { VoiceCalibrationEntry } from '../../ai/VoiceCalibrationSheet';
 import { AiPackRow } from './AiPackRow';
 import { buildDefaultStatus, formatBytes, HOST_COPY, PACK_CATALOG } from './packCopy';
 import { VoiceprintCard } from './VoiceprintCard';
@@ -89,6 +90,8 @@ export const LocalAiSectionView: React.FC<LocalAiSectionViewProps> = ({ model })
           </div>
 
           <VoiceprintCard voicePackReady={packs['voice-owner']?.state === 'ready'} />
+
+          <VoiceCalibrationEntry canExport={platform !== 'android'} />
         </div>
       )}
     </SettingsCard>
