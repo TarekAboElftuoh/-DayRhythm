@@ -208,13 +208,7 @@ public class DayRhythmSyncService extends Service {
         return START_STICKY;
     }
 
-    @Override
-    public void onTaskRemoved(Intent rootIntent) {
-        // Keep background countdown & alarms alive even if the user swipes the app away from recents
-        SyncServiceIntents.scheduleSelfRestart(this);
-        super.onTaskRemoved(rootIntent);
-    }
-
+    // START_STICKY and stopWithTask=false keep sync independent of the Recents task.
     @Override
     public void onDestroy() {
         isDestroyed = true;

@@ -1,5 +1,4 @@
 package app.dayrhythm.mobile;
-
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.CHANNEL_ID;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.ACTION_MARK_DONE;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.ACTION_SNOOZE;
@@ -16,7 +15,6 @@ import static app.dayrhythm.mobile.ReminderAlarmReceiver.EXTRA_FUSION;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.PREFS_ALARMS;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.KEY_CACHED_SCHEDULE;
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.lastPrimaryAlertPostedMs;
-
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationChannelGroup;
@@ -26,19 +24,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
-
 import androidx.core.app.NotificationCompat;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 /** Alarm channel and the unlocked-screen heads-up alert notification (تم / تأجيل / إيقاف). */
 final class AlarmNotifier {
     private AlarmNotifier() {}
-
     private static final String LEGACY_CHANNEL_ID = "dayrhythm_exact_alarms_v2";
     private static final int PI_FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-
     private static int smallIconForKind(String kind) {
         if (kind == null) return R.drawable.ic_notif_default;
         switch (kind) {
@@ -53,29 +46,36 @@ final class AlarmNotifier {
             default: return R.drawable.ic_notif_default;
         }
     }
-
+    private static final String DND_ID = CHANNEL_ID + "_dnd";
+    static String channelId(NotificationManager nm) {
+        return nm.getNotificationChannel(DND_ID) == null ? CHANNEL_ID : DND_ID;
+    }
+    static boolean migrate(boolean access, boolean bypass, int importance) {
+        return access && !bypass && importance >= NotificationManager.IMPORTANCE_HIGH;
+    }
     public static void ensureAlarmChannel(Context context) {
         if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
+        if (nm.getNotificationChannel(DND_ID) != null) return;
+        NotificationChannel old = nm.getNotificationChannel(CHANNEL_ID);
+        boolean access = nm.isNotificationPolicyAccessGranted();
+        if (old != null && !migrate(access, old.canBypassDnd(), old.getImportance())) return;
         try {
             nm.deleteNotificationChannel(LEGACY_CHANNEL_ID);
             nm.deleteNotificationChannel("dayrhythm_keepalive_v2");
             nm.deleteNotificationChannel("dayrhythm_reminders_v3");
         } catch (Exception ignored) {}
-
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "تنبيهات إيقاع اليوم", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel ch = new NotificationChannel(old == null ? CHANNEL_ID : DND_ID, "تنبيهات إيقاع اليوم", NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("تنبيهات الصلاة وشرب الماء والعلاجات والمهام — بصوت التطبيق نفسه لكل نوع");
         ch.enableVibration(true);
         ch.setVibrationPattern(AlarmAudioEngine.VIBRATION_PATTERN);
         ch.setSound(null, null);
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        ch.setBypassDnd(true);
+        ch.setBypassDnd(access);
         nm.createNotificationChannel(ch);
     }
-
-    private static Intent baseActionIntent(Context context, String action, int notifId, String alarmId,
+    static Intent baseActionIntent(Context context, String action, int notifId, String alarmId,
             String kind, String medId, String doseTime, String fusion) {
         return new Intent(context, ReminderAlarmReceiver.class)
                 .setAction(action)
@@ -86,17 +86,16 @@ final class AlarmNotifier {
                 .putExtra(EXTRA_DOSE_TIME, doseTime)
                 .putExtra(EXTRA_FUSION, fusion);
     }
-
     // The engine supplies the sound. A null channel sound is normal, LOW/MIN are silent.
     static int channelImportance(Context context, boolean silent) {
         try {
             NotificationManager nm = context.getSystemService(NotificationManager.class);
             if (nm == null || !nm.areNotificationsEnabled()) return NotificationManager.IMPORTANCE_NONE;
-            String id = silent ? PrayerSilence.CHANNEL_ID : CHANNEL_ID;
+            if (!silent) ensureAlarmChannel(context);
+            String id = silent ? PrayerSilence.CHANNEL_ID : channelId(nm);
             NotificationChannel channel = nm.getNotificationChannel(id);
             if (channel == null) {
                 if (silent) PrayerSilence.ensureChannel(nm);
-                else ensureAlarmChannel(context);
                 channel = nm.getNotificationChannel(id);
             }
             if (channel == null) return NotificationManager.IMPORTANCE_NONE;
@@ -109,7 +108,6 @@ final class AlarmNotifier {
             return NotificationManager.IMPORTANCE_NONE;
         }
     }
-
     static void showInteractiveNotification(
             Context context, int notifId, String alarmId, String kind, String title, String body,
             String medId, String doseTime, int snoozeMin, boolean fullScreen, String fusionJson, boolean silent) {
@@ -150,7 +148,7 @@ final class AlarmNotifier {
                 .putExtra(EXTRA_NOTIF_ID, notifId).putExtra(EXTRA_ALARM_ID, alarmId).putExtra(EXTRA_KIND, kind)
                 .putExtra(EXTRA_TITLE, title).putExtra(EXTRA_BODY, body).putExtra(EXTRA_MED_ID, medId)
                 .putExtra(EXTRA_DOSE_TIME, doseTime).putExtra(EXTRA_SNOOZE_MIN, snoozeMin).putExtra(EXTRA_FUSION, fusion);
-        PendingIntent fullScreenPi = PendingIntent.getActivity(context, notifId + 300_000, fsIntent, PI_FLAGS);
+        PendingIntent fullScreenPi = PendingIntent.getActivity(context, notifId + 300_000, fsIntent, PI_FLAGS, AlarmScreen.launchOptions());
 
         Intent dismissIntent = baseActionIntent(context, ACTION_DISMISS, notifId, alarmId, kind, medId, "", fusion);
         PendingIntent dismissPi = PendingIntent.getBroadcast(context, notifId + 400_000, dismissIntent, PI_FLAGS);
@@ -171,7 +169,7 @@ final class AlarmNotifier {
         }
         if (!nextQueueHint.isEmpty()) richSb.append("\nالتالي: ").append(nextQueueHint);
 
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, silent ? PrayerSilence.CHANNEL_ID : CHANNEL_ID)
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, silent ? PrayerSilence.CHANNEL_ID : channelId(nm))
                 .setSmallIcon(smallIconForKind(kind))
                 .setContentTitle(displayTitle)
                 .setContentText(baseDesc)

@@ -22,24 +22,46 @@ public class BootReceiver extends BroadcastReceiver {
         boolean isTimeOrZoneChange = Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action);
 
-        if (!lockedBoot && !isBootOrUpgrade && !isTimeOrZoneChange) {
+        if (!lockedBoot && !isBootOrUpgrade && !isTimeOrZoneChange
+                && !android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(action)) {
             return;
         }
 
-        if (lockedBoot || !DirectBootAlarms.isUnlocked(context)) {
-            final PendingResult result = goAsync();
-            new Thread(() -> {
-                try {
-                    DirectBootAlarms.restore(context);
-                } catch (RuntimeException failure) {
-                    Log.w("DayRhythmBoot", "Locked alarm restore failed", failure);
-                } finally {
-                    if (result != null) result.finish();
+        Context appContext = context.getApplicationContext();
+        PendingResult pendingResult = goAsync();
+        android.os.PowerManager.WakeLock wake = AlarmAudioEngine.keepAwake(context, 9000L);
+        new Thread(() -> {
+            try {
+                if (lockedBoot || !DirectBootAlarms.isUnlocked(appContext)) {
+                    DirectBootAlarms.restore(appContext);
+                    return;
                 }
-            }, "DayRhythmLockedBoot").start();
-            return;
-        }
+                try {
+                    ExactAlarmScheduler.restore(appContext, Intent.ACTION_TIMEZONE_CHANGED.equals(action));
+                } catch (RuntimeException failure) {
+                    Log.w("DayRhythmBoot", "Could not restore unlocked alarms", failure);
+                }
+                restoreSync(appContext, action, isTimeOrZoneChange, isBootOrUpgrade);
+                // The target epoch may be unchanged: force a repost so the countdown re-reads the clock.
+                if (isTimeOrZoneChange && DayRhythmSyncService.isRunning()) {
+                    DayRhythmSyncService.refreshServiceNotification(appContext);
+                }
+                try {
+                    ScreenShieldScheduler.rearmFromCache(appContext);
+                } catch (RuntimeException failure) {
+                    Log.w("DayRhythmBoot", "Could not restore screen shield", failure);
+                }
+                WidgetBoundaryScheduler.refreshAndRearm(appContext);
+            } catch (RuntimeException failure) {
+                Log.w("DayRhythmBoot", "Could not refresh boot state", failure);
+            } finally {
+                if (wake != null && wake.isHeld()) wake.release();
+                if (pendingResult != null) pendingResult.finish();
+            }
+        }, "DayRhythmBootReschedule").start();
+    }
 
+    private static void restoreSync(Context context, String action, boolean isTimeOrZoneChange, boolean isBootOrUpgrade) {
         try {
             if (isTimeOrZoneChange && DayRhythmSyncService.isRunning()) {
                 DayRhythmSyncService.onScheduleUpdated(context);
@@ -56,31 +78,5 @@ public class BootReceiver extends BroadcastReceiver {
                 Log.w("DayRhythmBoot", "Could not schedule update check", failure);
             }
         }
-
-        final Context appContext = context.getApplicationContext() == null ? context : context.getApplicationContext();
-        final PendingResult pendingResult = goAsync();
-        new Thread(() -> {
-            try {
-                try {
-                    ExactAlarmScheduler.restore(appContext, Intent.ACTION_TIMEZONE_CHANGED.equals(action));
-                } catch (RuntimeException failure) {
-                    Log.w("DayRhythmBoot", "Could not restore unlocked alarms", failure);
-                }
-                // The target epoch may be unchanged: force a repost so the countdown re-reads the clock.
-                if (isTimeOrZoneChange && DayRhythmSyncService.isRunning()) {
-                    DayRhythmSyncService.refreshServiceNotification(appContext);
-                }
-                try {
-                    ScreenShieldScheduler.rearmFromCache(appContext);
-                } catch (RuntimeException failure) {
-                    Log.w("DayRhythmBoot", "Could not restore screen shield", failure);
-                }
-                WidgetBoundaryScheduler.refreshAndRearm(appContext);
-            } catch (RuntimeException failure) {
-                Log.w("DayRhythmBoot", "Could not refresh boot state", failure);
-            } finally {
-                if (pendingResult != null) pendingResult.finish();
-            }
-        }, "DayRhythmBootReschedule").start();
     }
 }

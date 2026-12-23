@@ -21,6 +21,14 @@ import android.os.Build;
 /** Registers a stable fire intent, falling back to inexact delivery if exact alarms are denied. */
 final class AlarmRegistration {
     private AlarmRegistration() {}
+    static final String INEXACT = "scheduled_with_inexact_fallback";
+    static boolean canExact(AlarmManager manager) {
+        try { return Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms(); }
+        catch (RuntimeException unavailable) { return false; }
+    }
+    static boolean needsRearm(boolean fallback, boolean canExact) {
+        return fallback == canExact;
+    }
 
     static void register(Context context, int requestCode, String alarmId, String kind, String title, String body,
             String medId, String doseTime, long triggerAtMs, int snoozeMinutes, String fusionJson) {
@@ -67,15 +75,7 @@ final class AlarmRegistration {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        boolean canExact = true;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            try {
-                canExact = am.canScheduleExactAlarms();
-            } catch (Throwable ignored) {
-                canExact = false;
-            }
-        }
-        if (canExact) {
+        if (canExact(am)) {
             try {
                 // setAlarmClock() bypasses OnePlus OxygenOS Doze & background throttling reliably!
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(triggerAtMs, showPi), pi);
@@ -86,6 +86,8 @@ final class AlarmRegistration {
                 // Fall back safely.
             }
         }
+        context.getSharedPreferences(ReminderAlarmReceiver.PREFS_ALARMS, Context.MODE_PRIVATE)
+                .edit().putBoolean(INEXACT, true).apply();
         try {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
         } catch (SecurityException ignored) {

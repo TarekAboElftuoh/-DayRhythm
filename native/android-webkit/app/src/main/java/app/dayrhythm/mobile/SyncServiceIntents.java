@@ -1,16 +1,13 @@
 package app.dayrhythm.mobile;
 
-import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.os.SystemClock;
 import android.util.Log;
 
 import static app.dayrhythm.mobile.LiveState.*;
@@ -116,24 +113,6 @@ final class SyncServiceIntents {
             }
         } catch (RuntimeException e) {
             Log.w(TAG, "charge tick re-arm failed", e);
-        }
-    }
-
-    static void scheduleSelfRestart(Context service) {
-        try {
-            Intent restart = new Intent(service.getApplicationContext(), DayRhythmSyncService.class);
-            PendingIntent pi = PendingIntent.getService(
-                    service.getApplicationContext(),
-                    9901,
-                    restart,
-                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
-            );
-            AlarmManager am = (AlarmManager) service.getSystemService(Context.ALARM_SERVICE);
-            if (am != null) {
-                am.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 2000L, pi);
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "schedule self-restart failed", e);
         }
     }
 

@@ -38,17 +38,18 @@ final class ScheduleZone {
             if (previous.isEmpty()) return alarms.toString();
             ZoneId from = ZoneId.of(previous);
             if (from.equals(current)) return alarms.toString();
-            long now = System.currentTimeMillis();
             for (int i = 0; i < alarms.length(); i++) {
                 JSONObject alarm = alarms.optJSONObject(i);
                 if (alarm == null) continue;
                 long at = alarm.optLong("triggerAtMs");
                 String kind = alarm.optString("kind");
-                if (at <= now || "prayer".equals(kind) || "fajr".equals(kind)
+                if (at <= 0 || "prayer".equals(kind) || "fajr".equals(kind)
                         || "pomodoro".equals(kind) || "focus".equals(kind)
                         || "calendar".equals(kind) || "event".equals(kind)
                         || alarm.optString("id").startsWith("sunlight_")) continue;
-                alarm.put("triggerAtMs", move(at, from, current));
+                long moved = move(at, from, current);
+                // Store past moves too, so the scheduler discards eastbound expirations.
+                alarm.put("triggerAtMs", moved);
             }
             SilencePolicy.moveSleepWindows(prefs, from, current);
             return alarms.toString();

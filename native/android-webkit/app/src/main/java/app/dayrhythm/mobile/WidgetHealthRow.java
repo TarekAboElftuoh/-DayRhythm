@@ -41,7 +41,8 @@ final class WidgetHealthRow {
     private static void bindDose(Context c, RemoteViews views, WidgetThemeBinder theme, JSONObject dose) {
         String key = dose.optString("occurrenceKey");
         boolean taken = HealthActions.queuedUndo(c, key) == null
-                && (dose.optBoolean("taken") || MedicationDose.taken(c, "medication", key));
+                && (dose.optBoolean("taken") || MedicationDose.taken(c, "medication", key)
+                        || MedicationDose.taken(c, "medication", key + "__followup"));
         String label = taken ? "الجرعة اتسجلت" : "جرعة " + WidgetThemeBinder.time(dose.optString("time12h"));
         WidgetThemeBinder.text(views, R.id.health_dose, label, taken ? theme.muted : theme.text);
         WidgetThemeBinder.background(views, R.id.health_dose, theme.pill());

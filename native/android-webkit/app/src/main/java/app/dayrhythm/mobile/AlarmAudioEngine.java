@@ -141,6 +141,7 @@ final class AlarmAudioEngine {
 
     /** Caller holds the class lock. Stops this ring after timeoutMs unless a newer one replaced it. */
     static void scheduleAutoStop(long timeoutMs) {
+        ringWake = keepAwake(lastAppContext, timeoutMs + 1000L);
         autoStopRingtone = new Runnable() {
             @Override public void run() {
                 synchronized (AlarmAudioEngine.class) {
@@ -156,8 +157,21 @@ final class AlarmAudioEngine {
         stopRinging(false);
     }
 
+    private static android.os.PowerManager.WakeLock ringWake;
+    static android.os.PowerManager.WakeLock keepAwake(Context context, long timeout) {
+        try {
+            android.os.PowerManager.WakeLock lock = context.getSystemService(android.os.PowerManager.class)
+                    .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "DayRhythm:AlarmAudio");
+            lock.setReferenceCounted(false);
+            lock.acquire(timeout);
+            return lock;
+        } catch (RuntimeException e) { Log.w(TAG, "Wake lock unavailable", e); return null; }
+    }
+
     /** keepFocus: the ring ran out while a voice session still listens, so paused media stays paused. */
     private static synchronized void stopRinging(boolean keepFocus) {
+        if (ringWake != null && ringWake.isHeld()) ringWake.release();
+        ringWake = null;
         if (autoStopRingtone != null) mainHandler.removeCallbacks(autoStopRingtone);
         autoStopRingtone = null;
         audioHandler.removeCallbacksAndMessages(null); // pulse, fade, lift and ringtone-completion loops

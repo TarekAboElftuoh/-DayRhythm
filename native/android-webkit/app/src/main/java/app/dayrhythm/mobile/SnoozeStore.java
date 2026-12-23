@@ -5,8 +5,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Handler;
-import android.os.Looper;
+
 
 import org.json.JSONObject;
 
@@ -21,8 +20,8 @@ import java.util.function.Predicate;
 final class SnoozeStore {
     private static final String PREFS = "dayrhythm_snoozes";
     private static final int CODE_BASE = 600_000;
-    private static final Handler HANDLER = new Handler(Looper.getMainLooper());
-    private static final Map<Integer, Runnable> TIMERS = new HashMap<>();
+    static final String TIMEOUT = "app.dayrhythm.mobile.UNATTENDED";
+    private static final Map<Integer, PendingIntent> TIMERS = new HashMap<>();
 
     private SnoozeStore() {
     }
@@ -163,30 +162,44 @@ final class SnoozeStore {
     }
 
     /** One timer per alert; re-arming the same alert replaces it. */
-    static synchronized void arm(int notifId, long delayMs, Runnable task) {
-        disarm(notifId);
-        Runnable timer = new Runnable() {
-            @Override public void run() {
-                synchronized (ExactAlarmScheduler.class) {
-                    synchronized (SnoozeStore.class) {
-                        if (TIMERS.get(notifId) != this) return;
-                        TIMERS.remove(notifId);
-                        task.run();
-                    }
-                }
-            }
-        };
-        TIMERS.put(notifId, timer);
-        HANDLER.postDelayed(timer, delayMs);
+    static boolean current(long expected, long active) {
+        return expected > 0 && expected == active;
+    }
+
+    static synchronized void arm(Context context, int id, String alarmId, String kind, String title,
+            String body, String medId, String doseTime, String fusion) {
+        try { scheduleTimeout(context, id, alarmId, kind, title, body, medId, doseTime, fusion); }
+        catch (RuntimeException failure) {
+            // A scheduler failure must never abort the initial ring.
+            android.util.Log.w("SnoozeStore", "Could not arm unattended repeat", failure);
+        }
+    }
+
+    private static void scheduleTimeout(Context context, int id, String alarmId, String kind, String title,
+            String body, String medId, String doseTime, String fusion) {
+        disarm(id);
+        Intent timeout = AlarmNotifier.baseActionIntent(context, TIMEOUT, id, alarmId, kind, medId, doseTime, fusion)
+                .putExtra(ReminderAlarmReceiver.EXTRA_TITLE, title).putExtra(ReminderAlarmReceiver.EXTRA_BODY, body)
+                .putExtra("firedAt", ActiveAlertStore.firedAtMs(context, id));
+        PendingIntent pi = PendingIntent.getBroadcast(context, id, timeout,
+                PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        TIMERS.put(id, pi);
+        AlarmManager manager = context.getSystemService(AlarmManager.class);
+        long at = android.os.SystemClock.elapsedRealtime() + 60_000L;
+        try {
+            manager.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+        } catch (SecurityException denied) {
+            manager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+        }
     }
 
     static synchronized void disarm(int notifId) {
-        Runnable timer = TIMERS.remove(notifId);
-        if (timer != null) HANDLER.removeCallbacks(timer);
+        PendingIntent timer = TIMERS.remove(notifId);
+        if (timer != null) timer.cancel();
     }
 
     static synchronized void disarmAll() {
-        for (Runnable timer : TIMERS.values()) HANDLER.removeCallbacks(timer);
+        for (PendingIntent timer : TIMERS.values()) timer.cancel();
         TIMERS.clear();
     }
 }

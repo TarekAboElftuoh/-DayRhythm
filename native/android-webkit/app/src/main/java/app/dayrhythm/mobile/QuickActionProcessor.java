@@ -147,6 +147,7 @@ final class QuickActionProcessor {
         MedicationDose.close(context, id.occurrenceKey);
         CloudSignalClient.noteDismissed(id.ref());
         finishDone(context, id, null, null);
+        WidgetBoundaryScheduler.refreshAll(context);
         return true;
     }
 
@@ -198,7 +199,7 @@ final class QuickActionProcessor {
             SharedPreferences.Editor edit = prefs.edit();
             if ("medication".equals(kind)) {
                 obj.put("tappedAtMs", atMs);
-                MedicationDose.remember(context, edit, occurrenceKey, atMs);
+                MedicationDose.remember(context, edit, occurrenceKey, atMs, doseTime);
             }
             if (edit.putString(KEY_PENDING_ACTIONS, arr.put(obj).toString()).commit()) return true;
         } catch (Exception ignored) {}

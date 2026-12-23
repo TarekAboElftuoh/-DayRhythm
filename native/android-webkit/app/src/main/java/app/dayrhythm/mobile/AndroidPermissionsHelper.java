@@ -15,7 +15,7 @@ import androidx.core.content.ContextCompat;
 
 /** Runtime permission requests, one-time prompts and system settings openers. */
 final class AndroidPermissionsHelper {
-    private static final String KEY_BATTERY_PROMPTED = "battery_prompted_once";
+    private static final String KEY_BATTERY_PROMPTED = "battery_settings_visited";
 
     private final MainActivity activity;
 
@@ -24,6 +24,7 @@ final class AndroidPermissionsHelper {
     }
 
     void requestEssentialPermissions() {
+        if (waiting != 0) return;
         java.util.List<String> needed = new java.util.ArrayList<>();
         if (ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -39,6 +40,7 @@ final class AndroidPermissionsHelper {
             needed.add(Manifest.permission.POST_NOTIFICATIONS);
         }
         if (!needed.isEmpty()) {
+            waiting = 201;
             ActivityCompat.requestPermissions(
                     activity,
                     needed.toArray(new String[0]),
@@ -49,8 +51,10 @@ final class AndroidPermissionsHelper {
 
     /** WebView geolocation prompt: ask for the OS location permission if still missing. */
     void requestLocationIfMissing() {
+        if (waiting != 0) return;
         if (ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
+            waiting = 202;
             ActivityCompat.requestPermissions(
                     activity,
                     new String[]{
@@ -62,41 +66,47 @@ final class AndroidPermissionsHelper {
         }
     }
 
-    /**
-     * Android 14+: full-screen alerts need "Full screen notifications" access; without it the alarm is
-     * downgraded to a banner even on the lock screen. Ask once.
-     */
-    void promptFullScreenAlertsOnce() {
-        if (Build.VERSION.SDK_INT < 34) return;
-        SharedPreferences prefs = activity.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
-        if (prefs.getBoolean("full_screen_alerts_prompted", false)) return;
-        try {
-            android.app.NotificationManager nm =
-                    (android.app.NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null && !nm.canUseFullScreenIntent()) {
-                prefs.edit().putBoolean("full_screen_alerts_prompted", true).apply();
-                Intent i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
-                i.setData(Uri.parse("package:" + activity.getPackageName()));
-                activity.startActivity(i);
-            }
-        } catch (Exception ignored) {
-        }
+    private int waiting;
+    private boolean started;
+    private int step;
+    static String visitedKey(int request) {
+        return request == 203 ? KEY_BATTERY_PROMPTED : request == 204 ? "full_screen_alerts_visited" : null;
     }
 
-    void promptBatteryWhitelistOnce() {
-        SharedPreferences prefs = activity.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
-        if (prefs.getBoolean(KEY_BATTERY_PROMPTED, false)) return;
-        prefs.edit().putBoolean(KEY_BATTERY_PROMPTED, true).apply();
+    void returned(int request) {
+        if (waiting != request || request == 0) return;
+        waiting = 0;
+        String key = visitedKey(request);
+        if (key != null) activity.getSharedPreferences(MainActivity.PREFS_NAME, 0).edit().putBoolean(key, true).apply();
+        if (MainActivity.isInForeground) activity.getWindow().getDecorView().post(this::advance);
+    }
 
-        try {
-            PowerManager pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
-            if (pm != null && !pm.isIgnoringBatteryOptimizations(activity.getPackageName())) {
-                Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-                intent.setData(Uri.parse("package:" + activity.getPackageName()));
-                activity.startActivity(intent);
-            }
-        } catch (Exception ignored) {
-            // Optional on devices without battery optimization dialog
+    void advance() {
+        if (!MainActivity.isInForeground || waiting != 0 || activity.isFinishing()) return;
+        if (!started) {
+            started = true;
+            requestEssentialPermissions();
+            if (waiting != 0) return;
+        }
+        SharedPreferences prefs = activity.getSharedPreferences(MainActivity.PREFS_NAME, 0);
+        while (step < 2) {
+            int request = 203 + step++;
+            if (prefs.getBoolean(visitedKey(request), false)) continue;
+            try {
+                String action;
+                if (request == 203) {
+                    if (activity.getSystemService(PowerManager.class)
+                            .isIgnoringBatteryOptimizations(activity.getPackageName())) continue;
+                    action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS;
+                } else {
+                    if (Build.VERSION.SDK_INT < 34 || activity.getSystemService(android.app.NotificationManager.class)
+                            .canUseFullScreenIntent()) continue;
+                    action = Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT;
+                }
+                waiting = request;
+                activity.startActivityForResult(new Intent(action, Uri.parse("package:" + activity.getPackageName())), request);
+                return;
+            } catch (RuntimeException unavailable) { waiting = 0; }
         }
     }
 

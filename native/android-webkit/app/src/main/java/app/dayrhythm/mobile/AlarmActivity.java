@@ -1,5 +1,4 @@
 package app.dayrhythm.mobile;
-
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -15,10 +14,8 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 /** High-visibility lock-screen alert card. */
 public class AlarmActivity extends Activity {
     public static final String ACTION_CLOSE_ALARM_UI = "app.dayrhythm.mobile.ACTION_CLOSE_ALARM_UI";
@@ -39,7 +36,6 @@ public class AlarmActivity extends Activity {
     private AlarmVoiceSession session;
     private int generation;
     private TextView micStatusView = null;
-
     @Override
     protected void onResume() {
         super.onResume();
@@ -129,6 +125,7 @@ public class AlarmActivity extends Activity {
         } catch (Exception ignored) {
         }
 
+        AlarmScreen.handoff(getIntent().getIntExtra(ReminderAlarmReceiver.EXTRA_NOTIF_ID, -1));
         handler.postDelayed(autoTimeoutRunnable, 60_000L);
         AlarmGlassTheme theme = AlarmGlassTheme.load(this);
         theme.applySystemBars(getWindow());
@@ -208,9 +205,12 @@ public class AlarmActivity extends Activity {
 
     @Override
     protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        int id = intent.getIntExtra(ReminderAlarmReceiver.EXTRA_NOTIF_ID, -1);
+        if (id == getIntent().getIntExtra(ReminderAlarmReceiver.EXTRA_NOTIF_ID, -2)
+                && ActiveAlertStore.firedAtMs(this, id) <= startedAtMs) { AlarmScreen.handoff(id); return; }
         stopVoice();
         action.set(true);
-        super.onNewIntent(intent);
         setIntent(intent);
         recreate();
     }

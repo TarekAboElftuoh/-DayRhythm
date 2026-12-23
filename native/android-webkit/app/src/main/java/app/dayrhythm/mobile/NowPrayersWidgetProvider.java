@@ -80,7 +80,7 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
         bindNow(context, views, theme, snap, stale, hideTime);
 
         JSONArray prayers = snap == null ? null : snap.optJSONArray("prayers");
-        int next = nextPrayer(prayers);
+        int next = nextPrayer(prayers, WidgetBoundaryScheduler.zone(snap));
         if (compact) {
             JSONObject p = stale || next < 0 ? null : prayers.optJSONObject(next);
             String label = p == null ? "" : p.optString("nameAr") + " " + compactTime(p.optString("time12h"));
@@ -98,14 +98,16 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
     }
 
     /** The next prayer by time of day, so it stays right after isha and on a day-old snapshot. */
-    private static int nextPrayer(JSONArray prayers) {
+    private static int nextPrayer(JSONArray prayers, java.time.ZoneId zone) {
         long now = System.currentTimeMillis();
         long best = Long.MAX_VALUE;
         int index = -1;
         for (int i = 0; prayers != null && i < prayers.length(); i++) {
             JSONObject p = prayers.optJSONObject(i);
             if (p == null) continue;
-            long wait = Math.floorMod(p.optLong("epochMs") - now, WidgetStore.DAY_MS);
+            long epoch = WidgetBoundaryScheduler.prayerEpoch(p);
+            if (epoch <= 0) continue;
+            long wait = WidgetBoundaryScheduler.nextDaily(epoch, now, zone) - now;
             if (wait < best) {
                 best = wait;
                 index = i;
@@ -154,7 +156,7 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
         WidgetEmojiRenderer.bind(context, views, R.id.now_emoji_img, R.id.now_emoji,
                 item == null ? null : item.optString("emojiKey"), emoji, 28, false);
         String label = item == null ? "اليوم" : isNow ? "الآن" : "التالي";
-        String title = item != null ? item.optString("title")
+        String title = item != null ? displayTitle(item.optString("kind"), item.optString("title"))
                 : snap == null ? "افتح إيقاع اليوم للمزامنة" : "مفيش حاجة جاية";
         if (stale && item == null) title = "مواقيت أمس — المس للمزامنة";
         int labelPill = isNow ? theme.glowPill() : theme.aquaPill();
@@ -164,6 +166,10 @@ public class NowPrayersWidgetProvider extends AppWidgetProvider {
         String time = item == null ? "" : WidgetThemeBinder.time(item.optString("time12h"));
         WidgetThemeBinder.text(views, R.id.now_time, time, theme.muted);
         views.setViewVisibility(R.id.now_time, hideTime || time.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    static String displayTitle(String kind, String title) {
+        return "medication".equals(kind) ? "موعد جرعة" : title;
     }
 
     private static String compactTime(String time12h) {

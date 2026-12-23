@@ -34,6 +34,37 @@ final class AlarmScreen {
         }
     }
 
+    private static PowerManager.WakeLock pending;
+    private static int pendingId;
+    static synchronized void handoff(int id) {
+        if (pendingId != id || pending == null) return;
+        if (pending.isHeld()) pending.release();
+        pending = null;
+    }
+
+    static boolean direct(boolean fullScreenAllowed, boolean overlay, boolean foreground) {
+        return !fullScreenAllowed && (overlay || foreground);
+    }
+
+    static boolean needsFallback(Context context) {
+        android.app.NotificationManager nm = context.getSystemService(android.app.NotificationManager.class);
+        return Build.VERSION.SDK_INT >= 34 && nm != null && direct(nm.canUseFullScreenIntent(),
+                android.provider.Settings.canDrawOverlays(context), MainActivity.isInForeground);
+    }
+
+    static android.os.Bundle launchOptions() {
+        if (Build.VERSION.SDK_INT < 34) return null;
+        android.app.ActivityOptions options = android.app.ActivityOptions.makeBasic();
+        if (Build.VERSION.SDK_INT >= 35) {
+            options.setPendingIntentCreatorBackgroundActivityStartMode(
+                    android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+        } else {
+            options.setPendingIntentBackgroundActivityStartMode(
+                    android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+        }
+        return options.toBundle();
+    }
+
     /** Brief bright wake lock so the card / alert is immediately visible. */
     private static PowerManager.WakeLock wakeScreen(Context context) {
         try {
@@ -81,7 +112,11 @@ final class AlarmScreen {
             String fusionJson
     ) {
         if (context == null) return;
-        PowerManager.WakeLock lock = wakeScreen(context);
+        synchronized (AlarmScreen.class) {
+            handoff(pendingId);
+            pendingId = notifId;
+            pending = wakeScreen(context);
+        }
         try {
             Intent fsIntent = new Intent(context, AlarmActivity.class);
             fsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
@@ -98,19 +133,9 @@ final class AlarmScreen {
             fsIntent.putExtra(EXTRA_SNOOZE_MIN, ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMin));
             fsIntent.putExtra(EXTRA_FUSION, fusionJson != null ? fusionJson : "");
 
-            if (Build.VERSION.SDK_INT >= 34) {
-                android.app.ActivityOptions options = android.app.ActivityOptions.makeBasic();
-                options.setPendingIntentBackgroundActivityStartMode(
-                        android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
-                );
-                context.startActivity(fsIntent, options.toBundle());
-            } else {
-                context.startActivity(fsIntent);
-            }
+            context.startActivity(fsIntent);
         } catch (Exception ignored) {
-        } finally {
-            // AlarmActivity owns its own lifecycle lock once displayed.
-            if (lock != null && lock.isHeld()) lock.release();
+            handoff(notifId);
         }
     }
 

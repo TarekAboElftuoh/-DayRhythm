@@ -68,21 +68,22 @@ final class AlarmFirePipeline {
     static void scheduleUnattendedAutoSnooze(Context context, int notifId, String alarmId, String kind,
             String title, String body, String medId, String doseTime, String fusionJson) {
         if (context == null) return;
-        final Context app = context.getApplicationContext();
-        final AlertIdentity identity = new AlertIdentity(QuickActionProcessor.fusionOccurrenceKey(fusionJson), alarmId, kind, medId);
-        // No notification timeout: Android reports it through the delete intent, which would read as "stop".
-        SnoozeStore.arm(notifId, 60_000L, () -> {
-            ActiveAlertCloser.closeAlert(app, notifId);
-            // The web card has no timer of its own on Android: release it (and its queue) by key.
-            QuickActionProcessor.notifyWebDismissed("", identity.signalAlertId(), "auto_snooze");
-            if ("charge".equals(kind) || "water".equals(kind) || SilencePolicy.isBedtime(alarmId, identity.occurrenceKey)) return; // close only
-            if (isSunlightAlert(identity.occurrenceKey, kind, QuickActionProcessor.soundFamilyFrom(fusionJson))) return;
-            long retryAtMs = System.currentTimeMillis() + 5L * 60_000L;
-            SnoozeStore.schedule(app, notifId, alarmId != null ? alarmId : ("autosnooze_" + notifId),
-                    kind != null ? kind : "general", title != null ? title : "تذكير · إيقاع اليوم",
-                    body != null ? body : "إعادة تنبيه تلقائية بعد 5 دقائق", medId != null ? medId : "",
-                    doseTime != null ? doseTime : "", retryAtMs, 5, fusionJson);
-        });
+        SnoozeStore.arm(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
+    }
+
+    static void unattended(Context app, int notifId, String alarmId, String kind,
+            String title, String body, String medId, String doseTime, String fusionJson) {
+        AlertIdentity identity = new AlertIdentity(QuickActionProcessor.fusionOccurrenceKey(fusionJson), alarmId, kind, medId);
+        ActiveAlertCloser.closeAlert(app, notifId);
+        // The web card has no timer of its own on Android: release it (and its queue) by key.
+        QuickActionProcessor.notifyWebDismissed("", identity.signalAlertId(), "auto_snooze");
+        if ("charge".equals(kind) || "water".equals(kind) || SilencePolicy.isBedtime(alarmId, identity.occurrenceKey)) return; // close only
+        if (isSunlightAlert(identity.occurrenceKey, kind, QuickActionProcessor.soundFamilyFrom(fusionJson))) return;
+        long retryAtMs = System.currentTimeMillis() + 5L * 60_000L;
+        SnoozeStore.schedule(app, notifId, alarmId != null ? alarmId : ("autosnooze_" + notifId),
+                kind != null ? kind : "general", title != null ? title : "تذكير · إيقاع اليوم",
+                body != null ? body : "إعادة تنبيه تلقائية بعد 5 دقائق", medId != null ? medId : "",
+                doseTime != null ? doseTime : "", retryAtMs, 5, fusionJson);
     }
 
     public static void triggerImmediateNativeAlarm(
@@ -121,7 +122,7 @@ final class AlarmFirePipeline {
                 if (silent) return;
                 scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
                 AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, testRing ? fusionJson : SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, testRing && key.isEmpty());
-                if (fullScreen) {
+                if (fullScreen && AlarmScreen.needsFallback(context)) {
                     AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind != null ? kind : "general",
                             title != null ? title : "تنبيه إيقاع اليوم", body != null ? body : "", medId, doseTime,
                             snoozeMinutes, fusionJson);
@@ -207,9 +208,9 @@ final class AlarmFirePipeline {
             AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, false);
 
             // Locked / screen off → full-screen card; unlocked + app open → instant in-app Glass card.
-            if (fullScreen) {
+            if (fullScreen && AlarmScreen.needsFallback(context)) {
                 AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
-            } else {
+            } else if (!fullScreen) {
                 AlarmScreen.deliverToForegroundWebView(alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
             }
 

@@ -97,8 +97,54 @@ final class MedicationDose {
         return "medication".equals(kind) && validId(key) && recent(context).has(key);
     }
 
-    static void remember(Context context, SharedPreferences.Editor edit, String key, long tap) throws JSONException {
-        edit.putString(TAKEN, recent(context).put(key, tap).toString());
+    private static final String TIMES = "recent_dose_times";
+
+    static void remember(Context context, SharedPreferences.Editor edit, String key, long tap, String dose) throws JSONException {
+        JSONObject recent = recent(context);
+        JSONObject times = times(context);
+        for (Iterator<String> it = times.keys(); it.hasNext();) {
+            if (!recent.has(it.next())) it.remove();
+        }
+        edit.putString(TIMES, times.put(key, dose == null ? "" : dose).toString());
+        edit.putString(TAKEN, recent.put(key, tap).toString());
+    }
+
+    private static JSONObject times(Context context) {
+        try { return new JSONObject(prefs(context).getString(TIMES, "{}")); }
+        catch (JSONException ignored) { return new JSONObject(); }
+    }
+
+    // Web undo uses date:id:originalTime. The occurrence minute may have shifted while fasting.
+    static boolean matchesUndo(String ref, String key, String original) {
+        if (key.equals(ref)) return true;
+        if (ref.endsWith(":day") && ref.length() > 15 && ref.charAt(10) == ':') {
+            return key.equals("med_" + ref.substring(11, ref.length() - 4) + "_" + ref.substring(0, 10) + "_day");
+        }
+        int split = ref.length() - 6;
+        if (split <= 11 || ref.charAt(10) != ':' || ref.charAt(split) != ':') return false;
+        String time = ref.substring(split + 1);
+        if (!validDoseTime(time) || (original != null && !original.isEmpty() && !original.equals(time))) return false;
+        String prefix = "med_" + ref.substring(11, split);
+        String day = "_" + ref.substring(0, 10) + "_";
+        String collision = prefix + "_" + time.replace(":", "") + day;
+        if (key.startsWith(collision)) return key.substring(collision.length()).matches("[0-9]+(__followup)?");
+        if (!key.startsWith(prefix + day)) return false;
+        String minute = key.substring((prefix + day).length()).replaceFirst("__followup$", "");
+        if (original != null) return minute.matches("[0-9]+");
+        return minute.equals(String.valueOf(Integer.parseInt(time.substring(0, 2)) * 60 + Integer.parseInt(time.substring(3))));
+    }
+
+    static void forgetFromPage(Context context, String ref) {
+        if (!validId(ref)) return;
+        synchronized (ExactAlarmScheduler.class) {
+            JSONObject times = times(context);
+            for (Iterator<String> it = recent(context).keys(); it.hasNext();) {
+                String key = it.next();
+                if (matchesUndo(ref, key, times.optString(key, null))) forget(context, key);
+            }
+            ExactAlarmScheduler.restore(context, false);
+        }
+        WidgetBoundaryScheduler.refreshAll(context);
     }
 
     /** An undone widget tap: the occurrence may alert again. */

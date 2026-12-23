@@ -44,6 +44,11 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         // A broadcast cannot prove the original title or that the alert rang.
         if (intent != null && "voice".equalsIgnoreCase(intent.getStringExtra("source"))) return;
+        if (intent != null && ACTION_FIRE_ALARM.equals(intent.getAction())
+                && (!DirectBootAlarms.isUnlocked(context) || intent.getBooleanExtra(DirectBootAlarms.EXTRA_REPLAY, false))) {
+            DirectBootAlarms.receive(context, intent, goAsync());
+            return;
+        }
         dispatch(context, intent, 0L);
     }
 
@@ -62,11 +67,6 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         if (action == null) return;
         if (!DirectBootAlarms.isUnlocked(context) || intent.getBooleanExtra(DirectBootAlarms.EXTRA_REPLAY, false)) {
-            if (ACTION_FIRE_ALARM.equals(action)) {
-                synchronized (ExactAlarmScheduler.class) {
-                    DirectBootAlarms.fire(context, intent);
-                }
-            }
             return;
         }
         if (FocusNotification.ACTION.equals(action)) {
@@ -103,6 +103,12 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
         AlertIdentity identity = new AlertIdentity(QuickActionProcessor.fusionOccurrenceKey(fusionJson), alarmId, kind, medId);
 
         synchronized (ExactAlarmScheduler.class) {
+            if (SnoozeStore.TIMEOUT.equals(action)) {
+                if (SnoozeStore.current(intent.getLongExtra("firedAt", 0), ActiveAlertStore.firedAtMs(context, notifId))) {
+                    AlarmFirePipeline.unattended(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
+                }
+                return;
+            }
             if (voiceFireTime > 0) {
                 String command = ACTION_MARK_DONE.equals(action) ? "done" : ACTION_SNOOZE.equals(action) ? "snooze" : "dismiss";
                 if (VoiceAlertGate.eligibleFireTime(context, intent, command) != voiceFireTime) return;

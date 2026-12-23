@@ -1,5 +1,4 @@
 package app.dayrhythm.mobile;
-
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -10,13 +9,10 @@ import android.os.Bundle;
 import android.util.TypedValue;
 import android.webkit.CookieManager;
 import android.webkit.WebView;
-
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.webkit.WebViewAssetLoader;
-
 import org.json.JSONObject;
-
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,7 +36,9 @@ public class MainActivity extends ComponentActivity {
     }
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    final SpaAssetLoader assetsLoader = new SpaAssetLoader();
     private WebView webView;
+    final MainWebViewFactory.Documents documents = new MainWebViewFactory.Documents(this);
     private final OnBackPressedCallback webBack = new OnBackPressedCallback(false) {
         @Override public void handleOnBackPressed() {
             MainWebViewFactory.handleBackPress(webView, () -> moveTaskToBack(true));
@@ -110,14 +108,11 @@ public class MainActivity extends ComponentActivity {
         super.onCreate(savedInstanceState);
         ReminderAlarmReceiver.stopRinging();
         setVolumeControlStream(AudioManager.STREAM_ALARM);
-        GitHubUpdater.cleanupOldOtaReleases(this);
+        WebOtaExtractor.prepareStartup(this);
+        updates.purgeStaleOtaIfApkUpdated();
         WebViewAssetLoader assetLoader = SpaAssetLoader.build(this);
         DayRhythmSyncService.startServiceCompat(this);
         UpdateCheckWorker.schedulePeriodicCheck(this);
-
-        permissions.requestEssentialPermissions();
-        permissions.promptBatteryWhitelistOnce();
-        permissions.promptFullScreenAlertsOnce();
 
         IntentFilter filter = new IntentFilter();
         filter.addAction(DayRhythmSyncService.ACTION_UPDATE_AVAILABLE);
@@ -130,7 +125,6 @@ public class MainActivity extends ComponentActivity {
         androidx.core.content.ContextCompat.registerReceiver(this, nativeEventsReceiver, filter,
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
 
-        updates.purgeStaleOtaIfApkUpdated();
         webView = MainWebViewFactory.install(this, assetLoader,
                 new DayRhythmJsBridge(this, executor, permissions, voice, battery), permissions, battery, updates);
         String widgetAction = VoiceAndWidgetHandler.readWidgetAction(getIntent());
@@ -163,6 +157,8 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (documents.result(requestCode, resultCode, data)) return;
+        permissions.returned(requestCode);
         voice.onActivityResult(requestCode, resultCode, data);
     }
 
@@ -175,6 +171,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     void setBackRootState(boolean atRoot) {
+        assetsLoader.appReady(this);
         webBack.setEnabled(!atRoot);
     }
 
@@ -187,6 +184,7 @@ public class MainActivity extends ComponentActivity {
             unregisterReceiver(nativeEventsReceiver);
         } catch (Exception ignored) {
         }
+        documents.cancel();
         updates.detach();
         executor.shutdownNow();
         super.onDestroy();
@@ -196,6 +194,8 @@ public class MainActivity extends ComponentActivity {
     protected void onResume() {
         super.onResume();
         isInForeground = true;
+        try { ReminderAlarmReceiver.ensureAlarmChannel(this); } catch (RuntimeException ignored) {}
+        permissions.advance();
         ambientLight.start();
         updates.checkUpdatesOnResume();
         // Silence background native ringtone cleanly without auto-dismissing the in-app alert card.
@@ -222,6 +222,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        this.permissions.returned(requestCode);
         if (webView != null) {
             webView.onResume();
             webView.evaluateJavascript(

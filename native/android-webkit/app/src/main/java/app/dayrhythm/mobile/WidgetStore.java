@@ -1,24 +1,19 @@
 package app.dayrhythm.mobile;
-
 import android.content.Context;
 import android.content.SharedPreferences;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-
 /** Cached WidgetSnapshotV1, per-widget config, optimistic toggles and the pending-action queue. */
 final class WidgetStore {
     static final long DAY_MS = 86_400_000L;
     static final String MODE_TODAY = "today";
     static final String MODE_SINGLE = "single";
     static final String MODE_HIGH = "high";
-
     private static final String PREFS = "dayrhythm_widgets";
     private static final String KEY_SNAPSHOT = "snapshot";
     private static final String KEY_QUEUE = "queue";
@@ -113,7 +108,10 @@ final class WidgetStore {
             // Absent ids are left out: the page rejects entries holding null.
             if (taskId != null) action.put("taskId", taskId);
             if (subtaskId != null) action.put("subtaskId", subtaskId);
-            if (habitId != null) action.put("habitId", habitId);
+            if ("toggle_habit".equals(kind) && habitId != null) {
+                if (isStaleDay(snap)) return -1;
+                action.put("habitId", habitId).put("dateKey", snap.getString("todayIso"));
+            }
             JSONObject item = target(snap, action);
             if (item == null) return -1;
             boolean completed = "toggle_habit".equals(kind) ? !HabitsListFactory.done(item)
@@ -184,7 +182,8 @@ final class WidgetStore {
         }
     }
     private static String key(JSONObject a) {
-        return a.optString("kind") + "|" + a.optString("taskId") + "|" + a.optString("subtaskId") + "|" + a.optString("habitId");
+        return a.optString("kind") + "|" + a.optString("taskId") + "|" + a.optString("subtaskId") + "|" + a.optString("habitId")
+                + "|" + a.optString("dateKey");
     }
     private static JSONArray without(JSONArray queue, String match, boolean byTarget) {
         JSONArray next = new JSONArray();
@@ -204,6 +203,7 @@ final class WidgetStore {
     private static JSONObject target(JSONObject snap, JSONObject a) {
         String kind = a.optString("kind");
         if ("toggle_habit".equals(kind)) {
+            if (a.has("dateKey") && !a.optString("dateKey").equals(snap.optString("todayIso"))) return null;
             JSONObject h = find(snap.optJSONArray("habits"), a.optString("habitId"));
             return h != null && HabitsListFactory.status(h).isEmpty() ? h : null;
         }

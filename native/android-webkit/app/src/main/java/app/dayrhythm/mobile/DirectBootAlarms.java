@@ -109,7 +109,19 @@ final class DirectBootAlarms {
         }
     }
 
-    static void fire(Context context, Intent intent) {
+    static void receive(Context context, Intent intent, android.content.BroadcastReceiver.PendingResult result) {
+        android.os.PowerManager.WakeLock lock = AlarmAudioEngine.keepAwake(context, 9000L);
+        new Thread(() -> {
+            try {
+                synchronized (ExactAlarmScheduler.class) { fire(context, intent); }
+            } finally {
+                if (lock != null && lock.isHeld()) lock.release();
+                if (result != null) result.finish();
+            }
+        }, "DayRhythmLockedAlarm").start();
+    }
+
+    private static void fire(Context context, Intent intent) {
         try {
             Context device = deviceContext(context);
             if (device == null) return;
@@ -140,7 +152,7 @@ final class DirectBootAlarms {
             String effectiveAudio = SilencePolicy.nightFusion(device, kind, id, audio);
             if (!QuickActionProcessor.fusionMuted(effectiveAudio) && !SilencePolicy.vibrateOnly(device, family)) {
                 int res = AlarmSoundCatalog.soundResForKind(device, kind, family);
-                AlarmAudioEngine.audioHandler.post(() -> playOnce(device, res));
+                playOnce(device, res);
             }
             AlarmHaptics.vibrate(device, family);
         }
@@ -165,9 +177,9 @@ final class DirectBootAlarms {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
         try {
-            String channel = silent ? PrayerSilence.CHANNEL_ID : ReminderAlarmReceiver.CHANNEL_ID;
             if (silent) PrayerSilence.ensureChannel(manager);
             else AlarmNotifier.ensureAlarmChannel(context);
+            String channel = silent ? PrayerSilence.CHANNEL_ID : AlarmNotifier.channelId(manager);
             manager.notify(code, new Notification.Builder(context, channel)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                     .setCategory(Notification.CATEGORY_ALARM)

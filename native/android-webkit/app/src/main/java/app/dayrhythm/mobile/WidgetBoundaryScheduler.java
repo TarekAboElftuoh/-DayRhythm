@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
+import java.time.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -89,7 +90,8 @@ final class WidgetBoundaryScheduler {
     }
 
     private static long computeNextBoundary(JSONObject snap, long now) {
-        long best = Long.MAX_VALUE;
+        ZoneId zone = zone(snap);
+        long best = midnight(now, zone);
         JSONArray timeline = snap.optJSONArray("timeline");
         for (int i = 0; timeline != null && i < timeline.length(); i++) {
             JSONObject item = timeline.optJSONObject(i);
@@ -99,14 +101,12 @@ final class WidgetBoundaryScheduler {
         }
 
         JSONArray prayers = snap.optJSONArray("prayers");
-        long fajr = 0L;
         for (int i = 0; prayers != null && i < prayers.length(); i++) {
             JSONObject p = prayers.optJSONObject(i);
             if (p == null) continue;
             long adhan = prayerEpoch(p);
             if (adhan <= 0L) continue;
-            if (fajr <= 0L || "fajr".equals(p.optString("id"))) fajr = adhan;
-            best = minFuture(best, adhan, now);
+            best = Math.min(best, nextDaily(adhan, now, zone));
         }
 
         best = minFuture(best, snap.optLong("sleepEpochMs"), now);
@@ -118,18 +118,27 @@ final class WidgetBoundaryScheduler {
             if (maghrib > 0L) best = Math.min(best, WidgetStore.nextDaily(maghrib, now));
         }
 
-        if (best == Long.MAX_VALUE) {
-            if (fajr > 0L) {
-                best = fajr + WidgetStore.DAY_MS;
-                if (best <= now) best = WidgetStore.nextDaily(fajr, now);
-            } else {
-                best = now + WidgetStore.DAY_MS;
-            }
-        }
         return best;
     }
 
-    private static long prayerEpoch(JSONObject prayer) {
+    static ZoneId zone(JSONObject snap) {
+        try { return ZoneId.of(snap.getString("timeZone")); }
+        catch (Exception invalid) { return ZoneId.systemDefault(); }
+    }
+
+    static long midnight(long now, ZoneId zone) {
+        return Instant.ofEpochMilli(now).atZone(zone).toLocalDate().plusDays(1)
+                .atStartOfDay(zone).toInstant().toEpochMilli();
+    }
+
+    static long nextDaily(long epoch, long now, ZoneId zone) {
+        LocalTime time = Instant.ofEpochMilli(epoch).atZone(zone).toLocalTime();
+        LocalDate today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+        long candidate = today.atTime(time).atZone(zone).toInstant().toEpochMilli();
+        return candidate > now ? candidate : today.plusDays(1).atTime(time).atZone(zone).toInstant().toEpochMilli();
+    }
+
+    static long prayerEpoch(JSONObject prayer) {
         long adhan = prayer.optLong("adhanEpochMs");
         return adhan > 0L ? adhan : prayer.optLong("epochMs");
     }

@@ -38,7 +38,7 @@ final class WebOtaExtractor {
      * verification (from a signed manifest), safe zip extraction (Zip Slip & size limits), and
      * bundle structure checks before flipping the active SharedPreferences pointer.
      */
-    static boolean downloadAndApply(Context context, String zipUrl, String tagName, String expectedSha256) {
+    static synchronized boolean downloadAndApply(Context context, String zipUrl, String tagName, String expectedSha256) {
         if (context == null || !TrustedUpdateUrl.isTrustedReleaseAssetUrl(zipUrl, ".zip")
                 || !UpdateManifestVerifier.isValidSha256Hex(expectedSha256)) {
             return false;
@@ -46,13 +46,11 @@ final class WebOtaExtractor {
 
         String safeTag = (tagName == null ? "rel" : tagName).replaceAll("[^a-zA-Z0-9._-]", "");
         if (safeTag.isEmpty()) safeTag = "rel";
-        String folderName = safeTag + "_" + (System.currentTimeMillis() / 1000L);
+        String folderName = safeTag + "_" + java.util.UUID.randomUUID();
 
         File releasesRoot = new File(context.getFilesDir(), GitHubUpdater.OTA_RELEASES_ROOT);
         File targetDir = new File(releasesRoot, folderName);
-        deleteRecursively(targetDir);
-        //noinspection ResultOfMethodCallIgnored
-        targetDir.mkdirs();
+        if (!targetDir.mkdirs()) return false;
 
         HttpURLConnection conn = null;
         try {
@@ -87,17 +85,59 @@ final class WebOtaExtractor {
 
             String cleanVer = tagName == null ? "" : tagName.replaceFirst("^[vV]", "").trim();
             SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
-            prefs.edit()
+            if (prefs.contains(TRIAL) || expectedSha256.equals(prefs.getString("ota_failed", ""))) {
+                deleteRecursively(targetDir);
+                return false;
+            }
+            return prefs.edit().putString(TRIAL, folderName).putString("ota_trial_hash", expectedSha256)
+                    .putString("ota_previous", prefs.getString(GitHubUpdater.KEY_OTA_ACTIVE_DIR, ""))
+                    .putString("ota_previous_ver", prefs.getString(GitHubUpdater.KEY_OTA_VERSION, ""))
                     .putString(GitHubUpdater.KEY_OTA_ACTIVE_DIR, folderName)
-                    .putString(GitHubUpdater.KEY_OTA_VERSION, cleanVer)
-                    .apply();
-            return true;
+                    .putString(GitHubUpdater.KEY_OTA_VERSION, cleanVer).commit();
         } catch (Exception ignored) {
             deleteRecursively(targetDir);
             return false;
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    static final String TRIAL = "ota_trial";
+    static final String BOOTING = "ota_booting";
+
+    static void prepareStartup(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, 0);
+        String trial = prefs.getString(TRIAL, "");
+        if (!trial.isEmpty() && (!trial.equals(prefs.getString(GitHubUpdater.KEY_OTA_ACTIVE_DIR, ""))
+                || !GitHubUpdater.isVersionNewer(prefs.getString(GitHubUpdater.KEY_OTA_VERSION, ""), BuildConfig.VERSION_NAME))) {
+            prefs.edit().remove(TRIAL).remove(BOOTING).remove("ota_previous").remove("ota_previous_ver")
+                    .remove("ota_trial_hash").apply();
+        }
+    }
+
+    static boolean sameTrial(String loaded, String trial, String active) {
+        return !loaded.isEmpty() && loaded.equals(trial) && trial.equals(active);
+    }
+
+    static synchronized boolean finishTrial(Context context, String loaded, boolean ready) {
+        SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, 0);
+        if (!settle(prefs, loaded, ready)) return false;
+        if (ready) GitHubUpdater.cleanupOldOtaReleases(context);
+        return true;
+    }
+
+    static boolean settle(SharedPreferences prefs, String loaded, boolean ready) {
+        String trial = prefs.getString(TRIAL, "");
+        String active = prefs.getString(GitHubUpdater.KEY_OTA_ACTIVE_DIR, "");
+        if (!sameTrial(loaded, trial, active)) return false;
+        SharedPreferences.Editor edit = prefs.edit().remove(TRIAL).remove(BOOTING)
+                .remove("ota_previous").remove("ota_previous_ver").remove("ota_trial_hash");
+        if (!ready) {
+            edit.putString(GitHubUpdater.KEY_OTA_ACTIVE_DIR, prefs.getString("ota_previous", ""))
+                    .putString(GitHubUpdater.KEY_OTA_VERSION, prefs.getString("ota_previous_ver", ""))
+                    .putString("ota_failed", prefs.getString("ota_trial_hash", ""));
+        }
+        return edit.commit();
     }
 
     private static void extractArchiveSafely(ZipInputStream zis, File targetDir, String canonicalTarget)

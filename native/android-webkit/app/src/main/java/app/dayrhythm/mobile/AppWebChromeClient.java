@@ -39,6 +39,13 @@ final class AppWebChromeClient extends WebChromeClient {
         this.permissions = permissions;
     }
 
+    @Override public boolean onShowFileChooser(WebView view, android.webkit.ValueCallback<Uri[]> callback,
+            FileChooserParams params) {
+        if (!MainActivity.isTrustedAppOrigin(view.getUrl())) return false;
+        activity.documents.open(callback);
+        return true;
+    }
+
     /** Remove WebView markers ("; wv" & "Version/4.0") so Google OAuth never rejects with 403 disallowed_useragent. */
     static String sanitizeUserAgent(String rawUa) {
         if (rawUa == null || rawUa.isEmpty()) {

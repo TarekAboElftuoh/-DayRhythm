@@ -29,6 +29,7 @@ final class AlarmPlayers {
         MediaPlayer mp = null;
         try (AssetFileDescriptor afd = app.getResources().openRawResourceFd(soundRes)) {
             mp = new MediaPlayer();
+            mp.setWakeMode(app, android.os.PowerManager.PARTIAL_WAKE_LOCK);
             mp.setAudioAttributes(ALARM_ATTRS);
             mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             mp.prepare();

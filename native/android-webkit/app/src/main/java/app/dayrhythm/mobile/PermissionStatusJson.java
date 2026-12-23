@@ -18,6 +18,10 @@ final class PermissionStatusJson {
     private PermissionStatusJson() {
     }
 
+    static boolean headsUp(int importance) {
+        return importance >= NotificationManager.IMPORTANCE_HIGH;
+    }
+
     static String build(Activity activity) {
         try {
             JSONObject obj = new JSONObject();
@@ -30,8 +34,11 @@ final class PermissionStatusJson {
                         Manifest.permission.POST_NOTIFICATIONS
                 ) == PackageManager.PERMISSION_GRANTED;
             }
-            obj.put("notifications", notif && AlarmNotifier.channelImportance(activity, false)
-                    >= NotificationManager.IMPORTANCE_DEFAULT);
+            obj.put("notifications", notif && headsUp(AlarmNotifier.channelImportance(activity, false)));
+            NotificationManager manager = activity.getSystemService(NotificationManager.class);
+            android.app.NotificationChannel channel = manager == null ? null
+                    : manager.getNotificationChannel(AlarmNotifier.channelId(manager));
+            obj.put("canBypassDnd", channel != null && channel.canBypassDnd());
 
             // 2. Exact Alarm (Android 12+ / SDK 31)
             boolean exact = true;
@@ -53,7 +60,10 @@ final class PermissionStatusJson {
             } catch (Exception ignored) {
                 battery = true;
             }
-            obj.put("batteryOptimization", battery);
+            boolean restricted = Build.VERSION.SDK_INT >= 28
+                    && activity.getSystemService(android.app.ActivityManager.class).isBackgroundRestricted();
+            obj.put("backgroundRestricted", restricted);
+            obj.put("batteryOptimization", battery && !restricted);
 
             // 4. Full Screen Intent (Android 14+ / SDK 34)
             boolean fsi = true;

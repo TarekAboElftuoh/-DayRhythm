@@ -16,10 +16,55 @@ import java.util.Map;
 
 /** Serves the SPA from the newest Web OTA folder, falling back to the APK's bundled www assets. */
 final class SpaAssetLoader {
-    private SpaAssetLoader() {
+    private volatile File bundle;
+    private volatile String trial = "";
+
+    // Select once per navigation, including hot updates. Lazy chunks stay on that same release.
+    private void select(Context context) {
+        if (context instanceof MainActivity activity) {
+            var prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, 0);
+            String candidate = prefs.getString(WebOtaExtractor.TRIAL, "");
+            if (!candidate.isEmpty() && candidate.equals(prefs.getString(GitHubUpdater.KEY_OTA_ACTIVE_DIR, ""))) {
+                File root = new File(new File(context.getFilesDir(), GitHubUpdater.OTA_RELEASES_ROOT), candidate);
+                if ((!candidate.equals(trial) && candidate.equals(prefs.getString(WebOtaExtractor.BOOTING, "")))
+                        || !new File(root, "index.html").isFile()) {
+                    WebOtaExtractor.finishTrial(context, candidate, false);
+                } else if (!candidate.equals(trial)) {
+                    trial = candidate;
+                    prefs.edit().putString(WebOtaExtractor.BOOTING, candidate).commit();
+                    activity.runOnUiThread(() -> watch(activity, candidate));
+                }
+            }
+        }
+        bundle = GitHubUpdater.hasNewerOtaVersion(context) ? GitHubUpdater.getOtaWwwDir(context) : null;
+    }
+
+    private void watch(MainActivity activity, String candidate) {
+        activity.webView().postDelayed(() -> {
+            if (activity.isDestroyed() || activity.isFinishing() || !trial.equals(candidate)) return;
+            if (!MainActivity.isInForeground) { watch(activity, candidate); return; }
+            trial = "";
+            new Thread(() -> {
+                if (WebOtaExtractor.finishTrial(activity, candidate, false)) activity.runOnUiThread(() -> {
+                    if (activity.isDestroyed()) return;
+                    activity.webView().clearCache(true);
+                    activity.webView().loadUrl(MainActivity.APP_ORIGIN + "?rollback=" + System.currentTimeMillis());
+                });
+            }, "DayRhythmRollback").start();
+        }, 30_000L);
+    }
+
+    // AppModals sends setBackRootState from its mount effect, after the shell rendered.
+    void appReady(MainActivity activity) {
+        String loaded = trial;
+        if (loaded.isEmpty() || bundle == null || !loaded.equals(bundle.getName())) return;
+        trial = "";
+        new Thread(() -> WebOtaExtractor.finishTrial(activity, loaded, true), "DayRhythmReady").start();
     }
 
     static WebViewAssetLoader build(Context context) {
+        SpaAssetLoader loader = context instanceof MainActivity activity ? activity.assetsLoader : new SpaAssetLoader();
+        loader.bundle = GitHubUpdater.hasNewerOtaVersion(context) ? GitHubUpdater.getOtaWwwDir(context) : null;
         return new WebViewAssetLoader.Builder()
                 .setDomain(MainActivity.APP_HOST)
                 .addPathHandler("/", path -> {
@@ -43,10 +88,16 @@ final class SpaAssetLoader {
                     }
 
                     String resolved = clean;
-                    InputStream stream = tryOpenOtaOrAsset(context, clean);
+                    if ("index.html".equals(clean)) loader.select(context);
+                    File selected = loader.bundle;
+                    InputStream stream = open(context, selected, clean);
+                    if (stream == null && clean.contains(".")) {
+                        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", headers,
+                                new ByteArrayInputStream(new byte[0]));
+                    }
                     if (stream == null) {
                         resolved = "index.html";
-                        stream = tryOpenOtaOrAsset(context, "index.html");
+                        stream = open(context, selected, "index.html");
                     }
 
                     if (stream == null) {
@@ -78,17 +129,14 @@ final class SpaAssetLoader {
     }
 
     static InputStream tryOpenOtaOrAsset(Context context, String relativePath) {
-        try {
-            if (GitHubUpdater.hasNewerOtaVersion(context)) {
-                File otaRoot = GitHubUpdater.getOtaWwwDir(context);
-                File otaFile = new File(otaRoot, relativePath);
-                if (otaFile.exists() && otaFile.isFile()) {
-                    return new FileInputStream(otaFile);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return tryOpenAsset(context, "www/" + relativePath);
+        File root = GitHubUpdater.hasNewerOtaVersion(context) ? GitHubUpdater.getOtaWwwDir(context) : null;
+        return open(context, root, relativePath);
+    }
+
+    static InputStream open(Context context, File root, String path) {
+        if (root == null) return tryOpenAsset(context, "www/" + path);
+        try { return new FileInputStream(new File(root, path)); }
+        catch (IOException missing) { return null; }
     }
 
     private static InputStream tryOpenAsset(Context context, String assetPath) {

@@ -82,8 +82,10 @@ final class ExactAlarmScheduler {
         if (am == null) return;
 
         SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
+        boolean rearm = AlarmRegistration.needsRearm(prefs.getBoolean(AlarmRegistration.INEXACT, false),
+                AlarmRegistration.canExact(am));
         String prevBatch = prefs.getString("last_batch_raw", "");
-        if (pcUpdatedAtMs == null && !forceReschedule && jsonArrayStr.equals(prevBatch)
+        if (pcUpdatedAtMs == null && !forceReschedule && !rearm && jsonArrayStr.equals(prevBatch)
                 && DirectBootAlarms.hasSchedule(context)) return;
 
         String prevCached = prefs.getString(KEY_CACHED_SCHEDULE, "[]");
@@ -110,7 +112,7 @@ final class ExactAlarmScheduler {
                 if (!PcScheduleGate.accept(context, pcUpdatedAtMs)) return;
                 JSONArray merged = PcScheduleGate.mergePhonePrayers(context, arr, prevCached, nowMs, MAX_BATCH_ITEMS);
                 jsonArrayStr = wrapper == null ? merged.toString() : wrapper.put("alarms", merged).toString();
-                if (jsonArrayStr.equals(prevBatch)) return;
+                if (!rearm && jsonArrayStr.equals(prevBatch)) return;
                 SilencePolicy.reconcile(context, arr);
                 arr = merged;
             } else if (wrapper != null) {
@@ -134,7 +136,7 @@ final class ExactAlarmScheduler {
                 if ("medication".equals(item.opt("kind")) && (taken.has(MedicationDose.key(item))
                         || MedicationDose.epoch(item.opt("triggerAtMs")) == 0)) continue;
                 long triggerAtMs = item.optLong("triggerAtMs", 0L);
-                if (triggerAtMs <= nowMs || (!forceReschedule && triggerAtMs <= nowMs + 1_000L)) continue;
+                if (triggerAtMs <= nowMs || (!forceReschedule && !rearm && triggerAtMs <= nowMs + 1_000L)) continue;
 
                 String alarmId = item.optString("id", "alarm_" + i);
                 String kind = item.optString("kind", "general");
@@ -150,7 +152,7 @@ final class ExactAlarmScheduler {
                 bootSchedule.put(DirectBootAlarms.entry(item, reqCode, alarmId, kind, triggerAtMs));
 
                 String oldSig = prevMap.get(reqCode);
-                if (forceReschedule || !sig.equals(oldSig)) {
+                if (forceReschedule || rearm || !sig.equals(oldSig)) {
                     anyAlarmChanged = true;
                     replacements.add(() -> scheduleSingleExactAlarm(context, reqCode, alarmId, kind,
                             title, body, medId, doseTime, triggerAtMs, snoozeMin, fusionJson));
@@ -158,6 +160,7 @@ final class ExactAlarmScheduler {
             }
             anyAlarmChanged |= StaleAlarmCleaner.cancelStale(context, am, prevMap, nextMap, nowMs, zoneId);
             StaleAlarmCleaner.closeStaleSlots(context, staleSlots);
+            if (rearm || forceReschedule) prefs.edit().remove(AlarmRegistration.INEXACT).apply();
             replacements.forEach(Runnable::run);
         } catch (JSONException ignored) {
             return;

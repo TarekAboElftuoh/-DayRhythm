@@ -20,6 +20,7 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         String emojiKey = "";
         String title;
         String time = "";
+        boolean stale;
         boolean neutral;
         boolean done;
         boolean held;
@@ -86,7 +87,8 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
             String label = status(habit);
             row.neutral = !label.isEmpty();
             row.time = row.neutral ? label : WidgetThemeBinder.time(habit.optString("time12h"));
-            row.done = done(habit);
+            row.stale = WidgetStore.isStaleDay(snap);
+            row.done = done(habit) && (!row.stale || held(context, row.habitId));
             row.held = row.done && held(context, row.habitId);
             rows.add(row);
         }
@@ -121,7 +123,7 @@ final class HabitsListFactory implements RemoteViewsService.RemoteViewsFactory {
         Intent open = new Intent()
                 .putExtra(WidgetActionReceiver.EXTRA_OP, "open")
                 .putExtra(WidgetActionReceiver.EXTRA_DEEP_LINK, "open_habits");
-        views.setOnClickFillInIntent(R.id.row_check_hit, row.neutral ? open : toggle);
+        views.setOnClickFillInIntent(R.id.row_check_hit, row.neutral || row.stale ? open : toggle);
         views.setOnClickFillInIntent(R.id.row_body_hit, open);
         return views;
     }
