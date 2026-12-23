@@ -1,4 +1,5 @@
-import type { FocusActionProposal } from '../../types/rhythm/aiActions';
+import { hasPrayerMutation } from './day';
+import type { FocusActionProposal, FocusResetAction } from '../../types/rhythm/aiActions';
 import type { ActiveSanctuaryState, PomodoroState } from '../../types/dayrhythm';
 import type { FocusBlockOption } from '../../engines/focus/focusBlocks';
 import { isBlockingFocusSanctuary } from '../../engines/focus/focusSanctuary';
@@ -11,11 +12,19 @@ export const FOCUS_TOOL = actionTool('propose_focus_actions', 'بدء أو إي�
 });
 
 export function sanitizeFocusAction(raw: unknown): FocusActionProposal | null {
-  if (!isRecord(raw)) return null;
+  if (!isRecord(raw) || hasPrayerMutation(raw)) return null;
   const { operation, minutes, blockId } = raw;
   if (operation === 'pause' || operation === 'resume' || operation === 'extend5' || operation === 'finish') return { operation };
   if (operation !== 'start' || !intIn(minutes, 5, 180)) return null;
   return { operation, minutes, ...(typeof blockId === 'string' && blockId ? { blockId } : {}) };
+}
+
+// Keep the registered parser on its published union until the confirmation UI supports this operation.
+export function sanitizeFocusProposal(raw: unknown): FocusActionProposal | FocusResetAction | null {
+  if (isRecord(raw) && raw.operation === 'reset') {
+    return Object.keys(raw).length === 1 ? { operation: 'reset' } : null;
+  }
+  return sanitizeFocusAction(raw);
 }
 
 export interface FocusDeps {
@@ -24,6 +33,7 @@ export interface FocusDeps {
     startFocus: (block: FocusBlockOption | null, minutes: number) => void;
     toggleRun: (block: FocusBlockOption | null) => void;
     extend5: () => void;
+    resetFocus?: () => void;
     completeFocus: () => void;
   } | undefined;
   pomodoro: () => PomodoroState;
@@ -31,7 +41,7 @@ export interface FocusDeps {
 }
 
 export function executeFocusActions(items: readonly unknown[], deps: FocusDeps): void {
-  const actions = parseAll(items, sanitizeFocusAction, 'إجراء تركيز غير صالح');
+  const actions = parseAll(items, sanitizeFocusProposal, 'إجراء تركيز غير صالح');
   // State only updates on the next render, so a second action would read stale values.
   if (actions.length !== 1) throw new Error('إجراء تركيز واحد في كل مرة');
   const [action] = actions;
@@ -59,6 +69,9 @@ export function executeFocusActions(items: readonly unknown[], deps: FocusDeps):
   } else {
     if (!pomodoro.isRunning && !paused) throw new Error('لا توجد جلسة تركيز نشطة');
     if (action.operation === 'extend5') controller.extend5();
-    else controller.completeFocus();
+    else if (action.operation === 'reset') {
+      if (!controller.resetFocus) throw new Error('إعادة الضبط غير متاحة');
+      controller.resetFocus();
+    } else controller.completeFocus();
   }
 }

@@ -1,13 +1,14 @@
+import { hasPrayerMutation } from '../../ai/actions/day';
 import { useCallback } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { sanitizeMedicationId, sanitizeMedicationItem, sanitizeMedicationSize } from '../../firebase/medSanitizers';
 import { formatMinutes12h, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
-import { isDoseTakenOn, medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
-import { computeEarliestSafeDoseAtMs, isDoseBeforeEarliestSafe } from '../../engines/rhythm/medicationSafety';
+import type { MedDayContext } from '../../engines/rhythm/medDayContext';
+import type { MedicationDoseActionProposal } from '../../types/rhythm/integrations';
 import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';
 import type { MedicationActionProposal, MedicationExecutionResult, MedicationItem } from '../../types/dayrhythm';
-import { applyDose, mergeCourseEnd, pickDoseKey } from './doseMath';
-import type { useMedicationDoseActions } from './doseActions';
+import { mergeCourseEnd } from './doseMath';
+import { planDoseProposal, type useMedicationDoseActions } from './doseActions';
 
 type DoseCleanup = Pick<
   Parameters<typeof useMedicationDoseActions>[0],
@@ -28,13 +29,12 @@ export function useMedicationProposalExecutor(params: {
 
   const handleExecuteMedicationActions = useCallback(
     async (
-      medActions: MedicationActionProposal[],
+      medActions: (MedicationActionProposal | MedicationDoseActionProposal)[],
       _linkedCalendarIds?: Record<string, string>
     ): Promise<MedicationExecutionResult[]> => {
       const at = new Date();
       const takenAtMs = at.getTime();
       const todayIso = getDateIsoInTimeZone(activeTimeZone, at);
-      const nowMin = getNowMinutesInTimeZone(activeTimeZone, at);
       const actions = medActions.map((act) => ({
         act,
         newId: act.operation === 'add' && !act.medicationId
@@ -50,13 +50,29 @@ export function useMedicationProposalExecutor(params: {
         let next = [...prev];
         for (const { act, newId } of actions) {
           const op = act.operation;
-          const actTimes =
-            act.times24 && act.times24.length > 0
-              ? act.times24
-              : act.time24
-                ? [act.time24]
-                : undefined;
-
+          if (hasPrayerMutation(act) || typeof act.name !== 'string' || !act.name.trim()) continue;
+          if (op === 'mark_taken' || op === 'skip_dose' || op === 'undo_dose' || op === 'refill') {
+            const matches = next.filter(m => act.medicationId ? m.id === act.medicationId : m.name.trim() === act.name.trim());
+            if (matches.length !== 1) continue;
+            const [target] = matches;
+            const { updated, alerts } = planDoseProposal(target, act, todayIso, at, activeTimeZone, getMedDayContext);
+            if (updated === target) continue;
+            next = next.map(m => m === target ? updated : m);
+            const status = { mark_taken: 'taken', skip_dose: 'skipped', undo_dose: 'undone', refill: 'refilled' }[op];
+            results.push({ name: target.name, operation: op, status, id: target.id });
+            for (const { dose, skip, warning } of alerts) afterSave.push(() => {
+              onMedicationConfirmedAlertCleanup(target.id, dose, skip, todayIso);
+              const uid = getEffectiveUid();
+              if (uid) void dismissActiveAlarmInCloud(uid, target.id, clientIdRef.current, { medicationId: target.id, doseTime24: dose });
+              if (warning !== undefined) {
+                const safeTime = formatMinutes12h(getNowMinutesInTimeZone(activeTimeZone, new Date(warning)), 'ar');
+                showToast(`⚠️ تم تسجيل «${target.name}» قبل الوقت الآمن (${safeTime})`, 'warning');
+              }
+            });
+            continue;
+          }
+          if (act.operation !== 'add' && act.operation !== 'remove' && act.operation !== 'update') continue;
+          const actTimes = act.times24?.length ? act.times24 : act.time24 ? [act.time24] : undefined;
           if (op === 'remove') {
             const needle = act.name.trim().toLowerCase();
             const target =
@@ -77,41 +93,6 @@ export function useMedicationProposalExecutor(params: {
               removedIds.push(target.id);
               results.push({ name: target.name, operation: 'remove', status: 'removed', id: target.id });
               afterSave.push(() => showToast(`🗑️ تم حذف «${target.name}»`));
-            }
-          } else if (op === 'mark_taken') {
-            const target = act.medicationId
-              ? next.find((m) => m.id === act.medicationId)
-              : next.find((m) => m.name.includes(act.name.trim()));
-            if (target) {
-              // Only the named doses; with none named, the one dose that is due.
-              const keys = medDoseKeys(target);
-              const skippedKeys = skippedDoseKeys(target, getMedDayContext?.(todayIso));
-              const due = actTimes ? undefined : pickDoseKey(target, todayIso, nowMin, skippedKeys);
-              const doseKeys = actTimes?.filter((time) => keys.includes(time)) ?? (due ? [due] : []);
-              let updated = target;
-              for (const doseKey of doseKeys) {
-                if (skippedKeys.includes(doseKey) || isDoseTakenOn(updated, todayIso, doseKey)) continue;
-                const earliestSafeAtMs = computeEarliestSafeDoseAtMs({ med: updated });
-                const logged = applyDose(updated, { dateIso: todayIso, todayIso, doseKey, action: 'take', takenAtMs, skippedKeys });
-                if (logged === updated) continue;
-                updated = logged;
-                const alertDose = keys.length > 1 ? doseKey : undefined;
-                afterSave.push(() => {
-                  onMedicationConfirmedAlertCleanup(target.id, alertDose, false, todayIso);
-                  const uid = getEffectiveUid();
-                  if (uid) {
-                    void dismissActiveAlarmInCloud(uid, target.id, clientIdRef.current, { medicationId: target.id, doseTime24: alertDose });
-                  }
-                  if (earliestSafeAtMs !== undefined && isDoseBeforeEarliestSafe(takenAtMs, earliestSafeAtMs)) {
-                    const safeTime = formatMinutes12h(getNowMinutesInTimeZone(activeTimeZone, new Date(earliestSafeAtMs)), 'ar');
-                    showToast(`⚠️ تم تسجيل «${target.name}» قبل الوقت الآمن (${safeTime})`, 'warning');
-                  }
-                });
-              }
-              if (updated !== target) {
-                next = next.map((m) => (m.id === target.id ? updated : m));
-                results.push({ name: target.name, operation: 'mark_taken', status: 'taken', id: target.id });
-              }
             }
           } else if (op === 'update') {
             const target = act.medicationId

@@ -1,3 +1,4 @@
+import { hasPrayerMutation } from '../ai/actions/day';
 import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecutionResult } from '../types/dayrhythm';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/sanitizeHabit';
 import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
@@ -5,6 +6,44 @@ import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
 /** A new anchor from the assistant replaces the magnet and fixed time, which would otherwise override it. */
 const dropPinnedTimeOnAnchorChange = (habit: DynamicHabit, anchor: DynamicHabit['anchor'] | undefined) =>
   anchor && anchor !== habit.anchor ? { magnet: undefined, fixedTime24: undefined } : {};
+
+function scheduleFields(act: HabitActionProposal, todayIso: string, old?: DynamicHabit) {
+  const fields: Partial<DynamicHabit> = {};
+  for (const key of ['fixedTime24', 'magnet', 'cadence', 'dayOfMonth', 'intervalDays', 'intervalStartIso',
+    'biweeklyStartIso', 'lockMerge', 'reminderOnly', 'suhoorPolicy', 'upcomingLeadDays'] as const) {
+    if (act[key] !== undefined) Object.assign(fields, { [key]: act[key] });
+  }
+  if (act.magnet) fields.fixedTime24 = undefined;
+  if (act.fixedTime24) fields.magnet = undefined;
+  if (act.dayOfMonth && !act.intervalDays) {
+    fields.cadence = 'monthly';
+    fields.intervalDays = undefined;
+  }
+  if (act.intervalDays) {
+    fields.cadence = 'monthly';
+    fields.intervalStartIso ??= old?.intervalStartIso ?? todayIso;
+  }
+  if (act.cadence === 'biweekly') fields.biweeklyStartIso ??= old?.biweeklyStartIso ?? todayIso;
+  return fields;
+}
+
+function invalid(act: HabitActionProposal) {
+  if (hasPrayerMutation(act) || typeof act.title !== 'string' || !act.title.trim() || !['add','update','pause','activate','remove','toggle_today'].includes(act.operation)) return true;
+  if (act.fixedTime24 !== undefined && (act.magnet || !/^([01]\d|2[0-3]):[0-5][05]$/.test(act.fixedTime24))) return true;
+  if (act.intervalDays !== undefined && (act.intervalDays < 2 || (act.cadence && act.cadence !== 'monthly'))) return true;
+  if (act.magnet !== undefined && (!act.magnet || typeof act.magnet !== 'object')) return true;
+  if (act.magnet) {
+    const clean = sanitizeDynamicHabit({ magnet: act.magnet }).magnet;
+    if (!clean || clean.untilPeriod !== act.magnet.untilPeriod) return true;
+  }
+  if (act.cadence !== undefined && !['daily','weekly','monthly','biweekly'].includes(act.cadence)) return true;
+  if (act.suhoorPolicy !== undefined && !['allow','skip-fasting'].includes(act.suhoorPolicy)) return true;
+  if ([act.lockMerge, act.reminderOnly].some(v => v !== undefined && typeof v !== 'boolean')) return true;
+  if ([act.dayOfMonth, act.intervalDays, act.upcomingLeadDays, act.magnet?.offsetMin, act.magnet?.untilOffsetMin]
+    .some(v => v !== undefined && !Number.isInteger(v))) return true;
+  return [act.intervalStartIso, act.biweeklyStartIso].some(v => v !== undefined &&
+    (!/^\d{4}-\d{2}-\d{2}$/.test(v) || !Number.isFinite(Date.parse(v)) || !new Date(v).toISOString().startsWith(v)));
+}
 
 /** Applies assistant habit actions in order and reports one result per applied action. Never mutates `prev`. */
 export function applyHabitActions(
@@ -16,7 +55,12 @@ export function applyHabitActions(
 ): { next: DynamicHabit[]; results: HabitExecutionResult[]; refused: string[] } {
   let next = [...prev];
   const results: HabitExecutionResult[] = [];
+  const refused: string[] = [];
   for (const act of habitActions) {
+    if (invalid(act)) {
+      refused.push('بيانات العادة غير صالحة');
+      continue;
+    }
     const op = act.operation;
     const findTarget = () =>
       next.find(
@@ -46,6 +90,7 @@ export function applyHabitActions(
           status: targetStatus,
           ...(act.anchor ? { anchor: act.anchor } : {}),
           ...dropPinnedTimeOnAnchorChange(target, act.anchor),
+          ...scheduleFields(act, todayIso, target),
           ...(typeof act.durationMin === 'number' ? { durationMin: act.durationMin } : {}),
           ...(Array.isArray(act.daysOfWeek) ? { daysOfWeek: act.daysOfWeek } : {}),
           ...(typeof act.skipOnFasting === 'boolean' ? { skipOnFasting: act.skipOnFasting } : {}),
@@ -61,6 +106,7 @@ export function applyHabitActions(
           durationMin: act.durationMin ?? 10,
           daysOfWeek: act.daysOfWeek,
           skipOnFasting: act.skipOnFasting,
+          ...scheduleFields(act, todayIso),
           completedDates: [],
         });
         next = [...next, created];
@@ -80,6 +126,7 @@ export function applyHabitActions(
           status: act.status ?? existing.status,
           anchor: act.anchor ?? existing.anchor,
           ...dropPinnedTimeOnAnchorChange(existing, act.anchor),
+          ...scheduleFields(act, todayIso, existing),
           durationMin: act.durationMin ?? existing.durationMin,
           daysOfWeek: act.daysOfWeek ?? existing.daysOfWeek,
           skipOnFasting: act.skipOnFasting ?? existing.skipOnFasting,
@@ -95,6 +142,7 @@ export function applyHabitActions(
           durationMin: act.durationMin ?? 10,
           daysOfWeek: act.daysOfWeek,
           skipOnFasting: act.skipOnFasting,
+          ...scheduleFields(act, todayIso),
           completedDates: [],
         });
         next = [...next, created];
@@ -102,7 +150,7 @@ export function applyHabitActions(
       }
     }
   }
-  const refused: string[] = [];
+
   const allowed = results.filter((r) => {
     const before = prev.find((h) => h.id === r.id);
     const after = next.find((h) => h.id === r.id);

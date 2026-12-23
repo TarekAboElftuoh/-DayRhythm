@@ -1,12 +1,15 @@
+import { hasPrayerMutation } from '../../ai/actions/day';
 import { useCallback, useRef } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { formatMinutes12h, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { computeMedicationDaysLeft, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
-import { isDoseTakenOn, medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
+import { DOSE_LOG_DAYS, isMedActiveOn, isDoseTakenOn, medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
 import { computeEarliestSafeDoseAtMs, followUpOccurrenceKey, isDoseBeforeEarliestSafe } from '../../engines/rhythm/medicationSafety';
 import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';
 import type { MedicationItem } from '../../types/dayrhythm';
-import { applyDose, confirmDateFor, isDayComplete, lastTakenDoseKey, pickDoseKey, toggleDay } from './doseMath';
+import type { MedicationActionProposal, MedicationDoseActionProposal } from '../../types/rhythm/integrations';
+import { addDaysIso } from '../../engines/schedule/travelPause';
+import { applyRefill, applyDose, confirmDateFor, isDayComplete, lastTakenDoseKey, pickDoseKey, toggleDay } from './doseMath';
 
 /** A second tap on the same control within this time is the same tap. */
 const DOUBLE_TAP_MS = 400;
@@ -33,6 +36,12 @@ export interface ToggleMedicationOptions {
   atMs?: number;
 }
 
+function changeDose(target: MedicationItem, input: Parameters<typeof applyDose>[1]) {
+  const earliestSafeAtMs = input.action === 'take' ? computeEarliestSafeDoseAtMs({ med: target }) : undefined;
+  const updated = applyDose(target, input);
+  return { updated, earliestSafeAtMs };
+}
+
 export function useMedicationDoseActions(params: {
   activeTimeZone: string;
   medications: MedicationItem[];
@@ -54,14 +63,12 @@ export function useMedicationDoseActions(params: {
   const medsRef = useRef(medications);
   medsRef.current = medications;
   const lastTapRef = useRef({ key: '', atMs: 0 });
-
   const isDoubleTap = useCallback((key: string): boolean => {
     const nowMs = Date.now();
     const same = lastTapRef.current.key === key && nowMs - lastTapRef.current.atMs < DOUBLE_TAP_MS;
     if (!same) lastTapRef.current = { key, atMs: nowMs };
     return same;
   }, []);
-
   const commit = useCallback(
     (id: string, change: (med: MedicationItem) => MedicationItem) => {
       medsRef.current = medsRef.current.map((m) => (m.id === id ? change(m) : m));
@@ -73,7 +80,6 @@ export function useMedicationDoseActions(params: {
     },
     [persistAndSyncMedications, setMedications]
   );
-
   const handleToggleMedication = useCallback(
     (medId: string, requestedTime?: string, options?: ToggleMedicationOptions) => {
       const skip = options?.action === 'skip';
@@ -125,10 +131,10 @@ export function useMedicationDoseActions(params: {
 
       const action = skip ? 'skip' : isTaken || isSkipped ? 'undo' : 'take';
       const takenAtMs = at.getTime();
-      const earliestSafeAtMs = action === 'take' ? computeEarliestSafeDoseAtMs({ med: target }) : undefined;
+      const input: Parameters<typeof applyDose>[1] = { dateIso, todayIso, doseKey, action, takenAtMs, skippedKeys, occurrenceKey: options?.occurrenceKey };
+      const { updated, earliestSafeAtMs } = changeDose(target, input);
       const isEarlyDose = action === 'take' && !options?.fromRemote && isDoseBeforeEarliestSafe(takenAtMs, earliestSafeAtMs);
-      const change = (m: MedicationItem) => applyDose(m, { dateIso, todayIso, doseKey, action, takenAtMs, skippedKeys, occurrenceKey: options?.occurrenceKey });
-      const updated = change(target);
+      const change = (m: MedicationItem) => applyDose(m, input);
       if (updated === target) return;
 
       commit(id, change);
@@ -165,7 +171,6 @@ export function useMedicationDoseActions(params: {
       onMedicationConfirmedAlertCleanup, showToast, triggerHapticWaveform,
     ]
   );
-
   const handleToggleMedicationDate = useCallback(
     (id: string, dateIso: string) => {
       const todayIso = getDateIsoInTimeZone(activeTimeZone);
@@ -184,4 +189,52 @@ export function useMedicationDoseActions(params: {
   );
 
   return { handleToggleMedication, handleToggleMedicationDate };
+}
+
+export function planDoseProposal(
+  target: MedicationItem, act: MedicationActionProposal | MedicationDoseActionProposal,
+  todayIso: string, at: Date, zone: string, context?: (date: string) => MedDayContext,
+) {
+  const alerts: { dose?: string; skip: boolean; warning?: number }[] = [];
+  const unchanged = { updated: target, alerts };
+  if (hasPrayerMutation(act)) return unchanged;
+  if (act.operation === 'refill') {
+    const packs = act.packs === undefined ? 1 : act.packs;
+    if (!Number.isSafeInteger(packs) || packs < 1 || !target.packSize || target.packSize < 1) return unchanged;
+    return { updated: applyRefill(target, packs * target.packSize, 'add'), alerts };
+  }
+  const dateIso = act.dateIso === undefined ? todayIso : act.dateIso;
+  if (typeof dateIso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateIso)
+    || !Number.isFinite(Date.parse(dateIso)) || new Date(dateIso).toISOString().slice(0, 10) !== dateIso
+    || dateIso > todayIso || dateIso < addDaysIso(todayIso, 1 - DOSE_LOG_DAYS)) return unchanged;
+  if (!['mark_taken', 'skip_dose', 'undo_dose'].includes(act.operation)) return unchanged;
+  const action = act.operation === 'undo_dose' ? 'undo' : act.operation === 'skip_dose' ? 'skip' : 'take';
+  if (action !== 'undo' && !isMedActiveOn(target, dateIso)) return unchanged;
+  const keys = medDoseKeys(target);
+  const ctx = context?.(dateIso);
+  const skippedKeys = skippedDoseKeys(target, ctx);
+  const past = dateIso !== todayIso;
+  if (act.operation === 'mark_taken' && act.times24 !== undefined && !Array.isArray(act.times24)) return unchanged;
+  const named = act.operation === 'mark_taken' && act.times24?.length ? act.times24 : act.time24 !== undefined ? [act.time24] : [];
+  const due = keys.length === 1 ? keys[0] : action === 'take' && !past
+    ? pickDoseKey(target, todayIso, getNowMinutesInTimeZone(zone, at), skippedKeys) : undefined;
+  const selected = named.length ? named : due ? [due] : [];
+  if (!Array.isArray(selected) || selected.some(k => !keys.includes(k))) return unchanged;
+  let updated = target;
+  for (const doseKey of selected) {
+    if (action !== 'undo' && skippedKeys.includes(doseKey)) continue;
+    const takenAtMs = at.getTime();
+    const dose = ctx && resolveMedicationDosesForDay(target, ctx).doses.find(d => d.originalTime24 === doseKey);
+    const occurrenceKey = dose && medOccurrenceKey(target.id, dose, dateIso);
+    const change = changeDose(updated, { dateIso, todayIso, doseKey, action, takenAtMs, skippedKeys, occurrenceKey });
+    if (change.updated === updated) continue;
+    // A backfill has no known tap time and must not cancel today's follow-up.
+    updated = past && action === 'take'
+      ? { ...change.updated, doseLedger: updated.doseLedger, doseFollowUp: updated.doseFollowUp } : change.updated;
+    if (!past && action !== 'undo') alerts.push({
+      dose: keys.length > 1 ? doseKey : undefined, skip: action === 'skip',
+      warning: isDoseBeforeEarliestSafe(takenAtMs, change.earliestSafeAtMs) ? change.earliestSafeAtMs : undefined,
+    });
+  }
+  return { updated, alerts };
 }

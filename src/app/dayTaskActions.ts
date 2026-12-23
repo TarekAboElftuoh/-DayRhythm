@@ -1,3 +1,6 @@
+import type { TaskListActionProposal } from '../types/rhythm/integrations';
+import { normalizeListName } from '../components/dashboard/dayTaskModel';
+import { hasPrayerMutation } from '../ai/actions/day';
 import { DEFAULT_LISTS, newId } from '../components/dashboard/useDayTasks';
 import { taskRichFields } from './dayTaskActionFields';
 import type { DayTask, DeletedWorkspaceSnapshot, TaskActionProposal, TaskExecutionResult } from '../types/dayrhythm';
@@ -77,6 +80,7 @@ export function planDayTaskActions(actions: readonly TaskActionProposal[], tasks
   const results: TaskExecutionResult[] = [];
   const writes: DayTaskWrite[] = [];
   for (const action of actions) {
+    if (hasPrayerMutation(action) || !Object.hasOwn(resultStatus, action.operation)) throw new Error('إجراء غير صالح');
     const task = action.operation === 'create'
       ? plannedCreate(action, nowMs)
       : resolveDayTaskTargets(byId.values(), action);
@@ -110,4 +114,30 @@ export function planDayTaskActions(actions: readonly TaskActionProposal[], tasks
     });
   }
   return { writes, results, deletedSnapshots };
+}
+
+export function planTaskLists(actions: readonly TaskListActionProposal[], lists: readonly string[]) {
+  const names = new Set(lists);
+  const valid = (value: string) => typeof value === 'string' && value.trim() && value.trim() !== '@default'
+    && !DEFAULT_LISTS.includes(value.trim()) && value.trim() === normalizeListName(value);
+  return actions.map(action => {
+    const { operation, listName, newName } = action;
+    if (hasPrayerMutation(action) || !valid(listName)) throw new Error('اسم قائمة غير صالح');
+    const name = listName.trim();
+    if (operation === 'create_list' && !names.has(name)) {
+      names.add(name);
+      return { operation, name, status: 'created' };
+    }
+    if (!names.has(name)) throw new Error('القائمة غير موجودة');
+    if (operation === 'rename_list' && newName && valid(newName) && !names.has(newName.trim())) {
+      names.delete(name);
+      names.add(newName.trim());
+      return { operation, name, newName: newName.trim(), status: 'renamed' };
+    }
+    if (operation === 'delete_list') {
+      names.delete(name);
+      return { operation, name, status: 'deleted' };
+    }
+    throw new Error('تعذر تعديل القائمة');
+  });
 }

@@ -144,6 +144,7 @@ export interface MedicationItem {
 
 export interface MedicationActionProposal {
   operation: 'add' | 'update' | 'remove' | 'mark_taken';
+  dateIso?: string;
   medicationId?: string;
   name: string;
   time24?: string;

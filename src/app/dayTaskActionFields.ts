@@ -19,7 +19,7 @@ const CLEARED: Record<TaskClearField, Partial<DayTask>> = {
 const fail = (): never => { throw new Error('بيانات المهمة المقترحة غير صالحة'); };
 
 const isDate = (v: unknown): v is string =>
-  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`));
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
 
 function subtasksFrom(raw: unknown, existing: readonly Subtask[], nowMs: number): Subtask[] {
   if (!Array.isArray(raw)) return fail();
@@ -45,6 +45,17 @@ export function taskRichFields(action: TaskActionProposal, nowMs: number, existi
   const out: Partial<DayTask> = {};
   for (const field of action.clear ?? []) Object.assign(out, CLEARED[field] ?? fail());
   const { priority, scheduledDate, scheduledTime, prayerAnchor, durationMin, subtasks, recurrence, allowOverlap } = action;
+  if (action.dueDateIso && !isDate(action.dueDateIso)) fail();
+  if (action.gridVisibility !== undefined) {
+    const v = action.gridVisibility;
+    out.gridVisibility = v === 'grid' ? undefined : v === 'system' || v === 'hidden' ? v : fail();
+  }
+  if (action.emoji !== undefined) {
+    const emoji = typeof action.emoji === 'string' ? action.emoji.trim() : fail();
+    out.emoji = !emoji ? undefined : emoji.length <= 32 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(emoji)
+      && !/[\s\p{Letter}]/u.test(emoji) ? emoji : fail();
+  }
+  if (recurrence?.basis !== undefined && recurrence.basis !== 'schedule' && recurrence.basis !== 'completion') fail();
   if (priority !== undefined) out.priority = ['high', 'medium', 'low'].includes(priority) ? priority : fail();
   if (scheduledDate !== undefined) out.scheduledDate = isDate(scheduledDate) ? scheduledDate : fail();
   if (scheduledTime !== undefined) {
