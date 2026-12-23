@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { User } from 'firebase/auth';
-import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTypes';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import {
   AppLanguage,
   BatteryGuardState,
@@ -10,7 +10,6 @@ import {
   SilentNotificationItem,
 } from '../types/dayrhythm';
 import { sanitizePersistedChats } from '../services/api/chatMessages';
-import { auth, firebaseConfig, getNativeCloudAuthPayload } from '../firebase/core';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import {
   formatNow12hInTimeZone,
@@ -20,6 +19,7 @@ import {
 import { trueNowMs } from '../engines/trueClock';
 import { CHAT_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
+import { useNativeAccountAuth } from './useNativeAccountAuth';
 
 export interface UseClockAndNativeAuthEffectsParams {
   activeBrandLogo: { src: string };
@@ -177,61 +177,7 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     showToast('تم مسح الإشعارات الصامتة المحفوظة ✓', 'success');
   }, [setSilentNotifications, showToast]);
 
-  useEffect(() => {
-    const effectiveUid = firebaseUser && !firebaseUser.isAnonymous ? firebaseUser.uid : '';
-    try {
-      getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'sync-uid', uid: effectiveUid }));
-    } catch {
-      // ignore WebView2 postMessage errors
-    }
-    const native = getAndroidBridge();
-    if (!native?.setCloudAuth || !effectiveUid) return;
-
-    let closed = false;
-    const pushNativeAuthSnapshot = async () => {
-      if (closed || auth.currentUser?.uid !== effectiveUid) return;
-      let idToken: string | undefined;
-      try {
-        idToken = await auth.currentUser?.getIdToken();
-      } catch {
-        // ignore token error
-      }
-      if (closed || auth.currentUser?.uid !== effectiveUid) return;
-      const rawPayload = getNativeCloudAuthPayload();
-      let payloadObj: Record<string, unknown> = {};
-      if (rawPayload) {
-        try {
-          payloadObj = JSON.parse(rawPayload);
-        } catch {}
-      } else {
-        payloadObj = {
-          apiKey: firebaseConfig.apiKey,
-          projectId: firebaseConfig.projectId,
-          databaseId:
-            (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
-            'ai-studio-dayrhythm-1f2dd321-5d9e-4566-bb4c-87a3962fa6f7',
-          uid: effectiveUid,
-        };
-      }
-      if (idToken) payloadObj.idToken = idToken;
-      try {
-        native?.setCloudAuth?.(JSON.stringify(payloadObj));
-      } catch {
-        // older APK without this bridge method
-      }
-    };
-    void pushNativeAuthSnapshot();
-    const unsubToken = auth.onIdTokenChanged(() => {
-      void pushNativeAuthSnapshot();
-    });
-    return () => {
-      closed = true;
-      unsubToken();
-      if (!auth.currentUser || auth.currentUser.isAnonymous) {
-        try { native.setCloudAuth?.('{}'); } catch { /* older bridge */ }
-      }
-    };
-  }, [firebaseUser?.uid, firebaseUser?.isAnonymous]);
+  useNativeAccountAuth(firebaseUser);
 
   useEffect(() => {
     try {

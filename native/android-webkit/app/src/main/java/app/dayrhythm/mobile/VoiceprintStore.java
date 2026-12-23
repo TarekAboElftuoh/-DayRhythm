@@ -60,6 +60,7 @@ final class VoiceprintStore {
     }
 
     private static final Object LOCK = new Object();
+    private static final String PREFIX = "dayrhythm.voiceprint.";
     private static final int MAX_BYTES = 4 * 1024 * 1024;
     private static final int IV_BYTES = 12;
     private static final int TAG_BYTES = 16;
@@ -88,7 +89,7 @@ final class VoiceprintStore {
         if (uid == null || uid.trim().isEmpty()) return "";
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(uid.getBytes(StandardCharsets.UTF_8));
-            StringBuilder name = new StringBuilder("dayrhythm.voiceprint.v2.");
+            StringBuilder name = new StringBuilder(PREFIX + "v2.");
             for (byte b : hash) name.append(Integer.toHexString(256 + (b & 255)).substring(1));
             return name.toString();
         } catch (Exception unavailable) {
@@ -187,6 +188,28 @@ final class VoiceprintStore {
             return true;
         } catch (IOException | RuntimeException ignored) {
             return false;
+        }
+    }
+
+    static boolean purge(Context context) {
+        return purge(context.getNoBackupFilesDir(), new AndroidKeys());
+    }
+
+    /** Account left this phone: every enrollment goes, whoever owns it. A lost key alone already makes a file unreadable. */
+    static boolean purge(File directory, Keys keys) {
+        synchronized (LOCK) {
+            File[] files = directory.listFiles((dir, name) -> name.startsWith(PREFIX));
+            if (files == null) return false;
+            boolean clean = true;
+            for (File target : files) {
+                clean &= remove(target);
+                try {
+                    keys.delete(target.getName().substring(0, target.getName().lastIndexOf('.')));
+                } catch (Exception ignored) {
+                    clean = false;
+                }
+            }
+            return clean;
         }
     }
 

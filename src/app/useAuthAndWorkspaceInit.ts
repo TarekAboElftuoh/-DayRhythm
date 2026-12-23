@@ -6,10 +6,12 @@ import type {
   GmailDigestItem,
   GoogleCalendarEventItem,
   GoogleCalendarInfo,
+  HydrationDayLog,
   LifeProfile,
   MedicationItem,
   MemoryItem,
   PersistedChatMessage,
+  SilentNotificationItem,
 } from '../types/dayrhythm';
 import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
@@ -18,6 +20,7 @@ import { useGoogleLinkRenewal } from './useGoogleLinkRenewal';
 
 export interface UseAuthAndWorkspaceInitParams {
   setAccountUid: (uid: string | null) => void;
+  activeTimeZone: string;
   authUser: User | null;
   needsAuth: boolean;
   googleLinkState: GoogleLinkState;
@@ -52,6 +55,8 @@ export interface UseAuthAndWorkspaceInitParams {
   setLifeProfile: React.Dispatch<React.SetStateAction<LifeProfile>>;
   setDeviceSettings: React.Dispatch<React.SetStateAction<OnePlusDeviceSettings>>;
   setChatMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
+  setHydrationHistory: React.Dispatch<React.SetStateAction<HydrationDayLog[]>>;
+  setSilentNotifications: React.Dispatch<React.SetStateAction<SilentNotificationItem[]>>;
   hydrateGoogleDriveOnce: (token?: string) => Promise<boolean>;
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
   fetchGmailDigest: (tokenOverride?: string, options?: { silent?: boolean }) => Promise<void>;

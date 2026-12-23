@@ -186,6 +186,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     setGmailDigest, setGmailScannedCount, setGmailLastSyncedIso, setFirebaseUser,
     setFirestoreReady, setFirestoreSynced, setMedications, setCreativeActivities, setHabits,
     setMemories, setLifeProfile, setDeviceSettings, setChatMessages, hydrateGoogleDriveOnce,
+    activeTimeZone, setHydrationHistory, setSilentNotifications,
     refreshWorkspace, fetchGmailDigest, clearGmailRetryTimers, showToast,
   });
 

@@ -26,18 +26,23 @@ final class FirebaseRestAuth {
     /** {apiKey, projectId, databaseId, uid, refreshToken, idToken} from the web app; {} means signed out. */
     static void saveAuth(Context context, String json) throws Exception {
         JSONObject o = new JSONObject(json); // validate
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AUTH, json).apply();
-        if (o.length() == 0) {
-            idToken = null;
-            idTokenExpiresAtMs = 0;
-            LocalSqliteStore.getInstance(context).queueWipe();
-            return;
+        boolean accountLeft;
+        synchronized (FirebaseRestAuth.class) {
+            JSONObject saved = readAuth(context);
+            // The page sends {} before a new account. The uid check covers an older web bundle that did not.
+            accountLeft = o.length() == 0 || (saved != null && !saved.optString("uid").equals(o.optString("uid")));
+            if (accountLeft) {
+                idToken = null;
+                idTokenExpiresAtMs = 0;
+            }
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AUTH, json).apply();
+            String directId = o.optString("idToken", "");
+            if (!directId.isEmpty()) {
+                idToken = directId;
+                idTokenExpiresAtMs = System.currentTimeMillis() + 3500_000L;
+            }
         }
-        String directId = o.optString("idToken", "");
-        if (!directId.isEmpty()) {
-            idToken = directId;
-            idTokenExpiresAtMs = System.currentTimeMillis() + 3500_000L;
-        }
+        if (accountLeft) AccountDataWipe.run(context);
     }
 
     static JSONObject readAuth(Context context) {
@@ -79,14 +84,21 @@ final class FirebaseRestAuth {
                 throw new IllegalStateException("token " + res.code());
             }
             JSONObject j = new JSONObject(res.body().string());
-            idToken = j.getString("id_token");
-            idTokenExpiresAtMs = System.currentTimeMillis() + j.optLong("expires_in", 3600) * 1000L;
-            String newRefresh = j.optString("refresh_token", "");
-            if (!newRefresh.isEmpty() && !newRefresh.equals(auth.optString("refreshToken"))) {
-                auth.put("refreshToken", newRefresh);
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AUTH, auth.toString()).apply();
+            synchronized (FirebaseRestAuth.class) {
+                // Signed out or switched during the request: saving now would bring the old account back.
+                JSONObject current = readAuth(context);
+                if (current == null || !current.optString("uid").equals(auth.optString("uid"))) {
+                    throw new IllegalStateException("account changed");
+                }
+                idToken = j.getString("id_token");
+                idTokenExpiresAtMs = System.currentTimeMillis() + j.optLong("expires_in", 3600) * 1000L;
+                String newRefresh = j.optString("refresh_token", "");
+                if (!newRefresh.isEmpty() && !newRefresh.equals(auth.optString("refreshToken"))) {
+                    auth.put("refreshToken", newRefresh);
+                    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AUTH, auth.toString()).apply();
+                }
+                return idToken;
             }
-            return idToken;
         }
     }
 }

@@ -13,6 +13,7 @@ import {
 } from '../services/googleCalendarAuth';
 import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 import { ACTIVE_UID_STORAGE_KEY, clearAllPersonalLocalStorage, loadOfflineWorkspaceCache, OFFLINE_CAL_PREFIX, OFFLINE_GMAIL_PREFIX, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
+import { buildInitialHydrationHistory } from '../utils/appHelpers/hydration';
 import { clearAuthHint, writeAuthHint } from '../services/authHint';
 import { getAiAccount, releaseAiAccount, switchAiAccount } from '../ai/memory/accountScope';
 import { startAccountMemorySync } from '../ai/memory/sync';
@@ -41,6 +42,10 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
         live.current.setLifeProfile(DEFAULT_LIFE_PROFILE);
         live.current.setDeviceSettings(DEFAULT_DEVICE_SETTINGS);
         live.current.setChatMessages([WELCOME_MESSAGE]);
+        live.current.setCalendarList([]);
+        live.current.setCalendarEvents([]);
+        live.current.setHydrationHistory(buildInitialHydrationHistory(10, live.current.activeTimeZone));
+        live.current.setSilentNotifications([]);
         live.current.setGmailDigest([]);
         live.current.setGmailScannedCount(0);
         live.current.setGmailLastSyncedIso('');

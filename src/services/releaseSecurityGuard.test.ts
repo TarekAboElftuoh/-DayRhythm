@@ -36,10 +36,21 @@ describe('Android account data', () => {
     expect(read(`${ANDROID}AndroidManifest.xml`)).toContain('android:allowBackup="false"');
   });
 
-  it('is deleted when the web app reports sign-out with an empty account', () => {
-    expect(read('src/app/useClockAndNativeAuthEffects.ts')).toContain("setCloudAuth?.('{}')");
+  it('is deleted on sign-out and on a direct account switch', () => {
+    expect(read('src/app/useNativeAccountAuth.ts')).toContain("setCloudAuth?.('{}')");
     const auth = read(`${JAVA}FirebaseRestAuth.java`);
-    expect(auth).toMatch(/if \(o\.length\(\) == 0\) \{[^}]*idToken = null;[^}]*queueWipe\(\);[^}]*\}/);
+    expect(auth).toMatch(/accountLeft = o\.length\(\) == 0 \|\| \(saved != null && !saved\.optString\("uid"\)\.equals\(o\.optString\("uid"\)\)\);/);
+    expect(auth).toMatch(/if \(accountLeft\) \{\s*idToken = null;/);
+    expect(auth).toContain('if (accountLeft) AccountDataWipe.run(context);');
+    const wipe = read(`${JAVA}AccountDataWipe.java`);
+    for (const call of ['queueWipe()', 'KEY_PENDING_ACTIONS', 'WidgetStore.prefs(app)', 'cancelAllActiveAlarms(app)',
+      'SnoozeStore.cancelStaleSlots(app', 'VoiceprintStore.purge(app)']) expect(wipe).toContain(call);
     expect(read(`${JAVA}LocalSqliteStore.java`)).toMatch(/void queueWipe\(\)[\s\S]*?close\(\);\s*SQLiteDatabase\.deleteDatabase\(/);
+  });
+
+  it('keeps alarm settings, the scheduled batch and taken-dose ids, which protect the next alarms', () => {
+    const wipe = read(`${JAVA}AccountDataWipe.java`);
+    expect(wipe).not.toMatch(/PREFS_ALARMS[^;]*\.clear\(\)/);
+    expect(wipe).not.toMatch(/scheduled_sigs_map|KEY_CACHED_SCHEDULE|last_batch_raw|recent_taken_doses/);
   });
 });

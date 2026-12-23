@@ -24,7 +24,7 @@ final class WidgetStore {
     private static final String KEY_QUEUE = "queue";
     private static final String KEY_DONE_HERE = "done_here";
 
-    private static SharedPreferences prefs(Context c) {
+    static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 

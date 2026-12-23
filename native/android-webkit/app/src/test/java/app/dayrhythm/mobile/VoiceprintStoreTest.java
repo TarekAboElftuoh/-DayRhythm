@@ -105,6 +105,33 @@ public class VoiceprintStoreTest {
         assertFalse(store().save("v1", new byte[] {1}));
     }
 
+    @Test public void purgeRemovesEveryAccountAfterTheOwnerLeft() throws Exception {
+        VoiceprintStore first = store();
+        assertTrue(first.save("v1", new byte[] {1}));
+        String name = file().getName();
+        uid = "other";
+        assertTrue(store().save("v1", new byte[] {2}));
+        folder.newFile(name.replace(".bin", ".tmp"));
+        File unrelated = folder.newFile("model.bin");
+        uid = "";
+        assertTrue(VoiceprintStore.purge(folder.getRoot(), keys));
+        assertArrayEquals(new File[] {unrelated}, folder.getRoot().listFiles());
+        assertTrue(vault.isEmpty());
+        uid = "owner";
+        assertEquals(VoiceprintStore.Status.EMPTY, store().status("v1"));
+        assertTrue(store().save("v1", new byte[] {3}));
+        assertArrayEquals(new byte[] {3}, store().load("v1"));
+    }
+
+    @Test public void purgeWithAStuckFileStillDestroysItsKey() throws Exception {
+        assertTrue(store().save("v1", new byte[] {1}));
+        File stuck = folder.newFolder("dayrhythm.voiceprint.v2.stuck.bin");
+        assertTrue(new File(stuck, "child").createNewFile());
+        assertFalse(VoiceprintStore.purge(folder.getRoot(), keys));
+        assertTrue(vault.isEmpty());
+        assertArrayEquals(new File[] {stuck}, folder.getRoot().listFiles());
+    }
+
     @Test public void deleteClearsKeyFileAndInterruptedWrite() throws Exception {
         VoiceprintStore store = store();
         assertTrue(store.save("v1", new byte[] {1}));

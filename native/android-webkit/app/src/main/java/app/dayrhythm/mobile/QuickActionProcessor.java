@@ -73,7 +73,7 @@ final class QuickActionProcessor {
         return java.time.Instant.ofEpochMilli(atMs).atZone(tz).toLocalDate().toString();
     }
 
-    private static final String KEY_PENDING_ACTIONS = "pending_quick_actions_json";
+    static final String KEY_PENDING_ACTIONS = "pending_quick_actions_json";
 
     static synchronized void onFocus(Context context, Intent intent, long tap) {
         FocusSession current = FocusAlarm.active(context, tap);

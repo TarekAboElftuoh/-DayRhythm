@@ -1,12 +1,12 @@
+import { normalize, notAClaim, splitSentences } from './claimText';
+
 /** Shown in place of a "dose logged" claim. It never says "not logged before", so nobody takes a dose twice. */
 export const DOSE_NOT_LOGGED_AR =
   '⚠️ الرسالة دي ما سجّلتش أي جرعة. راجع حالة الجرعة في صفحة الأدوية قبل ما تاخدها أو تسجّلها.';
 
 const NOUN = /جرع|دوا(?!م)|ادوي|علاج|حبوب|حباي|(?<!\p{L})(?:ال)?حب[هت]|(?<!\p{L})(?:ال)?قرص|اقراص|كبسول|برشام|فيتامين|مكمل|انسولين|حقن|بخاخ|قطره|💊|💉|\b(?:doses?|med(?:s|ication|ications|icine|icines)?|pills?|tablets?|capsules?|vitamins?|supplements?|insulin)\b/u;
 
-// Words right before the verb that make it a denial, a condition, or something the user did.
-const NOT_A_CLAIM = '(?<!(?<!\\p{L})(?:لم|لن|لو|اذا|لما|ما|مش|هل|انت|انتي|حضرتك|اللي|التي|الذي|يكون|كنت)\\s+)';
-const START = `${NOT_A_CLAIM}(?<!\\p{L})[وف]?`;
+const START = `${notAClaim()}(?<!\\p{L})[وف]?`;
 const TO_YOU = '(?:ل(?:ك|كم|حضرتك))?';
 
 /** "I logged it": only a tool call could make this true. */
@@ -29,15 +29,6 @@ const BARE = /(?<!\p{L})(?:تمت?\s+(?:التسجيل|(?:تسجيل|تاكيد|
 const ONLY_DONE = /^[^\p{L}\p{N}]*(?:تم|done)[^\p{L}\p{N}]*$/u;
 const LOGGED_A_REMINDER = /(?:سجل\S*|تسجيل)\s+(?:لك\s+)?(?:ال)?(?:تنبيه|تذكير|موعد|ميعاد|حدث)/u;
 
-function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه');
-}
-
 /** True when a reply says a dose was logged. The caller has already checked that no medication action came with it. */
 export function claimsDoseLogged(
   reply: string,
@@ -48,7 +39,7 @@ export function claimsDoseLogged(
   const askedAboutDose = mentionsDose(normalize(context.userMessage));
 
   if (askedAboutDose && !context.hasOtherProposal && ONLY_DONE.test(normalize(reply))) return true;
-  return (normalize(reply).match(/[^.!\n؟?]+[.!؟?]*/g) ?? []).some((sentence) => {
+  return splitSentences(normalize(reply)).some((sentence) => {
     if (/[؟?]\s*$/.test(sentence)) return false;
     // «سجلت تنبيه الدواء» beside a real calendar card is about the reminder.
     if (context.hasOtherProposal && LOGGED_A_REMINDER.test(sentence)) return false;

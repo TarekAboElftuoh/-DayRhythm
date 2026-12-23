@@ -1,5 +1,6 @@
 import type { ChatRequestPayload, ChatStreamHandlers } from './config';
 import { claimsDoseLogged, DOSE_NOT_LOGGED_AR } from './doseClaimGuard';
+import { claimsMutationDone, NOTHING_CHANGED_AR } from './mutationClaimGuard';
 import { recordLastChatUsage, type GeminiUsageMetadata } from './chatShared';
 import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/proposalExtractor';
 import { sanitizeGeminiOutputText, type GeminiFunctionCall } from '../geminiSanitizer/callParser';
@@ -63,11 +64,12 @@ export function finalizeChatStreamResult(params: {
       hasOtherProposal: Boolean(pendingProposal),
     });
   const replyText = doseClaim ? DOSE_NOT_LOGGED_AR : sanitized.cleanText;
+  const mutationClaim = !pendingProposal && !doseClaim && claimsMutationDone(bare, payload.message);
   // A reply that used read tools may truthfully report something added earlier.
   const ghostClaim =
     !pendingProposal &&
     !guardRefusalNote &&
-    (doseClaim || !bare || READY_CLAIM_RE.test(bare) || (!params.usedReadTools && DONE_CLAIM_RE.test(bare)));
+    (doseClaim || mutationClaim || !bare || READY_CLAIM_RE.test(bare) || (!params.usedReadTools && DONE_CLAIM_RE.test(bare)));
   const emptyReply = sanitized.recoveredFnCalls.length ? BAD_PROPOSAL_AR : NO_PROPOSAL_AR;
 
   const finalText =
@@ -76,7 +78,7 @@ export function finalizeChatStreamResult(params: {
       : guardRefusalNote
         ? `${replyText ? `${replyText}\n\n` : ''}${guardRefusalNote}`
         : ghostClaim
-          ? doseClaim ? DOSE_NOT_LOGGED_AR : emptyReply
+          ? doseClaim ? DOSE_NOT_LOGGED_AR : mutationClaim ? NOTHING_CHANGED_AR : emptyReply
           : replyText ||
             (pendingProposal
               ? pendingProposal.summaryAr || 'أعددتُ التعديلات المطلوبة — راجع التفاصيل وأكد التنفيذ.'
