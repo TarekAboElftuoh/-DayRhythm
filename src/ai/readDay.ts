@@ -1,4 +1,4 @@
-import { loadRolloverMode } from '../components/dashboard/rolloverMode';
+import { loadRolloverMode } from '../utils/rolloverMode';
 import { selectTimedDayTasksOn } from '../engines/rhythm/dayTaskTimeline';
 import {
   DEFAULT_TZ, calculateEgyptianPrayerTimes, computeEventRangeInTimeZone, formatMinutes24h, getDateIsoInTimeZone,
@@ -9,7 +9,7 @@ import { computeDailyRhythmPlan, resolveHabitsForDay, resolveMedicationDosesForD
 import { buildMedDayContext, doseEntriesOn, doseKeyOf, isMedActiveOn } from '../engines/rhythm/medDayContext';
 import { isTravelActiveOn, pausedHabitIdsOn } from '../engines/schedule/travelPause';
 import { loadCachedWeather } from '../engines/weatherEngine';
-import { sleepContextFor } from '../app/sleepContext';
+import { sleepContextFor } from '../engines/rhythm/sleepContext';
 import { computeSunlightSessionsWithCloud } from '../app/sunlightHelpers';
 import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { DEFAULT_SUNLIGHT_SETTINGS } from '../types/dayrhythm';

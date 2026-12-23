@@ -55,11 +55,12 @@ export interface UsePomodoroAndUndoEffectsParams {
 }
 
 export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
+  // Nothing shows the seconds, so the window closes once instead of ticking root state. A newer delete restarts it.
   useEffect(() => {
     if (p.shakeUndoSecondsLeft <= 0) return;
-    const id = window.setTimeout(() => p.setShakeUndoSecondsLeft((s) => Math.max(0, s - 1)), 1000);
+    const id = window.setTimeout(() => p.setShakeUndoSecondsLeft(0), p.shakeUndoSecondsLeft * 1000);
     return () => window.clearTimeout(id);
-  }, [p.setShakeUndoSecondsLeft, p.shakeUndoSecondsLeft]);
+  }, [p.setShakeUndoSecondsLeft, p.shakeUndoSecondsLeft, p.lastDeletedBlock]);
 
   const shakeUndoGateRef = useRef(createShakeUndoGate());
 

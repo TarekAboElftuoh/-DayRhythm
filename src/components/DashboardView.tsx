@@ -1,5 +1,5 @@
 import { isWaterPaused } from './dashboard/hydration/cupState';
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo } from 'react';
 import { HABIT_EDIT_EVENT } from '../engines/rhythm/habitOverlap';
 import { useDashboardController } from './dashboard/useDashboardController';
 import type { DashboardViewProps } from './dashboard/types';
@@ -32,6 +32,10 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
     window.addEventListener(HABIT_EDIT_EVENT, onEdit);
     return () => window.removeEventListener(HABIT_EDIT_EVENT, onEdit);
   }, [habitList, openEditHabitModal]);
+  // The card shows the bonus the plan actually applied (fasting days get less).
+  const { weatherInfo } = d;
+  const { heatBonusMl } = d.dailyRhythmPlan;
+  const cardWeather = useMemo(() => weatherInfo && { ...weatherInfo, heatBonusMl }, [weatherInfo, heatBonusMl]);
   const hasConfirmModal = Boolean(
     d.confirmHeroCompleteId ||
     d.confirmDeleteGoogleEv ||
@@ -103,8 +107,7 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
               hydrationHistory={d.hydrationHistory}
               onToggleWaterSlot={d.onToggleWaterSlot}
               isFastingToday={Boolean(d.dailyRhythmPlan.isFastingToday)}
-              // The card shows the bonus the plan actually applied (fasting days get less).
-              weatherInfo={d.weatherInfo && { ...d.weatherInfo, heatBonusMl: d.dailyRhythmPlan.heatBonusMl }}
+              weatherInfo={cardWeather}
               capDeficitMl={(d.dailyRhythmPlan.hydrationCapDeficitCups ?? 0) * d.dailyRhythmPlan.cupSizeMl}
               cardSurface={d.cardSurface}
               scheduledHydrationSlots={d.scheduledHydrationSlots}

@@ -1,5 +1,5 @@
 import type { DayTask, TaskPriority } from '../types/rhythm/dayTask';
-import { loadRolloverMode } from '../components/dashboard/rolloverMode';
+import { loadRolloverMode } from '../utils/rolloverMode';
 import { ARCHIVE_LIST } from '../components/rituals/ritualWindow';
 import type { ChatRequestPayload } from '../services/gemini/config';
 

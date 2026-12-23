@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HydrationDayLog } from '../../types/dayrhythm';
 import { rollOverHydrationHistoryIfNeeded, syncTodayHydration } from '../../utils/appHelpers/hydration';
-import { addCupToDay, mergeHydrationTodaySlots, resizeDayToTarget, toggleCupInDay, withCupIds } from './hydrationDays';
+import { addCupToDay, resizeDayToTarget, toggleCupInDay, withCupIds } from './hydrationDays';
+import { mergeHydrationTodaySlots } from './hydrationSlotMerge';
 import { applyRemoteHydration, mergeRemoteDay } from './hydrationRemoteDays';
 
 vi.mock('../../firebase', () => ({}));

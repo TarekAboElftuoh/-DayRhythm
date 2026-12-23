@@ -5,11 +5,11 @@ import {
   daysBetween,
   emptyHydrationDay,
   MAX_DAY_SLOTS,
-  mergeHydrationTodaySlots,
   sameHydrationDay,
   withCupIds,
   withRealDateKeys,
 } from './hydrationDays';
+import { mergeHydrationTodaySlots } from './hydrationSlotMerge';
 
 export interface RemoteCups {
   cupsLogged: number;

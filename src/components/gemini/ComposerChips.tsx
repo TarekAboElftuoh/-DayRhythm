@@ -9,13 +9,13 @@ const LANES = [
   { id: 'maps', label: 'أماكن', Icon: MapPin },
 ] as const;
 
-/** Suggestions, led by two optional toggles that pin the next message to Search or Maps. */
+/** Suggestions, led by two optional toggles that pin the next message to Search or Maps. Memoized: typing skips it. */
 export const ComposerChips: React.FC<{
   lane: LaneOverride | null;
   onLaneChange: (lane: LaneOverride | null) => void;
   loading: boolean;
   onSend: (prompt: string) => void;
-}> = ({ lane, onLaneChange, loading, onSend }) => {
+}> = React.memo(({ lane, onLaneChange, loading, onSend }) => {
   return (
     <div className="px-3 sm:px-4 py-2 border-t border-hairline flex shrink-0 items-center gap-2 overflow-x-auto snap-x scroll-px-3 bg-[var(--bg-surface)] no-scrollbar">
       {LANES.map(({ id, label, Icon }) => (
@@ -46,4 +46,5 @@ export const ComposerChips: React.FC<{
           ))}
     </div>
   );
-};
+});
+ComposerChips.displayName = 'ComposerChips';

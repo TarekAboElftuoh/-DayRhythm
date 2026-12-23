@@ -119,5 +119,3 @@ export function withRealDateKeys(history: HydrationDayLog[], fallbackLastIso: st
 export function emptyHydrationDay(dateKey: string, labelAr: string, targetCups: number): HydrationDayLog {
   return { dateKey, labelAr, cupsLogged: 0, targetCups, slots: Array.from({ length: targetCups }, () => false) };
 }
-
-export { mergeHydrationTodaySlots } from './hydrationSlotMerge';

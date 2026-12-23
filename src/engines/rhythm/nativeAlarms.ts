@@ -10,7 +10,7 @@ import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
-import { buildOccurrenceKey } from '../../app/alarmOccurrenceGuard';
+import { buildOccurrenceKey } from './occurrenceKey';
 import type { NativeMedicationSafetyFields } from '../../services/nativeBridgeTypes';
 import { MEDICATION_FOLLOW_UP_MINUTES } from '../../types/rhythm/waveOne';
 import { wrap1440 } from './constants';

@@ -64,7 +64,7 @@ import { VALID_CADENCES, clampInt, sanitizeWeekdayList } from './fieldSanitizers
 import { sanitizeDeviceSettings, sanitizeLifeProfile } from './profileSanitizers';
 import { sanitizeMedicationItem } from './medSanitizers';
 import { sanitizeSpecialFastDecisions } from '../utils/specialFastDecisions';
-import { sanitizeSunlightSettings } from '../app/sunlightHelpers';
+import { sanitizeSunlightSettings } from '../engines/sunlight/sunlightSettings';
 import { cleanDeletedHabitIds } from '../utils/deletedHabits';
 
 import { sanitizeCreativeActivityId, sanitizeCreativeActivityItem } from './creativeSanitizers';

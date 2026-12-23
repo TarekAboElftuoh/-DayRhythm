@@ -4,7 +4,7 @@
  */
 import {
   MAX_DURATION_MIN, MIN_DURATION_MIN, MINUTES_PER_DAY, type LockedInterval,
-} from '../../components/timeline/timelineCollision';
+} from './timelineCollision';
 import type { DayTimelinePlacedItem } from './timelineTypes';
 
 export type DragMode = 'move' | 'resize';

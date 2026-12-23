@@ -6,10 +6,11 @@ import { purgeStale } from './dayTaskPurge';
 import { saveJson } from '../../utils/persistedSetter';
 import { cleanCustomLists, SEED_LISTS, seedTaskLists } from './dayTaskListSeed';
 
+export { loadLists, LS_LISTS } from '../../utils/dayTaskLists';
+
 /** DayTask storage I/O: localStorage cache reads + fire-and-forget Firestore writes. */
 
 export const LS_TASKS = 'dr.dayTasks.v1';
-export const LS_LISTS = 'dr.dayTaskLists.v1';
 const LS_LISTS_SEEDED = 'dr.dayTaskListsSeeded.v1';
 
 function readLs(key: string): unknown {
@@ -28,11 +29,6 @@ export function loadTasks(): DayTask[] {
   const rows = readLs(LS_TASKS);
   if (!Array.isArray(rows)) return [];
   return purgeStale(rows.filter(isObject).map((r, i) => migrateDayTask(r, `t_ls_${i}`)), Date.now());
-}
-
-export function loadLists(): string[] {
-  const rows = readLs(LS_LISTS);
-  return cleanCustomLists(Array.isArray(rows) ? rows : []);
 }
 
 export const loadListsSeeded = (): boolean => readLs(LS_LISTS_SEEDED) === true;

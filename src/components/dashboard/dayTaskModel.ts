@@ -1,10 +1,12 @@
 import type { DayTask, DayTaskDoc, Subtask, TaskPriority, TaskRecurrence, TaskRolloverMode } from '../../types/rhythm/dayTask';
 import { sanitizePrayerAnchor } from '../../utils/waveOneSyncFields';
+import { DEFAULT_LISTS, normalizeListName } from '../../utils/dayTaskLists';
 import { ARCHIVE_LIST } from '../rituals/ritualWindow';
+
+export { DEFAULT_LISTS, normalizeListName };
 
 /** Pure DayTask model: migration, serialization, stamping and list helpers. No I/O. */
 
-export const DEFAULT_LISTS = ['عام'];
 const PRIORITY_ORDER: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2 };
 const FREQS: readonly TaskRecurrence['freq'][] = ['daily', 'weekly', 'monthly'];
 
@@ -181,8 +183,6 @@ export const insertTask = (prev: DayTask[], t: DayTask): DayTask[] =>
 
 /** Open (not completed, deleted or archived) DayTasks — the single source for the tab badge and header count. */
 export const countOpenTasks = (list: DayTask[]): number => list.filter((t) => !t.completed && !t.deleted && t.listId !== ARCHIVE_LIST).length;
-
-export const normalizeListName = (name: string): string => name.trim().slice(0, 24);
 
 /** Rename a custom list. Default/duplicate/empty targets are rejected (returns null). */
 export function applyRenameList(

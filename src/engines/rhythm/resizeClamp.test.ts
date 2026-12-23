@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { DynamicHabit } from '../../types/dayrhythm';
-import { resolveMoveClamped, type LockedInterval } from '../../components/timeline/timelineCollision';
+import { resolveMoveClamped, type LockedInterval } from './timelineCollision';
 import { computeDragDisplacement } from '../../components/timeline/timeGridLayout';
 import { createDragSession } from '../../components/timeline/timelineDragTypes';
 import { sanitizeDynamicHabit } from '../../firebase/sanitizeHabit';

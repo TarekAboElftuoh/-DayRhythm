@@ -22,6 +22,9 @@ export function useGeminiConnection(isActive: boolean) {
   const [apiKeyDraft, setApiKeyDraft] = useState(() => getGeminiApiKey());
   const [keySaveMessage, setKeySaveMessage] = useState<string | null>(null);
   const [isProbingKey, setIsProbingKey] = useState(false);
+  const [pageVisible, setPageVisible] = useState(() => document.visibilityState === 'visible');
+  /** Background checks run only while the user can see the assistant. */
+  const watching = isActive && pageVisible;
 
   const probeInFlightRef = useRef(false);
   const reconnectAttemptsRef = useRef(0);
@@ -82,48 +85,44 @@ export function useGeminiConnection(isActive: boolean) {
   };
 
   useEffect(() => {
-    void runGeminiProbe(false, false);
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && navigator.onLine !== false) {
-        void runGeminiProbe(false, true);
-      }
-    }, 180_000);
+    const onVisibility = () => setPageVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => {
+    if (!watching) return;
+    // One check per opening, cached for 3 min. An offline status is checked for real: recovery may have been missed.
+    const { status } = geminiStatusRef.current;
+    void runGeminiProbe(status === 'offline', status !== 'checking');
+    const intervalId = window.setInterval(() => void runGeminiProbe(false, true), 180_000);
     const handleNetworkRecover = () => {
       reconnectAttemptsRef.current = 0;
       void runGeminiProbe(true, true);
     };
-    const handleVisibilityOrFocus = () => {
-      if (document.visibilityState === 'visible') {
-        const cur = geminiStatusRef.current;
-        if (cur.status === 'offline') {
-          void runGeminiProbe(false, true);
-        }
-      }
+    const handleFocus = () => {
+      if (geminiStatusRef.current.status === 'offline') void runGeminiProbe(false, true);
     };
     window.addEventListener('online', handleNetworkRecover);
-    window.addEventListener('focus', handleVisibilityOrFocus);
-    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleFocus);
     return () => {
       window.clearInterval(intervalId);
       window.removeEventListener('online', handleNetworkRecover);
-      window.removeEventListener('focus', handleVisibilityOrFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleFocus);
     };
-  }, [runGeminiProbe]);
+  }, [watching, runGeminiProbe]);
 
   useEffect(() => {
     if (reconnectTimerRef.current !== null) {
       window.clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
     }
-    if (geminiStatus.status !== 'offline') return;
+    if (!watching || geminiStatus.status !== 'offline') return;
     const backoffDelaysMs = [3_000, 6_000, 12_000, 20_000, 30_000];
     const delayMs = backoffDelaysMs[Math.min(reconnectAttemptsRef.current, backoffDelaysMs.length - 1)];
     reconnectTimerRef.current = window.setTimeout(() => {
       reconnectAttemptsRef.current += 1;
-      if (navigator.onLine !== false && document.visibilityState === 'visible') {
-        void runGeminiProbe(geminiStatus.status === 'offline', true);
-      }
+      void runGeminiProbe(true, true);
     }, delayMs);
     return () => {
       if (reconnectTimerRef.current !== null) {
@@ -131,14 +130,7 @@ export function useGeminiConnection(isActive: boolean) {
         reconnectTimerRef.current = null;
       }
     };
-  }, [geminiStatus.status, geminiStatus.checkedAtIso, runGeminiProbe]);
-
-  useEffect(() => {
-    if (!isActive) return;
-    if (geminiStatusRef.current.status === 'offline') {
-      void runGeminiProbe(false, true);
-    }
-  }, [isActive, runGeminiProbe]);
+  }, [watching, geminiStatus.status, geminiStatus.checkedAtIso, runGeminiProbe]);
 
   useEffect(() => {
     const onKeyUpdated = () => {

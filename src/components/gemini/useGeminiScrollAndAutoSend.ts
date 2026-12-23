@@ -4,8 +4,6 @@ import { shouldAutoFocusComposer } from './composerFocus';
 
 export interface UseGeminiScrollAndAutoSendParams {
   isActive: boolean;
-  input: string;
-  setInput: (v: string) => void;
   messages: PersistedChatMessage[];
   loading: boolean;
   streamingMsgId: string | null;
@@ -16,15 +14,11 @@ export interface UseGeminiScrollAndAutoSendParams {
   textareaRef: MutableRefObject<HTMLTextAreaElement | null>;
   scrollContainerRef: MutableRefObject<HTMLDivElement | null>;
   userScrolledUpRef: MutableRefObject<boolean>;
-  initialPrompt?: string | null;
-  onConsumeInitialPrompt?: () => void;
 }
 
 export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) {
   const {
     isActive,
-    input,
-    setInput,
     messages,
     loading,
     streamingMsgId,
@@ -35,8 +29,6 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
     textareaRef,
     scrollContainerRef,
     userScrolledUpRef,
-    initialPrompt,
-    onConsumeInitialPrompt,
   } = p;
 
   useEffect(() => {
@@ -60,13 +52,6 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
       });
     }
   }, [messages, loading, streamingMsgId, scrollContainerRef, userScrolledUpRef]);
-
-  useEffect(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = '44px';
-    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-  }, [input, textareaRef]);
 
   const focusComposerInput = useCallback(() => {
     const el = textareaRef.current;
@@ -119,12 +104,6 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
     window.addEventListener('dayrhythm:focus-chat', onFocusChat);
     return () => window.removeEventListener('dayrhythm:focus-chat', onFocusChat);
   }, [focusComposerInput]);
-
-  useEffect(() => {
-    if (!initialPrompt) return;
-    setInput(initialPrompt);
-    onConsumeInitialPrompt?.();
-  }, [initialPrompt, onConsumeInitialPrompt, setInput]);
 
   return { focusComposerInput, scrollThreadToBottom, followStream };
 }

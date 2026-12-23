@@ -1,3 +1,5 @@
+export { buildOccurrenceKey } from '../engines/rhythm/occurrenceKey';
+
 export const FIRED_KEYS_STORAGE_KEY = 'firedKeys';
 export const DISMISSED_KEYS_STORAGE_KEY = 'dismissedKeys';
 export const DISMISSED_KEYS_EVENT = 'dr:dismissed-keys';
@@ -6,14 +8,6 @@ const CLOCK_DRIFT_TOLERANCE_MIN = 2;
 /** Dated keys are kept for this many days (covers timezone skew + late cloud merges). */
 const KEEP_DAYS = 2;
 const MAX_UNDATED_KEYS = 200;
-
-export function buildOccurrenceKey(
-  id: string,
-  yyyyMmDd: string,
-  scheduledMinute: number
-): string {
-  return `${id}_${yyyyMmDd}_${Math.round(scheduledMinute)}`;
-}
 
 /**
  * Fires on a live minute transition (`prevMin < triggerMin` -> `nowMin >= triggerMin`),

@@ -22,7 +22,7 @@ async function send(text: string, lane?: 'maps' | 'search', abortControllerRef: 
   const nothing = () => undefined;
   const location = { lat: 30, lng: 31, nameAr: 'القاهرة', timeZone: 'Africa/Cairo' };
   const params = {
-    input: '', setInput: nothing, setLoading: nothing, setStreamingMsgId: nothing, setStreamStatus: nothing, setGeminiStatus: setStatus,
+    setLoading: nothing, setStreamingMsgId: nothing, setStreamStatus: nothing, setGeminiStatus: setStatus,
     abortControllerRef, userScrolledUpRef: { current: false }, onGoogleSignIn: async () => undefined,
     onChangeMessages: (next: React.SetStateAction<PersistedChatMessage[]>) => { messages = typeof next === 'function' ? next(messages) : next; },
     activeLocation: location, userCoords: { lat: 30, lng: 31 }, setUserCoords: nothing, setGpsStatus: nothing,

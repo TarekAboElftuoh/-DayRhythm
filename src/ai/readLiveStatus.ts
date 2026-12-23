@@ -1,5 +1,5 @@
 import { readAutoSunThemeEnabled } from '../app/autoSunThemeStore';
-import { loadRolloverMode } from '../components/dashboard/rolloverMode';
+import { loadRolloverMode } from '../utils/rolloverMode';
 import { currentWater } from './localReadState';
 import type { ReadToolContext } from './readTools';
 

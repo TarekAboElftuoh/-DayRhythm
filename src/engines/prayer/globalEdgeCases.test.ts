@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { sanitizeLifeProfile, sanitizeTravelState } from '../../app/sanitizers';
-import { sleepContextFor } from '../../app/sleepContext';
+import { sleepContextFor } from '../rhythm/sleepContext';
 import { DEFAULT_LIFE_PROFILE } from '../rhythm/constants';
 import { computeDailySunlightSessions } from '../sunlightEngine';
 import { estimateSeasonalNoonUv } from '../sunlight/seasonalUv';

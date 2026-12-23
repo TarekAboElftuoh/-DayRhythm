@@ -3,7 +3,7 @@
  * pinned habit it may not merge with, and minutes already full. Flexible habits, events and tasks are not walls.
  * Tasks use the grid's hard locks and the engine's hard intervals. Events use the grid's locks.
  */
-import { normalizeLockedIntervals, type LockedInterval } from '../../components/timeline/timelineCollision';
+import { normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
 import { canOverlap, crowdedSpans, MAX_MERGED_HABITS } from './habitOverlap';
 import { isReminderItem } from './reminderPins';
 import {

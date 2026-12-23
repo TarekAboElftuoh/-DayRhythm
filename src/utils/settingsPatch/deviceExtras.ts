@@ -1,5 +1,5 @@
 import { readAutoSunThemeEnabled, setAutoSunThemeEnabled } from '../../app/autoSunThemeStore';
-import { loadRolloverMode } from '../../components/dashboard/rolloverMode';
+import { loadRolloverMode } from '../rolloverMode';
 import type { OnePlusDeviceSettings } from '../../firebase/typesAndDefaults';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
 import type { SettingsValidationCtx } from './helpers';

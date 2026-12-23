@@ -1,7 +1,7 @@
 import { DEFAULT_TZ, calculateEgyptianPrayerTimes, formatMinutes12h } from '../../engines/prayerEngine';
 import { computeDailyRhythmPlan } from '../../engines/lifeRhythmEngine';
 import type { ChatRequestPayload } from './config';
-import { sleepContextFor } from '../../app/sleepContext';
+import { sleepContextFor } from '../../engines/rhythm/sleepContext';
 
 export function buildProtectedAndFreeWindowsBlock(payload: ChatRequestPayload, todayCairo: string): string {
   const resolvedSeasonalMode = payload.seasonalSleepMode ?? payload.settingsSnapshot?.seasonalSleepMode;

@@ -34,7 +34,7 @@ import {
 
 import { createPersistQueue, type PersistQueue } from './persistQueue';
 import type { UserSettingsPayload } from './types';
-import { mergeHydrationTodaySlots } from '../../engines/hydration/hydrationDays';
+import { mergeHydrationTodaySlots } from '../../engines/hydration/hydrationSlotMerge';
 import { omitUndefined, saveCloudUserSettings } from './saveCloudUserSettings';
 import { noteSnapshots } from './syncDiagnostics';
 

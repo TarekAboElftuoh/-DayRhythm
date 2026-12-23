@@ -1,5 +1,5 @@
 import type { LifeProfile, SettingsDiffItem, SunlightSettingsPatch } from '../../types/dayrhythm';
-import { isAlarmFamily, VIBRATE_FAMILY_CHIPS } from '../../app/vibrateSoundFamilies';
+import { isAlarmFamily, VIBRATE_FAMILY_CHIPS } from '../vibrateSoundFamilies';
 import * as H from './helpers';
 import type { SettingsValidationCtx } from './helpers';
 import { applyDeviceExtrasSection } from './deviceExtras';

@@ -25,7 +25,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   const isKeyboardOpen = useMobileKeyboardOpen();
 
   const {
-    laneOverride, setLaneOverride, input, setInput, loading, conn,
+    laneOverride, setLaneOverride, loading, conn,
     executingProposalId, handleConfirmProposal, handleCancelProposal, textareaRef, scrollContainerRef,
     threadEndRef, userScrolledUpRef, userCoords, gpsStatus, pendingTasks, visibleMessages,
     streamingMsgId, streamStatus, followStream, stopGeneration, handleSignInClick, requestBrowserGps,
@@ -122,13 +122,14 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           onStreamGrow={followStream}
           language={language} activeLocation={activeLocation} lifeProfile={lifeProfile} currentSettingsSnapshot={currentSettingsSnapshot}
           memoriesCount={memories.length} needsAuth={needsAuth} userCoords={userCoords} executingProposalId={executingProposalId}
-          onRetryMessage={(p, m) => void sendMessage(p, m, { bypassCache: true })}
+          onRetryMessage={(p, m) => { if (p) void sendMessage(p, m, { bypassCache: true }); }}
           onConfirmProposal={handleConfirmProposal} onCancelProposal={handleCancelProposal}
         />
 
         <ChatComposer
-          lane={laneOverride} onLaneChange={setLaneOverride} loading={loading} input={input} setInput={setInput} textareaRef={textareaRef}
+          lane={laneOverride} onLaneChange={setLaneOverride} loading={loading} textareaRef={textareaRef}
           onSendMessage={submit} onStopGeneration={stopGeneration}
+          initialPrompt={props.initialPrompt} onConsumeInitialPrompt={props.onConsumeInitialPrompt}
         />
       </section>
     </div>

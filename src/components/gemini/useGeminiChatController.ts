@@ -29,8 +29,6 @@ export function dropFailedAttempt(list: PersistedChatMessage[], query: string, m
 }
 
 export interface UseGeminiChatControllerParams {
-  input: string;
-  setInput: (v: string) => void;
   setLoading: (v: boolean) => void;
   setStreamingMsgId: (id: string | null) => void;
   setStreamStatus: (status: string) => void;
@@ -60,7 +58,7 @@ export interface UseGeminiChatControllerParams {
 
 export function useGeminiChatController(p: UseGeminiChatControllerParams) {
   const {
-    input, setInput, setLoading, setStreamingMsgId, setStreamStatus, abortControllerRef, userScrolledUpRef,
+    setLoading, setStreamingMsgId, setStreamStatus, abortControllerRef, userScrolledUpRef,
     onGoogleSignIn, onChangeMessages, activeLocation, userCoords, setUserCoords, setGpsStatus,
     memories, messages, lifeProfile, language, contextSummary, calendarEvents, dayTasks,
     medications, habits, resolvedHabits, creativePlacements, currentSettingsSnapshot, setGeminiStatus,
@@ -91,11 +89,11 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
   );
 
   const sendMessage = async (
-    overrideText?: string,
+    text: string,
     forcedLane?: AssistantMode,
     options?: { bypassCache?: boolean; queuedId?: string }
   ) => {
-    const query = (overrideText ?? input).trim();
+    const query = text.trim();
     if (!query || abortControllerRef.current) return;
     const account = getAiAccount();
     const activeMode = forcedLane ?? classifyLane(query);
@@ -122,7 +120,6 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     } else {
       updateMessages((prev) => [...withoutFailed(prev), userMsg]);
     }
-    if (!overrideText) setInput('');
     setLoading(true);
     setStreamStatus(pendingStatus(activeMode));
 

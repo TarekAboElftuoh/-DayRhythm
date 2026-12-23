@@ -63,7 +63,7 @@ import { clampFloat, clampInt, sanitizeSoundRepeats, sanitizeWeekdayList } from 
 import { DATE_KEY_RE, TIME_24_RE } from './sanitizeShared';
 import { safeTimeZone } from '../engines/prayer/browserTimeZone';
 import { sanitizePrayerDurations } from '../engines/prayer/prayerWindows';
-import { sanitizeVibrateSoundFamilies } from '../app/vibrateSoundFamilies';
+import { sanitizeVibrateSoundFamilies } from '../utils/vibrateSoundFamilies';
 import { profileWaveOneFields } from '../utils/waveOneSyncFields';
 export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): LifeProfile {
   const rawStart = String(raw?.workStart24 ?? DEFAULT_LIFE_PROFILE.workStart24).trim();

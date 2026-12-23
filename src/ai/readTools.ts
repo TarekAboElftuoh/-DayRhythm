@@ -7,8 +7,7 @@ import { getCloudMemories } from './memoryStore';
 import { conflictsWithSettings } from './memory/settingsConflicts';
 import { readLiveStatus } from './readLiveStatus';
 import { selectWireTasks, taskDetails } from './wireTask';
-import { DEFAULT_LISTS } from '../components/dashboard/dayTaskModel';
-import { loadLists } from '../components/dashboard/dayTaskStore';
+import { DEFAULT_LISTS, loadLists } from '../utils/dayTaskLists';
 import { ARCHIVE_LIST } from '../components/rituals/ritualWindow';
 
 export interface ReadToolContext {

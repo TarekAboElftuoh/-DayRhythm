@@ -11,8 +11,8 @@ import { useGeminiChatController } from './useGeminiChatController';
 
 /**
  * Non-UI state and message-handling for the Gemini assistant view:
- * one thread's draft/loading/streaming, offline-queue flushing, scroll/autosend wiring and chat actions.
- * Presentation stays in GeminiAssistantView.
+ * one thread's loading/streaming, offline-queue flushing, scroll/autosend wiring and chat actions.
+ * Presentation stays in GeminiAssistantView, and the draft in ChatComposer so typing never renders the thread.
  */
 export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const {
@@ -20,12 +20,11 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     creativePlacements, habits = [], resolvedHabits = [], messages, onChangeMessages, onGoogleSignIn,
     onExecuteCalendarActions, onExecuteTaskActions, onExecuteMedicationActions, onExecuteCreativeActions,
     onExecuteHabitActions, onApplyProfileUpdates, onApplyAppSettings, onApplySettingsPatch,
-    currentSettingsSnapshot, onExecuteMemoryActions, initialPrompt, onConsumeInitialPrompt,
+    currentSettingsSnapshot, onExecuteMemoryActions,
     memories, lifeProfile, runtimeActions,
   } = props;
 
   const [laneOverride, setLaneOverride] = useState<LaneOverride | null>(null);
-  const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
   const [streamStatus, setStreamStatus] = useState('');
@@ -48,8 +47,6 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
 
   const { followStream } = useGeminiScrollAndAutoSend({
     isActive,
-    input,
-    setInput,
     messages,
     loading,
     streamingMsgId,
@@ -60,13 +57,9 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     textareaRef,
     scrollContainerRef,
     userScrolledUpRef,
-    initialPrompt,
-    onConsumeInitialPrompt,
   });
 
   const { stopGeneration, handleSignInClick, requestBrowserGps, sendMessage } = useGeminiChatController({
-    input,
-    setInput,
     setLoading,
     setStreamingMsgId,
     setStreamStatus,
@@ -97,11 +90,12 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const sendMessageRef = useRef(sendMessage);
   sendMessageRef.current = sendMessage;
 
-  /** Composer and chips: the picked lane covers this one message, then routing is automatic again. */
-  const submit = (text?: string) => {
-    if (abortControllerRef.current || !(text ?? input).trim()) return;
+  /** Composer and chips: the picked lane covers this one message, then routing is automatic again. False when refused. */
+  const submit = (text: string): boolean => {
+    if (abortControllerRef.current || !text.trim()) return false;
     setLaneOverride(null);
     void sendMessage(text, laneOverride ?? undefined);
+    return true;
   };
   // Replay queued offline messages once the app is online.
   useEffect(() => {
@@ -129,7 +123,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const visibleMessages = useMemo(() => sortChatMessagesChronologically(messages), [messages]);
 
   return {
-    laneOverride, setLaneOverride, input, setInput, loading,
+    laneOverride, setLaneOverride, loading,
     conn, executingProposalId, handleConfirmProposal, handleCancelProposal,
     textareaRef, scrollContainerRef, threadEndRef, userScrolledUpRef,
     userCoords, gpsStatus, pendingTasks, visibleMessages,
