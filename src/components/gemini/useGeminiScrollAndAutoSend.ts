@@ -16,13 +16,8 @@ export interface UseGeminiScrollAndAutoSendParams {
   textareaRef: MutableRefObject<HTMLTextAreaElement | null>;
   scrollContainerRef: MutableRefObject<HTMLDivElement | null>;
   userScrolledUpRef: MutableRefObject<boolean>;
-  recognitionRef: MutableRefObject<{ abort: () => void } | null>;
-  toggleVoiceInput: () => void;
-  setVoiceNote: (note: string) => void;
   initialPrompt?: string | null;
   onConsumeInitialPrompt?: () => void;
-  autoStartVoice?: boolean;
-  onConsumeAutoStartVoice?: () => void;
 }
 
 export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) {
@@ -40,23 +35,17 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
     textareaRef,
     scrollContainerRef,
     userScrolledUpRef,
-    recognitionRef,
-    toggleVoiceInput,
-    setVoiceNote,
     initialPrompt,
     onConsumeInitialPrompt,
-    autoStartVoice,
-    onConsumeAutoStartVoice,
   } = p;
 
   useEffect(() => {
     return () => {
-      recognitionRef.current?.abort();
       abortControllerRef.current?.abort();
       // A remount (StrictMode) must not find the finished turn still holding the composer.
       abortControllerRef.current = null;
     };
-  }, [abortControllerRef, recognitionRef]);
+  }, [abortControllerRef]);
 
   useEffect(() => {
     setUserCoords({ lat: activeLocation.lat, lng: activeLocation.lng });
@@ -130,20 +119,6 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
     setInput(initialPrompt);
     onConsumeInitialPrompt?.();
   }, [initialPrompt, onConsumeInitialPrompt, setInput]);
-
-  useEffect(() => {
-    if (!autoStartVoice) return;
-    onConsumeAutoStartVoice?.();
-    const timer = window.setTimeout(() => {
-      try {
-        toggleVoiceInput();
-      } catch {
-        setVoiceNote('اضغط على زر الميكروفون أدناه لبدء التحدث.');
-      }
-    }, 220);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoStartVoice, onConsumeAutoStartVoice]);
 
   return { focusComposerInput, scrollThreadToBottom };
 }

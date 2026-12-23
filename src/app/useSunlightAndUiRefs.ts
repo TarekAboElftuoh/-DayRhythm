@@ -149,7 +149,6 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
   const [setMemories] = useState(() => persistedSetter(rawSetMemories, saveJson(MEMORIES_STORAGE_KEY)));
   const seededDefaultMemoriesRef = useRef(false);
   const [pendingAssistantPrompt, setPendingAssistantPrompt] = useState<string | null>(null);
-  const [autoStartVoice, setAutoStartVoice] = useState(false);
   const shortcutHandledRef = useRef(false);
 
   const [streaks, setStreaks] = useState<DualStreaks>({
@@ -198,7 +197,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     sunlightSettings, setSunlightSettings, handleUpdateSunlightSettings, sunlightSessions,
     notificationPermission, setNotificationPermission, firedReminderKeysRef,
     acknowledgedBlockIdsRef, memories, setMemories, seededDefaultMemoriesRef,
-    pendingAssistantPrompt, setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice,
+    pendingAssistantPrompt, setPendingAssistantPrompt,
     shortcutHandledRef, streaks, setStreaks, pomodoro, setPomodoro,
     isTravelModalOpen, setIsTravelModalOpen, 
     isPomodoroModalOpen, setIsPomodoroModalOpen, isLogoPickerOpen, setIsLogoPickerOpen,

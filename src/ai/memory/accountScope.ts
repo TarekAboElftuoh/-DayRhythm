@@ -1,5 +1,3 @@
-import { aiSend } from '../native/aiBridge';
-
 export const AI_CONTEXT_PREFIX = 'dr_ai_ctx_';
 export const AI_MODE_PREFIX = 'dr_ai_mode_';
 const AI_VECTOR_PREFIX = 'dr_ai_vec_';
@@ -36,7 +34,6 @@ export function switchAiAccount(
   oldController.abort();
   stopSync?.();
   stopSync = undefined;
-  aiSend('account.set', { uid });
   const previousUid = prior.uid || persistedUid;
   if (previousUid && previousUid !== uid) {
     try {

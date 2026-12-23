@@ -6,7 +6,6 @@ export interface DayRhythmQuickBridge {
   getQuickOverlayPayload?: () => string;
   enqueueAction?: (actionJson: string) => boolean | void;
   addTask?: (title: string) => boolean | void;
-  startVoiceInput?: (lang: string) => void;
   dismiss?: () => void;
   openMainApp?: (route?: string) => void;
   triggerHaptic?: (kind: NativeHapticKind) => void;
@@ -14,7 +13,6 @@ export interface DayRhythmQuickBridge {
 
 interface QuickOverlayWindow extends Window {
   DayRhythmQuick?: DayRhythmQuickBridge;
-  __onQuickVoiceResult?: (text: string) => void;
 }
 
 const MAX_QUICK_TASK_LEN = 200;
@@ -61,19 +59,6 @@ export function submitQuickTask(rawTitle: string, nowMs = Date.now()): { ok: boo
   return { ok: false, actionId };
 }
 
-export function requestQuickVoice(lang = 'ar-EG'): boolean {
-  try {
-    const bridge = getQuickBridge();
-    if (typeof bridge?.startVoiceInput === 'function') {
-      bridge.startVoiceInput(lang);
-      return true;
-    }
-  } catch {
-    // ignore native voice bridge error
-  }
-  return false;
-}
-
 export function triggerQuickHaptic(kind: NativeHapticKind): void {
   try {
     getQuickBridge()?.triggerHaptic?.(kind);
@@ -88,21 +73,4 @@ export function dismissQuickOverlay(): void {
   } catch {
     // ignore
   }
-}
-
-export function bindQuickVoiceListener(onTranscript: (text: string) => void): () => void {
-  if (typeof window === 'undefined') return () => {};
-  const win = window as QuickOverlayWindow;
-  const onEvent = (ev: Event) => {
-    const text = (ev as CustomEvent<{ text?: string }>).detail?.text;
-    if (typeof text === 'string' && text.trim()) onTranscript(text.trim());
-  };
-  win.__onQuickVoiceResult = (text: string) => {
-    if (typeof text === 'string' && text.trim()) onTranscript(text.trim());
-  };
-  window.addEventListener('dayrhythm:quick-voice', onEvent);
-  return () => {
-    delete win.__onQuickVoiceResult;
-    window.removeEventListener('dayrhythm:quick-voice', onEvent);
-  };
 }

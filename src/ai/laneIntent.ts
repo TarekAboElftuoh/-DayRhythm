@@ -1,6 +1,6 @@
-import { normalizePhrase } from '../egyptian/normalize';
+import { normalizePhrase } from './egyptian/normalize';
 
-/** Where a chat message goes after Tier-0: app control and talk, web facts, or nearby places. */
+/** Where a chat message goes: app control and talk, web facts, or nearby places. */
 export type AssistantLane = 'chat' | 'search' | 'maps';
 
 /** Whole words in normalized spelling (ه for ة, ي for ى, no hamza), with the usual joined prefixes. */

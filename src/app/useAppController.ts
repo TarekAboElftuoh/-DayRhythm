@@ -40,7 +40,7 @@ export function useAppController() {
     handleSelectTab, hydrationHistory, medications, habits, waterRemindersEnabled, sunMode, 
     themeWaveDirection, handleToggleIncludePrayerAnchors, sunlightSettings, 
     handleUpdateSunlightSettings, sunlightSessions, notificationPermission, 
-    memories, pendingAssistantPrompt, setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice, 
+    memories, pendingAssistantPrompt, setPendingAssistantPrompt,
     streaks, pomodoro, setPomodoro, isTravelModalOpen, setIsTravelModalOpen, 
     isPomodoroModalOpen, setIsPomodoroModalOpen, isLogoPickerOpen, 
     setIsLogoPickerOpen, selectedLogoId, capsulePrefs, activeBrandLogo, 
@@ -223,7 +223,7 @@ export function useAppController() {
     handleResetChatMode, handleExecuteMedicationActions, handleExecuteCreativeActions,
     handleExecuteHabitActions, handleApplyAppSettings, handleApplySettingsPatch,
     currentSettingsSnapshot, handleExecuteMemoryActions, pendingAssistantPrompt,
-    setPendingAssistantPrompt, autoStartVoice, setAutoStartVoice, handleSaveCloudApiUrl, quietRemainingSec,
+    setPendingAssistantPrompt, handleSaveCloudApiUrl, quietRemainingSec,
     alarmRinging: b.alarmRinging, hydrationHistoryRef: b.hydrationHistoryRef, isRefreshingWorkspaceToken: b.isRefreshingWorkspaceToken, nowTickMin: b.nowTickMin, handleSetVibrateFamilies,
     };
 }

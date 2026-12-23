@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { QUICK_ACTION_CHIPS, SUGGESTED_PROMPTS } from '../../components/gemini/types';
-import base from '../seed/egyptianSeeds.json';
-import more from '../seed/egyptianSeedsMore.json';
-import tierZero from '../seed/tierZeroSeeds.json';
+import { QUICK_ACTION_CHIPS, SUGGESTED_PROMPTS } from '../components/gemini/types';
+import base from './laneSeeds/egyptianSeeds.json';
+import more from './laneSeeds/egyptianSeedsMore.json';
+import tierZero from './laneSeeds/tierZeroSeeds.json';
 import { classifyLane } from './laneIntent';
 
 const APP_ROWS = [...base, ...more, ...tierZero].filter(({ tool }) => tool !== 'none');

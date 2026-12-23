@@ -9,7 +9,6 @@ const STATIC_LAUNCH_SET = new Set<string>(NATIVE_LAUNCH_ROUTES);
 
 export type ParsedLaunchAction =
   | { kind: 'chat' }
-  | { kind: 'voice' }
   | { kind: 'meeting' }
   | WidgetDeepLink;
 
@@ -28,15 +27,15 @@ export function isNativeLaunchRoute(raw: string | null | undefined): raw is Nati
 export function parseLaunchAction(raw: string | null | undefined): ParsedLaunchAction | null {
   const value = (raw ?? '').trim();
   if (!value) return null;
-  if (value === 'chat') return { kind: 'chat' };
-  if (value === 'voice') return { kind: 'voice' };
+  // Native widgets still send `voice`; it now just opens the chat.
+  if (value === 'chat' || value === 'voice') return { kind: 'chat' };
   if (value === 'meeting') return { kind: 'meeting' };
   return parseWidgetDeepLink(value);
 }
 
 export interface LaunchActionHandlers {
   openDashboard: () => void;
-  openAssistant: (autoVoice: boolean) => void;
+  openAssistant: () => void;
   logWaterShortcut: () => void;
   enableMeetingQuiet: () => void;
   openFocus?: () => void;
@@ -50,11 +49,7 @@ export function dispatchLaunchAction(
   const parsed = parseLaunchAction(raw);
   if (!parsed) return null;
   if (parsed.kind === 'chat') {
-    handlers.openAssistant(false);
-    return parsed;
-  }
-  if (parsed.kind === 'voice') {
-    handlers.openAssistant(true);
+    handlers.openAssistant();
     return parsed;
   }
   handlers.openDashboard();

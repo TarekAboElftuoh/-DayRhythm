@@ -97,7 +97,8 @@ export interface PendingProposal extends Partial<AiRuntimeActionLists> {
 }
 
 export interface PersistedChatMessage {
-  provider?: import('../../ai/providerMode').AiMessageProvider;
+  /** `tier0` and `local` only appear on messages saved before the assistant became Gemini-only. */
+  provider?: 'tier0' | 'local' | 'cloud';
   id: string;
   role: 'user' | 'model';
   mode: 'chat' | 'maps' | 'search';

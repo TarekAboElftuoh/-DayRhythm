@@ -31,7 +31,6 @@ export interface UseAppMiscHandlersParams {
   handleLogWaterCup: (options?: { deferDriveBackup?: boolean }) => void;
   setStreaks: Dispatch<SetStateAction<DualStreaks>>;
   handleSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
-  setAutoStartVoice: Dispatch<SetStateAction<boolean>>;
   onOpenFocus?: () => void;
   localWriteLockUntilRef: MutableRefObject<number>;
   pushToTasksVaultImmediately: (patch?: Record<string, unknown>) => Promise<void>;
@@ -56,7 +55,6 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     handleLogWaterCup,
     setStreaks,
     handleSetQuietMode,
-    setAutoStartVoice,
     onOpenFocus,
     localWriteLockUntilRef,
     pushToTasksVaultImmediately,
@@ -127,13 +125,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
 
   const runLaunchAction = useCallback((raw: string | null | undefined) => dispatchLaunchAction(raw, {
     openDashboard: () => setActiveTab('dashboard'),
-    openAssistant: (autoVoice) => {
-      setActiveTab('assistant');
-      if (autoVoice) {
-        setAutoStartVoice(true);
-        showToast('🎙️ فتح محادثة Gemini الصوتية');
-      }
-    },
+    openAssistant: () => setActiveTab('assistant'),
     logWaterShortcut: () => {
       handleLogWaterCup({ deferDriveBackup: true });
       triggerHapticWaveform('water_cup');
@@ -145,7 +137,7 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     },
     openFocus: onOpenFocus,
     publishDeepLink: publishWidgetDeepLink,
-  }), [handleLogWaterCup, handleSetQuietMode, onOpenFocus, setActiveTab, setAutoStartVoice, showToast]);
+  }), [handleLogWaterCup, handleSetQuietMode, onOpenFocus, setActiveTab, showToast]);
 
   useEffect(() => {
     if (shortcutHandledRef.current) return;
@@ -167,14 +159,10 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
   }, [runLaunchAction]);
 
   useEffect(() => {
-    const onOpenAssistant = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ voice?: boolean }>).detail || {};
-      setActiveTab('assistant');
-      if (detail.voice) setAutoStartVoice(true);
-    };
+    const onOpenAssistant = () => setActiveTab('assistant');
     window.addEventListener('dayrhythm:open-assistant', onOpenAssistant);
     return () => window.removeEventListener('dayrhythm:open-assistant', onOpenAssistant);
-  }, [setActiveTab, setAutoStartVoice]);
+  }, [setActiveTab]);
 
   const handleToggleDailyCommitmentStreak = () => {
     localWriteLockUntilRef.current = Date.now() + 300;

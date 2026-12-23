@@ -102,8 +102,7 @@ describe('locked native launch routes (Gap 7)', () => {
 
     dispatchLaunchAction('chat', handlers);
     dispatchLaunchAction('voice', handlers);
-    expect(openAssistant).toHaveBeenNthCalledWith(1, false);
-    expect(openAssistant).toHaveBeenNthCalledWith(2, true);
+    expect(openAssistant).toHaveBeenCalledTimes(2);
 
     dispatchLaunchAction('add_task', handlers);
     dispatchLaunchAction('open_habits', handlers);

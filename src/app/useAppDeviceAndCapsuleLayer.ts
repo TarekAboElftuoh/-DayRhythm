@@ -27,7 +27,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     setMedications, creativeActivities, setCreativeActivities, habits, setHabits, 
     waterRemindersEnabled, setWaterRemindersEnabled, appSettingsRef, updateAppSettings, 
     sunlightSettings, sunlightSessions, setNotificationPermission, acknowledgedBlockIdsRef, 
-    memories, setMemories, setAutoStartVoice, shortcutHandledRef, streaks, setStreaks, 
+    memories, setMemories, shortcutHandledRef, streaks, setStreaks,
     selectedLogoId, setSelectedLogoId, capsulePrefs, setCapsulePrefs, showToast, ringableDayTasks, untimedDayTasksToday,
   } = b;
   const {
@@ -93,7 +93,6 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     handleLogWaterCup,
     setStreaks,
     handleSetQuietMode,
-    setAutoStartVoice,
     onOpenFocus: () => b.setIsPomodoroModalOpen(true),
     localWriteLockUntilRef,
     pushToTasksVaultImmediately,

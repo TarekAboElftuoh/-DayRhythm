@@ -4,7 +4,6 @@ import {
   type GeminiConnectionStatus,
 } from '../../services/apiClient';
 import { getAiAccount, isAiAccount } from '../../ai/memory/accountScope';
-import { getProviderMode } from '../../ai/providerMode';
 import {
   getGeminiApiKey,
   resetGeminiApiKey,
@@ -35,14 +34,14 @@ export function useGeminiConnection(isActive: boolean) {
 
   const runGeminiProbe = useCallback(async (forceProbe = false, silentCheck = false) => {
     const account = getAiAccount();
-    if (probeInFlightRef.current || navigator.onLine === false || getProviderMode(account) === 'local') return;
+    if (probeInFlightRef.current || navigator.onLine === false) return;
     probeInFlightRef.current = true;
     if (!silentCheck) {
       setGeminiStatus((prev) => ({ ...prev, status: 'checking' }));
     }
     try {
       const res = await checkGeminiStatus(forceProbe);
-      if (!isAiAccount(account) || getProviderMode(account) === 'local') return;
+      if (!isAiAccount(account)) return;
       setGeminiStatus(res);
       if (res.status === 'online') reconnectAttemptsRef.current = 0;
     } finally {
@@ -51,7 +50,6 @@ export function useGeminiConnection(isActive: boolean) {
   }, []);
 
   const handleSaveApiKey = async () => {
-    if (getProviderMode() === 'local') return;
     setIsProbingKey(true);
     setKeySaveMessage(null);
     try {
@@ -70,7 +68,6 @@ export function useGeminiConnection(isActive: boolean) {
   };
 
   const handleResetApiKey = async () => {
-    if (getProviderMode() === 'local') return;
     const def = resetGeminiApiKey();
     setApiKeyDraft(def);
     setIsProbingKey(true);

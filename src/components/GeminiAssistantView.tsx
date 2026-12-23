@@ -27,7 +27,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   const isKeyboardOpen = useMobileKeyboardOpen();
 
   const {
-    engine, changeEngine, laneOverride, setLaneOverride, input, setInput, loading, conn, voice,
+    laneOverride, setLaneOverride, input, setInput, loading, conn,
     executingProposalId, handleConfirmProposal, handleCancelProposal, textareaRef, scrollContainerRef,
     threadEndRef, userScrolledUpRef, userCoords, gpsStatus, pendingTasks, visibleMessages,
     streamingMsgId, streamStatus, stopGeneration, handleSignInClick, requestBrowserGps,
@@ -53,7 +53,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   return (
     <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-7 sm:px-6 py-2 lg:py-4">
       <AssistantHeader
-        engine={engine} onEngineChange={changeEngine} geminiStatus={conn.geminiStatus} onProbe={() => void conn.runGeminiProbe(true)}
+        geminiStatus={conn.geminiStatus} onProbe={() => void conn.runGeminiProbe(true)}
         onOpenKey={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }}
         panelOpen={mobilePanelOpen} onTogglePanel={() => setMobilePanelOpen((v) => !v)} onReset={resetThread}
       />
@@ -96,7 +96,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           </AnimatePresence>
 
           <ChatMessageList
-            engine={engine} visibleMessages={visibleMessages} loading={loading} streamingMsgId={streamingMsgId}
+            visibleMessages={visibleMessages} loading={loading} streamingMsgId={streamingMsgId}
             streamStatusText={streamStatus} scrollContainerRef={scrollContainerRef} threadEndRef={threadEndRef}
             onScroll={() => { const el = scrollContainerRef.current; if (el) userScrolledUpRef.current = el.scrollHeight - el.scrollTop - el.clientHeight > 120; }}
             language={language} activeLocation={activeLocation} lifeProfile={lifeProfile} currentSettingsSnapshot={currentSettingsSnapshot}
@@ -106,9 +106,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           />
 
           <ChatComposer
-            engine={engine} lane={laneOverride} onLaneChange={setLaneOverride} loading={loading} input={input} setInput={setInput} textareaRef={textareaRef}
-            isListeningVoice={voice.isListeningVoice} voiceNote={voice.voiceNote} onToggleVoiceInput={voice.toggleVoiceInput}
-            onStopVoiceIfListening={() => { voice.recognitionRef.current?.abort(); voice.setIsListeningVoice(false); }}
+            lane={laneOverride} onLaneChange={setLaneOverride} loading={loading} input={input} setInput={setInput} textareaRef={textareaRef}
             onSendMessage={submit} onStopGeneration={stopGeneration}
           />
         </section>

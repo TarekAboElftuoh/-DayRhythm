@@ -71,7 +71,6 @@ export interface GeminiAssistantViewProps {
     linkedCalendarIds?: Record<string, string>
   ) => Promise<CreativeExecutionResult[]>;
   onExecuteHabitActions?: (habitActions: HabitActionProposal[]) => Promise<HabitExecutionResult[]>;
-  onLogTierZeroWater?: () => boolean;
   runtimeActions?: AiRuntimeActions;
   onApplyProfileUpdates: (patch: Partial<LifeProfile>) => void;
   onApplyAppSettings?: (patch: AppSettingsPatch) => void;
@@ -82,8 +81,6 @@ export interface GeminiAssistantViewProps {
   onOpenLifeProfile: () => void;
   initialPrompt?: string | null;
   onConsumeInitialPrompt?: () => void;
-  autoStartVoice?: boolean;
-  onConsumeAutoStartVoice?: () => void;
   memoryCount: number;
   memories: MemoryItem[];
   lifeProfile: LifeProfile;
@@ -149,13 +146,6 @@ export const QUICK_ACTION_CHIPS: QuickActionChip[] = [
     emoji: '⏱️',
     prompt: 'احجز لي قيلولة تعويضية لمدة 25 دقيقة بعيداً عن أوقات الصلاة',
   },
-];
-
-/** Local Only shows just what Tier-0 can run without Gemini. */
-export const LOCAL_ACTION_CHIPS: QuickActionChip[] = [
-  { label: 'شربت كوباية', emoji: '💧', prompt: 'شربت كوباية' },
-  { label: 'جدولي النهارده', emoji: '📅', prompt: 'جدولي النهارده' },
-  { label: 'سجل المية', emoji: '📊', prompt: 'وريني سجل المية آخر 7 يوم' },
 ];
 
 export const MEMORY_CATEGORIES: MemoryCategory[] = [

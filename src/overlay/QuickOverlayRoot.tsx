@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SquareCheckBig, LoaderCircle, Mic, Sparkles, X } from 'lucide-react';
+import { SquareCheckBig, LoaderCircle, Sparkles, X } from 'lucide-react';
 import { EmojiText } from '../components/EmojiText';
 import { FluentEmoji } from '../components/FluentEmoji';
 import { GlassButton } from '../components/ui/GlassButton';
@@ -9,10 +9,8 @@ import type { WidgetSnapshotV1 } from '../app/widgetSnapshotBuilder';
 import '../styles/widget-glass-shimmer.css';
 import { askTodayFromSnapshot } from './askToday';
 import {
-  bindQuickVoiceListener,
   dismissQuickOverlay,
   readQuickSnapshot,
-  requestQuickVoice,
   triggerQuickHaptic,
 } from './quickBridge';
 import { QuickCaptureChips } from './QuickCaptureChips';
@@ -61,10 +59,6 @@ export const QuickOverlayRoot: React.FC = () => {
     applyTheme();
     document.documentElement.dir = 'rtl';
     inputRef.current?.focus();
-    const unbindVoice = bindQuickVoiceListener((text) => {
-      setInput((prev) => (prev ? `${prev} ${text}` : text));
-      inputRef.current?.focus();
-    });
     const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') dismissQuickOverlay(); };
     const onVisibility = () => {
       const visible = document.visibilityState === 'visible';
@@ -74,7 +68,6 @@ export const QuickOverlayRoot: React.FC = () => {
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      unbindVoice();
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('visibilitychange', onVisibility);
       abortRef.current?.abort();
@@ -116,11 +109,6 @@ export const QuickOverlayRoot: React.FC = () => {
     }
   };
 
-  const handleVoice = () => {
-    triggerQuickHaptic('tick');
-    if (!requestQuickVoice('ar-EG')) setStatusMsg({ tone: 'err', text: 'الإدخال الصوتي غير متاح هنا' });
-  };
-
   const nowCard = snapshot?.nowCard ?? null;
 
   return (
@@ -152,9 +140,6 @@ export const QuickOverlayRoot: React.FC = () => {
         </div>
 
         <form onSubmit={(e) => { e.preventDefault(); handleAddTask(); }} className="flex items-center gap-2">
-          <GlassButton variant="default" size="icon" onClick={handleVoice} aria-label="إدخال صوتي">
-            <Mic strokeWidth={1.75} className="w-4 h-4" />
-          </GlassButton>
           <input
             ref={inputRef}
             type="text"

@@ -131,7 +131,6 @@ export interface AndroidNativeBridge {
   checkForUpdates?: () => void;
   updateLiveStatus?: (payloadJson: string) => void;
   updateCapsule?: (emoji: string, title: string, countdown: string, sourceLabel: string) => void;
-  startVoiceInput?: (lang: string) => void;
   triggerHaptic?: (type: NativeHapticKind) => void;
   hapticTick?: () => void;
   getPermissionsStatusJson?: () => string;
@@ -177,9 +176,6 @@ export interface WindowsScreenShieldStatus {
   brightnessMethod: 'hardware' | 'software' | 'none' | string;
   activeStage: number;
 }
-
-/** Optional sampling keys of a local prompt. Older native builds ignore keys they do not know. */
-export interface LocalPromptSampling { presence_penalty?: number; top_k?: number; min_p?: number }
 
 export interface WindowsWebViewBridge {
   postMessage?: (message: string) => void;

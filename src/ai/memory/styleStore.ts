@@ -1,8 +1,12 @@
 import { doc, onSnapshot } from 'firebase/firestore';
 import { getAiAccount, isAiAccount, type AiAccountScope } from './accountScope';
 import { deleteRow, memoryRowId, memoryCollection, watchRows, writeRow } from './scopedFirestore';
-import type { LearnedCommand } from './aliasStore';
 import { normalizePhrase } from '../egyptian/normalize';
+
+export interface LearnedCommand {
+  tool: string;
+  args: Record<string, unknown>;
+}
 
 type StyleTone = 'masri_short' | 'masri_warm' | 'fusha_short';
 type StyleKind = 'edit' | 'correction';

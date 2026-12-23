@@ -11,7 +11,6 @@ import { WaterBodySection } from './WaterBodySection';
 import { AlertsSoundSection } from './AlertsSoundSection';
 import { LocationSection } from './LocationSection';
 import { GeminiMemorySection } from './GeminiMemorySection';
-import { LocalAiSection } from '../settings/localAi/LocalAiSection';
 import { AccountSection } from './AccountSection';
 import { SettingsPanes, type SettingsPane } from './SettingsPanes';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
@@ -132,11 +131,6 @@ export const SettingsLayout: React.FC<{
           onDeleteMemory={p.onDeleteMemory}
         />
       ),
-    },
-    {
-      id: 'localAi',
-      label: 'الذكاء المحلي',
-      node: <LocalAiSection />,
     },
     {
       id: 'account',

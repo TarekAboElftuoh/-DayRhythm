@@ -1,22 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAiAccount, isAiAccount, releaseAiAccount, switchAiAccount } from './accountScope';
 import { getCloudMemories, saveAiMemory } from '../memoryStore';
-import { getAliases, saveAlias } from './aliasStore';
 import { getStyleExamples, getStyleTone, saveStyleExample, setStyleTone } from './styleStore';
 import { getRollingContext, recordConfirmedTurn } from './rollingContext';
 import { startAccountMemorySync } from './sync';
-import { getProviderMode, setProviderMode } from '../providerMode';
 
 const fake = vi.hoisted(() => ({
   listen: new Map<string, Array<{ next: (snap: unknown) => void; active: boolean }>>(),
   writes: new Map<string, Record<string, unknown>>(),
   deletedDb: vi.fn(),
-  send: vi.fn(),
 }));
 
 vi.mock('../../firebase/core', () => ({ db: {} }));
 vi.mock('../../firebase/memoriesRepo', () => ({ sanitizeMemoryItem: (item: unknown) => item }));
-vi.mock('../native/aiBridge', () => ({ aiSend: fake.send }));
 vi.mock('firebase/firestore', () => ({
   collection: (base: string, ...parts: string[]) => [base, ...parts].join('/'),
   doc: (base: string | object, ...parts: string[]) => [...(typeof base === 'string' ? [base] : []), ...parts].join('/'),
@@ -58,7 +54,6 @@ beforeEach(() => {
   vi.stubGlobal('indexedDB', { deleteDatabase: fake.deletedDb });
   fake.listen.clear();
   fake.writes.clear();
-  fake.send.mockClear();
   fake.deletedDb.mockClear();
 });
 
@@ -73,41 +68,33 @@ describe('app boot AI memory scope', () => {
     switchAiAccount('gmail-a', startAccountMemorySync);
     const a = getAiAccount();
     saveAiMemory({ id: 'a-note', kind: 'fact', source: 'user', text: 'Private A' });
-    expect(await saveAlias('ورق الشغل', command)).toBe(true);
     expect(await saveStyleExample('قصدي قراءة', command, 'correction')).toBe(true);
     setStyleTone('masri_short');
-    setProviderMode('local');
     recordConfirmedTurn(a, 'turn-a', 'Private turn', 'Confirmed', 'phone');
-    deliver('users/gmail-a/user_aliases', row('users/gmail-a/user_aliases'));
     deliver('users/gmail-a/style_examples', row('users/gmail-a/style_examples'));
     deliver('users/gmail-a/ai_state/style_profile', { value: fake.writes.get('users/gmail-a/ai_state/style_profile')! });
-    expect(getAliases()).toHaveLength(1);
     expect(getStyleExamples()).toHaveLength(1);
     expect(getStyleTone()).toBe('masri_short');
 
     const lateCallback = fake.listen.get('users/gmail-a/ai_memory')![0].next;
-    const inFlight = saveAlias('اختصار قديم', command);
+    const inFlight = saveStyleExample('قصدي حاجة تانية', command, 'correction');
     switchAiAccount('gmail-b', startAccountMemorySync);
     lateCallback({ docs: [{ id: 'late', data: () => ({ text: 'Late A' }) }], metadata: { fromCache: false } });
     expect(await inFlight).toBe(false);
     expect(isAiAccount(a)).toBe(false);
     expect(a.signal.aborted).toBe(true);
     expect(getCloudMemories()).toEqual([]);
-    expect(getAliases()).toEqual([]);
     expect(getStyleExamples()).toEqual([]);
     expect(getStyleTone()).toBeUndefined();
     expect(getRollingContext()).toBeUndefined();
-    expect(getProviderMode()).toBe('cloud');
     expect(localStorage.getItem('dr_ai_ctx_gmail-a')).toBeNull();
     expect(localStorage.getItem('dr_ai_mode_gmail-a')).toBeNull();
     expect(fake.deletedDb).toHaveBeenCalledWith('dr_ai_vec_gmail-a');
-    expect(fake.send).toHaveBeenLastCalledWith('account.set', { uid: 'gmail-b' });
 
     switchAiAccount('gmail-a', startAccountMemorySync);
     deliver('users/gmail-a/ai_memory', row('users/gmail-a/ai_memory'));
     expect(getCloudMemories().map(({ id }) => id)).toEqual(['a-note']);
     switchAiAccount('', startAccountMemorySync);
-    expect(fake.send).toHaveBeenLastCalledWith('account.set', { uid: '' });
     expect(saveAiMemory({ kind: 'fact', source: 'user', text: 'No owner' })).toBeNull();
   });
 

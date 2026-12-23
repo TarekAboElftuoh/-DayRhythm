@@ -1,21 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sortChatMessagesChronologically } from '../../services/apiClient';
-import { setProviderMode, type AiProviderMode } from '../../ai/providerMode';
 import type { GeminiAssistantViewProps, LaneOverride } from './types';
 import { readChatOfflineQueue, writeChatOfflineQueue } from './chatHelpers';
-import { useVoiceInput } from './useVoiceInput';
 import { useProposalActions } from './useProposalActions';
 import { useGeminiConnection } from './useGeminiConnection';
 import { useGeminiScrollAndAutoSend } from './useGeminiScrollAndAutoSend';
 import { getAiAccount, isAiAccount } from '../../ai/memory/accountScope';
 import { confirmedAssistantProposal } from './assistantLearning';
 import { useGeminiChatController } from './useGeminiChatController';
-import { useProviderMode } from './useProviderMode';
 
 /**
  * Non-UI state and message-handling for the Gemini assistant view:
- * engine choice, one thread's draft/loading/streaming, voice-result
- * routing, offline-queue flushing, scroll/autosend wiring and chat actions.
+ * one thread's draft/loading/streaming, offline-queue flushing, scroll/autosend wiring and chat actions.
  * Presentation stays in GeminiAssistantView.
  */
 export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
@@ -25,10 +21,9 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     onExecuteCalendarActions, onExecuteTaskActions, onExecuteMedicationActions, onExecuteCreativeActions,
     onExecuteHabitActions, onApplyProfileUpdates, onApplyAppSettings, onApplySettingsPatch,
     currentSettingsSnapshot, onExecuteMemoryActions, initialPrompt, onConsumeInitialPrompt,
-    autoStartVoice, onConsumeAutoStartVoice, memories, lifeProfile, runtimeActions,
+    memories, lifeProfile, runtimeActions,
   } = props;
 
-  const engine = useProviderMode();
   const [laneOverride, setLaneOverride] = useState<LaneOverride | null>(null);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -36,7 +31,6 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const [streamStatus, setStreamStatus] = useState('');
 
   const conn = useGeminiConnection(isActive);
-  const voice = useVoiceInput({ language, input, setInput });
   const { executingProposalId, handleConfirmProposal, handleCancelProposal } = useProposalActions({
     lifeProfile, currentSettingsSnapshot, onApplySettingsPatch, onApplyAppSettings,
     onApplyProfileUpdates, onExecuteMemoryActions, onExecuteCalendarActions, onExecuteTaskActions,
@@ -66,13 +60,8 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     textareaRef,
     scrollContainerRef,
     userScrolledUpRef,
-    recognitionRef: voice.recognitionRef,
-    toggleVoiceInput: voice.toggleVoiceInput,
-    setVoiceNote: voice.setVoiceNote,
     initialPrompt,
     onConsumeInitialPrompt,
-    autoStartVoice,
-    onConsumeAutoStartVoice,
   });
 
   const { stopGeneration, handleSignInClick, requestBrowserGps, sendMessage } = useGeminiChatController({
@@ -102,51 +91,18 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     creativePlacements,
     currentSettingsSnapshot,
     dayState: props.dayState,
-    onLogTierZeroWater: props.onLogTierZeroWater,
     setGeminiStatus: conn.setGeminiStatus,
   });
 
   const sendMessageRef = useRef(sendMessage);
   sendMessageRef.current = sendMessage;
 
-  /** Composer, chips and voice: the picked lane covers this one message, then routing is automatic again. */
+  /** Composer and chips: the picked lane covers this one message, then routing is automatic again. */
   const submit = (text?: string) => {
     if (abortControllerRef.current || !(text ?? input).trim()) return;
     setLaneOverride(null);
     void sendMessage(text, laneOverride ?? undefined);
   };
-  const submitRef = useRef(submit);
-  submitRef.current = submit;
-
-  const changeEngine = (next: AiProviderMode) => {
-    if (!setProviderMode(next)) return;
-    if (next === 'local') {
-      stopGeneration();
-      setLaneOverride(null);
-    } else if (engine === 'local') void conn.runGeminiProbe(true);
-  };
-
-  // Route spoken input from the global voice event into the chat.
-  useEffect(() => {
-    const onVoice = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ text?: string; error?: string }>).detail || {};
-      voice.setVoiceNote('');
-      if (detail.text && detail.text.trim()) {
-        const combined = [voice.voiceBaseInputRef.current, detail.text.trim()].filter(Boolean).join(' ');
-        voice.voiceBaseInputRef.current = '';
-        // A running turn keeps the composer, so the words wait in the draft instead of getting lost.
-        if (abortControllerRef.current) setInput(combined);
-        else submitRef.current(combined);
-      } else if (detail.error) {
-        voice.setVoiceNote(detail.error);
-        window.setTimeout(() => voice.setVoiceNote(''), 3500);
-      }
-    };
-    window.addEventListener('dayrhythm:voice-result', onVoice);
-    return () => window.removeEventListener('dayrhythm:voice-result', onVoice);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Replay queued offline messages once the app is online.
   useEffect(() => {
     let flushing = false;
@@ -173,8 +129,8 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const visibleMessages = useMemo(() => sortChatMessagesChronologically(messages), [messages]);
 
   return {
-    engine, changeEngine, laneOverride, setLaneOverride, input, setInput, loading,
-    conn, voice, executingProposalId, handleConfirmProposal, handleCancelProposal,
+    laneOverride, setLaneOverride, input, setInput, loading,
+    conn, executingProposalId, handleConfirmProposal, handleCancelProposal,
     textareaRef, scrollContainerRef, threadEndRef, userScrolledUpRef,
     userCoords, gpsStatus, pendingTasks, visibleMessages,
     streamingMsgId, streamStatus,

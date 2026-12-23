@@ -1,9 +1,8 @@
 import type { PendingProposal, PersistedChatMessage } from '../../types/dayrhythm';
 import { getAiAccount, isAiAccount, subscribeAiAccount } from '../../ai/memory/accountScope';
-import { saveAlias } from '../../ai/memory/aliasStore';
 import { saveStyleExample } from '../../ai/memory/styleStore';
 import { recordConfirmedTurn } from '../../ai/memory/rollingContext';
-import { learnFromProposal, proposalCommand, type LearningOffer } from '../../ai/router/learnFromProposal';
+import { learnFromProposal, proposalCommand, type LearningOffer } from '../../ai/memory/learnFromProposal';
 import { sortChatMessagesChronologically } from '../../services/api/chatMessages';
 import { resolveMyDeviceId } from '../../utils/deviceHelpers';
 
@@ -40,9 +39,7 @@ export async function acceptLearningOffer(id: string): Promise<void> {
   const account = getAiAccount();
   if (!offer) return;
   try {
-    const saved = offer.kind === 'alias'
-      ? await saveAlias(offer.phrase, offer.command)
-      : await saveStyleExample(offer.phrase, offer.command, offer.kind);
+    const saved = await saveStyleExample(offer.phrase, offer.command, offer.kind);
     if (saved && isAiAccount(account) && offers.get(id) === offer) { offers.delete(id); emit(); }
   } catch { /* keep the offer available if the save could not be started */ }
 }
