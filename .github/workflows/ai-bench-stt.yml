@@ -1,0 +1,98 @@
+name: AI STT bench
+# Manual only. Publishes nothing. This repo is public: transcripts in the summary and artifact are public.
+# For private recordings run scripts/stt-bench/bench_stt.mjs on your own PC instead.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run = script checks; smoke = plumbing only; dataset = zip from STT_DATASET_URL secret (transcripts become public)'
+        type: choice
+        default: dry-run
+        options:
+          - dry-run
+          - smoke
+          - dataset
+      runners:
+        description: Models to run
+        type: choice
+        default: whisper_tiny_int8
+        options:
+          - whisper_tiny_int8
+          - sanad_turbo_int8
+          - sanad_turbo_int8,whisper_tiny_int8
+permissions:
+  contents: read
+jobs:
+  bench:
+    name: Egyptian speech-to-text
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MODE: ${{ inputs.mode }}
+      RUNNERS: ${{ inputs.runners }}
+      SHERPA_VERSION: '1.12.20'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Set paths outside the checkout
+        run: |
+          {
+            echo "STT_RUNTIME=$RUNNER_TEMP/stt-runtime"
+            echo "STT_MODELS=$RUNNER_TEMP/stt-models"
+            echo "STT_AUDIO=$RUNNER_TEMP/stt-audio"
+            echo "STT_OUT=$RUNNER_TEMP/stt-results"
+          } >> "$GITHUB_ENV"
+      - name: Validate script and prompts
+        run: node scripts/stt-bench/bench_stt.mjs --dry-run
+      - name: Smoke sample (one public clip copied to every id, WER is meaningless)
+        if: inputs.mode == 'smoke'
+        run: |
+          mkdir -p "$STT_AUDIO"
+          url=https://huggingface.co/csukuangfj/sherpa-onnx-whisper-tiny/resolve/65176e2deb88badc814a94058666cadccc29b61c/test_wavs/0.wav
+          curl -sSfL "$url" -o "$RUNNER_TEMP/smoke.wav"
+          node -p "require('./scripts/stt-bench/prompts_eg.json').prompts.map((p) => p.id).join('\n')" |
+            while read -r id; do cp "$RUNNER_TEMP/smoke.wav" "$STT_AUDIO/$id.wav"; done
+          echo "READY=true" >> "$GITHUB_ENV"
+      - name: Private dataset zip
+        if: inputs.mode == 'dataset'
+        env:
+          DATASET_URL: ${{ secrets.STT_DATASET_URL }}
+        run: |
+          if [ -z "$DATASET_URL" ]; then
+            echo "::notice::No STT_DATASET_URL secret; nothing to benchmark."
+            echo "No dataset: set the STT_DATASET_URL secret, or run the script locally." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mkdir -p "$STT_AUDIO"
+          curl -sSfL "$DATASET_URL" -o "$RUNNER_TEMP/dataset.zip"
+          unzip -q -j -o "$RUNNER_TEMP/dataset.zip" '*.wav' -d "$STT_AUDIO"
+          rm "$RUNNER_TEMP/dataset.zip"
+          echo "READY=true" >> "$GITHUB_ENV"
+      - name: Install sherpa-onnx outside the repo
+        if: env.READY == 'true'
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$STT_RUNTIME" \
+            "sherpa-onnx-node@$SHERPA_VERSION" "sherpa-onnx-linux-x64@$SHERPA_VERSION"
+          echo "LD_LIBRARY_PATH=$STT_RUNTIME/node_modules/sherpa-onnx-linux-x64" >> "$GITHUB_ENV"
+      - name: Benchmark
+        if: env.READY == 'true'
+        run: |
+          node scripts/stt-bench/bench_stt.mjs --audio "$STT_AUDIO" --runners "$RUNNERS" \
+            --runtime "$STT_RUNTIME" --models "$STT_MODELS" --out "$STT_OUT" --download
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f "$STT_OUT/summary.md" ]; then
+            if [ "$MODE" = smoke ]; then echo "**SMOKE RUN: plumbing only, not a quality result.**" >> "$GITHUB_STEP_SUMMARY"; fi
+            cat "$STT_OUT/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && env.READY == 'true'
+        with:
+          name: stt-bench-results
+          path: |
+            ${{ env.STT_OUT }}/results.jsonl
+            ${{ env.STT_OUT }}/summary.md
+          retention-days: 14

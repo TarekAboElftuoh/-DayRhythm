@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "note": "Record each id as <id>.wav (16 kHz, mono, PCM16). `text` is what is said, `latin` is only a reading hint, `alts` are other spellings that also score as correct.",
+  "prompts": [
+    { "id": "stt_task_01", "category": "tasks", "text": "ضيف مهمة أشحن كارت الكهربا النهارده" },
+    { "id": "stt_task_02", "category": "tasks", "text": "علم على مهمة المكوة إنها خلصت" },
+    { "id": "stt_task_03", "category": "tasks", "text": "ضيف تاسك أبعت الإيميل للمدير", "latin": "deef task ab3at el email lel modeer", "alts": ["ضيف task أبعت الإيميل للمدير", "ضيف تاسك أبعت email للمدير", "ضيف task أبعت email للمدير"] },
+    { "id": "stt_alarm_01", "category": "alarms", "text": "صحيني بكرا الساعة سبعة الصبح", "alts": ["صحيني بكرا الساعة 7 الصبح", "صحيني بكرة الساعة 7 الصبح", "صحيني بكرة الساعة سبعة الصبح"] },
+    { "id": "stt_alarm_02", "category": "alarms", "text": "تأجيل المنبه عشر دقايق", "alts": ["تأجيل المنبه 10 دقايق", "تأجيل المنبه 10 دقائق", "تأجيل المنبه عشر دقائق"] },
+    { "id": "stt_alarm_03", "category": "alarms", "text": "إيقاف المنبه" },
+    { "id": "stt_water_01", "category": "water", "text": "سجل إني شربت كوباية مية", "alts": ["سجل إني شربت كوباية ماية"] },
+    { "id": "stt_water_02", "category": "water", "text": "فكرني أشرب مية كل ساعتين", "alts": ["فكرني أشرب ماية كل ساعتين", "فكرني أشرب مية كل 2 ساعة"] },
+    { "id": "stt_med_01", "category": "meds", "text": "أخدت برشامة الضغط" },
+    { "id": "stt_med_02", "category": "meds", "text": "فكرني بالمضاد الحيوي كل تمن ساعات", "alts": ["فكرني بالمضاد الحيوي كل 8 ساعات", "فكرني بالمضاد الحيوي كل ثمان ساعات"] },
+    { "id": "stt_med_03", "category": "meds", "text": "فاضل ليا إيه من دوا النهارده", "alts": ["فاضلي إيه من دوا النهارده"] },
+    { "id": "stt_focus_01", "category": "focus", "text": "ابدأ تركيز خمسة وعشرين دقيقة", "alts": ["ابدأ تركيز 25 دقيقة"] },
+    { "id": "stt_focus_02", "category": "focus", "text": "وقف الفوكس وخد بريك", "latin": "wa2af el focus w khod break", "alts": ["وقف focus وخد break", "وقف الـ focus وخد break", "وقف الفوكس وخد break"] },
+    { "id": "stt_prayer_01", "category": "prayer", "text": "المغرب فاضل عليه قد إيه", "alts": ["المغرب فاضل عليه أد إيه"] },
+    { "id": "stt_prayer_02", "category": "prayer", "text": "الفجر بكرا الساعة كام", "alts": ["الفجر بكرة الساعة كام"] },
+    { "id": "stt_schedule_01", "category": "schedule", "text": "ورايا إيه النهارده بعد الضهر", "alts": ["ورايا إيه النهاردة بعد الظهر"] },
+    { "id": "stt_schedule_02", "category": "schedule", "text": "عندي ميتنج يوم الأربع الساعة كام", "latin": "3andi meeting yom el arba3 el sa3a kam", "alts": ["عندي meeting يوم الأربع الساعة كام", "عندي ميتنج يوم الأربعاء الساعة كام"] },
+    { "id": "stt_search_01", "category": "search", "text": "دور على طريقة عمل الكشري" },
+    { "id": "stt_search_02", "category": "search", "text": "سيرش على سعر الدولار النهارده", "latin": "search 3ala se3r el dollar el naharda", "alts": ["search على سعر الدولار النهارده", "سرتش على سعر الدولار النهارده"] },
+    { "id": "stt_maps_01", "category": "maps", "text": "وريني أقرب صيدلية على الماب", "latin": "warrini a2rab saydaleya 3al map", "alts": ["وريني أقرب صيدلية على map", "وريني أقرب صيدلية على الـ map"] }
+  ]
+}
