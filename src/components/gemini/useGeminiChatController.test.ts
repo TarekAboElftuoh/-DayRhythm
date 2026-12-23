@@ -36,7 +36,7 @@ async function send(text: string) {
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
-  const engine = fakeEngine(() => ({ deltaText: '{"tool":"propose_task_actions","args":{"taskActions":[{"operation":"create","title":"أكلم أحمد"}]}}' }));
+  const engine = fakeEngine(() => ({ deltaText: '{"kind":"execute","calls":[{"tool":"propose_task_actions","args":{"taskActions":[{"operation":"create","title":"أكلم أحمد"}]}}]}' }));
   prompts = engine.prompts;
   messages = [];
   vi.stubGlobal('window', Object.assign(engine.window, { setTimeout, clearTimeout }));
@@ -47,7 +47,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.clearAllMocks();
 it('passes the live app state to the local model and shows its change as a pending card', async () => {
   const reply = await send('ممكن تضيف مهمة أكلم أحمد بكرة');
   expect(prompts[0].messages.at(-1)?.content).toContain('دفع فاتورة النت');
-  expect(prompts[0]).toMatchObject({ temperature: 0.1, top_p: 0.8, repeat_penalty: 1.05 });
+  expect(prompts[0]).toMatchObject({ temperature: 0.1, top_p: 0.8, repeat_penalty: 1 });
   expect(reply).toMatchObject({ provider: 'local', pendingProposal: { status: 'pending', taskActions: [{ title: 'أكلم أحمد', scheduledDate: TOMORROW }] } });
   expect(cloud).not.toHaveBeenCalled();
 });
