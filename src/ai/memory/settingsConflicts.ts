@@ -6,7 +6,14 @@ export interface LiveSettingValues {
   fastingDays?: number[];
 }
 
-const WEEKDAYS = [/[أا]حد/, /[اإ]ثنين|[اإ]تنين/, /ثلاثاء|تلات/, /[أا]ربعا|[أا]ربع/, /خميس/, /جمعه/, /سبت/];
+/** Named days only («ال…»), so «يوم واحد» or «تلات ايام» are never read as weekdays. */
+const WEEKDAYS = [
+  /ال[أا]حد/, /ال[اإ](?:ثنين|تنين)/, /ال(?:ثلاثاء|تلاتاء?)(?!\s*[أا]يام)/, /ال[أا]ربع(?:اء?)?(?!\s*[أا]يام)/,
+  /الخميس/, /الجمعه/, /السبت/,
+];
+/** Goals and history are not statements about the current value. */
+const NOT_CURRENT = /عايز|عاوز|هدف|نفسي|يبقى|يبقي|كان|[أا]وصل/u;
+const NAP = /ضهر|ظهر|عصر|قيلول/u;
 
 const clean = (text: string) => text
   .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
@@ -17,10 +24,12 @@ export function conflictsWithSettings(text: string, live?: LiveSettingValues): b
   if (!live) return false;
   const value = clean(text);
   const weight = value.match(/وزني\s*(?:دلوقتي|حاليا)?\s*:?\s*(\d{2,3}(?:\.\d)?)/u);
-  if (weight && live.weightKg && Math.abs(Number(weight[1]) - live.weightKg) >= 1) return true;
+  if (weight && !NOT_CURRENT.test(value) && live.weightKg && Math.abs(Number(weight[1]) - live.weightKg) >= 1) return true;
   const sleep = value.match(/(?:بنام|[أا]نام|ساعات نومي|نومي)\s*:?\s*(\d{1,2}(?:\.\d)?)\s*ساع/u);
-  if (sleep && live.sleepTargetMinutes && Math.abs(Number(sleep[1]) * 60 - live.sleepTargetMinutes) >= 30) return true;
-  const water = /ماء|ميه|مياه/u.test(value) ? value.match(/(\d+(?:\.\d+)?)\s*(لتر|مل)(?=.*(?:يوم))/u) : null;
+  if (sleep && !NOT_CURRENT.test(value) && !NAP.test(value) && live.sleepTargetMinutes && Math.abs(Number(sleep[1]) * 60 - live.sleepTargetMinutes) >= 30) return true;
+  // Whole sentence only: any extra qualifier («في الجيم») means it may be a partial amount.
+  const water = value.trim().match(
+    /^(?:[أا]نا\s+)?(?:ب|[أا])شرب\s+(\d+(?:\.\d+)?)\s*(لتر|مل)\s+(?:ميه|ماء|مياه)\s+(?:في اليوم|كل يوم|يوميا?ا?)$/u);
   if (water && live.dailyWaterTargetMl) {
     const ml = Number(water[1]) * (water[2] === 'لتر' ? 1000 : 1);
     if (ml >= 1000 && Math.abs(ml - live.dailyWaterTargetMl) >= 250) return true;

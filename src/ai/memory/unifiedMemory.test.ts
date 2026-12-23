@@ -105,6 +105,15 @@ describe('one memory store', () => {
     expect(getCloudMemories()).toMatchObject([{ id: 'legacy_a', text: NEW, createdAt: 1 }]);
   });
 
+  it('accepts the store id that search_memory returns, and never adds on update', () => {
+    const list = [rule('a', OLD)];
+    const act = (operation: 'update' | 'remove', memoryId?: string) =>
+      applyMemoryActions(list, [{ operation, memoryId, category: 'general', ruleText: NEW }], ['unused']);
+    expect(act('update', 'legacy_a').map((m) => m.ruleText)).toEqual([NEW]);
+    expect(act('remove', 'legacy_a')).toEqual([]);
+    expect(act('update')).toEqual(list);
+  });
+
   it('ignores a stale mirrored copy edited on another device', () => {
     boot([rule('a', OLD)]);
     expect(prompt([rule('a', NEW)])).not.toContain(OLD);
@@ -134,10 +143,15 @@ describe('live settings win', () => {
   });
 
   it('leaves goals, negations and unrelated rules alone', () => {
-    for (const text of ['عايز وزني يبقى 70', 'مش بصوم الخميس', 'بنام بعد العشا']) {
-      expect(conflictsWithSettings(text, lifeProfile)).toBe(false);
+    for (const text of [
+      'عايز وزني يبقى 70', 'عايز يبقى وزني 70', 'مش بصوم الخميس', 'بنام بعد العشا', 'بنام 2 ساعة الضهر',
+      'بصوم تلات ايام في الشهر', 'بصوم يوم واحد في الاسبوع', 'بصوم اربع ايام', 'بصوم الأيام البيض',
+      'بشرب 1 لتر ميه في الجيم كل يوم',
+    ]) {
+      expect(conflictsWithSettings(text, { ...lifeProfile, dailyWaterTargetMl: 3000 }), text).toBe(false);
     }
     expect(conflictsWithSettings('بنام 5 ساعات', lifeProfile)).toBe(true);
+    expect(conflictsWithSettings('بشرب 1.5 لتر ميه كل يوم', { dailyWaterTargetMl: 3000 })).toBe(true);
   });
 });
 
