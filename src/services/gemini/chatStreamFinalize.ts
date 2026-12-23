@@ -79,7 +79,7 @@ export function finalizeChatStreamResult(params: {
     memoriesAppliedCount,
     model: activeModelUsed,
     cached: false,
-    // The caller only uses this to skip caching; a ghost warning must not be replayed from cache.
-    usedReadTools: params.usedReadTools || ghostClaim,
+    usedReadTools: params.usedReadTools,
+    noProposal: ghostClaim,
   });
 }

@@ -1,4 +1,6 @@
 import { sendChatTurn, type SendChatTurnArgs } from '../../components/gemini/sendChatTurn';
+import { dropFailedAttempt } from '../../components/gemini/useGeminiChatController';
+import type { PersistedChatMessage } from '../../types/dayrhythm';
 import { DEFAULT_LIFE_PROFILE } from '../../engines/lifeRhythmEngine';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { apiStreamGeminiChatClient } from './chatStream';
@@ -101,6 +103,27 @@ it('preserves learned examples alongside a long profile', () => {
   });
   expect(systemInstruction).toContain('مثال محفوظ');
   expect(systemInstruction).not.toContain('updatedStartTime24');
+});
+
+it('marks a no-proposal warning for Retry, which then replaces it, and never caches it', async () => {
+  send.mockImplementation(async () => new Response('data: {"candidates":[{"content":{"parts":[{"text":"تم تجهيز الحدث للتأكيد."}]}}]}\n'));
+  let messages: PersistedChatMessage[] = [{ id: 'u-1', role: 'user', mode: 'chat', text: request.message }];
+  const args = {
+    query: request.message, normalizedQueryKey: 'ghost', bypassCache: false,
+    streamId: 'm-1', startedAt: Date.now(), signal: new AbortController().signal,
+    activeLocation: { id: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', lat: 30, lng: 31, timeZone: 'Africa/Cairo', tzOffsetHours: 2 },
+    lifeProfile: DEFAULT_LIFE_PROFILE,
+    messages: [], language: 'ar', contextSummary: '', serializedMemories: [], memoriesCount: 0,
+    calendarEvents: [], dayTasks: [], medications: [], habits: [], resolvedHabits: [], creativePlacements: [],
+    onChangeMessages: (next) => { messages = typeof next === 'function' ? next(messages) : next; },
+    setStreamStatus: vi.fn(), setStreamingMsgId: vi.fn(), setGeminiStatus: vi.fn(),
+  } satisfies SendChatTurnArgs;
+  await sendChatTurn(args);
+  expect(messages).toHaveLength(2);
+  expect(messages[1]).toMatchObject({ error: true, retryPrompt: request.message, text: expect.stringContaining('لم يتغيّر شيء') });
+  expect(dropFailedAttempt(messages, request.message, 'chat')).toEqual([]);
+  await sendChatTurn(args);
+  expect(send).toHaveBeenCalledTimes(2);
 });
 
 it.each([429, 503])('does not restart the budget in sendChatTurn for %i', async (status) => {

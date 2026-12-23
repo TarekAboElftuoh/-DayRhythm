@@ -83,6 +83,8 @@ export interface GeminiStreamDonePayload {
   model?: string;
   cached?: boolean;
   usedReadTools?: boolean;
+  /** The reply was replaced by a "nothing was proposed" warning: offer Retry, never cache. */
+  noProposal?: boolean;
 }
 
 export interface ChatStreamHandlers {

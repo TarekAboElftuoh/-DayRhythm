@@ -163,6 +163,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     model?: string;
     cached?: boolean;
     usedReadTools?: boolean;
+    noProposal?: boolean;
   }) => {
     signal.throwIfAborted();
     args.onTextStarted?.();
@@ -174,7 +175,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     const preparedProposal = payload.pendingProposal ? { ...payload.pendingProposal, status: 'pending' as const } : undefined;
     const finalText = payload.text || 'تم إعداد التعديل.';
     const finalSources = Array.isArray(payload.sources) && payload.sources.length > 0 ? payload.sources : undefined;
-    if (!preparedProposal && !payload.usedReadTools && finalText.trim()) {
+    if (!preparedProposal && !payload.usedReadTools && !payload.noProposal && finalText.trim()) {
       setCachedGeminiResponse(
         clientCacheKey,
         { text: finalText, sources: finalSources, memoriesAppliedCount: payload.memoriesAppliedCount ?? memoriesCount, model: payload.model },
@@ -185,7 +186,8 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       id: streamId, role: 'model', mode: 'chat', provider: 'cloud', text: finalText, createdAtIso: new Date().toISOString(),
       sources: finalSources, pendingProposal: preparedProposal, latencyMs,
       memoriesAppliedCount: payload.memoriesAppliedCount ?? memoriesCount,
-      cached: Boolean(payload.cached), retryPrompt: payload.cached ? query : undefined,
+      cached: Boolean(payload.cached), error: payload.noProposal || undefined,
+      retryPrompt: payload.cached || payload.noProposal ? query : undefined,
     };
     if (!streamInserted) {
       streamInserted = true;

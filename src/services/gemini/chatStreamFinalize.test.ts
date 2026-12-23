@@ -8,7 +8,7 @@ function finalize(fullText: string, calls: GeminiFunctionCall[] = [], usedReadTo
     fullText, collectedFnCalls: calls, payload: { message: 'x' }, startedAt: Date.now(),
     memoriesAppliedCount: 0, activeModelUsed: 'm', usedReadTools, handlers: { onDelta: vi.fn(), onDone },
   });
-  return onDone.mock.calls[0][0] as { text: string; usedReadTools: boolean };
+  return onDone.mock.calls[0][0] as { text: string; noProposal: boolean };
 }
 
 it.each([
@@ -19,10 +19,10 @@ it.each([
   'أضفت المهمة.',
   'اضغط تأكيد للتطبيق.',
   '',
-])('replaces a claim with no proposal and skips caching it (%s)', (text) => {
+])('replaces a claim with no proposal and flags it for retry (%s)', (text) => {
   const done = finalize(text);
   expect(done.text).toContain('لم يتغيّر شيء');
-  expect(done.usedReadTools).toBe(true);
+  expect(done.noProposal).toBe(true);
 });
 
 it.each([
@@ -32,7 +32,7 @@ it.each([
   'الحدث اللي تمت إضافته امبارح لسه موجود.',
   'حضرتك عندك موعد بكرة.',
 ])('keeps an honest reply (%s)', (text) => {
-  expect(finalize(text).text).toBe(text);
+  expect(finalize(text)).toMatchObject({ text, noProposal: false });
 });
 
 it('keeps an earlier add that was checked with a read tool', () => {
