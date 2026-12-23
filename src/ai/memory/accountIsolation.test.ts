@@ -62,7 +62,11 @@ beforeEach(() => {
   fake.deletedDb.mockClear();
 });
 
-afterEach(() => { releaseAiAccount(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  releaseAiAccount();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('app boot AI memory scope', () => {
   it('clears A before subscribing B, ignores late results and restores A from its own cloud path', async () => {
@@ -117,6 +121,8 @@ describe('app boot AI memory scope', () => {
   });
 
   it('shares six bounded turns between two simulated devices on the same UID', () => {
+    const phoneTime = 1_000;
+    vi.setSystemTime(phoneTime);
     switchAiAccount('gmail-a', startAccountMemorySync);
     for (let i = 0; i < 7; i++) recordConfirmedTurn(getAiAccount(), `phone-${i}`, 'س'.repeat(300) + i, 'تم', 'phone');
     const path = 'users/gmail-a/ai_state/rolling_context';
@@ -129,6 +135,7 @@ describe('app boot AI memory scope', () => {
     expect(remote.turns.map(({ id }) => id)).not.toContain('phone-0');
     expect(remote.turns).toHaveLength(6);
     expect(remote.summary.length).toBeLessThanOrEqual(1200);
+    vi.setSystemTime(phoneTime + 1);
     recordConfirmedTurn(getAiAccount(), 'pc-1', 'تعديل', 'تم', 'pc');
     expect(fake.writes.get(path)?.originClientId).toBe('pc');
     expect(getRollingContext()?.turns.at(-1)?.id).toBe('pc-1');
