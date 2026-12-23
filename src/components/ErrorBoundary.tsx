@@ -90,16 +90,14 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
             <span>إعادة المحاولة</span>
           </GlassButton>
-          {!compact && (
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="min-h-11 px-4 py-1.5 rounded-xl border border-[var(--dr-aqua)]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/10 inline-flex items-center gap-1.5 dr-press cursor-pointer"
-            >
-              <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
-              <span>تحديث الصفحة</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="min-h-11 px-4 py-1.5 rounded-xl border border-[var(--dr-aqua)]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/10 inline-flex items-center gap-1.5 dr-press cursor-pointer"
+          >
+            <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
+            <span>تحديث الصفحة</span>
+          </button>
         </div>
 
         {(this.state.errorMessage || this.state.errorDetails) && (

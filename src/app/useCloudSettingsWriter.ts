@@ -28,6 +28,7 @@ import { eventOverlapSnapshot } from '../engines/rhythm/eventOverlapPrefs';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { DEFAULT_TZ, getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { trueNowMs } from '../engines/trueClock';
 import { getSavedCloudApiUrl } from '../services/api/transport';
 import { persistToNativeSqlite, SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHandle } from '../services/spircClient';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
@@ -145,7 +146,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       } else {
         const todayEntry = p.hydrationHistory[p.hydrationHistory.length - 1];
         const currentProfile = p.lifeProfileRef.current || p.lifeProfile;
-        const todayIso = getDateIsoInTimeZone(currentProfile.currentTimeZone || DEFAULT_TZ);
+        const todayIso = todayEntry?.dateKey || getDateIsoInTimeZone(currentProfile.currentTimeZone || DEFAULT_TZ, new Date(trueNowMs()));
         const storedQuiet = readStoredQuiet();
         const quietFields = storedQuiet.mode === p.quietMode && storedQuiet.untilTs === p.quietUntilTs
           ? readQuietSyncFields({

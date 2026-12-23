@@ -57,7 +57,7 @@ describe('Gemini chat function responses', () => {
     }));
   });
 
-  it('executes a read hop and allows a final answer with only proposal tools offered', async () => {
+  it('executes a read hop and keeps read + proposal tools available within MAX_READ_HOPS', async () => {
     const fetchMock = vi.fn<typeof fetch>();
     fetchMock.mockResolvedValueOnce(reply([settingsRead]));
     fetchMock.mockResolvedValueOnce(reply([{ text: 'Final answer.' }]));
@@ -69,7 +69,7 @@ describe('Gemini chat function responses', () => {
     const lastBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
     expect(lastBody.contents).toHaveLength(3);
     const names = lastBody.tools[0].functionDeclarations.map(({ name }: { name: string }) => name);
-    expect(names).not.toContain('get_settings');
+    expect(names).toContain('get_settings');
     expect(names).toContain('propose_task_actions');
     expect(callbacks.onDelta.mock.calls).toEqual([['Final answer.']]);
     expect(callbacks.onDone).toHaveBeenCalledWith(expect.objectContaining({ pendingProposal: undefined }));
@@ -86,10 +86,15 @@ describe('Gemini chat function responses', () => {
     expect(callbacks.onDone).toHaveBeenCalledWith(expect.objectContaining({ text: 'Enabled.' }));
   });
 
-  it('never sends a third request if the model asks for another read', async () => {
+  it('caps repeated read requests at MAX_READ_HOPS + 1 and offers only proposal tools on the final hop', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => reply([settingsRead]));
     vi.stubGlobal('fetch', fetchMock);
-    await expect(apiStreamGeminiChatClient(request, handlers())).rejects.toThrow();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const callbacks = handlers();
+    await apiStreamGeminiChatClient(request, callbacks);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    const finalBody = JSON.parse(String(fetchMock.mock.calls[4][1]?.body));
+    const names = finalBody.tools[0].functionDeclarations.map(({ name }: { name: string }) => name);
+    expect(names).not.toContain('get_settings');
+    expect(names).toContain('propose_task_actions');
   });
 });

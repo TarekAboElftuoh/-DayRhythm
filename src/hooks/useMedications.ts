@@ -79,16 +79,18 @@ export function useMedicationActions({
       } catch {
         // ignore
       }
-      sendEntityDiff('med', prevMeds, next, (m) => m.id);
+      const prevById = new Map(prevMeds.map((m) => [m.id, JSON.stringify(m)] as const));
+      const stamped = next.map((m) => (prevById.get(m.id) !== JSON.stringify(m) ? { ...m, editedAtMs: nowMs } : m));
+      sendEntityDiff('med', prevMeds, stamped, (m) => m.id);
       try {
-        localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify(stamped));
         localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(nowMs));
         localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(mergedDeletedIds));
       } catch {
         // ignore storage errors
       }
       void pushToTasksVaultImmediately({
-        medications: next,
+        medications: stamped,
         medicationsUpdatedAt: nowMs,
         deletedMedicationIds: mergedDeletedIds,
       });

@@ -69,7 +69,7 @@ export function buildChatSystemInstruction(
             (e) =>
               `- [${e.id}${e.calendarId ? `|${e.calendarId}` : ''}] ${e.summary.slice(0, 48)} | ${String(e.start).slice(0, 10)} ${formatServerIsoTo12h(e.start)}${e.end ? `–${formatServerIsoTo12h(e.end)}` : ''}`
           )
-          .join('\n')}${hiddenEvents > 0 ? `\n(+${hiddenEvents} أخرى؛ استخدم get_day أو search_items)` : ''}`
+          .join('\n')}${hiddenEvents > 0 ? `\n(+${hiddenEvents} أخرى؛ استخدم get_day)` : ''}`
       : '';
 
   const allTasks = Array.isArray(payload.tasks) ? payload.tasks : [];
@@ -83,7 +83,7 @@ export function buildChatSystemInstruction(
             (t) =>
               `- [${t.id}|${t.taskListId}] ${t.title.slice(0, 48)}${t.status === 'completed' ? ' ✓' : ''}${t.due ? ` (${t.due.slice(0, 10)})` : ''}`
           )
-          .join('\n')}${hiddenTasks > 0 ? `\n(+${hiddenTasks} أخرى؛ استخدم get_day أو search_items)` : ''}`
+          .join('\n')}${hiddenTasks > 0 ? `\n(+${hiddenTasks} أخرى؛ استخدم get_day)` : ''}`
       : '';
 
   const medsListText =
@@ -158,7 +158,7 @@ export function buildChatSystemInstruction(
   const contextSection = contextText ? `\n\n=== السياق ===\n${contextText}` : '';
 
   // Static instructions first for Gemini implicit prefix caching; dynamic data follows.
-  const systemInstruction = `${STATIC_PREFIX}\n\nالتاريخ: ${todayIso} | الوقت الآن: ${now12} | أجب باختصار مباشر؛ استخدم أدوات القراءة (get_day, search_items, get_settings) عند الحاجة لتفاصيل إضافية.${memoriesBlock}${longTermArchiveBlock}${contextSection}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${liveSnapshotBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
+  const systemInstruction = `${STATIC_PREFIX}\n\nالتاريخ: ${todayIso} | الوقت الآن: ${now12} | أجب باختصار مباشر؛ استخدم أدوات القراءة (get_day, get_settings) عند الحاجة لتفاصيل إضافية.${memoriesBlock}${longTermArchiveBlock}${contextSection}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${liveSnapshotBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
 
   return { systemInstruction, memoriesAppliedCount: memoriesArr.length };
 }

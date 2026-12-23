@@ -78,7 +78,7 @@ export function useGeminiConnection(isActive: boolean) {
     try {
       const probeRes = await checkGeminiStatus(true);
       setGeminiStatus(probeRes);
-      setKeySaveMessage('تمت استعادة المفتاح الافتراضي الأصلي بنجاح ✓');
+      setKeySaveMessage(def ? 'تمت استعادة المفتاح الافتراضي الأصلي بنجاح ✓' : 'تم مسح المفتاح — أضف مفتاح Gemini API لتفعيل المساعد.');
     } finally {
       setIsProbingKey(false);
     }
@@ -117,7 +117,7 @@ export function useGeminiConnection(isActive: boolean) {
       window.clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
     }
-    if (!watching || geminiStatus.status !== 'offline') return;
+    if (!watching || geminiStatus.status !== 'offline' || !getGeminiApiKey()) return;
     const backoffDelaysMs = [3_000, 6_000, 12_000, 20_000, 30_000];
     const delayMs = backoffDelaysMs[Math.min(reconnectAttemptsRef.current, backoffDelaysMs.length - 1)];
     reconnectTimerRef.current = window.setTimeout(() => {

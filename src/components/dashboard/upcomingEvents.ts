@@ -38,19 +38,31 @@ export function selectNonRoutineUpcomingEvents(
   limit.setUTCDate(limit.getUTCDate() + 7);
   const limitIso = limit.toISOString().slice(0, 10);
   const startKey = (ev: GoogleCalendarEventItem) => {
+    if (ev.isAllDay) return 0;
     const t = new Date(ev.start).getTime();
     return Number.isNaN(t) ? 0 : t;
+  };
+  const effectiveDay = (ev: GoogleCalendarEventItem) => {
+    const startIso = dateIsoOf(ev.start) || '';
+    if (ev.isAllDay && startIso < todayIso) return todayIso;
+    return startIso;
   };
   return events
     .filter((ev) => {
       const dayIso = dateIsoOf(ev.start);
-      if (!dayIso || dayIso < todayIso || dayIso > limitIso) return false;
-      const endMs = !ev.isAllDay && ev.end ? new Date(ev.end).getTime() : NaN;
+      if (!dayIso || dayIso > limitIso) return false;
+      if (ev.isAllDay) {
+        const endIso = ev.end ? dateIsoOf(ev.end) : '';
+        const spans = endIso && endIso > dayIso ? endIso > todayIso : dayIso >= todayIso;
+        return spans && !isRoutine(ev);
+      }
+      if (dayIso < todayIso) return false;
+      const endMs = ev.end ? new Date(ev.end).getTime() : NaN;
       return !(endMs <= nowMs) && !isRoutine(ev);
     })
     .sort((a, b) => {
-      const da = dateIsoOf(a.start) || '';
-      const db = dateIsoOf(b.start) || '';
+      const da = effectiveDay(a);
+      const db = effectiveDay(b);
       return da !== db ? (da < db ? -1 : 1) : startKey(a) - startKey(b);
     });
 }

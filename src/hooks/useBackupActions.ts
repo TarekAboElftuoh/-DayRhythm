@@ -21,12 +21,15 @@ import {
   sanitizeCreativeActivityItem,
   sanitizeDeviceSettings,
   sanitizeDynamicHabit,
-  sanitizeLifeProfile,
   sanitizeMedicationItem,
   sanitizeMemoryItem,
   sanitizeUiPrefs,
   type SyncedRhythmPayload,
 } from '../firebase';
+import { sanitizeLifeProfile } from '../app/sanitizers';
+import { mergeMedDoses } from './medications/doseMerge';
+import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY } from './medications/storage';
+import { mergeHabit } from '../utils/habitMerge';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { CAPSULE_PREFS_STORAGE_KEY, rollOverHydrationHistoryIfNeeded } from '../utils/appHelpers';
 
@@ -95,9 +98,9 @@ export function useBackupActions(params: UseBackupActionsParams) {
     completedOverrides, setCompletedOverrides, pomodoro, setPomodoro,
   } = params;
 
-  const handleExportBackupJson = useCallback(() => {
+  const handleExportBackupJson = useCallback(async (): Promise<boolean> => {
     const todayIso = getDateIsoInTimeZone(activeTimeZone);
-    const ok = downloadBackupJsonFile({
+    const ok = await downloadBackupJsonFile({
       todayIso, lifeProfile, medications, memories, creativeActivities, habits,
       hydrationHistory, streaks, deviceSettings, selectedLogoId, capsulePrefs,
       travelState, completedOverrides, pomodoro,
@@ -105,8 +108,10 @@ export function useBackupActions(params: UseBackupActionsParams) {
     showToast(
       ok
         ? `💾 تم تنزيل النسخة الاحتياطية ✓`
-        : 'تعذر تنزيل ملف النسخة الاحتياطية — حاول مرة أخرى'
+        : 'تعذر تنزيل ملف النسخة الاحتياطية — حاول مرة أخرى',
+      ok ? 'success' : 'error',
     );
+    return ok;
   }, [
     activeTimeZone, capsulePrefs.orientation, capsulePrefs.size, completedOverrides,
     creativeActivities, deviceSettings, habits, hydrationHistory, lifeProfile,
@@ -124,24 +129,49 @@ export function useBackupActions(params: UseBackupActionsParams) {
           };
         }
         const nextProfile = parsed.lifeProfile
-          ? sanitizeLifeProfile(parsed.lifeProfile as Partial<LifeProfile>)
+          ? {
+              ...sanitizeLifeProfile(parsed.lifeProfile as Partial<LifeProfile>),
+              currentTimeZone: lifeProfile.currentTimeZone || activeTimeZone,
+              currentLat: lifeProfile.currentLat,
+              currentLng: lifeProfile.currentLng,
+              currentCityName: lifeProfile.currentCityName,
+              locationSource: lifeProfile.locationSource,
+            }
           : lifeProfile;
         const nextDevice = parsed.deviceSettings
           ? sanitizeDeviceSettings(parsed.deviceSettings as Partial<OnePlusDeviceSettings>)
           : deviceSettings;
+        const restoreTz = nextProfile.currentTimeZone || activeTimeZone;
+        const restoreTodayIso = getDateIsoInTimeZone(restoreTz);
         const nextMeds = Array.isArray(parsed.medications)
-          ? parsed.medications.map((m) => sanitizeMedicationItem(m as Partial<MedicationItem>))
+          ? parsed.medications
+              .filter((m): m is Partial<MedicationItem> => Boolean(m && typeof m === 'object'))
+              .map((m) => {
+                const clean = sanitizeMedicationItem(m);
+                const existing = medications.find((l) => l.id === clean.id);
+                return existing ? mergeMedDoses(clean, existing, restoreTodayIso) : clean;
+              })
           : medications;
         const nextMems = Array.isArray(parsed.memories)
-          ? parsed.memories.map((m) => sanitizeMemoryItem(m as Partial<MemoryItem>))
+          ? parsed.memories
+              .filter((m): m is Partial<MemoryItem> => Boolean(m && typeof m === 'object'))
+              .map((m) => sanitizeMemoryItem(m))
           : memories;
         const nextCreative = Array.isArray(parsed.creativeActivities)
-          ? parsed.creativeActivities.map((a) =>
-              sanitizeCreativeActivityItem(a as Partial<CreativeActivityItem>)
-            )
+          ? parsed.creativeActivities
+              .filter((a): a is Partial<CreativeActivityItem> => Boolean(a && typeof a === 'object'))
+              .map((a) => sanitizeCreativeActivityItem(a))
           : creativeActivities;
         const nextHabits = Array.isArray(parsed.habits)
-          ? reissueDeletedHabitIds(parsed.habits.map((h) => sanitizeDynamicHabit(h as Partial<DynamicHabit>)))
+          ? reissueDeletedHabitIds(
+              parsed.habits
+                .filter((h): h is Partial<DynamicHabit> => Boolean(h && typeof h === 'object'))
+                .map((h) => {
+                  const clean = sanitizeDynamicHabit(h);
+                  const existing = habits.find((l) => l.id === clean.id);
+                  return existing ? mergeHabit(clean, existing) : clean;
+                })
+            )
           : habits;
         const nextUi: UiPrefs =
           (parsed.uiPrefs ? sanitizeUiPrefs(parsed.uiPrefs as Partial<UiPrefs>) : undefined) ?? {
@@ -152,18 +182,28 @@ export function useBackupActions(params: UseBackupActionsParams) {
         const nextStreaks = sanitizeImportedStreaks(parsed.streaks, streaks);
         const nextTravel = sanitizeImportedTravelState(parsed.travelState, travelState);
         const nextCompleted = sanitizeImportedCompletedOverrides(parsed.completedOverrides, completedOverrides);
-        const restoreTz = nextProfile.currentTimeZone || activeTimeZone;
-        const restoreTodayIso = getDateIsoInTimeZone(restoreTz);
-        const nextHydration = Array.isArray(parsed.hydrationHistory) && parsed.hydrationHistory.length === 7
-            ? rollOverHydrationHistoryIfNeeded(
-                parsed.hydrationHistory as HydrationDayLog[], targetCups, restoreTz
-              )
-            : hydrationHistory;
+        const rolledHydration = Array.isArray(parsed.hydrationHistory) && parsed.hydrationHistory.length === 7
+          ? rollOverHydrationHistoryIfNeeded(parsed.hydrationHistory as HydrationDayLog[], targetCups, restoreTz)
+          : hydrationHistory;
+        const nextHydration = rolledHydration.map((day) => {
+          const localDay = hydrationHistory.find((d) => d.dateKey === day.dateKey);
+          if (!localDay || day.dateKey !== restoreTodayIso) return day;
+          const slots = day.slots.map((v, i) => Boolean(v || localDay.slots[i]));
+          return { ...day, slots, cupsLogged: Math.max(day.cupsLogged, localDay.cupsLogged, slots.filter(Boolean).length) };
+        });
         const nextPomodoro = sanitizeImportedPomodoro(parsed.pomodoro);
         localWriteLockUntilRef.current = Date.now() + 800;
         if (nextPomodoro) setPomodoro?.(nextPomodoro);
         setLifeProfile(nextProfile);
         setDeviceSettings(nextDevice);
+        if (Array.isArray(parsed.medications)) {
+          const restoredIds = new Set(nextMeds.map((m) => m.id));
+          const remainingDeleted = loadDeletedMedicationIds().filter((id) => !restoredIds.has(id));
+          try {
+            localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(remainingDeleted));
+            localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(Date.now()));
+          } catch { /* ignore */ }
+        }
         setMedications(nextMeds);
         setMemories(nextMems);
         importDayTasksFromBackup(parsed);
@@ -173,7 +213,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
         setStreaks(nextStreaks);
         if (parsed.travelState && nextTravel) setTravelState?.(nextTravel);
         if (parsed.completedOverrides && nextCompleted) {
-          const saved = saveCompleted(nextCompleted, restoreTodayIso).map;
+          const saved = saveCompleted({ ...nextCompleted, ...(completedOverrides ?? {}) }, restoreTodayIso).map;
           setCompletedOverrides?.(saved);
         }
         setHydrationHistory(nextHydration);

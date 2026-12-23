@@ -53,7 +53,8 @@ export function sanitizeHabitId(rawId: string): string {
   return sanitizeIdToken(rawId, 'hab');
 }
 
-export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>, previous?: DynamicHabit): DynamicHabit {
+export function sanitizeDynamicHabit(rawInput: Partial<DynamicHabit> | null | undefined, previous?: DynamicHabit): DynamicHabit {
+  const raw: Partial<DynamicHabit> = rawInput && typeof rawInput === 'object' ? rawInput : {};
   const id = sanitizeHabitId(String(raw.id ?? '').trim() || `hab_${Date.now().toString(36)}`);
   const title = String(raw.title ?? '').trim().slice(0, 100) || 'عادة يومية';
   const status: DynamicHabitStatus = raw.status === 'planned' ? 'planned' : 'active';

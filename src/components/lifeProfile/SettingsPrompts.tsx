@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
@@ -37,8 +37,18 @@ export const SettingsClosePrompt: React.FC<{
   onSave: () => void;
   onDiscard: () => void;
   onKeepEditing: () => void;
-}> = ({ onSave, onDiscard, onKeepEditing }) =>
-  createPortal(
+}> = ({ onSave, onDiscard, onKeepEditing }) => {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      onKeepEditing();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [onKeepEditing]);
+  return createPortal(
     <div
       dir="rtl"
       role="alertdialog"
@@ -60,3 +70,4 @@ export const SettingsClosePrompt: React.FC<{
     </div>,
     document.body
   );
+};

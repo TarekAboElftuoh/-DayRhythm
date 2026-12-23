@@ -78,7 +78,7 @@ export function parseExplicitClockMinutes(text: string): number | null {
     const m = Number(tagged24[2]);
     if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h * 60 + m;
   }
-  const time12 = text.match(/(\d{1,2}):(\d{2})\s*(ص|صباحاً|صباحا|م|مساءً|مساءا|مساء|am|pm)\b/i);
+  const time12 = text.match(/(\d{1,2}):(\d{2})\s*(ص|صباحاً|صباحا|م|مساءً|مساءا|مساء|am|pm)(?![A-Za-z0-9_\u0600-\u06FF])/i);
   if (time12) {
     let h = Number(time12[1]);
     const m = Number(time12[2]);

@@ -12,8 +12,8 @@ const ACTION = new RegExp(
   'فكر|ذكر|نبه|رتب|نظم|جدول|شغل|اقفل|اكتب|علم|زود|ابدا|ابتدي|وقف|كمل|راجع|افحص|حدث|خلي|remind|schedule|add|delete|cancel)' +
   '(?:لي|ني|ه|ها|هم|هولي|هالي|لنا|يه|يها)?(?= |$)', 'u');
 const PERSONAL = words(
-  'جدولي|مواعيدي|ميعادي|مهامي|مهمه|مهام|تقويم|كالندر|ذاكره|ذاكرتي|فاكره|فاكرها|علاجي|ادويتي|دوايا|دوائي|جرعاتي|جرعتي|' +
-  'اجتماع|مقابله|ميتنج|يومي|نومي|عاداتي|اعداداتي|اعدادات|بتاعي|بتاعتي|بتوعي|سجلي|مسجل|مسجله|مسجلها',
+  'جدولي|مواعيدي|ميعادي|مهامي|مهمه|مهام|تقويم|كالندر|ذاكره|ذاكرتي|فاكره|فاكرها|علاجي|علاجاتي|ادويتي|دوايا|دوائي|جرعاتي|جرعتي|' +
+  'اجتماع|مقابله|ميتنج|يومي|نومي|عاداتي|اعداداتي|اعدادات|بتاعي|بتاعتي|بتوعي|سجلي|مسجل|مسجله|مسجلها|صلواتي|صلاتي|جدول الادويه',
 );
 
 const PLACE = words(
@@ -42,7 +42,9 @@ const TOPIC = words(
   'فيتامين|فيتامينات|مكمل|مكملات|مغنيسيوم|حديد|اوميجا|بنادول|باراسيتامول|مضاد|حيوي|سعرات|ماتش|مباراه|عاصمه|رئيس|treatment|symptoms|causes|benefits|vitamin',
 );
 /** "هل أخدت الحديد؟" asks about the user's own log, which only chat can read. */
-const OWN_STATE = words('اخدت|خدت|هاخد|شربت|فاضل|فاضله|فاضلي|باقي|باقيلي|ميعاد|معاد|موعد|النهارده|بكره');
+const OWN_STATE = words(
+  'اخدت|اخدته|اخدتها|خدت|خدته|خدتها|هاخد|اتاخد|اتاخدت|نسيت|نسيته|نسيتها|فوت|فوته|فوتها|شربت|فاضل|فاضله|فاضلي|باقي|باقيلي|ميعاد|معاد|موعد|النهارده|بكره|دلوقتي',
+);
 const TOPIC_FIRST = /^(?:علاج|اعراض|اسباب|سبب|فوائد|فوايد|اضرار|مخاطر|الاثار الجانبيه|اثار|الفرق بين|طرق علاج|treatment|symptoms|causes|benefits) \S/u;
 const FACT = /(?:^| )(?:الفرق بين|يعني ايه|مين (?:هو|هي|اخترع|كسب)|ينفع (?:اخد|اشرب|اكل) .+ مع) \S/u;
 
@@ -52,7 +54,9 @@ export function classifyLane(text: string): AssistantLane {
   if (!clean || ACTION.test(clean) || PERSONAL.test(clean)) return 'chat';
   if (PLACE.test(clean) && NEAR.test(clean) && !TIME_NOUN.test(clean)) return 'maps';
   if (ASK_WEB.test(clean)) return PLACE.test(clean) ? 'maps' : 'search';
-  if (WEB.test(clean) || LIVE.test(clean) || TOPIC_FIRST.test(clean) || FACT.test(clean)) return 'search';
+  const ownState = OWN_STATE.test(clean);
+  if (WEB.test(clean) || LIVE.test(clean)) return 'search';
+  if (!ownState && (TOPIC_FIRST.test(clean) || FACT.test(clean))) return 'search';
   if (NEWS.test(clean) && !WHAT.test(clean)) return 'search';
-  return TOPIC.test(clean) && ASKS.test(clean) && !OWN_STATE.test(clean) ? 'search' : 'chat';
+  return TOPIC.test(clean) && ASKS.test(clean) && !ownState ? 'search' : 'chat';
 }

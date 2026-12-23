@@ -151,34 +151,35 @@ export function sanitizeMedicationFastingPolicy(raw: unknown): MedicationFasting
     : 'auto-nearest';
 }
 
-export function sanitizeMedicationItem(raw: Partial<MedicationItem>, previous?: MedicationItem): MedicationItem {
-  const id = sanitizeMedicationId(raw.id || `med_${Date.now().toString(36)}`);
-  const name = String(raw.name ?? '').trim().slice(0, 80) || 'علاج / مكمل';
-  const rawTime = String(raw.time24 ?? '').trim();
+export function sanitizeMedicationItem(raw: Partial<MedicationItem> | null | undefined, previous?: MedicationItem): MedicationItem {
+  const src: Partial<MedicationItem> & { editedAtMs?: number } = raw && typeof raw === 'object' ? raw : {};
+  const id = sanitizeMedicationId(src.id || `med_${Date.now().toString(36)}`);
+  const name = String(src.name ?? '').trim().slice(0, 80) || 'علاج / مكمل';
+  const rawTime = String(src.time24 ?? '').trim();
   const safeSingle = TIME_24_RE.test(rawTime) ? rawTime : '';
-  const times24 = sanitizeTimesList(raw.times24, safeSingle);
+  const times24 = sanitizeTimesList(src.times24, safeSingle);
   const time24 = times24[0] ?? safeSingle;
-  const daysOfWeek = sanitizeWeekdayList(raw.daysOfWeek, []);
-  const fastingPolicy = sanitizeMedicationFastingPolicy(raw.fastingPolicy);
-  const takenDosesToday = sanitizeDoseKeysList(raw.takenDosesToday);
-  const doseNote = String(raw.doseNote ?? '').trim().slice(0, 120);
-  const rawDateKey = String(raw.takenDateKey ?? '').trim();
+  const daysOfWeek = sanitizeWeekdayList(src.daysOfWeek, []);
+  const fastingPolicy = sanitizeMedicationFastingPolicy(src.fastingPolicy);
+  const takenDosesToday = sanitizeDoseKeysList(src.takenDosesToday);
+  const doseNote = String(src.doseNote ?? '').trim().slice(0, 120);
+  const rawDateKey = String(src.takenDateKey ?? '').trim();
   const takenDateKey = DATE_KEY_RE.test(rawDateKey) ? rawDateKey : '';
-  const calendarEventId = String(raw.calendarEventId ?? '').trim().slice(0, 128);
-  const rawCourseEnd = String(raw.courseEndDate ?? '').trim();
+  const calendarEventId = String(src.calendarEventId ?? '').trim().slice(0, 128);
+  const rawCourseEnd = String(src.courseEndDate ?? '').trim();
   const courseEndDate = DATE_KEY_RE.test(rawCourseEnd) ? rawCourseEnd : '';
   const remainingDoses =
-    typeof raw.remainingDoses === 'number' && Number.isFinite(raw.remainingDoses)
-      ? clampInt(raw.remainingDoses, -1, 500, -1)
+    typeof src.remainingDoses === 'number' && Number.isFinite(src.remainingDoses)
+      ? clampInt(src.remainingDoses, -1, 500, -1)
       : -1;
   const totalDoses =
-    typeof raw.totalDoses === 'number' && Number.isFinite(raw.totalDoses)
-      ? clampInt(raw.totalDoses, -1, 500, -1)
+    typeof src.totalDoses === 'number' && Number.isFinite(src.totalDoses)
+      ? clampInt(src.totalDoses, -1, 500, -1)
       : -1;
-  const refillAlertDays = clampInt(raw.refillAlertDays, 1, 14, 3);
+  const refillAlertDays = clampInt(src.refillAlertDays, 1, 14, 3);
   const takenDatesSet = new Set<string>();
-  if (Array.isArray(raw.takenDates)) {
-    for (const d of raw.takenDates) {
+  if (Array.isArray(src.takenDates)) {
+    for (const d of src.takenDates) {
       const s = String(d ?? '').trim();
       if (DATE_KEY_RE.test(s)) {
         takenDatesSet.add(s);
@@ -195,17 +196,18 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>, previous?: 
     .filter((d) => d >= cutoffIso)
     .sort()
     .slice(-DOSE_LOG_DAYS);
-  const packSize = clampInt(raw.packSize, 0, 500, 0);
+  const packSize = clampInt(src.packSize, 0, 500, 0);
   const stripSize =
-    typeof raw.stripSize === 'number' && Number.isFinite(raw.stripSize) && raw.stripSize >= 0.5
-      ? clampInt(raw.stripSize, 1, 100, 1)
+    typeof src.stripSize === 'number' && Number.isFinite(src.stripSize) && src.stripSize >= 0.5
+      ? clampInt(src.stripSize, 1, 100, 1)
       : 0;
-  const doseAnchors = sanitizeDoseAnchors(raw.doseAnchors, times24);
-  const courseEndSource = courseEndDate && (raw.courseEndSource === 'user' || raw.courseEndSource === 'gemini') ? raw.courseEndSource : undefined;
-  const createdDate = DATE_KEY_RE.test(String(raw.createdDate ?? '')) ? raw.createdDate : undefined;
-  const item: MedicationItem = {
+  const doseAnchors = sanitizeDoseAnchors(src.doseAnchors, times24);
+  const courseEndSource = courseEndDate && (src.courseEndSource === 'user' || src.courseEndSource === 'gemini') ? src.courseEndSource : undefined;
+  const createdDate = DATE_KEY_RE.test(String(src.createdDate ?? '')) ? src.createdDate : undefined;
+  const editedAtMs = typeof src.editedAtMs === 'number' && Number.isFinite(src.editedAtMs) && src.editedAtMs > 0 ? src.editedAtMs : undefined;
+  const item = {
     ...(previous && medicationSafetyFields(previous)),
-    ...medicationSafetyFields(raw),
+    ...medicationSafetyFields(src),
     id,
     name,
     time24,
@@ -221,14 +223,15 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem>, previous?: 
     totalDoses,
     refillAlertDays,
     takenDates,
-    doseLog: sanitizeDoseLog(raw.doseLog),
-    ...(raw.skippedDoseLog ? { skippedDoseLog: sanitizeDoseLog(raw.skippedDoseLog, /^(?:\d{1,2}:\d{2}|day)$/) } : {}),
+    doseLog: sanitizeDoseLog(src.doseLog),
+    ...(src.skippedDoseLog ? { skippedDoseLog: sanitizeDoseLog(src.skippedDoseLog, /^(?:\d{1,2}:\d{2}|day)$/) } : {}),
     ...(packSize > 0 ? { packSize } : {}),
     ...(stripSize > 0 ? { stripSize } : {}),
     ...(doseAnchors ? { doseAnchors } : {}),
     ...(courseEndSource ? { courseEndSource } : {}),
     ...(createdDate ? { createdDate } : {}),
-  };
+    ...(editedAtMs ? { editedAtMs } : {}),
+  } as MedicationItem;
   return { ...item, doseLog: materializeDoseLog(item, todayIso) };
 }
 

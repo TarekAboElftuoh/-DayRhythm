@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getDateIsoInTimeZone, getWeekdayInTimeZone } from '../engines/prayerEngine';
+import { trueNowMs } from '../engines/trueClock';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { hasFiredInSession, isLiveTransition, isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import {
@@ -27,8 +28,9 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
 
   useEffect(() => {
     const prevNowMin = prevNowTickMinRef.current;
-    const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-    const todayW = getWeekdayInTimeZone(p.activeTimeZone);
+    const now = new Date(trueNowMs());
+    const todayIso = getDateIsoInTimeZone(p.activeTimeZone, now);
+    const todayW = getWeekdayInTimeZone(p.activeTimeZone, now);
 
     const canFireScheduled = (occurrenceKey: string, triggerMin: number, maxLagMin: number): boolean => {
       if (!isLiveTransition(prevNowMin, p.nowTickMin, triggerMin, maxLagMin)) return false;

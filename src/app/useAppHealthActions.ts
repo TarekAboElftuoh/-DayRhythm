@@ -19,6 +19,8 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { medDayContextOn } from '../engines/rhythm/medDayContext';
 import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { removeQueuedAlerts } from './alertQueue';
+import { cancelSnoozeTimersForTarget } from './alertSnoozeTimers';
+import { addDismissedKeys } from './alarmOccurrenceGuard';
 import type { AppBaseState } from './useAppBaseState';
 import type { AppSyncWorkspace } from './useAppSyncWorkspace';
 import type { AppSyncCloud } from './useAppSyncCloud';
@@ -195,8 +197,11 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
       timeZone: activeTimeZone, specialFastDecisions: loadSpecialFastDecisions(),
     }),
     onMedicationConfirmedAlertCleanup: (medicationId, doseTime24, fromRemote, dateIso) => {
+      const snoozedKeys = cancelSnoozeTimersForTarget({ medicationId, medicationDoseTime24: doseTime24 }, b.snoozeTimersRef);
+      if (snoozedKeys.length) addDismissedKeys(snoozedKeys);
       removeQueuedAlerts((i) => isActiveMedicationAlert(i, medicationId, doseTime24));
       if (isActiveMedicationAlert(persistentAlertRef.current, medicationId, doseTime24)) {
+        if (persistentAlertRef.current?.occurrenceKey) addDismissedKeys([persistentAlertRef.current.occurrenceKey]);
         stopContinuousAlert();
         stopNativeAlerts();
         setActiveAudioAlert(null);

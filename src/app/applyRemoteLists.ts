@@ -66,7 +66,9 @@ export function applyRemoteListsAndHydration(
   applyRemoteMeds(remote, ctx);
 
   if (Array.isArray(remote.memories)) {
-    const cleanMems = remote.memories.map((m) => sanitizeMemoryItem(m));
+    const cleanMems = remote.memories
+      .filter((m): m is MemoryItem => Boolean(m && typeof m === 'object'))
+      .map((m) => sanitizeMemoryItem(m));
     const sig = JSON.stringify(cleanMems);
     if (sig !== JSON.stringify(ctx.memoriesRef.current)) {
       ctx.lastSyncedMemoriesSigRef.current = sig;
@@ -77,7 +79,9 @@ export function applyRemoteListsAndHydration(
   }
 
   if (Array.isArray(remote.creativeActivities)) {
-    const cleanCreatives = remote.creativeActivities.map((c) => sanitizeCreativeActivityItem(c));
+    const cleanCreatives = remote.creativeActivities
+      .filter((c): c is CreativeActivityItem => Boolean(c && typeof c === 'object'))
+      .map((c) => sanitizeCreativeActivityItem(c));
     const sig = JSON.stringify(cleanCreatives);
     if (sig !== JSON.stringify(ctx.creativeActivitiesRef.current)) {
       ctx.lastSyncedCreativeSigRef.current = sig;

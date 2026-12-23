@@ -56,6 +56,7 @@ function installAppShellGuards(): void {
   window.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
     if (e.key === 'Tab') {
+      if (e.target instanceof Element && e.target.closest('[aria-modal="true"]')) return;
       e.preventDefault();
       e.stopPropagation();
     }
@@ -113,6 +114,42 @@ async function boot() {
   );
 }
 
+const CHUNK_RELOAD_KEY = 'dayrhythm_chunk_reload_at_v1';
+
+function reloadOnceForStaleAssets() {
+  try {
+    const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
+    if (Date.now() - last < 30_000) return;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  } catch { /* ignore */ }
+  window.location.reload();
+}
+
+function installSwAndChunkRecovery() {
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    reloadOnceForStaleAssets();
+  });
+  if ('serviceWorker' in navigator) {
+    let hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController) reloadOnceForStaleAssets();
+      hadController = true;
+    });
+  }
+}
+
+function renderBootFallback(rootEl: HTMLElement) {
+  rootEl.innerHTML =
+    '<div dir="rtl" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#000;color:#fff;font-family:system-ui,sans-serif;text-align:center">' +
+    '<div style="max-width:360px"><p style="font-size:15px;margin:0 0 12px">تم تحديث التطبيق أو تعذّر تحميل الملفات.</p>' +
+    '<button type="button" onclick="window.location.reload()" style="min-height:44px;padding:10px 20px;border-radius:12px;border:1px solid #0B6E58;background:#0B6E58;color:#fff;font-size:14px;font-weight:700;cursor:pointer">تحديث الصفحة</button></div></div>';
+}
+
 if (typeof document !== 'undefined' && document.getElementById('root')) {
-  void boot();
+  installSwAndChunkRecovery();
+  void boot().catch(() => {
+    const rootEl = document.getElementById('root');
+    if (rootEl) renderBootFallback(rootEl);
+  });
 }

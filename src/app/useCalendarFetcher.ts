@@ -110,8 +110,12 @@ export function useCalendarFetcher({
       const now = new Date();
       const timeMin = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toISOString();
       const timeMax = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14).toISOString();
-      const targetCals = mappedCals.slice(0, 6);
+      const targetCals = [...mappedCals]
+        .sort((a, b) => Number(Boolean(b.primary)) - Number(Boolean(a.primary)))
+        .slice(0, 6);
       const allEvents: GoogleCalendarEventItem[] = [];
+      let hadError = false;
+      let hitUnauthorized = false;
 
       await Promise.all(
         targetCals.map(async (cal) => {
@@ -126,7 +130,15 @@ export function useCalendarFetcher({
                 pageToken ? `${baseUrl}&pageToken=${encodeURIComponent(pageToken)}` : baseUrl,
                 { headers: { Authorization: `Bearer ${token}` } }
               );
-              if (!evRes.ok) break;
+              if (evRes.status === 401) {
+                hitUnauthorized = true;
+                hadError = true;
+                break;
+              }
+              if (!evRes.ok) {
+                hadError = true;
+                break;
+              }
               const evJson = (await evRes.json()) as {
                 items?: Array<Record<string, unknown>>;
                 nextPageToken?: string;
@@ -160,10 +172,16 @@ export function useCalendarFetcher({
               });
             }
           } catch {
-            // skip individual calendar error
+            hadError = true;
           }
         })
       );
+
+      if (hitUnauthorized) {
+        handleWorkspaceUnauthorized();
+        return;
+      }
+      if (hadError) return;
 
       allEvents.sort((a, b) => a.start.localeCompare(b.start));
       setCalendarEvents((prev) => {

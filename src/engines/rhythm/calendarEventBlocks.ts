@@ -17,10 +17,16 @@ export function calendarEventsToBlocks(
     .map((ev): ScheduleBlock | null => {
       const startInfo = parseIsoToTimeZoneInfo(ev.start, timeZone);
       const endInfo = ev.end ? parseIsoToTimeZoneInfo(ev.end, timeZone) : null;
+      const isAllDay = Boolean(startInfo.isAllDay || ev.isAllDay);
+      const allDayMatches = isAllDay && (
+        endInfo && endInfo.dateIso > startInfo.dateIso
+          ? dateIso >= startInfo.dateIso && dateIso < endInfo.dateIso
+          : startInfo.dateIso === dateIso
+      );
       const isTail =
-        !startInfo.isAllDay && !ev.isAllDay && startInfo.dateIso < dateIso && endInfo?.dateIso === dateIso &&
+        !isAllDay && startInfo.dateIso < dateIso && endInfo?.dateIso === dateIso &&
         endInfo.minutesSinceMidnight > 1 && Date.parse(ev.end!) - Date.parse(ev.start) < 1440 * 60_000;
-      if (startInfo.dateIso !== dateIso && !isTail) return null;
+      if (!allDayMatches && startInfo.dateIso !== dateIso && !isTail) return null;
       let durationMin = 0;
       if (isTail) {
         durationMin = endInfo!.minutesSinceMidnight;

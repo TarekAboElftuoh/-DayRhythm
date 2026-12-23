@@ -113,20 +113,11 @@ export async function sendGroundedTurn(args: SendGroundedTurnArgs): Promise<void
   } catch (streamErr: unknown) {
     if ((streamErr instanceof DOMException && streamErr.name === 'AbortError') || reply.started()) {
       reply.keepPartial();
-      throw streamErr;
     }
+    throw streamErr;
   }
 
   if (!streamedSuccessfully) {
-    const { ok, data } = await apiFetchJson<{
-      text?: string; error?: string;
-      places?: Array<{ title: string; uri: string; snippets?: string[] }>;
-      sources?: Array<{ title: string; uri: string }>;
-      latencyMs?: number; memoriesAppliedCount?: number; cached?: boolean;
-    }>(isMaps ? '/api/maps' : '/api/search', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody), signal,
-    });
-    if (!ok) throw new Error(data.error || (isMaps ? 'تعذر جلب نتائج الخرائط.' : 'تعذر إجراء البحث المباشر.'));
-    finalize(data);
+    throw new Error(isMaps ? 'تعذر جلب نتائج الخرائط.' : 'تعذر إجراء البحث المباشر.');
   }
 }

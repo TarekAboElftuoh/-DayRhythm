@@ -86,12 +86,12 @@ export default defineConfig(() => {
                 cleanupOutdatedCaches: true,
                 clientsClaim: true,
                 skipWaiting: true,
-                globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+                globPatterns: ['**/*.{js,css,html,ico,svg,woff2,ogg}'],
                 navigateFallback: '/index.html',
-                navigateFallbackDenylist: [/^\/api\//, /^\/ws\//, /^\/__\//],
+                navigateFallbackDenylist: [/^\/api\//, /^\/ws\//, /^\/__\//, /^\/oauth2callback\.html/],
                 runtimeCaching: [
                   {
-                    urlPattern: /^\/sounds\/.*/i,
+                    urlPattern: ({ url }: { url: URL }) => url.pathname.startsWith('/sounds/'),
                     handler: 'CacheFirst',
                     options: {
                       cacheName: 'dayrhythm-sounds-cache',

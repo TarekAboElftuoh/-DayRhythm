@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Eye, EyeOff, LoaderCircle } from 'lucide-react';
+import { DEFAULT_GEMINI_API_KEY } from '../../services/gemini/config';
 import { GlassButton } from '../ui/GlassButton';
 
 export interface GeminiApiKeyFormProps {
@@ -37,7 +38,9 @@ export const GeminiApiKeyForm: React.FC<GeminiApiKeyFormProps> = ({
   return (
     <div className="space-y-3 dr-phone-meta text-xs text-start">
       <p className="dr-phone-meta text-xs text-[var(--text-muted)] leading-relaxed">
-        يعمل المفتاح الافتراضي تلقائياً، ويمكنك حفظ مفتاحك الخاص على هذا الجهاز
+        {DEFAULT_GEMINI_API_KEY
+          ? 'يعمل المفتاح الافتراضي تلقائياً، ويمكنك حفظ مفتاحك الخاص على هذا الجهاز'
+          : 'أضف مفتاح Gemini API الخاص بك لتفعيل المساعد — يُحفظ محلياً على هذا الجهاز فقط'}
       </p>
 
       <div className="space-y-2">
@@ -97,7 +100,7 @@ export const GeminiApiKeyForm: React.FC<GeminiApiKeyFormProps> = ({
           disabled={isBusy}
           className="dr-press min-h-[44px] px-2 text-[var(--text-muted)] hover:text-ink cursor-pointer underline dr-phone-meta text-xs disabled:opacity-50 transition-colors"
         >
-          استعادة الافتراضي
+          {DEFAULT_GEMINI_API_KEY ? 'استعادة الافتراضي' : 'مسح المفتاح'}
         </button>
         <button
           type="button"

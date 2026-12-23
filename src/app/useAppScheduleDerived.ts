@@ -21,6 +21,7 @@ import {
   calculateEgyptianPrayerTimes,
   getWeekdayInTimeZone,
 } from '../engines/prayerEngine';
+import { trueNowMs } from '../engines/trueClock';
 import {
   computeCreativePlacements,
   computeFreeWindows,
@@ -84,8 +85,9 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
   const rebuildOfflineSchedule = useCallback(
     (nextMode: DayMode, nextTravel: TravelState, biweeklyPc: boolean) => {
       const loc = nextTravel.active ? nextTravel.location : HOME_LOCATION;
-      const nextPrayers = calculateEgyptianPrayerTimes(loc, new Date(), lifeProfile.adhanLeadMinutes);
-      const weekday = getWeekdayInTimeZone(activeTimeZone);
+      const now = new Date(trueNowMs());
+      const nextPrayers = calculateEgyptianPrayerTimes(loc, now, lifeProfile.adhanLeadMinutes);
+      const weekday = getWeekdayInTimeZone(activeTimeZone, now);
       const base = buildBaseSchedule(nextMode, nextPrayers, {
         isFriday: weekday === FRIDAY_WEEKDAY,
         includeBiweeklyPcCleanup: biweeklyPc,

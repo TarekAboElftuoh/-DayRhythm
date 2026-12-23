@@ -69,7 +69,8 @@ export function sanitizeMemoryId(raw: string): string {
   return cleaned || `mem_${Date.now().toString(36)}`;
 }
 
-export function sanitizeMemoryItem(raw: Partial<MemoryItem>): MemoryItem {
+export function sanitizeMemoryItem(rawInput: Partial<MemoryItem> | null | undefined): MemoryItem {
+  const raw: Partial<MemoryItem> = rawInput && typeof rawInput === 'object' ? rawInput : {};
   const id = sanitizeMemoryId(
     typeof raw.id === 'string' && raw.id.trim().length > 0
       ? raw.id.trim()

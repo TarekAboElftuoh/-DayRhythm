@@ -179,50 +179,58 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
   });
 
   const gpsFirstAttemptedRef = useRef<boolean>(false);
+  const gpsLockedRef = useRef<boolean>(false);
   useEffect(() => {
-    if (gpsFirstAttemptedRef.current) return;
-    gpsFirstAttemptedRef.current = true;
-
     if (!detectIsMobileDeviceClient()) {
+      gpsFirstAttemptedRef.current = true;
+      gpsLockedRef.current = true;
       p.setLocationResolutionState('gps_locked');
       return;
     }
-    p.setLocationResolutionState('resolving_gps');
-
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      gpsFirstAttemptedRef.current = true;
       p.setLocationResolutionState('timezone_fallback');
       return;
     }
 
-    let settled = false;
-    const hardTimeoutId = window.setTimeout(() => {
-      if (!settled) { settled = true; p.setLocationResolutionState('timezone_fallback'); }
-    }, 7500);
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(hardTimeoutId);
-        const lat = Math.round(pos.coords.latitude * 10000) / 10000;
-        const lng = Math.round(pos.coords.longitude * 10000) / 10000;
-        const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || p.lifeProfile.currentTimeZone || DEFAULT_TZ;
-        const offlineCityName = resolveOfflineCityName(lat, lng, browserTz);
-        lastCoordsRef.current = { lat, lng };
-        const fix: GpsFix = { lat, lng, cityName: offlineCityName, timeZone: browserTz };
-        const route = applyFix(fix, true);
-        p.setLocationResolutionState('gps_locked');
-        refineCityName(fix, route);
-      },
-      () => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(hardTimeoutId);
-        p.setLocationResolutionState('timezone_fallback');
-      },
-      { enableHighAccuracy: true, maximumAge: 60_000, timeout: 7000 }
-    );
-    return () => window.clearTimeout(hardTimeoutId);
+    let hardTimeoutId: number | null = null;
+    const attemptFix = () => {
+      if (gpsLockedRef.current) return;
+      p.setLocationResolutionState('resolving_gps');
+      let settled = false;
+      if (hardTimeoutId !== null) window.clearTimeout(hardTimeoutId);
+      hardTimeoutId = window.setTimeout(() => { if (!settled) { settled = true; p.setLocationResolutionState('timezone_fallback'); } }, 7500);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (settled) return;
+          settled = true;
+          if (hardTimeoutId !== null) window.clearTimeout(hardTimeoutId);
+          const lat = Math.round(pos.coords.latitude * 10000) / 10000;
+          const lng = Math.round(pos.coords.longitude * 10000) / 10000;
+          const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || p.lifeProfile.currentTimeZone || DEFAULT_TZ;
+          lastCoordsRef.current = { lat, lng };
+          const fix: GpsFix = { lat, lng, cityName: resolveOfflineCityName(lat, lng, browserTz), timeZone: browserTz };
+          const route = applyFix(fix, true);
+          gpsLockedRef.current = true;
+          p.setLocationResolutionState('gps_locked');
+          refineCityName(fix, route);
+        },
+        () => {
+          if (settled) return;
+          settled = true;
+          if (hardTimeoutId !== null) window.clearTimeout(hardTimeoutId);
+          p.setLocationResolutionState('timezone_fallback');
+        },
+        { enableHighAccuracy: true, maximumAge: 60_000, timeout: 7000 }
+      );
+    };
+    if (!gpsFirstAttemptedRef.current) { gpsFirstAttemptedRef.current = true; attemptFix(); }
+    const onPermissionsChanged = () => attemptFix();
+    window.addEventListener('dayrhythm:permissions-changed', onPermissionsChanged);
+    return () => {
+      if (hardTimeoutId !== null) window.clearTimeout(hardTimeoutId);
+      window.removeEventListener('dayrhythm:permissions-changed', onPermissionsChanged);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.needsAuth, p.lifeProfile.currentTimeZone]);
 

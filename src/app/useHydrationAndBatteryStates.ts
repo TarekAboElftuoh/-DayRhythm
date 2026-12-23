@@ -33,6 +33,7 @@ import { persistedSetter, saveFlag, saveJson, writeStorage } from '../utils/pers
 export interface UseHydrationAndBatteryStatesParams {
   lifeProfile: LifeProfile;
   activeTimeZone: string;
+  todayCairoIso?: string;
   dailyRhythmPlan: DailyRhythmPlan;
   includePrayerAnchors: boolean;
   language?: AppLanguage;
@@ -120,7 +121,7 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
 
   const targetCups = p.dailyRhythmPlan.hydrationSlots.length || p.dailyRhythmPlan.activeTargetCups;
   const [hydrationHistory, setHydrationHistory] = useState<HydrationDayLog[]>(() => {
-    const initialTz = p.lifeProfile.currentTimeZone || DEFAULT_TZ;
+    const initialTz = p.activeTimeZone || p.lifeProfile.currentTimeZone || DEFAULT_TZ;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -138,12 +139,12 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
 
   // Day rollover and the plan's target for today; past days stay as they were.
   useEffect(() => {
-    const tz = p.lifeProfile.currentTimeZone || DEFAULT_TZ;
+    const tz = p.activeTimeZone || p.lifeProfile.currentTimeZone || DEFAULT_TZ;
     const sync = () => setHydrationHistory((prev) => syncTodayHydration(prev, targetCups, tz));
     sync();
     const timerId = window.setInterval(sync, 60_000);
     return () => window.clearInterval(timerId);
-  }, [p.lifeProfile.currentTimeZone, targetCups]);
+  }, [p.activeTimeZone, p.todayCairoIso, p.lifeProfile.currentTimeZone, targetCups]);
 
   const [medications, rawSetMedications] = useState<MedicationItem[]>(loadSavedMedications);
   const [setMedications] = useState(() => persistedSetter(rawSetMedications, saveJson(MEDS_STORAGE_KEY)));

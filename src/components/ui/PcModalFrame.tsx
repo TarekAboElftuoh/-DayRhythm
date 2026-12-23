@@ -118,7 +118,22 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.defaultPrevented || e.nativeEvent.isComposing) return;
     if (e.key === 'Tab') {
-      e.preventDefault();
+      const list = getFocusable(e.currentTarget);
+      if (list.length === 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      const first = list[0];
+      const last = list[list.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (e.shiftKey && (active === first || !e.currentTarget.contains(active))) {
+        e.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!e.shiftKey && (active === last || !e.currentTarget.contains(active))) {
+        e.preventDefault();
+        first.focus({ preventScroll: true });
+      }
       e.stopPropagation();
       return;
     }

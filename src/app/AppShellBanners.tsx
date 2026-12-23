@@ -21,7 +21,10 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     return formatMinutes12h(getNowMinutesInTimeZone(activeTimeZone, d));
   })();
   const showOfflineBanner = Boolean(authUser && !needsAuth && googleLinkState === 'offline');
-  const showRevokedBanner = Boolean(authUser && !needsAuth && googleLinkState === 'revoked');
+  const needsSessionReconnect = Boolean(
+    authUser && !needsAuth && !isPermanentLinkAvailable() && (googleLinkState === 'unlinked' || googleLinkState === 'revoked')
+  );
+  const showRevokedBanner = Boolean(authUser && !needsAuth && googleLinkState === 'revoked') || needsSessionReconnect;
   const showLinkHintBanner = Boolean(authUser && !needsAuth && (googleLinkState === 'online' || googleLinkState === 'unlinked') && !permanentLinkActive && isPermanentLinkAvailable() && !permanentLinkHintDismissed);
 
   return (
@@ -65,7 +68,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
                   disabled={isRefreshingWorkspaceToken}
                   className="border-amber-400/40 text-[var(--dr-warning)] font-semibold hover:bg-amber-400/10"
                 >
-                  {isRefreshingWorkspaceToken ? 'جارٍ التجديد' : 'تجديد الربط'}
+                  {isRefreshingWorkspaceToken ? 'جارٍ التجديد' : needsSessionReconnect ? <>تجديد جلسة <bdi dir="ltr">Google</bdi></> : 'تجديد الربط'}
                 </GlassButton>
               )}
               {!showRevokedBanner && (
@@ -92,8 +95,17 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
 
       {queuedGoogleOpsCount > 0 && (
         <div className="max-w-[1380px] mx-auto px-[28px] sm:px-6 pt-3">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)]">
-            بانتظار الاتصال لمزامنة التعديلات مع <bdi dir="ltr">Google</bdi> (<bdi dir="ltr">{queuedGoogleOpsCount}</bdi>)
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--text-muted)]">
+            <span>
+              {needsSessionReconnect
+                ? <>تعديلات معلّقة بانتظار تجديد جلسة <bdi dir="ltr">Google</bdi> (<bdi dir="ltr">{queuedGoogleOpsCount}</bdi>)</>
+                : <>بانتظار الاتصال لمزامنة التعديلات مع <bdi dir="ltr">Google</bdi> (<bdi dir="ltr">{queuedGoogleOpsCount}</bdi>)</>}
+            </span>
+            {needsSessionReconnect && (
+              <GlassButton onClick={() => void handleRefreshWorkspaceToken()} disabled={isRefreshingWorkspaceToken}>
+                {isRefreshingWorkspaceToken ? 'جارٍ التجديد' : <>تجديد جلسة <bdi dir="ltr">Google</bdi></>}
+              </GlassButton>
+            )}
           </div>
         </div>
       )}

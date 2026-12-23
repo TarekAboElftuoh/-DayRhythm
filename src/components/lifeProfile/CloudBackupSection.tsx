@@ -8,7 +8,7 @@ export const CloudBackupSection: React.FC<{
   googleDriveSynced: boolean;
   onSyncGoogleDriveNow?: () => Promise<boolean>;
   isSyncingGoogleDrive: boolean;
-  onExportBackupJson?: () => void;
+  onExportBackupJson?: () => boolean | Promise<boolean> | void;
   onImportBackupJson?: (rawText: string) => Promise<{ ok: boolean; summaryAr: string }>;
 }> = ({
   calendarConnected,
@@ -155,7 +155,15 @@ export const CloudBackupSection: React.FC<{
               {onExportBackupJson && (
                 <button
                   type="button"
-                  onClick={() => { onExportBackupJson(); setBackupStatus({ tone: 'ok', text: 'تم تنزيل النسخة الاحتياطية' }); }}
+                  onClick={() => {
+                    void Promise.resolve(onExportBackupJson()).then((ok) => {
+                      setBackupStatus(
+                        ok === false
+                          ? { tone: 'error', text: 'تعذر تصدير النسخة الاحتياطية على هذا الجهاز' }
+                          : { tone: 'ok', text: 'تم تنزيل النسخة الاحتياطية' },
+                      );
+                    });
+                  }}
                   className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <Download strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />

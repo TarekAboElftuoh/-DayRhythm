@@ -26,8 +26,6 @@ const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 export const OFFLINE_ACCESS_SCOPES = [
   'https://www.googleapis.com/auth/calendar.events',
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/tasks',
-  'https://www.googleapis.com/auth/gmail.readonly',
   'https://www.googleapis.com/auth/drive.appdata',
 ];
 
@@ -81,6 +79,7 @@ export function readRefresh(): StoredRefresh | null {
 
 /** True when this device holds a refresh token (for the given Firebase user, if provided). */
 export function hasPermanentLink(uid?: string | null): boolean {
+  if (!isPermanentLinkAvailable()) return false;
   const rec = readRefresh();
   if (!rec) return false;
   return !uid || !rec.uid || rec.uid === uid;

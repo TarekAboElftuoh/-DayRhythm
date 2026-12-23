@@ -12,6 +12,26 @@ export { loadLists, LS_LISTS } from '../../utils/dayTaskLists';
 
 export const LS_TASKS = 'dr.dayTasks.v1';
 const LS_LISTS_SEEDED = 'dr.dayTaskListsSeeded.v1';
+const LS_DIRTY_IDS = 'dr.dayTasksDirty.v1';
+
+export function loadDirtyTaskIds(): Set<string> {
+  const rows = readLs(LS_DIRTY_IDS);
+  return new Set(Array.isArray(rows) ? rows.filter((x): x is string => typeof x === 'string' && x.length > 0) : []);
+}
+
+export function markTaskDirty(id: string): void {
+  const next = loadDirtyTaskIds();
+  next.add(id);
+  saveJson(LS_DIRTY_IDS)([...next].slice(-200));
+}
+
+export function clearDirtyTaskIds(ids: readonly string[]): void {
+  if (!ids.length) return;
+  const next = loadDirtyTaskIds();
+  let changed = false;
+  for (const id of ids) if (next.delete(id)) changed = true;
+  if (changed) saveJson(LS_DIRTY_IDS)([...next]);
+}
 
 function readLs(key: string): unknown {
   try {
@@ -47,8 +67,12 @@ export function deleteTaskDoc(uid: string, id: string): void {
 
 /** Full-document write (no merge) so cleared optional fields really clear. Tombstones become deletes. */
 export function writeTaskDoc(uid: string, t: DayTask): void {
-  if (t.deleted) return deleteTaskDoc(uid, t.id);
-  void setDoc(taskDoc(uid, t.id), toDoc(t)).catch(ignore);
+  if (t.deleted) {
+    clearDirtyTaskIds([t.id]);
+    return deleteTaskDoc(uid, t.id);
+  }
+  markTaskDirty(t.id);
+  void setDoc(taskDoc(uid, t.id), toDoc(t)).then(() => clearDirtyTaskIds([t.id]), ignore);
 }
 
 export function writeCustomListsDoc(uid: string, lists: string[]): void {

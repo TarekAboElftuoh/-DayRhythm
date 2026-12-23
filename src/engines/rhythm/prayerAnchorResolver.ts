@@ -91,7 +91,9 @@ export function resolvePrayerAnchorMinutes(
 
   const buffer = prayerPreBuffer({ adhanLeadMinutes: ctx.profile?.adhanLeadMinutes ?? 0 });
   const rawMinute = anchor.edge === 'before' ? window.startMin - offsetMin : window.endMin + offsetMin;
-  const snapped = Math.round(rawMinute / step) * step;
+  const snapped = anchor.edge === 'before'
+    ? Math.floor(rawMinute / step) * step
+    : Math.round(rawMinute / step) * step;
 
   if (anchor.edge === 'after' && snapped < window.endMin) {
     return applyBoundary(Math.ceil(rawMinute / step) * step, step, boundary);

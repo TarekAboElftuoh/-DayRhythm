@@ -70,16 +70,25 @@ export function readBackupJsonPayload(rawText: string): Record<string, unknown> 
   return Object.fromEntries(Object.entries(raw));
 }
 
-export function downloadBackupJsonFile(params: BackupJsonExportParams): boolean {
+export async function downloadBackupJsonFile(params: BackupJsonExportParams): Promise<boolean> {
   const payload = buildBackupJsonPayload(params);
+  const fileName = `dayrhythm-backup-${params.todayIso}.json`;
+  const jsonText = JSON.stringify(payload, null, 2);
   try {
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json;charset=utf-8',
-    });
+    const native = (window as Window & {
+      DayRhythmNative?: { exportBackupJson?: (name: string, text: string) => boolean | Promise<boolean> };
+    }).DayRhythmNative;
+    if (native) {
+      if (typeof native.exportBackupJson === 'function') {
+        return Boolean(await native.exportBackupJson(fileName, jsonText));
+      }
+      return false;
+    }
+    const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `dayrhythm-backup-${params.todayIso}.json`;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

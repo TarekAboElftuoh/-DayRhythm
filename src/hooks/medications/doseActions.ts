@@ -6,6 +6,7 @@ import { computeMedicationDaysLeft, medOccurrenceKey, resolveMedicationDosesForD
 import { DOSE_LOG_DAYS, isMedActiveOn, isDoseTakenOn, medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
 import { computeEarliestSafeDoseAtMs, followUpOccurrenceKey, isDoseBeforeEarliestSafe } from '../../engines/rhythm/medicationSafety';
 import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';
+import { addDismissedKeys } from '../../app/alarmOccurrenceGuard';
 import type { MedicationItem } from '../../types/dayrhythm';
 import type { MedicationActionProposal, MedicationDoseActionProposal } from '../../types/rhythm/integrations';
 import { addDaysIso } from '../../engines/schedule/travelPause';
@@ -138,13 +139,15 @@ export function useMedicationDoseActions(params: {
       if (updated === target) return;
 
       commit(id, change);
-      if (action !== 'undo') {
+      if (action === 'undo') {
+        const native = (window as Window & { DayRhythmNative?: { forgetMedicationDose?: (key: string) => void } }).DayRhythmNative;
+        native?.forgetMedicationDose?.(`${dateIso}:${id}:${doseKey}`);
+      } else {
+        if (options?.occurrenceKey) addDismissedKeys([options.occurrenceKey, followUpOccurrenceKey(options.occurrenceKey)]);
         // Skip syncs with the medication list. The confirmation signal would log a taken dose remotely.
         onMedicationConfirmedAlertCleanup(id, alertDose, skip || Boolean(options?.fromRemote), dateIso);
         const effectiveUid = options?.fromRemote ? '' : getEffectiveUid();
-        if (effectiveUid) {
-          void dismissActiveAlarmInCloud(effectiveUid, id, clientIdRef.current, { medicationId: id, doseTime24: alertDose });
-        }
+        if (effectiveUid) void dismissActiveAlarmInCloud(effectiveUid, id, clientIdRef.current, { medicationId: id, doseTime24: alertDose });
       }
       if (skip) return;
 

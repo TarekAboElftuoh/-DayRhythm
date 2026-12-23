@@ -35,7 +35,7 @@ export function GlassButtonGroup({ label, className = '', children }: GlassButto
     setTabStop(buttons, current ?? buttons[0]);
   };
 
-  useLayoutEffect(sync);
+  useLayoutEffect(sync, []);
 
   // Children that re-render or portal in on their own never re-run the effect above.
   useLayoutEffect(() => {

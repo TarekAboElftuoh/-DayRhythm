@@ -6,6 +6,7 @@ import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import type { EmitCrossDeviceSync, TasksVaultPayload } from '../types/appTypes';
 import { stopContinuousAlert } from '../engines/audioEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { trueNowMs } from '../engines/trueClock';
 import { rollOverHydrationHistoryIfNeeded } from '../utils/appHelpers/hydration';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
@@ -150,7 +151,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
 
   /** Today's key; stays on the newest entry if the clock date moved back. */
   const waterDayKey = () => {
-    const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
+    const todayIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(trueNowMs()));
     const history = p.hydrationHistoryRef.current;
     const lastKey = history[history.length - 1]?.dateKey ?? '';
     return lastKey > todayIso ? lastKey : todayIso;
@@ -158,7 +159,8 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
 
   const handleLogWaterCup = useCallback(
     (options?: LogWaterCupOptions) => {
-      const todayIso = options?.dateKey ?? waterDayKey();
+      const alertDate = options?.alertKey?.match(/_(\d{4}-\d{2}-\d{2})_/)?.[1];
+      const todayIso = options?.dateKey ?? alertDate ?? waterDayKey();
       const slotIndex = options?.slotIndex ?? waterSlotFromKey(options?.alertKey);
       const alertOpId = waterAlertOpId(options?.alertKey);
 

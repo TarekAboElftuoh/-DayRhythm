@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { LogIn, LogOut } from 'lucide-react';
+import { LogIn, LogOut, RefreshCw } from 'lucide-react';
 import { APP_VERSION } from '../../types/dayrhythm';
-import { signInWithGoogleCalendar } from '../../services/googleCalendarAuth';
+import { getCalendarAccessToken, signInWithGoogleCalendar } from '../../services/googleCalendarAuth';
+import { isPermanentLinkAvailable } from '../../services/googleOfflineAccess';
+import { readGoogleOfflineQueue } from '../../utils/appHelpers/googleActions';
 import { CloudBackupSection } from './CloudBackupSection';
 import { SettingsCard } from './SettingsCard';
 import { GlassButton } from '../ui/GlassButton';
@@ -13,7 +15,7 @@ export const AccountSection: React.FC<{
   googleDriveSynced: boolean;
   onSyncGoogleDriveNow?: () => Promise<boolean>;
   isSyncingGoogleDrive: boolean;
-  onExportBackupJson?: () => void;
+  onExportBackupJson?: () => boolean | Promise<boolean> | void;
   onImportBackupJson?: (rawText: string) => Promise<{ ok: boolean; summaryAr: string }>;
 }> = ({
   calendarConnected,
@@ -42,20 +44,42 @@ export const AccountSection: React.FC<{
     }
   };
 
+  const sessionExpired = calendarConnected && !isPermanentLinkAvailable() && !getCalendarAccessToken();
+  const pendingCount = calendarConnected ? readGoogleOfflineQueue().length : 0;
+
   return (
     <SettingsCard title="الحساب والنسخ" topic="account">
       {calendarConnected ? (
-        onSignOut && (
-          <GlassButton
-            variant="danger"
-            size="md"
-            onClick={onSignOut}
-            className="w-full min-h-[44px]"
-          >
-            <LogOut strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>فصل حساب <bdi dir="ltr">Google</bdi></span>
-          </GlassButton>
-        )
+        <div className="space-y-2">
+          {sessionExpired && (
+            <GlassButton
+              variant="primary"
+              size="md"
+              disabled={isSigningIn}
+              onClick={() => void handleSignIn()}
+              className="w-full min-h-[44px]"
+            >
+              <RefreshCw strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{isSigningIn ? 'جارٍ التجديد...' : <>تجديد جلسة <bdi dir="ltr">Google</bdi></>}</span>
+            </GlassButton>
+          )}
+          {pendingCount > 0 && (
+            <p className="dr-phone-meta text-xs text-[var(--dr-warning)] text-start">
+              يوجد <bdi dir="ltr">{pendingCount}</bdi> تعديلات معلّقة — جدّد الجلسة قبل فصل الحساب لتفادي فقدها.
+            </p>
+          )}
+          {onSignOut && (
+            <GlassButton
+              variant="danger"
+              size="md"
+              onClick={onSignOut}
+              className="w-full min-h-[44px]"
+            >
+              <LogOut strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>فصل حساب <bdi dir="ltr">Google</bdi></span>
+            </GlassButton>
+          )}
+        </div>
       ) : (
         <div className="space-y-2 text-start">
           <div className="space-y-1">

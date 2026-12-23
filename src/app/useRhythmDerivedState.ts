@@ -23,6 +23,7 @@ import { useDayTasks } from '../components/dashboard/useDayTasks';
 import { useDayTaskViews } from './useDayTaskViews';
 import { weekdayOfIso } from '../engines/prayer/prayerWindows';
 import { persistedSetter } from '../utils/persistedSetter';
+import { trueNowMs } from '../engines/trueClock';
 import { saveChats } from './saveChats';
 import { bootCalendarEvents, bootCalendarList, bootGmailDigest, bootGmailScanned } from './workspaceBootCache';
 
@@ -88,7 +89,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   }, [activeLocation.timeZone, p.lifeProfile.currentTimeZone]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const todayCairoIso = useMemo(() => getDateIsoInTimeZone(activeTimeZone), [activeTimeZone, p.nowTickMin]);
+  const todayCairoIso = useMemo(() => getDateIsoInTimeZone(activeTimeZone, new Date(trueNowMs())), [activeTimeZone, p.nowTickMin]);
 
   const weatherDayRef = useRef('');
   useEffect(() => {
@@ -112,7 +113,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   );
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const todayCalendarMeta: TodayCalendarMeta = useMemo(() => getTodayCalendarMeta(activeTimeZone), [activeTimeZone, todayCairoIso]);
+  const todayCalendarMeta: TodayCalendarMeta = useMemo(() => getTodayCalendarMeta(activeTimeZone, new Date(trueNowMs())), [activeTimeZone, todayCairoIso]);
 
   const tomorrowInfo = useMemo(() => {
     const tz = activeLocation.timeZone ?? p.lifeProfile.currentTimeZone ?? DEFAULT_TZ;

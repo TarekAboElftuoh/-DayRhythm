@@ -22,13 +22,20 @@ export function usePullToRefresh(isTodayTab: boolean, onRefresh: () => Promise<u
     let origin: { x: number; y: number } | null = null;
     let pulling = false;
     let distance = 0;
+    let rafId: number | null = null;
+    let queuedPx = 0;
 
     const reset = () => {
       // The blocking listener exists only during a valid touch, so normal scrolling stays passive.
       window.removeEventListener('touchmove', onMove);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
       origin = null;
       pulling = false;
       distance = 0;
+      queuedPx = 0;
       setPullPx(0);
     };
 
@@ -46,7 +53,13 @@ export function usePullToRefresh(isTodayTab: boolean, onRefresh: () => Promise<u
       }
       if (e.cancelable) e.preventDefault();
       distance = dy;
-      setPullPx(Math.max(0, Math.min(dy, PULL_TRIGGER_PX)));
+      queuedPx = Math.max(0, Math.min(dy, PULL_TRIGGER_PX));
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          setPullPx(queuedPx);
+        });
+      }
     }
 
     const onStart = (e: TouchEvent) => {

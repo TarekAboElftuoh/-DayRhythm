@@ -123,7 +123,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
   const cap = input.capsuleTimerState;
   const nowCard: WidgetNowCard | null = cap && cap.sourceKind !== 'none' && cap.title
     ? {
-        title: cap.title, subtitle: cap.statusLabel, emoji: cap.emoji, ...withEmojiKey(cap.emoji), kind: cap.sourceKind,
+        title: cap.sourceKind === 'medication' ? 'موعد جرعة' : cap.title, subtitle: cap.statusLabel, emoji: cap.emoji, ...withEmojiKey(cap.emoji), kind: cap.sourceKind,
         isNow: cap.isNow, targetEpochMs: cap.targetEpochMs, durationMin: Math.round((cap.durationSeconds || 0) / 60),
         time12h: cap.upcomingQueue?.[0]?.clockLabel
           || (cap.targetEpochMs > 0 ? formatMinutes12h(getNowMinutesInTimeZone(timeZone, new Date(cap.targetEpochMs)), 'ar') : ''),

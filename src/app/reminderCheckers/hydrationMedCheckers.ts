@@ -4,6 +4,7 @@ import { buildMedDayContext, isDoseTakenOn, isMedActiveOn, medDoseKeys } from '.
 import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from '../../engines/rhythm/medicationSafety';
 import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
 import { MEDICATION_FOLLOW_UP_MINUTES } from '../../types/rhythm/waveOne';
+import { addDaysIso } from '../../engines/schedule/travelPause';
 import { buildOccurrenceKey, hasFiredInSession, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
 import { wakeHydrationAlertCopy } from '../wakeHydrationAlertCopy';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
@@ -110,6 +111,40 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
         }
       }
     });
+
+    // Midnight-crossing follow-ups for yesterday's 23:30-23:59 unlogged doses.
+    const yesterdayIso = addDaysIso(ctx.todayIso, -1);
+    if (isMedActiveOn(med, yesterdayIso, p.travelState)) {
+      const yCtx = buildMedDayContext({ dateIso: yesterdayIso, prayers: p.prayers, plan: p.dailyRhythmPlan, profile: p.lifeProfile });
+      resolveMedicationDosesForDay(med, yCtx).doses.forEach((dose) => {
+        const followUpAxis = dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES;
+        if (followUpAxis < 1440 || isDoseTakenOn(med, yesterdayIso, dose.originalTime24)) return;
+        const wrappedMin = followUpAxis - 1440;
+        const occKey = medOccurrenceKey(med.id, dose, yesterdayIso);
+        const schedMs = zonedMinuteToEpochMs(yesterdayIso, dose.effectiveMin, p.activeTimeZone);
+        const inSanctuary = () => isMinuteInSanctuary({
+          minOfDay: wrappedMin, prayers: p.prayers, profile: p.lifeProfile, dateIso: ctx.todayIso, isAsleepAt: dayCtx.isAsleepAt,
+        });
+        const yFollowUp = planMedicationDoseFollowUp({
+          med, occurrenceKey: occKey, scheduledAtMs: schedMs, dateIso: yesterdayIso, doseKey: dose.originalTime24, isSanctuaryAt: inSanctuary,
+        });
+        if (!yFollowUp || inSanctuary()) return;
+        const followKey = `${yesterdayIso}:med_followup:${med.id}:${dose.originalTime24}`;
+        if (!p.firedReminderKeysRef.current.has(followKey) && ctx.canFireScheduled(yFollowUp.occurrenceKey, wrappedMin, 4)) {
+          const followSafety = buildNativeMedicationSafetyFields({ med, scheduledAtMs: yFollowUp.dueAtMs, doseFollowUp: null });
+          const fired = p.triggerTaskAlert('💊', 'medication', {
+            privacyEmoji: '💊',
+            displayTitle: `تذكير متابعة: ${med.name}`,
+            sourceLabel: 'العلاجات والأدوية · متابعة بعد 30 د',
+            medicationId: med.id,
+            medicationDoseTime24: isMulti ? dose.originalTime24 : undefined,
+            occurrenceKey: yFollowUp.occurrenceKey,
+            ...followSafety,
+          });
+          if (fired !== false) p.firedReminderKeysRef.current.add(followKey);
+        }
+      });
+    }
   });
 }
 

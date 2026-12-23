@@ -7,7 +7,8 @@ import type {
   GoogleCalendarEventItem,
   LifeProfile,
 } from '../../types/dayrhythm';
-import { DEFAULT_TZ, formatIsoTo12h } from '../../engines/prayerEngine';
+import { DEFAULT_TZ, formatIsoTo12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
 import { GlassButton } from '../ui/GlassButton';
 import { TimeRange, TimeText } from '../ui/TimeText';
 
@@ -17,8 +18,9 @@ type GlanceItem =
 
 const MAX_GLANCE_ITEMS = 3;
 
-function toSortMs(iso?: string): number {
+function toSortMs(iso?: string, tz: string = DEFAULT_TZ): number {
   if (!iso) return Number.MAX_SAFE_INTEGER;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return zonedMinuteToEpochMs(iso, 0, tz);
   const parsed = Date.parse(iso);
   return Number.isNaN(parsed) ? Number.MAX_SAFE_INTEGER : parsed;
 }
@@ -50,9 +52,15 @@ export const TodayGlance: React.FC<{
 
   const nextItems = useMemo<GlanceItem[]>(() => {
     const now = Date.now();
+    const todayIso = getDateIsoInTimeZone(tz, new Date(now));
     const upcomingEvents: GlanceItem[] = calendarEvents
       .filter((ev) => {
-        const endMs = toSortMs(ev.end ?? ev.start);
+        if (ev.isAllDay) {
+          const startDate = ev.start.slice(0, 10);
+          const endDate = (ev.end || ev.start).slice(0, 10);
+          return endDate > startDate ? endDate > todayIso : startDate >= todayIso;
+        }
+        const endMs = toSortMs(ev.end ?? ev.start, tz);
         return endMs >= now - 5 * 60_000;
       })
       .map((ev) => ({
@@ -62,7 +70,7 @@ export const TodayGlance: React.FC<{
         start: ev.start,
         end: ev.end,
         isAllDay: ev.isAllDay,
-        sortMs: toSortMs(ev.start),
+        sortMs: toSortMs(ev.start, tz),
       }));
 
     const taskItems: GlanceItem[] = pendingTasks.map((t) => {
@@ -72,7 +80,7 @@ export const TodayGlance: React.FC<{
         id: `task-${t.id}`,
         title: t.title,
         date,
-        sortMs: toSortMs(date),
+        sortMs: toSortMs(date, tz),
       };
     });
 

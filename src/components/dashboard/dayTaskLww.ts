@@ -50,12 +50,16 @@ export function applySpircTaskDelta(
  * missing from remote are dropped; local tombstones are kept until the 30-day purge.
  */
 export function mergeFirestoreSnapshot(
-  localAll: DayTask[], remoteDocs: RemoteTaskDoc[], now: number = Date.now(),
-): { nextAll: DayTask[]; resurrectedIdsToDelete: string[] } {
+  localAll: DayTask[],
+  remoteDocs: RemoteTaskDoc[],
+  now: number = Date.now(),
+  dirtyIds?: ReadonlySet<string>,
+): { nextAll: DayTask[]; resurrectedIdsToDelete: string[]; unackedLocalToUpload: DayTask[] } {
   const local = new Map(localAll.map((t) => [t.id, t] as const));
   const seen = new Set<string>();
   const nextAll: DayTask[] = [];
   const resurrectedIdsToDelete: string[] = [];
+  const unackedLocalToUpload: DayTask[] = [];
   for (const { id, data } of remoteDocs) {
     seen.add(id);
     const remote = migrateDayTask(data, id);
@@ -70,8 +74,16 @@ export function mergeFirestoreSnapshot(
     nextAll.push(winner);
     if (!remoteWins && l.deleted) resurrectedIdsToDelete.push(id);
   }
-  for (const l of localAll) if (l.deleted && !seen.has(l.id)) nextAll.push(l);
-  return { nextAll, resurrectedIdsToDelete };
+  for (const l of localAll) {
+    if (seen.has(l.id)) continue;
+    if (l.deleted) {
+      nextAll.push(l);
+    } else if (dirtyIds?.has(l.id)) {
+      nextAll.push(l);
+      unackedLocalToUpload.push(l);
+    }
+  }
+  return { nextAll, resurrectedIdsToDelete, unackedLocalToUpload };
 }
 
 export interface BackupMergeResult {

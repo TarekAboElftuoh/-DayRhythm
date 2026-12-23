@@ -12,8 +12,8 @@ import {
 import { applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeStale } from './dayTaskLww';
 import { seedTaskLists } from './dayTaskListSeed';
 import {
-  LS_LISTS, LS_TASKS, dayTaskListsDoc, dayTasksCollection, deleteTaskDoc, initializeCustomListsDoc,
-  loadLists, loadListsSeeded, loadTasks, markListsSeeded, uploadGuestTasks, writeCustomListsDoc, writeTaskDoc,
+  LS_LISTS, LS_TASKS, clearDirtyTaskIds, dayTaskListsDoc, dayTasksCollection, deleteTaskDoc, initializeCustomListsDoc,
+  loadDirtyTaskIds, loadLists, loadListsSeeded, loadTasks, markListsSeeded, uploadGuestTasks, writeCustomListsDoc, writeTaskDoc,
 } from './dayTaskStore';
 import { publishDayTask, registerDayTaskSink } from './dayTaskBus';
 import { loadRolloverMode, saveRolloverMode } from './rolloverMode';
@@ -120,8 +120,12 @@ export function useDayTasks(todayIso: string) {
           guest.tasksDone();
           commit(purgeStale(merged, Date.now()));
         } else {
-          const { nextAll, resurrectedIdsToDelete } = mergeFirestoreSnapshot(allRef.current, remote);
+          const { nextAll, resurrectedIdsToDelete, unackedLocalToUpload } = mergeFirestoreSnapshot(
+            allRef.current, remote, Date.now(), loadDirtyTaskIds()
+          );
+          clearDirtyTaskIds(remote.map((r) => r.id));
           resurrectedIdsToDelete.forEach((id) => deleteTaskDoc(uid, id));
+          unackedLocalToUpload.forEach((t) => writeTaskDoc(uid, t));
           commit(purgeStale(nextAll, Date.now()));
         }
         tasksLoaded = true;

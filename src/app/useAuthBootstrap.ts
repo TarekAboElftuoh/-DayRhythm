@@ -82,18 +82,14 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
           if (Array.isArray(cachedCal.calendars) && cachedCal.calendars.length > 0) live.current.setCalendarList(cachedCal.calendars);
           if (Array.isArray(cachedCal.events)) live.current.setCalendarEvents(cachedCal.events);
         }
-        const cachedGmail = loadOfflineWorkspaceCache<{ digestItems?: GmailDigestItem[]; scannedCount?: number; syncedIso?: string }>(OFFLINE_GMAIL_PREFIX, user.uid);
-        if (cachedGmail) {
-          if (Array.isArray(cachedGmail.digestItems)) live.current.setGmailDigest(cachedGmail.digestItems);
-          if (typeof cachedGmail.scannedCount === 'number') live.current.setGmailScannedCount(cachedGmail.scannedCount);
-          if (typeof cachedGmail.syncedIso === 'string') live.current.setGmailLastSyncedIso(cachedGmail.syncedIso);
-        }
-        const latestSyncIso = [cachedCal?.syncedAtIso, cachedGmail?.syncedIso]
-          .filter((s): s is string => typeof s === 'string' && s.length > 0)
-          .sort()
-          .pop();
-        if (latestSyncIso) live.current.setGoogleLastSyncedIso(latestSyncIso);
-        if (token && !offlineNow) void live.current.refreshWorkspace(token, { forceGmail: true });
+        try {
+          for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(OFFLINE_GMAIL_PREFIX)) localStorage.removeItem(k);
+          }
+        } catch { /* optional cleanup */ }
+        if (cachedCal?.syncedAtIso) live.current.setGoogleLastSyncedIso(cachedCal.syncedAtIso);
+        if (token && !offlineNow) void live.current.refreshWorkspace(token);
         if (token) {
           void live.current.hydrateGoogleDriveOnce(token);
         } else if (offlineNow) {
@@ -102,7 +98,7 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
           void getOrRefreshCalendarAccessToken().then((freshToken) => {
             if (freshToken) {
               live.current.onWorkspaceOnline();
-              void live.current.refreshWorkspace(freshToken, { forceGmail: true });
+              void live.current.refreshWorkspace(freshToken);
               void live.current.hydrateGoogleDriveOnce(freshToken);
             } else {
               live.current.setGoogleLinkState(linkStateAfterFailure());

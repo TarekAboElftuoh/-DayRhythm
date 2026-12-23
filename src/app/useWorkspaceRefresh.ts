@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
-import { getOrRefreshCalendarAccessToken, refreshGoogleCalendarToken } from '../services/googleCalendarAuth';
+import { getOrRefreshCalendarAccessToken, refreshGoogleCalendarToken, signInWithGoogleCalendar } from '../services/googleCalendarAuth';
 import { isPermanentLinkAvailable, startPermanentLink, type GoogleLinkState } from '../services/googleOfflineAccess';
 import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 
@@ -40,29 +40,21 @@ export function useWorkspaceRefresh({
         }
         return;
       }
-      const tasks: Promise<unknown>[] = [
-        fetchCalendarEvents(effectiveToken),
-      ];
-      const shouldAutoScanGmail =
-        Boolean(options?.forceGmail) ||
-        (!gmailNeedsReauthRef.current && Date.now() - lastGmailAutoScanMsRef.current >= 5 * 60_000);
-      if (shouldAutoScanGmail) {
-        lastGmailAutoScanMsRef.current = Date.now();
-        tasks.push(fetchGmailDigest(effectiveToken, { silent: !options?.forceGmail }));
-      }
-      await Promise.all(tasks);
+      await fetchCalendarEvents(effectiveToken);
     },
-    [authUser, needsAuth, fetchCalendarEvents, fetchGmailDigest, gmailNeedsReauthRef, lastGmailAutoScanMsRef, setGoogleLinkState]
+    [authUser, needsAuth, fetchCalendarEvents, setGoogleLinkState]
   );
 
   const handleRefreshWorkspaceToken = useCallback(async () => {
     setIsRefreshingWorkspaceToken(true);
     try {
-      // Renew is silent; without a usable link it goes to the one-tap link consent, never a sign-in popup.
-      const res = await refreshGoogleCalendarToken();
+      let res = await refreshGoogleCalendarToken();
       if (!res && authUser && isPermanentLinkAvailable()) {
         await startPermanentLink({ uid: authUser.uid, loginHint: authUser.email });
         return;
+      }
+      if (!res && authUser && !isPermanentLinkAvailable()) {
+        res = await signInWithGoogleCalendar();
       }
       if (res) {
         setAuthUser(res.user);
@@ -70,8 +62,9 @@ export function useWorkspaceRefresh({
         onWorkspaceOnline();
         setGmailNeedsReauth(false);
         setGmailError('');
-        await refreshWorkspace(res.accessToken, { forceGmail: true });
-        showToast('🔄 تم تجديد ربط Google ومزامنة التقويم والمهام ✓', 'success');
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('dayrhythm:google-token-refreshed'));
+        await refreshWorkspace(res.accessToken);
+        showToast('🔄 تم تجديد جلسة Google ومزامنة التقويم ✓', 'success');
       }
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'تعذر تجديد رمز Google Workspace الآن.', 'error');

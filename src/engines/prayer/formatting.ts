@@ -167,7 +167,8 @@ export function formatIsoTo12h(
   const safeTz = options?.timeZone || DEFAULT_TZ;
   const info = parseIsoToTimeZoneInfo(isoStr, safeTz);
   const todayIso = getDateIsoInTimeZone(safeTz);
-  const tomorrowIso = getDateIsoInTimeZone(safeTz, new Date(Date.now() + 86_400_000));
+  const [ty, tm, td] = todayIso.split('-').map(Number);
+  const tomorrowIso = new Date(Date.UTC(ty, tm - 1, td + 1)).toISOString().slice(0, 10);
 
   const dayLabel =
     info.dateIso === todayIso

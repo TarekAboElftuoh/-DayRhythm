@@ -226,6 +226,7 @@ function flushAllCloudSettingsSaves(): Promise<unknown> {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => void flushAllCloudSettingsSaves());
+  window.addEventListener('online', () => void flushAllCloudSettingsSaves());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') void flushAllCloudSettingsSaves();
   });

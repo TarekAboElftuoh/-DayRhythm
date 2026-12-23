@@ -60,6 +60,7 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
       const saved = await inFlight;
       return saved && pending ? flush() : saved;
     }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
     const batch = pending;
     if (!batch) return true;
     pending = null;
@@ -102,6 +103,10 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
       settleAcknowledgements(batchAcknowledgements, false);
       return false;
     }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      acknowledgements = [...batchAcknowledgements, ...acknowledgements];
+      return false;
+    }
     consecutiveFailures += 1;
     if (consecutiveFailures <= maxRetries) {
       acknowledgements = [...batchAcknowledgements, ...acknowledgements];
@@ -114,6 +119,13 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
     }
     return false;
   };
+
+  const onOnline = () => {
+    if (!pending) return;
+    consecutiveFailures = 0;
+    void flush();
+  };
+  if (typeof window !== 'undefined') window.addEventListener('online', onOnline);
 
   return {
     enqueue: (patch) => {
@@ -128,6 +140,7 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
     dispose: () => {
       disposedCycle += 1;
       clearTimer();
+      if (typeof window !== 'undefined') window.removeEventListener('online', onOnline);
       cancelInFlight?.();
       const waiting = acknowledgements;
       acknowledgements = [];

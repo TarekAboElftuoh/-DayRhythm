@@ -4,7 +4,7 @@ import type { CreativeCadence } from '../types/dayrhythm';
 // Behaviour here is byte-for-byte the same as the copies these replaced.
 
 export const DATE_KEY_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
-export const TIME_24_RE = /^[0-2][0-9]:[0-5][0-9]$/;
+export const TIME_24_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 export const VALID_CADENCES: readonly CreativeCadence[] = ['daily', 'weekly', 'monthly'];
 

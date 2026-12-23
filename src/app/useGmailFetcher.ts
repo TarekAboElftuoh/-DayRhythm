@@ -115,12 +115,6 @@ export function useGmailAndWorkspace({
         onWorkspaceOnline(syncedIso);
         setGmailScannedCount(scannedCount);
         setGmailDigest(digestItems);
-        const activeUid = localStorage.getItem(ACTIVE_UID_STORAGE_KEY);
-        saveOfflineWorkspaceCache(OFFLINE_GMAIL_PREFIX, activeUid, {
-          digestItems,
-          scannedCount,
-          syncedIso,
-        });
       };
 
       try {

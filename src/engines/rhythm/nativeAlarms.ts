@@ -14,6 +14,7 @@ import { buildOccurrenceKey } from './occurrenceKey';
 import type { NativeMedicationSafetyFields } from '../../services/nativeBridgeTypes';
 import { MEDICATION_FOLLOW_UP_MINUTES } from '../../types/rhythm/waveOne';
 import { wrap1440 } from './constants';
+import { addDaysIso } from '../schedule/travelPause';
 import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
 import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from './medicationSafety';
 import {
@@ -85,7 +86,9 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
       const alarmDoseId = med.doseAnchors?.[dose.originalTime24]
         ? `anchor_${dose.originalTime24}`
         : `${dose.effectiveTime24}${dose.collides ? `_${dose.originalTime24}` : ''}`;
-      const followUpMin = wrap1440(dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES);
+      const followUpAxisMin = dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES;
+      const followUpMin = wrap1440(followUpAxisMin);
+      const followUpDateIso = followUpAxisMin >= 1440 ? addDaysIso(params.todayIso, 1) : params.todayIso;
       const doseFollowUp = planMedicationDoseFollowUp({
         med,
         occurrenceKey,
@@ -93,12 +96,12 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
         dateIso: params.todayIso,
         doseKey: dose.originalTime24,
         isSanctuaryAt: (dueAtMs) =>
-          params.isSilencedAt(followUpMin, dueAtMs) ||
+          params.isSilencedAt(followUpAxisMin, dueAtMs) ||
           isMinuteInSanctuary({
             minOfDay: followUpMin,
             prayers: params.anchorCtx?.prayers,
             profile: params.anchorCtx?.profile,
-            dateIso: params.todayIso,
+            dateIso: followUpDateIso,
           }),
       });
       const safety = buildNativeMedicationSafetyFields({ med, scheduledAtMs: triggerAtMs, doseFollowUp });

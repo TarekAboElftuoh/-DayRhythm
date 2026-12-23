@@ -133,6 +133,7 @@ export function mergeHabitLists(local: DynamicHabit[], incoming: DynamicHabit[],
       const other = secondary.find((o) => o.id === h.id);
       return other && other !== h ? mergeHabit(h, other) : h;
     });
-  const unseen = next.some((h) => hasUnseenHabit(h, incoming.find((o) => o.id === h.id)));
+  const deletedInIncoming = incoming.some((h) => deleted.includes(h.id));
+  const unseen = deletedInIncoming || next.some((h) => hasUnseenHabit(h, incoming.find((o) => o.id === h.id)));
   return { next, unseen };
 }

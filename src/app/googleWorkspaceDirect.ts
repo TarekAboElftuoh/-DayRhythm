@@ -70,7 +70,7 @@ export async function executeCalendarDirect(
       if (!r.ok) throw directError('تعذر إنشاء الحدث في Google Calendar.', r.status);
       const created = (await r.json()) as { id?: string; htmlLink?: string };
       directResults.push({ operation: 'create', title: act.title, status: 'created', id: created.id, htmlLink: created.htmlLink });
-    } else if (act.operation === 'update' && act.eventId) {
+    } else if ((act.operation === 'update' || act.operation === 'shift') && act.eventId) {
       const body: Record<string, unknown> = { summary: act.title };
       if (act.description !== undefined) body.description = act.description;
       if (act.dateIso && act.startTime24) {
@@ -96,7 +96,7 @@ export async function executeCalendarDirect(
       if (!r.ok) throw directError('تعذر تحديث الحدث في Google Calendar.', r.status);
       const updated = (await r.json()) as { id?: string; htmlLink?: string };
       directResults.push({
-        operation: 'update', title: act.title, status: 'updated', id: updated.id || act.eventId, htmlLink: updated.htmlLink,
+        operation: act.operation, title: act.title, status: 'updated', id: updated.id || act.eventId, htmlLink: updated.htmlLink,
       });
     }
   }

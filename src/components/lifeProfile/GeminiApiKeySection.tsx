@@ -48,6 +48,11 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
     const def = resetGeminiApiKey();
     setApiKeyInput(def);
     window.dispatchEvent(new CustomEvent('dayrhythm:gemini-key-updated'));
+    if (!def) {
+      setKeyFeedback({ tone: 'error', text: 'تم مسح المفتاح — أضف مفتاح Gemini API لتفعيل المساعد' });
+      setTestResult({ ok: false, error: 'لا يوجد مفتاح' });
+      return;
+    }
     setIsTestingKey(true);
     try {
       const status = await checkGeminiStatus(true);

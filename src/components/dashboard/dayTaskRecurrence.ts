@@ -71,7 +71,9 @@ export function nextOccurrenceIso(rec: TaskRecurrence, baseIso: string, complete
   let next: string;
 
   if (rec.basis === 'completion') {
-    next = addDaysIso(completedIso, step);
+    if (rec.freq === 'weekly') next = addDaysIso(completedIso, step * 7);
+    else if (rec.freq === 'monthly') next = nextMonthlySchedule(completedIso, completedIso, step);
+    else next = addDaysIso(completedIso, step);
   } else {
     const afterIso = baseIso >= completedIso ? baseIso : completedIso;
     if (rec.freq === 'daily') next = nextDailySchedule(baseIso, afterIso, step);

@@ -24,10 +24,15 @@ export function isLiveTransition(
     return nowMin === triggerMin;
   }
   const effectivePrev = nowMin < prevMin ? -1 : prevMin;
+  // Egypt DST spring-forward jumps 23:59 -> 01:00 (or 00:00 -> 01:00); catch skipped 00:00-00:59 triggers.
+  const isSpringForwardJump =
+    (prevMin >= 1435 && nowMin >= 60 && nowMin <= 60 + maxLagMin) ||
+    (nowMin - prevMin >= 60 && nowMin - prevMin <= 60 + maxLagMin);
+  const allowedLag = isSpringForwardJump ? 60 + maxLagMin : maxLagMin;
   return (
     effectivePrev < triggerMin &&
     nowMin >= triggerMin &&
-    nowMin - triggerMin <= maxLagMin
+    nowMin - triggerMin <= allowedLag
   );
 }
 

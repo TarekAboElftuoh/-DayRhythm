@@ -92,7 +92,6 @@ export async function apiStreamGeminiChatClient(
 
   const route: GeminiRoute = routeForChat(userMessage);
   const quota = quotaForKey(apiKey);
-  const budget = { remaining: 2 };
   const { systemInstruction, memoriesAppliedCount } = buildChatSystemInstruction(payload, { lean: route === 'fast' });
   const contents: GeminiContent[] = [
     ...normalizeGeminiHistory(payload.history),
@@ -107,9 +106,10 @@ export async function apiStreamGeminiChatClient(
       contents, context: { payload, now: new Date(startedAt) }, signal: handlers.signal,
       generate: async (conversation, includeRead, activeModel) => {
         const models = activeModel ? [activeModel] : modelOrder;
+        const hopBudget = { remaining: Math.max(3, models.length) };
         let ready = quota.ready(models);
         const busy = quota.earliest(models);
-        if (!ready.length && busy && budget.remaining === 2 && busy.retryAt < deadline - GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS) {
+        if (!ready.length && busy && !activeModel && busy.retryAt < deadline - GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS) {
           handlers.onStatus?.(busy.message);
           await waitForQuota(busy.retryAt - Date.now(), handlers.signal);
           if (getGeminiApiKey() !== apiKey) throw new Error('تغيّر المفتاح. أعد إرسال الرسالة.');
@@ -119,7 +119,7 @@ export async function apiStreamGeminiChatClient(
         let lastError: unknown;
         let retryAsJson: string | undefined;
         let limited: GeminiBusyError | undefined;
-        while (budget.remaining && Date.now() < deadline) {
+        while (hopBudget.remaining && Date.now() < deadline) {
           handlers.signal?.throwIfAborted();
           const model = retryAsJson ?? ready.shift();
           if (!model) break;
@@ -127,14 +127,14 @@ export async function apiStreamGeminiChatClient(
             contents: conversation,
             systemInstruction: { parts: [{ text: systemInstruction }] },
             generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
-            tools: getGeminiChatTools(includeRead && budget.remaining > 1),
+            tools: getGeminiChatTools(includeRead),
           };
           let roundUsage: GeminiUsageMetadata | undefined;
           let streamedLive = false;
           try {
             const receive = retryAsJson ? fetchGeminiChatNonStream : readChatStream;
             const parts = await receive({
-              body, apiKey, model, route, deadline, budget, signal: handlers.signal,
+              body, apiKey, model, route, deadline, budget: hopBudget, signal: handlers.signal,
               onUsageMetadata: (u) => { if (u) roundUsage = u; },
               onTextDelta: retryAsJson ? undefined : (delta) => {
                 streamedLive = true;

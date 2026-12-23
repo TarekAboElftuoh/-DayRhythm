@@ -155,6 +155,8 @@ export function applyUnifiedQuickActionWithStatus(
     return 'noop';
   }
   if (entry.kind === 'toggle_habit' && entry.habitId) {
+    const entryDate = (entry as { dateKey?: string }).dateKey;
+    if (entryDate && entryDate !== deps.todayIso) return 'noop';
     const habit = deps.habits?.find((h) => h.id === entry.habitId);
     if (habit && deps.toggleHabitToday && habit.completedDates.includes(deps.todayIso) !== entry.completed) {
       deps.toggleHabitToday(habit.id);

@@ -36,8 +36,14 @@ export function useAlertSnoozeHandler(p: {
       blockId?: string;
       dayTaskId?: string;
       habitId?: string;
+      occurrenceKey?: string;
       bypassSanctuary?: boolean;
       soundFamily?: PersistentAlertItem['soundFamily'];
+      soundRule?: PersistentAlertItem['soundRule'];
+      earliestSafeDoseAtMs?: PersistentAlertItem['earliestSafeDoseAtMs'];
+      minimumDoseIntervalMinutes?: PersistentAlertItem['minimumDoseIntervalMinutes'];
+      remainingDoses?: PersistentAlertItem['remainingDoses'];
+      doseFollowUp?: PersistentAlertItem['doseFollowUp'];
     }
   ) => void;
   onAfterSnooze?: (snoozed: PersistentAlertItem) => boolean;
@@ -90,6 +96,12 @@ export function useAlertSnoozeHandler(p: {
           blockId: alertItem.blockId,
           dayTaskId: alertItem.dayTaskId,
           habitId: alertItem.habitId,
+          occurrenceKey: alertItem.occurrenceKey,
+          earliestSafeDoseAtMs: alertItem.earliestSafeDoseAtMs,
+          minimumDoseIntervalMinutes: alertItem.minimumDoseIntervalMinutes,
+          remainingDoses: alertItem.remainingDoses,
+          doseFollowUp: alertItem.doseFollowUp,
+          soundRule: alertItem.soundRule,
           soundFamily: alertItem.soundFamily ?? resolveKeyedSoundFamily(alertItem.occurrenceKey, alertItem.emoji, alertItem.title),
           // A snoozed bedtime/suhoor/wake alert must ring again, not drop into the sleep inbox.
           // An unanswered (localOnly) bedtime card does not: it would re-ring all night.
@@ -98,7 +110,15 @@ export function useAlertSnoozeHandler(p: {
             (alertItem.blockId === 'sleep_alarm' && !options?.localOnly),
         });
       }, safeMin * 60_000);
-      snoozeTargetMap.set(timerId, { blockId: alertItem.blockId, taskId: alertItem.taskId, habitId: alertItem.habitId, dayTaskId: alertItem.dayTaskId });
+      snoozeTargetMap.set(timerId, {
+        blockId: alertItem.blockId,
+        taskId: alertItem.taskId,
+        habitId: alertItem.habitId,
+        dayTaskId: alertItem.dayTaskId,
+        medicationId: alertItem.medicationId,
+        medicationDoseTime24: alertItem.medicationDoseTime24,
+        occurrenceKey: alertItem.occurrenceKey,
+      });
       snoozeTimersRef.current.push(timerId);
       if (!options?.localOnly) {
         triggerHapticWaveform('water_cup');

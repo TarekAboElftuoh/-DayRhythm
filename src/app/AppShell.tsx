@@ -13,6 +13,11 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen';
 import type { AppControllerModel } from './useAppController';
 
+const DashboardPullIndicator: React.FC<{ active: boolean; onRefresh: () => Promise<unknown> }> = ({ active, onRefresh }) => {
+  const { pullPx, refreshing } = usePullToRefresh(active, onRefresh);
+  return <PullIndicator pullPx={pullPx} refreshing={refreshing} />;
+};
+
 export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
     themeWaveDirection, activeTab, handleSelectTab, 
@@ -39,7 +44,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     setIsPomodoroModalOpen, setIsTravelModalOpen, setPersistentAlert, setPomodoro,
     sunlightSettings, todayCairoIso, travelState, triggerTaskAlert, handleToggleLowEnergyToday, lowEnergyActive,
   } = a;
-  const { pullPx, refreshing } = usePullToRefresh(a.activeTab === 'dashboard', () => a.refreshWorkspace());
   const handleToggleLanguage = () => setLanguage((l: 'ar' | 'en') => (l === 'ar' ? 'en' : 'ar'));
   const borderless = supportsBorderlessWindow();
   const keyboardOpen = useMobileKeyboardOpen();
@@ -123,7 +127,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         syncPulseSeq={syncPulseSeq}
       />
 
-      <PullIndicator pullPx={pullPx} refreshing={refreshing} />
+      <DashboardPullIndicator active={activeTab === 'dashboard'} onRefresh={() => a.refreshWorkspace()} />
 
       <Toast message={toastMessage} tone={toastTone} onDismiss={() => showToast('')} />
       <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />

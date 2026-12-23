@@ -162,7 +162,15 @@ export function useTimelineModel({
   );
 
   const tomorrowEvents = useMemo(
-    () => calendarEvents.filter((ev) => getEventCairoDateIso(ev.start) === tomorrowCairoIso && !isRoutineEvent(ev)).sort((a, b) => a.start.localeCompare(b.start)),
+    () => calendarEvents.filter((ev) => {
+      if (isRoutineEvent(ev)) return false;
+      const startIso = getEventCairoDateIso(ev.start);
+      if (ev.isAllDay && ev.end) {
+        const endIso = getEventCairoDateIso(ev.end);
+        if (endIso > startIso) return tomorrowCairoIso >= startIso && tomorrowCairoIso < endIso;
+      }
+      return startIso === tomorrowCairoIso;
+    }).sort((a, b) => a.start.localeCompare(b.start)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [calendarEvents, tomorrowCairoIso, isRoutineEvent]
   );

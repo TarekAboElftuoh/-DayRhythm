@@ -4,17 +4,10 @@ import { auth } from '../firebase/core';
 export const CALENDAR_SCOPES = [
   'https://www.googleapis.com/auth/calendar.events',
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/tasks',
-  'https://www.googleapis.com/auth/gmail.readonly',
   'https://www.googleapis.com/auth/drive.appdata',
 ];
 
-export const CORE_CALENDAR_SCOPES = [
-  'https://www.googleapis.com/auth/calendar.events',
-  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/tasks',
-  'https://www.googleapis.com/auth/drive.appdata',
-];
+export const CORE_CALENDAR_SCOPES = [...CALENDAR_SCOPES];
 
 export function buildGoogleProvider(scopes: readonly string[], loginHint?: string | null): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();

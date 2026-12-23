@@ -9,6 +9,10 @@ const ARABIZI: Record<string, string> = {
   elsa3a: 'الساعه', elgom3a: 'الجمعه', youm: 'يوم',
   '3ed': 'عد', gadwal: 'جدول', gadwaly: 'جدولي', wareeny: 'وريني', mohema: 'مهمه',
   kol: 'كل', yom: 'يوم', wala: 'ولا', a5er: 'اخر',
+  el3elag: 'العلاج', '3elag': 'علاج', dawa: 'دواء', gora3a: 'جرعه', gor3a: 'جرعه',
+  '5adt': 'خدت', khadt: 'خدت', '5adto': 'خدته', khadto: 'خدته',
+  neseet: 'نسيت', neset: 'نسيت', emsa7: 'امسح', sheel: 'شيل', elghy: 'الغي',
+  salah: 'صلاه', salat: 'صلاه', adhan: 'اذان', azan: 'اذان',
 };
 
 export function normalizeEgyptian(text: string): string {

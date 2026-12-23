@@ -34,7 +34,9 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
         return;
       }
       if (!hasPermanentLink(p.authUser!.uid)) {
-        if (force) p.setGoogleLinkState((prev) => (getCalendarAccessToken() ? 'online' : prev === 'revoked' ? prev : 'unlinked'));
+        if (force || !getCalendarAccessToken()) {
+          p.setGoogleLinkState((prev) => (getCalendarAccessToken() ? 'online' : prev === 'revoked' ? prev : 'unlinked'));
+        }
         return;
       }
       if (!force && !isCalendarTokenExpiringSoon(5 * 60_000)) return;
@@ -54,7 +56,7 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
       void renewIfNeeded(true);
     }
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
-    const id = isMobile ? window.setInterval(() => void renewIfNeeded(false), 60_000) : undefined;
+    const id = isMobile && hasPermanentLink(p.authUser.uid) ? window.setInterval(() => void renewIfNeeded(false), 60_000) : undefined;
     const onVisible = () => { if (document.visibilityState === 'visible') void renewIfNeeded(false); };
     const onOffline = () => p.setGoogleLinkState('offline');
     const onOnline = () => {
@@ -75,38 +77,17 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
   }, [p.authUser, p.needsAuth, p.googleLinkState, p.refreshWorkspace]);
 
   useEffect(() => {
-    if (!p.authUser || p.needsAuth || p.gmailNeedsReauth) return;
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && navigator.onLine !== false && getCalendarAccessToken()) {
-        void p.fetchGmailDigest(undefined, { silent: true });
-      }
-    }, 10 * 60_000);
-
+    if (!p.authUser || p.needsAuth) return;
     const handleOnlineReconnect = () => {
       p.gmailRetryAttemptRef.current = 0;
       p.clearGmailRetryTimers();
       if (!getCalendarAccessToken() && !hasPermanentLink(p.authUser?.uid)) return;
       void p.refreshWorkspace(undefined, { forceGmail: false });
     };
-
-    const handleVisibilityResume = () => {
-      if (
-        document.visibilityState === 'visible' &&
-        navigator.onLine !== false &&
-        Date.now() - p.lastGmailAutoScanMsRef.current >= 10 * 60_000 &&
-        getCalendarAccessToken()
-      ) {
-        void p.fetchGmailDigest(undefined, { silent: true });
-      }
-    };
-
     window.addEventListener('online', handleOnlineReconnect);
-    document.addEventListener('visibilitychange', handleVisibilityResume);
     return () => {
-      window.clearInterval(intervalId);
       window.removeEventListener('online', handleOnlineReconnect);
-      document.removeEventListener('visibilitychange', handleVisibilityResume);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.authUser, p.needsAuth, p.gmailNeedsReauth, p.googleLinkState, p.fetchGmailDigest, p.refreshWorkspace, p.clearGmailRetryTimers]);
+  }, [p.authUser, p.needsAuth, p.googleLinkState, p.refreshWorkspace, p.clearGmailRetryTimers]);
 }

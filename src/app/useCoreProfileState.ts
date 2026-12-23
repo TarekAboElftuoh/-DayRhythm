@@ -4,6 +4,7 @@ import { DEFAULT_DEVICE_SETTINGS, type OnePlusDeviceSettings } from '../firebase
 import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
 import { DEFAULT_TZ, getDateIsoInTimeZone, getNowMinutesInTimeZone, setActiveTimeZone } from '../engines/prayerEngine';
+import { trueNowMs } from '../engines/trueClock';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
 import { readMigratedStorageBundle, TRAVEL_STATE_STORAGE_KEY } from './coreStorage';
@@ -58,14 +59,14 @@ export function useCoreProfileState() {
   const fastingOverride = resolveFastingOverride(
     fasting.value,
     fasting.dateKey,
-    getDateIsoInTimeZone(activeZone)
+    getDateIsoInTimeZone(activeZone, new Date(trueNowMs()))
   );
   const [isLifeProfileModalOpen, setIsLifeProfileModalOpen] = useState(false);
   const [isDetectingGps, setIsDetectingGps] = useState(false);
   const [locationResolutionState, setLocationResolutionState] = useState<
     'idle' | 'resolving_gps' | 'gps_locked' | 'timezone_fallback'
   >('idle');
-  const [nowTickMin, setNowTickMin] = useState<number>(() => getNowMinutesInTimeZone(activeZone));
+  const [nowTickMin, setNowTickMin] = useState<number>(() => getNowMinutesInTimeZone(activeZone, new Date(trueNowMs())));
 
   return {
     travelState, setTravelState, deviceSettings, setDeviceSettings, lifeProfile, setLifeProfile,

@@ -66,6 +66,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
 
       const deleteAct = actions.find((a) => a.operation === 'delete' && a.eventId);
       let undoSnap: DeletedWorkspaceSnapshot | undefined;
+      let deletedBackup: GoogleCalendarEventItem[] = [];
       if (deleteAct) {
         const existingEv = p.calendarEvents.find((e) => e.id === deleteAct.eventId);
         const startInfo = existingEv?.start ? parseIsoToTimeZoneInfo(existingEv.start, p.activeTimeZone) : null;
@@ -89,6 +90,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
         };
         const deleteIds = new Set(actions.filter((a) => a.operation === 'delete' && a.eventId).map((a) => a.eventId!));
         if (deleteIds.size > 0) {
+          deletedBackup = p.calendarEvents.filter((ev) => deleteIds.has(ev.id));
           p.setCalendarEvents((prev) => prev.filter((ev) => !deleteIds.has(ev.id)));
           actions.filter((a) => a.operation === 'delete' && a.eventId).forEach((a) => {
             const bId = `gcal_${a.calendarId || 'primary'}_${a.eventId}`;
@@ -101,41 +103,51 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
 
       if (token) {
         let serverHandled = false;
-        if (options?.silent && actions.every((act) => act.operation === 'update' && act.eventId)) {
-          results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized, notify);
-          if (results.length !== actions.length) throw new Error('تعذر تحديث الحدث في Google Calendar.');
-          serverHandled = true;
-        } else try {
-          const firebaseIdToken = await getFirebaseIdToken();
-          if (!firebaseIdToken) throw new Error('Firebase session missing');
-          const { ok, status, data } = await apiFetchJson<{ results?: CalendarExecutionResult[]; error?: string }>(
-            '/api/calendar/execute',
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`,
-                'X-Firebase-Id-Token': firebaseIdToken,
-                ...(p.firebaseUser?.uid ? { 'x-user-uid': p.firebaseUser.uid } : {}),
-                'x-client-id': p.clientIdRef.current,
-                'x-time-zone': p.activeTimeZone,
-              },
-              body: JSON.stringify({ actions, undoSnapshot: undoSnap }),
+        try {
+          if (options?.silent && actions.every((act) => (act.operation === 'update' || act.operation === 'shift') && act.eventId)) {
+            results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized, notify);
+            if (results.length !== actions.length) throw new Error('تعذر تحديث الحدث في Google Calendar.');
+            serverHandled = true;
+          } else try {
+            const firebaseIdToken = await getFirebaseIdToken();
+            if (!firebaseIdToken) throw new Error('Firebase session missing');
+            const { ok, status, data } = await apiFetchJson<{ results?: CalendarExecutionResult[]; error?: string }>(
+              '/api/calendar/execute',
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${token}`,
+                  'X-Firebase-Id-Token': firebaseIdToken,
+                  ...(p.firebaseUser?.uid ? { 'x-user-uid': p.firebaseUser.uid } : {}),
+                  'x-client-id': p.clientIdRef.current,
+                  'x-time-zone': p.activeTimeZone,
+                },
+                body: JSON.stringify({ actions, undoSnapshot: undoSnap }),
+              }
+            );
+            if (!ok) {
+              if (status === 401) {
+                p.handleWorkspaceUnauthorized();
+                notify('انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى بضغطة واحدة', 'warning');
+              }
+              await p.fetchCalendarEvents(token);
+              throw Object.assign(new Error(data.error || 'تعذر تنفيذ التعديلات على Google Calendar.'), { status });
             }
-          );
-          if (!ok) {
-            if (status === 401) {
-              p.handleWorkspaceUnauthorized();
-              notify('انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى بضغطة واحدة', 'warning');
-            }
-            await p.fetchCalendarEvents(token);
-            throw Object.assign(new Error(data.error || 'تعذر تنفيذ التعديلات على Google Calendar.'), { status });
+            results = Array.isArray(data.results) ? data.results : [];
+            serverHandled = true;
+          } catch {
+            results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized, notify);
+            serverHandled = true;
           }
-          results = Array.isArray(data.results) ? data.results : [];
-          serverHandled = true;
-        } catch {
-          results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized, notify);
-          serverHandled = true;
+        } catch (execErr) {
+          if (deletedBackup.length > 0) {
+            p.setCalendarEvents((prev) => {
+              const existing = new Set(prev.map((e) => e.id));
+              return [...prev, ...deletedBackup.filter((e) => !existing.has(e.id))].sort((a, b) => a.start.localeCompare(b.start));
+            });
+          }
+          throw execErr;
         }
 
         if (serverHandled) {

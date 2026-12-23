@@ -111,8 +111,13 @@ export function computeEventRangeInTimeZone(
         ? Math.round(durationMinutes)
         : 30;
 
-  const startOffset = getTimeZoneOffsetString(safeTz, new Date(`${baseDate}T12:00:00Z`));
-  const startStr = `${baseDate}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:00${startOffset}`;
+  const hhStr = String(hh).padStart(2, '0');
+  const mmStr = String(mm).padStart(2, '0');
+  const approxStart = new Date(`${baseDate}T${hhStr}:${mmStr}:00Z`);
+  const pass1Offset = getTimeZoneOffsetString(safeTz, approxStart);
+  const pass1Ms = new Date(`${baseDate}T${hhStr}:${mmStr}:00${pass1Offset}`).getTime();
+  const startOffset = getTimeZoneOffsetString(safeTz, new Date(pass1Ms));
+  const startStr = `${baseDate}T${hhStr}:${mmStr}:00${startOffset}`;
   const startMs = new Date(startStr).getTime();
   const endMs = startMs + duration * 60_000;
 
@@ -135,7 +140,7 @@ export function computeEventRangeInTimeZone(
   const ehh = ehhRaw === '24' ? '00' : ehhRaw;
   const emm = endParts.find((p) => p.type === 'minute')?.value ?? '00';
   const endDateIso = `${ey}-${em}-${ed}`;
-  const endOffset = getTimeZoneOffsetString(safeTz, new Date(`${endDateIso}T12:00:00Z`));
+  const endOffset = getTimeZoneOffsetString(safeTz, new Date(endMs));
   const endStr = `${endDateIso}T${ehh}:${emm}:00${endOffset}`;
 
   return { startDateTime: startStr, endDateTime: endStr };

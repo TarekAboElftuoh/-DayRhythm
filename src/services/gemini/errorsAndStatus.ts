@@ -94,8 +94,8 @@ export async function checkGeminiStatus(forceProbe = false): Promise<GeminiConne
 
     if (res.status === 429 || res.status === 503) {
       return {
-        ok: true,
-        connected: true,
+        ok: false,
+        connected: false,
         status: 'degraded',
         model: resolveGeminiModelOrder('fast')[0],
         latencyMs: roundTrip,

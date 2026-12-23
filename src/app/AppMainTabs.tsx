@@ -71,6 +71,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         )}
         {activeTab === 'mobile' && (
           <TabPanel key="tab-mobile">
+          <ErrorBoundary sectionTitle="معاينة الهاتف" compact>
           <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><MobilePreviewView
             activeLocation={activeLocation}
             onRefreshGps={handleDetectGpsLocation}
@@ -115,12 +116,13 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             isCheckingUpdates={isCheckingUpdates}
             availableUpdate={availableUpdate}
             firestoreSynced={firestoreSynced || googleDriveSynced}
-          /></Suspense>
+          /></Suspense></ErrorBoundary>
           </TabPanel>
         )}
 
         {activeTab === 'overlay' && (
           <TabPanel key="tab-overlay">
+          <ErrorBoundary sectionTitle="النافذة العائمة" compact>
           <Suspense fallback={<Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />}><OverlaySimulatorView
             blocks={liveBlocks}
             batteryGuard={batteryGuard}
@@ -155,7 +157,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             isCheckingUpdates={isCheckingUpdates}
             availableUpdate={availableUpdate}
             firestoreSynced={firestoreSynced || googleDriveSynced}
-          /></Suspense>
+          /></Suspense></ErrorBoundary>
           </TabPanel>
         )}
         {/* Lazy-load GeminiAssistantView on first visit, then keep persistently mounted */}

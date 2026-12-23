@@ -66,7 +66,7 @@ export function useTimeGridKeyboard(params: {
     const onKeyDown = (e: KeyboardEvent) => {
       const p = ref.current;
       // The task editor overlay opens over the grid: its keys must never move a block behind it.
-      if (!p.enabled || document.querySelector('[data-task-editor-overlay]')) return;
+      if (!p.enabled || document.querySelector('[data-task-editor-overlay], [aria-modal="true"]')) return;
       if (isEditableElement(e.target) || isEditableElement(document.activeElement)) return;
 
       const keyLower = e.key.toLowerCase();
