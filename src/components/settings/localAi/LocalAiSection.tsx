@@ -3,6 +3,7 @@ import { SettingsCard } from '../../lifeProfile/SettingsCard';
 import { useAiPacks, type UseAiPacksResult } from '../../../hooks/useAiPacks';
 import { AiPackRow } from './AiPackRow';
 import { buildDefaultStatus, formatBytes, HOST_COPY, PACK_CATALOG } from './packCopy';
+import { VoiceprintCard } from './VoiceprintCard';
 
 export interface LocalAiSectionViewProps {
   model: UseAiPacksResult;
@@ -86,6 +87,8 @@ export const LocalAiSectionView: React.FC<LocalAiSectionViewProps> = ({ model })
               />
             ))}
           </div>
+
+          <VoiceprintCard voicePackReady={packs['voice-owner']?.state === 'ready'} />
         </div>
       )}
     </SettingsCard>

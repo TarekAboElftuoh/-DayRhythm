@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { getAndroidBridge } from '../../services/nativeBridgeTypes';
+import { clearSttGuard, installSttGuard, localSttReady, startLocalStt, warmStt } from '../../ai/local/sttClient';
+import { getProviderMode } from '../../ai/providerMode';
 
 export function useVoiceInput({
   language,
@@ -16,17 +18,59 @@ export function useVoiceInput({
   const voiceBaseInputRef = useRef('');
   const recognitionRef = useRef<{ stop: () => void; abort: () => void } | null>(null);
 
+  useEffect(() => {
+    // Runs before the controller's `voice-result` effect, which is declared after this hook.
+    const removeGuard = installSttGuard();
+    void warmStt();
+    return () => {
+      recognitionRef.current?.abort();
+      removeGuard();
+    };
+  }, []);
+
+  const listeningNote = () => (language === 'ar' ? 'تكلّم الآن' : 'Listening');
+  // Local mode must say so before a recognizer that may go online opens.
+  const fallbackNote = (note: string) => {
+    if (getProviderMode() !== 'local') return note;
+    return `${note} · ${language === 'ar' ? 'التعرّف ده ممكن يستخدم الإنترنت' : 'This recognizer may use the internet'}`;
+  };
+
+  const startPackInput = () => {
+    if (language !== 'ar' || !localSttReady()) return false;
+    voiceBaseInputRef.current = input.trim();
+    const session = startLocalStt('ar-EG', {
+      onStopped: () => {
+        setIsListeningVoice(false);
+        setVoiceNote('بنكتب الكلام...');
+      },
+      onDone: () => {
+        setIsListeningVoice(false);
+        setVoiceNote('');
+        recognitionRef.current = null;
+      },
+    });
+    if (!session) return false;
+    recognitionRef.current = session;
+    setIsListeningVoice(true);
+    setVoiceNote(listeningNote());
+    return true;
+  };
+
   const toggleVoiceInput = () => {
     if (isListeningVoice) {
       recognitionRef.current?.stop();
       setIsListeningVoice(false);
       return;
     }
+    // A second tap while the pack is still transcribing drops that text.
+    recognitionRef.current?.abort();
+    if (startPackInput()) return;
+    clearSttGuard();
 
     const nativeVoice = getAndroidBridge();
     if (nativeVoice?.startVoiceInput) {
       voiceBaseInputRef.current = input.trim();
-      setVoiceNote(language === 'ar' ? 'تكلّم الآن' : 'Listening');
+      setVoiceNote(fallbackNote(listeningNote()));
       nativeVoice.startVoiceInput(language === 'ar' ? 'ar-EG' : 'en-US');
       return;
     }
@@ -70,7 +114,7 @@ export function useVoiceInput({
 
       rec.onstart = () => {
         setIsListeningVoice(true);
-        setVoiceNote(language === 'ar' ? 'جارٍ الاستماع، تكلّم الآن' : 'Listening');
+        setVoiceNote(fallbackNote(language === 'ar' ? 'جارٍ الاستماع، تكلّم الآن' : 'Listening'));
       };
 
       rec.onresult = (ev) => {
