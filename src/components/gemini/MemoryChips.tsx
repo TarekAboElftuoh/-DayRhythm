@@ -3,6 +3,7 @@ import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { Check, LoaderCircle, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import type { MemoryActionProposal, MemoryItem, PendingProposal } from '../../types/dayrhythm';
 import { MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
+import { refuseMemorySuggestion } from '../../ai/memory/suggestions';
 import { countProposalItems } from '../../services/geminiSanitizer/proposalPayload';
 import { GlassButton } from '../ui/GlassButton';
 import { AssistantMemoryControls } from './AssistantMemoryControls';
@@ -76,7 +77,10 @@ export const MemorySuggestionChips: React.FC<{
                 variant="ghost"
                 size="sm"
                 disabled={isExecuting}
-                onClick={() => onCancel(msgId)}
+                onClick={() => {
+                  refuseMemorySuggestion(proposal);
+                  onCancel(msgId);
+                }}
                 className="min-h-[44px] sm:min-h-[34px] px-2.5 text-xs text-[var(--text-muted)]"
               >
                 <X strokeWidth={1.75} className="size-3.5" aria-hidden="true" />

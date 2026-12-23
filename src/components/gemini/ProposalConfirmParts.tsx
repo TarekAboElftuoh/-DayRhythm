@@ -108,7 +108,7 @@ export const ProposalFooterActions: React.FC<{
         className="dr-press dr-press--chip inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] cursor-pointer disabled:opacity-60"
       >
         {correctionSaved && <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
-        <span>{correctionSaved ? 'تم الحفظ' : 'حفظ هذا التعديل كقاعدة'}</span>
+        <span>{correctionSaved ? 'تم الحفظ' : 'لا تقترح هذا مرة أخرى'}</span>
       </button>
     )}
   </>
