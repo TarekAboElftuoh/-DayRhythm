@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Drawer } from 'vaul';
 import { useBackPressHandler } from '../../../utils/useBackPressHandler';
 import { useSheetSweep } from '../../timeline/useSheetSweep';
@@ -18,7 +18,13 @@ export interface AiOnboardingSheetProps {
  * portal would lose focus and taps to it. The third step (test ring) has no bridge op yet.
  */
 export const AiOnboardingSheet: React.FC<AiOnboardingSheetProps> = ({ open, voiceAvailable, onClose }) => {
-  const panelRef = useSheetSweep(open);
+  // The drawer mounts its content after the first effects, so the sweep waits for the node.
+  const [attached, setAttached] = useState(false);
+  const panelRef = useSheetSweep(open && attached);
+  const setPanel = useCallback((node: HTMLDivElement | null) => {
+    panelRef.current = node;
+    setAttached(Boolean(node));
+  }, [panelRef]);
   const [step, setStep] = useState<'voice' | 'style'>('voice');
   const close = () => {
     setStep('voice');
@@ -31,7 +37,7 @@ export const AiOnboardingSheet: React.FC<AiOnboardingSheetProps> = ({ open, voic
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-[var(--backdrop-scrim)]" />
         <Drawer.Content
-          ref={panelRef}
+          ref={setPanel}
           data-sweep-scope="modal"
           dir="rtl"
           aria-describedby={undefined}

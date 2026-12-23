@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { SHORTCUT_SLOTS, TONE_OPTIONS, type StyleTone } from '../../../ai/onboarding/enrollmentScript';
 import { getAiAccount, isAiAccount, type AiAccountScope } from '../../../ai/memory/accountScope';
-import { saveAlias } from '../../../ai/memory/aliasStore';
+import { normalizePhrase } from '../../../ai/egyptian/normalize';
+import { canSaveAlias, saveAlias } from '../../../ai/memory/aliasStore';
 import { getStyleTone, setStyleTone } from '../../../ai/memory/styleStore';
 import { chipClass } from '../../lifeProfile/SettingsCard';
 import { GlassButton } from '../../ui/GlassButton';
@@ -12,18 +13,19 @@ export interface StyleDraft {
   phrases: Record<string, string>;
 }
 
-/** Writes the draft once, on finish. Returns false if the account changed or a shortcut was refused. */
+/** Writes the draft once, on finish. Every shortcut is checked before the first write. */
 export async function saveStyleDraft(draft: StyleDraft, account: AiAccountScope): Promise<boolean> {
   if (!account.uid || !isAiAccount(account)) return false;
+  const picked = SHORTCUT_SLOTS
+    .map((slot) => ({ phrase: draft.phrases[slot.id]?.trim() ?? '', command: slot.command }))
+    .filter((item) => item.phrase);
+  const unique = new Set(picked.map((item) => normalizePhrase(item.phrase)));
+  if (unique.size !== picked.length || !picked.every((item) => canSaveAlias(item.phrase, item.command))) return false;
   if (draft.tone) setStyleTone(draft.tone);
-  let saved = true;
-  for (const slot of SHORTCUT_SLOTS) {
-    const phrase = draft.phrases[slot.id]?.trim();
-    if (!phrase) continue;
-    if (!isAiAccount(account)) return false;
-    if (!(await saveAlias(phrase, slot.command, 'user'))) saved = false;
+  for (const { phrase, command } of picked) {
+    if (!isAiAccount(account) || !(await saveAlias(phrase, command, 'user'))) return false;
   }
-  return saved;
+  return true;
 }
 
 /** Step 2. The draft stays in this component, so Back leaves nothing behind. */
@@ -75,7 +77,7 @@ export const StyleAliasStep: React.FC<{ onDone: () => void }> = ({ onDone }) => 
         </label>
       ))}
       <p className="min-h-[20px] text-xs text-amber-400" role="status">
-        {state === 'failed' ? 'في اختصار ما اتحفظش. شيل التاريخ منه وجرّب تاني.' : ''}
+        {state === 'failed' ? 'في اختصار مكرر أو فيه تاريخ. عدّله وجرّب تاني.' : ''}
       </p>
       <GlassButton variant="primary" onClick={() => void finish()} disabled={state === 'saving'} className="w-full">
         حفظ وإنهاء

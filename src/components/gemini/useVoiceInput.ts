@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { getAndroidBridge } from '../../services/nativeBridgeTypes';
-import { clearSttGuard, installSttGuard, localSttReady, startLocalStt, warmStt } from '../../ai/local/sttClient';
+import { installSttGuard, localSttReady, startLocalStt, sttDropPending, warmStt } from '../../ai/local/sttClient';
 import { getProviderMode } from '../../ai/providerMode';
 
 export function useVoiceInput({
@@ -20,12 +20,9 @@ export function useVoiceInput({
 
   useEffect(() => {
     // Runs before the controller's `voice-result` effect, which is declared after this hook.
-    const removeGuard = installSttGuard();
+    installSttGuard();
     void warmStt();
-    return () => {
-      recognitionRef.current?.abort();
-      removeGuard();
-    };
+    return () => recognitionRef.current?.abort();
   }, []);
 
   const listeningNote = () => (language === 'ar' ? 'تكلّم الآن' : 'Listening');
@@ -43,9 +40,9 @@ export function useVoiceInput({
         setIsListeningVoice(false);
         setVoiceNote('بنكتب الكلام...');
       },
-      onDone: () => {
+      onDone: (answered) => {
         setIsListeningVoice(false);
-        setVoiceNote('');
+        if (!answered) setVoiceNote('');
         recognitionRef.current = null;
       },
     });
@@ -64,8 +61,12 @@ export function useVoiceInput({
     }
     // A second tap while the pack is still transcribing drops that text.
     recognitionRef.current?.abort();
+    if (sttDropPending()) {
+      setVoiceNote(language === 'ar' ? 'لحظة، بنقفل التسجيل اللي فات' : 'One moment, closing the last recording');
+      setTimeout(() => setVoiceNote(''), 3000);
+      return;
+    }
     if (startPackInput()) return;
-    clearSttGuard();
 
     const nativeVoice = getAndroidBridge();
     if (nativeVoice?.startVoiceInput) {

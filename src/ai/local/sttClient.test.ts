@@ -5,7 +5,7 @@ import { useVoiceInput } from '../../components/gemini/useVoiceInput';
 import { releaseAiAccount, switchAiAccount } from '../memory/accountScope';
 import { setProviderMode } from '../providerMode';
 import { AI_EVENTS } from '../native/aiBridgeTypes';
-import { installSttGuard, localSttReady, startLocalStt, STT_MAX_MS, warmStt } from './sttClient';
+import { installSttGuard, localSttReady, startLocalStt, sttDropPending, STT_MAX_MS, STT_RESULT_WAIT_MS, warmStt } from './sttClient';
 
 // Server rendering drops state updates, so record what the hook writes.
 const written = vi.hoisted(() => [] as unknown[]);
@@ -110,7 +110,7 @@ describe('local dictation', () => {
     const native = fakeNative(true);
     switchAiAccount('uid-a', () => () => undefined);
     // The app's order: guard, then the chat listener, then a session.
-    const removeGuard = installSttGuard();
+    installSttGuard();
     const heard = vi.fn();
     native.win.addEventListener(AI_EVENTS.voiceResult, heard);
     const session = callbacks();
@@ -122,7 +122,39 @@ describe('local dictation', () => {
     expect(heard).not.toHaveBeenCalled();
     result(native.win);
     expect(heard).toHaveBeenCalledTimes(1);
-    removeGuard();
+  });
+
+  it('opens no new mic while a dropped result is still due', async () => {
+    const native = fakeNative(true);
+    await warmStt();
+    installSttGuard();
+    const heard = vi.fn();
+    native.win.addEventListener(AI_EVENTS.voiceResult, heard);
+    const hook = renderVoiceHook();
+    hook.toggleVoiceInput();
+    switchAiAccount('uid-b', () => () => undefined);
+    hook.toggleVoiceInput();
+    expect(sttDropPending()).toBe(true);
+    expect(native.ops()).toEqual(['stt.start', 'stt.stop']);
+    expect(native.startVoiceInput).not.toHaveBeenCalled();
+    result(native.win);
+    expect(heard).not.toHaveBeenCalled();
+    hook.toggleVoiceInput();
+    expect(native.ops()).toEqual(['stt.start', 'stt.stop', 'stt.start']);
+    result(native.win);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the note to the chat when an answer arrived, and clears it otherwise', () => {
+    vi.useFakeTimers();
+    const native = fakeNative(true);
+    const order: string[] = [];
+    native.win.addEventListener(AI_EVENTS.voiceResult, () => order.push('chat'));
+    startLocalStt('ar-EG', { onStopped: vi.fn(), onDone: (answered) => order.push(`done:${answered}`) });
+    result(native.win);
+    startLocalStt('ar-EG', { onStopped: vi.fn(), onDone: (answered) => order.push(`done:${answered}`) })?.stop();
+    vi.advanceTimersByTime(STT_RESULT_WAIT_MS);
+    expect(order).toEqual(['chat', 'done:true', 'done:false']);
   });
 
   it('warns in Local Only mode before falling back to a recognizer that may go online', async () => {

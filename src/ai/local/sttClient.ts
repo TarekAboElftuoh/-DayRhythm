@@ -19,14 +19,15 @@ export interface SttSession {
 export interface SttCallbacks {
   /** The mic is no longer recording. */
   onStopped(): void;
-  /** The session is over: text or error arrived, it was dropped, or nothing came. */
-  onDone(): void;
+  /** The session is over. `answered` means text or an error arrived, so the chat owns the note. */
+  onDone(answered: boolean): void;
 }
 
 let ready = false;
 let listening = false;
 let dropping = false;
 let dropTimer: ReturnType<typeof setTimeout> | undefined;
+const guarded = new WeakSet<Window>();
 
 const isReady = (caps: AiCaps) =>
   Boolean(caps.engines?.stt && caps.packs?.some((pack) => pack.packId === STT_PACK_ID && pack.state === 'ready'));
@@ -49,39 +50,42 @@ export async function warmStt(): Promise<void> {
 /** Synchronous, so a mic tap never waits: unknown means "not ready". */
 export const localSttReady = (): boolean => ready;
 
-/** A new mic request must not be swallowed by an older dropped session. */
-export function clearSttGuard(): void {
+/**
+ * `voice-result` has no request id. While a dropped session may still answer, no
+ * new mic request may start, or that text could be taken for the new one.
+ */
+export const sttDropPending = (): boolean => dropping;
+
+function endDrop(): void {
   clearTimeout(dropTimer);
   dropping = false;
 }
 
-/** `voice-result` has no request id, so swallow the one late answer of a dropped session. */
 function dropNextResult(): void {
-  clearSttGuard();
+  endDrop();
   dropping = true;
-  dropTimer = setTimeout(clearSttGuard, STT_RESULT_WAIT_MS);
+  dropTimer = setTimeout(endDrop, STT_RESULT_WAIT_MS);
 }
 
 /**
  * Listeners on `window` run in the order they were added, capture or not, so this
- * must be installed before the chat adds its `voice-result` listener.
+ * must be installed before the chat adds its `voice-result` listener. It stays for
+ * the life of the window: a late answer can land while the chat is closed.
  */
-export function installSttGuard(): () => void {
+export function installSttGuard(): void {
   const win = getBridgeWindow();
-  if (!win) return () => undefined;
-  const swallow = (event: Event) => {
+  if (!win || guarded.has(win)) return;
+  guarded.add(win);
+  win.addEventListener(AI_EVENTS.voiceResult, (event) => {
     if (!dropping) return;
     event.stopImmediatePropagation();
-    clearSttGuard();
-  };
-  win.addEventListener(AI_EVENTS.voiceResult, swallow);
-  return () => win.removeEventListener(AI_EVENTS.voiceResult, swallow);
+    endDrop();
+  });
 }
 
 export function startLocalStt(lang: string, callbacks: SttCallbacks): SttSession | undefined {
   const win = getBridgeWindow();
-  if (!win) return undefined;
-  clearSttGuard();
+  if (!win || dropping) return undefined;
   const account = getAiAccount();
   const uid = account.uid;
   if (!aiSend('stt.start', { lang, packId: STT_PACK_ID }, { uid })) return undefined;
@@ -91,17 +95,18 @@ export function startLocalStt(lang: string, callbacks: SttCallbacks): SttSession
   let done = false;
   let resultTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const finish = () => {
+  const finish = (answered: boolean) => {
     if (done) return;
     done = true;
     recording = false;
     clearTimeout(maxTimer);
     clearTimeout(resultTimer);
-    win.removeEventListener(AI_EVENTS.voiceResult, finish);
+    win.removeEventListener(AI_EVENTS.voiceResult, onResult);
     doc?.removeEventListener('visibilitychange', onHidden);
     account.signal.removeEventListener('abort', abort);
-    callbacks.onDone();
+    callbacks.onDone(answered);
   };
+  const onResult = () => finish(true);
   const sendStop = () => {
     recording = false;
     aiSend('stt.stop', { lang, packId: STT_PACK_ID }, { uid });
@@ -111,20 +116,20 @@ export function startLocalStt(lang: string, callbacks: SttCallbacks): SttSession
     clearTimeout(maxTimer);
     sendStop();
     callbacks.onStopped();
-    resultTimer = setTimeout(finish, STT_RESULT_WAIT_MS);
+    resultTimer = setTimeout(() => finish(false), STT_RESULT_WAIT_MS);
   };
   const abort = () => {
     if (done) return;
     if (recording) sendStop();
     dropNextResult();
-    finish();
+    finish(false);
   };
   const onHidden = () => {
     if (doc?.visibilityState === 'hidden') stop();
   };
 
   const maxTimer = setTimeout(stop, STT_MAX_MS);
-  win.addEventListener(AI_EVENTS.voiceResult, finish);
+  win.addEventListener(AI_EVENTS.voiceResult, onResult);
   doc?.addEventListener('visibilitychange', onHidden);
   account.signal.addEventListener('abort', abort);
   return { stop, abort };
