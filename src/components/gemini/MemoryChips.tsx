@@ -1,12 +1,18 @@
-import React from 'react';
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
-import { Check, LoaderCircle, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import React, { useSyncExternalStore } from 'react';
+import { AlertTriangle, Pin, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type { MemoryActionProposal, MemoryItem, PendingProposal } from '../../types/dayrhythm';
 import { MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
+import {
+  getCloudMemoriesSnapshot, LEGACY_PREFIX, removeAiMemory, subscribeCloudMemories, togglePinAiMemory,
+} from '../../ai/memoryStore';
+import {
+  detectSettingConflict, findNearDuplicate, type LiveSettingValues,
+} from '../../ai/memory/memoryConflicts';
 import { refuseMemorySuggestion } from '../../ai/memory/suggestions';
 import { countProposalItems } from '../../services/geminiSanitizer/proposalPayload';
 import { GlassButton } from '../ui/GlassButton';
 import { AssistantMemoryControls } from './AssistantMemoryControls';
+import { MemorySuggestionChip } from './MemorySuggestionChip';
 
 /** True when a pending proposal contains only memory actions (no schedule/task/settings ops). */
 export function isMemoryOnlyProposal(proposal: PendingProposal): boolean {
@@ -32,82 +38,50 @@ export const MemorySuggestionChips: React.FC<{
   isExecuting: boolean;
   onConfirm: (msgId: string, proposal: PendingProposal) => void;
   onCancel: (msgId: string) => void;
-}> = ({ msgId, proposal, isExecuting, onConfirm, onCancel }) => {
-  const reduce = useReducedMotion();
+  liveSettings?: LiveSettingValues;
+}> = ({ msgId, proposal, isExecuting, onConfirm, onCancel, liveSettings }) => {
   const actions = proposal.memoryActions ?? [];
   if (actions.length === 0) return null;
 
   const isRemoveOnly = actions.every((a) => a.operation === 'remove');
-  const enterAnim = reduce
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.16 } }
-    : { initial: { opacity: 0, y: 4 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -2 }, transition: { duration: 0.18 } };
+  const firstAdd = actions.length === 1 && actions[0].operation === 'add' ? actions[0] : null;
+  const duplicateMatch =
+    proposal.status === 'pending' && firstAdd
+      ? findNearDuplicate(firstAdd.ruleText, getCloudMemoriesSnapshot())
+      : null;
+  const settingConflict =
+    proposal.status === 'pending' && firstAdd
+      ? detectSettingConflict({ text: firstAdd.ruleText }, liveSettings)
+      : null;
+
+  const handleAccept = () => {
+    if (duplicateMatch && firstAdd) {
+      const targetId = duplicateMatch.existingId.replace(/^legacy_/, '');
+      const replacedProposal: PendingProposal = {
+        ...proposal,
+        memoryActions: [{ ...firstAdd, operation: 'update', memoryId: targetId }],
+      };
+      onConfirm(msgId, replacedProposal);
+      return;
+    }
+    onConfirm(msgId, proposal);
+  };
 
   return (
-    <div dir="rtl" className="mt-2.5 border-t border-hairline pt-2.5">
-      <AnimatePresence mode="wait" initial={false}>
-        {proposal.status === 'pending' ? (
-          <m.div
-            key="pending"
-            {...enterAnim}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs"
-          >
-            <div className="min-w-0 flex-1 space-y-1">
-              {actions.map((action, idx) => (
-                <p key={`${action.operation}-${idx}`} className="leading-snug text-ink">
-                  <bdi>{formatSuggestionPrompt(action)}</bdi>
-                </p>
-              ))}
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <GlassButton
-                variant="primary"
-                size="sm"
-                disabled={isExecuting}
-                onClick={() => onConfirm(msgId, proposal)}
-                className="min-h-[44px] sm:min-h-[34px] px-3 text-xs"
-              >
-                {isExecuting ? (
-                  <LoaderCircle strokeWidth={1.75} className="size-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Check strokeWidth={1.75} className="size-3.5" aria-hidden="true" />
-                )}
-                <span>{isRemoveOnly ? 'تأكيد' : 'حفظ'}</span>
-              </GlassButton>
-              <GlassButton
-                variant="ghost"
-                size="sm"
-                disabled={isExecuting}
-                onClick={() => {
-                  refuseMemorySuggestion(proposal);
-                  onCancel(msgId);
-                }}
-                className="min-h-[44px] sm:min-h-[34px] px-2.5 text-xs text-[var(--text-muted)]"
-              >
-                <X strokeWidth={1.75} className="size-3.5" aria-hidden="true" />
-                <span>لأ</span>
-              </GlassButton>
-            </div>
-          </m.div>
-        ) : proposal.status === 'confirmed' ? (
-          <m.div
-            key="confirmed"
-            {...enterAnim}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--dr-success)]"
-          >
-            <Check strokeWidth={1.75} className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>{formatConfirmedText(actions)}</span>
-          </m.div>
-        ) : (
-          <m.div
-            key="cancelled"
-            {...enterAnim}
-            className="inline-flex items-center gap-1.5 px-1 text-xs text-[var(--text-muted)]"
-          >
-            <span>تم التخطي</span>
-          </m.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <MemorySuggestionChip
+      prompts={actions.map(formatSuggestionPrompt)}
+      status={proposal.status}
+      isBusy={isExecuting}
+      acceptLabel={isRemoveOnly ? 'تأكيد' : duplicateMatch ? 'استبدال' : 'حفظ'}
+      confirmedText={formatConfirmedText(actions)}
+      duplicateMatch={duplicateMatch}
+      settingConflict={settingConflict}
+      onAccept={handleAccept}
+      onDismiss={() => {
+        refuseMemorySuggestion(proposal);
+        onCancel(msgId);
+      }}
+    />
   );
 };
 
@@ -115,59 +89,126 @@ export const MemoryChips: React.FC<{
   memories: MemoryItem[];
   onDeleteMemory: (id: string) => void;
   onOpenLifeProfile: () => void;
-}> = ({ memories, onDeleteMemory, onOpenLifeProfile }) => (
-  <section aria-labelledby="assistant-memories-heading" className="space-y-3">
-    <div className="flex items-center justify-between gap-2">
-      <h3 id="assistant-memories-heading" className="text-sm font-semibold text-ink">
-        فاكر عنك{' '}
-        <span className="font-mono-tabular text-xs font-normal text-[var(--text-muted)]">
-          (<bdi dir="ltr">{memories.length}</bdi>)
-        </span>
-      </h3>
-      <GlassButton
-        variant="ghost"
-        size="sm"
-        onClick={onOpenLifeProfile}
-        className="text-xs text-[var(--dr-aqua)] whitespace-nowrap"
-      >
-        <SlidersHorizontal strokeWidth={1.75} className="size-3.5" aria-hidden="true" />
-        <span>الإعدادات</span>
-      </GlassButton>
-    </div>
+  liveSettings?: LiveSettingValues;
+}> = ({ memories, onDeleteMemory, onOpenLifeProfile, liveSettings }) => {
+  const cloudRows = useSyncExternalStore(
+    subscribeCloudMemories,
+    getCloudMemoriesSnapshot,
+    getCloudMemoriesSnapshot,
+  );
+  const pinnedByLegacyId = new Map(
+    cloudRows
+      .filter((row) => row.id.startsWith(LEGACY_PREFIX))
+      .map((row) => [row.id.slice(LEGACY_PREFIX.length), Boolean(row.pinned)]),
+  );
+  const corrections = cloudRows.filter((row) => row.kind === 'correction');
 
-    {memories.length === 0 ? (
-      <p className="rounded-xl border border-hairline bg-[var(--bg-surface)] px-3.5 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
-        لسه مفيش ذكريات محفوظة — قول للمساعد اللي عايزه يفتكره وهيعرض عليك تحفظه بضغطة واحدة.
-      </p>
-    ) : (
-      <ul className="space-y-2">
-        {memories.map((mem) => (
-          <li
-            key={mem.id}
-            className="flex items-start justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] ps-3 pe-1 py-1.5"
-          >
-            <div className="min-w-0 flex-1 py-1.5 space-y-1">
-              <span className="inline-block text-[11px] font-medium text-[var(--dr-aqua)]">
-                {MEMORY_CATEGORY_LABELS[mem.category] ?? 'عام'}
-              </span>
-              <p className="text-xs leading-relaxed text-ink break-words">
-                <bdi>{mem.ruleText}</bdi>
-              </p>
-            </div>
-            <GlassButton
-              variant="ghost"
-              size="icon"
-              onClick={() => onDeleteMemory(mem.id)}
-              aria-label={`حذف «${mem.ruleText}»`}
-              className="shrink-0 text-[var(--text-muted)] hover:text-rose-400"
-            >
-              <Trash2 strokeWidth={1.75} className="size-4" aria-hidden="true" />
-            </GlassButton>
-          </li>
-        ))}
-      </ul>
-    )}
+  return (
+    <section aria-labelledby="assistant-memories-heading" className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 id="assistant-memories-heading" className="text-sm font-semibold text-ink">
+          فاكر عنك{' '}
+          <span className="font-mono-tabular text-xs font-normal text-[var(--text-muted)]">
+            (<bdi dir="ltr">{memories.length}</bdi>)
+          </span>
+        </h3>
+        <GlassButton
+          variant="ghost"
+          size="sm"
+          onClick={onOpenLifeProfile}
+          className="text-xs text-[var(--dr-aqua)] whitespace-nowrap"
+        >
+          <SlidersHorizontal strokeWidth={1.75} className="size-3.5" aria-hidden="true" />
+          <span>الإعدادات</span>
+        </GlassButton>
+      </div>
 
-    <AssistantMemoryControls />
-  </section>
-);
+      {memories.length === 0 ? (
+        <p className="rounded-xl border border-hairline bg-[var(--bg-surface)] px-3.5 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
+          لسه مفيش ذكريات محفوظة — قول للمساعد اللي عايزه يفتكره وهيعرض عليك تحفظه بضغطة واحدة.
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {memories.map((mem) => {
+            const conflict = detectSettingConflict({ text: mem.ruleText }, liveSettings);
+            const hasCloudRow = pinnedByLegacyId.has(mem.id);
+            const isPinned = pinnedByLegacyId.get(mem.id) === true;
+            return (
+              <li
+                key={mem.id}
+                className="flex items-start justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] ps-3 pe-1 py-1.5"
+              >
+                <div className="min-w-0 flex-1 py-1.5 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-block text-[11px] font-medium text-[var(--dr-aqua)]">
+                      {MEMORY_CATEGORY_LABELS[mem.category] ?? 'عام'}
+                    </span>
+                    {conflict && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--dr-warning)]">
+                        <AlertTriangle strokeWidth={1.75} className="size-3 shrink-0" aria-hidden="true" />
+                        <span>{conflict.labelAr}</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs leading-relaxed text-ink break-words">
+                    <bdi>{mem.ruleText}</bdi>
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center">
+                  {hasCloudRow && (
+                    <GlassButton
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => togglePinAiMemory(`${LEGACY_PREFIX}${mem.id}`)}
+                      aria-pressed={isPinned}
+                      aria-label={isPinned ? `إلغاء تثبيت «${mem.ruleText}»` : `تثبيت «${mem.ruleText}»`}
+                      className={isPinned ? 'shrink-0 text-[var(--dr-aqua)]' : 'shrink-0 text-[var(--text-muted)]'}
+                    >
+                      <Pin strokeWidth={1.75} className="size-4" aria-hidden="true" />
+                    </GlassButton>
+                  )}
+                  <GlassButton
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onDeleteMemory(mem.id)}
+                    aria-label={`حذف «${mem.ruleText}»`}
+                    className="shrink-0 text-[var(--text-muted)] hover:text-rose-400"
+                  >
+                    <Trash2 strokeWidth={1.75} className="size-4" aria-hidden="true" />
+                  </GlassButton>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {corrections.length > 0 && (
+        <section className="space-y-1.5 pt-2 border-t border-hairline text-xs">
+          <h4 className="font-semibold text-ink">اقتراحات مرفوضة</h4>
+          <ul className="space-y-1.5">
+            {corrections.map((row) => (
+              <li
+                key={row.id}
+                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] ps-3 pe-1 py-1"
+              >
+                <bdi className="truncate text-ink">{row.text}</bdi>
+                <GlassButton
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeAiMemory(row.id)}
+                  aria-label={`حذف «${row.text}»`}
+                  className="shrink-0 text-[var(--text-muted)] hover:text-rose-400"
+                >
+                  <Trash2 strokeWidth={1.75} className="size-4" aria-hidden="true" />
+                </GlassButton>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <AssistantMemoryControls />
+    </section>
+  );
+};

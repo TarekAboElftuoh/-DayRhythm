@@ -43,3 +43,7 @@ export async function acceptLearningOffer(id: string): Promise<void> {
     if (saved && isAiAccount(account) && offers.get(id) === offer) { offers.delete(id); emit(); }
   } catch { /* keep the offer available if the save could not be started */ }
 }
+
+export function dismissLearningOffer(id: string): void {
+  if (offers.delete(id)) emit();
+}

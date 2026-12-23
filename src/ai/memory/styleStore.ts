@@ -50,8 +50,32 @@ export function subscribeStyle(account: AiAccountScope): () => void {
   return () => { stopExamples(); stopTone(); examples = []; tone = undefined; emit(); };
 }
 
+export const LEARNED_EXAMPLES_CHAR_BUDGET = 600;
 export const getStyleExamples = (): readonly StyleExample[] => examples;
 export const getStyleTone = () => tone;
+
+/** Formats recent learned examples into a dedicated ~600-char block without cutting mid-entry. */
+export function formatLearnedExamplesBlock(maxChars = LEARNED_EXAMPLES_CHAR_BUDGET): string {
+  if (examples.length === 0 || maxChars <= 0) return '';
+  const lines: string[] = [];
+  let used = 0;
+  for (const ex of examples) {
+    const argsJson = JSON.stringify(ex.args);
+    const line =
+      argsJson.length <= 160
+        ? `- «${ex.in.slice(0, 120)}» -> ${ex.tool} ${argsJson}`
+        : `- «${ex.in.slice(0, 120)}» -> ${ex.tool}`;
+    const sep = lines.length > 0 ? 1 : 0;
+    if (lines.length > 0 && used + sep + line.length > maxChars) break;
+    if (lines.length === 0 && line.length > maxChars) {
+      lines.push(line.slice(0, maxChars));
+      break;
+    }
+    lines.push(line);
+    used += sep + line.length;
+  }
+  return lines.join('\n');
+}
 
 export function setStyleTone(value: StyleTone): void {
   writeRow(getAiAccount(), 'ai_state', 'style_profile', { tone: value, updatedAtMs: Date.now() });

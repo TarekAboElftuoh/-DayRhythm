@@ -15,6 +15,7 @@ import { useSheetSweep } from '../timeline/useSheetSweep';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
 import { MODAL_ENTER, MODAL_EXIT, useModalMotion } from '../ui/modalMotion';
 import { sheetHandle, sheetTitle } from '../ui/sheetTokens';
+import { liveSettingValuesFromProfile } from '../../ai/memory/memoryConflicts';
 import { MemoryChips } from './MemoryChips';
 import { TodayGlance } from './TodayGlance';
 
@@ -140,6 +141,7 @@ export const AssistantContextSheet: React.FC<AssistantContextSheetProps> = ({
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 space-y-5">
               <MemoryChips
                 memories={memories}
+                liveSettings={liveSettingValuesFromProfile(lifeProfile)}
                 onDeleteMemory={onDeleteMemory}
                 onOpenLifeProfile={() => {
                   onClose();

@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
+import React, { useState, useSyncExternalStore } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
 import type { MemoryCategory, MemoryItem } from '../../types/dayrhythm';
 import { MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
+import { getCloudMemoriesSnapshot, removeAiMemory, subscribeCloudMemories } from '../../ai/memoryStore';
+import { findNearDuplicate, type NearDuplicateMatch } from '../../ai/memory/memoryConflicts';
 import { MemoryList } from '../MemoryList';
+import { MemorySuggestionChip } from '../gemini/MemorySuggestionChip';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassInput } from '../ui/GlassInput';
 import { GlassSelect } from '../ui/GlassSelect';
@@ -20,7 +23,7 @@ export interface PermanentMemoryEditorProps {
   variant: 'sidebar' | 'modal';
 }
 
-/** Shared permanent memory add-form and list used by both Settings and the Assistant sidebar. */
+/** Shared permanent memory add-form and list used by Settings. */
 export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
   memories,
   onAddMemory,
@@ -30,11 +33,37 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
 }) => {
   const [category, setCategory] = useState<MemoryCategory>('priority');
   const [text, setText] = useState('');
+  const [pendingDuplicate, setPendingDuplicate] = useState<{
+    candidate: string;
+    match: NearDuplicateMatch;
+  } | null>(null);
+
+  const cloudRows = useSyncExternalStore(
+    subscribeCloudMemories,
+    getCloudMemoriesSnapshot,
+    getCloudMemoriesSnapshot,
+  );
+  const corrections = cloudRows.filter((row) => row.kind === 'correction');
 
   const add = () => {
     const trimmed = text.trim();
     if (!trimmed) return;
+    const match = onUpdateMemory ? findNearDuplicate(trimmed, memories) : null;
+    if (match) {
+      setPendingDuplicate({ candidate: trimmed, match });
+      return;
+    }
     onAddMemory({ category, ruleText: trimmed, source: 'user' });
+    setText('');
+  };
+
+  const confirmReplace = () => {
+    if (!pendingDuplicate || !onUpdateMemory) return;
+    onUpdateMemory(pendingDuplicate.match.existingId, {
+      category,
+      ruleText: pendingDuplicate.candidate,
+    });
+    setPendingDuplicate(null);
     setText('');
   };
 
@@ -70,7 +99,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
                   id={inputId}
                   maxLength={280}
                   value={text}
-                  onValueChange={setText}
+                  onValueChange={(v) => { setText(v); if (pendingDuplicate) setPendingDuplicate(null); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
                   placeholder="أضف قاعدة دائمة للمساعد"
                 />
@@ -103,7 +132,7 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
                 id={inputId}
                 maxLength={320}
                 value={text}
-                onValueChange={setText}
+                onValueChange={(v) => { setText(v); if (pendingDuplicate) setPendingDuplicate(null); }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
                 placeholder="أضف قاعدة دائمة للمساعد"
               />
@@ -123,7 +152,45 @@ export const PermanentMemoryEditor: React.FC<PermanentMemoryEditorProps> = ({
         )}
       </div>
 
+      {pendingDuplicate && (
+        <MemorySuggestionChip
+          prompts={[`استبدال القاعدة المشابهة بـ: «${pendingDuplicate.candidate}»؟`]}
+          status="pending"
+          acceptLabel="استبدال"
+          dismissLabel="إلغاء"
+          duplicateMatch={pendingDuplicate.match}
+          onAccept={confirmReplace}
+          onDismiss={() => setPendingDuplicate(null)}
+        />
+      )}
+
       <MemoryList memories={memories} onSave={onUpdateMemory} onDelete={onDeleteMemory} variant={variant} />
+
+      {corrections.length > 0 && (
+        <div className="space-y-1.5 pt-2 border-t border-hairline">
+          <h4 className="text-xs font-semibold text-ink">اقتراحات مرفوضة</h4>
+          <ul className="space-y-1.5">
+            {corrections.map((row) => (
+              <li
+                key={row.id}
+                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] ps-3 pe-1 py-1 text-xs"
+              >
+                <bdi className="truncate text-ink">{row.text}</bdi>
+                <GlassButton
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => removeAiMemory(row.id)}
+                  aria-label={`حذف «${row.text}»`}
+                  className="shrink-0 text-[var(--text-muted)] hover:text-rose-400"
+                >
+                  <Trash2 strokeWidth={1.75} className="size-4" aria-hidden="true" />
+                </GlassButton>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 };
