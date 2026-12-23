@@ -161,18 +161,18 @@ describe('envelope rules', () => {
     expect(JSON.stringify(prompts[1].jsonSchema)).not.toContain('"clarify"');
   });
 
-  it('never asks a needless question about a complete command, whichever one the model picks', async () => {
-    const commands: Array<[string, ReturnType<typeof execute>, object]> = [
-      ['ممكن تضيف مهمة أكلم أحمد بكرة', execute(task('أكلم أحمد')), { taskActions: [{ title: 'أكلم أحمد', scheduledDate: TOMORROW }] }],
-      ['ممكن تصحيني الساعة 7 الصبح', execute(task('منبه')), { taskActions: [{ title: 'منبه', scheduledTime: '07:00' }] }],
-      ['ضيف عادة شرب مية بعد الفجر', execute(habit('شرب مية')), { habitActions: [{ title: 'شرب مية', anchor: 'after-fajr' }] }],
-      ['ضيف عادة تمارين الصبح', execute(habit('تمارين', { anchor: 'after-wake' })), { habitActions: [{ title: 'تمارين', anchor: 'after-wake' }] }],
-      ['ممكن تسجل كوباية مية', execute({ tool: 'propose_hydration_actions', args: { hydrationActions: [{ operation: 'add_cups', cups: 1 }] } }),
-        { hydrationActions: [{ operation: 'add_cups', cups: 1 }] }],
-      ['امسح مهمة مراجعة العقد', execute({ tool: 'propose_task_actions', args: { taskActions: [{ operation: 'delete', title: 'مراجعة العقد' }] } }),
-        { taskActions: [{ operation: 'delete', taskId: 'task-doc' }] }],
-    ];
-    for (const [text, good, card] of commands) for (const targetEntity of ENTITIES) for (const missingField of MISSING) {
+  const COMPLETE: Array<[string, ReturnType<typeof execute>, object]> = [
+    ['ممكن تضيف مهمة أكلم أحمد بكرة', execute(task('أكلم أحمد')), { taskActions: [{ title: 'أكلم أحمد', scheduledDate: TOMORROW }] }],
+    ['ممكن تصحيني الساعة 7 الصبح', execute(task('منبه')), { taskActions: [{ title: 'منبه', scheduledTime: '07:00' }] }],
+    ['ضيف عادة شرب مية بعد الفجر', execute(habit('شرب مية')), { habitActions: [{ title: 'شرب مية', anchor: 'after-fajr' }] }],
+    ['ضيف عادة تمارين الصبح', execute(habit('تمارين', { anchor: 'after-wake' })), { habitActions: [{ title: 'تمارين', anchor: 'after-wake' }] }],
+    ['ممكن تسجل كوباية مية', execute({ tool: 'propose_hydration_actions', args: { hydrationActions: [{ operation: 'add_cups', cups: 1 }] } }),
+      { hydrationActions: [{ operation: 'add_cups', cups: 1 }] }],
+    ['امسح مهمة مراجعة العقد', execute({ tool: 'propose_task_actions', args: { taskActions: [{ operation: 'delete', title: 'مراجعة العقد' }] } }),
+      { taskActions: [{ operation: 'delete', taskId: 'task-doc' }] }],
+  ];
+  it.each(COMPLETE)('never asks a needless question about "%s", whichever one the model picks', async (text, good, card) => {
+    for (const targetEntity of ENTITIES) for (const missingField of MISSING) {
       prompts.length = 0;
       output = () => prompts.length === 1 ? { kind: 'clarify', targetEntity, missingField } : good;
       const brain = getLocalBrain({ ...state, text, chat: [] });
