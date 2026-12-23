@@ -13,9 +13,11 @@ import android.os.PowerManager;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** High-visibility lock-screen alert card. */
 public class AlarmActivity extends Activity {
@@ -24,7 +26,7 @@ public class AlarmActivity extends Activity {
     private long startedAtMs = 0L;
     private TextView elapsedView = null;
     private final Runnable autoTimeoutRunnable = () -> {
-        stopMicProbe();
+        stopVoice();
         if (!isFinishing()) {
             ReminderAlarmReceiver.stopRinging();
             finish();
@@ -33,30 +35,46 @@ public class AlarmActivity extends Activity {
     private AlarmScreenViewBuilder cardScreen = null;
     private PowerManager.WakeLock activityWakeLock = null;
     private final AlarmFlipController flipController = new AlarmFlipController(this, handler, this::sendSnoozeAction);
-    private VoiceMicSpikeProbe micProbe = null;
+    private final AtomicBoolean action = new AtomicBoolean();
+    private AlarmVoiceSession session;
+    private int generation;
     private TextView micStatusView = null;
 
     @Override
     protected void onResume() {
         super.onResume();
         flipController.start();
-        if (micProbe != null && !isFinishing() && !isDestroyed()) micProbe.start(getIntent());
+        if (isFinishing() || isDestroyed()) return;
+        int token = ++generation;
+        session = AlarmVoiceHub.start(this, getIntent(), action, line -> {
+            if (token == generation && micStatusView != null) micStatusView.setText(line);
+        });
     }
 
     @Override
     protected void onPause() {
-        stopMicProbe();
+        stopVoice();
         flipController.stop();
         super.onPause();
     }
 
     @Override
-    protected void onStop() { stopMicProbe(); super.onStop(); }
+    protected void onStop() { stopVoice(); super.onStop(); }
 
     @Override
-    public void finish() { stopMicProbe(); flipController.stop(); super.finish(); }
+    public void finish() { stopVoice(); flipController.stop(); super.finish(); }
 
-    private void stopMicProbe() { if (micProbe != null) micProbe.stop(); }
+    private void stopVoice() {
+        generation++;
+        if (session != null) session.stop();
+        if (micStatusView != null) micStatusView.setText("");
+    }
+
+    private boolean claim() {
+        if (isFinishing() || !action.compareAndSet(false, true)) return false;
+        stopVoice();
+        return true;
+    }
 
     private final Runnable elapsedRunnable = new Runnable() {
         @Override
@@ -116,27 +134,17 @@ public class AlarmActivity extends Activity {
         theme.applySystemBars(getWindow());
         startedAtMs = System.currentTimeMillis();
         cardScreen = new AlarmScreenViewBuilder(this, new AlarmScreenViewBuilder.Actions() {
-            @Override
-            public void onDone() {
-                sendDoneAction();
-            }
-
-            @Override
-            public void onSnooze(int minutes) {
-                sendSnoozeAction(minutes);
-            }
-
-            @Override
-            public void onDismiss() {
-                sendDismissAction();
-            }
+            public void onDone() { sendDoneAction(); }
+            public void onSnooze(int minutes) { sendSnoozeAction(minutes); }
+            public void onDismiss() { sendDismissAction(); }
         });
         View root = cardScreen.build();
         elapsedView = cardScreen.elapsedView;
-        micStatusView = VoiceMicSpikeProbe.attachStatusView(this, elapsedView, theme.muted);
-        micProbe = new VoiceMicSpikeProbe(this, line -> {
-            if (micStatusView != null && !isFinishing() && !isDestroyed()) micStatusView.setText(line);
-        });
+        if (elapsedView != null && elapsedView.getParent() instanceof LinearLayout parent) {
+            micStatusView = AlarmCardParts.text(this, "", theme.muted, 11, false);
+            micStatusView.setSingleLine(true);
+            parent.addView(micStatusView, parent.indexOfChild(elapsedView) + 1, AlarmCardParts.wrap(AlarmCardParts.dp(this, 4)));
+        }
         setContentView(root);
         AmbientLight.dimIfDark(this);
         handler.post(elapsedRunnable);
@@ -149,11 +157,12 @@ public class AlarmActivity extends Activity {
     }
 
     private void sendDoneAction() {
-        stopMicProbe();
         if ("medication".equals(getIntent().getStringExtra(ReminderAlarmReceiver.EXTRA_KIND))) {
+            stopVoice();
             MedicationTakenActivity.handle(this, getIntent(), System.currentTimeMillis());
             return;
         }
+        if (!claim()) return;
         Intent i = actionIntent(ReminderAlarmReceiver.ACTION_MARK_DONE);
         i.putExtra(ReminderAlarmReceiver.EXTRA_WATER_OP_ID, "w_nat_" + Long.toString(System.currentTimeMillis(), 36));
         sendBroadcast(i);
@@ -161,8 +170,7 @@ public class AlarmActivity extends Activity {
     }
 
     private void sendSnoozeAction(int minutes) {
-        stopMicProbe();
-        if (isFinishing()) return;
+        if (!claim()) return;
         Intent i = actionIntent(ReminderAlarmReceiver.ACTION_SNOOZE);
         i.putExtra(ReminderAlarmReceiver.EXTRA_SNOOZE_MIN, minutes);
         sendBroadcast(i);
@@ -170,7 +178,7 @@ public class AlarmActivity extends Activity {
     }
 
     private void sendDismissAction() {
-        stopMicProbe();
+        if (!claim()) return;
         sendBroadcast(actionIntent(ReminderAlarmReceiver.ACTION_DISMISS));
         finish();
     }
@@ -189,7 +197,9 @@ public class AlarmActivity extends Activity {
                 || keyCode == KeyEvent.KEYCODE_VOLUME_UP
                 || keyCode == KeyEvent.KEYCODE_POWER) {
             // A pocket press only mutes: the alert and its 5-minute repeat stay.
-            stopMicProbe();
+            stopVoice();
+            int id = getIntent().getIntExtra(ReminderAlarmReceiver.EXTRA_NOTIF_ID, -1);
+            AlarmVoiceHub.mute(id, ActiveAlertStore.firedAtMs(this, id));
             ReminderAlarmReceiver.stopRinging();
             return true;
         }
@@ -198,7 +208,8 @@ public class AlarmActivity extends Activity {
 
     @Override
     protected void onNewIntent(Intent intent) {
-        stopMicProbe();
+        stopVoice();
+        action.set(true);
         super.onNewIntent(intent);
         setIntent(intent);
         recreate();
@@ -206,7 +217,7 @@ public class AlarmActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        stopMicProbe();
+        stopVoice();
         flipController.stop();
         handler.removeCallbacks(elapsedRunnable);
         handler.removeCallbacks(autoTimeoutRunnable);

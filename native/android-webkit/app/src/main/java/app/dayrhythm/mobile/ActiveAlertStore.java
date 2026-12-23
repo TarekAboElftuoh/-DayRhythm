@@ -46,6 +46,7 @@ final class ActiveAlertStore {
     }
 
     static synchronized void put(Context context, int notifId, AlertIdentity id) {
+        AlarmVoiceHub.stop(notifId);
         try {
             long now = System.currentTimeMillis();
             JSONObject all = read(context);
@@ -71,6 +72,11 @@ final class ActiveAlertStore {
         JSONObject all = read(context);
         all.remove(String.valueOf(notifId));
         write(context, all);
+    }
+
+    static synchronized long firedAtMs(Context context, int notifId) {
+        JSONObject entry = read(context).optJSONObject(String.valueOf(notifId));
+        return entry == null ? 0L : entry.optLong("at", 0L);
     }
 
     static synchronized boolean matches(Context context, int notifId, AlertIdentity identity) {

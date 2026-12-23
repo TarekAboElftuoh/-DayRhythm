@@ -24,6 +24,7 @@ final class ActiveAlertCloser {
 
     /** Closes one alert; sound, auto-snooze and watcher stop only if that alert owns them. */
     static void closeAlert(Context context, int notifId) {
+        AlarmVoiceHub.stop(notifId);
         synchronized (ExactAlarmScheduler.class) {
             SnoozeStore.disarm(notifId);
             if (AlarmAudioEngine.ringingNotifId == notifId) {
@@ -60,6 +61,7 @@ final class ActiveAlertCloser {
 
     /** Unkeyed "silence everything" from the page. Keyed dedupe entries stay, so nothing rings twice. */
     static void cancelAllActiveAlarms(Context context) {
+        AlarmVoiceHub.stop(-1);
         synchronized (ExactAlarmScheduler.class) {
             AlarmFirePipeline.forgetUnkeyedFires();
             SnoozeStore.disarmAll();
