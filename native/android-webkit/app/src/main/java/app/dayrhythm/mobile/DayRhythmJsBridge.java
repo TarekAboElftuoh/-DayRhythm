@@ -4,7 +4,7 @@ import android.webkit.JavascriptInterface;
 
 import java.util.concurrent.ExecutorService;
 
-/** The "DayRhythmNative" JS bridge object. Entrypoints only; the work lives in the helper classes. */
+/** The "DayRhythmNative" JS bridge object, reachable only through {@link NativeBridgeGate}. Entrypoints only. */
 final class DayRhythmJsBridge {
     private final MainActivity activity;
     private final ExecutorService executor;

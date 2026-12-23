@@ -1,10 +1,15 @@
 package app.dayrhythm.mobile;
 
 import android.app.Dialog;
+import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Message;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -55,6 +60,15 @@ final class AppWebChromeClient extends WebChromeClient {
         callback.invoke(origin, true, true);
     }
 
+    private void openOutside(Uri uri) {
+        if (!SignInLinks.opensOutside(uri.getScheme())) return;
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Only Firebase sign-in gets this dialog, shown once its address is known. Other links go to the browser. */
     @Override
     public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
         WebView popupWebView = new WebView(activity);
@@ -91,9 +105,13 @@ final class AppWebChromeClient extends WebChromeClient {
         topBar.setPadding(activity.dp(14), activity.dp(8), activity.dp(14), activity.dp(8));
 
         TextView titleTv = new TextView(activity);
-        titleTv.setText("تسجيل الدخول بحساب Google");
         titleTv.setTextColor(Color.parseColor("#E4E4E7"));
         titleTv.setTextSize(14f);
+        // A long address loses its start, never its end: the end is the real domain.
+        titleTv.setTextDirection(View.TEXT_DIRECTION_LTR);
+        titleTv.setGravity(Gravity.CENTER);
+        titleTv.setSingleLine(true);
+        titleTv.setEllipsize(TextUtils.TruncateAt.START);
         topBar.addView(titleTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
@@ -106,7 +124,7 @@ final class AppWebChromeClient extends WebChromeClient {
         closeBtn.setOnClickListener(v -> dialog.dismiss());
         topBar.addView(closeBtn, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                activity.dp(36)
+                activity.dp(44)
         ));
 
         dialogContainer.addView(topBar, new LinearLayout.LayoutParams(
@@ -127,7 +145,8 @@ final class AppWebChromeClient extends WebChromeClient {
             );
         }
 
-        dialog.setOnDismissListener(d -> {
+        // Posted: a WebView must not be destroyed inside one of its own callbacks.
+        Runnable discard = () -> new Handler(Looper.getMainLooper()).post(() -> {
             CookieManager.getInstance().flush();
             try {
                 popupWebView.stopLoading();
@@ -135,6 +154,7 @@ final class AppWebChromeClient extends WebChromeClient {
             } catch (Exception ignored) {
             }
         });
+        dialog.setOnDismissListener(d -> discard.run());
 
         popupWebView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -142,10 +162,41 @@ final class AppWebChromeClient extends WebChromeClient {
                 CookieManager.getInstance().flush();
                 if (dialog.isShowing()) {
                     dialog.dismiss();
+                } else {
+                    discard.run();
                 }
             }
         });
         popupWebView.setWebViewClient(new WebViewClient() {
+            private boolean signIn, closed;
+
+            /** True when this window must not show the address. */
+            private boolean refuse(Uri uri) {
+                if (closed) return true;
+                if (uri == null || "about".equals(uri.getScheme())) return false;
+                if (signIn) return !"https".equals(uri.getScheme()) && !"http".equals(uri.getScheme());
+                signIn = SignInLinks.startsPopup(uri.getScheme(), uri.getEncodedAuthority(), uri.getPath());
+                if (signIn && !activity.isFinishing()) {
+                    showAddress(uri);
+                    dialog.show();
+                    return false;
+                }
+                closed = true;
+                if (!signIn) openOutside(uri);
+                discard.run();
+                return true;
+            }
+
+            private void showAddress(Uri uri) {
+                titleTv.setText(SignInLinks.title(uri.getScheme(), uri.getEncodedAuthority()));
+            }
+
+            @Override
+            public void onPageStarted(WebView v, String url, Bitmap favicon) {
+                Uri uri = Uri.parse(url);
+                if (!refuse(uri) && signIn) showAddress(uri);
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
                 Uri uri = req.getUrl();
@@ -161,11 +212,9 @@ final class AppWebChromeClient extends WebChromeClient {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
-                return false;
+                return req.isForMainFrame() && refuse(req.getUrl());
             }
         });
-
-        dialog.show();
 
         WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
         transport.setWebView(popupWebView);

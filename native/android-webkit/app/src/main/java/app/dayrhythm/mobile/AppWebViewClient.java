@@ -111,7 +111,9 @@ final class AppWebViewClient extends WebViewClient {
     @Override
     public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
         Uri uri = request != null ? request.getUrl() : null;
-        if (isAllowedInAppUri(uri)) {
+        // Embedded frames cannot open the bridge (NativeBridgeGate), so they keep the wider Google list.
+        if (uri != null && request.isForMainFrame()
+                ? SignInLinks.allowedInMainFrame(uri.getScheme(), uri.getEncodedAuthority()) : isAllowedInAppUri(uri)) {
             return false;
         }
         if (uri != null) {
