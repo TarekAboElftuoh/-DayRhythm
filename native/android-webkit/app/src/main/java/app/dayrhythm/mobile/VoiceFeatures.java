@@ -12,6 +12,8 @@ final class VoiceFeatures {
     private static final double MIN_PEAK_RMS = 200;
     /** Frames this far under the loudest one (-30 dB) are lead-in or tail. */
     private static final double TRIM_RATIO = 0.032;
+    /** So are frames within about 10 dB of the room's own noise, but never above -18 dB of the peak. */
+    private static final double ABOVE_NOISE = 3.0, MAX_TRIM_RATIO = 0.125;
     private static final double[][] MEL = melFilters();
     private static final double[] WINDOW = window();
 
@@ -28,9 +30,13 @@ final class VoiceFeatures {
             peak = Math.max(peak, rms[t]);
         }
         if (peak < MIN_PEAK_RMS) return null;
+        double[] sorted = rms.clone();
+        Arrays.sort(sorted);
+        double room = sorted[frames / 10];
+        double edge = Math.max(peak * TRIM_RATIO, Math.min(room * ABOVE_NOISE, peak * MAX_TRIM_RATIO));
         int first = 0, last = frames - 1;
-        while (first < frames && rms[first] < peak * TRIM_RATIO) first++;
-        while (last > first && rms[last] < peak * TRIM_RATIO) last--;
+        while (first < frames && rms[first] < edge) first++;
+        while (last > first && rms[last] < edge) last--;
         int count = last - first + 1;
         if (count < MIN_FRAMES) return null;
 
