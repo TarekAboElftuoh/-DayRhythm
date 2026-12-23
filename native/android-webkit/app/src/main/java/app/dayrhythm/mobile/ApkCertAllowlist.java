@@ -15,13 +15,16 @@ import java.util.Set;
  * key rotation via APK Signature Scheme v3 lineage does not break in-place self-updates.
  */
 final class ApkCertAllowlist {
-    /** Current release certificate SHA-256 fingerprint (matches CI pin). */
+    /**
+     * Current release certificate SHA-256 fingerprint. Must equal the pin in build-apps.yml.
+     * The certificate before it leaked with its key in public git history: never list it again.
+     */
     static final String CURRENT_CERT_SHA256 =
-            "67983781e2f9b0caabba0688059ca784dd86a788ecdea16409656161fae8ad58";
+            "9bddfd964fadbe91b6e1ba46475fad231a8920b68b1319b0ff2d944d02dc11b3";
 
     /**
      * Planned next-key slot for future key rotation. Populate with the new release certificate's
-     * lowercase 64-char SHA-256 hex BEFORE rotating dayrhythm-release.p12.
+     * lowercase 64-char SHA-256 hex, and ship that build, BEFORE rotating the signing key.
      */
     static final String NEXT_CERT_SHA256 = "";
 

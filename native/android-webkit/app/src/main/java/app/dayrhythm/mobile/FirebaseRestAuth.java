@@ -23,10 +23,16 @@ final class FirebaseRestAuth {
     private FirebaseRestAuth() {
     }
 
-    /** {apiKey, projectId, databaseId, uid, refreshToken, idToken} from the web app. */
+    /** {apiKey, projectId, databaseId, uid, refreshToken, idToken} from the web app; {} means signed out. */
     static void saveAuth(Context context, String json) throws Exception {
         JSONObject o = new JSONObject(json); // validate
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AUTH, json).apply();
+        if (o.length() == 0) {
+            idToken = null;
+            idTokenExpiresAtMs = 0;
+            LocalSqliteStore.getInstance(context).queueWipe();
+            return;
+        }
         String directId = o.optString("idToken", "");
         if (!directId.isEmpty()) {
             idToken = directId;

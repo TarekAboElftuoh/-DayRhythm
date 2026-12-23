@@ -24,6 +24,7 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
     private static final String PRUNE_TOMBSTONES_SQL =
             "DELETE FROM spirc_entities WHERE deleted = 1 AND timestamp_ms > 0 AND timestamp_ms < ?";
     private static volatile LocalSqliteStore instance;
+    private final Context appContext;
 
     public static LocalSqliteStore getInstance(Context context) {
         if (instance == null) {
@@ -38,6 +39,7 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
 
     private LocalSqliteStore(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
+        appContext = context;
         setWriteAheadLoggingEnabled(true);
     }
 
@@ -91,6 +93,19 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
         } catch (RejectedExecutionException rejected) {
             return false;
         }
+    }
+
+    /** Sign-out: deletes the whole file, WAL included. Writes queued earlier run first; the next use recreates it. */
+    void queueWipe() {
+        queue.execute(() -> {
+            try {
+                close();
+                SQLiteDatabase.deleteDatabase(appContext.getDatabasePath(DB_NAME));
+                if (appContext.getDatabasePath(DB_NAME).exists()) getWritableDatabase().execSQL("DELETE FROM spirc_entities");
+            } catch (RuntimeException failure) {
+                android.util.Log.e("DayRhythmDb", "Sign-out wipe failed", failure);
+            }
+        });
     }
 
     /** The synchronous WebView bridge waits on its own thread, never holding the store monitor. */

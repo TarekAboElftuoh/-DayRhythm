@@ -36,12 +36,10 @@ jobs:
           node-version: '24'
           cache: 'pnpm'
       - name: Install dependencies cleanly, test, and build web bundle
+        # Public bundle: Vite writes every VITE_* value into the JS, so never pass a secret here.
         env:
           VITE_APP_VERSION: v2.0.${{ github.run_number }}
-          VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY || vars.GEMINI_API_KEY }}
           VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
-          VITE_GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
-          VITE_SPIRC_AUTH_TOKEN: ${{ secrets.SPIRC_AUTH_TOKEN }}
         run: |
           pnpm install --frozen-lockfile
           pnpm run lint
@@ -205,8 +203,6 @@ jobs:
     uses: ./.github/workflows/build-windows.yml
     with:
       remote_ws_url: ${{ inputs.remote_ws_url || '' }}
-    secrets:
-      SPIRC_AUTH_TOKEN: ${{ secrets.SPIRC_AUTH_TOKEN }}
 
   sign-and-publish-release:
     name: Sign Full Update Manifest & Publish Release
@@ -214,6 +210,11 @@ jobs:
       contents: write
     needs: [create-draft-release, build-android-apk, build-windows-exe]
     if: ${{ !cancelled() && needs.create-draft-release.result == 'success' }}
+    # One publish at a time. queue: max keeps every waiting run; the default drops the older one.
+    concurrency:
+      group: publish-release
+      cancel-in-progress: false
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -237,4 +238,8 @@ jobs:
           rm -f release-assets/update-manifest.json release-assets/update-manifest.json.sig
           node scripts/sign-update-manifest.mjs --tag "$TAG" --dir release-assets --out release-manifest
           gh release upload "$TAG" release-manifest/update-manifest.json release-manifest/update-manifest.json.sig --repo "${{ github.repository }}" --clobber
-          gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --latest
+          gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --latest=false
+          # Runs can finish out of order, so "latest" always goes to the highest published run number.
+          PUBLISHED=$(gh release list --repo "${{ github.repository }}" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName')
+          NEWEST=$(printf '%s\n' "$PUBLISHED" "$TAG" | grep -E '^v2\.0\.[0-9]+$' | sort -V | tail -n 1)
+          gh release edit "$NEWEST" --repo "${{ github.repository }}" --latest
