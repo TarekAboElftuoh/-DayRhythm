@@ -52,6 +52,19 @@ android {
         buildConfig true
     }
 
+    sourceSets {
+        main {
+            jniLibs.srcDirs += layout.buildDirectory.dir('voice-runtime/jniLibs')
+        }
+    }
+
+    // Compressed in the APK: the 26.5 MB voice library adds about 10 MB to each update download.
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+
     def ksPath = (System.getenv('ANDROID_KEYSTORE_PATH') ?: project.findProperty('KEYSTORE_PATH') ?: '').toString().trim()
     def ksStorePass = (System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: project.findProperty('KEYSTORE_PASSWORD') ?: '').toString()
     def ksKeyAlias = (System.getenv('ANDROID_KEY_ALIAS') ?: project.findProperty('KEY_ALIAS') ?: '').toString()
@@ -90,7 +103,48 @@ android {
     }
 }
 
+// Offline speaker check. The plain Java API and the arm64 library only, pinned by hash and never committed.
+// armv7 phones get no voice library and stay buttons-only. The speaker model is not part of the APK.
+def voiceRuntime = layout.buildDirectory.dir('voice-runtime')
+def fetchVoiceRuntime = tasks.register('fetchVoiceRuntime') {
+    def base = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/'
+    def jar = 'sherpa-onnx-jvm-2.0.4.jar'
+    def natives = 'sherpa-onnx-v2.0.4-android-static-link-onnxruntime.tar.bz2'
+    def library = 'jniLibs/arm64-v8a/libsherpa-onnx-jni.so'
+    def pins = [
+            (jar)    : 'fcafcfc2f038d3b6837f6169fb1a1ff58fa67d75dc1461b0045a9f40669df899',
+            (natives): 'f2959b88ede92654116c19da10b0acc25022bbe399c289c257e080be3b15d77b',
+    ]
+    inputs.property('pins', pins)
+    outputs.dir(voiceRuntime)
+    doLast {
+        pins.each { name, sha256 ->
+            def file = new File(temporaryDir, name)
+            if (!file.isFile() || file.bytes.digest('SHA-256') != sha256) {
+                ant.get(src: base + name, dest: file, retries: 3, maxtime: 300)
+            }
+            if (file.bytes.digest('SHA-256') != sha256) {
+                file.delete()
+                throw new GradleException("SHA-256 mismatch for ${name}")
+            }
+        }
+        project.delete(voiceRuntime)
+        project.copy {
+            from(new File(temporaryDir, jar))
+            from(project.tarTree(project.resources.bzip2(new File(temporaryDir, natives)))) { include library }
+            into voiceRuntime
+            includeEmptyDirs = false
+        }
+        if (!voiceRuntime.get().file(library).asFile.isFile()) throw new GradleException("Missing ${library}")
+    }
+}
+
+tasks.named('preBuild') {
+    dependsOn(fetchVoiceRuntime)
+}
+
 dependencies {
+    implementation files(voiceRuntime.map { it.file('sherpa-onnx-jvm-2.0.4.jar') }) { builtBy fetchVoiceRuntime }
     testImplementation 'junit:junit:4.13.2'
     implementation 'androidx.core:core:1.17.0'
     implementation 'androidx.activity:activity:1.12.2'

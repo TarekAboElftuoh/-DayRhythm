@@ -44,15 +44,28 @@ final class AlarmAudioEngine {
         }
     }
 
-    /** Effective volume = lift gain x wake fade x focus duck. Caller holds AUDIO_LOCK. */
+    /** Effective volume = lift gain x wake fade x the lower of focus and voice duck. Caller holds AUDIO_LOCK. */
     static void applyVolume() {
-        float v = AlarmRingLoop.effectiveGain(playbackGain, fadeGain, focusGain);
+        float voiceGain = AlarmVoiceAudio.STATE.gain(ringingNotifId, SystemClock.elapsedRealtime());
+        float v = AlarmRingLoop.effectiveGain(playbackGain, fadeGain, Math.min(focusGain, voiceGain));
         try {
             if (activePlayer != null) activePlayer.setVolume(v, v);
             if (activeRingtone != null && Build.VERSION.SDK_INT >= 28) activeRingtone.setVolume(v);
         } catch (Exception e) {
             Log.w(TAG, "setVolume failed", e);
         }
+    }
+
+    static void refreshVolume() {
+        synchronized (AUDIO_LOCK) {
+            applyVolume();
+        }
+    }
+
+    /** Under the class lock, so a new ring cannot lose the focus it just took. */
+    static synchronized void endVoiceSession(int notifId) {
+        if (AlarmVoiceAudio.STATE.end(notifId)) AlarmAudioFocus.abandonAlarmAudioFocus(lastAppContext);
+        refreshVolume();
     }
 
     static void lowerVolumeForLift(int notifId) {
@@ -131,7 +144,7 @@ final class AlarmAudioEngine {
         autoStopRingtone = new Runnable() {
             @Override public void run() {
                 synchronized (AlarmAudioEngine.class) {
-                    if (autoStopRingtone == this) stopRinging();
+                    if (autoStopRingtone == this) stopRinging(AlarmVoiceAudio.STATE.keepFocus(ringingNotifId));
                 }
             }
         };
@@ -139,6 +152,12 @@ final class AlarmAudioEngine {
     }
 
     public static synchronized void stopRinging() {
+        AlarmVoiceAudio.STATE.ringStopped();
+        stopRinging(false);
+    }
+
+    /** keepFocus: the ring ran out while a voice session still listens, so paused media stays paused. */
+    private static synchronized void stopRinging(boolean keepFocus) {
         if (autoStopRingtone != null) mainHandler.removeCallbacks(autoStopRingtone);
         autoStopRingtone = null;
         audioHandler.removeCallbacksAndMessages(null); // pulse, fade, lift and ringtone-completion loops
@@ -151,7 +170,7 @@ final class AlarmAudioEngine {
         }
         Context app = lastAppContext;
         if (app != null) {
-            AlarmAudioFocus.abandonAlarmAudioFocus(app);
+            if (!keepFocus) AlarmAudioFocus.abandonAlarmAudioFocus(app);
             try {
                 Vibrator vib = (Vibrator) app.getSystemService(Context.VIBRATOR_SERVICE);
                 if (vib != null) vib.cancel();
