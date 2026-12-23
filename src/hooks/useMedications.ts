@@ -244,6 +244,7 @@ export function useMedicationActions({
 
   const handleExecuteMedicationActions = useMedicationProposalExecutor({
     activeTimeZone, getMedDayContext, setMedications, persistAndSyncMedications, showToast,
+    getEffectiveUid, clientIdRef, onMedicationConfirmedAlertCleanup,
   });
 
   return {
