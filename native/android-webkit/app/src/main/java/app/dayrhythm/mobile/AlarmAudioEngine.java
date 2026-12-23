@@ -20,10 +20,8 @@ final class AlarmAudioEngine {
     private static final String TAG = "DRAlarmAudio";
     static final long[] VIBRATION_PATTERN = new long[]{0, 420, 220, 420, 220, 520};
     static final int FOCUS_FULL = 0, FOCUS_DUCKED = 1, FOCUS_PAUSED = 2;
-    private static final long FADE_MS = 15_000L;
-    private static final float FADE_FLOOR_DB = -36f;
 
-    private static final Object AUDIO_LOCK = new Object();
+    static final Object AUDIO_LOCK = new Object();
     static final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static final HandlerThread audioThread = new HandlerThread("DRAlarmAudio");
     static { audioThread.start(); }
@@ -31,11 +29,12 @@ final class AlarmAudioEngine {
     private static Runnable autoStopRingtone;
     private static volatile Context lastAppContext = null;
 
-    private static Ringtone activeRingtone = null;
-    private static Object activeSoundToken = null;
-    private static MediaPlayer activePlayer = null;
-    private static float playbackGain = 1f, fadeGain = 1f, focusGain = 1f;
-    private static int focusState = FOCUS_FULL;
+    static Ringtone activeRingtone = null;
+    static Object activeSoundToken = null;
+    static MediaPlayer activePlayer = null;
+    private static float playbackGain = 1f, focusGain = 1f;
+    static float fadeGain = 1f;
+    static int focusState = FOCUS_FULL;
 
     static volatile int ringingNotifId = -1;
 
@@ -46,8 +45,8 @@ final class AlarmAudioEngine {
     }
 
     /** Effective volume = lift gain x wake fade x focus duck. Caller holds AUDIO_LOCK. */
-    private static void applyVolume() {
-        float v = playbackGain * fadeGain * focusGain;
+    static void applyVolume() {
+        float v = AlarmRingLoop.effectiveGain(playbackGain, fadeGain, focusGain);
         try {
             if (activePlayer != null) activePlayer.setVolume(v, v);
             if (activeRingtone != null && Build.VERSION.SDK_INT >= 28) activeRingtone.setVolume(v);
@@ -64,9 +63,9 @@ final class AlarmAudioEngine {
                 @Override public void run() {
                     synchronized (AUDIO_LOCK) {
                         if (activeSoundToken != token) return;
-                        playbackGain = Math.max(0.25f, playbackGain - 0.0625f);
+                        playbackGain = AlarmRingLoop.liftStep(playbackGain);
                         applyVolume();
-                        if (playbackGain > 0.25f) audioHandler.postDelayed(this, 40L);
+                        if (playbackGain > AlarmRingLoop.LIFT_FLOOR) audioHandler.postDelayed(this, 40L);
                     }
                 }
             }.run();
@@ -102,7 +101,7 @@ final class AlarmAudioEngine {
         boolean muted = QuickActionProcessor.fusionMuted(fusionJson) || (!testRing && SilencePolicy.vibrateOnly(context, family));
         if ("fajr".equals(family)) family = "prayer";
         if (muted) AlarmHaptics.vibrate(context, family);
-        else playNativeAlarmSound(lastAppContext, continuous, kind, family, AlarmFirePipeline.isSunlightAlert(key, kind, family));
+        else AlarmRingLoop.play(lastAppContext, continuous, kind, family, AlarmFirePipeline.isSunlightAlert(key, kind, family));
     }
 
     private static final String KEY_RING_REPEATS_PREFIX = "ring_repeats_";
@@ -122,79 +121,21 @@ final class AlarmAudioEngine {
                 .getInt(KEY_RING_REPEATS_PREFIX + kind, -1); // -1 = never configured
     }
 
-    private static int getRingGapMs(Context context, int fallback) {
+    static int getRingGapMs(Context context, int fallback) {
         return context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE)
                 .getInt(KEY_RING_GAP_MS, fallback);
     }
 
-    private static void playNativeAlarmSound(Context app, boolean continuous, String kind, String soundFamily, boolean singleRing) {
-        final String family = AlarmSoundCatalog.familyFor(kind, soundFamily);
-        try {
-            AlarmAudioFocus.requestAlarmAudioFocus(app);
-            final int soundRes = AlarmSoundCatalog.soundResForKind(app, kind, soundFamily);
-            final Object token = new Object();
-            final boolean fadeIn = "wake".equals(family) || "movement".equals(family);
-            synchronized (AUDIO_LOCK) {
-                activeSoundToken = token;
-                fadeGain = fadeIn ? fadeCurve(0L) : 1f;
-            }
-            final int configuredRings = getRingRepeats(app, kind);
-            final int limitRings = singleRing ? 1 : Math.max(0, configuredRings);
-            final int gapMs = getRingGapMs(app, AlarmSoundCatalog.postGapMsForKind(kind));
-            final int[] played = new int[]{0};
-            Runnable pulse = new Runnable() {
-                @Override
-                public void run() {
-                    synchronized (AUDIO_LOCK) {
-                        if (activeSoundToken != token) return; // stopped/replaced meanwhile
-                    }
-                    playSoundOnce(app, soundRes, token, () -> {
-                        synchronized (AUDIO_LOCK) {
-                            if (activeSoundToken != token) return;
-                            played[0]++;
-                            if (limitRings > 0 && played[0] >= limitRings) activeSoundToken = null;
-                            else audioHandler.postDelayed(this, gapMs);
-                        }
-                    });
-                }
-            };
-            audioHandler.post(pulse);
-            if (fadeIn) startFadeIn(token);
-            long timeoutMs = limitRings > 0 ? limitRings * (15_000L + gapMs) + 2_000L
-                    : (continuous || configuredRings == 0 ? 60_000L : 14_000L);
-            autoStopRingtone = new Runnable() {
-                @Override public void run() {
-                    synchronized (AlarmAudioEngine.class) {
-                        if (autoStopRingtone == this) stopRinging();
-                    }
-                }
-            };
-            mainHandler.postDelayed(autoStopRingtone, timeoutMs);
-        } catch (Exception e) {
-            Log.w(TAG, "playNativeAlarmSound failed for " + kind + "/" + soundFamily, e);
-        }
-        AlarmHaptics.vibrate(app, family);
-    }
-
-    private static float fadeCurve(long elapsedMs) {
-        float x = Math.min(1f, elapsedMs / (float) FADE_MS);
-        return (float) Math.pow(10.0, FADE_FLOOR_DB * (1f - x) / 20.0);
-    }
-
-    /** 15 s wake ramp spanning the repeat loop, so wake / movement never start at full volume. */
-    private static void startFadeIn(Object token) {
-        final long start = SystemClock.uptimeMillis();
-        audioHandler.post(new Runnable() {
+    /** Caller holds the class lock. Stops this ring after timeoutMs unless a newer one replaced it. */
+    static void scheduleAutoStop(long timeoutMs) {
+        autoStopRingtone = new Runnable() {
             @Override public void run() {
-                synchronized (AUDIO_LOCK) {
-                    if (activeSoundToken != token) return;
-                    long elapsed = SystemClock.uptimeMillis() - start;
-                    fadeGain = fadeCurve(elapsed);
-                    applyVolume();
-                    if (elapsed < FADE_MS) audioHandler.postDelayed(this, 150L);
+                synchronized (AlarmAudioEngine.class) {
+                    if (autoStopRingtone == this) stopRinging();
                 }
             }
-        });
+        };
+        mainHandler.postDelayed(autoStopRingtone, timeoutMs);
     }
 
     public static synchronized void stopRinging() {
@@ -221,7 +162,7 @@ final class AlarmAudioEngine {
     }
 
     /** Caller holds AUDIO_LOCK. */
-    private static void releaseRingtone() {
+    static void releaseRingtone() {
         if (activeRingtone == null) return;
         try { activeRingtone.stop(); }
         catch (Exception e) { Log.w(TAG, "ringtone stop failed", e); }
@@ -229,61 +170,10 @@ final class AlarmAudioEngine {
     }
 
     /** Caller holds AUDIO_LOCK. */
-    private static void releasePlayer() {
+    static void releasePlayer() {
         if (activePlayer == null) return;
         try { activePlayer.release(); }
         catch (Exception e) { Log.w(TAG, "player release failed", e); }
         activePlayer = null;
-    }
-
-    /** Runs on audioHandler: prepare() blocks here, never on the main looper. */
-    private static void playSoundOnce(Context app, int soundRes, Object token, Runnable onCompleted) {
-        MediaPlayer mp = AlarmPlayers.prepareRaw(app, soundRes);
-        if (mp == null) {
-            Ringtone r = AlarmPlayers.systemAlarmTone(app);
-            synchronized (AUDIO_LOCK) {
-                if (r != null && activeSoundToken == token) {
-                    releaseRingtone();
-                    activeRingtone = r;
-                    applyVolume();
-                    try {
-                        if (focusState != FOCUS_PAUSED) r.play();
-                    } catch (Exception e) {
-                        Log.w(TAG, "system alarm tone play failed", e);
-                    }
-                }
-            }
-            audioHandler.postDelayed(() -> {
-                synchronized (AUDIO_LOCK) {
-                    if (activeSoundToken != token) return;
-                    releaseRingtone();
-                    if (onCompleted != null) onCompleted.run();
-                }
-            }, 1400L);
-            return;
-        }
-        mp.setOnCompletionListener(p -> {
-            synchronized (AUDIO_LOCK) {
-                if (activePlayer != p) return;
-                activePlayer = null;
-                p.release();
-                if (onCompleted != null) onCompleted.run();
-            }
-        });
-        synchronized (AUDIO_LOCK) {
-            if (activeSoundToken != token) {
-                mp.release();
-                return;
-            }
-            releaseRingtone();
-            releasePlayer();
-            activePlayer = mp;
-            applyVolume();
-            try {
-                if (focusState != FOCUS_PAUSED) mp.start(); // else onFocusChanged(FULL) starts it
-            } catch (Exception e) {
-                Log.w(TAG, "player start failed", e);
-            }
-        }
     }
 }
