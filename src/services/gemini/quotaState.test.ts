@@ -125,3 +125,14 @@ it('routes simple greetings to the fast chain with lean context', async () => {
   const body = JSON.parse(String(send.mock.calls[0][1]?.body));
   expect(body.systemInstruction.parts[0].text).not.toContain('x'.repeat(601));
 });
+
+it.each([429, 503])('answers from the fallback model on the second request after %i', async (status) => {
+  send.mockResolvedValueOnce(new Response('', { status }))
+    .mockResolvedValueOnce(new Response('data: {"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}\n'));
+  const onDone = vi.fn();
+  await expect(apiStreamGeminiChatClient(request, { onDelta: vi.fn(), onDone })).resolves.toBe(true);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.calls[1][0]).toContain('gemini-3.5-flash-lite:');
+  expect(onDone).toHaveBeenCalledTimes(1);
+  expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ model: 'gemini-3.5-flash-lite' }));
+});

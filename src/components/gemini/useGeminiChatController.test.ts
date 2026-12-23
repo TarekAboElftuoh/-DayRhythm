@@ -17,7 +17,7 @@ let online = true;
 const setStatus = vi.fn();
 
 /** Renders the hook once and sends one message through it, as the composer does. */
-async function send(text: string, lane?: 'maps' | 'search', abortControllerRef: { current: AbortController | null } = { current: null }) {
+async function send(text: string, lane?: 'maps' | 'search', abortControllerRef: { current: AbortController | null } = { current: null }, options?: { bypassCache?: boolean }) {
   let controller: ReturnType<typeof useGeminiChatController> | undefined;
   const nothing = () => undefined;
   const location = { lat: 30, lng: 31, nameAr: 'القاهرة', timeZone: 'Africa/Cairo' };
@@ -31,7 +31,7 @@ async function send(text: string, lane?: 'maps' | 'search', abortControllerRef: 
   } as unknown as UseGeminiChatControllerParams;
   const Probe = () => { controller = useGeminiChatController(params); return null; };
   renderToStaticMarkup(React.createElement(Probe));
-  await controller?.sendMessage(text, lane);
+  await controller?.sendMessage(text, lane, options);
 }
 
 beforeEach(() => {
@@ -102,4 +102,21 @@ it('leaves the active send running across a re-render and a second submit', asyn
   finish();
   await first;
   expect(ref.current).toBeNull();
+});
+
+it.each([false, true])('retries without a second question bubble (partial reply: %s)', async (partial) => {
+  fake.chat.mockImplementationOnce(async (args: { streamId: string }) => {
+    if (partial) messages = [...messages, { id: args.streamId, role: 'model', mode: 'chat', text: 'نص' } as PersistedChatMessage];
+    throw new GeminiTimeoutError();
+  });
+  await send('رتب يومي');
+  await send('رتب يومي', undefined, { current: null }, { bypassCache: true });
+  expect(messages).toMatchObject([{ role: 'user', text: 'رتب يومي' }]);
+  expect(fake.chat.mock.calls[1][0].messages).toEqual([]);
+});
+
+it('keeps both bubbles when the same text is simply sent again', async () => {
+  await send('رتب يومي');
+  await send('رتب يومي');
+  expect(messages.filter((m) => m.role === 'user')).toHaveLength(2);
 });

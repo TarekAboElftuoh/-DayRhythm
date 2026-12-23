@@ -6,7 +6,7 @@ import {
   type ChatStreamHandlers,
 } from './config';
 import { formatFriendlyGeminiErrorAr } from './errorsAndStatus';
-import { GeminiTimeoutError } from './quotaState';
+import { GeminiBusyError, GeminiTimeoutError } from './quotaState';
 
 export { fetchGeminiChatNonStream } from './chatShared';
 
@@ -79,18 +79,19 @@ export async function apiStreamGeminiSearchClient(
   const route = 'fast';
   const models = resolveGeminiModelOrder(route);
   const deadline = startedAt + GEMINI_CHAT_TOTAL_BUDGET_MS;
+  const budget = { remaining: 2 };
   let lastError: unknown;
 
   for (const receive of [readChatStream, fetchGeminiChatNonStream]) {
     for (const model of models) {
       if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-      if (Date.now() >= deadline) break;
+      if (!budget.remaining || Date.now() >= deadline) break;
       // Metadata can arrive after the final text event. Keep it scoped to this attempt.
       const grounding = collectSearchGrounding();
       let answer: string;
       try {
         const parts = await receive({
-          body, apiKey, model, route, deadline, signal: handlers.signal, onGroundingMetadata: grounding.add,
+          body, apiKey, model, route, deadline, budget, signal: handlers.signal, onGroundingMetadata: grounding.add,
         });
         answer = cleanDisplayMessageText(parts.filter((part) => !part.thought).map((part) => part.text ?? '').join(''));
         if (!answer) throw new Error('Empty Gemini response');
@@ -114,5 +115,6 @@ export async function apiStreamGeminiSearchClient(
   }
   if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   if (!lastError || lastError instanceof GeminiTimeoutError) throw new GeminiTimeoutError();
+  if (lastError instanceof GeminiBusyError) throw lastError;
   throw new Error(formatFriendlyGeminiErrorAr(lastError));
 }

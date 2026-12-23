@@ -4,6 +4,19 @@ import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/prop
 import { sanitizeGeminiOutputText, type GeminiFunctionCall } from '../geminiSanitizer/callParser';
 import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateScheduleProposal';
 
+// JS `\b` is ASCII-only, so Arabic word edges use letter lookarounds.
+const ITEM = '(?:ال)?(?:حدث|أحداث|احداث|موعد|مواعيد|مهمة|مهمه|مهام|عادة|عاده|تنبيه|تذكير)';
+const DONE_CLAIM_RE = new RegExp(
+  `(?<!\\p{L})[وف]?(?:تم(?:ت)?\\s+(?:إضافة|اضافة|جدولة|إنشاء)|أضفت|اضفت|جدولت)(?!\\p{L})[\\s\\S]{0,80}?${ITEM}|\\b(?:added|scheduled|created)\\b[\\s\\S]{0,80}\\b(?:events?|tasks?|habits?|reminders?)\\b`,
+  'iu',
+);
+const READY_CLAIM_RE = new RegExp(
+  `(?<!\\p{L})[وف]?(?:تم(?:ت)?\\s+(?:تجهيز|إعداد|تحضير)|جهزت(?:لك)?|حضرت\\s?لك|أعددت)(?!\\p{L})[\\s\\S]{0,100}?(?:تأكيد|للتأكيد|تقويمك|الكارت|(?<!\\p{L})(?:ال)?(?:إضافة|اضافة|تعديل|حذف|اقتراح)|${ITEM})|اضغط(?:ي)?\\s+(?:على\\s+)?[«"]?تأكيد`,
+  'u',
+);
+const NO_PROPOSAL_AR = '⚠️ لم يصل أي اقتراح للتأكيد، فلم يتغيّر شيء — أعد إرسال الطلب.';
+const BAD_PROPOSAL_AR = '⚠️ تعذّر تجهيز اقتراح صالح من الرد، فلم يتغيّر شيء — أعد صياغة الطلب.';
+
 export function finalizeChatStreamResult(params: {
   fullText: string;
   collectedFnCalls: GeminiFunctionCall[];
@@ -39,23 +52,25 @@ export function finalizeChatStreamResult(params: {
     }
   }
 
-  const falseAddClaim =
+  const bare = sanitized.cleanText.replace(/[\u064B-\u065F\u0670]/g, '');
+  // A reply that used read tools may truthfully report something added earlier.
+  const ghostClaim =
     !pendingProposal &&
     !guardRefusalNote &&
-    /(?:تم(?:ت)?\s+(?:إضافة|جدولة|إنشاء)|أضفت|جدولت|added|scheduled|created)\b[\s\S]{0,80}\b(?:حدث|أحداث|موعد|مواعيد|events?)\b/i.test(
-      sanitized.cleanText
-    );
+    (!bare || READY_CLAIM_RE.test(bare) || (!params.usedReadTools && DONE_CLAIM_RE.test(bare)));
+  const emptyReply = sanitized.recoveredFnCalls.length ? BAD_PROPOSAL_AR : NO_PROPOSAL_AR;
 
   const finalText =
     guardRefusalNote && !pendingProposal
       ? guardRefusalNote
       : guardRefusalNote
         ? `${sanitized.cleanText ? `${sanitized.cleanText}\n\n` : ''}${guardRefusalNote}`
-        : falseAddClaim
-          ? '⚠️ لم يتم تنفيذ أي إضافة في التقويم لأن الأداة لم تُستدعَ — أعد المحاولة بصيغة أوضح (مثل: أضف 5 أحداث عشوائية اليوم).'
+        : ghostClaim
+          ? emptyReply
           : sanitized.cleanText ||
-            pendingProposal?.summaryAr ||
-            'أعددتُ التعديلات المطلوبة — راجع التفاصيل وأكد التنفيذ.';
+            (pendingProposal
+              ? pendingProposal.summaryAr || 'أعددتُ التعديلات المطلوبة — راجع التفاصيل وأكد التنفيذ.'
+              : emptyReply);
 
   handlers.onDone({
     text: finalText,
@@ -64,6 +79,7 @@ export function finalizeChatStreamResult(params: {
     memoriesAppliedCount,
     model: activeModelUsed,
     cached: false,
-    usedReadTools: params.usedReadTools,
+    // The caller only uses this to skip caching; a ghost warning must not be replayed from cache.
+    usedReadTools: params.usedReadTools || ghostClaim,
   });
 }

@@ -19,6 +19,15 @@ import { OFFLINE_REPLY, pendingStatus } from './engineCopy';
 
 export { useChatGps, type UseChatGpsParams } from './useChatGps';
 
+/** Drops the failed attempt a retry replaces: its error bubble, question and any half-streamed reply. */
+export function dropFailedAttempt(list: PersistedChatMessage[], query: string, mode: AssistantMode) {
+  const failed = list.findLastIndex((m) => m.error && m.retryPrompt === query && m.mode === mode);
+  if (failed < 0) return list;
+  const asked = list.slice(0, failed).findLastIndex((m) => m.role === 'user' && m.text === query);
+  const partialId = asked < 0 ? undefined : list[asked].id.replace(/^u-/, 'm-');
+  return list.filter((m, i) => i !== failed && i !== asked && m.id !== partialId);
+}
+
 export interface UseGeminiChatControllerParams {
   input: string;
   setInput: (v: string) => void;
@@ -103,11 +112,15 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       createdAtIso: new Date().toISOString(),
     };
 
+    // bypassCache marks a button press (retry or refresh); only a failed attempt is replaced.
+    const withoutFailed = (list: PersistedChatMessage[]) =>
+      options?.bypassCache ? dropFailedAttempt(list, query, activeMode) : list;
+
     if (options?.queuedId) {
       const placeholderId = `q-${options.queuedId}`;
       updateMessages((prev) => prev.filter((m) => m.id !== placeholderId));
     } else {
-      updateMessages((prev) => [...prev, userMsg]);
+      updateMessages((prev) => [...withoutFailed(prev), userMsg]);
     }
     if (!overrideText) setInput('');
     setLoading(true);
@@ -149,7 +162,7 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
         const memoryContext = [getRollingContext()?.summary?.slice(0, 600), getStyleTone()?.slice(0, 300),
           ...getStyleExamples().slice(0, 3).map(({ in: text, tool, args }) => JSON.stringify({ text, tool, args }).slice(0, 420))];
         await sendChatTurn({
-          ...shared, signal, messages, language,
+          ...shared, signal, messages: withoutFailed(messages), language,
           contextSummary, learnedContext: memoryContext.filter(Boolean).join('\n'),
           calendarEvents, dayTasks, medications, habits, resolvedHabits, creativePlacements,
           currentSettingsSnapshot, dayState: p.dayState,

@@ -80,3 +80,9 @@ it.each([
 ])('never shows the browser abort text (%s)', (error) => {
   expect(formatFriendlyGeminiErrorAr(error)).toBe(new GeminiTimeoutError().message);
 });
+
+it.each([429, 503])('caps grounded search at two requests on %i', async (status) => {
+  send.mockImplementation(async () => new Response('', { status }));
+  expect(await settle(apiStreamGeminiSearchClient({ query: 'سعر الدولار' }, handlers))).toMatchObject({ status });
+  expect(send).toHaveBeenCalledTimes(2);
+});
