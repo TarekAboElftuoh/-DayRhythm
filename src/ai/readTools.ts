@@ -4,6 +4,7 @@ import { doseEntriesOn, doseKeyOf } from '../engines/rhythm/medDayContext';
 import { dateOf, getDay, getReadDate, getWaterHistory } from './readDay';
 import type { ActionDefinition } from './registry';
 import { getCloudMemories } from './memoryStore';
+import { conflictsWithSettings } from './memory/settingsConflicts';
 import { readLiveStatus } from './readLiveStatus';
 
 export interface ReadToolContext {
@@ -82,7 +83,7 @@ function searchMemory({ query }: Record<string, unknown>, { payload }: ReadToolC
   const seen = new Set<string>();
   const unique = [...saved, ...(payload.memories ?? [])].filter((memory) => {
     const key = normalize(memory.ruleText.trim());
-    if (seen.has(key)) return false;
+    if (seen.has(key) || conflictsWithSettings(memory.ruleText, payload.settingsSnapshot?.lifeProfile)) return false;
     seen.add(key);
     return true;
   });

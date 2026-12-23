@@ -14,6 +14,7 @@ import {
 } from '../prayerEngine';
 import { DEFAULT_SOUND_REPEATS, TASK_SOUND_META } from '../audioEngine';
 import { ARABIC_WEEKDAYS } from './constants';
+import { conflictsWithSettings } from '../../ai/memory/settingsConflicts';
 import { computeFreeWindows } from './freeWindows';
 import { describePrayerDurationsAr } from '../prayer/prayerWindows';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
@@ -153,9 +154,10 @@ export function buildLifeProfileGeminiSummary(
           .join('\n')}`
       : '';
 
+  const usable = memories.filter((m) => !conflictsWithSettings(m.ruleText, profile));
   const memoryLines =
-    memories.length > 0
-      ? `\n--- ذاكرة Gemini الدائمة (القواعد والمبادئ التي علّمها لك المستخدم — محفوظة في Firestore) ---\n${memories
+    usable.length > 0
+      ? `\n--- ذاكرة Gemini الدائمة (القواعد والمبادئ التي علّمها لك المستخدم — محفوظة في Firestore) ---\n${usable
           .map((m) => `- [memoryId=${m.id} | ${MEMORY_CATEGORY_LABELS[m.category]}] ${m.ruleText}`)
           .join('\n')}`
       : '';

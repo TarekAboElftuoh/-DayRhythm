@@ -11,6 +11,7 @@ import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchVali
 import { ProposalActionLists } from './ProposalActionLists';
 import { ProposalFooterActions, ProposalSettingsDiffPanel } from './ProposalConfirmParts';
 import { saveCorrectionMemory } from '../../ai/memoryStore';
+import { extractMemorySuggestion, refuseMemorySuggestion } from '../../ai/memory/suggestions';
 
 export { ProposalFooterActions, ProposalSettingsDiffPanel } from './ProposalConfirmParts';
 
@@ -57,6 +58,7 @@ export const ProposalConfirmBlock: React.FC<{
   const displayedErrors =
     proposal.settingsPatchProposal?.errors ?? settingsValidation?.errors ?? [];
   const [correctionSaved, setCorrectionSaved] = React.useState(false);
+  const isMemorySuggestion = extractMemorySuggestion(proposal) !== null;
   const totalProposalCount = countProposalItems(proposal, displayedDiffs.length || undefined);
 
   const confirmDisabled =
@@ -116,8 +118,9 @@ export const ProposalConfirmBlock: React.FC<{
         isExecuting={executingProposalId === msgId}
         confirmDisabled={confirmDisabled}
         correctionSaved={correctionSaved}
+        isMemorySuggestion={isMemorySuggestion}
         onConfirmClick={() => onConfirm(msgId, proposal)}
-        onCancelClick={() => onCancel(msgId)}
+        onCancelClick={() => { refuseMemorySuggestion(proposal); onCancel(msgId); }}
         onSaveCorrection={() => setCorrectionSaved(saveCorrectionMemory(proposal.summaryAr) !== null)}
       />
     </div>

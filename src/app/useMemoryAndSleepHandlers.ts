@@ -12,7 +12,7 @@ import type {
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
-import { sanitizeMemoryId, sanitizeMemoryItem } from '../firebase/memoriesRepo';
+import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
 import { sanitizeSoundRepeats } from '../firebase/fieldSanitizers';
 import { DEFAULT_SOUND_REPEATS, TASK_SOUND_META } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
@@ -20,7 +20,8 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { MEMORIES_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile } from './sanitizers';
 import { sendEntityDiff } from '../services/spircClient';
-import { recordEntityTombstone } from '../utils/entityTombstones';
+import { applyMemoryActions, mirrorMemoryRules, newMemoryRuleId } from './memoryRuleActions';
+import { getCloudMemories, removeAiMemory, saveAiMemory } from '../ai/memoryStore';
 
 export interface UseMemoryAndSleepHandlersParams {
   activeTimeZone: string;
@@ -98,13 +99,14 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
       const trimmed = input.ruleText.trim();
       if (!trimmed) return;
       const item = sanitizeMemoryItem({
-        id: sanitizeMemoryId(`mem_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`),
+        id: newMemoryRuleId(),
         category: input.category,
         ruleText: trimmed,
         source: input.source ?? 'user',
       });
       p.setMemories((prev) => {
         const next = [item, ...prev];
+        mirrorMemoryRules(prev, next);
         sendEntityDiff('memory', prev, next, (m) => m.id);
         void p.pushToTasksVaultImmediately({ memories: next });
         void p.pushFullCloudBackupImmediately();
@@ -118,9 +120,9 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
 
   const handleDeleteMemory = useCallback(
     (id: string) => {
-      recordEntityTombstone('memory', id, Date.now());
       p.setMemories((prev) => {
         const next = prev.filter((m) => m.id !== id);
+        mirrorMemoryRules(prev, next);
         sendEntityDiff('memory', prev, next, (m) => m.id);
         void p.pushToTasksVaultImmediately({ memories: next });
         void p.pushFullCloudBackupImmediately();
@@ -141,6 +143,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
       const updatedItem = sanitizeMemoryItem({ ...existing, category: patch.category, ruleText: trimmed });
       p.setMemories((prev) => {
         const next = prev.map((m) => (m.id === id ? updatedItem : m));
+        mirrorMemoryRules(prev, next);
         sendEntityDiff('memory', prev, next, (m) => m.id);
         void p.pushToTasksVaultImmediately({ memories: next });
         void p.pushFullCloudBackupImmediately();
@@ -165,32 +168,16 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
 
   const handleExecuteMemoryActions = useCallback(
     (memoryActions: MemoryActionProposal[]) => {
+      const addIds = memoryActions.map(newMemoryRuleId);
+      // Rows that live only in the store (approved corrections) are not in the rule list.
+      for (const act of memoryActions) {
+        const row = getCloudMemories().find((m) => m.id === act.memoryId && !m.id.startsWith('legacy_'));
+        if (row && act.operation === 'remove') removeAiMemory(row.id);
+        else if (row && act.operation === 'update') saveAiMemory({ ...row, text: act.ruleText });
+      }
       p.setMemories((prev) => {
-        let next = [...prev];
-        for (const act of memoryActions) {
-          if (act.operation === 'remove') {
-            const target = next.find((m) => (act.memoryId && m.id === act.memoryId) || m.ruleText.trim() === act.ruleText.trim());
-            if (target) next = next.filter((m) => m.id !== target.id);
-          } else if (act.operation === 'update' && act.memoryId) {
-            const targetIdx = next.findIndex((m) => m.id === act.memoryId);
-            if (targetIdx >= 0) {
-              next[targetIdx] = sanitizeMemoryItem({ ...next[targetIdx], category: act.category, ruleText: act.ruleText });
-            }
-          } else {
-            const existing = next.find((m) => m.ruleText.trim() === act.ruleText.trim());
-            if (!existing) {
-              next = [
-                sanitizeMemoryItem({
-                  id: sanitizeMemoryId(act.memoryId || `mem_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`),
-                  category: act.category,
-                  ruleText: act.ruleText,
-                  source: 'gemini',
-                }),
-                ...next,
-              ];
-            }
-          }
-        }
+        const next = applyMemoryActions(prev, memoryActions, addIds);
+        mirrorMemoryRules(prev, next);
         sendEntityDiff('memory', prev, next, (m) => m.id);
         void p.pushToTasksVaultImmediately({ memories: next });
         void p.pushFullCloudBackupImmediately();

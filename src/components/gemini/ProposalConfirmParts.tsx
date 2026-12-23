@@ -56,6 +56,7 @@ export const ProposalFooterActions: React.FC<{
   isExecuting: boolean;
   confirmDisabled: boolean;
   correctionSaved: boolean;
+  isMemorySuggestion?: boolean;
   onConfirmClick: () => void;
   onCancelClick: () => void;
   onSaveCorrection: () => void;
@@ -65,6 +66,7 @@ export const ProposalFooterActions: React.FC<{
   isExecuting,
   confirmDisabled,
   correctionSaved,
+  isMemorySuggestion = false,
   onConfirmClick,
   onCancelClick,
   onSaveCorrection,
@@ -85,7 +87,7 @@ export const ProposalFooterActions: React.FC<{
             <Check strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
           )}
           <span>
-            {hasSettingsInput || (proposal.habitActions?.length ?? 0) > 0 ? 'تطبيق التغييرات' : 'تأكيد وتنفيذ'}
+            {isMemorySuggestion ? 'حفظ' : hasSettingsInput || (proposal.habitActions?.length ?? 0) > 0 ? 'تطبيق التغييرات' : 'تأكيد وتنفيذ'}
           </span>
         </GlassButton>
         <button
@@ -94,11 +96,11 @@ export const ProposalFooterActions: React.FC<{
           className="dr-press min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-hairline bg-[var(--bg-surface)] text-xs text-[var(--text-muted)] hover:text-ink hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] flex items-center gap-1 cursor-pointer"
         >
           <X strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-          <span>إلغاء</span>
+          <span>{isMemorySuggestion ? 'لأ' : 'إلغاء'}</span>
         </button>
       </div>
     )}
-    {proposal.status === 'cancelled' && (
+    {proposal.status === 'cancelled' && !isMemorySuggestion && (
       <button
         type="button"
         disabled={correctionSaved}
