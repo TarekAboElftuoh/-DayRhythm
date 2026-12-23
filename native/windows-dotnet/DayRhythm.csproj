@@ -41,4 +41,9 @@
     </Content>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Tests\ is its own project; keep it out of the app build. -->
+    <Compile Remove="Tests\**" />
+  </ItemGroup>
+
 </Project>

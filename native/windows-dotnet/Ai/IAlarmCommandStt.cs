@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using System.Threading;
 
 namespace DayRhythm.Ai
@@ -39,36 +40,75 @@ namespace DayRhythm.Ai
     /// </summary>
     internal static class AlarmCommandMatcher
     {
-        private static readonly string[] SnoozeKeywords =
+        private static readonly (AlarmVoiceCommand Command, string[] Phrases)[] Commands =
         {
-            "تأجيل", "تاجيل", "أجل", "اجل", "غفوة", "غفوه", "شوية", "شويه", "كمان", "snooze",
+            (AlarmVoiceCommand.Snooze, Normalized(
+                "تأجيل", "أجل", "غفوة", "شوية", "كمان", "snooze")),
+            (AlarmVoiceCommand.Dismiss, Normalized(
+                "إيقاف", "وقف", "اقفل", "قفل", "اسكت", "إلغاء", "stop", "dismiss")),
+            (AlarmVoiceCommand.Done, Normalized(
+                "خلصت", "عملتها", "شربت", "صحيت", "تم", "done")),
         };
 
-        private static readonly string[] DismissKeywords =
-        {
-            "إيقاف", "ايقاف", "وقف", "اقفل", "أقفل", "قفل", "اسكت", "إلغاء", "الغاء", "stop", "dismiss",
-        };
-
-        private static readonly string[] DoneKeywords =
-        {
-            "تم خلاص", "خلصت", "عملتها", "شربت", "صحيت", "تم", "done",
-        };
+        // Any of these rejects the whole utterance: negation or a question.
+        private static readonly string[] Blockers = Normalized(
+            "مش", "مو", "ما", "لا", "لم", "لن", "لسه", "لسا", "بلاش", "not", "no", "don't", "dont",
+            "هل", "ليه", "امتى", "ازاي");
 
         internal static AlarmVoiceCommand MatchTranscript(string transcript)
         {
             if (string.IsNullOrWhiteSpace(transcript)) return AlarmVoiceCommand.None;
-            string norm = transcript.Trim().ToLowerInvariant();
+            if (transcript.IndexOfAny(new[] { '?', '؟' }) >= 0) return AlarmVoiceCommand.None;
 
-            for (int i = 0; i < SnoozeKeywords.Length; i++)
-                if (norm.Contains(SnoozeKeywords[i], StringComparison.Ordinal)) return AlarmVoiceCommand.Snooze;
+            string norm = Normalize(transcript);
+            foreach (string word in norm.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                // Egyptian joined negation: ما...ش (e.g. ماخلصتش).
+                bool joinedNegation = word.Length > 3 &&
+                    word.StartsWith("ما", StringComparison.Ordinal) &&
+                    word.EndsWith("ش", StringComparison.Ordinal);
+                if (joinedNegation || Array.IndexOf(Blockers, word) >= 0) return AlarmVoiceCommand.None;
+            }
 
-            for (int i = 0; i < DismissKeywords.Length; i++)
-                if (norm.Contains(DismissKeywords[i], StringComparison.Ordinal)) return AlarmVoiceCommand.Dismiss;
+            string padded = " " + norm + " ";
+            AlarmVoiceCommand match = AlarmVoiceCommand.None;
+            foreach (var (command, phrases) in Commands)
+            {
+                foreach (string phrase in phrases)
+                {
+                    if (!padded.Contains(" " + phrase + " ", StringComparison.Ordinal)) continue;
+                    // Two different commands in one utterance is ambiguous.
+                    if (match != AlarmVoiceCommand.None) return AlarmVoiceCommand.None;
+                    match = command;
+                    break;
+                }
+            }
+            return match;
+        }
 
-            for (int i = 0; i < DoneKeywords.Length; i++)
-                if (norm.Contains(DoneKeywords[i], StringComparison.Ordinal)) return AlarmVoiceCommand.Done;
+        private static string[] Normalized(params string[] phrases) =>
+            Array.ConvertAll(phrases, Normalize);
 
-            return AlarmVoiceCommand.None;
+        /// <summary>Lowercase, unify Arabic letter forms, drop diacritics, single-space words.</summary>
+        private static string Normalize(string text)
+        {
+            var sb = new StringBuilder(text.Length);
+            foreach (char raw in text.ToLowerInvariant())
+            {
+                // Tashkeel, dagger alef, tatweel and apostrophes vanish without splitting a word.
+                if ((raw >= '\u064B' && raw <= '\u065F') || raw == '\u0670' || raw == '\u0640' ||
+                    raw == '\'' || raw == '\u2019') continue;
+                char c = raw switch
+                {
+                    'أ' or 'إ' or 'آ' => 'ا',
+                    'ة' => 'ه',
+                    'ى' => 'ي',
+                    _ => raw,
+                };
+                if (char.IsLetterOrDigit(c)) sb.Append(c);
+                else if (sb.Length > 0 && sb[sb.Length - 1] != ' ') sb.Append(' ');
+            }
+            return sb.ToString().TrimEnd();
         }
     }
 }

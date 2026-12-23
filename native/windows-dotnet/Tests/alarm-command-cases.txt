@@ -1,0 +1,45 @@
+# Shared alarm voice command cases: expected|transcript (Android matcher should reuse this list).
+None|تمام
+None|تمام خلاص
+None|لسه ما خلصتش
+None|مش خلصت
+None|ما خلصتش
+None|ماخلصتش
+None|ما شربتش
+None|لسه
+None|خلصت؟
+None|خلصت ?
+None|هل خلصت
+None|مش عايز تأجيل
+None|ما توقفش المنبه
+None|لا تقفل المنبه
+None|don't stop
+None|not done
+None|إيقاف المنبه، صحيت خلاص
+None|تم تأجيل
+None|وقفة
+None|abandoned
+None|
+None|
+Done|تم
+Done|تمّ
+Done|تم خلاص
+Done|خلصت
+Done|عملتها
+Done|صحيت
+Done|تم خلاص، شربت الميه
+Done|يا إيقاع اليوم، تم خلاص
+Done|Done.
+Snooze|تأجيل
+Snooze|تاجيل المنبه
+Snooze|أجل
+Snooze|غفوه
+Snooze|تأجيل المنبه عشر دقايق
+Snooze|تأجيل المنبه شوية كمان
+Snooze|snooze
+Dismiss|إيقاف المنبه دلوقتي
+Dismiss|ايقاف
+Dismiss|اقفل المنبه
+Dismiss|أقفل
+Dismiss|إلغاء
+Dismiss|STOP
