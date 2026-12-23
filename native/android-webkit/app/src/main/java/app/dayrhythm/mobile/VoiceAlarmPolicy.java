@@ -19,6 +19,16 @@ public final class VoiceAlarmPolicy {
             + "|(?<![a-z])(?:meds?|medications?|medicines?|treatments?|doses?|dosage|pills?"
             + "|antibiotics?|inhalers?|capsules?|tablets?|insulin|injections?|vitamins?)(?![a-z])");
 
+    /**
+     * Common brand and generic names, for alerts titled with the drug alone. Whole words, so «كونكورد» stays allowed.
+     * Arabic is matched after marks are stripped: write bare «ا», never «أ» or «إ».
+     */
+    private static final Pattern DRUG_NAME = Pattern.compile(
+            "(?<!\\p{L})[وفبكل]{0,3}(?:ال)?(?:با?نادول|با?راسيتامول|باراستامول|اوجمنتين|كونكور|جلوكوفاج|اسبي?رين"
+            + "|بروفين|كا?تافلام|فولتارين|اوميبرازول|كومتركس|كونجستال|ليبيتور|بلافيكس)(?!\\p{L})"
+            + "|(?<![a-z])(?:panadol|paracetamol|augmentin|concor|glucophage|aspirin|brufen|ibuprofen|cataflam"
+            + "|voltaren|omeprazole|comtrex|congestal|lipitor|plavix)(?![a-z])");
+
     private VoiceAlarmPolicy() {}
 
     public static boolean isVoiceEligible(String alarmType, String title, boolean silentOrVibrateOnly) {
@@ -34,7 +44,8 @@ public final class VoiceAlarmPolicy {
     static boolean mentionsMedicine(String title) {
         if (title == null) return false;
         String normalized = Normalizer.normalize(title, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
-        return MEDICINE.matcher(MARKS.matcher(normalized).replaceAll("")).find();
+        String bare = MARKS.matcher(normalized).replaceAll("");
+        return MEDICINE.matcher(bare).find() || DRUG_NAME.matcher(bare).find();
     }
 
     public static boolean isVoiceCommandAllowed(String alarmType, String title,

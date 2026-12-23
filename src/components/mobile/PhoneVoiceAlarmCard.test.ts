@@ -113,7 +113,7 @@ describe('PhoneVoiceAlarmCard (Track C)', () => {
       }),
     );
     expect(html).toContain('حفظ بصمة صوتي');
-    expect(html).toContain('اكتملت العينات الثلاث');
+    expect(html).toContain('اكتملت كل العينات');
   });
 
   it('calls an enrolled voice a trial until native says commands are live', () => {
@@ -140,6 +140,34 @@ describe('PhoneVoiceAlarmCard (Track C)', () => {
       expect(confirming).not.toContain('امسح بصمتي');
     }
     expect(render(makeState(patch))).not.toContain('امسح بصمتي');
+  });
+
+  it('asks for a denied mic with one button only', () => {
+    for (const stored of [{}, { enrolled: true }, { needsReenroll: true }]) {
+      const html = render(makeState({ ...stored, mic: 'denied' }));
+      expect(html).toContain('السماح بالمايك');
+      expect(html).not.toContain('سجّل صوتي');
+      expect(html).not.toContain('سجّل من جديد');
+    }
+  });
+
+  it('shows the card title once in every voiceprint state', () => {
+    for (const patch of [{}, { enrolled: true }, { needsReenroll: true }, { enrolled: true, testMode: false as const }]) {
+      expect(render(makeState(patch)).split('صوتي للمنبهات')).toHaveLength(2);
+    }
+    expect(render(makeState())).toContain('لسه مش متسجّل');
+  });
+
+  it('swaps idle actions for the steps and keeps the error line reserved', () => {
+    const idle = render(makeState({ enrolled: true }));
+    expect(idle).toContain('سجّل من جديد');
+    expect(idle).not.toContain('انطق الكلمة بوضوح');
+    for (const error of [undefined, 'too_noisy'] as const) {
+      const html = render(makeState({ enrolled: true, error }), { enrolling: true });
+      expect(html).toContain('min-h-9');
+      expect(html).not.toContain('سجّل من جديد');
+      expect(html).not.toContain('امسح بصمتي');
+    }
   });
 
   it('does not offer recording while the mic is blocked or the model failed', () => {

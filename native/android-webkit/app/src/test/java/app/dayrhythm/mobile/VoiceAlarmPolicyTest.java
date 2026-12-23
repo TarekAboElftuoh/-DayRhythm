@@ -74,6 +74,42 @@ public class VoiceAlarmPolicyTest {
         }
     }
 
+    @Test public void standaloneDrugNamesStayManualOnly() {
+        for (String kind : new String[] {"task", "habit", "event", "calendar", "meeting_event"}) {
+            for (String name : new String[] {"بنادول", "بانادول", "باراسيتامول", "أوجمنتين", "كونكور", "جلوكوفاج",
+                    "أسبيرين", "اسبرين", "بروفين", "كتافلام", "كاتافلام", "فولتارين", "أوميبرازول", "كومتركس",
+                    "كونجستال", "إنسولين", "أنسولين", "ليبيتور", "بلافيكس", "بَنادول", "بنـادول"}) {
+                for (String title : new String[] {name, "ال" + name, "و" + name, "لل" + name, name + " 500",
+                        name + "٥٠٠", "موعد " + name + " المساء", "«" + name + "»: 8"}) {
+                    assertBlocked(kind, title, false);
+                }
+            }
+            for (String name : new String[] {"panadol", "Paracetamol", "AUGMENTIN", "concor", "glucophage", "aspirin",
+                    "brufen", "ibuprofen", "cataflam", "voltaren", "omeprazole", "comtrex", "congestal", "lipitor",
+                    "plavix", "Panadol Extra", "Concor5"}) {
+                assertBlocked(kind, name, false);
+                assertBlocked(kind, "8 PM: " + name, false);
+            }
+        }
+        AlertIdentity task = new AlertIdentity("", "task", "task", "");
+        for (String command : new String[] {null, "done", "dismiss", "snooze"}) {
+            assertFalse(VoiceAlertGate.allowed(task, "موعد", "بنادول", "", "", false, f -> false, command));
+        }
+    }
+
+    @Test public void normalAlertsNearDrugNamesStillAllowVoice() {
+        String[][] alerts = {{"water", "اشرب مياه"}, {"water", "وقت المياه 💧"}, {"prayer", "صلاة العصر"},
+                {"fajr", "صلاة الفجر"}, {"task", "تذاكر الكونكورد"}, {"task", "Concorde documentary"},
+                {"event", "بروفة المسرحية"}, {"task", "تحديث البروفايل"}, {"task", "مذاكرة رياضة"},
+                {"habit", "قراءة قرآن"}, {"meeting_event", "اجتماع الفريق"}, {"charge", "اشحن الموبايل"}};
+        for (String[] alert : alerts) {
+            assertTrue(alert[1], VoiceAlarmPolicy.isVoiceEligible(alert[0], alert[1], false));
+            for (String command : COMMANDS) {
+                assertTrue(alert[1], VoiceAlarmPolicy.isVoiceCommandAllowed(alert[0], alert[1], false, command));
+            }
+        }
+    }
+
     @Test public void lookalikeWordsStillAllowVoice() {
         for (String title : new String[] {"نقطة تجمع", "مراجعة النقطة الأولى", "فيلم القرصان", "اشرب مياه",
                 "شرب الماء", "انقطاع النت", "raindrops playlist"}) {

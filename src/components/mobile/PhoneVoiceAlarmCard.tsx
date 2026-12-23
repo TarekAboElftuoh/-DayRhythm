@@ -40,33 +40,30 @@ export const PhoneVoiceAlarmCard: React.FC<PhoneVoiceAlarmCardProps> = ({ contro
   const isRecordingFlow = enrolling || state.phase === 'recording' || state.phase === 'saving';
   const isDownloading = state.model === 'downloading';
   const downloadPct = state.modelPct ?? 0;
-  const motionDur = reducedMotion ? 0 : 0.18;
+  const reveal = {
+    initial: { height: 0, opacity: 0 },
+    animate: { height: 'auto', opacity: 1 },
+    exit: { height: 0, opacity: 0 },
+    transition: { duration: reducedMotion ? 0 : 0.18 },
+    className: 'overflow-hidden',
+  };
 
   // Native reports a stale voiceprint as needsReenroll with enrolled:false. It is still stored, so still deletable.
   const hasVoiceprint = state.enrolled || state.needsReenroll;
   const trial = state.testMode !== false;
-  const canEnroll = state.mic !== 'blocked' && state.model !== 'error';
+  const canEnroll = state.mic === 'granted' && state.model !== 'error';
 
-  const statusLabel = hasVoiceprint
-    ? state.needsReenroll
-      ? (
-        <span className="inline-flex items-center gap-1.5 text-amber-300 sun:text-amber-800">
-          <AlertTriangle strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>يحتاج إعادة تسجيل</span>
-        </span>
-      )
-      : trial ? (
-        <span className="inline-flex items-center gap-1.5 text-amber-300 sun:text-amber-800">
-          <FlaskConical strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>وضع تجريبي</span>
-        </span>
-      ) : (
-        <span className="inline-flex items-center gap-1.5 text-[var(--dr-success)] sun:text-emerald-700">
-          <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>جاهز</span>
-        </span>
-      )
-    : 'صوتي للمنبهات';
+  const [StatusIcon, statusText, statusTone] = state.needsReenroll
+    ? [AlertTriangle, 'يحتاج إعادة تسجيل', 'text-amber-300 sun:text-amber-800']
+    : trial
+      ? [FlaskConical, 'وضع تجريبي', 'text-amber-300 sun:text-amber-800']
+      : [CheckCircle2, 'جاهز', 'text-[var(--dr-success)] sun:text-emerald-700'];
+  const statusLabel = hasVoiceprint ? (
+    <span className={`inline-flex items-center gap-1.5 ${statusTone}`}>
+      <StatusIcon strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>{statusText}</span>
+    </span>
+  ) : 'لسه مش متسجّل';
 
   const statusHint = [
     state.needsReenroll && 'تغيّر نموذج الصوت، أعد تسجيل بصمتك للاستمرار.',
@@ -113,124 +110,122 @@ export const PhoneVoiceAlarmCard: React.FC<PhoneVoiceAlarmCardProps> = ({ contro
           </div>
         )}
 
-        {!isRecordingFlow && !isDownloading && state.mic === 'blocked' && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span className="text-xs text-amber-300 sun:text-amber-800">
-              إذن المايكروفون محظور من إعدادات النظام.
-            </span>
-            <GlassButton
-              size="sm"
-              onClick={() => { haptic('tick'); ctrl.openSystemSettings(); }}
-              className="text-xs font-semibold"
-              icon={<ExternalLink strokeWidth={1.75} className="h-4 w-4" />}
-            >
-              <span>فتح إعدادات التطبيق</span>
-            </GlassButton>
-          </div>
-        )}
-
-        {!isRecordingFlow && !isDownloading && state.mic === 'denied' && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span className="text-xs text-[var(--text-muted)]">
-              نحتاج إذن المايكروفون لتسجيل بصمة صوتك.
-            </span>
-            <GlassButton
-              size="sm"
-              onClick={() => { haptic('tick'); ctrl.requestMic(); }}
-              className="text-xs font-semibold"
-              icon={<Mic strokeWidth={1.75} className="h-4 w-4" />}
-            >
-              <span>السماح بالمايك</span>
-            </GlassButton>
-          </div>
-        )}
-
-        {!isRecordingFlow && ((canEnroll && !isDownloading) || (hasVoiceprint && !confirmDelete)) && (
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {canEnroll && !isDownloading && (
-              <GlassButton
-                variant={state.enrolled && !state.needsReenroll ? 'default' : 'primary'}
-                size="md"
-                onClick={() => { haptic('tick'); ctrl.startEnroll(); }}
-                className="text-xs font-bold"
-                icon={hasVoiceprint
-                  ? <RefreshCw strokeWidth={1.75} className="h-4 w-4" />
-                  : <Mic strokeWidth={1.75} className="h-4 w-4" />}
-              >
-                <span>{hasVoiceprint ? 'سجّل من جديد' : 'سجّل صوتي'}</span>
-              </GlassButton>
-            )}
-
-            {hasVoiceprint && !confirmDelete && (
-              <GlassButton
-                variant="ghost"
-                size="md"
-                onClick={() => { haptic('tick'); ctrl.requestDelete(); }}
-                className="text-xs font-semibold"
-                icon={<Trash2 strokeWidth={1.75} className="h-4 w-4" />}
-              >
-                <span>امسح بصمتي</span>
-              </GlassButton>
-            )}
-          </div>
-        )}
-
-        <AnimatePresence initial={false}>
-          {confirmDelete && !isRecordingFlow && (
-            <m.div
-              key="confirm-delete"
-              initial={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
-              transition={{ duration: motionDur }}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2.5"
-            >
-              <span className="text-xs font-semibold text-ink">مسح بصمة الصوت نهائيًا؟</span>
-              <div className="flex items-center gap-2">
-                <GlassButton
-                  variant="danger"
-                  size="sm"
-                  onClick={() => { haptic('tick'); ctrl.confirmDeleteVoiceprint(); }}
-                  className="text-xs font-bold"
-                >
-                  <span>تأكيد المسح</span>
-                </GlassButton>
-                <GlassButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => { haptic('tick'); ctrl.cancelDelete(); }}
-                  className="text-xs font-semibold"
-                >
-                  <span>إلغاء</span>
-                </GlassButton>
+        {/* One slot: the old block closes before the next opens, so the card never holds both heights. */}
+        <AnimatePresence mode="wait" initial={false}>
+          {isRecordingFlow ? (
+            <m.div key="enroll-steps" {...reveal}>
+              <div className="border-t border-[var(--border-locked)]">
+                <VoiceEnrollSteps
+                  counts={state.counts}
+                  phase={state.phase}
+                  activeCommand={activeCommand}
+                  allRecorded={allRecorded}
+                  error={state.error}
+                  onRecord={(cmd) => { haptic('tick'); ctrl.recordSample(cmd); }}
+                  onFinish={() => { haptic('tick'); ctrl.finishEnroll(); }}
+                  onCancel={() => { haptic('tick'); ctrl.cancelEnroll(); }}
+                />
               </div>
+            </m.div>
+          ) : (
+            <m.div key="idle-actions" {...reveal}>
+              <div className="space-y-2">
+                {!isDownloading && state.mic === 'blocked' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span className="text-xs text-amber-300 sun:text-amber-800">
+                      إذن المايكروفون محظور من إعدادات النظام.
+                    </span>
+                    <GlassButton
+                      size="sm"
+                      onClick={() => { haptic('tick'); ctrl.openSystemSettings(); }}
+                      className="text-xs font-semibold"
+                      icon={<ExternalLink strokeWidth={1.75} className="h-4 w-4" />}
+                    >
+                      <span>فتح إعدادات التطبيق</span>
+                    </GlassButton>
+                  </div>
+                )}
+
+                {!isDownloading && state.mic === 'denied' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <span className="text-xs text-[var(--text-muted)]">
+                      نحتاج إذن المايكروفون لتسجيل بصمة صوتك.
+                    </span>
+                    <GlassButton
+                      size="sm"
+                      onClick={() => { haptic('tick'); ctrl.requestMic(); }}
+                      className="text-xs font-semibold"
+                      icon={<Mic strokeWidth={1.75} className="h-4 w-4" />}
+                    >
+                      <span>السماح بالمايك</span>
+                    </GlassButton>
+                  </div>
+                )}
+
+                {((canEnroll && !isDownloading) || (hasVoiceprint && !confirmDelete)) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {canEnroll && !isDownloading && (
+                      <GlassButton
+                        variant={state.enrolled && !state.needsReenroll ? 'default' : 'primary'}
+                        size="md"
+                        onClick={() => { haptic('tick'); ctrl.startEnroll(); }}
+                        className="text-xs font-bold"
+                        icon={hasVoiceprint
+                          ? <RefreshCw strokeWidth={1.75} className="h-4 w-4" />
+                          : <Mic strokeWidth={1.75} className="h-4 w-4" />}
+                      >
+                        <span>{hasVoiceprint ? 'سجّل من جديد' : 'سجّل صوتي'}</span>
+                      </GlassButton>
+                    )}
+
+                    {hasVoiceprint && !confirmDelete && (
+                      <GlassButton
+                        variant="ghost"
+                        size="md"
+                        onClick={() => { haptic('tick'); ctrl.requestDelete(); }}
+                        className="text-xs font-semibold"
+                        icon={<Trash2 strokeWidth={1.75} className="h-4 w-4" />}
+                      >
+                        <span>امسح بصمتي</span>
+                      </GlassButton>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <AnimatePresence initial={false}>
+                {confirmDelete && (
+                  <m.div key="confirm-delete" {...reveal}>
+                    <div className="pt-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3 py-2.5">
+                        <span className="text-xs font-semibold text-ink">مسح بصمة الصوت نهائيًا؟</span>
+                        <div className="flex items-center gap-2">
+                          <GlassButton
+                            variant="danger"
+                            size="sm"
+                            onClick={() => { haptic('tick'); ctrl.confirmDeleteVoiceprint(); }}
+                            className="text-xs font-bold"
+                          >
+                            <span>تأكيد المسح</span>
+                          </GlassButton>
+                          <GlassButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => { haptic('tick'); ctrl.cancelDelete(); }}
+                            className="text-xs font-semibold"
+                          >
+                            <span>إلغاء</span>
+                          </GlassButton>
+                        </div>
+                      </div>
+                    </div>
+                  </m.div>
+                )}
+              </AnimatePresence>
             </m.div>
           )}
         </AnimatePresence>
       </SettingsRow>
-
-      <AnimatePresence initial={false}>
-        {isRecordingFlow && (
-          <m.div
-            key="enroll-steps"
-            initial={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
-            transition={{ duration: motionDur }}
-          >
-            <VoiceEnrollSteps
-              counts={state.counts}
-              phase={state.phase}
-              activeCommand={activeCommand}
-              allRecorded={allRecorded}
-              error={state.error}
-              onRecord={(cmd) => { haptic('tick'); ctrl.recordSample(cmd); }}
-              onFinish={() => { haptic('tick'); ctrl.finishEnroll(); }}
-              onCancel={() => { haptic('tick'); ctrl.cancelEnroll(); }}
-            />
-          </m.div>
-        )}
-      </AnimatePresence>
     </SettingsGroup>
   );
 };

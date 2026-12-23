@@ -58,7 +58,7 @@ export const VoiceEnrollSteps: React.FC<VoiceEnrollStepsProps> = ({
   const motionDur = reducedMotion ? 0 : 0.18;
 
   return (
-    <div className="py-3 space-y-3" aria-live="polite">
+    <div className="pt-3 space-y-3" aria-live="polite">
       <div className="flex items-center gap-1.5" role="list" aria-label="كلمات التسجيل">
         {VOICE_COMMANDS.map((cmd) => {
           const done = counts[cmd] >= VOICE_SAMPLES_PER_COMMAND;
@@ -86,7 +86,7 @@ export const VoiceEnrollSteps: React.FC<VoiceEnrollStepsProps> = ({
       <div className="rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)]/55 px-3.5 py-3 space-y-2.5">
         {allRecorded ? (
           <div className="space-y-1">
-            <div className="text-xs font-semibold text-ink">اكتملت العينات الثلاث</div>
+            <div className="text-xs font-semibold text-ink">اكتملت كل العينات</div>
             <p className="text-xs leading-relaxed text-[var(--text-muted)]">
               اضغط حفظ لتشفير بصمة صوتك على الموبايل ده فقط.
             </p>
@@ -123,22 +123,25 @@ export const VoiceEnrollSteps: React.FC<VoiceEnrollStepsProps> = ({
           </div>
         )}
 
-        <AnimatePresence initial={false}>
-          {error && (
-            <m.div
-              key={error}
-              initial={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
-              transition={{ duration: motionDur }}
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-amber-400/35 bg-amber-400/10 px-2.5 py-2 text-xs text-amber-200 sun:border-amber-600/30 sun:bg-amber-600/10 sun:text-amber-900"
-            >
-              <AlertCircle strokeWidth={1.75} className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{VOICE_ERROR_MESSAGES[error]}</span>
-            </m.div>
-          )}
-        </AnimatePresence>
+        {/* Reserved space (two lines on narrow phones): an error fades in without moving the record button. */}
+        <div className="min-h-13 min-[400px]:min-h-9">
+          <AnimatePresence mode="wait" initial={false}>
+            {error && (
+              <m.div
+                key={error}
+                initial={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reducedMotion ? 0 : -4 }}
+                transition={{ duration: motionDur }}
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-amber-400/35 bg-amber-400/10 px-2.5 py-2 text-xs text-amber-200 sun:border-amber-600/30 sun:bg-amber-600/10 sun:text-amber-900"
+              >
+                <AlertCircle strokeWidth={1.75} className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{VOICE_ERROR_MESSAGES[error]}</span>
+              </m.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
           {allRecorded ? (
