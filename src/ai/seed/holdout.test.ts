@@ -25,6 +25,7 @@ const expectedArgs: Record<string, Record<string, unknown>> = {
   H19: { operation: 'add_cups', cups: 1 },
   H21: { operation: 'add_cups', cups: 3 },
   H22: { operation: 'undo_last' },
+  H27: { focusActions: [{ operation: 'start', minutes: 50 }] },
   H47: { query: 'نومي' },
   H48: { dateIso: '2026-12-23' },
   H49: { dateIso: '2026-12-25' },

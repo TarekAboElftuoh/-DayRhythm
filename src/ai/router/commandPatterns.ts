@@ -2,6 +2,7 @@ import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { normalizeEgyptian } from '../egyptian/normalize';
 import { parseEgyptian, type EgyptianParseContext } from '../egyptian/parse';
 import type { LearnedCommand } from '../memory/aliasStore';
+import { isQuickTaskTitle, matchDailyCommands } from './dailyCommandPatterns';
 
 export type TierZeroMatch =
   | { kind: 'command'; command: LearnedCommand; aliasId?: string }
@@ -10,7 +11,7 @@ export type TierZeroMatch =
 
 const WATER = /^(?:شربت|سجلت?|حسب لي|ضيف|زود|عد) (?:(?:كوب|كوبايه) (?:ميه|مياه|مايه|ماء)|كوبايه)$/u;
 const DAY = /^(?:(?:اعرض|وريني) )?(?:جدولي|جدول|مواعيدي)$/u;
-const TASK = /^(?:ضيف|اضف|اكتب|اعمل|سجل) مهمه(?: جديده)? (.+)$/u;
+const TASK_HEAD = /^(?:ضيف|اضف|اكتب|اعمل|سجل|ekteb|ektob) مهمه(?= |$)/u;
 const COMPLEX = /(?:^| )(?:وبعدين|وكمان|ولا|بس|لو|لكن|من غير|ما عدا|بدل|مش|ومت|وبعدها|اولويه|قبل ما|الا لو)(?: |$)|[؛\n]/u;
 const UNSUPPORTED_TASK_DETAIL = /(?:^| )(?:قبل|بعد|الساعه|لمده|كمان|اخر معاد|الاولويه|ابتداء من)(?: |$)/u;
 const EXTRA_ACTION = /(?:^|[ ،,])و ?(?:ضيف|اضف|احذف|امسح|الغي|شغل|اقفل|سجل|اعمل|اكتب|غير)(?: |$)/u;
@@ -31,13 +32,18 @@ function rawTaskTitle(text: string, title: string): string | undefined {
 export function matchCommandPatterns(text: string, context: EgyptianParseContext): TierZeroMatch {
   const clean = normalizeEgyptian(text).replace(/[.!،؟?]+$/u, '').trim();
   if (WATER.test(clean)) return found('propose_hydration_actions', { operation: 'add_cups', cups: 1 });
-  if (text.length > 240 || COMPLEX.test(clean) || EXTRA_ACTION.test(clean)) return { kind: 'miss' };
+  if (text.length > 240 || COMPLEX.test(clean) || EXTRA_ACTION.test(clean) || /[\r\n]/u.test(text)) return { kind: 'miss' };
+  const daily = matchDailyCommands(text, clean, context);
+  if (daily) return daily;
+  const taskRequested = TASK_HEAD.test(clean);
+  if (taskRequested && /[?؟،,؛]/u.test(text)) return { kind: 'miss' };
   const parsed = parseEgyptian(text, context);
-  const title = TASK.exec(parsed.rest)?.[1];
-  const taskRequested = /^(?:ضيف|اضف|اكتب|اعمل|سجل) مهمه(?: |$)/u.test(clean);
+  const taskHead = taskRequested && TASK_HEAD.exec(parsed.rest)?.[0];
+  const title = taskHead && parsed.rest.slice(taskHead.length).trim().replace(/^جديده /u, '');
+  const rawTitle = title && isQuickTaskTitle(title) && !UNSUPPORTED_TASK_DETAIL.test(title) && rawTaskTitle(text, title);
   const readDay = DAY.test(parsed.rest) && !parsed.time24 && !parsed.prayerAnchor && !parsed.recurrence &&
     parsed.durationMin === undefined && parsed.startInMinutes === undefined;
-  if ((readDay || taskRequested) && parsed.ambiguous.length) {
+  if ((readDay || rawTitle) && parsed.ambiguous.length) {
     return { kind: 'ask', text: 'ممكن تحدد اليوم والساعة؟ لو قصدك ساعة معيّنة، قول الصبح أو بالليل.' };
   }
   const history = /^وريني سجل الميه اخر (\d+) يوم$/u.exec(clean);
@@ -47,8 +53,7 @@ export function matchCommandPatterns(text: string, context: EgyptianParseContext
   const memory = /^دور في ذاكرتي علي (.{2,80})$/u.exec(clean);
   if (memory) return found('search_memory', { query: memory[1] });
   if (readDay) return found('get_day', { dateIso: parsed.dateIso ?? getDateIsoInTimeZone(context.timeZone, new Date(context.nowMs)) });
-  const rawTitle = title && rawTaskTitle(text, title);
-  if (rawTitle && !UNSUPPORTED_TASK_DETAIL.test(title || '') && taskRequested && parsed.startInMinutes === undefined) {
+  if (rawTitle && parsed.startInMinutes === undefined) {
     const anchor = parsed.prayerAnchor;
     if (anchor && (anchor.prayer === 'sunrise' || anchor.prayer === 'jumuah' || anchor.relation === 'at')) return { kind: 'miss' };
     const recurrence = parsed.recurrence;
