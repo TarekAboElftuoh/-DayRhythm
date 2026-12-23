@@ -5,11 +5,31 @@ import { retrieveRelevantMemories } from '../memoryStore';
 import { restoreProposal, hasProposalPayload } from '../../services/geminiSanitizer/proposalPayload';
 import type { LearnedCommand } from '../memory/aliasStore';
 import { sanitizeFocusAction } from '../actions/focus';
-import { formatMinutes12h } from '../../engines/prayer/formatting';
+import { dropProtected, isProtectedSetting } from '../local/settingsKeys';
+import { APP_HELP } from './appHelp';
+import { describeProposal } from '../local/describeProposal';
+import { formatMinutes12h, getDateIsoInTimeZone } from '../../engines/prayer/formatting';
 
 export interface LocalReply {
   text: string;
   pendingProposal?: PendingProposal;
+}
+
+/** A saved shortcut may be older than the rule that prayer times and windows are never an AI change. */
+function withoutPrayerSettings(args: Record<string, unknown>): Record<string, unknown> {
+  const clean = (value: unknown) => value && typeof value === 'object' ? dropProtected(value as Record<string, unknown>) : undefined;
+  const out = { ...args };
+  for (const key of ['profileUpdates', 'appSettings']) {
+    const kept = clean(args[key]);
+    if (kept && Object.keys(kept).length) out[key] = kept;
+    else delete out[key];
+  }
+  const settings = args.settingsPatchProposal as { patch?: unknown; diffs?: Array<{ key: string }> } | undefined;
+  const patch = clean(settings?.patch);
+  if (patch && Object.keys(patch).length) {
+    out.settingsPatchProposal = { ...settings, patch, diffs: settings?.diffs?.filter(({ key }) => !isProtectedSetting(key)) };
+  } else delete out.settingsPatchProposal;
+  return out;
 }
 
 function agendaReply(day: GeminiDayState, afterMin: unknown): LocalReply {
@@ -31,7 +51,13 @@ export function replyToCommand(
   command: LearnedCommand, day: GeminiDayState | undefined, logCup: (() => boolean) | undefined,
 ): LocalReply | undefined {
   const { tool, args } = command;
-  if (tool === 'propose_hydration_actions' && args.operation === 'add_cups' && args.cups === 1 && logCup) {
+  if (tool === 'app_help') return { text: APP_HELP };
+  if (tool === 'propose_hydration_actions' && args.operation === 'add_cups' && args.cups === 1) {
+    // Without a direct logger the cup waits for approval, like every other change.
+    if (!logCup) {
+      const text = 'أسجّل كوباية مية دلوقتي؟';
+      return { text, pendingProposal: { actions: [], hydrationActions: [{ operation: 'add_cups', cups: 1 }], summaryAr: text, status: 'pending' } };
+    }
     return { text: logCup() ? 'سجّلت كوباية مية.' : 'ما قدرتش أسجّل الكوباية دلوقتي.' };
   }
   if (tool === 'propose_task_actions' && args.operation === 'create' && typeof args.title === 'string') {
@@ -39,7 +65,10 @@ export function replyToCommand(
     const text = task.title === 'منبه' && task.scheduledDate && task.scheduledTime
       ? 'أضيف مهمة بتنبيه في المعاد ده؟ التنبيه بيتبع قواعد النوم والصمت في التطبيق.'
       : `أضيف مهمة «${task.title}»؟`;
-    return { text, pendingProposal: { actions: [], taskActions: [task], summaryAr: text, status: 'pending' } };
+    const proposal = { actions: [], taskActions: [task], summaryAr: text, status: 'pending' as const };
+    // The card spells out the day, the hour and the rest, so nothing is approved unseen.
+    const summaryAr = describeProposal(proposal, { todayIso: day?.dateIso ?? getDateIsoInTimeZone(), oldTitle: () => undefined });
+    return { text, pendingProposal: { ...proposal, summaryAr } };
   }
   if (tool === 'propose_focus_actions' && Array.isArray(args.focusActions) && args.focusActions.length === 1) {
     const action = sanitizeFocusAction(args.focusActions[0]);
@@ -49,7 +78,7 @@ export function replyToCommand(
   }
   if (tool === 'confirmed_proposal') {
     const text = 'تنفيذ الاختصار المحفوظ';
-    const pendingProposal = restoreProposal({ ...args, summaryAr: text, status: 'pending' });
+    const pendingProposal = restoreProposal({ ...withoutPrayerSettings(args), summaryAr: text, status: 'pending' });
     if (pendingProposal && hasProposalPayload(pendingProposal)) return { text, pendingProposal };
   }
   if (tool === 'get_day' && typeof args.dateIso === 'string' && day?.dateIso === args.dateIso) {

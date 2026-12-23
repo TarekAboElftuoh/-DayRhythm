@@ -1,7 +1,9 @@
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { normalizeEgyptian } from '../egyptian/normalize';
 import { parseEgyptian, type EgyptianParseContext } from '../egyptian/parse';
+import { nextDateFor, nextWeekday } from '../local/localWhen';
 import type { LearnedCommand } from '../memory/aliasStore';
+import { asksForHelp } from './appHelp';
 import { isQuickTaskTitle, matchDailyCommands } from './dailyCommandPatterns';
 
 export type TierZeroMatch =
@@ -13,8 +15,8 @@ const WATER = /^(?:شربت|سجلت?|حسب لي|ضيف|زود|عد) (?:(?:كو
 const DAY = /^(?:(?:اعرض|وريني) )?(?:جدولي|جدول|مواعيدي)$/u;
 const TASK_HEAD = /^(?:ضيف|اضف|اكتب|اعمل|سجل|ekteb|ektob) مهمه(?= |$)/u;
 const COMPLEX = /(?:^| )(?:وبعدين|وكمان|ولا|بس|لو|لكن|من غير|ما عدا|بدل|مش|ومت|وبعدها|اولويه|قبل ما|الا لو)(?: |$)|[؛\n]/u;
-const UNSUPPORTED_TASK_DETAIL = /(?:^| )(?:قبل|بعد|الساعه|لمده|كمان|اخر معاد|الاولويه|ابتداء من)(?: |$)/u;
-const EXTRA_ACTION = /(?:^|[ ،,])و ?(?:ضيف|اضف|احذف|امسح|الغي|شغل|اقفل|سجل|اعمل|اكتب|غير)(?: |$)/u;
+const UNSUPPORTED_TASK_DETAIL = /(?:^| )(?:(?:ال|لل|ل)?(?:قائمه|قايمه|لسته|ليسته)|كل|يوم|الجاي|(?:ال)?(?:اسبوع|شهر)|قبل|بعد|الساعه|لمده|كمان|اخر معاد|الاولويه|ابتداء من)(?: |$)/u;
+export const EXTRA_ACTION = /(?:^|[ ،,])و ?(?:ضيف|اضف|احذف|امسح|الغي|شغل|اقفل|سجل|اعمل|اكتب|غير)(?: |$)/u;
 
 const found = (tool: string, args: LearnedCommand['args']): TierZeroMatch => ({ kind: 'command', command: { tool, args } });
 
@@ -31,6 +33,7 @@ function rawTaskTitle(text: string, title: string): string | undefined {
 
 export function matchCommandPatterns(text: string, context: EgyptianParseContext): TierZeroMatch {
   const clean = normalizeEgyptian(text).replace(/[.!،؟?]+$/u, '').trim();
+  if (asksForHelp(text)) return found('app_help', {});
   if (WATER.test(clean)) return found('propose_hydration_actions', { operation: 'add_cups', cups: 1 });
   if (text.length > 240 || COMPLEX.test(clean) || EXTRA_ACTION.test(clean) || /[\r\n]/u.test(text)) return { kind: 'miss' };
   const daily = matchDailyCommands(text, clean, context);
@@ -54,12 +57,16 @@ export function matchCommandPatterns(text: string, context: EgyptianParseContext
   if (memory) return found('search_memory', { query: memory[1] });
   if (readDay) return found('get_day', { dateIso: parsed.dateIso ?? getDateIsoInTimeZone(context.timeZone, new Date(context.nowMs)) });
   if (rawTitle && parsed.startInMinutes === undefined) {
+    const today = getDateIsoInTimeZone(context.timeZone, new Date(context.nowMs));
     const anchor = parsed.prayerAnchor;
     if (anchor && (anchor.prayer === 'sunrise' || anchor.prayer === 'jumuah' || anchor.relation === 'at')) return { kind: 'miss' };
     const recurrence = parsed.recurrence;
+    // A clock time or a weekday with no named day means the next one, and the card must show which day that is.
+    const dateIso = parsed.dateIso ?? (typeof recurrence === 'object' ? nextWeekday(today, recurrence.weekday)
+      : parsed.time24 ? nextDateFor(parsed.time24, context, context.nowMs) : undefined);
     return found('propose_task_actions', {
       operation: 'create', title: rawTitle,
-      ...(parsed.dateIso ? { scheduledDate: parsed.dateIso } : {}),
+      ...(dateIso ? { scheduledDate: dateIso } : {}),
       ...(parsed.time24 ? { scheduledTime: parsed.time24 } : {}),
       ...(parsed.durationMin ? { durationMin: parsed.durationMin } : {}),
       ...(anchor ? { prayerAnchor: { ref: anchor.prayer, edge: anchor.relation, offsetMin: anchor.offsetMinutes ?? 0 } } : {}),

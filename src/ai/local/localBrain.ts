@@ -1,30 +1,25 @@
-/** Schema-constrained on-device fallback after Tier-0. */
-import { extractPendingProposalFromFunctionCalls } from '../../services/geminiSanitizer/proposalExtractor';
-import { countProposalItems } from '../../services/geminiSanitizer/proposalPayload';
-import type { SettingsSnapshotContext } from '../../types/dayrhythm';
-import type { GeminiDayState } from '../localReadState';
+/** The on-device assistant after Tier-0: answers from live state, proposes cards, or chats. It never executes. */
+import { EXTRA_ACTION } from '../router/commandPatterns';
 import { getAiAccount } from '../memory/accountScope';
 import { replyToCommand, type LocalReply } from '../router/localReply';
 import { NEGATION } from '../router/slotBuilders';
-import { normalizeEgyptian } from '../egyptian/normalize';
-import { chatLocally, isCasualChat, REPHRASE, type ChatPair } from './localChat';
+import { normalizeEgyptian, normalizePhrase } from '../egyptian/normalize';
+import { asksMedicineIntake, ASK_DOCTOR, chatLocally, greetBack, isCasualChat, REPHRASE, type ChatPair } from './localChat';
+import { buildCard } from './localCard';
 import { localErrorText, LocalLlmError } from './localErrors';
-import { isLocalPackReady, needsReplyEnvelope } from './localPacks';
 import { examplesFor } from './localExamples';
-import type { LocalPromptContext } from './localPrompt';
+import { isLocalPackReady, needsReplyEnvelope } from './localPacks';
+import { finishArgs } from './localArgs';
 import { generateLocalRound } from './localProvider';
-import { LOCAL_LLM_TOOLS } from './toolJsonSchema';
+import { ALL_SECTIONS, buildSnapshot } from './localSnapshot';
+import { chooseTools, COMMAND, REMEMBER } from './localTools';
+import { indexItems, todayOf, type LocalState } from './liveState';
+import { answerQuestion } from './readAnswer';
+import { matchReadQuestion } from './readQuestion';
+import { answerRead, answerSettingQuestion } from './readTool';
 
-export interface LocalTurn {
+export interface LocalTurn extends LocalState {
   text: string;
-  timeZone: string;
-  day?: GeminiDayState;
-  settingsSnapshot?: SettingsSnapshotContext;
-  events: LocalPromptContext['events'];
-  tasks: LocalPromptContext['tasks'];
-  medications: LocalPromptContext['medications'];
-  habits: LocalPromptContext['habits'];
-  creative: LocalPromptContext['creative'];
   /** Set in Local mode, where nothing answers after this model: it must chat, or say exactly what failed. */
   chat?: readonly ChatPair[];
 }
@@ -34,50 +29,69 @@ type Answer = (signal: AbortSignal) => Promise<LocalBrainReply | undefined>;
 
 /** The long tool prompt was refused, not the engine: the much shorter chat prompt may still work. */
 const ROUTING_ONLY = new Set(['context_length', 'http', 'http_400']);
+const CHAT_SNAPSHOT_CHARS = 2_200;
+const REST_LATER = 'ده أول طلب بس، ابعت الباقي في رسالة لوحده.';
 
 export const LOCAL_GATES = { tier2: true };
 export const isLocalLlmReady = () => LOCAL_GATES.tier2 && isLocalPackReady();
 
+/** Prayer times and windows are read-only here, whichever words ask for a change. */
+const PRAYER_CHANGE = /(?:^| )(?:و|ف)?(?:ت)?(?:خلي|غير|عدل|زود|قلل|قدم|اخر|اجل|ظبط|اظبط|انقل|طول|قصر)(?:لي)? (?:(?:مواقيت|ميعاد|معاد|موعد|وقت|مده|صمت) )?(?:ال)?(?:صلاه|صلوات|اذان|فجر|ضهر|ظهر|عصر|مغرب|عشا|عشاء)(?= |$)/u;
+const PRAYER_FIXED = 'مواقيت الصلاة ومدتها ثابتة ومحمية، ومش بتتغير من الشات. أقدر أقولك المواقيت، أو أحط أي مهمة قبل الصلاة أو بعدها.';
+
 /** Health, news and "why/who/how" questions are never commands. Local mode answers them in guarded free chat. */
 const KNOWLEDGE = /(?:^| )(?:مين|ليه|ازاي|اخد ايه|هل|نصيحه|علاج|صداع|وجع)(?: |$)/u;
+const ALWAYS_TALK = /(?:^| )(?:ليه|ازاي|مين|اخد ايه|تنصح|تنصحني|تنصحيني|نصيحه|رايك|اقترح|اقترحلي|تقترح|احسن|افضل|انسب)(?: |$)/u;
 
 function mayAskLocalModel(text: string): boolean {
-  const clean = normalizeEgyptian(text);
-  return !NEGATION.test(clean) && !KNOWLEDGE.test(clean);
+  const clean = normalizeEgyptian(text).replace(/[؟?!.،,]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  if (REMEMBER.test(clean)) return true;
+  if (NEGATION.test(clean)) return false;
+  if (ALWAYS_TALK.test(clean)) return false;
+  return !KNOWLEDGE.test(clean) || COMMAND.test(clean);
 }
 
 export function llmTools(text: string): string[] {
-  return mayAskLocalModel(text) ? [...LOCAL_LLM_TOOLS] : [];
+  return mayAskLocalModel(text) ? chooseTools(text).tools : [];
 }
 
 export function getLocalBrain(turn: LocalTurn): { answer?: Answer } | undefined {
   if (!isLocalLlmReady()) return undefined;
-  const tools = isCasualChat(turn.text) ? [] : llmTools(turn.text);
-  if (!tools.length && !turn.chat) return {};
+  const nowMs = Date.now();
+  const { text } = turn;
+  const question = matchReadQuestion(text, turn, nowMs);
+  const known = PRAYER_CHANGE.test(normalizePhrase(text)) ? PRAYER_FIXED : question ? answerQuestion(question, text, turn, nowMs) : answerSettingQuestion(text, turn);
+  if (known) return { answer: () => Promise.resolve({ text: known }) };
+  const greeting = turn.chat && greetBack(text, nowMs);
+  if (greeting) return { answer: () => Promise.resolve({ text: greeting }) };
 
-  const toCard = (name: string, args: Record<string, unknown>): LocalReply | undefined => {
-    const proposal = extractPendingProposalFromFunctionCalls([{ name, args }], { settingsSnapshot: turn.settingsSnapshot });
-    if (!proposal || !countProposalItems(proposal)) return undefined;
-    // The default summary is about calendars and tasks; keep it neutral for the other tools.
-    const text = typeof args.summaryAr === 'string' && args.summaryAr ? args.summaryAr : 'راجع الإجراء وأكّده.';
-    return { text, pendingProposal: { ...proposal, summaryAr: text, status: 'pending' } };
-  };
+  const items = indexItems(turn, nowMs);
+  const { tools, settings, certain } = !isCasualChat(text) && mayAskLocalModel(text)
+    ? chooseTools(text, items) : { tools: [], settings: [], certain: false };
+  if (!tools.length && !turn.chat) return {};
 
   /** `none`: the model saw no command. Nothing: it saw one, but the details are unusable. */
   const runTool = async (signal: AbortSignal): Promise<LocalReply | 'none' | undefined> => {
     const round = await generateLocalRound({
-      text: turn.text, tools, examples: examplesFor(tools),
-      context: { ...turn, nowMs: Date.now(), activeAlertKey: turn.day?.runtime?.activeAlert?.occurrenceKey },
+      text, tools, examples: examplesFor(tools, todayOf(turn, nowMs)), context: { ...turn, nowMs, settings, certain, items },
     }, signal);
     const call = round.parts[0]?.functionCall;
     if (!call) return round.declined ? 'none' : undefined;
     const args = call.args ?? {};
-    return call.name.startsWith('get_')
-      ? replyToCommand({ tool: call.name, args }, turn.day, undefined)
-      : toCard(call.name, args);
+    if (call.name.startsWith('get_') || call.name === 'search_memory') {
+      return (await answerRead(call.name, args, text, turn, nowMs)) ?? replyToCommand({ tool: call.name, args }, turn.day, undefined);
+    }
+    const fixed = finishArgs(call.name, args, { text, state: turn, items, nowMs });
+    if ('ask' in fixed) return { text: fixed.ask };
+    if ('say' in fixed) return { text: fixed.say };
+    const card = buildCard(call.name, fixed.args, { state: turn, items, nowMs });
+    const single = Object.values(fixed.args).every((value) => !Array.isArray(value) || value.length < 2);
+    return card?.pendingProposal && single && EXTRA_ACTION.test(normalizeEgyptian(text))
+      ? { ...card, text: `${card.text}\n${REST_LATER}` } : card;
   };
 
   const converse = async (history: readonly ChatPair[], signal: AbortSignal): Promise<LocalBrainReply> => {
+    if (asksMedicineIntake(text) && !COMMAND.test(normalizeEgyptian(text))) return { text: ASK_DOCTOR };
     if (tools.length) {
       try {
         const done = await runTool(signal);
@@ -89,8 +103,11 @@ export function getLocalBrain(turn: LocalTurn): { answer?: Answer } | undefined 
       }
       signal.throwIfAborted();
     }
+    const snapshot = buildSnapshot({
+      text, state: turn, items, nowMs, sections: ALL_SECTIONS, aliases: false, maxChars: CHAT_SNAPSHOT_CHARS,
+    });
     return { text: await chatLocally({
-      text: turn.text, history, nowMs: Date.now(), timeZone: turn.timeZone, envelope: needsReplyEnvelope(),
+      text, history, nowMs, timeZone: turn.timeZone, snapshot, envelope: needsReplyEnvelope(),
     }, signal) };
   };
 
@@ -104,7 +121,7 @@ export function getLocalBrain(turn: LocalTurn): { answer?: Answer } | undefined 
       return await converse(turn.chat, signal);
     } catch (error) {
       signal.throwIfAborted();
-      return { text: localErrorText(error), error: true, retryPrompt: turn.text };
+      return { text: localErrorText(error), error: true, retryPrompt: text };
     }
   };
 

@@ -5,7 +5,8 @@ import { buildLocalSchema, matchesSchema, type JsonSchema } from './toolJsonSche
 import { completeWithLocalLlm, type Complete } from './llmClient';
 
 export const LOCAL_MODEL = 'llm-qwen35-4b';
-const MAX_TOKENS = 256;
+/** Room for a few items with every detail; the prompt budget in `localPrompt.ts` leaves this much free. */
+const MAX_TOKENS = 384;
 
 /** `declined` is a literal `none`. Cut-off or malformed output is not: it may have been a command. */
 export type LocalRound = GeminiRound & { declined?: boolean };
@@ -30,7 +31,9 @@ export async function generateLocalRound(
   signal: AbortSignal,
   complete: Complete = completeWithLocalLlm,
 ): Promise<LocalRound> {
-  const schema = buildLocalSchema(request.tools);
+  const schema = buildLocalSchema(request.tools, {
+    settings: request.context.settings, text: request.text, certain: request.context.certain,
+  });
   const messages = buildLocalMessages(request.text, request.tools, request.context, request.examples);
   const raw = await complete({ messages, jsonSchema: schema, maxTokens: MAX_TOKENS, packId: LOCAL_MODEL }, signal);
   signal.throwIfAborted();

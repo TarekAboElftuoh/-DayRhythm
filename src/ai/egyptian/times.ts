@@ -1,12 +1,12 @@
 import { NUMBER, egyptianNumber } from './numbers';
 
 const END = '(?=$|[^\\p{L}\\p{N}])';
-const PERIOD = 'صباحا|الصبح|ص|am|مساء|بليل|بالليل|م|pm|الضهر|الظهر|العصر|المغرب';
+const PERIOD = 'صباحا|الصبح|الفجر|ص|am|مساء|بليل|بالليل|م|pm|الضهر|الظهر|العصر|المغرب|العشاء|العشا';
 export const CLOCK = new RegExp(
   `(?:^| )(?:(?:الساعه|ساعه) (?<hour>${NUMBER})(?::(?<minute>\\d{2}))?(?: (?<fraction>و ?نص|و ?ربع|الا ربع))?(?: ?(?<period>${PERIOD}))?|(?<numeric>\\d{1,2}):(?<minutes>\\d{2})(?: ?(?<part>${PERIOD}))?|(?<bare>\\d{1,2}) ?(?<meridiem>${PERIOD}))${END}`, 'u',
 );
 const UNIT = 'ساعات|ساعه|دقيقه|دقايق|دقائق|د';
-const SPAN = `(?:(?<amount>${NUMBER}) (?<unit>${UNIT})|(?<half>نص ساعه|ربع ساعه|ساعتين|دقيقتين|ساعه|دقيقه))(?: (?<extra>و ?نص|و ?ربع))?`;
+export const SPAN = `(?:(?<amount>${NUMBER}) (?<unit>${UNIT})|(?<half>نص ساعه|ربع ساعه|ساعتين|دقيقتين|ساعه|دقيقه))(?: (?<extra>و ?نص|و ?ربع))?`;
 export const RELATIVE_TIME = new RegExp(`(?:^| )(?:كمان|بعد) ${SPAN}${END}`, 'u');
 export const DURATION = new RegExp(`(?:^| )(?:لمده|مده|لمده قدرها) ${SPAN}${END}`, 'u');
 
@@ -28,7 +28,10 @@ export function clockTime(
   const total = (candidate: number) => (candidate * 60 + minute + fraction + 1440) % 1440;
   let choices = [total(hour)];
   if (period) {
-    const am = /^(ص|صباحا|الصبح|am)$/.test(period);
+    // "12 at night" is midnight, "2 at night" is 02:00, and "11 at noon" is still before 12.
+    const am = /^(ص|صباحا|الصبح|الفجر|am)$/.test(period)
+      || (/^(بليل|بالليل)$/.test(period) && (hour === 12 || hour <= 4))
+      || (/^(الضهر|الظهر)$/.test(period) && (hour === 10 || hour === 11));
     choices = [total(hour % 12 + (am ? 0 : 12))];
   } else if (hour >= 1 && hour <= 12 && groups.numeric === undefined && groups.minute === undefined) {
     choices = [total(hour % 12), total(hour % 12 + 12)].filter((m) => waking.start < waking.end

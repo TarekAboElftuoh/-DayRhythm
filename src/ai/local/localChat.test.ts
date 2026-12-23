@@ -55,12 +55,20 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Local mode conversation', () => {
-  it.each(['هاي', 'يسطا', 'ازيك'])('answers "%s" with one free-chat prompt and no tool schema', async (text) => {
+  it.each(['هاي', 'يسطا', 'ازيك', 'صباح الخير', 'شكرا'])('greets back on "%s" warmly and without the model', async (text) => {
+    reply = () => say('مش عايز أكون صديق');
     const { result } = await send(text);
-    expect(result).toEqual({ provider: 'local', value: { text: 'أهلاً بيك!' } });
+    expect(result).toMatchObject({ provider: 'local', value: { text: expect.stringMatching(/!|؟/u) } });
+    expect(JSON.stringify(result)).not.toContain('صديق');
+    expect(prompts).toEqual([]);
+  });
+
+  it('uses one free-chat prompt and no tool schema for plain talk', async () => {
+    await send('ليه السما زرقا');
     expect(prompts).toHaveLength(1);
     expect(prompts[0].jsonSchema).toEqual({});
-    expect(prompts[0].messages.at(-1)).toEqual({ role: 'user', content: text });
+    expect(prompts[0].messages.at(-1)).toEqual({ role: 'user', content: 'ليه السما زرقا' });
+    expect(prompts[0].messages[0].content).not.toMatch(/صديق|صاحب/u);
   });
 
   it('answers a complaint instead of asking for internet', async () => {
@@ -88,13 +96,13 @@ describe('Local mode conversation', () => {
   it('asks to rephrase, without free chat, when the chosen tool has nothing to work with', async () => {
     const args = Object.fromEntries((getAction('get_day')?.schema.required as string[] ?? []).map((key) => [key, '2026-12-23']));
     reply = () => say(JSON.stringify({ tool: 'get_day', args }));
-    const { result } = await send('وريني يومي');
+    const { result } = await send('بص على يومي');
     expect(prompts.map(isTool)).toEqual([true]);
     expect(result).toMatchObject({ provider: 'local', value: { text: REPHRASE } });
   });
 
   it.each([
-    '{"tool":"propose_task_actions","args":{"summaryAr":"تم","taskActions":[{"operation":"create"}]}}',
+    '{"tool":"propose_task_actions","args":{"taskActions":[{"operation":"create"}]}}',
     '{"tool":"propose_task_actions","args":{"summ',
   ])('does not mistake broken tool output for small talk: %s', async (raw) => {
     reply = () => say(raw);
@@ -117,14 +125,14 @@ describe('Local mode conversation', () => {
     ['model_load_failed', 'الرام'], ['pack_not_ready', 'حزمة'], ['busy', 'رسالة تانية'], ['strange_code', 'strange_code'],
   ])('names the engine failure %s', async (error, words) => {
     reply = () => ({ error });
-    const { result } = await send('هاي');
-    expect(result).toMatchObject({ provider: 'local', value: { error: true, retryPrompt: 'هاي', text: expect.stringContaining(words) } });
+    const { result } = await send('ليه السما زرقا');
+    expect(result).toMatchObject({ provider: 'local', value: { error: true, retryPrompt: 'ليه السما زرقا', text: expect.stringContaining(words) } });
   });
 
   it('wraps the Android reply in an envelope, because that engine only returns JSON', async () => {
     platform = 'android';
     reply = () => say('{"reply": "أهلاً \\"يسطا\\""}');
-    const { result } = await send('يسطا');
+    const { result } = await send('ليه السما زرقا');
     expect(prompts[0].jsonSchema).toEqual(REPLY_ENVELOPE);
     expect(result).toMatchObject({ value: { text: 'أهلاً "يسطا"' } });
   });

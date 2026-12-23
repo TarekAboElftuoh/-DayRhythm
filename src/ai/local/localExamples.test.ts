@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { getAction } from '../registry';
 import { loadSeeds } from '../router/semanticRouter';
-import { LOCAL_EXAMPLES } from './localExamples';
+import { localExamples } from './localExamples';
 import { buildLocalSchema, LOCAL_LLM_TOOLS, matchesSchema } from './toolJsonSchema';
+
+const LOCAL_EXAMPLES = localExamples('2026-12-23');
 
 describe('local tool names and examples', () => {
   it('has one schema-valid example for every tool the small model may use', () => {

@@ -9,6 +9,7 @@ import type { Complete } from './llmClient';
 import { llmTools } from './localBrain';
 import { examplesFor } from './localExamples';
 import { buildLocalMessages, type LocalPromptContext } from './localPrompt';
+import { chooseTools } from './localTools';
 import { generateLocalRound, parseLocalReply } from './localProvider';
 import { routeTierZero } from '../router/aliasRouter';
 import { buildLocalSchema, LOCAL_LLM_TOOLS, matchesSchema, toJsonSchema, type JsonSchema } from './toolJsonSchema';
@@ -48,9 +49,8 @@ function describeTool(tool: string): string {
 }
 
 function buildVariant(variant: VariantName, row: DevRow): VariantSpec {
-  const ctx: LocalPromptContext = { ...context, activeAlertKey: row.activeAlert ? 'alarm_2026-12-22_14:10' : undefined };
   const baseSchema = buildLocalSchema(row.tools);
-  const baseMessages = buildLocalMessages(row.text, row.tools, ctx, examplesFor(row.tools));
+  const baseMessages = buildLocalMessages(row.text, row.tools, context, examplesFor(row.tools));
   if (variant === 'current') return { messages: baseMessages, schema: baseSchema };
   const allowNone = variant !== 'no_none';
   const lines = [
@@ -59,7 +59,7 @@ function buildVariant(variant: VariantName, row: DevRow): VariantSpec {
     allowNone
       ? 'Call the matching tool whenever the user asks for one of the actions above. Use {"tool":"none"} ONLY for unrelated questions, negations, or out-of-scope requests.'
       : 'Pick the best matching tool from the list above and fill its JSON arguments.',
-    ...baseMessages[0].content.split('\n').slice(row.tools.length + 3),
+    ...baseMessages[0].content.split('\n').slice(row.tools.length + 4),
   ];
   const messages: AiLlmMessage[] = [{ role: 'system', content: lines.join('\n') }, ...baseMessages.slice(1)];
   const schema: JsonSchema = allowNone
@@ -168,7 +168,7 @@ describe.skipIf(!url || diag)('Tier-2 LLM gate', () => {
         return text;
       };
       const round = await generateLocalRound({ text: row.text, tools, examples: examplesFor(tools),
-        context: { ...context, activeAlertKey: state.runtime?.activeAlert?.occurrenceKey } },
+        context: { ...context, settings: chooseTools(row.text).settings } },
       new AbortController().signal, complete);
       const tool = round.parts[0]?.functionCall?.name;
       if (!tool) continue;

@@ -10,6 +10,7 @@ import { classifyLane } from '../../ai/router/laneIntent';
 import { routeProviderTurn } from '../../ai/providerRouter';
 import { getLocalBrain, LOCAL_GATES, type LocalBrainReply } from '../../ai/local/localBrain';
 import { recentPairs } from '../../ai/local/localChat';
+import { completeRequest } from '../../ai/local/localFollowUp';
 import { laneForLocal } from '../../ai/local/localLane';
 import { LLM_TIMEOUT_MS } from '../../ai/local/llmClient';
 import { refreshLocalPacks } from '../../ai/local/localPacks';
@@ -53,6 +54,7 @@ export interface UseGeminiChatControllerParams {
   resolvedHabits: ResolvedHabitPlacement[];
   creativePlacements: CreativeActivityPlacement[];
   currentSettingsSnapshot?: SettingsSnapshotContext;
+  /** Kept for the caller, never used here: a cup of water waits for approval like any other change. */
   onLogTierZeroWater?: () => boolean;
   dayState?: import('../../ai/localReadState').GeminiDayState;
   setGeminiStatus: ReturnType<typeof useGeminiConnection>['setGeminiStatus'];
@@ -72,10 +74,7 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     setStreamingMsgId(null);
     setStreamStatus('');
   };
-  const stopGeneration = () => {
-    abortControllerRef.current?.abort();
-    settle();
-  };
+  const stopGeneration = () => { abortControllerRef.current?.abort(); settle(); };
 
   const handleSignInClick = async () => {
     try {
@@ -109,8 +108,10 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     if (!query || abortControllerRef.current) return;
     const account = getAiAccount();
     const engine = readAssistantEngine(account);
-    const guessedLane = classifyLane(query);
-    const activeMode = forcedLane ?? (engine === 'local' ? laneForLocal(query, guessedLane) : guessedLane);
+    // «بالليل» after «الصبح ولا بالليل؟» completes the earlier command; Gemini already has the history for that.
+    const request = engine === 'cloud' || forcedLane ? query : completeRequest(messages, query) ?? query;
+    const guessedLane = classifyLane(request);
+    const activeMode = forcedLane ?? (engine === 'local' ? laneForLocal(request, guessedLane) : guessedLane);
     const updateMessages: typeof onChangeMessages = (action) => {
       onChangeMessages((prev) => isAiAccount(account) ? (typeof action === 'function' ? action(prev) : action) : prev);
     };
@@ -163,9 +164,9 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       const timeZone = p.dayState?.timeZone ?? activeLocation.timeZone ?? lifeProfile.currentTimeZone ?? DEFAULT_TZ;
       const online = navigator.onLine !== false;
       const local = activeMode === 'chat' ? getLocalBrain({
-        text: query, timeZone, day: p.dayState, settingsSnapshot: currentSettingsSnapshot,
-        events: calendarEvents.filter((e) => Date.parse(e.end || e.start) >= startedAt),
-        tasks: dayTasks, medications, habits, creative: creativePlacements.map(({ activity }) => activity),
+        text: request, timeZone, day: p.dayState, settingsSnapshot: currentSettingsSnapshot ?? { lifeProfile },
+        events: calendarEvents, tasks: dayTasks, medications, habits, resolvedHabits, memories,
+        creative: creativePlacements.map(({ activity }) => activity),
         chat: engine === 'local' ? recentPairs(messages) : undefined,
       }) : undefined;
       // Local mode may run two prompts: tool routing, then the chat reply.
@@ -173,16 +174,16 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       const result = await routeProviderTurn<LocalBrainReply | null, typeof shared>({
         mode: engine, lane: activeMode, online,
         context: shared, signal, local,
-        // A lane the user picked by hand is not a command; only a guessed one lets Tier-0 try first.
+        // A lane picked by hand is not a command. No cup logger is passed: every change waits for approval.
         tierZero: () => forcedLane && forcedLane !== 'chat' ? undefined
-          : runAssistantTierZero(query, streamId, timeZone, p.dayState, p.onLogTierZeroWater),
-        cloud: async (request, requestSignal, onTextStarted) => {
+          : runAssistantTierZero(request, streamId, timeZone, p.dayState),
+        cloud: async (cloudTurn, requestSignal, onTextStarted) => {
           startHangTimeout();
           if (activeMode === 'chat') {
             const memoryContext = [getRollingContext()?.summary, getStyleTone(),
               ...getStyleExamples().slice(0, 3).map(({ in: text, tool, args }) => JSON.stringify({ text, tool, args }).slice(0, 420))];
             await sendChatTurn({
-              ...request, signal: requestSignal, onTextStarted, messages, language,
+              ...cloudTurn, signal: requestSignal, onTextStarted, messages, language,
               contextSummary: [contextSummary, ...memoryContext.filter(Boolean)].join('\n'),
               calendarEvents, dayTasks, medications, habits, resolvedHabits, creativePlacements,
               currentSettingsSnapshot, dayState: p.dayState,
@@ -190,7 +191,7 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
           } else {
             const coords = activeMode === 'maps' ? await resolveFreshGpsCoords() : userCoords;
             requestSignal.throwIfAborted();
-            await sendGroundedTurn({ ...request, mode: activeMode, signal: requestSignal, coords, contextSummary });
+            await sendGroundedTurn({ ...cloudTurn, mode: activeMode, signal: requestSignal, coords, contextSummary });
           }
           return null;
         },

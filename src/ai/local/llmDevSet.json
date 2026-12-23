@@ -58,5 +58,9 @@
   { "id": "d57", "text": "غير لغة التطبيق للإنجليزي", "expected": "none", "tools": ["propose_memory_actions", "propose_shield_actions"] },
   { "id": "d58", "text": "صباح الخير عامل إيه النهارده", "expected": "none", "tools": ["get_day", "propose_task_actions"] },
   { "id": "d59", "text": "ما تمسحش فاتورة النت خليها", "expected": "none", "tools": ["propose_task_actions", "propose_calendar_actions"] },
-  { "id": "d60", "text": "سعر الدولار كام في البنك النهارده", "expected": "none", "tools": ["get_day", "get_history"] }
+  { "id": "d60", "text": "سعر الدولار كام في البنك النهارده", "expected": "none", "tools": ["get_day", "get_history"] },
+  { "id": "d61", "text": "خلي حد شحن البطارية ٨٥", "expected": "update_app_settings", "tools": ["update_app_settings", "propose_focus_actions"] },
+  { "id": "d62", "text": "حجم الكوباية في الإعدادات كام", "expected": "get_settings", "tools": ["get_settings", "propose_hydration_actions"] },
+  { "id": "d63", "text": "فاكر أنا قلتلك إيه عن الاجتماعات", "expected": "search_memory", "tools": ["search_memory", "propose_calendar_actions"] },
+  { "id": "d64", "text": "إيه اللي شغال عندي دلوقتي", "expected": "get_live_status", "tools": ["get_live_status", "propose_task_actions"] }
 ]
