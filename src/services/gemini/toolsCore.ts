@@ -38,6 +38,7 @@ export const GEMINI_CORE_TOOLS = [
                   },
                   durationMinutes: { type: 'NUMBER', description: 'المدة بالدقائق (مثال: 0 للمواعيد اللحظية أو بدون مدة، أو 15 أو 30 أو 60).' },
                   description: { type: 'STRING', description: 'وصف مختصر للحدث في Google Calendar.' },
+                  allowOverlap: { type: 'BOOLEAN', description: 'عند create فقط: true إذا طلب المستخدم صراحة أن يتداخل الحدث مع غيره.' },
                   recurrenceRule: { type: 'STRING', description: 'قاعدة التكرار الاختيارية: DAILY أو WEEKLY.' },
                   byDays: {
                     type: 'ARRAY',
@@ -102,6 +103,7 @@ export const GEMINI_CORE_TOOLS = [
                   packSize: { type: 'NUMBER', description: 'عدد الجرعات في علبة واحدة (1–500).' },
                   stripSize: { type: 'NUMBER', description: 'عدد الجرعات في شريط واحد (1–100).' },
                   refillAlertDays: { type: 'NUMBER', description: 'أيام التنبيه قبل النفاد (الافتراضي 3).' },
+                  minimumDoseIntervalMinutes: { type: 'INTEGER', description: 'أقل فاصل بين جرعتين بالدقائق (1 إلى 1440، و0 لإلغائه).' },
                 },
                 required: ['operation', 'name'],
               },

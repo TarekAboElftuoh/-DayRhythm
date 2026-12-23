@@ -6,6 +6,10 @@ import type { ActionDefinition } from './registry';
 import { getCloudMemories } from './memoryStore';
 import { conflictsWithSettings } from './memory/settingsConflicts';
 import { readLiveStatus } from './readLiveStatus';
+import { selectWireTasks, taskDetails } from './wireTask';
+import { DEFAULT_LISTS } from '../components/dashboard/dayTaskModel';
+import { loadLists } from '../components/dashboard/dayTaskStore';
+import { ARCHIVE_LIST } from '../components/rituals/ritualWindow';
 
 export interface ReadToolContext {
   payload: ChatRequestPayload;
@@ -15,7 +19,22 @@ export interface ReadToolContext {
 function readDay({ dateIso }: Record<string, unknown>, { payload, now }: ReadToolContext) {
   const date = dateOf(dateIso);
   if (typeof dateIso !== 'string' || !date) return { error: 'dateIso must be a valid YYYY-MM-DD date' };
-  return getDay(payload, dateIso, date, now);
+  const result = getDay(payload, dateIso, date, now);
+  const all = payload.localReadState?.dayTasks;
+  if (!all || !('tasks' in result) || !result.tasks) return result;
+  const byId = new Map(all.map((t) => [t.id, t]));
+  return {
+    ...result,
+    // `at` already reflects the rollover mode, so the raw stored time is not repeated.
+    tasks: result.tasks.map((row) => {
+      const full = byId.get(row.id);
+      if (!full) return row;
+      const { time: _time, ...details } = taskDetails(full);
+      return { ...details, ...row };
+    }),
+    openTasks: selectWireTasks(all.filter((t) => !t.completed && t.listId !== ARCHIVE_LIST)),
+    taskLists: [...new Set([...DEFAULT_LISTS, ...loadLists(), ...all.filter((t) => !t.deleted).map((t) => t.listId)])].filter((l) => l !== ARCHIVE_LIST),
+  };
 }
 
 function readHistory({ metric, rangeDays }: Record<string, unknown>, { payload, now }: ReadToolContext) {
@@ -99,7 +118,7 @@ function searchMemory({ query }: Record<string, unknown>, { payload }: ReadToolC
 export const READ_TOOLS: ActionDefinition[] = [
   {
     id: 'get_day', riskLevel: 'read', handler: readDay,
-    description: 'Read scheduled events, prayer times, sun sessions, habits, water and medication status on a date in the active time zone.',
+    description: 'Read scheduled events, prayer times, sun sessions, habits, water and medication status on a date in the active time zone. Also returns up to 30 open tasks (priority, time, duration, subtasks, repeat, notes) and the task list names.',
     schema: { type: 'OBJECT', required: ['dateIso'], properties: { dateIso: { type: 'STRING', description: 'YYYY-MM-DD' } } },
   },
   {

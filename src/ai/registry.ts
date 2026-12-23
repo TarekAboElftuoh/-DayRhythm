@@ -113,6 +113,17 @@ function seed(
   registerAction({ id, description: d.description, schema: d.parameters, kind: 'proposal', ...extra });
 }
 
+/** The executor stores this value as is, so only whole minutes within a day (or null to clear) pass. */
+function dropBadDoseInterval<T extends { minimumDoseIntervalMinutes?: unknown }>(action: T): T {
+  const value = action.minimumDoseIntervalMinutes;
+  if (value === undefined || value === null) return action;
+  // The stored sanitizer ignores 0 and keeps the old interval; null clears it.
+  if (value === 0) return { ...action, minimumDoseIntervalMinutes: null };
+  if (typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 1440) return action;
+  const { minimumDoseIntervalMinutes: _dropped, ...rest } = action;
+  return rest as T;
+}
+
 // Order = summary priority (calendar → tasks → meds → creative → habits → memory).
 seed('propose_calendar_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',
@@ -132,7 +143,8 @@ seed('propose_medication_actions', GEMINI_CORE_TOOLS, {
     const medicationActions = calls
       .flatMap((call) => asArray<unknown>(call.args?.medicationActions))
       .map(sanitizeMedicationProposal)
-      .filter((action) => action !== null);
+      .filter((action) => action !== null)
+      .map(dropBadDoseInterval);
     return { summaryAr: firstSummary(calls), ...(medicationActions.length ? { medicationActions } : {}) };
   },
 });

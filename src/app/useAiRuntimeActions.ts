@@ -20,7 +20,7 @@ export type AiRuntimeSource = Pick<AppControllerModel,
   'activeTimeZone' | 'hydrationHistoryRef' | 'handleLogWaterCup' | 'handleToggleWaterSlot' | 'focusController' | 'pomodoro'
   | 'activeSanctuary' | 'persistentAlert' | 'handleAcknowledgeAudioAlert' | 'handleSnoozeAlert' | 'handleStopSmartChargeAlert'
   | 'handleToggleMedication' | 'handleToggleComplete' | 'medications' | 'showToast' | 'periodicRituals'
-  | 'handleCompletePeriodicRitual' | 'handlePostponePeriodicRitual'>;
+  | 'handleCompletePeriodicRitual' | 'handlePostponePeriodicRitual' | 'deviceSettings'>;
 
 function completeDeps(a: AiRuntimeSource): CompleteAlertDeps {
   return {
@@ -94,6 +94,7 @@ export function buildAiRuntimeState(a: AiRuntimeSource): AiRuntimeState {
       : pomodoro,
     shield: { enabled: shield.enabled, snoozeUntilEpochMs: shield.snoozeUntilEpochMs },
     rituals: a.periodicRituals,
+    alertSliderEnabled: a.deviceSettings?.alertSliderEnabled !== false,
     focusBlocks: a.focusController?.blocks.map((b) => ({ blockId: b.blockId, title: b.title, durationMin: b.durationMin })),
   };
 }

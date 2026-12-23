@@ -2,6 +2,7 @@ import type { LifeProfile, SettingsDiffItem, SunlightSettingsPatch } from '../..
 import { isAlarmFamily, VIBRATE_FAMILY_CHIPS } from '../../app/vibrateSoundFamilies';
 import * as H from './helpers';
 import type { SettingsValidationCtx } from './helpers';
+import { applyDeviceExtrasSection } from './deviceExtras';
 
 const onOff = (v: boolean) => (v ? 'مفعّل' : 'متوقف');
 const NAP_LABELS = { nap_25: 'قيلولة 25 د', skip: 'بدون قيلولة', after_work: 'بعد العمل' };
@@ -179,4 +180,5 @@ export function applyRhythmExtrasSection(ctx: SettingsValidationCtx): void {
   applyProfileExtras(ctx);
   applySunlight(ctx);
   applyTimeline(ctx);
+  applyDeviceExtrasSection(ctx);
 }

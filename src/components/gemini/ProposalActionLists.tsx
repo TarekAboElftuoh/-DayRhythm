@@ -51,6 +51,7 @@ export const ProposalActionLists: React.FC<{
             mAct.daysOfWeek && mAct.daysOfWeek.length > 0
               ? mAct.daysOfWeek.map((d) => ARABIC_WEEKDAYS.find((w) => w.id === d)?.shortAr ?? '').filter(Boolean).join('، ')
               : '';
+          const interval = mAct.operation === 'add' || mAct.operation === 'update' ? mAct.minimumDoseIntervalMinutes : undefined;
           return (
             <li key={`med-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
@@ -72,8 +73,14 @@ export const ProposalActionLists: React.FC<{
                       <TimeText value={formatTime24To12h(t24, language)} />
                     </React.Fragment>
                   ))
-                ) : (
+                ) : interval === undefined ? (
                   'دون موعد ثابت'
+                ) : null}
+                {interval !== undefined && (
+                  <>
+                    {doseTimes.length > 0 && ' · '}
+                    {interval ? <>فاصل <bdi dir="ltr">{interval}</bdi> د</> : 'بدون فاصل'}
+                  </>
                 )}
               </span>
             </li>

@@ -10,7 +10,7 @@ const task: DayTask = {
 describe('toWireTask', () => {
   it('emits the Gemini wire fields and prefers the scheduled date', () => {
     expect(toWireTask({ ...task, completed: true, scheduledDate: '2026-12-10', dueDate: '2026-12-11' })).toEqual({
-      id: 'task-1', title: 'قراءة', status: 'completed', taskListId: 'عام', taskListTitle: 'عام', due: '2026-12-10',
+      id: 'task-1', title: 'قراءة', status: 'completed', taskListId: 'عام', taskListTitle: 'عام', due: '2026-12-10', priority: 'high', deadline: '2026-12-11',
     });
   });
 

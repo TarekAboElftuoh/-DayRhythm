@@ -1,3 +1,5 @@
+import { readAutoSunThemeEnabled } from '../app/autoSunThemeStore';
+import { loadRolloverMode } from '../components/dashboard/rolloverMode';
 import { currentWater } from './localReadState';
 import type { ReadToolContext } from './readTools';
 
@@ -23,5 +25,11 @@ export function readLiveStatus(_args: Record<string, unknown>, { payload, now }:
       postponedUntil: r.postponedUntilIso,
     })),
     water: currentWater(day, now),
+    autoSunTheme: readAutoSunThemeEnabled(),
+    taskRolloverMode: loadRolloverMode(),
+    alertSliderEnabled: day.runtime.alertSliderEnabled ?? null,
+    doseIntervals: (payload.localReadState?.medications ?? [])
+      .filter((m) => m.minimumDoseIntervalMinutes)
+      .map((m) => ({ id: m.id, name: m.name, minimumDoseIntervalMinutes: m.minimumDoseIntervalMinutes })),
   };
 }

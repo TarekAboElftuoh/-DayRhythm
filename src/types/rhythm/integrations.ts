@@ -68,10 +68,19 @@ export interface TaskActionProposal {
   subtasks?: Array<Partial<Subtask>>;
   recurrence?: TaskRecurrence;
   allowOverlap?: boolean;
+  gridVisibility?: DayTask['gridVisibility'] | 'grid';
+  emoji?: string;
   /** Fields to remove. An absent field is left alone. */
   clear?: TaskClearField[];
   /** Client-only: undo restore of a deleted DayTask (same id). */
   restore?: DayTask;
+}
+
+/** Phase 2 list operations, separate until the executor handles them. */
+export interface TaskListActionProposal {
+  operation: 'create_list' | 'rename_list' | 'delete_list';
+  listName: string;
+  newName?: string;
 }
 
 export type TaskClearField =
@@ -151,6 +160,16 @@ export interface MedicationActionProposal {
   stripSize?: number;
   refillAlertDays?: number;
   minimumDoseIntervalMinutes?: number | null;
+}
+
+/** Phase 2 dose operations, separate until the executor handles them. */
+export interface MedicationDoseActionProposal {
+  operation: 'skip_dose' | 'undo_dose' | 'refill';
+  medicationId?: string;
+  name: string;
+  time24?: string;
+  dateIso?: string;
+  packs?: number;
 }
 
 export interface MedicationExecutionResult {

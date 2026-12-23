@@ -1,4 +1,6 @@
-import type { LifeProfile, SunlightSettings, SunlightSettingsPatch, TimelinePrefsSettings } from '../types/dayrhythm';
+import type { LifeProfile, SunlightSettings, SunlightSettingsPatch, TimelinePrefsSettings, UnifiedSettingsPatch } from '../types/dayrhythm';
+import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
+import { applyDeviceExtras } from '../utils/settingsPatch/deviceExtras';
 import { SHOW_SYSTEM_EVENTS_STORAGE_KEY, TIMELINE_PREFS_EVENT, TIMELINE_VIEW_STORAGE_KEY } from '../components/timeline/useTimelineViewMode';
 import { setVibrateSoundFamilies } from '../services/nativeBridgeTypes';
 
@@ -21,11 +23,18 @@ export function applySettingsExtras(
     sunlightPatch?: SunlightSettingsPatch;
     timelinePatch?: Partial<TimelinePrefsSettings>;
     profilePatch: Partial<LifeProfile>;
+    normalizedPatch: UnifiedSettingsPatch;
   },
-  deps: { sunlightSettings: SunlightSettings; handleUpdateSunlightSettings: (next: SunlightSettings) => void }
+  deps: {
+    sunlightSettings: SunlightSettings;
+    handleUpdateSunlightSettings: (next: SunlightSettings) => void;
+    handleUpdateDeviceSettings: (patch: Partial<OnePlusDeviceSettings>) => void;
+  }
 ): void {
+  applyDeviceExtras(extras.normalizedPatch, deps);
   if (extras.sunlightPatch) deps.handleUpdateSunlightSettings(mergeSunlightSettings(deps.sunlightSettings, extras.sunlightPatch));
-  if (extras.timelinePatch) {
+  // The validator may send an empty timeline patch to mark a device-only change.
+  if (extras.timelinePatch && Object.keys(extras.timelinePatch).length > 0) {
     const { timelineView, showSystemEvents } = extras.timelinePatch;
     try {
       if (timelineView) localStorage.setItem(TIMELINE_VIEW_STORAGE_KEY, timelineView);

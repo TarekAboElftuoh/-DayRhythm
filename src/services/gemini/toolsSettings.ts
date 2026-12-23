@@ -84,6 +84,11 @@ export const GEMINI_SETTINGS_TOOLS = [
                     timeZone: { type: 'STRING', description: 'IANA مثل Europe/Paris.' },
                     durationMode: { type: 'STRING', enum: ['until_return', '1d', '2d', '7d', '14d', 'custom_date', 'today', 'tomorrow', 'manual'] },
                     returnDate: { type: 'STRING', description: 'تاريخ العودة YYYY-MM-DD بعد اليوم. بدونه وبدون durationMode تُفترض 3 أيام.' },
+                    deferredCategories: {
+                      type: 'ARRAY',
+                      items: { type: 'STRING', enum: ['water', 'sunlight', 'calendar', 'tasks'] },
+                      description: 'القائمة الكاملة للأقسام المؤجلة أثناء السفر.',
+                    },
                   },
                 },
                 lowEnergyDateKey: { type: 'STRING', description: 'YYYY-MM-DD لوضع اليوم الهادئ أو "" لإيقافه.' },

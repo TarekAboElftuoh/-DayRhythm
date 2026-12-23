@@ -8,6 +8,7 @@ import { Skeleton } from '../components/ui/Skeleton';
 import type { AppControllerModel } from './useAppController';
 import { UndoHost } from '../components/ui/UndoPill';
 import { useAiRuntimeActions } from './useAiRuntimeActions';
+import { isRolloverMode } from '../utils/settingsPatch/deviceExtras';
 
 const MobilePreviewView = lazy(() => import('../components/MobilePreviewView').then((m) => ({ default: m.MobilePreviewView })));
 const OverlaySimulatorView = lazy(() => import('../components/OverlaySimulatorView').then((m) => ({ default: m.OverlaySimulatorView })));
@@ -193,7 +194,11 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onExecuteHabitActions={handleExecuteHabitActions}
             onApplyProfileUpdates={handleUpdateLifeProfile}
             onApplyAppSettings={handleApplyAppSettings}
-            onApplySettingsPatch={handleApplySettingsPatch}
+            onApplySettingsPatch={async (patch) => {
+              await handleApplySettingsPatch(patch);
+              const { taskRolloverMode } = patch as { taskRolloverMode?: unknown };
+              if (isRolloverMode(taskRolloverMode)) dayTasks.setRolloverMode(taskRolloverMode);
+            }}
             currentSettingsSnapshot={currentSettingsSnapshot}
             runtimeActions={ai.runtimeActions}
             dayState={{

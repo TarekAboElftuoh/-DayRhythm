@@ -15,7 +15,7 @@ import type {
   SettingsSnapshotContext,
 } from '../../types/dayrhythm';
 import { DEFAULT_TZ, formatMinutes12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { toWireTask } from '../../ai/wireTask';
+import { selectWireTasks } from '../../ai/wireTask';
 import {
   apiFetchStream,
   buildClientGeminiCacheKey,
@@ -70,7 +70,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
   const activeTz = activeLocation.timeZone || lifeProfile.currentTimeZone || DEFAULT_TZ;
   const todayLocalIso = getDateIsoInTimeZone(activeTz);
   const localReadState = { day: args.dayState, calendarEvents, dayTasks, medications, habits, resolvedHabits };
-  const wireTasks = dayTasks.slice(0, 30).map(toWireTask);
+  const wireTasks = selectWireTasks(dayTasks);
   const clientCacheKey = buildClientGeminiCacheKey([
     'chat_v3_cloud',
     todayLocalIso,

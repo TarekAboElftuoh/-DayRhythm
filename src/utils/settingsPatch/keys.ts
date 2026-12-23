@@ -130,6 +130,10 @@ export const WHITELISTED_KEYS: ReadonlySet<string> = new Set([
   'vibrateSoundFamilies',
   'timelineView',
   'showSystemEvents',
+  'autoSunTheme',
+  'alertSliderEnabled',
+  'autoStartFocusBlockIds',
+  'taskRolloverMode',
   // Optional metadata stripped cleanly when passed from Gemini tool args
   'summaryAr',
 ]);
