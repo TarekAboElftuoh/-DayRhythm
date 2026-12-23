@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import type { DashboardController } from '../useDashboardController';
 import { litDays, toggleDay } from '../../../engines/rhythm/dayToggle';
 import { haptic } from '../../../services/hapticBridge';
+import { canStartHorizontalGesture } from '../../../utils/edgeGuard';
 
 /** Sat → Fri, matching the requested row; ids follow JS getDay() (0 = Sunday). */
 const DAY_CHIPS: Array<{ id: number; label: string }> = [
@@ -41,6 +42,7 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
             className="grid grid-cols-7 gap-1"
             style={{ touchAction: 'none' }}
             onPointerDown={(e) => {
+              if (!canStartHorizontalGesture(e)) return;
               e.currentTarget.setPointerCapture(e.pointerId);
               const id = dayIdAt(e.clientX, e.clientY);
               if (id === null) {

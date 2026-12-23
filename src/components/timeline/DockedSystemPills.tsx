@@ -41,7 +41,7 @@ export const DockedSystemPills: React.FC<{ pills?: DockedSystemView[]; language:
           // The name gets the whole pill; its time is in the sheet and on the ruler.
           <>
             <MedPillGlyph med={d.item.med} />
-            <span className="min-w-0 truncate dr-phone-meta text-xs font-medium text-ink">{d.item.title}</span>
+            <bdi dir="auto" className="block min-w-0 max-w-full truncate dr-phone-meta text-xs font-medium text-ink">{d.item.title}</bdi>
             <MedPillButton blockId={d.item.id} label={d.item.title} />
           </>
         ) : (

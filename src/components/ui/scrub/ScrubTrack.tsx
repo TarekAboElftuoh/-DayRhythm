@@ -3,6 +3,7 @@ import {
   absoluteValue, canFineScrub, fineEngaged, fineFrac, fineValue, keyValue, offTrack, pointerRatio, resolveStep, type Resolve,
 } from './scrubMath';
 import { SCRUB_TRACK_CLS } from './tokens';
+import { canStartHorizontalGesture } from '../../../utils/edgeGuard';
 
 export interface ScrubTrackProps {
   value: number;
@@ -53,6 +54,7 @@ export const ScrubTrack: React.FC<ScrubTrackProps> = ({
       dir={rtl ? 'rtl' : 'ltr'}
       className={`${SCRUB_TRACK_CLS} ${className}`}
       onPointerDown={(e) => {
+        if (!canStartHorizontalGesture(e)) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         const v = emit(abs(e.clientX, e.currentTarget.getBoundingClientRect()), value);
         st.current = { v, fine: null };

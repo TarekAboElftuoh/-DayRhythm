@@ -44,7 +44,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
     <div
       data-gemini-active={props.isActive || undefined}
       data-keyboard-open={isKeyboardOpen}
-      className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[860px] gap-2 lg:gap-3 px-7 sm:px-6 py-2 lg:py-4"
+      className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[860px] gap-2 lg:gap-3 px-[28px] sm:px-6 py-2 lg:py-4"
     >
       <AssistantHeader
         geminiStatus={conn.geminiStatus}

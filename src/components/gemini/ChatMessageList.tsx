@@ -13,6 +13,7 @@ import { DEFAULT_TZ, formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanDisplayMessageText } from '../../services/geminiClient';
 import { ProposalConfirmBlock } from './ProposalConfirmBlock';
 import { isMemoryOnlyProposal, MemorySuggestionChips } from './MemoryChips';
+import { liveSettingValuesFromProfile } from '../../ai/memory/memoryConflicts';
 import { ChatMessageExtras } from './ChatMessageExtras';
 import { ChatEmptyState } from './ChatEmptyState';
 import type { AssistantMode, ChatEmptyStateProps } from './types';
@@ -178,6 +179,7 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
                   msgId={m.id}
                   proposal={displayProposal}
                   isExecuting={executingProposalId === m.id}
+                  liveSettings={liveSettingValuesFromProfile(lifeProfile)}
                   onConfirm={onConfirmProposal}
                   onCancel={onCancelProposal}
                 />

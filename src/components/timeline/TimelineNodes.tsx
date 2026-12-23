@@ -57,7 +57,7 @@ const PlacedRow = React.memo<{
             size="icon"
             onClick={() => onToggleMovable(item)}
             aria-label={item.completed ? `إعادة فتح ${item.title}` : `إتمام ${item.title}`}
-            className="-ms-1 shrink-0 min-h-11! min-w-11!"
+            className="-ms-1 shrink-0 min-h-[44px]! min-w-[44px]!"
           >
             {item.completed ? (
               <CircleDot strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
@@ -100,14 +100,14 @@ const PlacedRow = React.memo<{
               variant="danger"
               size="sm"
               onClick={() => { haptic('click'); setConfirmingDelete(false); onDelete?.(item); }}
-              className="min-h-11! font-bold"
+              className="min-h-[44px]! font-bold"
             >
               تأكيد
             </GlassButton>
             <GlassButton
               size="sm"
               onClick={() => { haptic('tick'); setConfirmingDelete(false); }}
-              className="min-h-11!"
+              className="min-h-[44px]!"
             >
               إلغاء
             </GlassButton>
@@ -122,7 +122,7 @@ const PlacedRow = React.memo<{
                 onClick={() => { haptic('tick'); setConfirmingDelete(true); }}
                 aria-label={`حذف ${item.title}`}
                 title="حذف نهائي"
-                className="shrink-0 min-h-11! min-w-11!"
+                className="shrink-0 min-h-[44px]! min-w-[44px]!"
               >
                 <Trash2 strokeWidth={1.75} className="w-4 h-4" />
               </GlassButton>
@@ -133,7 +133,7 @@ const PlacedRow = React.memo<{
               onClick={() => onRestore(item)}
               aria-label={`إعادة ${item.title} إلى جدول اليوم`}
               title="إعادة إلى جدول اليوم"
-              className="shrink-0 min-h-11! min-w-11!"
+              className="shrink-0 min-h-[44px]! min-w-[44px]!"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
             </GlassButton>
@@ -147,7 +147,7 @@ const PlacedRow = React.memo<{
             onClick={() => { haptic('tick'); onEdit(item); }}
             aria-label={`تعديل وقت ومدة ${item.title}`}
             title="تعديل الوقت والمدة"
-            className="-me-1 shrink-0 min-h-11! min-w-11!"
+            className="-me-1 shrink-0 min-h-[44px]! min-w-[44px]!"
           >
             <Pencil strokeWidth={1.75} className="w-4 h-4" />
           </GlassButton>

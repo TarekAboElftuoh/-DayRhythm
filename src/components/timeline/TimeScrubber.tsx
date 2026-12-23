@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { animate, m, useMotionValue } from 'framer-motion';
+import { animate, m, useDragControls, useMotionValue } from 'framer-motion';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
 import { TimeText } from '../ui/TimeText';
+import { canStartHorizontalGesture } from '../../utils/edgeGuard';
 
 export const DAY_MIN = 1440;
 export const MAX_START = 1435; // last 5-min slot of the day
@@ -54,6 +55,7 @@ export const TimeScrubber = React.memo(function TimeScrubber({
   const vwRef = useRef(320);
   const [vw, setVw] = useState(320);
   const x = useMotionValue(0);
+  const dragControls = useDragControls();
   const draggingRef = useRef(false);
   const liveRef = useRef(startMin);
   const onChangeRef = useRef(onChange);
@@ -148,6 +150,9 @@ export const TimeScrubber = React.memo(function TimeScrubber({
       <m.div
         style={{ x, width: DAY_MIN * PX_PER_MIN }}
         drag="x"
+        dragListener={false}
+        dragControls={dragControls}
+        onPointerDown={(e) => { if (canStartHorizontalGesture(e)) dragControls.start(e); }}
         dragMomentum={false}
         dragElastic={0.06}
         dragConstraints={{ left: toX(MAX_START), right: toX(0) }}

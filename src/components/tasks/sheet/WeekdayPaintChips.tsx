@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { haptic } from '../../../services/hapticBridge';
+import { canStartHorizontalGesture } from '../../../utils/edgeGuard';
 import { sheetChip } from './taskSheetTokens';
 
 /** Sat -> Fri row matching Arabic week order; ids follow JS getDay() (0 = Sunday). */
@@ -42,6 +43,7 @@ export const WeekdayPaintChips: React.FC<WeekdayPaintChipsProps> = ({ days, onCh
       className="flex flex-wrap items-center gap-1"
       style={{ touchAction: 'none' }}
       onPointerDown={(e) => {
+        if (!canStartHorizontalGesture(e)) return;
         const id = dayIdAt(e.clientX, e.clientY);
         if (id === null) {
           paint.current = null;

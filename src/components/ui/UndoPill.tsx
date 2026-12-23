@@ -1,16 +1,17 @@
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m, useDragControls, useReducedMotion } from 'framer-motion';
 import { Undo2 } from 'lucide-react';
 import { FluentEmoji } from '../FluentEmoji';
 import { clearUndoOffer, readUndoOffer, subscribeUndoOffer } from './undoStore';
 import { shouldDismiss } from './swipeDismiss';
+import { canStartHorizontalGesture } from '../../utils/edgeGuard';
 
 const UNDO_MS = 8000;
 const DOCK_ID = 'dr-undo-dock';
 // Both portals move together when the alert stack changes height.
 export const feedbackPosition = [
-  'pointer-events-none fixed inset-x-7 bottom-[max(calc(4.75rem+env(safe-area-inset-bottom)),calc(var(--dr-ime-bottom,0px)+8px))] md:bottom-6',
+  'pointer-events-none fixed inset-x-[28px] bottom-[max(calc(4.75rem+env(safe-area-inset-bottom)),calc(var(--dr-ime-bottom,0px)+8px))] md:bottom-6',
   'translate-y-[calc(0px-var(--dr-alert-h,0px)-var(--undo-offset,0px))]',
   'transition-[translate,opacity] duration-150 ease-out motion-reduce:transition-none',
 ].join(' ');
@@ -36,6 +37,7 @@ export const UndoPill: React.FC<{
   onExpire?: () => void;
 }> = ({ id, label, emoji, onUndo, onExpire }) => {
   const reduced = useReducedMotion();
+  const dragControls = useDragControls();
   const expire = useRef(onExpire);
   expire.current = onExpire;
   // Local: the shake-undo caller has no onExpire to clear its own id.
@@ -83,7 +85,8 @@ export const UndoPill: React.FC<{
             if (draggingRef.current || performance.now() < suppressTapUntilRef.current) return;
             onUndo();
           }}
-          drag="x" dragSnapToOrigin style={{ touchAction: 'pan-y' }}
+          drag="x" dragListener={false} dragControls={dragControls} dragSnapToOrigin style={{ touchAction: 'pan-y' }}
+          onPointerDown={(e) => { if (canStartHorizontalGesture(e)) dragControls.start(e); }}
           onDragStart={() => { draggingRef.current = true; }}
           onDragEnd={(_, info) => {
             draggingRef.current = false;

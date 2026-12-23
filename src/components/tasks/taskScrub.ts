@@ -1,4 +1,5 @@
 import type { TaskPriority } from '../dashboard/useDayTasks';
+import { canStartHorizontalGesture } from '../../utils/edgeGuard';
 
 export const PRIORITY_ORDER_UP: TaskPriority[] = ['low', 'medium', 'high'];
 export const PRIORITY_NEXT: Record<TaskPriority, TaskPriority> = { high: 'medium', medium: 'low', low: 'high' };
@@ -6,13 +7,11 @@ export const PRIORITY_LABEL: Record<TaskPriority, string> = { high: 'عالية'
 export const PRIORITY_HEX: Record<TaskPriority, string> = { high: '#f43f5e', medium: '#fbbf24', low: '#71717a' };
 
 export const PRIORITY_PX = 18;
-const EDGE_GUARD_PX = 28;
 /** Leave Android's back gesture free, including on the priority and grid handles. */
 export function canStartTaskGesture(
   event: Pick<PointerEvent, 'isPrimary' | 'button' | 'clientX'>, width: number,
 ): boolean {
-  return event.isPrimary && event.button === 0
-    && event.clientX >= EDGE_GUARD_PX && event.clientX <= width - EDGE_GUARD_PX;
+  return canStartHorizontalGesture(event, width);
 }
 
 /** Vertical drag: up raises priority, down lowers it. */

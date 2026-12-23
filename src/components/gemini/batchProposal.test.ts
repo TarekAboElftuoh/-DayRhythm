@@ -8,7 +8,9 @@ import {
 import { getAiAccount } from '../../ai/memory/accountScope';
 import type { DayTask, MedicationActionProposal, PendingProposal, PersistedChatMessage } from '../../types/dayrhythm';
 import { ProposalConfirmBlock } from './ProposalConfirmBlock';
+import { NON_UNDOABLE_NOTE_AR } from './ProposalConfirmParts';
 import { countSelectableRows, selectProposal, SETTINGS_ROW, toggleRow } from './proposalSelection';
+import { hasUndoableProposalAction } from './proposalUndoability';
 import { useProposalActions } from './useProposalActions';
 
 const card = (): PendingProposal => ({
@@ -192,5 +194,24 @@ describe('one-tap undo', () => {
     expect(task).toHaveBeenCalledTimes(1);
     expect(getUndoEntry('m')).toMatchObject({ state: 'ready', undone: 1, error: 'لا يوجد كوب مسجل' });
     expect(getUndoEntry('m')!.steps.map((s) => s.kind)).toEqual(['water']);
+  });
+
+  it('labels non-undoable proposals clearly before and after confirmation', () => {
+    const settingsOnly: PendingProposal = {
+      summaryAr: 'تحديث الوزن',
+      status: 'pending',
+      actions: [],
+      profileUpdates: { weightKg: 82 },
+    };
+    expect(hasUndoableProposalAction(settingsOnly)).toBe(false);
+    expect(hasUndoableProposalAction(card())).toBe(true);
+
+    const renderBlock = (proposal: PendingProposal) => renderToStaticMarkup(createElement(ProposalConfirmBlock, {
+      msgId: 'm-noundo', proposal, lifeProfile: DEFAULT_LIFE_PROFILE, needsAuth: false, language: 'ar',
+      executingProposalId: null, onConfirm: vi.fn(), onCancel: vi.fn(),
+    }));
+    expect(renderBlock(settingsOnly)).toContain(NON_UNDOABLE_NOTE_AR);
+    expect(renderBlock({ ...settingsOnly, status: 'confirmed' })).toContain(NON_UNDOABLE_NOTE_AR);
+    expect(renderBlock(card())).not.toContain(NON_UNDOABLE_NOTE_AR);
   });
 });

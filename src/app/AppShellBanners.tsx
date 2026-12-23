@@ -27,7 +27,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   return (
     <>
       {showOfflineBanner && (
-        <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
+        <div className="max-w-[1380px] mx-auto px-[28px] sm:px-6 pt-3">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)]">
             لا يوجد اتصال بالإنترنت
             {lastSyncTimeLabel && <> · آخر مزامنة <TimeText value={lastSyncTimeLabel} /></>}
@@ -36,7 +36,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       )}
 
       {(showRevokedBanner || showLinkHintBanner) && (
-        <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
+        <div className="max-w-[1380px] mx-auto px-[28px] sm:px-6 pt-3">
           <div
             className={`rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[13px] ${
               showRevokedBanner
@@ -91,7 +91,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       )}
 
       {queuedGoogleOpsCount > 0 && (
-        <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
+        <div className="max-w-[1380px] mx-auto px-[28px] sm:px-6 pt-3">
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)]">
             بانتظار الاتصال لمزامنة التعديلات مع <bdi dir="ltr">Google</bdi> (<bdi dir="ltr">{queuedGoogleOpsCount}</bdi>)
           </div>
@@ -99,7 +99,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       )}
 
       {failedGoogleOps.length > 0 && (
-        <div className="max-w-[1380px] mx-auto px-7 sm:px-6 pt-3">
+        <div className="max-w-[1380px] mx-auto px-[28px] sm:px-6 pt-3">
           <div className="rounded-xl border border-rose-400/35 bg-[color-mix(in_srgb,var(--color-rose-400)_6%,var(--bg-canvas))] sun:bg-rose-400/[0.06] px-4 py-3 text-[13px] text-[var(--dr-danger)] space-y-2">
             <div className="font-semibold">تعذرت مزامنة تعديلات <bdi dir="ltr">Google</bdi> (<bdi dir="ltr">{failedGoogleOps.length}</bdi>)</div>
             {failedGoogleOps.map((op) => (

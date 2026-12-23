@@ -147,7 +147,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </header>
       ) : (
         <header className="sticky top-0 z-40 isolate flex items-stretch border-b glass-elevated glass-bar pt-[env(safe-area-inset-top)]">
-          <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-2 lg:gap-6 px-7 md:px-5 h-[60px]">
+          <div className="mx-auto flex flex-1 min-w-0 max-w-[1380px] items-center justify-between gap-2 lg:gap-6 px-[28px] md:px-5 h-[60px]">
             {brandLockup}
             {desktopNav}
             {actions}
@@ -159,7 +159,7 @@ export const TopBar: React.FC<TopBarProps> = ({
       <nav
         aria-label={navLabel}
         inert={isMobileKeyboardOpen}
-        className={`md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar glass-bar--bottom px-7 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate] duration-200 ease-out motion-reduce:transition-none ${
+        className={`md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar glass-bar--bottom px-[28px] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate] duration-200 ease-out motion-reduce:transition-none ${
           isMobileKeyboardOpen ? 'translate-y-full pointer-events-none' : 'translate-y-0'
         }`}
       >

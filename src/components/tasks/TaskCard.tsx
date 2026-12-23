@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { m, useDragControls } from 'framer-motion';
+import { AnimatePresence, m, useDragControls, useReducedMotion } from 'framer-motion';
 import { CalendarClock, CircleCheck, ChevronDown, GripVertical, Trash2 } from 'lucide-react';
 import { previewFamilyBurst } from '../../engines/audio/tones';
 import { haptic } from '../../services/hapticBridge';
@@ -30,6 +30,8 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
 }) => {
   const [stage, setStage] = useState<SwipeStage>('none');
   const [deferOpen, setDeferOpen] = useState(false);
+  const reduced = !!useReducedMotion();
+  const drawerTransition = reduced ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const };
   const controls = useDragControls();
   const { ref: sweepRef, fireSweep } = useSweep<HTMLDivElement>();
   /** A mouse swipe ends in a click on whatever it started on; that click must not act. */
@@ -196,8 +198,34 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
             <CompletionCheckIcon completed={task.completed} sizeClassName="h-5 w-5" />
           </button>
         </div>
-        {showDefer && deferOpen && <QuickDeferRow task={task} todayIso={todayIso} tomorrowIso={tomorrowIso} onPatch={onPatch} onClose={() => setDeferOpen(false)} />}
-        {subtasksOpen && progress.total > 0 && <SubtaskChecklist task={task} onPatch={onPatch} />}
+        <AnimatePresence initial={false}>
+          {showDefer && deferOpen && (
+            <m.div
+              key="defer"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={drawerTransition}
+              className="overflow-hidden"
+            >
+              <QuickDeferRow task={task} todayIso={todayIso} tomorrowIso={tomorrowIso} onPatch={onPatch} onClose={() => setDeferOpen(false)} />
+            </m.div>
+          )}
+        </AnimatePresence>
+        <AnimatePresence initial={false}>
+          {subtasksOpen && progress.total > 0 && (
+            <m.div
+              key="subtasks"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={drawerTransition}
+              className="overflow-hidden"
+            >
+              <SubtaskChecklist task={task} onPatch={onPatch} />
+            </m.div>
+          )}
+        </AnimatePresence>
       </m.div>
     </div>
   );

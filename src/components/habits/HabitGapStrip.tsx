@@ -4,6 +4,7 @@ import type { AnchorSide } from '../../engines/rhythm/anchorMatrix';
 import { clampMagnetGap, MAGNET_GAP_MAX } from '../../engines/rhythm/habitLimits';
 import { keepRange } from '../../engines/rhythm/magnetRange';
 import { haptic } from '../../services/hapticBridge';
+import { canStartHorizontalGesture } from '../../utils/edgeGuard';
 import { FluentEmoji } from '../FluentEmoji';
 
 export const GAP_PX_PER_MIN = 4;
@@ -126,6 +127,7 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
         className="flex items-center gap-1.5 select-none"
         style={{ touchAction: 'none' }}
         onPointerDown={(e) => {
+          if (!canStartHorizontalGesture(e)) return;
           if ((e.target as HTMLElement).closest('[data-nodrag]')) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, start: { edge: magnet.edge, gap } };

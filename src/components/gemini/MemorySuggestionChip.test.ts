@@ -3,8 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { SETTING_CONFLICT_LABEL_AR } from '../../ai/memory/memoryConflicts';
 import { retrieveRelevantMemories } from '../../ai/memoryStore';
+import { DEFAULT_LIFE_PROFILE } from '../../engines/lifeRhythmEngine';
 import type { MemoryItem, PersistedChatMessage } from '../../types/dayrhythm';
 import { ChatMessageExtras } from './ChatMessageExtras';
+import { ChatMessageList } from './ChatMessageList';
 import { MemoryChips } from './MemoryChips';
 import { MemorySuggestionChip } from './MemorySuggestionChip';
 
@@ -92,5 +94,44 @@ describe('MemoryChips conflict indicator & ChatMessageExtras memories-used line'
     );
     expect(html).toContain('ذكريات مستخدمة');
     expect(html).toContain('<bdi dir="ltr">1</bdi>');
+  });
+
+  it('passes liveSettings from lifeProfile in ChatMessageList so conflict warning renders', () => {
+    const modelMsg: PersistedChatMessage = {
+      id: 'm-conflict',
+      role: 'model',
+      mode: 'chat',
+      provider: 'cloud',
+      text: 'سأحفظ هذا؟',
+      pendingProposal: {
+        summaryAr: 'حفظ الوزن',
+        status: 'pending',
+        actions: [],
+        memoryActions: [{ operation: 'add', category: 'general', ruleText: 'وزني 95 كيلو' }],
+      },
+    };
+    const html = renderToStaticMarkup(
+      React.createElement(ChatMessageList, {
+        visibleMessages: [modelMsg],
+        loading: false,
+        streamingMsgId: null,
+        streamStatusText: '',
+        scrollContainerRef: { current: null },
+        threadEndRef: { current: null },
+        onScroll: vi.fn(),
+        onStreamGrow: vi.fn(),
+        language: 'ar',
+        activeLocation: { id: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', lat: 30.04, lng: 31.23, tzOffsetHours: 2, timeZone: 'Africa/Cairo' },
+        lifeProfile: { ...DEFAULT_LIFE_PROFILE, weightKg: 80 },
+        memoriesCount: 0,
+        needsAuth: false,
+        userCoords: { lat: 30.04, lng: 31.23 },
+        executingProposalId: null,
+        onRetryMessage: vi.fn(),
+        onConfirmProposal: vi.fn(),
+        onCancelProposal: vi.fn(),
+      }),
+    );
+    expect(html).toContain(SETTING_CONFLICT_LABEL_AR);
   });
 });

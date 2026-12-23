@@ -1,4 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { CircleAlert, TriangleAlert, Check, LoaderCircle, Undo2, X } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type { PersistedChatMessage, SettingsDiffItem } from '../../types/dayrhythm';
@@ -10,6 +11,8 @@ import { isAiAccount } from '../../ai/memory/accountScope';
 type PendingProposal = NonNullable<PersistedChatMessage['pendingProposal']>;
 
 const fade = 'transition-opacity duration-200 motion-reduce:transition-none';
+const rowHeight = 'transition-[min-height] duration-200 ease-out motion-reduce:transition-none';
+export const NON_UNDOABLE_NOTE_AR = 'لا يمكن التراجع عن هذا التغيير';
 
 /** A list row; with `selection` the whole row is the checkbox's 44px touch target. */
 export const ProposalRow: React.FC<{
@@ -19,11 +22,11 @@ export const ProposalRow: React.FC<{
   className: string;
   children: React.ReactNode;
 }> = ({ list, index, selection, className, children }) => {
-  if (!selection) return <li className={className}>{children}</li>;
+  if (!selection) return <li className={`${className} min-h-0 ${rowHeight}`}>{children}</li>;
   const key = index === undefined ? list : rowKey(list, index);
   const checked = !selection.deselected.has(key);
   return (
-    <li>
+    <li className={`min-h-[44px] ${rowHeight}`}>
       <label className="flex items-center gap-1 min-h-[44px] cursor-pointer">
         <span className="w-11 h-11 -ms-3 shrink-0 flex items-center justify-center">
           <input
@@ -56,12 +59,23 @@ export const ProposalLine: React.FC<{
   </div>
 );
 
-/** One tap reverts what this card wrote. Says up front when only part of it can be reverted. */
-export const ProposalUndoBar: React.FC<{ msgId: string }> = ({ msgId }) => {
+/** One tap reverts what this card wrote. Says up front when only part or none of it can be reverted. */
+export const ProposalUndoBar: React.FC<{ msgId: string; showUnavailableNote?: boolean }> = ({
+  msgId,
+  showUnavailableNote = false,
+}) => {
   const read = () => getUndoEntry(msgId);
   const entry = useSyncExternalStore(subscribeUndo, read, read);
-  if (!entry || !isAiAccount(entry.account) || (entry.steps.length === 0 && entry.undone === 0)) return null;
-  const { state, total, undone, steps, error } = entry;
+  const hasUndo = Boolean(entry && isAiAccount(entry.account) && (entry.steps.length > 0 || entry.undone > 0));
+  if (!hasUndo) {
+    if (!showUnavailableNote) return null;
+    return (
+      <div className="flex items-center min-h-[44px] text-xs text-[var(--text-muted)]">
+        <span>{NON_UNDOABLE_NOTE_AR}</span>
+      </div>
+    );
+  }
+  const { state, total, undone, steps, error } = entry!;
   const count = (n: number) => <><bdi dir="ltr">{n}</bdi> من <bdi dir="ltr">{total}</bdi></>;
   return (
     <div className="flex items-center justify-between gap-2 min-h-[44px] text-xs" aria-live="polite">
@@ -133,6 +147,7 @@ export const ProposalSettingsDiffPanel: React.FC<{
 );
 
 export const ProposalFooterActions: React.FC<{
+  msgId?: string;
   proposal: PendingProposal;
   hasSettingsInput: boolean;
   isExecuting: boolean;
@@ -143,6 +158,7 @@ export const ProposalFooterActions: React.FC<{
   onCancelClick: () => void;
   onSaveCorrection: () => void;
 }> = ({
+  msgId,
   proposal,
   hasSettingsInput,
   isExecuting,
@@ -152,46 +168,64 @@ export const ProposalFooterActions: React.FC<{
   onConfirmClick,
   onCancelClick,
   onSaveCorrection,
-}) => (
-  <>
-    {proposal.status === 'pending' && (
-      <div className="flex items-center gap-2 pt-1">
-        <GlassButton
-          variant="primary"
-          size="md"
-          disabled={confirmDisabled}
-          onClick={onConfirmClick}
-          className="flex-1 sm:min-h-[40px] text-xs"
-        >
-          {isExecuting ? (
-            <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Check strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-          )}
-          <span>
-            {isMemorySuggestion ? 'حفظ' : hasSettingsInput || (proposal.habitActions?.length ?? 0) > 0 ? 'تطبيق التغييرات' : 'تأكيد وتنفيذ'}
-          </span>
-        </GlassButton>
-        <button
-          type="button"
-          onClick={onCancelClick}
-          className="dr-press min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-hairline bg-[var(--bg-surface)] text-xs text-[var(--text-muted)] hover:text-ink hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] flex items-center gap-1 cursor-pointer"
-        >
-          <X strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-          <span>{isMemorySuggestion ? 'لأ' : 'إلغاء'}</span>
-        </button>
-      </div>
-    )}
-    {proposal.status === 'cancelled' && !isMemorySuggestion && (
-      <button
-        type="button"
-        disabled={correctionSaved}
-        onClick={onSaveCorrection}
-        className="dr-press dr-press--chip inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] cursor-pointer disabled:opacity-60"
-      >
-        {correctionSaved && <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
-        <span>{correctionSaved ? 'تم الحفظ' : 'لا تقترح هذا مرة أخرى'}</span>
-      </button>
-    )}
-  </>
-);
+}) => {
+  const reduced = !!useReducedMotion();
+  const swapTransition = reduced ? { duration: 0 } : { duration: 0.16, ease: 'easeOut' as const };
+  const slotKey = proposal.status === 'pending'
+    ? 'pending'
+    : proposal.status === 'confirmed'
+      ? 'confirmed'
+      : !isMemorySuggestion ? 'cancelled' : 'empty';
+  return (
+    <div className="min-h-[44px] pt-1">
+      <AnimatePresence mode="wait" initial={false}>
+        {slotKey === 'pending' && (
+          <m.div key="pending" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={swapTransition} className="flex items-center gap-2">
+            <GlassButton
+              variant="primary"
+              size="md"
+              disabled={confirmDisabled}
+              onClick={onConfirmClick}
+              className="flex-1 sm:min-h-[40px] text-xs"
+            >
+              {isExecuting ? (
+                <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Check strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>
+                {isMemorySuggestion ? 'حفظ' : hasSettingsInput || (proposal.habitActions?.length ?? 0) > 0 ? 'تطبيق التغييرات' : 'تأكيد وتنفيذ'}
+              </span>
+            </GlassButton>
+            <button
+              type="button"
+              onClick={onCancelClick}
+              className="dr-press min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-hairline bg-[var(--bg-surface)] text-xs text-[var(--text-muted)] hover:text-ink hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] flex items-center gap-1 cursor-pointer"
+            >
+              <X strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+              <span>{isMemorySuggestion ? 'لأ' : 'إلغاء'}</span>
+            </button>
+          </m.div>
+        )}
+        {slotKey === 'confirmed' && msgId && !isExecuting && (
+          <m.div key="confirmed" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={swapTransition}>
+            <ProposalUndoBar msgId={msgId} showUnavailableNote />
+          </m.div>
+        )}
+        {slotKey === 'cancelled' && (
+          <m.div key="cancelled" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={swapTransition}>
+            <button
+              type="button"
+              disabled={correctionSaved}
+              onClick={onSaveCorrection}
+              className="dr-press dr-press--chip inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] cursor-pointer disabled:opacity-60"
+            >
+              {correctionSaved && <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+              <span>{correctionSaved ? 'تم الحفظ' : 'لا تقترح هذا مرة أخرى'}</span>
+            </button>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};

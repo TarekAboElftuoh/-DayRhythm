@@ -155,14 +155,15 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           {!event && !isMicro && item.emoji && (
             <FluentEmoji emoji={item.emoji} size={13} className="shrink-0 @max-[340px]:hidden" />
           )}
-          <span
+          <bdi
+            dir="auto"
             aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}
-            className={`block max-w-full truncate whitespace-nowrap min-w-0 ${isMicro ? 'flex-1 text-[11px] leading-4' : 'text-[13px]'} ${phoneTitle} ${denseTitle} font-semibold ${
+            className={`block max-w-full truncate whitespace-nowrap min-w-0 ${isMicro ? 'text-[11px] leading-4' : 'text-[13px]'} ${phoneTitle} ${denseTitle} font-semibold ${
               item.completed ? 'line-through text-[var(--text-muted)]' : 'text-ink'
             }`}
           >
-            <bdi>{title}</bdi>
-          </span>
+            {title}
+          </bdi>
           {item.habit?.lockMerge && <Lock strokeWidth={1.75} role="img" aria-label="لا يسمح بالتداخل" className="@max-[200px]:hidden h-3 w-3 shrink-0 text-[var(--text-muted)]" />}
         </div>
 

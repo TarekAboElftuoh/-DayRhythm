@@ -51,8 +51,11 @@ export const MemorySuggestionChips: React.FC<{
       ? findNearDuplicate(firstAdd.ruleText, getCloudMemoriesSnapshot())
       : null;
   const settingConflict =
-    proposal.status === 'pending' && firstAdd
-      ? detectSettingConflict({ text: firstAdd.ruleText }, liveSettings)
+    proposal.status === 'pending'
+      ? actions
+          .filter((a) => a.operation !== 'remove')
+          .map((a) => detectSettingConflict({ text: a.ruleText }, liveSettings))
+          .find((c) => c !== null) ?? null
       : null;
 
   const handleAccept = () => {

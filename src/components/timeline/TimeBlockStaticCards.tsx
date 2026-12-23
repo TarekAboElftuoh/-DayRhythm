@@ -79,7 +79,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
           ) : (
             <FluentEmoji emoji={block.emoji} size={12} className="shrink-0 @max-[300px]:hidden" />
           )}
-          <span className={`truncate text-xs font-medium leading-4 text-ink ${heightPx < 26 ? 'dr-phone-meta' : 'dr-phone-body'}`}>{title}</span>
+          <bdi dir="auto" className={`block min-w-0 max-w-full truncate text-xs font-medium leading-4 text-ink ${heightPx < 26 ? 'dr-phone-meta' : 'dr-phone-body'}`}>{title}</bdi>
         </div>
 
         {!isLane && (
@@ -149,7 +149,7 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
               <span className="@max-[150px]:hidden">{item.title}</span>
               <span className="hidden @max-[150px]:inline">شمس حمراء</span>
             </span>
-          ) : <span className="truncate dr-phone-meta text-xs font-medium text-ink">{item.title}</span>}
+          ) : <bdi dir="auto" className="block min-w-0 max-w-full truncate dr-phone-meta text-xs font-medium text-ink">{item.title}</bdi>}
           {item.med && item.med.doses.length > 1 && <span className="truncate dr-phone-meta text-xs text-amber-300 sun:text-amber-800 @max-[240px]:hidden">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>
         {/* A narrow lane gives the room to the medication name; the ruler and the sheet show the time. */}

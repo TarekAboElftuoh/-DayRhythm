@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import type {
   AppLanguage,
@@ -9,8 +10,9 @@ import type {
 import { countProposalItems } from '../../services/geminiSanitizer/proposalPayload';
 import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
 import { ProposalActionLists } from './ProposalActionLists';
-import { ProposalFooterActions, ProposalRow, ProposalSettingsDiffPanel, ProposalUndoBar } from './ProposalConfirmParts';
+import { NON_UNDOABLE_NOTE_AR, ProposalFooterActions, ProposalRow, ProposalSettingsDiffPanel } from './ProposalConfirmParts';
 import { countSelectableRows, selectProposal, SETTINGS_ROW, toggleRow } from './proposalSelection';
+import { hasUndoableProposalAction } from './proposalUndoability';
 import { saveCorrectionMemory } from '../../ai/memoryStore';
 import { extractMemorySuggestion, refuseMemorySuggestion } from '../../ai/memory/suggestions';
 
@@ -84,6 +86,15 @@ export const ProposalConfirmBlock: React.FC<{
       displayedDiffs.length === 0 &&
       countProposalItems(selected, 0) === 0);
 
+  const reduced = !!useReducedMotion();
+  const collapseMotion = {
+    initial: { height: 0, opacity: 0 },
+    animate: { height: 'auto', opacity: 1 },
+    exit: { height: 0, opacity: 0 },
+    transition: reduced ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const },
+  };
+  const showPendingNonUndoable = proposal.status === 'pending' && totalProposalCount > 0 && !hasUndoableProposalAction(selected);
+
   return (
     <div dir="rtl" className="mt-3 pt-3 border-t border-[var(--dr-aqua)]/30 space-y-2.5">
       <div className="flex items-center justify-between gap-2 text-xs">
@@ -112,13 +123,17 @@ export const ProposalConfirmBlock: React.FC<{
 
       <p className="text-xs text-[var(--text-muted)] break-words">{proposal.summaryAr}</p>
 
-      {hasSettingsInput && selection && (
-        <ul className="text-xs">
-          <ProposalRow list={SETTINGS_ROW} selection={selection} className="text-ink font-medium">
-            تعديلات الإعدادات
-          </ProposalRow>
-        </ul>
-      )}
+      <AnimatePresence initial={false}>
+        {hasSettingsInput && selection && (
+          <m.div key="settings-row" {...collapseMotion} className="overflow-hidden">
+            <ul className="text-xs">
+              <ProposalRow list={SETTINGS_ROW} selection={selection} className="text-ink font-medium">
+                تعديلات الإعدادات
+              </ProposalRow>
+            </ul>
+          </m.div>
+        )}
+      </AnimatePresence>
 
       {hasSettingsInput && (
         <ProposalSettingsDiffPanel
@@ -128,23 +143,34 @@ export const ProposalConfirmBlock: React.FC<{
         />
       )}
 
-      {needsAuth && proposal.status === 'pending' && proposal.actions.length > 0 && (
-        <p className="text-xs text-amber-300 sun:text-amber-700">
-          ملاحظة: لتعديل <bdi dir="ltr">Google Calendar</bdi> سجّل الدخول بحساب <bdi dir="ltr">Google</bdi> أولاً
-        </p>
-      )}
+      <AnimatePresence initial={false}>
+        {needsAuth && proposal.status === 'pending' && proposal.actions.length > 0 && (
+          <m.p key="auth-note" {...collapseMotion} className="overflow-hidden text-xs text-amber-300 sun:text-amber-700">
+            ملاحظة: لتعديل <bdi dir="ltr">Google Calendar</bdi> سجّل الدخول بحساب <bdi dir="ltr">Google</bdi> أولاً
+          </m.p>
+        )}
+      </AnimatePresence>
 
       <ProposalActionLists proposal={proposal} language={language} selection={selection} />
 
-      {selection && (
-        <p className="text-xs text-[var(--text-muted)]" aria-live="polite">
-          {selectedRows === 0 ? 'اختر عنصراً واحداً على الأقل' : <>المحدد <bdi dir="ltr">{selectedRows}</bdi> من <bdi dir="ltr">{rowCount}</bdi></>}
-        </p>
-      )}
+      <AnimatePresence initial={false}>
+        {selection && (
+          <m.p key="sel-count" {...collapseMotion} className="overflow-hidden text-xs text-[var(--text-muted)]" aria-live="polite">
+            {selectedRows === 0 ? 'اختر عنصراً واحداً على الأقل' : <>المحدد <bdi dir="ltr">{selectedRows}</bdi> من <bdi dir="ltr">{rowCount}</bdi></>}
+          </m.p>
+        )}
+      </AnimatePresence>
 
-      {executingProposalId !== msgId && <ProposalUndoBar msgId={msgId} />}
+      <AnimatePresence initial={false}>
+        {showPendingNonUndoable && (
+          <m.p key="no-undo" {...collapseMotion} className="overflow-hidden text-[11px] text-[var(--text-muted)]">
+            {NON_UNDOABLE_NOTE_AR}
+          </m.p>
+        )}
+      </AnimatePresence>
 
       <ProposalFooterActions
+        msgId={msgId}
         proposal={proposal}
         hasSettingsInput={hasSettingsInput}
         isExecuting={executingProposalId === msgId}

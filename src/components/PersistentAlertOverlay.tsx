@@ -180,7 +180,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
     <div
       ref={setHost}
       className={[
-        'fixed z-[310] grid pointer-events-none inset-x-7 bottom-[calc(4.75rem+env(safe-area-inset-bottom))]',
+        'fixed z-[310] grid pointer-events-none inset-x-[28px] bottom-[calc(4.75rem+env(safe-area-inset-bottom))]',
         'transition-[bottom] duration-200 ease-out motion-reduce:transition-none',
         'max-md:[body:has([aria-modal=true])_&]:bottom-[max(1rem,env(safe-area-inset-bottom))]',
         'md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
