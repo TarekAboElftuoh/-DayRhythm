@@ -2,8 +2,11 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_LIFE_PROFILE } from '../../engines/lifeRhythmEngine';
-import { bindUndoExecutors, clearUndoLog, getUndoEntry, runUndo, taskSteps } from '../../app/aiUndoLog';
-import type { DayTask, PendingProposal, PersistedChatMessage } from '../../types/dayrhythm';
+import {
+  bindUndoExecutors, clearUndoLog, getUndoEntry, medicationSteps, recordUndo, runUndo, taskSteps, waterSteps,
+} from '../../app/aiUndoLog';
+import { getAiAccount } from '../../ai/memory/accountScope';
+import type { DayTask, MedicationActionProposal, PendingProposal, PersistedChatMessage } from '../../types/dayrhythm';
 import { ProposalConfirmBlock } from './ProposalConfirmBlock';
 import { countSelectableRows, selectProposal, SETTINGS_ROW, toggleRow } from './proposalSelection';
 import { useProposalActions } from './useProposalActions';
@@ -134,5 +137,37 @@ describe('one-tap undo', () => {
       { id: 'gone', title: 'y', operation: 'update', status: 'updated' },
     ], before);
     expect(steps).toEqual([{ kind: 'task', actions: [{ operation: 'create', title: 'قديم', restore: prev }] }]);
+  });
+
+  const dose = (time24: string): MedicationActionProposal => ({ operation: 'mark_taken', name: 'دواء', medicationId: 'm1', time24 });
+  const taken = { id: 'm1', name: 'دواء', operation: 'mark_taken', status: 'taken' };
+
+  it('pairs two doses of one med, and gives up when a row was a no-op', () => {
+    const acts = [dose('08:00'), dose('20:00')];
+    expect(medicationSteps(acts, [taken, taken]).map((s) => s.actions[0])).toMatchObject([
+      { operation: 'undo_dose', time24: '08:00' }, { operation: 'undo_dose', time24: '20:00' },
+    ]);
+    // 08:00 was already logged before the card: nothing may erase it.
+    expect(medicationSteps(acts, [taken])).toEqual([]);
+  });
+
+  it('still reverts older rows when a newer kind fails, and counts no no-op', async () => {
+    recordUndo('m', getAiAccount(), 3, [
+      ...taskSteps([{ id: 't1', title: 'مهمة', operation: 'create', status: 'created' }], new Map()),
+      ...medicationSteps([dose('08:00')], [taken]),
+      ...waterSteps([{ operation: 'add_cups', cups: 2 }]),
+    ]);
+    const task = vi.fn();
+    bindUndoExecutors({
+      calendar: vi.fn(), task, medication: vi.fn(async () => []), creative: vi.fn(),
+      water: () => { throw new Error('لا يوجد كوب مسجل'); },
+    });
+    vi.stubGlobal('localStorage', {
+      getItem: () => JSON.stringify([{ id: 't1', title: 'مهمة', createdAt: 1, updatedAtMs: 1 }]), setItem: () => {},
+    });
+    await runUndo('m');
+    expect(task).toHaveBeenCalledTimes(1);
+    expect(getUndoEntry('m')).toMatchObject({ state: 'ready', undone: 1, error: 'لا يوجد كوب مسجل' });
+    expect(getUndoEntry('m')!.steps.map((s) => s.kind)).toEqual(['water']);
   });
 });

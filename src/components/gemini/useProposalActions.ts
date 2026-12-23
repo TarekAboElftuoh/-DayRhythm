@@ -26,7 +26,7 @@ import { applyProposalSettings, keepUnfinished } from './partialProposal';
 import { hasProposalPayload, runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
 import {
   bindUndoExecutors, busyAccounts, calendarSteps, creativeSteps, habitSteps, medicationSteps, recordUndo,
-  snapshotTasks, taskSteps, waterSteps,
+  snapshotHabits, snapshotTasks, taskSteps, waterSteps,
 } from '../../app/aiUndoLog';
 
 interface UseProposalActionsArgs {
@@ -169,10 +169,11 @@ export function useProposalActions({
         recordUndo(msgId, account, creativeActions.length, creativeSteps(creativeRes));
       }
       if (habitActions.length > 0 && onExecuteHabitActions) {
+        const habitsBefore = snapshotHabits();
         const habitRes = await onExecuteHabitActions(habitActions);
         done.push('habitActions');
         checkAccount();
-        recordUndo(msgId, account, habitActions.length, habitSteps(habitRes));
+        recordUndo(msgId, account, habitActions.length, habitSteps(habitRes, habitsBefore));
       }
       for (const execute of runRuntimeActions) {
         await execute?.();

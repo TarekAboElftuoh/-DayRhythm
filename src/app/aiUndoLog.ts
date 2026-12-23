@@ -1,4 +1,5 @@
 import { loadTasks } from '../components/dashboard/dayTaskStore';
+import { loadSavedHabits } from '../utils/appHelpers/storage';
 import { isAiAccount, type AiAccountScope } from '../ai/memory/accountScope';
 import type {
   CalendarActionProposal, CalendarExecutionResult, CreativeActivityActionProposal, CreativeExecutionResult,
@@ -22,8 +23,8 @@ interface Inverses {
   water: HydrationActionProposal;
 }
 type Kind = keyof Inverses;
-/** One undoable row: the inverse calls that revert it. */
-type Step = { [K in Kind]: { kind: K; actions: Inverses[K][]; day?: string } }[Kind];
+/** One undoable row: the inverse calls that revert it. `still` is false once the user changed it by hand. */
+type Step = { [K in Kind]: { kind: K; actions: Inverses[K][]; day?: string; still?: () => boolean } }[Kind];
 
 export interface UndoEntry {
   account: AiAccountScope;
@@ -83,8 +84,8 @@ export function taskSteps(results: TaskExecutionResult[] = [], before: Map<strin
     if (!id) return [];
     if (operation === 'create') return [{ kind: 'task', actions: [{ operation: 'delete', taskId: id, title: BY_ID_ONLY }] }];
     const prev = before.get(id);
-    // Completing a repeating task spawns the next one, which a restore would leave behind.
-    if (!prev || (operation === 'complete' && prev.recurrence)) return [];
+    // Ticking a repeating task (on complete, or on restoring a done one) spawns the next instance.
+    if (!prev || (prev.recurrence && (operation === 'complete' || operation === 'reopen'))) return [];
     return [{ kind: 'task', actions: [{ operation: 'create', title: prev.title || title, restore: prev }] }];
   });
 }
@@ -97,25 +98,33 @@ export function calendarSteps(actions: CalendarActionProposal[], results: Calend
   });
 }
 
+type DoseAct = Inverses['medication'] & { operation: 'mark_taken' | 'skip_dose' };
+const DOSE_STATUS = { mark_taken: 'taken', skip_dose: 'skipped' } as const;
+
 export function medicationSteps(
   actions: MedicationActionProposal[], results: MedicationExecutionResult[] = []
 ): Step[] {
-  return results.flatMap(({ id, name, status }): Step[] => {
-    if (status === 'added') {
-      return [{ kind: 'medication', actions: [{ operation: 'remove', name: BY_ID_ONLY, medicationId: id }] }];
-    }
-    if (status !== 'taken' && status !== 'skipped') return [];
-    const act = (actions as Inverses['medication'][]).find((a) =>
-      (a.operation === 'mark_taken' || a.operation === 'skip_dose') && (a.medicationId === id || a.name.trim() === name.trim()));
-    if (!act || act.operation === 'refill') return [];
-    const times = 'times24' in act && act.times24?.length ? act.times24 : act.time24 ? [act.time24] : [];
-    if (times.length !== 1) return [];
-    const dateIso = 'dateIso' in act ? act.dateIso : undefined;
-    return [{
-      kind: 'medication', day: today(),
-      actions: [{ operation: 'undo_dose', name, medicationId: id, time24: times[0], dateIso }],
-    }];
-  });
+  const doseActs = (actions as Inverses['medication'][])
+    .filter((a): a is DoseAct => a.operation === 'mark_taken' || a.operation === 'skip_dose');
+  const doses = results.filter((r) => r.status === 'taken' || r.status === 'skipped');
+  const added = results.filter((r) => r.status === 'added').map(({ id }): Step => (
+    { kind: 'medication', actions: [{ operation: 'remove', name: BY_ID_ONLY, medicationId: id }] }
+  ));
+  return added.concat([...new Set(doses.map((r) => r.id))].flatMap((id): Step[] => {
+    const rows = doses.filter((r) => r.id === id);
+    const acts = doseActs.filter((a) => a.medicationId === id || (!a.medicationId && a.name.trim() === rows[0].name.trim()));
+    // A no-op row returns no result, so pairs are only trusted when every row of this med answered.
+    if (acts.length !== rows.length || acts.some((a, i) => DOSE_STATUS[a.operation] !== rows[i].status)) return [];
+    return acts.flatMap((act): Step[] => {
+      const times = 'times24' in act && act.times24?.length ? act.times24 : act.time24 ? [act.time24] : [];
+      if (times.length !== 1) return [];
+      const dateIso = 'dateIso' in act ? act.dateIso : undefined;
+      return [{
+        kind: 'medication', day: today(),
+        actions: [{ operation: 'undo_dose', name: rows[0].name, medicationId: id, time24: times[0], dateIso }],
+      }];
+    });
+  }));
 }
 
 export function creativeSteps(results: CreativeExecutionResult[] = []): Step[] {
@@ -124,12 +133,23 @@ export function creativeSteps(results: CreativeExecutionResult[] = []): Step[] {
   ));
 }
 
-export function habitSteps(results: HabitExecutionResult[] = []): Step[] {
-  return results.flatMap(({ id, title, operation }): Step[] => {
+export const snapshotHabits = (): Map<string, string[]> =>
+  new Map(loadSavedHabits().map((h) => [h.id, h.completedDates]));
+
+export function habitSteps(results: HabitExecutionResult[] = [], before: Map<string, string[]> = new Map()): Step[] {
+  return results.flatMap(({ id, title, operation, status }): Step[] => {
     if (!id) return [];
     if (operation === 'add') return [{ kind: 'habit', actions: [{ operation: 'remove', habitId: id, title: BY_ID_ONLY }] }];
-    if (operation !== 'toggle_today') return [];
-    return [{ kind: 'habit', day: today(), actions: [{ operation: 'toggle_today', habitId: id, title }] }];
+    const old = before.get(id);
+    if (operation !== 'toggle_today' || !old) return [];
+    // A toggle flips whatever is there now: run it only while the card's tick (or untick) still stands.
+    const still = () => {
+      const now = snapshotHabits().get(id);
+      if (!now) return false;
+      const added = now.some((d) => !old.includes(d));
+      return status === 'completed' ? added : !added && now.length < old.length;
+    };
+    return [{ kind: 'habit', day: today(), still, actions: [{ operation: 'toggle_today', habitId: id, title }] }];
   });
 }
 
@@ -139,7 +159,8 @@ export function waterSteps(actions: HydrationActionProposal[]): Step[] {
     : []));
 }
 
-async function revert(kind: Kind, actions: unknown[], run: UndoExecutors) {
+/** Returns how many rows really changed; an executor can no-op without throwing. */
+async function revert(kind: Kind, actions: unknown[], run: UndoExecutors): Promise<number> {
   if (kind === 'calendar') {
     const res = await run.calendar(actions as CalendarActionProposal[]);
     if (!res.queued && res.results.length < actions.length) throw new Error('تعذر التراجع عن حدث التقويم');
@@ -151,8 +172,11 @@ async function revert(kind: Kind, actions: unknown[], run: UndoExecutors) {
   } else {
     const execute = run[kind] as ((items: unknown[]) => unknown) | undefined;
     if (!execute) throw new Error('التراجع غير متاح');
-    await execute(actions);
+    const results = await execute(actions);
+    // Creative results fill inside a state updater, so only medication and habit counts are trusted.
+    if ((kind === 'medication' || kind === 'habit') && Array.isArray(results)) return results.length;
   }
+  return actions.length;
 }
 
 /** Idempotent: the entry is claimed before the first await; a failure keeps only the unfinished rows. */
@@ -165,6 +189,7 @@ export async function runUndo(msgId: string): Promise<void> {
   busyAccounts.add(account);
   put(msgId, { ...entry, state: 'running', error: undefined });
   const steps = [...entry.steps];
+  const failed: Step[] = [];
   let undone = entry.undone;
   let error: string | undefined;
   try {
@@ -174,16 +199,26 @@ export async function runUndo(msgId: string): Promise<void> {
       const { kind } = steps[steps.length - 1];
       let from = steps.length - 1;
       while (from > 0 && steps[from - 1].kind === kind) from -= 1;
+      const batch = steps.splice(from);
       // Dose, cup and habit ticks are "today" writes: after midnight they would hit the wrong day.
-      const group = steps.slice(from).reverse().filter((s) => !s.day || s.day === today());
-      if (group.length) await revert(kind, group.flatMap((s): unknown[] => s.actions), run);
-      undone += group.length;
-      steps.length = from;
+      const group = batch.slice().reverse().filter((s) => (!s.day || s.day === today()) && (s.still?.() ?? true));
+      if (!group.length) continue;
+      try {
+        const actions = group.flatMap((s): unknown[] => s.actions);
+        const reverted = await revert(kind, actions, run);
+        // A water row is several cup calls; every other row is one call.
+        undone += reverted === actions.length ? group.length : Math.min(reverted, group.length);
+      } catch (err: unknown) {
+        // One kind failing must not strand the older rows.
+        failed.unshift(...batch);
+        error = err instanceof Error ? err.message : 'تعذر التراجع';
+      }
     }
   } catch (err: unknown) {
     error = err instanceof Error ? err.message : 'تعذر التراجع';
   } finally {
     busyAccounts.delete(account);
-    put(msgId, { ...entry, steps, undone, error, state: steps.length ? 'ready' : 'done' });
+    const left = [...steps, ...failed];
+    put(msgId, { ...entry, steps: left, undone, error, state: left.length ? 'ready' : 'done' });
   }
 }
