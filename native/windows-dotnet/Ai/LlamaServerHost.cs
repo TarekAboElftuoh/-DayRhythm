@@ -99,7 +99,9 @@ internal sealed class LlamaServerHost : IDisposable
         {
             FileName = exePath,
             WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppContext.BaseDirectory,
-            Arguments = $"-m \"{modelPath}\" --host 127.0.0.1 --port {port} -c {safeCtx} -t {threads} --parallel 1 --no-webui --jinja",
+            Arguments = $"-m \"{modelPath}\" --host 127.0.0.1 --port {port} -c {safeCtx} -t {threads} --parallel 1 --no-webui" +
+                        " --jinja --reasoning off --no-prefill-assistant" +
+                        " --temp 0.3 --top-p 0.8 --repeat-penalty 1.05 --repeat-last-n 32",
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,

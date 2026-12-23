@@ -103,17 +103,21 @@ final class LocalLlmEngine {
         };
     }
 
-    private static Double number(JSONObject json, String key) {
-        Object value = json.opt(key);
-        return value instanceof Number n && Double.isFinite(n.doubleValue()) ? n.doubleValue() : null;
+    private static Double number(JSONObject json, String... keys) {
+        for (String key : keys) {
+            if (json.opt(key) instanceof Number n && Double.isFinite(n.doubleValue())) return n.doubleValue();
+        }
+        return null;
     }
 
     private static byte[] generationOptions(JSONObject json, JSONObject schema) throws JSONException {
-        Double penalty = number(json, "repeat_penalty");
         JSONObject options = new JSONObject().put("jsonSchema", schema)
                 .put("temperature", number(json, "temperature"))
                 .put("top_p", number(json, "top_p"))
-                .put("repeat_penalty", penalty != null ? penalty : number(json, "repeatPenalty"));
+                .put("repeat_penalty", number(json, "repeat_penalty", "repeatPenalty"))
+                .put("presence_penalty", number(json, "presence_penalty", "presencePenalty"))
+                .put("top_k", number(json, "top_k", "topK"))
+                .put("min_p", number(json, "min_p", "minP"));
         return options.toString().getBytes(StandardCharsets.UTF_8);
     }
 

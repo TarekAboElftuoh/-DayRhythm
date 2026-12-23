@@ -93,7 +93,7 @@ int generate(JNIEnv* env, llama_model* model, Cancellation* cancel, const std::s
              const std::string& options, int context_size, int max_tokens, Stream& stream) {
   if (is_cancelled(cancel)) return aborted;
   if (context_size < 256 || context_size > 8192 || max_tokens >= context_size) return context_full;
-  // Qwen3.5 generation prefix with enable_thinking=false.
+  // Qwen3.5 enable_thinking=false. Decode the closed prefix only as context, never as grammar input.
   const std::string prompt = chat + "<think>\n\n</think>\n\n";
   auto* vocab = llama_model_get_vocab(model);
   int n = llama_tokenize(vocab, prompt.data(), prompt.size(), nullptr, 0, true, true);
@@ -133,14 +133,21 @@ int generate(JNIEnv* env, llama_model* model, Cancellation* cancel, const std::s
     llama_sampler_chain_add(sampler.get(), constrained);
   }
   // Preserve greedy tool routing unless the caller explicitly selects sampling.
-  const bool custom = request.contains("temperature") || request.contains("top_p") || request.contains("repeat_penalty");
+  const bool custom = request.contains("temperature") || request.contains("top_p") || request.contains("repeat_penalty")
+      || request.contains("presence_penalty") || request.contains("top_k") || request.contains("min_p");
   if (!custom && options.find("\"oneOf\"") != std::string::npos) {
     llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
   } else {
     const float penalty = sample("repeat_penalty", 1.05, 1.0, 1.4);
     const float temp = sample("temperature", 0.3, 0.0, 1.5);
-    llama_sampler_chain_add(sampler.get(), llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 32, penalty, 0.0f, 0.0f));
+    const float presence = sample("presence_penalty", 0.0, 0.0, 2.0);
+    llama_sampler_chain_add(sampler.get(), llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 32, penalty, 0.0f, presence));
+    const double top_k = request.value("top_k", 0.0);
+    const int k = std::isfinite(top_k) ? static_cast<int>(std::clamp(top_k, 0.0, 100.0)) : 0;
+    if (k > 0) llama_sampler_chain_add(sampler.get(), llama_sampler_init_top_k(k));
     llama_sampler_chain_add(sampler.get(), llama_sampler_init_top_p(sample("top_p", 0.8, 0.1, 1.0), 1));
+    const float min_p = sample("min_p", 0.0, 0.0, 1.0);
+    if (min_p > 0) llama_sampler_chain_add(sampler.get(), llama_sampler_init_min_p(min_p, 1));
     if (temp > 0) llama_sampler_chain_add(sampler.get(), llama_sampler_init_temp(temp));
     llama_sampler_chain_add(sampler.get(), temp > 0 ? llama_sampler_init_dist(LLAMA_DEFAULT_SEED)
                                                    : llama_sampler_init_greedy());

@@ -179,7 +179,9 @@ namespace DayRhythm
                 && value.TryGetDouble(out double n) && double.IsFinite(n) ? n : null;
 
             var sampling = new LocalLlmService.Sampling(Number("temperature"), Number("top_p"),
-                Number("repeat_penalty") ?? Number("repeatPenalty"));
+                Number("repeat_penalty") ?? Number("repeatPenalty"),
+                Number("presence_penalty") ?? Number("presencePenalty"),
+                Number("top_k") ?? Number("topK"), Number("min_p") ?? Number("minP"));
             GetLocalLlmService().Prompt(reqId, packId, messagesJson, schemaJson, maxTokens, sampling);
         }
 

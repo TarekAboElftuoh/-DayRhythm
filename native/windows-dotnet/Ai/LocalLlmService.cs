@@ -34,7 +34,8 @@ internal sealed class LocalLlmService : IDisposable
         _dispatch = dispatchEvent;
         _idleTimer = new Timer(_ => OnIdleTimeout(), null, Timeout.Infinite, Timeout.Infinite);
     }
-    internal readonly record struct Sampling(double? Temperature, double? TopP, double? RepeatPenalty);
+    internal readonly record struct Sampling(double? Temperature, double? TopP, double? RepeatPenalty,
+                                             double? PresencePenalty, double? TopK, double? MinP);
     internal void Prompt(string reqId, string packId, string messagesJson, string jsonSchemaJson, int maxTokens,
                          Sampling sampling = default)
     {
@@ -137,8 +138,7 @@ internal sealed class LocalLlmService : IDisposable
         var pending = new StringBuilder();
         var sw = Stopwatch.StartNew();
         long lastEmitMs = 0L;
-        string finishReason = null;
-        string error = null;
+        string finishReason = null, error = null;
         bool ended = false;
 
         while (!ct.IsCancellationRequested)
@@ -174,27 +174,27 @@ internal sealed class LocalLlmService : IDisposable
     {
         using var messages = JsonDocument.Parse(string.IsNullOrWhiteSpace(messagesJson) ? "[]" : messagesJson);
         using var schema = JsonDocument.Parse(string.IsNullOrWhiteSpace(schemaJson) ? "{}" : schemaJson);
+        bool structured = schema.RootElement.ValueKind == JsonValueKind.Object && schema.RootElement.EnumerateObject().MoveNext();
         var body = new Dictionary<string, object>
         {
             ["messages"] = messages.RootElement,
             ["stream"] = true,
             ["max_tokens"] = Math.Clamp(maxTokens > 0 ? maxTokens : 512, 16, 2048),
-            ["chat_template_kwargs"] = new { enable_thinking = false },
+            // b13633 diffs two Jinja renders for grammar prefill. Keep Qwen's closed think block in both.
+            ["chat_template_kwargs"] = structured ? new { enable_thinking = false, add_generation_prompt = true } : new { enable_thinking = false },
         };
-        bool structured = schema.RootElement.ValueKind == JsonValueKind.Object && schema.RootElement.EnumerateObject().MoveNext();
         if (structured)
         {
+            body["reasoning_format"] = "none";
             var format = new { name = "response", strict = true, schema = schema.RootElement };
             body["response_format"] = new { type = "json_schema", json_schema = format };
         }
-        if (structured && sampling == default) body["temperature"] = 0.1;
-        else
-        {
-            body["temperature"] = Math.Clamp(sampling.Temperature ?? 0.3, 0, 1.5);
-            body["top_p"] = Math.Clamp(sampling.TopP ?? 0.8, 0.1, 1);
-            body["repeat_penalty"] = Math.Clamp(sampling.RepeatPenalty ?? 1.05, 1, 1.4);
-            body["repeat_last_n"] = 32;
-        }
+        if (sampling.Temperature is double t) body["temperature"] = Math.Clamp(t, 0, 1.5);
+        if (sampling.TopP is double p) body["top_p"] = Math.Clamp(p, 0.1, 1);
+        if (sampling.RepeatPenalty is double r) body["repeat_penalty"] = Math.Clamp(r, 1, 1.4);
+        if (sampling.PresencePenalty is double presence) body["presence_penalty"] = Math.Clamp(presence, 0, 2);
+        if (sampling.TopK is double k) body["top_k"] = (int)Math.Clamp(k, 0, 100);
+        if (sampling.MinP is double m) body["min_p"] = Math.Clamp(m, 0, 1);
         return JsonSerializer.Serialize(body);
     }
 
