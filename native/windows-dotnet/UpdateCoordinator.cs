@@ -1,13 +1,11 @@
 using System;
 using System.Diagnostics;
-using System.Drawing;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.WinForms;
 
 namespace DayRhythm
 {
@@ -48,7 +46,7 @@ namespace DayRhythm
                     return;
                 }
 
-                ReleaseUpdateInfo found = await _bgServices.CheckForUpdateAsync(notifyCallback: false);
+                ReleaseUpdateInfo found = await _bgServices.CheckForUpdateAsync(notifyCallback: false, token: _bgServices.ShutdownToken);
                 if (found == null)
                 {
                     string curVer = BackgroundServices.GetEffectiveLocalVersion();
@@ -102,51 +100,26 @@ namespace DayRhythm
 
             try
             {
-                bool forceNative = _pendingUpdate.RequiresNativeUpdate && HasSetupExeUrl(_pendingUpdate);
-                if (forceNative)
-                {
-                    _lastAttemptedNativeTag = _pendingUpdate.Tag ?? "";
-                }
-                else if (!string.IsNullOrWhiteSpace(_pendingUpdate.WebOtaZipUrl))
+                if (!_pendingUpdate.RequiresNativeUpdate)
                 {
                     DispatchUpdateStatusToWebView("downloading", _pendingUpdate.Tag);
-                    string newWwwDir = await _bgServices.ApplyWebOtaUpdateAsync(_pendingUpdate);
-                    if (_isQuitting || Disposing || IsDisposed) return;
-                    if (!string.IsNullOrWhiteSpace(newWwwDir))
+                    string directory = await _bgServices.ApplyWebOtaUpdateAsync(_pendingUpdate);
+                    if (!CanDispatchUi) return;
+                    if (directory != null)
                     {
-                        string tagDone = _pendingUpdate.Tag;
                         _pendingUpdate = null;
-                        RunOnUi(() =>
-                        {
-                            if (_isQuitting || Disposing || IsDisposed) return;
-                            try
-                            {
-                                if (_updateMenuItem != null)
-                                {
-                                    _updateMenuItem.Text = "فحص التحديثات الآن";
-                                }
-                                DispatchUpdateStatusToWebView("applied", tagDone);
-                                if (_webView?.CoreWebView2 != null)
-                                {
-                                    _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                                        VirtualAppHost,
-                                        newWwwDir,
-                                        CoreWebView2HostResourceAccessKind.Allow
-                                    );
-                                    _webView.CoreWebView2.Navigate(VirtualAppUrl + "?v=" + Uri.EscapeDataString(tagDone));
-                                }
-                                if (_capsuleForm != null && !_capsuleForm.IsDisposed && _webViewEnv != null)
-                                {
-                                    _ = _capsuleForm.AttachWebContentAsync(_webViewEnv, newWwwDir);
-                                }
-                                ShowTrayBalloon("تم التحديث بنجاح ✓", $"تم تحديث إيقاع اليوم فوراً إلى {tagDone}.");
-                            }
-                            catch (Exception ex) when (ex is InvalidOperationException || ex is COMException || ex is ObjectDisposedException) { }
-                        });
-                        return;
+                        ReloadStagedOta();
                     }
+                    else DispatchUpdateStatusToWebView("error", "", "تعذر تحميل تحديث الواجهة حالياً.");
+                    return;
                 }
 
+                if (!HasSetupExeUrl(_pendingUpdate))
+                {
+                    DispatchUpdateStatusToWebView("error", "", "ملف تثبيت التحديث غير متاح.");
+                    return;
+                }
+                _lastAttemptedNativeTag = _pendingUpdate.Tag ?? "";
                 DispatchUpdateStatusToWebView("downloading", _pendingUpdate.Tag);
                 ShowTrayBalloon("جاري تنزيل التحديث...", $"جاري تحميل الإصدار {_pendingUpdate.Tag}.");
                 bool started = await _bgServices.DownloadAndLaunchUpdateAsync(_pendingUpdate);
@@ -160,11 +133,98 @@ namespace DayRhythm
                     DispatchUpdateStatusToWebView("error", "", "تعذر تحميل التحديث حالياً.");
                 }
             }
-            catch (Exception ex) when (ex is InvalidOperationException || ex is COMException || ex is ObjectDisposedException) { }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("[OTA] Install failed: " + ex.Message);
+                DispatchUpdateStatusToWebView("error", "", "تعذر تثبيت التحديث حالياً.");
+            }
             finally
             {
                 _isDownloadingUpdate = false;
             }
+        }
+
+        private BackgroundServices.OtaRelease _otaTrial;
+        private bool _otaReloadRequested;
+
+        private void ReloadStagedOta()
+        {
+            _otaReloadRequested = _webViewRecovering;
+            if (!_webViewRecovering && _otaTrial == null) _ = RecoverWebViewAsync(reset: true);
+        }
+
+        private void StartOtaTrial(CoreWebView2 core, BackgroundServices.OtaRelease trial)
+        {
+            _otaTrial = trial;
+            string expectedUrl = VirtualAppUrl + "?otaBoot=" + Uri.EscapeDataString(trial.Folder);
+            core.WebMessageReceived += ConfirmMountedApp;
+            core.Navigate(expectedUrl);
+            _ = WatchOtaBootAsync(trial, _bgServices.ShutdownToken);
+
+            void ConfirmMountedApp(object sender, CoreWebView2WebMessageReceivedEventArgs args)
+            {
+                if (_otaTrial != trial || args.Source != expectedUrl || !IsMountedAppMessage(args.WebMessageAsJson)) return;
+                core.WebMessageReceived -= ConfirmMountedApp;
+                PostToUi(() =>
+                {
+                    if (_otaTrial != trial) return;
+                    try
+                    {
+                        if (!BackgroundServices.FinishOtaBoot(trial, ready: true)) return;
+                        _otaTrial = null;
+                        if (_updateMenuItem != null) _updateMenuItem.Text = "فحص التحديثات الآن";
+                        DispatchUpdateStatusToWebView("applied", trial.Tag);
+                        ShowTrayBalloon("تم التحديث بنجاح ✓", $"تم تحديث إيقاع اليوم إلى {trial.Tag}.");
+                        ResumeHeldAlert();
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine("[OTA] Could not confirm boot: " + ex.Message);
+                        FailOtaBoot(trial);
+                    }
+                });
+            }
+        }
+
+        // The root app sends sync-uid from its mount effect, including when signed out.
+        private static bool IsMountedAppMessage(string raw)
+        {
+            try
+            {
+                using var message = JsonDocument.Parse(raw);
+                var root = message.RootElement;
+                if (root.ValueKind == JsonValueKind.String)
+                {
+                    using var nested = JsonDocument.Parse(root.GetString());
+                    return IsMountPayload(nested.RootElement);
+                }
+                return IsMountPayload(root);
+            }
+            catch (JsonException) { return false; }
+        }
+
+        private static bool IsMountPayload(JsonElement message) =>
+            message.ValueKind == JsonValueKind.Object
+            && message.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String
+            && type.GetString() == "sync-uid" && TryReadSpircUid(message, out _);
+
+        private async Task WatchOtaBootAsync(BackgroundServices.OtaRelease trial, CancellationToken token)
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(45), token);
+                FailOtaBoot(trial);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        }
+
+        private void FailOtaBoot(BackgroundServices.OtaRelease trial)
+        {
+            if (!CanDispatchUi || _otaTrial != trial) return;
+            try { BackgroundServices.FinishOtaBoot(trial, ready: false); }
+            catch (Exception ex) { Debug.WriteLine("[OTA] Could not persist rollback: " + ex.Message); }
+            _otaTrial = null;
+            _ = RecoverWebViewAsync(reset: true);
         }
     }
 }

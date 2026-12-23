@@ -1,142 +1,166 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Net.Http;
-using System.Net.NetworkInformation;
-using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Win32;
 
 namespace DayRhythm
 {
     internal sealed partial class BackgroundServices
     {
-        public static string GetOtaReleasesRoot()
+        internal sealed record OtaRelease(string Folder, string Version, string Tag)
         {
-            return Path.Combine(AppConfig.GetDataDir(), "ota_releases");
+            internal string DirectoryPath => Folder == "" ? Path.Combine(AppConfig.GetDataDir(), "ota_www")
+                : Path.Combine(GetOtaReleasesRoot(), Folder);
         }
 
-        public static string GetActiveReleasePointerFile()
+        private sealed record OtaState(OtaRelease Active, OtaRelease Pending, bool BootStarted, string RejectedTag);
+        private static readonly object OtaLock = new();
+        private static string StatePath => Path.Combine(AppConfig.GetDataDir(), "ota_state.json");
+        private static string GetOtaReleasesRoot() => Path.Combine(AppConfig.GetDataDir(), "ota_releases");
+
+        private static OtaState ReadOtaState()
         {
-            return Path.Combine(AppConfig.GetDataDir(), "ota_active_release.txt");
+            if (File.Exists(StatePath))
+            {
+                try { return JsonSerializer.Deserialize<OtaState>(File.ReadAllText(StatePath)) ?? new(null, null, false, null); }
+                catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+                {
+                    Debug.WriteLine("[OTA] State read failed: " + ex.Message);
+                    return new(null, null, false, null);
+                }
+            }
+
+            string dataDir = AppConfig.GetDataDir();
+            string versionPath = Path.Combine(dataDir, "ota_version.txt");
+            string pointerPath = Path.Combine(dataDir, "ota_active_release.txt");
+            try
+            {
+                if (!File.Exists(versionPath)) return new(null, null, false, null);
+                string version = File.ReadAllText(versionPath).Trim().TrimStart('v', 'V');
+                string folder = File.Exists(pointerPath) ? File.ReadAllText(pointerPath).Trim() : "";
+                if (!IsOtaFolderName(folder) || !File.Exists(Path.Combine(GetOtaReleasesRoot(), folder, "index.html"))) folder = "";
+                return new(new(folder, version, ""), null, false, null);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Debug.WriteLine("[OTA] Legacy state read failed: " + ex.Message);
+                return new(null, null, false, null);
+            }
         }
 
-        public static string GetOtaVersionFile()
+        private static bool IsOtaFolderName(string name) =>
+            !string.IsNullOrWhiteSpace(name) && name is not ("." or "..") && Path.GetFileName(name) == name
+                && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+
+        private static void SaveOtaState(OtaState state)
         {
-            return Path.Combine(AppConfig.GetDataDir(), "ota_version.txt");
+            string temp = StatePath + ".tmp";
+            try
+            {
+                using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    JsonSerializer.Serialize(stream, state);
+                    stream.Flush(flushToDisk: true);
+                }
+                File.Move(temp, StatePath, overwrite: true);
+            }
+            finally { File.Delete(temp); }
         }
 
-        /// <summary>
-        /// Resolves the currently active versioned OTA folder (never locked during updates!).
-        /// Falls back to legacy ota_www if present.
-        /// </summary>
-        public static string GetOtaWwwDir()
+        public static string GetEffectiveLocalVersion() => GetConfirmedOta()?.Version ?? AppConfig.GetVersionString();
+
+        internal static OtaRelease GetConfirmedOta()
+        {
+            lock (OtaLock)
+            {
+                var release = ReadOtaState().Active;
+                return IsUsableOta(release) ? release : null;
+            }
+        }
+
+        private static bool IsUsableOta(OtaRelease release) =>
+            release != null && (release.Folder == "" || IsOtaFolderName(release.Folder))
+            && IsVersionNewer(release.Version, AppConfig.GetVersionString())
+            && File.Exists(Path.Combine(release.DirectoryPath, "index.html"));
+
+        internal static bool IsOtaTagRejected(string tag)
+        {
+            lock (OtaLock)
+            {
+                var state = ReadOtaState();
+                return string.Equals(state.RejectedTag, tag, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(state.Pending?.Tag, tag, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        private static bool StageOta(OtaRelease release, CancellationToken token)
+        {
+            lock (OtaLock)
+            {
+                token.ThrowIfCancellationRequested();
+                var state = ReadOtaState();
+                if (state.Pending != null || string.Equals(state.RejectedTag, release.Tag, StringComparison.OrdinalIgnoreCase)
+                    || !IsVersionNewer(release.Version, state.Active?.Version ?? AppConfig.GetVersionString())) return false;
+                SaveOtaState(state with { Pending = release, BootStarted = false });
+                return true;
+            }
+        }
+
+        internal static OtaRelease BeginOtaBoot()
+        {
+            lock (OtaLock)
+            {
+                var state = ReadOtaState();
+                if (state.Pending == null) return null;
+                if (state.BootStarted || !IsUsableOta(state.Pending) || !IsValidWebBundle(state.Pending.DirectoryPath))
+                {
+                    SaveOtaState(state with { Pending = null, BootStarted = false, RejectedTag = state.Pending.Tag });
+                    return null;
+                }
+                SaveOtaState(state with { BootStarted = true });
+                return state.Pending;
+            }
+        }
+
+        internal static bool FinishOtaBoot(OtaRelease release, bool ready)
+        {
+            lock (OtaLock)
+            {
+                var state = ReadOtaState();
+                if (!state.BootStarted || state.Pending != release) return false;
+                if (!ready)
+                {
+                    SaveOtaState(state with { Pending = null, BootStarted = false, RejectedTag = release.Tag });
+                    return true;
+                }
+                SaveOtaState(state with { Active = release, Pending = null, BootStarted = false, RejectedTag = null });
+                if (state.Active?.Folder is { Length: > 0 } oldFolder && IsOtaFolderName(oldFolder))
+                {
+                    try { Directory.Delete(state.Active.DirectoryPath, recursive: true); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    { Debug.WriteLine("[OTA] Previous release cleanup failed: " + ex.Message); }
+                }
+                return true;
+            }
+        }
+
+        private static bool IsValidWebBundle(string directory)
         {
             try
             {
-                string ptrFile = GetActiveReleasePointerFile();
-                if (File.Exists(ptrFile))
-                {
-                    string folderName = File.ReadAllText(ptrFile).Trim();
-                    if (!string.IsNullOrEmpty(folderName))
-                    {
-                        string candidate = Path.Combine(GetOtaReleasesRoot(), folderName);
-                        if (File.Exists(Path.Combine(candidate, "index.html")))
-                        {
-                            return candidate;
-                        }
-                    }
-                }
+                string html = File.ReadAllText(Path.Combine(directory, "index.html"));
+                var entry = Regex.Match(html, """<script\b[^>]*\bsrc=["'](?:/|\./)?(assets/[^"'?#]+)["']""", RegexOptions.IgnoreCase);
+                if (!entry.Success) return false;
+                string assets = Path.Combine(directory, "assets") + Path.DirectorySeparatorChar;
+                string script = Path.GetFullPath(Path.Combine(directory, entry.Groups[1].Value));
+                return script.StartsWith(assets, StringComparison.OrdinalIgnoreCase) && new FileInfo(script).Length > 0;
             }
-            catch
-            {
-                // fallback below
-            }
-            return Path.Combine(AppConfig.GetDataDir(), "ota_www");
-        }
-
-        public static bool HasNewerOtaVersion()
-        {
-            string baseVer = AppConfig.GetVersionString();
-            try
-            {
-                string verFile = GetOtaVersionFile();
-                string otaIndex = Path.Combine(GetOtaWwwDir(), "index.html");
-                if (File.Exists(verFile) && File.Exists(otaIndex))
-                {
-                    string otaVer = File.ReadAllText(verFile).Trim().TrimStart('v', 'V');
-                    return !string.IsNullOrEmpty(otaVer) && IsVersionNewer(otaVer, baseVer);
-                }
-            }
-            catch (Exception ex) { Debug.WriteLine("[BackgroundServices] OTA version check failed: " + ex.Message); }
-            return false;
-        }
-
-        /// <summary>
-        /// Cleans stale versioned OTA folders safely on startup before WebView2 opens any handles.
-        /// </summary>
-        public static void CleanupOldOtaReleases()
-        {
-            try
-            {
-                string root = GetOtaReleasesRoot();
-                if (!HasNewerOtaVersion())
-                {
-                    if (Directory.Exists(root))
-                    {
-                        foreach (string sub in Directory.GetDirectories(root))
-                        {
-                            try { Directory.Delete(sub, true); } catch (Exception ex) { Debug.WriteLine("[BackgroundServices] stale OTA folder delete failed: " + ex.Message); }
-                        }
-                    }
-                    string ptrFile = GetActiveReleasePointerFile();
-                    if (File.Exists(ptrFile)) try { File.Delete(ptrFile); } catch (Exception ex) { Debug.WriteLine("[BackgroundServices] OTA pointer file delete failed: " + ex.Message); }
-                    string verFile = GetOtaVersionFile();
-                    if (File.Exists(verFile)) try { File.Delete(verFile); } catch (Exception ex) { Debug.WriteLine("[BackgroundServices] OTA version file delete failed: " + ex.Message); }
-                    return;
-                }
-
-                if (!Directory.Exists(root)) return;
-                string activeDir = Path.GetFullPath(GetOtaWwwDir());
-                foreach (string sub in Directory.GetDirectories(root))
-                {
-                    if (!string.Equals(Path.GetFullPath(sub), activeDir, StringComparison.OrdinalIgnoreCase))
-                    {
-                        try { Directory.Delete(sub, true); } catch (Exception ex) { Debug.WriteLine("[BackgroundServices] inactive OTA folder delete failed: " + ex.Message); }
-                    }
-                }
-            }
-            catch
-            {
-                // non-fatal cleanup
-            }
-        }
-
-        public static string GetEffectiveLocalVersion()
-        {
-            string baseVer = AppConfig.GetVersionString();
-            try
-            {
-                string verFile = GetOtaVersionFile();
-                string otaIndex = Path.Combine(GetOtaWwwDir(), "index.html");
-                if (File.Exists(verFile) && File.Exists(otaIndex))
-                {
-                    string otaVer = File.ReadAllText(verFile).Trim().TrimStart('v', 'V');
-                    if (!string.IsNullOrEmpty(otaVer) && IsVersionNewer(otaVer, baseVer))
-                    {
-                        return otaVer;
-                    }
-                }
-            }
-            catch
-            {
-                // fallback to base version
-            }
-            return baseVer;
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
         }
 
         public static bool IsVersionNewer(string remoteVer, string localVer)

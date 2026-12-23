@@ -34,24 +34,29 @@ namespace DayRhythm
 
         private void SignalWsWakeup()
         {
+            CancellationTokenSource previous;
             lock (_recoveryLock)
             {
-                try
-                {
-                    _wsWakeupCts.Cancel();
-                    _wsWakeupCts.Dispose();
-                }
-                catch (Exception ex) { Debug.WriteLine("[BackgroundServices] wakeup token cancel/dispose failed: " + ex.Message); }
+                if (_disposed) return;
+                previous = _wsWakeupCts;
                 _wsWakeupCts = new CancellationTokenSource();
             }
+            CancelAndDispose(previous);
         }
 
-        private CancellationToken GetCurrentWakeupToken()
+        private static void CancelAndDispose(CancellationTokenSource source)
+        {
+            if (source == null) return;
+            try { source.Cancel(); }
+            finally { source.Dispose(); }
+        }
+
+        private CancellationTokenSource LinkWakeup(CancellationToken token)
         {
             lock (_recoveryLock)
-            {
-                return _wsWakeupCts.Token;
-            }
+                return _spircAccount?.Token == token && _wsWakeupCts != null
+                    ? CancellationTokenSource.CreateLinkedTokenSource(token, _wsWakeupCts.Token)
+                    : CancellationTokenSource.CreateLinkedTokenSource(new CancellationToken(true));
         }
 
         private int ComputeExponentialBackoffWithJitter(int attempt)
@@ -67,7 +72,7 @@ namespace DayRhythm
             return Math.Min(MaxBackoffMs, exp + jitter);
         }
 
-        private async Task RunPersistentWebSocketLoopAsync(Uri endpoint, string uid, bool canSendAlerts, CancellationToken token)
+        private async Task RunPersistentWebSocketLoopAsync(Uri endpoint, string uid, bool canSendAlerts, string authToken, CancellationToken token)
         {
             int attempt = 0;
             byte[] buffer = new byte[16384];
@@ -75,13 +80,14 @@ namespace DayRhythm
 
             while (!token.IsCancellationRequested)
             {
+                using var wakeup = LinkWakeup(token);
                 ClientWebSocket ws = new ClientWebSocket();
                 ws.Options.KeepAliveInterval = PingInterval;
-                if (!string.IsNullOrEmpty(_spircAuthToken)) ws.Options.SetRequestHeader("Authorization", "Bearer " + _spircAuthToken);
+                if (!string.IsNullOrEmpty(authToken)) ws.Options.SetRequestHeader("Authorization", "Bearer " + authToken);
 
                 lock (_recoveryLock)
                 {
-                    if (token.IsCancellationRequested) { ws.Dispose(); return; }
+                    if (_spircAccount == null || _spircAccount.Token != token || token.IsCancellationRequested) { ws.Dispose(); return; }
                     _activeWs = ws;
                     _activeSpircUid = uid;
                     _canSendSpircAlerts = canSendAlerts;
@@ -94,7 +100,7 @@ namespace DayRhythm
                         ? "جاري الاتصال بـ WebSocket..."
                         : $"استعادة الاتصال (#{attempt + 1})...");
 
-                    using (CancellationTokenSource connectCts = CancellationTokenSource.CreateLinkedTokenSource(token, GetCurrentWakeupToken()))
+                    using (var connectCts = CancellationTokenSource.CreateLinkedTokenSource(wakeup.Token))
                     {
                         connectCts.CancelAfter(ConnectTimeout);
                         await ws.ConnectAsync(endpoint, connectCts.Token).ConfigureAwait(false);
@@ -105,7 +111,7 @@ namespace DayRhythm
                     _onWsStatusChanged?.Invoke("متصل 24/7 ✓");
                     if (recoveredFromDrop) _onNetworkRecovered?.Invoke();
 
-                    using (CancellationTokenSource sessionCts = CancellationTokenSource.CreateLinkedTokenSource(token, GetCurrentWakeupToken()))
+                    using (var sessionCts = CancellationTokenSource.CreateLinkedTokenSource(wakeup.Token))
                     {
                         Task pingLoop = RunHeartbeatPingLoopAsync(ws, pingPayload, sessionCts.Token);
 
@@ -191,7 +197,9 @@ namespace DayRhythm
                     {
                         try { ws.Abort(); } catch (Exception ex) { Debug.WriteLine("[BackgroundServices] WebSocket abort after failed close failed: " + ex.Message); }
                     }
-                    ws.Dispose();
+                    await _spircSendGate.WaitAsync().ConfigureAwait(false);
+                    try { lock (_recoveryLock) ws.Dispose(); }
+                    finally { _spircSendGate.Release(); }
                 }
 
                 if (token.IsCancellationRequested) break;
@@ -201,10 +209,7 @@ namespace DayRhythm
 
                 try
                 {
-                    using (CancellationTokenSource waitCts = CancellationTokenSource.CreateLinkedTokenSource(token, GetCurrentWakeupToken()))
-                    {
-                        await Task.Delay(delayMs, waitCts.Token).ConfigureAwait(false);
-                    }
+                    await Task.Delay(delayMs, wakeup.Token).ConfigureAwait(false);
                 }
                 catch
                 {

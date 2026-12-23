@@ -13,28 +13,13 @@ namespace DayRhythm
 {
     internal sealed partial class MainForm
     {
-        private static string ResolveWwwDirectory()
+        private static string ResolveConfirmedWwwDirectory()
         {
-            BackgroundServices.CleanupOldOtaReleases();
-            if (BackgroundServices.HasNewerOtaVersion())
-            {
-                string otaWww = BackgroundServices.GetOtaWwwDir();
-                if (File.Exists(Path.Combine(otaWww, "index.html")))
-                {
-                    return otaWww;
-                }
-            }
+            if (BackgroundServices.GetConfirmedOta() is { } release) return release.DirectoryPath;
             string baseWww = Path.Combine(AppContext.BaseDirectory, "www");
-            if (File.Exists(Path.Combine(baseWww, "index.html")))
-            {
-                return baseWww;
-            }
+            if (File.Exists(Path.Combine(baseWww, "index.html"))) return baseWww;
             string devDist = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "dist"));
-            if (File.Exists(Path.Combine(devDist, "index.html")))
-            {
-                return devDist;
-            }
-            return baseWww;
+            return File.Exists(Path.Combine(devDist, "index.html")) ? devDist : baseWww;
         }
 
         private void InitializeWebViewControl()
@@ -59,20 +44,8 @@ namespace DayRhythm
 
             _bgServices.Start(_settings.RemoteWsUrl, _settings.SyncUid);
             Activated += (_, _) => _bgServices.RequestAutomaticUpdateCheck();
-            try
-            {
-                await BindWebViewAsync();
-                _ = RefreshClockOffsetLoopAsync();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(
-                    "يلزم تثبيت Microsoft Edge WebView2 Runtime لتشغيل إيقاع اليوم.\n\n" + ex.Message,
-                    "إيقاع اليوم | DayRhythm",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-            }
+            _ = RefreshClockOffsetLoopAsync(_bgServices.ShutdownToken);
+            await RecoverWebViewAsync(reset: false);
         }
 
         private async Task BindWebViewAsync()
@@ -83,27 +56,31 @@ namespace DayRhythm
             var envOptions = new CoreWebView2EnvironmentOptions(
                 "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --autoplay-policy=no-user-gesture-required"
             );
-            _webViewEnv = await CoreWebView2Environment.CreateAsync(null, userDataDir, envOptions);
-            await _webView.EnsureCoreWebView2Async(_webViewEnv);
+            var view = _webView;
+            var env = await CoreWebView2Environment.CreateAsync(null, userDataDir, envOptions);
+            if (!CanDispatchUi || view != _webView) return;
+            await view.EnsureCoreWebView2Async(env);
+            if (!CanDispatchUi || view != _webView) return;
 
             ApplyNativeColorScheme();
             _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
             _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
 
-            string wwwDir = ResolveWwwDirectory();
+            var trial = BackgroundServices.BeginOtaBoot();
+            string wwwDir = trial?.DirectoryPath ?? ResolveConfirmedWwwDirectory();
             _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
                 VirtualAppHost,
                 wwwDir,
                 CoreWebView2HostResourceAccessKind.Allow
             );
 
-            // The desktop capsule renders the app's own capsule page (same theme as the app).
             if (_capsuleForm != null)
             {
-                try { await _capsuleForm.AttachWebContentAsync(_webViewEnv, wwwDir); }
+                try { await _capsuleForm.AttachWebContentAsync(env, wwwDir, OnWebViewProcessFailed); }
                 catch { /* capsule is optional */ }
             }
 
+            if (!CanDispatchUi || view != _webView) return;
             _webView.CoreWebView2.ProcessFailed += OnWebViewProcessFailed;
             _webView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
 
@@ -124,13 +101,15 @@ namespace DayRhythm
                 if (!args.Cancel) { appNavigationId = args.NavigationId; _appWebReady = false; }
                 else if (args.IsUserInitiated && !args.IsRedirected) OpenExternalUrl(args.Uri);
             };
-            // Windows' clock drifts (it was ~15 s fast) and only resyncs occasionally, so the PC
-            // rang before the phone. Measure real time and let the page fire on it instead.
-            _webView.CoreWebView2.NavigationCompleted += (_, args) =>
+            _webView.CoreWebView2.NavigationCompleted += (sender, args) =>
             {
-                if (appNavigationId != args.NavigationId) return;
-                _appWebReady = args.IsSuccess && IsAppMessageSource(_webView.CoreWebView2.Source);
-                if (!_appWebReady) return;
+                if (!CanDispatchUi || view != _webView || appNavigationId != args.NavigationId) return;
+                _appWebReady = args.IsSuccess && IsAppMessageSource(((CoreWebView2)sender).Source);
+                if (!_appWebReady)
+                {
+                    if (trial != null && !args.IsSuccess) PostToUi(() => FailOtaBoot(trial));
+                    return;
+                }
                 PushClockOffsetToWeb();
                 PushWindowsPrefsToWeb();
                 PushWindowStateToWeb();
@@ -138,38 +117,73 @@ namespace DayRhythm
                 PublishWindowsInteractions();
             };
             await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;window.addEventListener('keydown',function(e){if(!e.isComposing&&e.key==='Tab'){e.preventDefault();e.stopPropagation();}},true);");
-            _webView.CoreWebView2.Navigate(VirtualAppUrl);
+            if (!CanDispatchUi || view != _webView) return;
+            _webViewEnv = env;
+            if (trial == null) view.CoreWebView2.Navigate(VirtualAppUrl);
+            else StartOtaTrial(view.CoreWebView2, trial);
+            ResumeHeldAlert();
             ApplyWebViewMemoryTarget();
         }
 
+        private bool _webViewRecovering;
+        private long _nextRecoveryAt;
+
         private void OnWebViewProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
         {
-            bool browserExited = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
-            bool hung = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive;
-            if (!browserExited && !hung && e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited) return;
-            if (hung && !ShouldRecreateHungRenderer()) return;
-            _appWebReady = false;
-            if (_isQuitting || Disposing || IsDisposed || !IsHandleCreated) return;
-            var failed = _webView;
-            BeginInvoke(new Action(async () =>
+            var kind = e.ProcessFailedKind;
+            if (kind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive && !ShouldRecreateHungRenderer()) return;
+            if (kind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)) return;
+            PostToUi(() =>
             {
-                if (_isQuitting || IsDisposed || failed != _webView) return;
-                try
+                if (_otaTrial != null) FailOtaBoot(_otaTrial);
+                else _ = RecoverWebViewAsync(reset: true);
+            });
+        }
+
+        private async Task RecoverWebViewAsync(bool reset)
+        {
+            if (_webViewRecovering || !CanDispatchUi) return;
+            var capsuleState = _capsuleForm is { IsDisposed: false } ? _capsuleForm.GetLastPayload() : null;
+            _webViewRecovering = true;
+            try
+            {
+                for (int attempt = 0; CanDispatchUi; attempt = Math.Min(attempt + 1, 6))
                 {
-                    if (!browserExited && !hung)
+                    try
                     {
-                        try { failed.CoreWebView2.Reload(); return; }
-                        catch (InvalidOperationException) { /* The browser exited during renderer recovery. */ }
+                        if (reset)
+                        {
+                            _appWebReady = false;
+                            _webViewEnv = null;
+                            if (_activeScreenAlert is { } alert) QueueHeldAlert(alert.Payload);
+                            CloseActiveScreenAlert();
+                            _capsuleForm?.Dispose();
+                            _webView.Dispose();
+                            long delay = Math.Max(250L << attempt, _nextRecoveryAt - Environment.TickCount64);
+                            await Task.Delay((int)delay, _bgServices.ShutdownToken);
+                            if (!CanDispatchUi) return;
+                            InitializeDesktopCapsule();
+                            _capsuleForm.UpdateState(capsuleState);
+                            InitializeWebViewControl();
+                        }
+                        _nextRecoveryAt = Environment.TickCount64 + 5_000;
+                        await BindWebViewAsync();
+                        return;
                     }
-                    _activeScreenAlert?.Close();
-                    _capsuleForm?.Dispose();
-                    InitializeDesktopCapsule();
-                    failed.Dispose();
-                    InitializeWebViewControl();
-                    await BindWebViewAsync();
+                    catch (Exception ex)
+                    {
+                        if (!CanDispatchUi) return;
+                        _otaTrial = null;
+                        Debug.WriteLine("[MainForm] WebView recovery failed: " + ex.Message);
+                        reset = true;
+                    }
                 }
-                catch (Exception ex) { Debug.WriteLine("[MainForm] WebView recovery failed: " + ex.Message); }
-            }));
+            }
+            finally
+            {
+                _webViewRecovering = false;
+                if (_otaReloadRequested) PostToUi(ReloadStagedOta);
+            }
         }
 
         private void ForwardWsPayloadToWebView(string payload)
@@ -179,30 +193,14 @@ namespace DayRhythm
 
         private void DispatchNetworkRecoveredToWebView()
         {
-            if (_webView?.CoreWebView2 == null) return;
-            _ = _webView.CoreWebView2.ExecuteScriptAsync(
-                "window.dispatchEvent(new Event('dayrhythm:network-recovered'));"
-            );
+            RequestClockRefresh();
+            _ = TryDispatchAppEventAsync("dayrhythm:network-recovered", null);
         }
 
         private void PushClockOffsetToWeb()
         {
             long off = _clockOffsetMs;
             DispatchToWeb($"window.__drClockOffsetMs={off};window.dispatchEvent(new CustomEvent('dayrhythm:clock-offset',{{detail:{off}}}));");
-        }
-
-        private async System.Threading.Tasks.Task RefreshClockOffsetLoopAsync()
-        {
-            while (!_isQuitting)
-            {
-                long? off = await System.Threading.Tasks.Task.Run(NetworkClock.TryGetOffsetMs);
-                if (off.HasValue)
-                {
-                    _clockOffsetMs = off.Value;
-                    PushClockOffsetToWeb();
-                }
-                await System.Threading.Tasks.Task.Delay(off.HasValue ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(2));
-            }
         }
 
         private void PushScreenShieldStatusToWeb()

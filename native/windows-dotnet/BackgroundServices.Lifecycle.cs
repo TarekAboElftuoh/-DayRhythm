@@ -9,7 +9,6 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Win32;
 
 namespace DayRhythm
 {
@@ -25,19 +24,22 @@ namespace DayRhythm
         private readonly Action<string> _onWsMessageReceived;
         private readonly Action<ReleaseUpdateInfo> _onUpdateAvailable;
         private readonly Action _onNetworkRecovered;
+        private readonly Action _onPhoneReachable;
         private bool _eventsHooked;
-        private bool _disposed;
+        private volatile bool _disposed;
+        internal CancellationToken ShutdownToken => _updateToken;
 
         public BackgroundServices(
             Action<string> onWsStatusChanged,
             Action<string> onWsMessageReceived,
             Action<ReleaseUpdateInfo> onUpdateAvailable,
-            Action onNetworkRecovered = null)
+            Action onNetworkRecovered, Action onPhoneReachable)
         {
             _onWsStatusChanged = onWsStatusChanged;
             _onWsMessageReceived = onWsMessageReceived;
             _onUpdateAvailable = onUpdateAvailable;
             _onNetworkRecovered = onNetworkRecovered;
+            _onPhoneReachable = onPhoneReachable;
             _updateToken = _cts.Token;
 
             _http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
@@ -86,7 +88,6 @@ namespace DayRhythm
             try
             {
                 NetworkChange.NetworkAvailabilityChanged += OnNetworkAvailabilityChanged;
-                SystemEvents.PowerModeChanged += OnPowerModeChanged;
             }
             catch
             {
@@ -106,18 +107,9 @@ namespace DayRhythm
             TriggerImmediateAutoRecovery();
         }
 
-        private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
+        internal void PauseForSuspend()
         {
-            if (_disposed) return;
-            if (e.Mode == PowerModes.Suspend)
-            {
-                AbortActiveWebSocket();
-            }
-            else if (e.Mode == PowerModes.Resume)
-            {
-                RequestAutomaticUpdateCheck();
-                TriggerImmediateAutoRecovery();
-            }
+            if (!_disposed) AbortActiveWebSocket();
         }
 
         public void TriggerImmediateAutoRecovery()
@@ -130,15 +122,22 @@ namespace DayRhythm
 
         public void Dispose()
         {
-            if (_disposed) return;
-            _disposed = true;
+            CancellationTokenSource wakeup, account;
+            lock (_recoveryLock)
+            {
+                if (_disposed) return;
+                _disposed = true;
+                wakeup = _wsWakeupCts;
+                _wsWakeupCts = null;
+                account = _spircAccount;
+                _spircAccount = null;
+            }
 
             if (_eventsHooked)
             {
                 try
                 {
                     NetworkChange.NetworkAvailabilityChanged -= OnNetworkAvailabilityChanged;
-                    SystemEvents.PowerModeChanged -= OnPowerModeChanged;
                 }
                 catch (Exception ex) { Debug.WriteLine("[BackgroundServices] system event unsubscribe failed: " + ex.Message); }
                 _eventsHooked = false;
@@ -148,14 +147,9 @@ namespace DayRhythm
 
             try
             {
-                _spircAccount?.Cancel();
-                _spircAccount?.Dispose();
                 _cts.Cancel();
-                lock (_recoveryLock)
-                {
-                    _wsWakeupCts.Cancel();
-                    _wsWakeupCts.Dispose();
-                }
+                CancelAndDispose(account);
+                CancelAndDispose(wakeup);
                 _http.Dispose();
                 _cts.Dispose();
             }

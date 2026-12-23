@@ -217,6 +217,7 @@ namespace DayRhythm
             }
 
             _isQuitting = true;
+            _bgServices.Dispose();
             DisposeWindowsInteractions();
             _screenShield.Dispose();
             CloseActiveScreenAlert();
@@ -234,7 +235,6 @@ namespace DayRhythm
                 _trayIcon.Dispose();
                 _trayIcon = null;
             }
-            _bgServices.Dispose();
         }
     }
 }

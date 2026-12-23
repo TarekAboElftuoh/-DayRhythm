@@ -81,7 +81,7 @@ namespace DayRhythm
                 bool requiresNativeUpdate = !string.IsNullOrEmpty(remoteNativeRev) && !string.IsNullOrEmpty(localRev)
                     ? !string.Equals(localRev, remoteNativeRev, StringComparison.OrdinalIgnoreCase) && IsVersionNewer(remoteNativeVer, localAssemblyVer)
                     : IsVersionNewer(remoteNativeVer, localAssemblyVer);
-                if (!requiresNativeUpdate && !IsVersionNewer(remoteVer, GetEffectiveLocalVersion())) return null;
+                if (!requiresNativeUpdate && (!IsVersionNewer(remoteVer, GetEffectiveLocalVersion()) || IsOtaTagRejected(tag))) return null;
 
                 ReleaseUpdateInfo info = new ReleaseUpdateInfo
                 {
@@ -112,61 +112,56 @@ namespace DayRhythm
         public async Task<string> ApplyWebOtaUpdateAsync(ReleaseUpdateInfo info)
         {
             if (info == null || !UpdateSignatureVerifier.IsTrustedReleaseAssetUrl(info.WebOtaZipUrl, ".zip")) return null;
+            var token = ShutdownToken;
             string manifestUrl = !string.IsNullOrEmpty(info.ManifestUrl) ? info.ManifestUrl : UpdateSignatureVerifier.GetSiblingAssetUrl(info.WebOtaZipUrl, "update-manifest.json");
             string manifestSigUrl = !string.IsNullOrEmpty(info.ManifestSigUrl) ? info.ManifestSigUrl : UpdateSignatureVerifier.GetSiblingAssetUrl(info.WebOtaZipUrl, "update-manifest.json.sig");
             string expectedSha256 = await UpdateSignatureVerifier.VerifyAndGetExpectedSha256Async(
-                _http, manifestUrl, manifestSigUrl, info.Tag, "dayrhythm-web-ota.zip", CancellationToken.None).ConfigureAwait(false);
+                _http, manifestUrl, manifestSigUrl, info.Tag, "dayrhythm-web-ota.zip", token).ConfigureAwait(false);
             if (string.IsNullOrEmpty(expectedSha256)) return null;
 
             string dataDir = AppConfig.GetDataDir();
             string releasesRoot = GetOtaReleasesRoot();
             string safeTag = SanitizePathSegment(string.IsNullOrWhiteSpace(info.Tag) ? info.Version : info.Tag);
-            string releaseFolderName = $"{safeTag}_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+            string releaseFolderName = $"{safeTag}_{Guid.NewGuid():N}";
             string targetDir = Path.Combine(releasesRoot, releaseFolderName);
             string tmpZip = Path.Combine(dataDir, $"ota_{releaseFolderName}.zip");
+            bool staged = false;
 
             try
             {
                 Directory.CreateDirectory(dataDir);
                 Directory.CreateDirectory(releasesRoot);
-                if (File.Exists(tmpZip)) File.Delete(tmpZip);
-                if (Directory.Exists(targetDir)) Directory.Delete(targetDir, true);
-
-                await DownloadFileAsync(info.WebOtaZipUrl, tmpZip, TimeSpan.FromMinutes(2), "DayRhythm-Windows/" + GetEffectiveLocalVersion()).ConfigureAwait(false);
-                if (!UpdateSignatureVerifier.VerifyFileSha256(tmpZip, expectedSha256))
-                {
-                    try { File.Delete(tmpZip); } catch { }
-                    return null;
-                }
+                await DownloadFileAsync(info.WebOtaZipUrl, tmpZip, TimeSpan.FromMinutes(2), "DayRhythm-Windows/" + GetEffectiveLocalVersion(), token).ConfigureAwait(false);
+                if (!UpdateSignatureVerifier.VerifyFileSha256(tmpZip, expectedSha256)) return null;
                 UpdateSignatureVerifier.ExtractZipSafely(tmpZip, targetDir);
-                if (!File.Exists(Path.Combine(targetDir, "index.html")))
-                {
-                    try { Directory.Delete(targetDir, true); } catch (Exception ex) { Debug.WriteLine("[BackgroundServices] invalid OTA folder delete failed: " + ex.Message); }
-                    return null;
-                }
-
-                File.WriteAllText(GetActiveReleasePointerFile(), releaseFolderName, Encoding.UTF8);
-                File.WriteAllText(GetOtaVersionFile(), info.Version ?? info.Tag.TrimStart('v', 'V'), Encoding.UTF8);
-                try { File.Delete(tmpZip); } catch (Exception ex) { Debug.WriteLine("[BackgroundServices] OTA zip delete after install failed: " + ex.Message); }
+                if (!IsValidWebBundle(targetDir)) return null;
+                if (!StageOta(new OtaRelease(releaseFolderName, info.Version, info.Tag), token)) return null;
+                staged = true;
                 return targetDir;
             }
-            catch
+            catch (Exception ex)
             {
-                try { if (File.Exists(tmpZip)) File.Delete(tmpZip); } catch (Exception ex) { Debug.WriteLine("[BackgroundServices] OTA zip cleanup failed: " + ex.Message); }
-                try { if (Directory.Exists(targetDir)) Directory.Delete(targetDir, true); } catch (Exception ex) { Debug.WriteLine("[BackgroundServices] OTA folder cleanup failed: " + ex.Message); }
+                Debug.WriteLine("[OTA] Web stage failed: " + ex.Message);
                 return null;
+            }
+            finally
+            {
+                try { File.Delete(tmpZip); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                if (!staged && Directory.Exists(targetDir)) DeleteUpdateDirectory(targetDir);
             }
         }
 
-        private static async Task DownloadFileAsync(string url, string destPath, TimeSpan timeout, string userAgent)
+        private static async Task DownloadFileAsync(string url, string destPath, TimeSpan timeout, string userAgent, CancellationToken token)
         {
-            using HttpClient dlClient = new HttpClient { Timeout = timeout };
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(timeout);
+            using var dlClient = new HttpClient();
             dlClient.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent);
-            using HttpResponseMessage resp = await dlClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            using var resp = await dlClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, deadline.Token).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
-            using Stream src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false);
-            using FileStream dst = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None);
-            await src.CopyToAsync(dst).ConfigureAwait(false);
+            using Stream src = await resp.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
+            using FileStream dst = new FileStream(destPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await src.CopyToAsync(dst, deadline.Token).ConfigureAwait(false);
         }
 
         private static string SanitizePathSegment(string raw)
@@ -181,40 +176,55 @@ namespace DayRhythm
 
         public async Task<bool> DownloadAndLaunchUpdateAsync(ReleaseUpdateInfo info)
         {
-            if (info == null || !UpdateSignatureVerifier.IsTrustedReleaseAssetUrl(info.DownloadUrl, ".exe")) return false;
+            if (info?.RequiresNativeUpdate != true || !UpdateSignatureVerifier.IsTrustedReleaseAssetUrl(info.DownloadUrl, ".exe")) return false;
+            var token = ShutdownToken;
             string assetName = !string.IsNullOrWhiteSpace(info.InstallerAssetName)
                 ? info.InstallerAssetName
                 : UpdateSignatureVerifier.GetAssetFileName(info.DownloadUrl);
             string manifestUrl = !string.IsNullOrEmpty(info.ManifestUrl) ? info.ManifestUrl : UpdateSignatureVerifier.GetSiblingAssetUrl(info.DownloadUrl, "update-manifest.json");
             string manifestSigUrl = !string.IsNullOrEmpty(info.ManifestSigUrl) ? info.ManifestSigUrl : UpdateSignatureVerifier.GetSiblingAssetUrl(info.DownloadUrl, "update-manifest.json.sig");
             string expectedSha256 = await UpdateSignatureVerifier.VerifyAndGetExpectedSha256Async(
-                _http, manifestUrl, manifestSigUrl, info.Tag, assetName, CancellationToken.None).ConfigureAwait(false);
+                _http, manifestUrl, manifestSigUrl, info.Tag, assetName, token).ConfigureAwait(false);
             if (string.IsNullOrEmpty(expectedSha256)) return false;
 
-            string safeTag = SanitizePathSegment(info.Tag);
-            string targetFile = Path.Combine(Path.GetTempPath(), $"DayRhythm-Setup-{safeTag}.exe");
+            string directory = Path.Combine(AppConfig.GetDataDir(), "updates", Guid.NewGuid().ToString("N"));
+            string targetFile = Path.Combine(directory, "DayRhythm-Setup.exe");
+            bool started = false;
             try
             {
-                await DownloadFileAsync(info.DownloadUrl, targetFile, TimeSpan.FromMinutes(5), "DayRhythm-Windows/" + AppConfig.GetVersionString()).ConfigureAwait(false);
-                if (!UpdateSignatureVerifier.VerifyFileSha256(targetFile, expectedSha256))
+                Directory.CreateDirectory(directory);
+                await DownloadFileAsync(info.DownloadUrl, targetFile, TimeSpan.FromMinutes(5), "DayRhythm-Windows/" + AppConfig.GetVersionString(), token).ConfigureAwait(false);
+                using var readLock = File.Open(targetFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+                if (!UpdateSignatureVerifier.VerifyFileSha256(targetFile, expectedSha256)) return false;
+                lock (_recoveryLock)
                 {
-                    try { File.Delete(targetFile); } catch { }
-                    return false;
+                    if (_disposed || token.IsCancellationRequested) return false;
+                    using var process = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = targetFile,
+                        Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS",
+                        UseShellExecute = false,
+                    });
+                    started = process != null;
                 }
-
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = targetFile,
-                    Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS",
-                    UseShellExecute = true,
-                });
-                return true;
+                return started;
             }
-            catch
+            catch (Exception ex)
             {
-                try { if (File.Exists(targetFile)) File.Delete(targetFile); } catch { }
+                Debug.WriteLine("[OTA] Native update failed: " + ex.Message);
                 return false;
             }
+            finally
+            {
+                if (!started && Directory.Exists(directory)) DeleteUpdateDirectory(directory);
+            }
+        }
+
+        private static void DeleteUpdateDirectory(string directory)
+        {
+            try { Directory.Delete(directory, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            { Debug.WriteLine("[OTA] Update cleanup failed: " + ex.Message); }
         }
     }
 }

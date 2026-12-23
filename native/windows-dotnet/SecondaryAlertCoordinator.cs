@@ -40,7 +40,7 @@ namespace DayRhythm
         /// </summary>
         private void ShowSecondaryMonitorAlert(NativeAlertPayload payload)
         {
-            if (_isQuitting) return;
+            if (_isQuitting || _activeScreenAlert != null) return;
 
             Screen secondary = SecondaryScreenAlertForm.FindSecondaryScreen();
             bool fullScreen = !_presence.Presenting && _settings.AlertsOnSecondaryScreen && secondary != null;
@@ -48,11 +48,9 @@ namespace DayRhythm
             if (_webViewEnv == null || target == null)
             {
                 CloseUnavailableAlert(payload);
+                BeginInvoke(new Action(ResumeHeldAlert));
                 return;
             }
-
-            CloseActiveScreenAlert();
-            if (_isQuitting || _activeScreenAlert != null) return;
 
             SecondaryScreenAlertForm form = null;
             try
@@ -75,7 +73,7 @@ namespace DayRhythm
                     {
                         _activeScreenAlert = null;
                     }
-                    if (!_isQuitting && IsHandleCreated) BeginInvoke(new Action(ResumeHeldAlert));
+                    PostToUi(ResumeHeldAlert);
                 };
                 form.Show();
                 _capsuleForm?.AssertTopMost();
@@ -144,7 +142,7 @@ namespace DayRhythm
         {
             try
             {
-                await form.LoadAsync(_webViewEnv, ResolveWwwDirectory());
+                await form.LoadAsync(_webViewEnv, ResolveConfirmedWwwDirectory(), OnWebViewProcessFailed, () => _presence.Refresh(recheckSession: true));
             }
             catch
             {
@@ -157,7 +155,9 @@ namespace DayRhythm
             if (_activeScreenAlert != form) return;
 
             CloseActiveScreenAlert();
-            if (!_isQuitting && _activeScreenAlert == null) CloseUnavailableAlert(payload);
+            if (_isQuitting) return;
+            CloseUnavailableAlert(payload);
+            PostToUi(ResumeHeldAlert);
         }
 
         private void CloseUnavailableAlert(NativeAlertPayload payload)

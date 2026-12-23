@@ -15,40 +15,32 @@ namespace DayRhythm
             Application.ThreadException += (s, e) => WriteCrashLog("ThreadException", e.Exception);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
 
-            using (Mutex singleInstance = new Mutex(true, @"Global\DayRhythm_Windows_SingleInstance", out bool createdNew))
+            using var wake = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\DayRhythm_Windows_Activate");
+            using var singleInstance = new Mutex(false, @"Local\DayRhythm_Windows_SingleInstance");
+            bool ownsMutex;
+            try { ownsMutex = singleInstance.WaitOne(0); }
+            catch (AbandonedMutexException) { ownsMutex = true; }
+            if (!ownsMutex)
             {
-                bool hasHandle = createdNew;
-                if (!hasHandle)
-                {
-                    try
-                    {
-                        hasHandle = singleInstance.WaitOne(TimeSpan.FromSeconds(8));
-                    }
-                    catch (AbandonedMutexException)
-                    {
-                        hasHandle = true;
-                    }
-                }
-
-                if (!hasHandle) return;
-
-                try
-                {
-                    Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-                    Application.EnableVisualStyles();
-                    Application.SetCompatibleTextRenderingDefault(false);
-
-                    bool startHidden = args != null && args.Any(a => string.Equals(a, "--background", StringComparison.OrdinalIgnoreCase));
-                    Application.Run(new MainForm(startHidden));
-                }
-                finally
-                {
-                    if (hasHandle)
-                    {
-                        try { singleInstance.ReleaseMutex(); } catch { }
-                    }
-                }
+                wake.Set();
+                return;
             }
+
+            try
+            {
+                Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+
+                bool startHidden = args != null && args.Any(a => string.Equals(a, "--background", StringComparison.OrdinalIgnoreCase));
+                using var form = new MainForm(startHidden);
+                RegisteredWaitHandle activation = null;
+                form.Load += (_, _) => activation = ThreadPool.RegisterWaitForSingleObject(
+                    wake, (_, _) => form.ActivateExistingInstance(), null, Timeout.Infinite, executeOnlyOnce: false);
+                try { Application.Run(form); }
+                finally { activation?.Unregister(null); }
+            }
+            finally { singleInstance.ReleaseMutex(); }
         }
 
         private static void WriteCrashLog(string kind, object error)

@@ -107,10 +107,10 @@ namespace DayRhythm
             catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException) { /* The form is closing. */ }
         }
 
-        internal void Refresh()
+        internal void Refresh(bool recheckSession = false)
         {
             if (!_started) return;
-            if (!_subscribed) ReadSessionLock();
+            if (recheckSession || !_subscribed) ReadSessionLock();
             bool presenting = _current.Presenting;
             try
             {

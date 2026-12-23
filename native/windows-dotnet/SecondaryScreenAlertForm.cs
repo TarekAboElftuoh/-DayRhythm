@@ -133,7 +133,7 @@ namespace DayRhythm
             TopmostGuard.Assert(this);
         }
 
-        public async Task LoadAsync(CoreWebView2Environment env, string wwwDir)
+        public async Task LoadAsync(CoreWebView2Environment env, string wwwDir, EventHandler<CoreWebView2ProcessFailedEventArgs> onProcessFailed, Action refreshPresence)
         {
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = ThemeBackColor(_payload.theme) };
             Controls.Add(_web);
@@ -145,6 +145,7 @@ namespace DayRhythm
             s.IsStatusBarEnabled = false;
             s.IsZoomControlEnabled = false;
             _web.CoreWebView2.SetVirtualHostNameToFolderMapping(AlertHost, wwwDir, CoreWebView2HostResourceAccessKind.Allow);
+            _web.CoreWebView2.ProcessFailed += onProcessFailed;
             _web.CoreWebView2.WebMessageReceived += OnWebMessage;
             // The page requests its data with "alert-ready" once its listener is attached.
             string themeQuery = IsSunTheme(_payload.theme) ? "&theme=sun" : "&theme=amoled";
@@ -152,7 +153,7 @@ namespace DayRhythm
 
             int seconds = _payload.durationSeconds > 0 ? Math.Min(_payload.durationSeconds, 60) : 60;
             _autoClose = new Timer { Interval = seconds * 1000 };
-            _autoClose.Tick += (_, __) => OnAlertTimeout();
+            _autoClose.Tick += (_, __) => { refreshPresence(); OnAlertTimeout(); };
             _autoClose.Start();
         }
 
@@ -196,34 +197,25 @@ namespace DayRhythm
             }
             catch { return; }
 
-            if (type == "alert-ready") { PostAlertState(); return; }
+            BeginInvoke(new Action(() => HandleWebMessage(type, minutes, height)));
+        }
 
+        private void HandleWebMessage(string type, int minutes, double height)
+        {
+            if (Disposing || IsDisposed) return;
+            if (type == "alert-ready") { PostAlertState(); return; }
             if (type == "alert-size")
             {
                 if (_compact && height > 0) { _cardHeightCssPx = height; Place(); }
                 return;
             }
 
-            if (_actionDone) return;
-            switch (type)
-            {
-                case "alert-primary":
-                    _actionDone = true;
-                    // One event with every id: the web completes the item and dismisses its occurrenceKey.
-                    _onDone?.Invoke(_payload);
-                    Close();
-                    break;
-                case "alert-snooze":
-                    _actionDone = true;
-                    _onSnoozed?.Invoke(_payload, minutes > 0 ? minutes : (_payload.snoozeMinutes > 0 ? _payload.snoozeMinutes : 5), false);
-                    Close();
-                    break;
-                case "alert-dismiss":
-                    _actionDone = true;
-                    _onDismissed?.Invoke(_payload.occurrenceKey ?? "");
-                    Close();
-                    break;
-            }
+            if (_actionDone || type is not ("alert-primary" or "alert-snooze" or "alert-dismiss")) return;
+            _actionDone = true;
+            if (type == "alert-primary") _onDone?.Invoke(_payload);
+            else if (type == "alert-dismiss") _onDismissed?.Invoke(_payload.occurrenceKey ?? "");
+            else _onSnoozed?.Invoke(_payload, minutes > 0 ? minutes : (_payload.snoozeMinutes > 0 ? _payload.snoozeMinutes : 5), false);
+            Close();
         }
 
         protected override void Dispose(bool disposing)

@@ -17,26 +17,37 @@ namespace DayRhythm
         private CancellationTokenSource _spircAccount;
         private ClientWebSocket _activeWs;
         private string _activeSpircUid;
-        private string _spircAuthToken;
         private bool _canSendSpircAlerts;
         private long? _lastPhoneFrameAt;
 
         internal void SetSpircAccount(string configuredUrl, string uid)
         {
-            _spircAccount?.Cancel();
-            _spircAccount?.Dispose();
-            _spircAccount = null;
-            AbortActiveWebSocket();
-
-            bool hasAccount = !string.IsNullOrEmpty(uid);
-            if (!hasAccount && string.IsNullOrWhiteSpace(configuredUrl))
+            if (_disposed) return;
+            var connection = ResolveSpircConnection(configuredUrl, uid);
+            CancellationTokenSource previous;
+            CancellationToken token = default;
+            lock (_recoveryLock)
             {
-                _onWsStatusChanged?.Invoke("متصل 24/7 (Firestore لحظي)");
-                return;
+                if (_disposed) return;
+                previous = _spircAccount;
+                _spircAccount = connection.HasValue ? CancellationTokenSource.CreateLinkedTokenSource(_updateToken) : null;
+                if (_spircAccount != null) token = _spircAccount.Token;
+                AbortActiveWebSocket();
+                _activeWs = null;
             }
+            CancelAndDispose(previous);
+            if (connection is { } next)
+                _ = Task.Run(() => RunPersistentWebSocketLoopAsync(next.Endpoint, next.Uid, next.CanSendAlerts, next.AuthToken, token));
+            else if (string.IsNullOrEmpty(uid) && string.IsNullOrWhiteSpace(configuredUrl))
+                _onWsStatusChanged?.Invoke("متصل 24/7 (Firestore لحظي)");
+        }
 
+        private static (Uri Endpoint, string Uid, bool CanSendAlerts, string AuthToken)? ResolveSpircConnection(string configuredUrl, string uid)
+        {
+            bool hasAccount = !string.IsNullOrEmpty(uid);
+            if (!hasAccount && string.IsNullOrWhiteSpace(configuredUrl)) return null;
             string url = string.IsNullOrWhiteSpace(configuredUrl) ? DefaultSpircEndpoint : configuredUrl;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var endpoint) || endpoint.Scheme is not ("ws" or "wss")) return;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var endpoint) || endpoint.Scheme is not ("ws" or "wss")) return null;
             var builder = new UriBuilder(endpoint);
             var query = HttpUtility.ParseQueryString(builder.Query);
             string tokenFromQuery = query["token"]?.Trim() ?? "";
@@ -53,24 +64,26 @@ namespace DayRhythm
                 if (!string.IsNullOrEmpty(tokenFromQuery)) builder.Query = query.ToString();
             }
             string configuredToken = AppConfig.GetSpircAuthToken(AppConfig.LoadSettings());
-            _spircAuthToken = !string.IsNullOrEmpty(configuredToken) ? configuredToken : tokenFromQuery;
-            bool canSendAlerts = hasAccount && endpoint.Scheme == "wss";
-            _spircAccount = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
-            CancellationToken token = _spircAccount.Token;
-            _ = Task.Run(() => RunPersistentWebSocketLoopAsync(builder.Uri, uid, canSendAlerts, token));
+            string authToken = !string.IsNullOrEmpty(configuredToken) ? configuredToken : tokenFromQuery;
+            return (builder.Uri, uid, hasAccount && endpoint.Scheme == "wss", authToken);
         }
 
         private void ForwardSpircFrame(ClientWebSocket ws, string uid, Uri endpoint, MemoryStream frame)
         {
             int length = (int)frame.Length;
             byte[] bytes = frame.GetBuffer();
-            if (SpircAlertFrames.IsPhoneTelemetry(bytes.AsSpan(0, length)))
+            bool phoneReconnected = false;
+            lock (_recoveryLock)
             {
-                lock (_recoveryLock)
+                if (!ReferenceEquals(ws, _activeWs)) return;
+                if (SpircAlertFrames.IsPhoneTelemetry(bytes.AsSpan(0, length)))
                 {
-                    if (ReferenceEquals(ws, _activeWs)) _lastPhoneFrameAt = Environment.TickCount64;
+                    long now = Environment.TickCount64;
+                    phoneReconnected = _lastPhoneFrameAt is not long seen || now - seen > PhoneReachabilityMs;
+                    _lastPhoneFrameAt = now;
                 }
             }
+            if (phoneReconnected) _onPhoneReachable?.Invoke();
             string b64 = Convert.ToBase64String(bytes, 0, length);
             _onWsMessageReceived?.Invoke(JsonSerializer.Serialize(new { uid, socketUrl = endpoint.AbsoluteUri, spircFrameB64 = b64 }));
         }
@@ -81,7 +94,7 @@ namespace DayRhythm
             lock (_recoveryLock)
             {
                 ws = _activeWs;
-                if (!_canSendSpircAlerts || string.IsNullOrEmpty(uid) || uid != _activeSpircUid
+                if (_disposed || !_canSendSpircAlerts || string.IsNullOrEmpty(uid) || uid != _activeSpircUid
                     || ws?.State != WebSocketState.Open) return false;
                 if (handoff && (_lastPhoneFrameAt is not long seen || Environment.TickCount64 - seen > PhoneReachabilityMs))
                     return false;
@@ -107,11 +120,13 @@ namespace DayRhythm
             await _spircSendGate.WaitAsync(token).ConfigureAwait(false);
             try
             {
+                ValueTask send;
                 lock (_recoveryLock)
                 {
-                    if (!ReferenceEquals(ws, _activeWs)) throw new OperationCanceledException();
+                    if (_disposed || !ReferenceEquals(ws, _activeWs)) throw new OperationCanceledException();
+                    send = ws.SendAsync(bytes.AsMemory(), type, true, token);
                 }
-                await ws.SendAsync(bytes.AsMemory(), type, true, token).ConfigureAwait(false);
+                await send.ConfigureAwait(false);
             }
             finally { _spircSendGate.Release(); }
         }

@@ -9,7 +9,6 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace DayRhythm
 {
-    // WebView2 renders capsule.html. The form owns the menu, dragging and monitor placement.
     internal sealed partial class DesktopCapsuleForm : Form
     {
         private const string CapsuleHost = "gen-lang-client-0625331922.web.app";
@@ -83,10 +82,7 @@ namespace DayRhythm
             }
         }
 
-        /// <summary>Loads capsule.html from the same web bundle (and WebView2 profile) as the main window.
-        /// Called by MainForm once its WebView2 environment exists, and again after an OTA update.
-        /// </summary>
-        public async Task AttachWebContentAsync(CoreWebView2Environment env, string wwwDir)
+        public async Task AttachWebContentAsync(CoreWebView2Environment env, string wwwDir, EventHandler<CoreWebView2ProcessFailedEventArgs> onProcessFailed)
         {
             if (IsDisposed) return;
             if (_web == null)
@@ -105,10 +101,11 @@ namespace DayRhythm
                 s.IsStatusBarEnabled = false;
                 s.IsZoomControlEnabled = false;
                 s.AreBrowserAcceleratorKeysEnabled = false;
+                _web.CoreWebView2.ProcessFailed += onProcessFailed;
                 _web.CoreWebView2.WebMessageReceived += OnWebMessage;
-                _web.CoreWebView2.NavigationCompleted += (_, __) =>
+                _web.CoreWebView2.NavigationCompleted += (_, args) =>
                 {
-                    _webReady = true;
+                    _webReady = args.IsSuccess;
                     PushStateToWeb();
                 };
             }
@@ -129,12 +126,16 @@ namespace DayRhythm
                 string raw = args.TryGetWebMessageAsString();
                 if (string.IsNullOrWhiteSpace(raw)) return;
                 using JsonDocument doc = JsonDocument.Parse(raw);
-                HandleWebMessage(doc.RootElement);
+                JsonElement message = doc.RootElement.Clone();
+                BeginInvoke(new Action(() => { if (!Disposing && !IsDisposed) HandleWebMessageSafely(message); }));
             }
-            catch
-            {
-                // ignore malformed messages
-            }
+            catch { /* Ignore malformed messages and closing handles. */ }
+        }
+
+        private void HandleWebMessageSafely(JsonElement msg)
+        {
+            try { HandleWebMessage(msg); }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException or ArgumentException or System.Collections.Generic.KeyNotFoundException) { }
         }
 
         private void HandleWebMessage(JsonElement msg)
@@ -162,11 +163,7 @@ namespace DayRhythm
                     _menuDismissTimer.Start();
                     break;
                 case "capsule-open":
-                    BeginInvoke(new Action(() =>
-                    {
-                        if (Disposing || IsDisposed || !IsHandleCreated) return;
-                        _onOpenMainWindow?.Invoke();
-                    }));
+                    _onOpenMainWindow?.Invoke();
                     break;
             }
         }
@@ -215,6 +212,8 @@ namespace DayRhythm
             SyncMenuCheckmarks();
             PushStateToWeb();
         }
+
+        internal void RefreshDisplayPlacement() => QueueDisplaySettle();
 
         public void ShowFloating()
         {
