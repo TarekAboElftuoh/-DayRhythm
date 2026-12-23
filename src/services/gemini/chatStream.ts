@@ -11,7 +11,8 @@ import { buildChatSystemInstruction, normalizeGeminiHistory } from './chatPrompt
 import { getGeminiChatTools } from './tools';
 import { formatFriendlyGeminiErrorAr } from './errorsAndStatus';
 import {
-  fetchGeminiChatNonStream, hasAnswer, postChatRound, withChatRoundTimeout, type ChatRoundRequest, type GeminiResponse,
+  fetchGeminiChatNonStream, hasAnswer, mergeUsageMetadata, postChatRound, withChatRoundTimeout,
+  type ChatRoundRequest, type GeminiResponse, type GeminiUsageMetadata,
 } from './chatShared';
 
 export async function readChatStream(request: ChatRoundRequest): Promise<GeminiModelPart[]> {
@@ -32,6 +33,7 @@ export async function readChatStream(request: ChatRoundRequest): Promise<GeminiM
     const reader = res.body.getReader();
     const decoder = new TextDecoder('utf-8');
     let buffer = '';
+    let seenCall = false;
     const processLine = (line: string) => {
       const trimmed = line.trim();
       if (!trimmed.startsWith('data:')) return;
@@ -44,9 +46,17 @@ export async function readChatStream(request: ChatRoundRequest): Promise<GeminiM
         return;
       }
       if (parsed.error) throw roundError(200, parsed.error);
+      if (parsed.usageMetadata) request.onUsageMetadata?.(parsed.usageMetadata);
       const candidate = parsed.candidates?.[0];
       request.onGroundingMetadata?.(candidate?.groundingMetadata);
-      parts.push(...(candidate?.content?.parts ?? []));
+      const chunkParts = candidate?.content?.parts ?? [];
+      if (chunkParts.some((p) => typeof p.functionCall?.name === 'string')) seenCall = true;
+      if (request.onTextDelta && !seenCall) {
+        for (const part of chunkParts) {
+          if (!part.thought && typeof part.text === 'string' && part.text) request.onTextDelta(part.text);
+        }
+      }
+      parts.push(...chunkParts);
     };
 
     try {
@@ -90,6 +100,7 @@ export async function apiStreamGeminiChatClient(
   ];
   const modelOrder = resolveGeminiModelOrder(route);
   const deadline = startedAt + GEMINI_CHAT_TOTAL_BUDGET_MS;
+  let totalUsage: GeminiUsageMetadata | undefined;
 
   try {
     const result = await runToolLoop({
@@ -118,11 +129,21 @@ export async function apiStreamGeminiChatClient(
             generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
             tools: getGeminiChatTools(includeRead && budget.remaining > 1),
           };
+          let roundUsage: GeminiUsageMetadata | undefined;
+          let streamedLive = false;
           try {
             const receive = retryAsJson ? fetchGeminiChatNonStream : readChatStream;
-            const parts = await receive({ body, apiKey, model, route, deadline, budget, signal: handlers.signal });
+            const parts = await receive({
+              body, apiKey, model, route, deadline, budget, signal: handlers.signal,
+              onUsageMetadata: (u) => { if (u) roundUsage = u; },
+              onTextDelta: retryAsJson ? undefined : (delta) => {
+                streamedLive = true;
+                handlers.onDelta(delta);
+              },
+            });
+            totalUsage = mergeUsageMetadata(totalUsage, roundUsage);
             rememberWorkingModel(route, model);
-            return { parts, model };
+            return { parts, model, streamed: streamedLive };
           } catch (error) {
             if (error instanceof GeminiBusyError) {
               quota.pause(model, error);
@@ -140,10 +161,11 @@ export async function apiStreamGeminiChatClient(
       },
     });
     if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    result.deltas.forEach((delta) => handlers.onDelta(delta));
+    if (!result.streamed) result.deltas.forEach((delta) => handlers.onDelta(delta));
     finalizeChatStreamResult({
       fullText: result.deltas.join(''), collectedFnCalls: result.proposals, payload, startedAt,
       memoriesAppliedCount, activeModelUsed: result.model, handlers, usedReadTools: result.usedReadTools,
+      usageMetadata: totalUsage,
     });
     return true;
   } catch (error) {

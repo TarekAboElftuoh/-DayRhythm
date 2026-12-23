@@ -23,6 +23,7 @@ export interface GeminiContent {
 export interface GeminiRound {
   parts: GeminiModelPart[];
   model: string;
+  streamed?: boolean;
 }
 
 type Call = NonNullable<GeminiModelPart['functionCall']>;
@@ -73,7 +74,7 @@ export async function runToolLoop(options: {
       if (!deltas.join('').trim() && proposals.size === 0 && hasReads) {
         deltas.push('بلغتُ حدّ قراءة البيانات لهذه الرسالة. جرّب طلبًا أكثر تحديدًا.');
       }
-      return { deltas, proposals: [...proposals.values()], model, usedReadTools: hop > 0 };
+      return { deltas, proposals: [...proposals.values()], model, usedReadTools: hop > 0, streamed: Boolean(round.streamed) };
     }
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const responses = await Promise.all(calls.map((call) => answerCall(call, context)));

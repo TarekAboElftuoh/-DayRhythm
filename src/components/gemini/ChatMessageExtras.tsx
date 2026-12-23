@@ -1,12 +1,33 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
-import { BookOpen, ChevronDown, ExternalLink, MapPin } from 'lucide-react';
-import { getUsedMemoriesForQuery } from '../../ai/memoryStore';
+import { BookOpen, ChevronDown, ExternalLink, HelpCircle, MapPin } from 'lucide-react';
+import { getUsedMemoriesForQuery, type AiMemoryKind } from '../../ai/memoryStore';
 import type { PersistedChatMessage } from '../../types/dayrhythm';
 import {
   acceptLearningOffer, dismissLearningOffer, getLearningOffer, subscribeLearningOffers,
 } from './assistantLearning';
 import { MemorySuggestionChip } from './MemorySuggestionChip';
+
+const MEMORY_KIND_AR: Record<AiMemoryKind, string> = {
+  rule: 'قاعدة', correction: 'تصحيح', preference: 'تفضيل', fact: 'معلومة',
+};
+
+export function appliedRulesForProposal(proposal: PersistedChatMessage['pendingProposal']): string[] {
+  if (!proposal) return [];
+  const rules: string[] = [];
+  if (proposal.actions?.length || proposal.taskActions?.length || proposal.habitActions?.length || proposal.creativeActions?.length) {
+    rules.push('احترام أوقات الصلاة والنوم والسحور والقيلولة ونوافذ الفراغ المتاحة.');
+  }
+  if (proposal.medicationActions?.length) rules.push('مراعاة مواعيد الجرعات وسياسة الصيام والفاصل الزمني الآمن.');
+  if (proposal.settingsPatchProposal || proposal.appSettings || proposal.profileUpdates) {
+    rules.push('تطبيق التعديل على الإعدادات المسموحة مع حماية إعدادات الصلاة.');
+  }
+  if (proposal.memoryActions?.length) rules.push('تحديث الذاكرة بموافقتك فقط وبما لا يتعارض مع الإعدادات الحية.');
+  if (proposal.hydrationActions?.length || proposal.focusActions?.length || proposal.alarmActions?.length || proposal.shieldActions?.length || proposal.ritualActions?.length) {
+    rules.push('تنفيذ إجراءات المتابعة اليومية بعد تأكيدك المباشر.');
+  }
+  return rules.length > 0 ? rules : ['مراجعة التعديل المقترح محلياً قبل تنفيذه بموافقتك.'];
+}
 
 const LocalLearningOfferChip: React.FC<{ id: string }> = ({ id }) => {
   const offer = useSyncExternalStore(
@@ -33,11 +54,17 @@ const LocalLearningOfferChip: React.FC<{ id: string }> = ({ id }) => {
   );
 };
 
-const MemoriesUsedLine: React.FC<{ query?: string }> = ({ query }) => {
+const SuggestionRationaleLine: React.FC<{
+  query?: string;
+  proposal?: PersistedChatMessage['pendingProposal'];
+}> = ({ query, proposal }) => {
   const [expanded, setExpanded] = useState(false);
   const reduce = useReducedMotion();
   const used = getUsedMemoriesForQuery(query);
-  if (used.length === 0) return null;
+  const rules = appliedRulesForProposal(proposal);
+  if (used.length === 0 && rules.length === 0) return null;
+
+  const isSuggestion = rules.length > 0;
 
   return (
     <div dir="rtl" className="mt-2 pt-1.5 border-t border-hairline">
@@ -45,11 +72,26 @@ const MemoriesUsedLine: React.FC<{ query?: string }> = ({ query }) => {
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
-        className="dr-press dr-press--chip inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1.5 rounded-lg px-1.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
+        className="dr-press dr-press--chip inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1.5 rounded-lg px-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
       >
-        <BookOpen strokeWidth={1.75} className="size-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+        {isSuggestion ? (
+          <HelpCircle strokeWidth={1.75} className="size-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+        ) : (
+          <BookOpen strokeWidth={1.75} className="size-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+        )}
         <span>
-          ذكريات مستخدمة (<bdi dir="ltr">{used.length}</bdi>)
+          {isSuggestion ? (
+            <>
+              ليه؟
+              {used.length > 0 && (
+                <> · ذكريات (<bdi dir="ltr">{used.length}</bdi>)</>
+              )}
+            </>
+          ) : (
+            <>
+              ذكريات مستخدمة (<bdi dir="ltr">{used.length}</bdi>)
+            </>
+          )}
         </span>
         <ChevronDown
           strokeWidth={1.75}
@@ -59,23 +101,43 @@ const MemoriesUsedLine: React.FC<{ query?: string }> = ({ query }) => {
       </button>
       <AnimatePresence initial={false}>
         {expanded && (
-          <m.ul
-            key="memories-used-list"
+          <m.div
+            key="suggestion-rationale-body"
             initial={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
             transition={{ duration: 0.18 }}
-            className="mt-1.5 space-y-1 overflow-hidden ps-2"
+            className="mt-1.5 space-y-1.5 overflow-hidden ps-2"
           >
-            {used.map((mem) => (
-              <li
-                key={mem.id}
-                className="rounded-lg border border-hairline bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] leading-snug text-ink break-words"
-              >
-                <bdi>{mem.text}</bdi>
-              </li>
-            ))}
-          </m.ul>
+            {rules.length > 0 && (
+              <ul className="space-y-1">
+                {rules.map((rule, idx) => (
+                  <li
+                    key={idx}
+                    className="rounded-lg border border-hairline bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] leading-snug text-[var(--text-muted)] break-words"
+                  >
+                    <span className="font-semibold text-ink">القاعدة: </span>
+                    {rule}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {used.length > 0 && (
+              <ul className="space-y-1">
+                {used.map((mem) => (
+                  <li
+                    key={mem.id}
+                    className="rounded-lg border border-hairline bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] leading-snug text-ink break-words"
+                  >
+                    <span className="me-1.5 inline-block rounded bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 text-[11px] font-medium text-[var(--dr-aqua)]">
+                      {MEMORY_KIND_AR[mem.kind]}
+                    </span>
+                    <bdi>{mem.text}</bdi>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </m.div>
         )}
       </AnimatePresence>
     </div>
@@ -96,7 +158,7 @@ export const ChatMessageExtras: React.FC<{
   return (
     <>
       {msg.role === 'model' && !msg.error && msg.id !== 'welcome-1' && (
-        <MemoriesUsedLine query={msg.retryPrompt || prevUserMsg?.text} />
+        <SuggestionRationaleLine query={msg.retryPrompt || prevUserMsg?.text} proposal={msg.pendingProposal} />
       )}
       {msg.pendingProposal?.status === 'confirmed' && <LocalLearningOfferChip id={msg.id} />}
       {msg.places && msg.places.length > 0 && (

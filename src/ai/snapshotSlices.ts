@@ -53,30 +53,20 @@ registerSnapshotSlice('meds', (c) => {
 registerSnapshotSlice('sun', (c) =>
   (c.payload.habits ?? [])
     .filter((h) => h.status === 'active' && String(h.anchor).toLowerCase().includes('sun'))
-    .map((h) => ({ id: h.id, title: h.title, at: h.resolvedTimeLabel, done: Boolean(h.completedToday), blocked: h.skippedReasonAr }))
+    .map((h) => ({ id: h.id, t: h.title.slice(0, 24), at: h.resolvedTimeLabel, done: Boolean(h.completedToday) }))
 , 5);
 
-registerSnapshotSlice('habits', (c) =>
-  (c.payload.habits ?? [])
-    .filter((h) => h.status === 'active' && !String(h.anchor).toLowerCase().includes('sun'))
-    .slice(0, 12)
-    .map((h) => ({ id: h.id, title: h.title, at: h.resolvedTimeLabel, done: Boolean(h.completedToday), blocked: h.skippedReasonAr }))
-, 6);
-
-registerSnapshotSlice('next24h', (c) => {
+// Avoid duplicating full habits/events/tasks arrays already summarized in the prompt or available via read tools.
+registerSnapshotSlice('counts', (c) => {
   const from = c.now.getTime();
-  const to = from + 24 * 3600_000;
-  return (c.payload.calendarEvents ?? [])
-    .map((e) => ({ e, s: new Date(e.start).getTime(), en: new Date(e.end || e.start).getTime() }))
-    .filter((x) => !Number.isNaN(x.s) && x.en >= from && x.s <= to)
-    .sort((a, b) => a.s - b.s)
-    .slice(0, 20)
-    .map(({ e }) => ({ id: e.id, t: e.summary.slice(0, 40), s: e.start.slice(0, 16), e: e.end?.slice(11, 16) }));
-}, 7);
-
-registerSnapshotSlice('tasks', (c) =>
-  (c.payload.tasks ?? []).filter((t) => t.status !== 'completed').slice(0, 10).map((t) => ({ id: t.id, t: t.title.slice(0, 40), due: t.due?.slice(0, 10) }))
-, 8);
+  const upcomingEvents = (c.payload.calendarEvents ?? []).filter((e) => {
+    const en = new Date(e.end || e.start).getTime();
+    return Number.isNaN(en) || en >= from;
+  }).length;
+  const openTasks = (c.payload.tasks ?? []).filter((t) => t.status !== 'completed').length;
+  const activeHabits = (c.payload.habits ?? []).filter((h) => h.status === 'active').length;
+  return upcomingEvents || openTasks || activeHabits ? { upcomingEvents, openTasks, activeHabits } : undefined;
+}, 6);
 
 registerSnapshotSlice('weather', ({ payload, now }) => {
   const day = payload.localReadState?.day;

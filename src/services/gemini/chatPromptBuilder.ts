@@ -13,6 +13,10 @@ import { getLiveSnapshotObject } from '../../ai/liveSnapshot';
 import { retrieveRelevantMemories } from '../../ai/memoryStore';
 import { ADVISOR_PROMPT_AR } from '../../ai/advisorPrompt';
 
+const SETTINGS_HINT_RE = /(?:إعداد|اعداد|نوم|استيقاظ|صيام|مياه|ماء|هادئ|اجتماع|سفر|صمت|بطارية|شحن|تنبيه|كبسولة|ثيم|مظهر|شمس|لغة|صوت|اهتزاز|درع|شاشة|ويندوز|موقع|مدينة|عمل|شغل|تركيز|شعار|setting|sleep|fast|water|quiet|travel|theme|sound|focus|shield|battery|capsule|window|location|profile)/i;
+const DAY_NAMES_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+const STATIC_PREFIX = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\n${ADVISOR_PROMPT_AR}`;
+
 export function buildChatSystemInstruction(
   payload: ChatRequestPayload,
   options?: { lean?: boolean }
@@ -20,102 +24,94 @@ export function buildChatSystemInstruction(
   systemInstruction: string;
   memoriesAppliedCount: number;
 } {
-  // Plain chat does not need the calendar/tasks/meds dumps: they only add prefill latency.
   const lean = Boolean(options?.lean);
   const zone = zoneOfSnapshot(payload.settingsSnapshot);
   const todayIso = getActiveTodayIso(zone), now12 = getActiveNowTime12(zone);
-  const dayNamesAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const userText = payload.message || '';
 
   const legacyMemories = Array.isArray(payload.memories)
     ? payload.memories.filter((m) => m && typeof m.ruleText === 'string' && m.ruleText.trim().length > 0)
     : [];
-  const liveSnapshot = getLiveSnapshotObject(payload, { todayIso: todayIso });
-  // Relevance-ranked (cloud structured + legacy flat) instead of a blind first-20 dump.
+  const liveSnapshot = getLiveSnapshotObject(payload, { todayIso });
   const memoriesArr = retrieveRelevantMemories(
-    payload.message || '',
+    userText,
     liveSnapshot,
-    lean ? 6 : 12,
+    lean ? 6 : 10,
     legacyMemories as Array<{ id: string; ruleText: string; source: 'user' | 'gemini' | 'system_seed' }>
   );
 
   const memoriesBlock =
     memoriesArr.length > 0
-      ? `\n\n=== ذاكرة المستخدم (الأكثر صلة) ===\n${memoriesArr
-          .map((m, idx) => `${idx + 1}. [id=${m.id.replace(/^legacy_/, '')}|${m.kind}] ${m.text.slice(0, 180)}`)
+      ? `\n\n=== الذاكرة ===\n${memoriesArr
+          .map((m, idx) => `${idx + 1}. [${m.id.replace(/^legacy_/, '')}|${m.kind}] ${m.text.slice(0, 160)}`)
           .join('\n')}`
       : '';
 
-  // The fetched window starts YESTERDAY, and a full routine is ~20 events/day, so the old
-  // `.slice(0, 18)` only ever showed Gemini yesterday's events. Send what is still ahead, with dates.
-  // Events the user names in the message are always included, so Gemini never has to guess an id.
   const nowMs = Date.now();
-  const userText = payload.message || '';
   const allUpcoming = (Array.isArray(payload.calendarEvents) ? payload.calendarEvents : [])
     .filter((e) => {
       const endMs = new Date(e.end || e.start).getTime();
       return Number.isNaN(endMs) || endMs >= nowMs;
     })
     .sort((a, b) => String(a.start).localeCompare(String(b.start)));
-  const mentioned = allUpcoming.filter((e) => {
+  const mentionedEvents = allUpcoming.filter((e) => {
     const s = (e.summary || '').trim();
     return s.length >= 2 && userText.includes(s);
   });
-  const upcomingEvents = [...mentioned, ...allUpcoming.filter((e) => !mentioned.includes(e))]
-    .slice(0, 45)
+  const upcomingEvents = [...mentionedEvents, ...allUpcoming.filter((e) => !mentionedEvents.includes(e))]
+    .slice(0, 10)
     .sort((a, b) => String(a.start).localeCompare(String(b.start)));
+  const hiddenEvents = allUpcoming.length - upcomingEvents.length;
   const eventsListText =
     !lean && upcomingEvents.length > 0
-      ? `\n\nأحداث Google Calendar القادمة (من الآن):\n${upcomingEvents
+      ? `\n\nالأحداث القادمة:\n${upcomingEvents
           .map(
             (e) =>
-              `- [id=${e.id}${e.calendarId ? `|cal=${e.calendarId}` : ''}] ${e.summary} | ${String(e.start).slice(0, 10)} ${formatServerIsoTo12h(e.start)}${e.end ? `–${formatServerIsoTo12h(e.end)}` : ''}`
+              `- [${e.id}${e.calendarId ? `|${e.calendarId}` : ''}] ${e.summary.slice(0, 48)} | ${String(e.start).slice(0, 10)} ${formatServerIsoTo12h(e.start)}${e.end ? `–${formatServerIsoTo12h(e.end)}` : ''}`
           )
-          .join('\n')}`
+          .join('\n')}${hiddenEvents > 0 ? `\n(+${hiddenEvents} أخرى؛ استخدم get_day أو search_items)` : ''}`
       : '';
 
+  const allTasks = Array.isArray(payload.tasks) ? payload.tasks : [];
+  const sortedTasks = [...allTasks].sort((a, b) => Number(a.status === 'completed') - Number(b.status === 'completed'));
+  const shownTasks = sortedTasks.slice(0, 8);
+  const hiddenTasks = allTasks.length - shownTasks.length;
   const tasksListText =
-    !lean && Array.isArray(payload.tasks) && payload.tasks.length > 0
-      ? `\n\nمهام Google Tasks:\n${[...payload.tasks]
-          // open tasks first; completed ones only fill the remaining slots
-          .sort((a, b) => Number(a.status === 'completed') - Number(b.status === 'completed'))
-          .slice(0, 15)
+    !lean && shownTasks.length > 0
+      ? `\n\nالمهام:\n${shownTasks
           .map(
             (t) =>
-              `- [taskId=${t.id}|list=${t.taskListId}] ${t.title} | ${t.status === 'completed' ? 'مكتملة' : 'قيد التنفيذ'}${t.due ? ` | ${t.due.slice(0, 10)}` : ''}`
+              `- [${t.id}|${t.taskListId}] ${t.title.slice(0, 48)}${t.status === 'completed' ? ' ✓' : ''}${t.due ? ` (${t.due.slice(0, 10)})` : ''}`
           )
-          .join('\n')}`
+          .join('\n')}${hiddenTasks > 0 ? `\n(+${hiddenTasks} أخرى؛ استخدم get_day أو search_items)` : ''}`
       : '';
 
   const medsListText =
     !lean && Array.isArray(payload.medications) && payload.medications.length > 0
-      ? `\n\nقائمة العلاجات والمكملات الحالية:\n${payload.medications
+      ? `\n\nالأدوية:\n${payload.medications
           .map((m) => {
-            const doses =
-              Array.isArray(m.times24) && m.times24.length > 0
-                ? m.times24.join(', ')
-                : m.time24 || 'بدون ميعاد محدد بعد';
-            const daysStr =
-              Array.isArray(m.daysOfWeek) && m.daysOfWeek.length > 0
-                ? `أيام: ${m.daysOfWeek.map((d) => dayNamesAr[d] ?? d).join('، ')}`
-                : 'يومياً';
-            const courseStr = m.courseEndDate ? ` | ينتهي الكورس: ${m.courseEndDate}` : '';
-            const refillStr =
-              typeof m.remainingDoses === 'number' && m.remainingDoses >= 0
-                ? ` | المتبقي: ${m.remainingDoses}${typeof m.totalDoses === 'number' && m.totalDoses > 0 ? `/${m.totalDoses}` : ''} جرعة (تنبيه قبل ${m.refillAlertDays ?? 3} أيام)`
-                : '';
-            return `- [medicationId=${m.id}] ${m.name} | المواعيد: ${doses} | التكرار: ${daysStr} | سياسة الصيام: ${m.fastingPolicy ?? 'auto-nearest'}${courseStr}${refillStr}${m.doseNote ? ` | ${m.doseNote}` : ''} | حالة اليوم: ${m.takenToday ? 'تم التناول ✓' : m.takenDosesToday && m.takenDosesToday.length > 0 ? `أُخذ (${m.takenDosesToday.join(', ')})` : 'لم يُؤخذ بعد'}`;
+            const doses = Array.isArray(m.times24) && m.times24.length > 0 ? m.times24.join(',') : m.time24 || 'غير محدد';
+            const days = Array.isArray(m.daysOfWeek) && m.daysOfWeek.length > 0
+              ? m.daysOfWeek.map((d) => DAY_NAMES_AR[d] ?? d).join('،')
+              : 'يومياً';
+            const policy = m.fastingPolicy && m.fastingPolicy !== 'auto-nearest' ? ` | صيام:${m.fastingPolicy}` : '';
+            const course = m.courseEndDate ? ` | حتى:${m.courseEndDate}` : '';
+            const refill = typeof m.remainingDoses === 'number' && m.remainingDoses >= 0
+              ? ` | متبقي:${m.remainingDoses}${typeof m.totalDoses === 'number' && m.totalDoses > 0 ? `/${m.totalDoses}` : ''}`
+              : '';
+            const status = m.takenToday ? 'تم ✓' : m.takenDosesToday?.length ? `أُخذ(${m.takenDosesToday.join(',')})` : 'لم يؤخذ';
+            return `- [${m.id}] ${m.name} | ${doses} | ${days}${policy}${course}${refill}${m.doseNote ? ` | ${m.doseNote}` : ''} | ${status}`;
           })
           .join('\n')}`
       : '';
 
+  const allCreative = Array.isArray(payload.creativeActivities) ? payload.creativeActivities : [];
   const creativeListText =
-    !lean && Array.isArray(payload.creativeActivities) && payload.creativeActivities.length > 0
-      ? `\n\nالأنشطة الإبداعية والهوايات المسجلة:\n${payload.creativeActivities
-          .map((a) => {
-            const cadAr = a.cadence === 'daily' ? 'يومي' : a.cadence === 'monthly' ? 'شهري' : 'أسبوعي';
-            return `- [activityId=${a.id}] ${a.emoji ?? '🎨'} ${a.name} | (${cadAr}: ${a.sessionsInPeriod ?? a.sessionsThisWeek}/${a.goalCount ?? a.weeklyGoalSessions}) | المدة: ${a.sessionMinutes} د${a.expiresOnDate ? ` | حتى ${a.expiresOnDate}` : ''}${a.scheduledTime24 ? ` | موعد مجدول: ${a.scheduledTime24}` : ''} | اليوم: ${a.completedToday ? 'أُنجز ✓' : 'لم يُنجز بعد'}`;
-          })
-          .join('\n')}`
+    !lean && allCreative.length > 0
+      ? `\n\nالهوايات:\n${allCreative
+          .slice(0, 6)
+          .map((a) => `- [${a.id}] ${a.name} (${a.sessionsInPeriod ?? a.sessionsThisWeek}/${a.goalCount ?? a.weeklyGoalSessions}) ${a.sessionMinutes}د${a.scheduledTime24 ? ` @${a.scheduledTime24}` : ''}${a.completedToday ? ' ✓' : ''}`)
+          .join('\n')}${allCreative.length > 6 ? `\n(+${allCreative.length - 6}؛ استخدم get_day)` : ''}`
       : '';
 
   const habitsList = Array.isArray(payload.habits) ? payload.habits : [];
@@ -123,61 +119,46 @@ export function buildChatSystemInstruction(
   const plannedHabits = habitsList.filter((h) => h.status === 'planned');
   const habitsBlockText =
     habitsList.length > 0
-      ? `\n\n=== العادات الديناميكية (حالية ومستقبلية) ===${
+      ? `\n\n=== العادات ===${
           activeHabits.length > 0
-            ? `\nالعادات الحالية اليوم (active):\n${activeHabits
+            ? `\nنشطة:\n${activeHabits
                 .map((h) => {
                   const anchorLabel = DYNAMIC_HABIT_ANCHOR_LABELS[h.anchor]?.labelAr ?? h.anchor;
-                  const slotInfo = h.skippedReasonAr
-                    // Due but unplaced is not the same as not scheduled today.
-                    ? `${h.isFlexibleUnplaced ? 'مجدولة اليوم لكن غير موظفة' : 'الحالة اليوم'}: ${h.skippedReasonAr}`
+                  const slot = h.skippedReasonAr
+                    ? `${h.isFlexibleUnplaced ? 'غير موظفة' : 'متخطاة'}: ${h.skippedReasonAr}`
                     : h.resolvedTimeLabel
-                      ? `الموعد اليوم: ${h.resolvedTimeLabel}${h.isFallbackSlot ? ' (بديل متاح)' : ''}`
-                      : h.isFlexibleUnplaced
-                        ? 'الموعد اليوم: مرن حسب التفرغ'
-                        : 'الموعد اليوم: غير محدد';
-                  return `- [habitId=${h.id}] ${h.title} | المرتكز: ${anchorLabel} | المدة: ${h.durationMin} د | ${slotInfo} | الإنجاز اليوم: ${h.completedToday ? 'تم ✓' : 'لم يُنجز بعد'}`;
+                      ? `${h.resolvedTimeLabel}${h.isFallbackSlot ? ' (بديل)' : ''}`
+                      : h.isFlexibleUnplaced ? 'مرن' : 'غير محدد';
+                  return `- [habitId=${h.id}] ${h.title} | ${anchorLabel} | ${h.durationMin} د | ${slot}${h.completedToday ? ' | تم ✓' : ''}`;
                 })
                 .join('\n')}`
             : ''
         }${
           plannedHabits.length > 0
-            ? `\nالعادات المستقبلية المؤجلة (planned — غير مفعّلة في جدول اليوم):\n${plannedHabits
-                .map((h) => {
-                  const anchorLabel = DYNAMIC_HABIT_ANCHOR_LABELS[h.anchor]?.labelAr ?? h.anchor;
-                  return `- [habitId=${h.id}] ${h.title} | المرتكز المقترح: ${anchorLabel} | المدة: ${h.durationMin} د | الحالة: مستقبلية (planned)`;
-                })
+            ? `\nمستقبلية (planned):\n${plannedHabits
+                .map((h) => `- [habitId=${h.id}] ${h.title} | ${DYNAMIC_HABIT_ANCHOR_LABELS[h.anchor]?.labelAr ?? h.anchor} | ${h.durationMin} د | planned`)
                 .join('\n')}`
             : ''
         }`
       : '';
 
   const longTermArchiveBlock =
-    !lean &&
-    typeof payload.longTermChatContext === 'string' &&
-    payload.longTermChatContext.trim().length > 0
-      ? `\n\n=== مقتطفات مرجعية سابقة ===\n${payload.longTermChatContext.trim().slice(0, 1400)}`
+    !lean && typeof payload.longTermChatContext === 'string' && payload.longTermChatContext.trim().length > 0
+      ? `\n\n=== مقتطفات سابقة ===\n${payload.longTermChatContext.trim().slice(0, 500)}`
       : '';
 
   const settingsSchemaBlock =
-    !lean && payload.settingsSnapshot?.lifeProfile
-      ? `\n\n${formatSettingsSchemaForGemini(
-          payload.settingsSnapshot.lifeProfile,
-          payload.settingsSnapshot
-        )}`
+    !lean && payload.settingsSnapshot?.lifeProfile && SETTINGS_HINT_RE.test(userText)
+      ? `\n\n${formatSettingsSchemaForGemini(payload.settingsSnapshot.lifeProfile, payload.settingsSnapshot)}`
       : '';
 
   const seasonalAndFreeWindowsBlock = buildProtectedAndFreeWindowsBlock(payload, todayIso);
-
-  const liveSnapshotBlock = `
-
-=== LIVE_STATE (JSON) ===
-${JSON.stringify(liveSnapshot)}`;
-
+  const liveSnapshotBlock = `\n\n=== LIVE_STATE (JSON) ===\n${JSON.stringify(liveSnapshot)}`;
   const contextText = promptContext(payload, lean);
-  const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayIso} | الوقت الآن: ${now12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.
+  const contextSection = contextText ? `\n\n=== السياق ===\n${contextText}` : '';
 
-${ADVISOR_PROMPT_AR}${memoriesBlock}${longTermArchiveBlock}\n\n=== الدستور والسياق ===\n${contextText}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${liveSnapshotBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
+  // Static instructions first for Gemini implicit prefix caching; dynamic data follows.
+  const systemInstruction = `${STATIC_PREFIX}\n\nالتاريخ: ${todayIso} | الوقت الآن: ${now12} | أجب باختصار مباشر؛ استخدم أدوات القراءة (get_day, search_items, get_settings) عند الحاجة لتفاصيل إضافية.${memoriesBlock}${longTermArchiveBlock}${contextSection}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${liveSnapshotBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;
 
   return { systemInstruction, memoriesAppliedCount: memoriesArr.length };
 }
@@ -191,26 +172,17 @@ export function normalizeGeminiHistory(
     if (!item || (item.role !== 'user' && item.role !== 'model')) continue;
     const text = typeof item.text === 'string' ? cleanDisplayMessageText(item.text).trim() : '';
     if (!text) continue;
-    if (merged.length === 0 && item.role !== 'user') {
-      continue;
-    }
+    if (merged.length === 0 && item.role !== 'user') continue;
     const prev = merged[merged.length - 1];
     if (prev && prev.role === item.role) {
-      prev.text = `${prev.text}\n\n${text}`.slice(0, 1200);
+      prev.text = `${prev.text}\n\n${text}`.slice(0, 800);
     } else {
-      merged.push({ role: item.role, text: text.slice(0, 1200) });
+      merged.push({ role: item.role, text: text.slice(0, 800) });
     }
   }
-  const recent = merged.slice(-10);
-  while (recent.length > 0 && recent[0].role !== 'user') {
-    recent.shift();
-  }
-  while (recent.length > 0 && recent[recent.length - 1].role === 'user') {
-    recent.pop();
-  }
-  return recent.map((h) => ({
-    role: h.role,
-    parts: [{ text: h.text }],
-  }));
+  const recent = merged.slice(-8);
+  while (recent.length > 0 && recent[0].role !== 'user') recent.shift();
+  while (recent.length > 0 && recent[recent.length - 1].role === 'user') recent.pop();
+  return recent.map((h) => ({ role: h.role, parts: [{ text: h.text }] }));
 }
 

@@ -2,8 +2,17 @@ import { roundError, type GeminiFailure } from './quotaState';
 import type { GeminiModelPart } from '../../ai/toolLoop';
 import { GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, withModelConfig, type GeminiRoute } from './config';
 
+export interface GeminiUsageMetadata {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  totalTokenCount?: number;
+  cachedContentTokenCount?: number;
+  thoughtsTokenCount?: number;
+}
+
 export interface GeminiResponse {
   candidates?: Array<{ content?: { parts?: GeminiModelPart[] }; groundingMetadata?: unknown }>;
+  usageMetadata?: GeminiUsageMetadata;
   error?: GeminiFailure;
 }
 
@@ -16,6 +25,34 @@ export interface ChatRoundRequest {
   budget?: { remaining: number };
   signal?: AbortSignal;
   onGroundingMetadata?: (metadata: unknown) => void;
+  onUsageMetadata?: (usage: GeminiUsageMetadata | undefined) => void;
+  onTextDelta?: (text: string) => void;
+}
+
+let lastChatUsage: GeminiUsageMetadata | undefined;
+
+export function recordLastChatUsage(usage: GeminiUsageMetadata | undefined): void {
+  if (usage) lastChatUsage = usage;
+}
+
+export function getLastChatUsage(): GeminiUsageMetadata | undefined {
+  return lastChatUsage;
+}
+
+export function mergeUsageMetadata(
+  a: GeminiUsageMetadata | undefined,
+  b: GeminiUsageMetadata | undefined,
+): GeminiUsageMetadata | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const add = (x?: number, y?: number) => (x === undefined && y === undefined ? undefined : (x ?? 0) + (y ?? 0));
+  return {
+    promptTokenCount: add(a.promptTokenCount, b.promptTokenCount),
+    candidatesTokenCount: add(a.candidatesTokenCount, b.candidatesTokenCount),
+    totalTokenCount: add(a.totalTokenCount, b.totalTokenCount),
+    cachedContentTokenCount: add(a.cachedContentTokenCount, b.cachedContentTokenCount),
+    thoughtsTokenCount: add(a.thoughtsTokenCount, b.thoughtsTokenCount),
+  };
 }
 
 export function postChatRound(request: ChatRoundRequest, signal: AbortSignal, stream: boolean, thinking: boolean) {
@@ -62,6 +99,7 @@ export async function fetchGeminiChatNonStream(request: ChatRoundRequest): Promi
     if (!res.ok || data.error) throw roundError(res.status, data.error);
     const candidate = data.candidates?.[0];
     request.onGroundingMetadata?.(candidate?.groundingMetadata);
+    request.onUsageMetadata?.(data.usageMetadata);
     const parts = candidate?.content?.parts ?? [];
     if (!hasAnswer(parts)) throw new Error('Empty Gemini response');
     return parts;

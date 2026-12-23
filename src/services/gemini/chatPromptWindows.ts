@@ -1,5 +1,5 @@
 import { DEFAULT_TZ, calculateEgyptianPrayerTimes, formatMinutes12h } from '../../engines/prayerEngine';
-import { computeDailyRhythmPlan, formatDurationAr } from '../../engines/lifeRhythmEngine';
+import { computeDailyRhythmPlan } from '../../engines/lifeRhythmEngine';
 import type { ChatRequestPayload } from './config';
 import { sleepContextFor } from '../../app/sleepContext';
 
@@ -17,7 +17,7 @@ export function buildProtectedAndFreeWindowsBlock(payload: ChatRequestPayload, t
       ? resolvedFreeWindows
           .map(
             (w) =>
-              `- [${w.label}] ${formatMinutes12h(w.startMin, 'ar')} – ${formatMinutes12h(w.endMin, 'ar')} (${formatDurationAr(w.durationMin)} / ${w.durationMin} د)`
+              `- [${w.label}] ${formatMinutes12h(w.startMin, 'ar')} – ${formatMinutes12h(w.endMin, 'ar')} (${w.durationMin} د)`
           )
           .join('\n')
       : '';
@@ -51,30 +51,28 @@ export function buildProtectedAndFreeWindowsBlock(payload: ChatRequestPayload, t
     const windDownStart =
       planToday.seasonalSleep?.windDownStartMin ?? Math.max(planToday.wakeMin, planToday.bedtimeMin - 55);
     const protectedParts = [
-      `- النوم الليلي المحمي: ${formatMinutes12h(planToday.bedtimeMin, 'ar')} – ${formatMinutes12h(planToday.wakeMin, 'ar')}`,
-      `- نطاق التهدئة (Wind-Down Zone — ممنوع العمل العميق والرياضة): ${formatMinutes12h(windDownStart, 'ar')} – ${formatMinutes12h(planToday.bedtimeMin, 'ar')}`,
+      `- النوم: ${formatMinutes12h(planToday.bedtimeMin, 'ar')} – ${formatMinutes12h(planToday.wakeMin, 'ar')}`,
+      `- التهدئة (Wind-Down): ${formatMinutes12h(windDownStart, 'ar')} – ${formatMinutes12h(planToday.bedtimeMin, 'ar')}`,
     ];
     if (planToday.suhoorStartMin !== null) {
       const fajrMin = prayersToday.find((p) => p.id === 'fajr')?.adhanMinutes ?? planToday.wakeMin;
       protectedParts.push(
-        `- السحور المحمي: ${formatMinutes12h(planToday.suhoorStartMin, 'ar')} – ${formatMinutes12h(fajrMin, 'ar')}`
+        `- السحور: ${formatMinutes12h(planToday.suhoorStartMin, 'ar')} – ${formatMinutes12h(fajrMin, 'ar')}`
       );
     }
     if (planToday.qailulahStartMin !== null && planToday.qailulahDurationMin > 0) {
       protectedParts.push(
-        `- القيلولة التعويضية المحمية: ${formatMinutes12h(planToday.qailulahStartMin, 'ar')} – ${formatMinutes12h(planToday.qailulahStartMin + planToday.qailulahDurationMin, 'ar')}`
+        `- القيلولة: ${formatMinutes12h(planToday.qailulahStartMin, 'ar')} – ${formatMinutes12h(planToday.qailulahStartMin + planToday.qailulahDurationMin, 'ar')}`
       );
     }
-    protectedWindowsLines = `\nالأوقات المحمية (ممنوع الجدولة فيها قطعياً):\n${protectedParts.join('\n')}`;
+    protectedWindowsLines = `\nمحمي (ممنوع الجدولة):\n${protectedParts.join('\n')}`;
   }
 
   return seasonalModeTag || freeWindowsLines || protectedWindowsLines
-    ? `\n\n=== نوافذ الفراغ اليوم ووضع النوم الموسمي ===${
-        seasonalModeTag ? `\nوضع النوم الموسمي النشط: ${seasonalModeTag}` : ''
+    ? `\n\n=== النوافذ اليوم ===${
+        seasonalModeTag ? `\nوضع النوم: ${seasonalModeTag}` : ''
       }${protectedWindowsLines}${
-        freeWindowsLines
-          ? `\nfreeWindows (نوافذ الفراغ المتاحة بين الاستيقاظ والنوم — خالية من الصلوات والنوم والسحور والقيلولة وأحداث التقويم):\n${freeWindowsLines}`
-          : ''
+        freeWindowsLines ? `\nfreeWindows:\n${freeWindowsLines}` : ''
       }`
     : '';
 }

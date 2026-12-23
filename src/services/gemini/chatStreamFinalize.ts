@@ -1,4 +1,5 @@
 import type { ChatRequestPayload, ChatStreamHandlers } from './config';
+import { recordLastChatUsage, type GeminiUsageMetadata } from './chatShared';
 import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/proposalExtractor';
 import { sanitizeGeminiOutputText, type GeminiFunctionCall } from '../geminiSanitizer/callParser';
 import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateScheduleProposal';
@@ -11,9 +12,11 @@ export function finalizeChatStreamResult(params: {
   memoriesAppliedCount: number;
   activeModelUsed: string;
   usedReadTools: boolean;
+  usageMetadata?: GeminiUsageMetadata;
   handlers: ChatStreamHandlers;
 }): void {
   const { fullText, collectedFnCalls, payload, startedAt, memoriesAppliedCount, activeModelUsed, handlers } = params;
+  recordLastChatUsage(params.usageMetadata);
   const sanitized = sanitizeGeminiOutputText(fullText, collectedFnCalls);
   const rawProposal = extractPendingProposalFromFunctionCalls(sanitized.recoveredFnCalls, {
     settingsSnapshot: payload.settingsSnapshot,
