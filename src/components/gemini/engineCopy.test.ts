@@ -21,10 +21,12 @@ describe('engine copy', () => {
   });
 
   it('shows Local as ready whatever the Gemini link says, and names Gemini only where it may answer', () => {
-    const down = { checking: true, connected: false };
+    const down = { online: true, checking: true, connected: false };
     expect(engineStatus('local', down, false)).toMatchObject({ tone: 'ok' });
     expect(engineStatus('auto', down, false).tone).toBe('busy');
-    expect(engineStatus('auto', { checking: false, connected: false }, false).tone).toBe('off');
+    expect(engineStatus('auto', { ...down, checking: false }, false).tone).toBe('off');
+    // Started offline: the probe never ran, so "checking" would spin forever.
+    expect(engineStatus('auto', { ...down, online: false }, false)).toMatchObject({ tone: 'off', text: expect.stringContaining('مفيش إنترنت') });
     expect(composerPlaceholder('local', null)).not.toContain('Gemini');
     expect(composerPlaceholder('auto', null)).not.toContain('Gemini');
     expect(composerPlaceholder('cloud', null)).toContain('Gemini');

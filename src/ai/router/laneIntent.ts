@@ -13,7 +13,7 @@ const ACTION = new RegExp(
   '(?:لي|ني|ه|ها|هم|هولي|هالي|لنا|يه|يها)?(?= |$)', 'u');
 const PERSONAL = words(
   'جدولي|مواعيدي|ميعادي|مهامي|مهمه|مهام|تقويم|كالندر|ذاكره|ذاكرتي|فاكره|فاكرها|علاجي|ادويتي|دوايا|دوائي|جرعاتي|جرعتي|' +
-  'يومي|نومي|عاداتي|اعداداتي|اعدادات|بتاعي|بتاعتي|بتوعي|سجلي|مسجل|مسجله|مسجلها',
+  'اجتماع|مقابله|ميتنج|يومي|نومي|عاداتي|اعداداتي|اعدادات|بتاعي|بتاعتي|بتوعي|سجلي|مسجل|مسجله|مسجلها',
 );
 
 const PLACE = words(
@@ -30,14 +30,19 @@ const TIME_NOUN = words('وقت|ميعاد|معاد|موعد|اذان|فراغ')
 const ASK_WEB = /^(?:(?:ممكن|عايز|عاوز|عايزك|عاوزك) )?(?:ت|ا)?(?:ابحث|بحث|دور|دورلي|سيرش|جوجل|search|google)(?:لي)?(?: (?:لي|في|علي) (?:النت|الانترنت|الويب|جوجل))?(?: (?:عن|علي|for|about))? \S/u;
 const WEB = words('النت|انترنت|ويب|جوجل|google|online');
 const LIVE = words(
-  'سعر|اسعار|بكام|اخبار|دولار|بورصه|تعريف|معني|price|news|meaning',
+  'سعر|اسعار|بكام|دولار|بورصه|تعريف|معني|price|news|meaning',
 );
+/** "ايه الاخبار" is a greeting and "اخبار الميه ايه" is about the user. */
+const NEWS = words('اخبار');
+const WHAT = words('ايه');
 const ASKS = /(?:^| )(?:ايه|اي|ما|ماهو|ماهي|مين|ازاي|كيف|ليه|لماذا|هل|كام|افضل|احسن|انسب|what|who|why|how|best)(?= |$)/u;
 /** Search only when the message also asks something: "عندي ماتش الساعة 8" is an appointment. */
 const TOPIC = words(
   'علاج|علاجات|اعراض|اسباب|سبب|فوائد|فوايد|فايده|فائده|اضرار|مخاطر|اثار|تشخيص|وقايه|' +
   'فيتامين|فيتامينات|مكمل|مكملات|مغنيسيوم|حديد|اوميجا|بنادول|باراسيتامول|مضاد|حيوي|سعرات|ماتش|مباراه|عاصمه|رئيس|treatment|symptoms|causes|benefits|vitamin',
 );
+/** "هل أخدت الحديد؟" asks about the user's own log, which only chat can read. */
+const OWN_STATE = words('اخدت|خدت|هاخد|شربت|فاضل|فاضله|فاضلي|باقي|باقيلي|ميعاد|معاد|موعد|النهارده|بكره');
 const TOPIC_FIRST = /^(?:علاج|اعراض|اسباب|سبب|فوائد|فوايد|اضرار|مخاطر|الاثار الجانبيه|اثار|الفرق بين|طرق علاج|treatment|symptoms|causes|benefits) \S/u;
 const FACT = /(?:^| )(?:الفرق بين|يعني ايه|مين (?:هو|هي|اخترع|كسب)|ينفع (?:اخد|اشرب|اكل) .+ مع) \S/u;
 
@@ -48,5 +53,6 @@ export function classifyLane(text: string): AssistantLane {
   if (PLACE.test(clean) && NEAR.test(clean) && !TIME_NOUN.test(clean)) return 'maps';
   if (ASK_WEB.test(clean)) return PLACE.test(clean) ? 'maps' : 'search';
   if (WEB.test(clean) || LIVE.test(clean) || TOPIC_FIRST.test(clean) || FACT.test(clean)) return 'search';
-  return TOPIC.test(clean) && ASKS.test(clean) ? 'search' : 'chat';
+  if (NEWS.test(clean) && !WHAT.test(clean)) return 'search';
+  return TOPIC.test(clean) && ASKS.test(clean) && !OWN_STATE.test(clean) ? 'search' : 'chat';
 }

@@ -6,6 +6,7 @@ import type { AiProviderMode } from '../../ai/providerMode';
 import type { GeminiConnectionStatus } from '../../services/apiClient';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassSelect } from '../ui/GlassSelect';
+import { useOnline } from './useOnline';
 import { ENGINE_OPTIONS, engineStatus, type EngineTone } from './engineCopy';
 
 const TONE_DOT: Record<EngineTone, string> = {
@@ -24,9 +25,10 @@ export const AssistantHeader: React.FC<{
   onTogglePanel: () => void;
   onReset: () => void;
 }> = ({ engine, onEngineChange, geminiStatus, onProbe, onOpenKey, panelOpen, onTogglePanel, onReset }) => {
-  const checking = geminiStatus.status === 'checking';
+  const online = useOnline();
+  const checking = online && geminiStatus.status === 'checking';
   const localModel = LOCAL_GATES.tier1 && LOCAL_GATES.tier2 && Boolean(readyPacks().router) && readyPacks().llm;
-  const status = engineStatus(engine, { checking, connected: geminiStatus.connected }, localModel);
+  const status = engineStatus(engine, { online, checking, connected: geminiStatus.connected }, localModel);
   const line = (
     <>
       <span className={`h-2 w-2 shrink-0 rounded-full transition-colors ${TONE_DOT[status.tone]}`} aria-hidden="true" />
@@ -48,7 +50,7 @@ export const AssistantHeader: React.FC<{
       </div>
       {/* Same height in every engine, so switching never moves the thread. */}
       <div className="flex min-h-11 items-center gap-2 text-xs text-[var(--text-muted)]">
-        {engine === 'local' ? <div className="flex min-w-0 items-center gap-2">{line}</div> : (
+        {engine === 'local' || !online ? <div className="flex min-w-0 items-center gap-2">{line}</div> : (
           <button
             type="button"
             onClick={onProbe}
@@ -59,7 +61,7 @@ export const AssistantHeader: React.FC<{
             <RefreshCw strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
         )}
-        {engine !== 'local' && geminiStatus.status === 'offline' && (
+        {engine !== 'local' && online && geminiStatus.status === 'offline' && (
           <GlassButton variant="ghost" size="sm" onClick={onOpenKey} className="ms-auto shrink-0 whitespace-nowrap">
             مفتاح <bdi dir="ltr">API</bdi>
           </GlassButton>

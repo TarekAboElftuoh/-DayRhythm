@@ -9,12 +9,14 @@ export const ENGINE_OPTIONS: ReadonlyArray<{ id: AiProviderMode; label: string }
 ];
 
 export type EngineTone = 'ok' | 'busy' | 'off';
-export interface GeminiLink { checking: boolean; connected: boolean }
+export interface GeminiLink { online: boolean; checking: boolean; connected: boolean }
 
 /** One line under the title: what answers right now. `localModel` is true only when its gate passed and the pack is ready. */
 export function engineStatus(mode: AiProviderMode, link: GeminiLink, localModel: boolean): { tone: EngineTone; text: string } {
   const device = localModel ? 'المساعد المحلي' : 'الأوامر السريعة';
   if (mode === 'local') return { tone: 'ok', text: `${device} على جهازك، من غير إنترنت` };
+  // Offline skips the probe, so the last known Gemini status says nothing.
+  if (!link.online) return { tone: 'off', text: mode === 'cloud' ? 'مفيش إنترنت' : `مفيش إنترنت، ${device} شغالة` };
   if (link.checking) return { tone: 'busy', text: 'جارٍ فحص الاتصال بـ Gemini' };
   if (mode === 'cloud') return link.connected ? { tone: 'ok', text: 'Gemini متصل' } : { tone: 'off', text: 'Gemini غير متصل' };
   return link.connected
