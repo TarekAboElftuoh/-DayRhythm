@@ -17,7 +17,7 @@ internal sealed class LlamaServerHost : IDisposable
 {
     private const int JobObjectExtendedLimitInformation = 9;
     private const uint JobObjectLimitKillOnJobClose = 0x2000;
-    private const int HealthTimeoutMs = 30_000;
+    private const int HealthTimeoutMs = 120_000;
 
     private readonly object _sync = new object();
     private readonly HttpClient _healthHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
@@ -98,7 +98,7 @@ internal sealed class LlamaServerHost : IDisposable
         {
             FileName = exePath,
             WorkingDirectory = Path.GetDirectoryName(exePath) ?? AppContext.BaseDirectory,
-            Arguments = $"-m \"{modelPath}\" --host 127.0.0.1 --port {port} -c {safeCtx} -t {threads} --no-webui",
+            Arguments = $"-m \"{modelPath}\" --host 127.0.0.1 --port {port} -c {safeCtx} -t {threads} --parallel 1 --no-webui --jinja",
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,

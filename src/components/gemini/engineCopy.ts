@@ -47,5 +47,5 @@ export function unavailableText(
   if (turn.lane === 'maps') return `البحث عن الأماكن محتاج إنترنت. ${next}`;
   if (turn.lane === 'search') return `المعلومة دي محتاجة إنترنت. ${next}`;
   if (reason === 'pack' && turn.localGate) return `نزّل حزمة المساعد المحلي من الإعدادات عشان أرد على ده من غير إنترنت، أو ${next}`;
-  return `الوضع المحلي بينفّذ الأوامر السريعة بس، زي «شربت كوباية» و«جدولي النهارده». ${next}`;
+  return `المساعد المحلي ما قدرش يرد على الطلب ده. ${next}`;
 }

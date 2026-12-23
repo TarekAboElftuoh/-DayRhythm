@@ -12,7 +12,7 @@ namespace DayRhythm.Ai;
 
 internal sealed class LocalLlmService : IDisposable
 {
-    internal const string DefaultPackId = "llm-lfm";
+    internal const string DefaultPackId = "llm-qwen35-4b";
     private const string ChunkEvent = "dayrhythm:local-llm-chunk";
     private const int IdleUnloadMs = 300_000;
     private const long StreamBatchMs = 50L;
@@ -170,6 +170,8 @@ internal sealed class LocalLlmService : IDisposable
             w.WriteBoolean("stream", true);
             w.WriteNumber("max_tokens", safeMax);
             w.WriteNumber("temperature", 0.1);
+            w.WritePropertyName("chat_template_kwargs");
+            JsonSerializer.Serialize(w, new { enable_thinking = false });
             if (!string.IsNullOrWhiteSpace(schemaJson))
             {
                 using var sDoc = JsonDocument.Parse(schemaJson);

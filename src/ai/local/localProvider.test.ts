@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { generateLocalRound, parseLocalReply } from './localProvider';
-import { buildLocalSchema } from './toolJsonSchema';
+import { getLocalBrain, LOCAL_GATES } from './localBrain';
+import { refreshLocalPacks } from './localPacks';
+import { buildLocalSchema, LOCAL_LLM_TOOLS } from './toolJsonSchema';
+import { AI_EVENTS } from '../native/aiBridgeTypes';
 import type { Complete } from './llmClient';
 
 const context = {
@@ -32,8 +35,49 @@ describe('local model replies', () => {
     const complete = vi.fn<Complete>(async () => good);
     await generateLocalRound({ text: 'شربت', tools: ['propose_hydration_actions'], context, examples: [] }, new AbortController().signal, complete);
     const [prompt] = complete.mock.calls[0];
-    expect(prompt.packId).toBe('llm-lfm');
+    expect(prompt.packId).toBe('llm-qwen35-4b');
     expect(prompt.messages[0].content).not.toContain('ev1');
     expect(prompt.messages[0].content).not.toContain('كونكور');
+  });
+});
+
+describe('Qwen readiness and direct tool selection', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('requires the Qwen pack and LLM engine, and runs with embeddings disabled', async () => {
+    const win = new EventTarget();
+    const emit = (name: string, detail: unknown) => win.dispatchEvent(new CustomEvent(name, { detail }));
+    let packId = 'other-pack';
+    let llm = true;
+    const postMessage = vi.fn((message: string) => {
+      const request = JSON.parse(message);
+      if (request.op === 'caps') emit(AI_EVENTS.caps, {
+        v: 1, platform: 'android', engines: { llm, embed: false, stt: false, voiceprint: false },
+        packs: [{ packId, state: 'ready' }],
+      });
+      if (request.op === 'llm.prompt') emit(AI_EVENTS.llmChunk, {
+        reqId: request.reqId, deltaText: good, done: true, finishReason: 'stop',
+      });
+    });
+    vi.stubGlobal('window', Object.assign(win, { DayRhythmAi: { postMessage } }));
+    const turn = { ...context, text: 'ممكن تسجل كوباية ميه' };
+    expect(LOCAL_GATES.tier2).toBe(true);
+    await refreshLocalPacks();
+    expect(getLocalBrain(turn)).toBeUndefined();
+    packId = 'llm-qwen35-4b';
+    llm = false;
+    await refreshLocalPacks();
+    expect(getLocalBrain(turn)).toBeUndefined();
+    llm = true;
+    await refreshLocalPacks();
+    const answer = getLocalBrain(turn)?.answer;
+    expect(answer).toBeDefined();
+    await expect(answer?.(new AbortController().signal)).resolves.toMatchObject({
+      text: 'كوباية', pendingProposal: { status: 'pending' },
+    });
+    expect(getLocalBrain({ ...turn, text: 'ازاي اعالج الصداع' })?.answer).toBeUndefined();
+    const request = postMessage.mock.calls.map(([message]) => JSON.parse(message)).find((item) => item.op === 'llm.prompt');
+    expect(request).toMatchObject({ packId, jsonSchema: buildLocalSchema([...LOCAL_LLM_TOOLS]) });
+    expect(JSON.stringify(request.jsonSchema).length).toBeLessThanOrEqual(16_384);
   });
 });

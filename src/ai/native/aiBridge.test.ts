@@ -87,11 +87,11 @@ describe('aiBridge', () => {
   it('ignores answers that belong to another request', async () => {
     win.DayRhythmAi = { postMessage: record };
     const embed = aiRequest('embed', { texts: ['a'], kind: 'query' });
-    const pack = aiRequest('pack.status', { packId: 'router-e5' });
+    const pack = aiRequest('pack.status', { packId: 'llm-qwen35-4b' });
     emit(AI_EVENTS.embedResult, { reqId: 'other', vectors: [[9]], latencyMs: 1 });
-    emit(AI_EVENTS.packProgress, { packId: 'llm-lfm', state: 'ready' });
+    emit(AI_EVENTS.packProgress, { packId: 'rt-llama-win', state: 'ready' });
     emit(AI_EVENTS.embedResult, { reqId: sent[0].reqId, vectors: [[1]], latencyMs: 2 });
-    emit(AI_EVENTS.packProgress, { packId: 'router-e5', state: 'absent' });
+    emit(AI_EVENTS.packProgress, { packId: 'llm-qwen35-4b', state: 'absent' });
     await expect(embed).resolves.toMatchObject({ ok: true, data: { vectors: [[1]] } });
     await expect(pack).resolves.toMatchObject({ ok: true, data: { state: 'absent' } });
   });

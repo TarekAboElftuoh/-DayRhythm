@@ -42,6 +42,9 @@ describe('LocalAiSectionView and AiPackRow', () => {
 
   it('keeps Packs 3 and 4 marked comingSoon with no download buttons', () => {
     const html = renderToStaticMarkup(React.createElement(LocalAiSectionView, { model: makeModel() }));
+    expect(html).toContain('data-pack-id="llm-qwen35-4b"');
+    expect(html).toContain('المساعد المحلي Qwen3.5-4B');
+    expect(html).toContain('2.74 GB');
     expect(html).toContain('التحكم في المنبه بصوتك');
     expect(html).toContain('الإملاء المصري');
     expect(html).toContain('قريباً');
@@ -91,14 +94,14 @@ describe('LocalAiSectionView and AiPackRow', () => {
   it('updates pack progress map and computes installed bytes cleanly', () => {
     const initial = makeModel().packs;
     const updated = applyPackProgress(initial, {
-      packId: 'router-e5',
+      packId: 'llm-qwen35-4b',
       version: '1.0.0',
       state: 'ready',
-      bytesDone: 123_102_823,
-      bytesTotal: 123_102_823,
-      installedBytes: 123_102_823,
+      bytesDone: 2_740_937_888,
+      bytesTotal: 2_740_937_888,
+      installedBytes: 2_740_937_888,
     });
-    expect(sumInstalledBytes(updated)).toBe(123_102_823);
-    expect(formatBytes(123_102_823)).toBe('117 MB');
+    expect(sumInstalledBytes(updated)).toBe(2_740_937_888);
+    expect(formatBytes(2_740_937_888, 'llm-qwen35-4b')).toBe('2.74 GB');
   });
 });

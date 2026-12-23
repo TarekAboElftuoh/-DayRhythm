@@ -9,6 +9,7 @@ import { getAiAccount, isAiAccount } from '../../ai/memory/accountScope';
 import { classifyLane } from '../../ai/router/laneIntent';
 import { routeProviderTurn } from '../../ai/providerRouter';
 import { getLocalBrain, LOCAL_GATES } from '../../ai/local/localBrain';
+import { LLM_TIMEOUT_MS } from '../../ai/local/llmClient';
 import { refreshLocalPacks } from '../../ai/local/localPacks';
 import { getRollingContext } from '../../ai/memory/rollingContext';
 import { getStyleTone, getStyleExamples } from '../../ai/memory/styleStore';
@@ -134,10 +135,11 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     const controller = new AbortController();
     abortControllerRef.current = controller;
     let hangTimedOut = false;
-    const hangTimeoutId = window.setTimeout(() => {
-      hangTimedOut = true;
-      controller.abort();
-    }, 45_000);
+    let hangTimeoutId: number | undefined;
+    const startHangTimeout = (ms = 45_000) => {
+      window.clearTimeout(hangTimeoutId);
+      hangTimeoutId = window.setTimeout(() => { hangTimedOut = true; controller.abort(); }, ms);
+    };
     const startedAt = Date.now();
     const normalizedQueryKey = query.replace(/\s+/g, ' ').toLowerCase();
 
@@ -158,19 +160,20 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     try {
       const timeZone = p.dayState?.timeZone ?? activeLocation.timeZone ?? lifeProfile.currentTimeZone ?? DEFAULT_TZ;
       const online = navigator.onLine !== false;
-      const local = getLocalBrain({
+      const local = activeMode === 'chat' ? getLocalBrain({
         text: query, timeZone, day: p.dayState, settingsSnapshot: currentSettingsSnapshot,
         events: calendarEvents.filter((e) => Date.parse(e.end || e.start) >= startedAt),
         tasks: dayTasks, medications, habits, creative: creativePlacements.map(({ activity }) => activity),
-        mayWait: !online || engine === 'local',
-      });
+      }) : undefined;
+      startHangTimeout(engine !== 'cloud' && local?.answer ? LLM_TIMEOUT_MS + 5_000 : undefined);
       const result = await routeProviderTurn<LocalReply | null, typeof shared>({
         mode: engine, lane: activeMode, online,
-        context: shared, signal, local, allowLocalAnswer: Boolean(local?.answer),
+        context: shared, signal, local,
         // A lane the user picked by hand is not a command; only a guessed one lets Tier-0 try first.
         tierZero: () => forcedLane && forcedLane !== 'chat' ? undefined
           : runAssistantTierZero(query, streamId, timeZone, p.dayState, p.onLogTierZeroWater),
         cloud: async (request, requestSignal, onTextStarted) => {
+          startHangTimeout();
           if (activeMode === 'chat') {
             const memoryContext = [getRollingContext()?.summary, getStyleTone(),
               ...getStyleExamples().slice(0, 3).map(({ in: text, tool, args }) => JSON.stringify({ text, tool, args }).slice(0, 420))];

@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { PanelLeftOpen, RefreshCw, RotateCcw } from 'lucide-react';
-import { LOCAL_GATES } from '../../ai/local/localBrain';
-import { readyPacks } from '../../ai/local/localPacks';
+import { isLocalLlmReady } from '../../ai/local/localBrain';
+import { subscribeLocalPacks } from '../../ai/local/localPacks';
 import type { AiProviderMode } from '../../ai/providerMode';
 import type { GeminiConnectionStatus } from '../../services/apiClient';
 import { GlassButton } from '../ui/GlassButton';
@@ -27,7 +27,7 @@ export const AssistantHeader: React.FC<{
 }> = ({ engine, onEngineChange, geminiStatus, onProbe, onOpenKey, panelOpen, onTogglePanel, onReset }) => {
   const online = useOnline();
   const checking = online && geminiStatus.status === 'checking';
-  const localModel = LOCAL_GATES.tier1 && LOCAL_GATES.tier2 && Boolean(readyPacks().router) && readyPacks().llm;
+  const localModel = useSyncExternalStore(subscribeLocalPacks, isLocalLlmReady, () => false);
   const status = engineStatus(engine, { online, checking, connected: geminiStatus.connected }, localModel);
   const line = (
     <>

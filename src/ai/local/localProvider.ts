@@ -4,7 +4,7 @@ import { buildLocalMessages, type LocalExample, type LocalPromptContext } from '
 import { buildLocalSchema, matchesSchema, type JsonSchema } from './toolJsonSchema';
 import { completeWithLocalLlm, type Complete } from './llmClient';
 
-export const LOCAL_MODEL = 'llm-lfm';
+export const LOCAL_MODEL = 'llm-qwen35-4b';
 const MAX_TOKENS = 256;
 
 /** Anything that is not exactly one call allowed by the schema yields no parts, so it can never become a card. */

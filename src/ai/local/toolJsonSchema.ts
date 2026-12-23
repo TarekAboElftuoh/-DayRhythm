@@ -1,5 +1,5 @@
 /**
- * JSON Schema for the 1-2 routed tools. llama.cpp turns it into the GBNF grammar that constrains the
+ * JSON Schema for the supported local tools. llama.cpp turns it into a GBNF grammar that constrains the
  * reply; `parseLocalReply` checks the same schema again because a grammar is not a guarantee.
  */
 import { getAction } from '../registry';

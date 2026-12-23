@@ -9,16 +9,15 @@ const defaultTurn = () => ({
   signal: new AbortController().signal,
   tierZero: vi.fn<() => string | undefined>(),
   cloud: vi.fn(async () => 'cloud'),
-  allowLocalAnswer: true,
-  firstTextTimeoutMs: 20,
 });
 
 describe('AI provider routing', () => {
   it.each(['local', 'cloud', 'auto'] as const)('runs Tier-0 once even when %s is offline', async (mode) => {
-    const turn = { ...defaultTurn(), mode, online: false };
+    const turn = { ...defaultTurn(), mode, online: false, local: { answer: vi.fn(async () => 'qwen') } };
     turn.tierZero.mockReturnValue('water');
     expect(await routeProviderTurn(turn)).toEqual({ provider: 'tier0', value: 'water' });
     expect(turn.tierZero).toHaveBeenCalledTimes(1);
+    expect(turn.local.answer).not.toHaveBeenCalled();
     expect(turn.cloud).not.toHaveBeenCalled();
   });
 
@@ -49,37 +48,33 @@ describe('AI provider routing', () => {
     expect(turn.cloud).not.toHaveBeenCalled();
   });
 
-  it('takes the confident local classification first in Auto', async () => {
-    const turn = { ...defaultTurn(), local: { classify: vi.fn(async () => 'local intent') } };
-    expect(await routeProviderTurn(turn)).toEqual({ provider: 'local', value: 'local intent' });
-    expect(turn.local.classify).toHaveBeenCalledWith(turn.context, turn.signal);
+  it.each([true, false])('uses Qwen before Gemini in Auto when online=%s', async (online) => {
+    const turn = { ...defaultTurn(), online, local: { answer: vi.fn(async () => 'qwen') } };
+    expect(await routeProviderTurn(turn)).toEqual({ provider: 'local', value: 'qwen' });
+    expect(turn.local.answer).toHaveBeenCalledExactlyOnceWith(turn.signal);
     expect(turn.cloud).not.toHaveBeenCalled();
   });
 
-  it.each([429, 500, 503])('passes the same context to the local fallback after HTTP %d', async (status) => {
-    const turn = { ...defaultTurn(), local: { answer: vi.fn(async () => 'local') } };
-    turn.cloud.mockRejectedValue(Object.assign(new Error('cloud failed'), { status }));
-    expect(await routeProviderTurn(turn)).toEqual({ provider: 'local', value: 'local' });
-    expect(turn.local.answer).toHaveBeenCalledExactlyOnceWith(turn.context, turn.signal);
+  it('escalates to Gemini after Qwen declines or fails', async () => {
+    const turn = { ...defaultTurn(), local: { answer: vi.fn(async () => undefined) } };
+    await expect(routeProviderTurn(turn)).resolves.toEqual({ provider: 'cloud', value: 'cloud' });
+    expect(turn.local.answer).toHaveBeenCalledBefore(turn.cloud);
+    turn.local.answer.mockRejectedValueOnce(new Error('native model failed'));
+    await expect(routeProviderTurn(turn)).resolves.toEqual({ provider: 'cloud', value: 'cloud' });
   });
 
-  it('aborts a slow cloud stream before local fallback', async () => {
-    vi.useFakeTimers();
-    try {
-      const cloud = vi.fn((_context, signal: AbortSignal) => new Promise<string>((_, reject) =>
-        signal.addEventListener('abort', () => reject(signal.reason), { once: true })));
-      const turn = { ...defaultTurn(), cloud, local: { answer: vi.fn(async () => 'local') } };
-      const pending = routeProviderTurn(turn);
-      await vi.advanceTimersByTimeAsync(21);
-      expect(await pending).toEqual({ provider: 'local', value: 'local' });
-      expect(cloud.mock.calls[0][1].aborted).toBe(true);
-    } finally { vi.useRealTimers(); }
+  it('never sends an aborted Qwen turn to Gemini', async () => {
+    const controller = new AbortController();
+    const local = { answer: async () => { controller.abort(); return undefined; } };
+    const turn = { ...defaultTurn(), signal: controller.signal, local };
+    await expect(routeProviderTurn(turn)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(turn.cloud).not.toHaveBeenCalled();
   });
 
   it('never falls back after displaying text', async () => {
     const error = Object.assign(new Error('overloaded'), { status: 503 });
     const turn = {
-      ...defaultTurn(), local: { answer: vi.fn(async () => 'local') },
+      ...defaultTurn(), mode: 'cloud' as const, local: { answer: vi.fn(async () => 'local') },
       cloud: async (_context: unknown, _signal: AbortSignal, started: () => void) => { started(); throw error; },
     };
     await expect(routeProviderTurn(turn)).rejects.toBe(error);
@@ -87,10 +82,8 @@ describe('AI provider routing', () => {
   });
 
   it('blocks a knowledge-heavy local answer and discards an older epoch result', async () => {
-    const local = { answer: vi.fn(async () => 'local') };
-    expect(await routeProviderTurn({ ...defaultTurn(), online: false, allowLocalAnswer: false, local }))
+    expect(await routeProviderTurn({ ...defaultTurn(), online: false, local: {} }))
       .toEqual({ unavailable: 'internet' });
-    expect(local.answer).not.toHaveBeenCalled();
 
     const controller = new AbortController();
     const unrelated = routeProviderTurn({ ...defaultTurn(), signal: controller.signal });

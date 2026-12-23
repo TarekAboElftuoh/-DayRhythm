@@ -2,16 +2,17 @@
 import { getBridgeWindow } from '../../services/nativeBridgeTypes';
 import { getAiCaps } from '../native/aiBridge';
 import { AI_EVENTS, type AiCaps, type AiPackStatus } from '../native/aiBridgeTypes';
-
-export interface ReadyPacks {
-  /** Installed Pack 1 version; it keys the seed vector cache. */
-  router?: string;
-  llm: boolean;
-}
+import { LOCAL_MODEL } from './localProvider';
 
 let caps: AiCaps | undefined;
 let pending: Promise<void> | undefined;
 let listening = false;
+const listeners = new Set<() => void>();
+
+export function subscribeLocalPacks(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
 
 export function refreshLocalPacks(): Promise<void> {
   const win = getBridgeWindow();
@@ -19,22 +20,21 @@ export function refreshLocalPacks(): Promise<void> {
     listening = true;
     // Download, delete or a failed check changes what is usable; progress ticks do not.
     win.addEventListener(AI_EVENTS.packProgress, (event) => {
-      const state = (event as CustomEvent<AiPackStatus | undefined>).detail?.state;
+      const pack = (event as CustomEvent<AiPackStatus | undefined>).detail;
+      if (pack?.packId !== LOCAL_MODEL) return;
+      const { state } = pack;
       if (state !== 'ready' && state !== 'absent' && state !== 'corrupt' && state !== 'error') return;
-      const known = caps?.packs.find((p) => p.packId === (event as CustomEvent<AiPackStatus>).detail.packId);
-      if (known?.state !== state) void refreshLocalPacks();
+      if (pending) void pending.then(refreshLocalPacks);
+      else void refreshLocalPacks();
     });
   }
   return (pending ??= getAiCaps().then((result) => {
     caps = result.ok ? result.data : undefined;
     pending = undefined;
+    listeners.forEach((listener) => listener());
   }));
 }
 
-export function readyPacks(): ReadyPacks {
-  const ready = (packId: string) => caps?.packs?.find((pack) => pack.packId === packId && pack.state === 'ready');
-  return {
-    router: caps?.engines?.embed ? ready('router-e5')?.version : undefined,
-    llm: Boolean(caps?.engines?.llm && ready('llm-lfm')),
-  };
+export function isLocalPackReady(): boolean {
+  return Boolean(caps?.engines?.llm && caps.packs?.some((pack) => pack.packId === LOCAL_MODEL && pack.state === 'ready'));
 }

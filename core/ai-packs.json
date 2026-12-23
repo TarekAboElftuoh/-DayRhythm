@@ -2,44 +2,23 @@
   "version": 1,
   "packs": [
     {
-      "packId": "router-e5",
-      "slot": "router",
-      "version": "1.0.0",
-      "license": "MIT",
-      "minRamMb": 2048,
-      "files": [
-        {
-          "name": "model_int8.onnx",
-          "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726d/onnx/model_int8.onnx",
-          "bytes": 118054593,
-          "sha256": "4d24e2bc01a447951524466ef533e52944bf48509e6552810bcee1a2711cb02c"
-        },
-        {
-          "name": "sentencepiece.bpe.model",
-          "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726d/sentencepiece.bpe.model",
-          "bytes": 5069051,
-          "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
-        }
-      ]
-    },
-    {
-      "packId": "llm-lfm",
+      "packId": "llm-qwen35-4b",
       "slot": "llm",
       "version": "1.0.0",
-      "license": "LFM Open License v1.0",
+      "license": "Apache-2.0",
       "requires": ["rt-llama-win"],
-      "minRamMb": 4096,
+      "minRamMb": 6144,
       "llm": {
-        "profile": "lfm2",
-        "ctx": 2048,
-        "model": "LFM2.5-350M-Q4_K_M.gguf"
+        "profile": "qwen35",
+        "ctx": 4096,
+        "model": "Qwen3.5-4B-Q4_K_M.gguf"
       },
       "files": [
         {
-          "name": "LFM2.5-350M-Q4_K_M.gguf",
-          "url": "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/resolve/657e078c/LFM2.5-350M-Q4_K_M.gguf",
-          "bytes": 229312224,
-          "sha256": "7e6f72643caafc9a68256686638c4d7916f2cec76d1df478d4c3ddcd95a6aed4"
+          "name": "Qwen3.5-4B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf",
+          "bytes": 2740937888,
+          "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
         }
       ]
     },

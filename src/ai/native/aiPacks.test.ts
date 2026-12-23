@@ -75,7 +75,7 @@ describe('core/ai-packs.json manifest contract', () => {
 
   it('enforces https, allowed hosts, 64-hex SHA-256, and <2 GiB GitHub limit on downloadable packs', () => {
     const downloadable = manifest.packs.filter((p) => !p.comingSoon);
-    expect(downloadable.length).toBeGreaterThanOrEqual(3);
+    expect(downloadable.map((pack) => pack.packId).sort()).toEqual(['llm-qwen35-4b', 'rt-llama-win']);
     for (const pack of downloadable) {
       expect(pack.files.length).toBeGreaterThan(0);
       for (const file of pack.files) {
@@ -113,17 +113,20 @@ describe('core/ai-packs.json manifest contract', () => {
         expect(ids.has(req)).toBe(true);
       }
     }
-    const lfm = manifest.packs.find((p) => p.packId === 'llm-lfm')!;
-    expect(requiredForPlatform(manifest, lfm, 'windows')).toEqual(['rt-llama-win']);
-    expect(requiredForPlatform(manifest, lfm, 'android')).toEqual([]);
+    const qwen = manifest.packs.find((p) => p.packId === 'llm-qwen35-4b')!;
+    expect(requiredForPlatform(manifest, qwen, 'windows')).toEqual(['rt-llama-win']);
+    expect(requiredForPlatform(manifest, qwen, 'android')).toEqual([]);
   });
 
   it('declares llm metadata on llm packs without hard-coding in engines', () => {
-    const lfm = manifest.packs.find((p) => p.packId === 'llm-lfm')!;
-    expect(lfm.llm).toEqual({
-      profile: 'lfm2',
-      ctx: 2048,
-      model: 'LFM2.5-350M-Q4_K_M.gguf',
+    const qwen = manifest.packs.find((p) => p.packId === 'llm-qwen35-4b')!;
+    expect(qwen.minRamMb).toBeGreaterThanOrEqual(6144);
+    expect(qwen.license).toBe('Apache-2.0');
+    expect(qwen.files).toMatchObject([{ name: 'Qwen3.5-4B-Q4_K_M.gguf', bytes: 2_740_937_888 }]);
+    expect(qwen.llm).toEqual({
+      profile: 'qwen35',
+      ctx: 4096,
+      model: 'Qwen3.5-4B-Q4_K_M.gguf',
     });
   });
 });

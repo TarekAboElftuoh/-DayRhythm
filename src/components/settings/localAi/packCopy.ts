@@ -1,4 +1,5 @@
 import type { AiErrorCode, AiPackState, AiPackStatus } from '../../../ai/native/aiBridgeTypes';
+import { LOCAL_MODEL } from '../../../ai/local/localProvider';
 
 export interface PackDisplayMeta {
   packId: string;
@@ -8,8 +9,7 @@ export interface PackDisplayMeta {
 }
 
 export const PACK_CATALOG: readonly PackDisplayMeta[] = [
-  { packId: 'router-e5', label: 'موجّه الأوامر المصري', defaultBytes: 123_102_823 },
-  { packId: 'llm-lfm', label: 'الرد بدون إنترنت', defaultBytes: 229_323_571 },
+  { packId: LOCAL_MODEL, label: 'المساعد المحلي Qwen3.5-4B', defaultBytes: 2_740_937_888 },
   { packId: 'voice-owner', label: 'التحكم في المنبه بصوتك', comingSoon: true, defaultBytes: 0 },
   { packId: 'stt-egyptian', label: 'الإملاء المصري', comingSoon: true, defaultBytes: 0 },
 ];
@@ -51,8 +51,9 @@ export const ERROR_LABELS: Record<AiErrorCode, string> = {
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, packId?: string): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
+  if (packId === LOCAL_MODEL && bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`;
   if (bytes >= GIB) return `${(bytes / GIB).toFixed(bytes >= 10 * GIB ? 0 : 1)} GB`;
   return `${Math.max(1, Math.round(bytes / MIB))} MB`;
 }

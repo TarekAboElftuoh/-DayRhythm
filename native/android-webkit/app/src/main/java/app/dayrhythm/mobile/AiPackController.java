@@ -133,7 +133,6 @@ final class AiPackController {
             emitProgress(appCtx, pack, "absent", 0L, pack.totalBytes(), 0L, null);
         };
         switch (packId) {
-            case LocalEmbedEngine.PACK_ID -> LocalEmbedEngine.beforeDelete(delete);
             case LocalLlmEngine.PACK_ID -> LocalLlmEngine.beforeDelete(delete);
             default -> IO_EXEC.execute(delete);
         }

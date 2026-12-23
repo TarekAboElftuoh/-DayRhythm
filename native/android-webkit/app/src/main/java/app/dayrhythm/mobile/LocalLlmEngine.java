@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 final class LocalLlmEngine {
-    static final String PACK_ID = "llm-lfm";
+    static final String PACK_ID = "llm-qwen35-4b";
     private static final ScheduledThreadPoolExecutor WORKER = LocalAiWorker.create("DayRhythm LLM");
     private static final AtomicReference<Request> ACTIVE = new AtomicReference<>();
     private static volatile boolean hot;
@@ -103,7 +103,7 @@ final class LocalLlmEngine {
     }
 
     private static String formatPrompt(String profile, JSONArray messages) throws JSONException {
-        if (!"lfm2".equals(profile) || messages.length() == 0 || messages.length() > 32) {
+        if (!"qwen35".equals(profile) || messages.length() == 0 || messages.length() > 32) {
             throw new JSONException("Unsupported prompt");
         }
         StringBuilder prompt = new StringBuilder();
@@ -114,7 +114,8 @@ final class LocalLlmEngine {
             if (!("system".equals(role) || "user".equals(role) || "assistant".equals(role))
                     || prompt.length() + content.length() > 16384) throw new JSONException("Invalid message");
             prompt.append("<|im_start|>").append(role).append('\n')
-                    .append(content.replace("<|", "<\u200B|")).append("<|im_end|>\n");
+                    .append(content.replace("<|", "<\u200B|").replace("<think>", "<\u200Bthink>")
+                            .replace("</think>", "<\u200B/think>")).append("<|im_end|>\n");
         }
         return prompt.append("<|im_start|>assistant\n").toString();
     }

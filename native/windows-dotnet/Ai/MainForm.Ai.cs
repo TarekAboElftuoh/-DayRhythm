@@ -20,15 +20,11 @@ namespace DayRhythm
         };
 
         private AiPackDownloader _aiPackDownloader;
-        private LocalEmbedService _localEmbedService;
         private LocalLlmService _localLlmService;
         private AlarmVoiceGuard _alarmVoiceGuard;
 
         private AiPackDownloader GetAiPackDownloader() =>
             _aiPackDownloader ??= new AiPackDownloader(DispatchAiEvent, UnloadAiPack);
-
-        private LocalEmbedService GetLocalEmbedService() =>
-            _localEmbedService ??= new LocalEmbedService(DispatchAiEvent);
 
         private LocalLlmService GetLocalLlmService() =>
             _localLlmService ??= new LocalLlmService(DispatchAiEvent);
@@ -38,9 +34,7 @@ namespace DayRhythm
 
         private void UnloadAiPack(string packId)
         {
-            if (string.Equals(packId, LocalEmbedService.PackId, StringComparison.Ordinal))
-                _localEmbedService?.Unload();
-            else if (string.Equals(packId, AlarmVoiceGuard.PackId, StringComparison.Ordinal))
+            if (string.Equals(packId, AlarmVoiceGuard.PackId, StringComparison.Ordinal))
                 _alarmVoiceGuard?.UnloadPack();
             else
                 _localLlmService?.Unload(packId);
@@ -52,10 +46,8 @@ namespace DayRhythm
         {
             try { _alarmVoiceGuard?.Dispose(); } catch { }
             try { _localLlmService?.Dispose(); } catch { }
-            try { _localEmbedService?.Dispose(); } catch { }
             _alarmVoiceGuard = null;
             _localLlmService = null;
-            _localEmbedService = null;
         }
 
         private bool TryRouteAi(string type, JsonElement message)
@@ -106,7 +98,7 @@ namespace DayRhythm
                     GetAiPackDownloader().Delete(packId);
                     return true;
                 case "embed":
-                    HandleAiEmbed(reqId, message);
+                    DispatchAiEvent("dayrhythm:local-embed-result", new { reqId, vectors = Array.Empty<float[]>(), latencyMs = 0, error = "engine_unavailable" });
                     return true;
                 case "llm.prompt":
                     HandleAiLlmPrompt(reqId, packId, message);
@@ -144,7 +136,7 @@ namespace DayRhythm
                 packs = GetAiPackDownloader().GetAllPackStatuses(),
                 engines = new
                 {
-                    embed = NativeCore.IsTokenizerAvailable(),
+                    embed = false,
                     llm = true,
                     stt = false,
                     voiceprint = true,
@@ -176,23 +168,6 @@ namespace DayRhythm
             message.TryGetProperty("uid", out var uidEl) && uidEl.ValueKind == JsonValueKind.String
                 ? (uidEl.GetString() ?? "")
                 : "";
-
-        private void HandleAiEmbed(string reqId, JsonElement message)
-        {
-            string kind = message.TryGetProperty("kind", out var kindEl) && kindEl.ValueKind == JsonValueKind.String
-                ? (kindEl.GetString() ?? "query")
-                : "query";
-            string[] texts = Array.Empty<string>();
-            if (message.TryGetProperty("texts", out var arrEl) && arrEl.ValueKind == JsonValueKind.Array)
-            {
-                int count = arrEl.GetArrayLength();
-                texts = new string[count];
-                int i = 0;
-                foreach (var item in arrEl.EnumerateArray())
-                    texts[i++] = item.ValueKind == JsonValueKind.String ? (item.GetString() ?? "") : "";
-            }
-            GetLocalEmbedService().Embed(reqId, texts, kind);
-        }
 
         private void HandleAiLlmPrompt(string reqId, string packId, JsonElement message)
         {

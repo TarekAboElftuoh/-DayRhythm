@@ -13,7 +13,7 @@ describe('offline Assistant entry point', () => {
     const result = await routeProviderTurn({
       mode: 'cloud', lane: 'chat', online: false, context: {}, signal: new AbortController().signal,
       tierZero: () => runAssistantTierZero('شربت كوباية', 'm-1', 'Africa/Cairo', undefined, logCup),
-      cloud, allowLocalAnswer: false,
+      cloud,
     });
     expect(result).toEqual({ provider: 'tier0', value: { text: 'سجّلت كوباية مية.' } });
     expect(logCup).toHaveBeenCalledTimes(1);

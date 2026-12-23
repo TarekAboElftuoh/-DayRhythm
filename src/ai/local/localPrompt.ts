@@ -1,5 +1,6 @@
-/** A short prompt: the routed tools, two or three examples and only the ids those tools need. */
+/** Tool descriptions, examples and the IDs available to the on-device model. */
 import type { AiLlmMessage } from '../native/aiBridgeTypes';
+import { getAction } from '../registry';
 
 export interface LocalPromptContext {
   nowMs: number;
@@ -15,6 +16,13 @@ export interface LocalPromptContext {
 export interface LocalExample { text: string; tool: string; args: Record<string, unknown> }
 
 const clip = (text: string, length = 40) => text.replace(/\s+/g, ' ').slice(0, length);
+
+function describeTool(name: string): string {
+  const action = getAction(name);
+  if (!action) return name;
+  const meaning = action.description.split(/[.!\n]/)[0]?.trim() || action.description;
+  return `- ${name}: ${clip(meaning, 120)}`;
+}
 
 function idLines(tools: readonly string[], c: LocalPromptContext): string[] {
   const lines: string[] = [];
@@ -39,8 +47,9 @@ export function buildLocalMessages(
   }).format(context.nowMs);
   const system = [
     'You turn one Egyptian Arabic request into one JSON tool call.',
-    `Tools: ${tools.join(', ')}, none.`,
-    'Use {"tool":"none"} for questions about health, news or facts, for a negated or unclear request, and when unsure.',
+    'Call the matching tool when the user asks for one of these actions.',
+    ...tools.map(describeTool),
+    'Use {"tool":"none"} for unrelated questions, negations, or out-of-scope requests.',
     'Never invent an id, a time or an amount the user did not say. Write titles in the user\'s own words.',
     `Now: ${now} (${context.timeZone}).`,
     ...idLines(tools, context),

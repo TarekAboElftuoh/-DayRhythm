@@ -88,10 +88,12 @@ class Stream {
   Clock::time_point flushed_ = Clock::now();
 };
 
-int generate(JNIEnv* env, llama_model* model, Cancellation* cancel, const std::string& prompt,
+int generate(JNIEnv* env, llama_model* model, Cancellation* cancel, const std::string& chat,
              const std::string& schema, int context_size, int max_tokens, Stream& stream) {
   if (is_cancelled(cancel)) return aborted;
   if (context_size < 256 || context_size > 8192 || max_tokens >= context_size) return context_full;
+  // Qwen3.5 generation prefix with enable_thinking=false.
+  const std::string prompt = chat + "<think>\n\n</think>\n\n";
   auto* vocab = llama_model_get_vocab(model);
   int n = llama_tokenize(vocab, prompt.data(), prompt.size(), nullptr, 0, true, true);
   if (n >= 0 || n < -(context_size - max_tokens)) return context_full;

@@ -47,7 +47,7 @@ export const AiPackRow: React.FC<AiPackRowProps> = ({
             <span className="dr-phone-body text-xs font-semibold text-ink">{meta.label}</span>
             {!meta.comingSoon && displayBytes > 0 && (
               <bdi dir="ltr" className="font-mono text-[11px] text-[var(--text-muted)]">
-                {formatBytes(displayBytes)}
+                {formatBytes(displayBytes, meta.packId)}
               </bdi>
             )}
           </div>
@@ -129,7 +129,7 @@ export const AiPackRow: React.FC<AiPackRowProps> = ({
           <p className="text-xs text-ink">
             {HOST_COPY.confirmDeleteTitle} ستتحرر{' '}
             <bdi dir="ltr" className="font-mono font-semibold">
-              {formatBytes(displayBytes)}
+              {formatBytes(displayBytes, meta.packId)}
             </bdi>
           </p>
           <ConfirmFooter

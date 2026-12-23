@@ -8,6 +8,7 @@ import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -64,8 +65,9 @@ final class AiBridge {
                 case "pack.resume" -> AiPackController.handleResume(ctx, packId, allowMetered);
                 case "pack.verify" -> AiPackController.handleVerify(ctx, packId);
                 case "pack.delete" -> AiPackController.handleDelete(ctx, packId);
-                case "embed" -> LocalEmbedEngine.submit(ctx.getApplicationContext(), request,
-                        resultTo(webView, "dayrhythm:local-embed-result"));
+                case "embed" -> resultTo(webView, "dayrhythm:local-embed-result").accept(new JSONObject()
+                        .put("reqId", request.optString("reqId")).put("vectors", new JSONArray())
+                        .put("latencyMs", 0).put("error", "engine_unavailable"));
                 case "llm.prompt" -> LocalLlmEngine.submit(ctx.getApplicationContext(), request,
                         resultTo(webView, "dayrhythm:local-llm-chunk"));
                 case "llm.abort" -> LocalLlmEngine.abort(request.optString("reqId"));
@@ -112,13 +114,12 @@ final class AiBridge {
 
     private static void sendCaps(WebView webView, Context ctx) {
         try {
-            boolean embed = LocalEmbedEngine.isAvailable();
             boolean llm = NativeLlm.isLoaded();
             JSONObject engines = new JSONObject()
-                    .put("embed", embed).put("llm", llm).put("stt", false).put("voiceprint", AlarmVoiceGuard.isSupported());
+                    .put("embed", false).put("llm", llm).put("stt", false).put("voiceprint", AlarmVoiceGuard.isSupported());
             JSONObject caps = new JSONObject().put("v", VERSION).put("platform", "android")
                     .put("packs", AiPackController.getAllPackStatuses(ctx)).put("engines", engines);
-            if (!embed && !llm) caps.put("reason", "engine_unavailable");
+            if (!llm) caps.put("reason", "engine_unavailable");
             long totalRamMb = readTotalRamMb(ctx);
             if (totalRamMb > 0L) caps.put("totalRamMb", totalRamMb);
             long freeDisk = AiPackStore.availableDiskBytes(ctx);

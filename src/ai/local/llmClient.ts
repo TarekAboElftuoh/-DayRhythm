@@ -1,9 +1,9 @@
-/** Pack 2 over the native bridge: collects the streamed chunks of one prompt. */
+/** Collects the streamed native chunks of one local prompt. */
 import { getBridgeWindow } from '../../services/nativeBridgeTypes';
 import { aiSend, createAiReqId } from '../native/aiBridge';
 import { AI_EVENTS, type AiLlmChunk, type AiOpArgs } from '../native/aiBridgeTypes';
 
-const LLM_TIMEOUT_MS = 40_000;
+export const LLM_TIMEOUT_MS = 150_000;
 const MAX_REPLY_CHARS = 8_000;
 
 export type Complete = (prompt: AiOpArgs['llm.prompt'], signal: AbortSignal) => Promise<string | undefined>;

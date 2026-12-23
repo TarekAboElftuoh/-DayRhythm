@@ -114,7 +114,7 @@ describe('Tier-0 daily commands', () => {
 
   it('returns a focus card offline and sends a conversational miss to the Auto fallback', async () => {
     const cloud = vi.fn(async () => ({ text: 'cloud' }));
-    const turn = { lane: 'chat', context: {}, signal: new AbortController().signal, cloud, allowLocalAnswer: false } as const;
+    const turn = { lane: 'chat', context: {}, signal: new AbortController().signal, cloud } as const;
     await expect(routeProviderTurn({ ...turn, mode: 'local', online: false, tierZero: () => reply('جلسة تركيز نص ساعة') }))
       .resolves.toMatchObject({ provider: 'tier0', value: { pendingProposal: { focusActions: [{ operation: 'start', minutes: 30 }] } } });
     expect(cloud).not.toHaveBeenCalled();
