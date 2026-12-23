@@ -1,5 +1,4 @@
-/** Six everyday Egyptian phrases. Ids and text match `scripts/stt-bench/prompts_eg.json`,
- *  so an exported `<id>.wav` feeds `bench_stt.mjs` as is. */
+/** Six everyday Egyptian phrases for the voiceprint. Ids and text match `scripts/stt-bench/prompts_eg.json`. */
 export interface VoiceCalibrationPhrase {
   id: string;
   labelAr: string;

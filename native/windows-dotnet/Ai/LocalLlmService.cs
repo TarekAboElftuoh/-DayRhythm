@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -128,7 +129,7 @@ internal sealed class LocalLlmService : IDisposable
         req.Content = new StringContent(body, Encoding.UTF8, "application/json");
 
         using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        if (!resp.IsSuccessStatusCode) { EmitChunk(reqId, "", true, null, "http"); return; }
+        if (!resp.IsSuccessStatusCode) { EmitChunk(reqId, "", true, null, await ReadHttpErrorAsync(resp, ct).ConfigureAwait(false)); return; }
 
         using var stream = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         using var reader = new StreamReader(stream, Encoding.UTF8);
@@ -136,6 +137,8 @@ internal sealed class LocalLlmService : IDisposable
         var sw = Stopwatch.StartNew();
         long lastEmitMs = 0L;
         string finishReason = null;
+        string error = null;
+        bool ended = false;
 
         while (!ct.IsCancellationRequested)
         {
@@ -144,9 +147,10 @@ internal sealed class LocalLlmService : IDisposable
             if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
             string data = line.Substring(5).Trim();
             if (data.Length == 0) continue;
-            if (data == "[DONE]") break;
+            if (data == "[DONE]") { ended = true; break; }
 
-            ParseSseDelta(data, pending, ref finishReason);
+            ParseSseDelta(data, pending, ref finishReason, ref error);
+            if (error != null) break;
             if (pending.Length > 0 && sw.ElapsedMilliseconds - lastEmitMs >= StreamBatchMs)
             {
                 EmitChunk(reqId, pending.ToString(), false, null, null);
@@ -154,52 +158,52 @@ internal sealed class LocalLlmService : IDisposable
                 lastEmitMs = sw.ElapsedMilliseconds;
             }
         }
-        EmitChunk(reqId, pending.ToString(), true, finishReason ?? "stop", null);
+        ct.ThrowIfCancellationRequested();
+        // The server closed the stream without finishing: it crashed or ran out of memory.
+        if (error == null && !ended && finishReason == null) error = "engine_crashed";
+        EmitChunk(reqId, pending.ToString(), true, error == null ? finishReason ?? "stop" : null, error);
     }
+
+    private static async Task<string> ReadHttpErrorAsync(HttpResponseMessage resp, CancellationToken ct)
+    {
+        return ErrorCode(await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false), "http_" + (int)resp.StatusCode);
+    }
+
+    private static string ErrorCode(string detail, string fallback) =>
+        detail.Contains("exceed_context_size", StringComparison.Ordinal) ? "context_length" : fallback;
 
     private static string BuildRequestBody(string messagesJson, string schemaJson, int maxTokens)
     {
-        int safeMax = Math.Clamp(maxTokens > 0 ? maxTokens : 512, 16, 2048);
-        using var ms = new MemoryStream();
-        using (var w = new Utf8JsonWriter(ms))
+        using var messages = JsonDocument.Parse(string.IsNullOrWhiteSpace(messagesJson) ? "[]" : messagesJson);
+        using var schema = JsonDocument.Parse(string.IsNullOrWhiteSpace(schemaJson) ? "{}" : schemaJson);
+        var body = new Dictionary<string, object>
         {
-            w.WriteStartObject();
-            w.WritePropertyName("messages");
-            using (var mDoc = JsonDocument.Parse(string.IsNullOrWhiteSpace(messagesJson) ? "[]" : messagesJson))
-                mDoc.RootElement.WriteTo(w);
-            w.WriteBoolean("stream", true);
-            w.WriteNumber("max_tokens", safeMax);
-            w.WriteNumber("temperature", 0.1);
-            w.WritePropertyName("chat_template_kwargs");
-            JsonSerializer.Serialize(w, new { enable_thinking = false });
-            if (!string.IsNullOrWhiteSpace(schemaJson))
-            {
-                using var sDoc = JsonDocument.Parse(schemaJson);
-                if (sDoc.RootElement.ValueKind == JsonValueKind.Object && sDoc.RootElement.EnumerateObject().MoveNext())
-                {
-                    w.WritePropertyName("response_format");
-                    w.WriteStartObject();
-                    w.WriteString("type", "json_schema");
-                    w.WritePropertyName("json_schema");
-                    w.WriteStartObject();
-                    w.WriteString("name", "response");
-                    w.WriteBoolean("strict", true);
-                    w.WritePropertyName("schema");
-                    sDoc.RootElement.WriteTo(w);
-                    w.WriteEndObject();
-                    w.WriteEndObject();
-                }
-            }
-            w.WriteEndObject();
+            ["messages"] = messages.RootElement,
+            ["stream"] = true,
+            ["max_tokens"] = Math.Clamp(maxTokens > 0 ? maxTokens : 512, 16, 2048),
+            ["chat_template_kwargs"] = new { enable_thinking = false },
+        };
+        // An empty schema means free chat: no response_format at all, and looser sampling.
+        if (schema.RootElement.ValueKind == JsonValueKind.Object && schema.RootElement.EnumerateObject().MoveNext())
+        {
+            body["temperature"] = 0.1;
+            var format = new { name = "response", strict = true, schema = schema.RootElement };
+            body["response_format"] = new { type = "json_schema", json_schema = format };
         }
-        return Encoding.UTF8.GetString(ms.ToArray());
+        else
+        {
+            (body["temperature"], body["top_p"]) = (0.3, 0.8);
+            (body["repeat_penalty"], body["repeat_last_n"]) = (1.05, 32);
+        }
+        return JsonSerializer.Serialize(body);
     }
 
-    private static void ParseSseDelta(string json, StringBuilder pending, ref string finishReason)
+    private static void ParseSseDelta(string json, StringBuilder pending, ref string finishReason, ref string error)
     {
         try
         {
             using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("error", out var err)) { error = ErrorCode(err.GetRawText(), "llm_failed"); return; }
             if (!doc.RootElement.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array) return;
             foreach (var c in choices.EnumerateArray())
             {

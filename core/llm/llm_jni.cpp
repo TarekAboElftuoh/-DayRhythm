@@ -123,7 +123,15 @@ int generate(JNIEnv* env, llama_model* model, Cancellation* cancel, const std::s
   auto* constrained = llama_sampler_init_grammar(vocab, grammar.c_str(), "root");
   if (!constrained) return error;
   llama_sampler_chain_add(sampler.get(), constrained);
-  llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
+  // Tool routing is a `oneOf` schema and stays greedy. Free chat (the reply envelope) loops under greedy sampling.
+  if (schema.find("\"oneOf\"") != std::string::npos) {
+    llama_sampler_chain_add(sampler.get(), llama_sampler_init_greedy());
+  } else {
+    llama_sampler_chain_add(sampler.get(), llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 32, 1.05f, 0.0f, 0.0f));
+    llama_sampler_chain_add(sampler.get(), llama_sampler_init_top_p(0.8f, 1));
+    llama_sampler_chain_add(sampler.get(), llama_sampler_init_temp(0.3f));
+    llama_sampler_chain_add(sampler.get(), llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+  }
 
   int active_threads = params.n_threads;
   auto decode = [&](llama_token* batch, int count) {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { encodeWav, mixToMono, peakLevel, saveClip, WAV_SAMPLE_RATE, type VoiceClip } from '../../ai/stt/wavEncoder';
+import { mixToMono, resampleLinear, WAV_SAMPLE_RATE } from '../../ai/stt/audioSamples';
 
 export type RecorderPhase = 'idle' | 'starting' | 'recording' | 'saving';
 
@@ -15,17 +15,18 @@ function micError(error: unknown): string {
   return 'التسجيل ما اشتغلش. جرّب تاني.';
 }
 
-/** The browser decodes and resamples to 16 kHz; `encodeWav` then writes PCM16. */
-async function toClip(id: string, blob: Blob): Promise<VoiceClip> {
+/** 16 kHz mono samples. They stay in memory for this one take and are never stored. */
+async function toSamples(blob: Blob): Promise<Float32Array> {
   const context = new OfflineAudioContext(1, 1, WAV_SAMPLE_RATE);
   const audio = await context.decodeAudioData(await blob.arrayBuffer());
-  const mono = mixToMono(audio);
-  if (mono.length < audio.sampleRate / 4) throw new Error('too short');
-  return { id, wav: encodeWav(mono, audio.sampleRate), seconds: mono.length / audio.sampleRate, peak: peakLevel(mono) };
+  return resampleLinear(mixToMono(audio), audio.sampleRate);
 }
 
+/** Uses one finished take. Resolves to a message when the take is not good enough. */
+export type TakeHandler = (samples: Float32Array) => Promise<string | undefined>;
+
 /** One clip at a time. Closing the sheet drops an unfinished take and releases the microphone. */
-export function useClipRecorder(open: boolean, onSaved: (clip: VoiceClip) => void) {
+export function useClipRecorder(open: boolean, onTake: TakeHandler) {
   const [phase, setPhase] = useState<RecorderPhase>('idle');
   const [error, setError] = useState('');
   // Bumped on close: anything still in flight for an older take is ignored.
@@ -49,7 +50,7 @@ export function useClipRecorder(open: boolean, onSaved: (clip: VoiceClip) => voi
     };
   }, [open, stop]);
 
-  const start = useCallback(async (id: string) => {
+  const start = useCallback(async () => {
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setError('التسجيل مش مدعوم على الجهاز ده.');
       return;
@@ -73,12 +74,13 @@ export function useClipRecorder(open: boolean, onSaved: (clip: VoiceClip) => voi
         release();
         if (mine !== take.current) return;
         setPhase('saving');
-        void toClip(id, new Blob(chunks, { type: recorder.mimeType }))
-          .then(async (clip) => {
-            await saveClip(clip);
-            onSaved(clip);
+        void toSamples(new Blob(chunks, { type: recorder.mimeType }))
+          .then(async (samples) => {
+            if (mine !== take.current) return;
+            const problem = await onTake(samples);
+            if (problem && mine === take.current) setError(problem);
           })
-          .catch(() => { if (mine === take.current) setError('التسجيل ما اتحفظش. سجّل تاني وقول الجملة كاملة.'); })
+          .catch(() => { if (mine === take.current) setError('التسجيل ما اشتغلش. سجّل تاني وقول الجملة كاملة.'); })
           .finally(() => { if (mine === take.current) setPhase('idle'); });
       };
       recorderRef.current = recorder;
@@ -90,7 +92,7 @@ export function useClipRecorder(open: boolean, onSaved: (clip: VoiceClip) => voi
       setError(micError(err));
       setPhase('idle');
     }
-  }, [onSaved]);
+  }, [onTake]);
 
   const reset = useCallback(() => setError(''), []);
   return { phase, error, start, stop, reset };

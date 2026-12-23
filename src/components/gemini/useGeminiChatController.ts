@@ -8,14 +8,15 @@ import type { AssistantMode } from './types';
 import { getAiAccount, isAiAccount } from '../../ai/memory/accountScope';
 import { classifyLane } from '../../ai/router/laneIntent';
 import { routeProviderTurn } from '../../ai/providerRouter';
-import { getLocalBrain, LOCAL_GATES } from '../../ai/local/localBrain';
+import { getLocalBrain, LOCAL_GATES, type LocalBrainReply } from '../../ai/local/localBrain';
+import { recentPairs } from '../../ai/local/localChat';
+import { laneForLocal } from '../../ai/local/localLane';
 import { LLM_TIMEOUT_MS } from '../../ai/local/llmClient';
 import { refreshLocalPacks } from '../../ai/local/localPacks';
 import { getRollingContext } from '../../ai/memory/rollingContext';
 import { getStyleTone, getStyleExamples } from '../../ai/memory/styleStore';
 import { DEFAULT_TZ } from '../../engines/prayerEngine';
 import { runAssistantTierZero } from './runAssistantTierZero';
-import type { LocalReply } from '../../ai/router/localReply';
 import { sendChatTurn } from './sendChatTurn';
 import { sendGroundedTurn } from './sendGroundedTurn';
 import type { useGeminiConnection } from './useGeminiConnection';
@@ -106,9 +107,10 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
   ) => {
     const query = (overrideText ?? input).trim();
     if (!query || abortControllerRef.current) return;
-    const activeMode = forcedLane ?? classifyLane(query);
     const account = getAiAccount();
     const engine = readAssistantEngine(account);
+    const guessedLane = classifyLane(query);
+    const activeMode = forcedLane ?? (engine === 'local' ? laneForLocal(query, guessedLane) : guessedLane);
     const updateMessages: typeof onChangeMessages = (action) => {
       onChangeMessages((prev) => isAiAccount(account) ? (typeof action === 'function' ? action(prev) : action) : prev);
     };
@@ -164,9 +166,11 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
         text: query, timeZone, day: p.dayState, settingsSnapshot: currentSettingsSnapshot,
         events: calendarEvents.filter((e) => Date.parse(e.end || e.start) >= startedAt),
         tasks: dayTasks, medications, habits, creative: creativePlacements.map(({ activity }) => activity),
+        chat: engine === 'local' ? recentPairs(messages) : undefined,
       }) : undefined;
-      startHangTimeout(engine !== 'cloud' && local?.answer ? LLM_TIMEOUT_MS + 5_000 : undefined);
-      const result = await routeProviderTurn<LocalReply | null, typeof shared>({
+      // Local mode may run two prompts: tool routing, then the chat reply.
+      startHangTimeout(engine !== 'cloud' && local?.answer ? LLM_TIMEOUT_MS * (engine === 'local' ? 2 : 1) + 5_000 : undefined);
+      const result = await routeProviderTurn<LocalBrainReply | null, typeof shared>({
         mode: engine, lane: activeMode, online,
         context: shared, signal, local,
         // A lane the user picked by hand is not a command; only a guessed one lets Tier-0 try first.

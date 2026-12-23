@@ -7,8 +7,11 @@ import { completeWithLocalLlm, type Complete } from './llmClient';
 export const LOCAL_MODEL = 'llm-qwen35-4b';
 const MAX_TOKENS = 256;
 
+/** `declined` is a literal `none`. Cut-off or malformed output is not: it may have been a command. */
+export type LocalRound = GeminiRound & { declined?: boolean };
+
 /** Anything that is not exactly one call allowed by the schema yields no parts, so it can never become a card. */
-export function parseLocalReply(raw: string | undefined, schema: JsonSchema): GeminiRound {
+export function parseLocalReply(raw: string | undefined, schema: JsonSchema): LocalRound {
   const empty: GeminiRound = { parts: [], model: LOCAL_MODEL };
   if (!raw) return empty;
   let value: unknown;
@@ -19,14 +22,14 @@ export function parseLocalReply(raw: string | undefined, schema: JsonSchema): Ge
   }
   if (!matchesSchema(value, schema)) return empty;
   const { tool, args } = value as { tool: string; args?: Record<string, unknown> };
-  return tool === 'none' ? empty : { parts: [{ functionCall: { name: tool, args: args ?? {} } }], model: LOCAL_MODEL };
+  return tool === 'none' ? { ...empty, declined: true } : { parts: [{ functionCall: { name: tool, args: args ?? {} } }], model: LOCAL_MODEL };
 }
 
 export async function generateLocalRound(
   request: { text: string; tools: readonly string[]; context: LocalPromptContext; examples: readonly LocalExample[] },
   signal: AbortSignal,
   complete: Complete = completeWithLocalLlm,
-): Promise<GeminiRound> {
+): Promise<LocalRound> {
   const schema = buildLocalSchema(request.tools);
   const messages = buildLocalMessages(request.text, request.tools, request.context, request.examples);
   const raw = await complete({ messages, jsonSchema: schema, maxTokens: MAX_TOKENS, packId: LOCAL_MODEL }, signal);

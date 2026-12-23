@@ -15,6 +15,7 @@ export interface JsonSchema {
   additionalProperties?: boolean;
   minItems?: number;
   maxItems?: number;
+  maxLength?: number;
 }
 
 /** Write tools the small model may use. Settings and profile schemas are never shown to it. */

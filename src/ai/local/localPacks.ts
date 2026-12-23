@@ -38,3 +38,6 @@ export function refreshLocalPacks(): Promise<void> {
 export function isLocalPackReady(): boolean {
   return Boolean(caps?.engines?.llm && caps.packs?.some((pack) => pack.packId === LOCAL_MODEL && pack.state === 'ready'));
 }
+
+/** The Android engine only returns JSON objects, so free chat there needs the reply envelope. */
+export const needsReplyEnvelope = (): boolean => caps?.platform === 'android';

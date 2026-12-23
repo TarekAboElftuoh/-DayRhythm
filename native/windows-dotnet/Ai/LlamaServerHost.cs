@@ -72,9 +72,10 @@ internal sealed class LlamaServerHost : IDisposable
             _activeVersion = pack.Version;
         }
 
-        if (await WaitUntilHealthyAsync(port, apiKey, ct).ConfigureAwait(false)) return null;
+        string failure = await WaitUntilHealthyAsync(port, apiKey, ct).ConfigureAwait(false);
+        if (failure == null) return null;
         Stop();
-        return ct.IsCancellationRequested ? "aborted" : "engine_unavailable";
+        return ct.IsCancellationRequested ? "aborted" : failure;
     }
 
     internal void Stop() { lock (_sync) StopLocked(); }
@@ -125,26 +126,27 @@ internal sealed class LlamaServerHost : IDisposable
         }
     }
 
-    private async Task<bool> WaitUntilHealthyAsync(int port, string apiKey, CancellationToken ct)
+    /// <summary>Null when healthy. An early exit means the model did not load, most often for lack of memory.</summary>
+    private async Task<string> WaitUntilHealthyAsync(int port, string apiKey, CancellationToken ct)
     {
         var sw = Stopwatch.StartNew();
         string url = $"http://127.0.0.1:{port}/health";
         while (sw.ElapsedMilliseconds < HealthTimeoutMs && !ct.IsCancellationRequested)
         {
-            lock (_sync) { if (_process == null || _process.HasExited) return false; }
+            lock (_sync) { if (_process == null || _process.HasExited) return "model_load_failed"; }
             try
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
                 using var resp = await _healthHttp.SendAsync(req, ct).ConfigureAwait(false);
-                if (resp.StatusCode == HttpStatusCode.OK) return true;
+                if (resp.StatusCode == HttpStatusCode.OK) return null;
             }
-            catch (OperationCanceledException) { return false; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { return "aborted"; }
             catch { }
             try { await Task.Delay(150, ct).ConfigureAwait(false); }
-            catch (OperationCanceledException) { return false; }
+            catch (OperationCanceledException) { return "aborted"; }
         }
-        return false;
+        return "start_timeout";
     }
 
     private void StopLocked()
