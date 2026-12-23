@@ -2,7 +2,7 @@ import type { GeminiModelPart } from '../../ai/toolLoop';
 import { GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, withModelConfig, type GeminiRoute } from './config';
 
 export interface GeminiResponse {
-  candidates?: Array<{ content?: { parts?: GeminiModelPart[] } }>;
+  candidates?: Array<{ content?: { parts?: GeminiModelPart[] }; groundingMetadata?: unknown }>;
   error?: { message?: string };
 }
 
@@ -13,6 +13,7 @@ export interface ChatRoundRequest {
   route: GeminiRoute;
   deadline: number;
   signal?: AbortSignal;
+  onGroundingMetadata?: (metadata: unknown) => void;
 }
 
 export function postChatRound(request: ChatRoundRequest, signal: AbortSignal, stream: boolean, thinking: boolean) {
@@ -53,7 +54,9 @@ export async function fetchGeminiChatNonStream(request: ChatRoundRequest): Promi
     const res = await postChatRound(request, signal, false, false);
     const data: GeminiResponse = await res.json();
     if (!res.ok || data.error) throw new Error(data.error?.message || `HTTP ${res.status}`);
-    const parts = data.candidates?.[0]?.content?.parts ?? [];
+    const candidate = data.candidates?.[0];
+    request.onGroundingMetadata?.(candidate?.groundingMetadata);
+    const parts = candidate?.content?.parts ?? [];
     if (!hasAnswer(parts)) throw new Error('Empty Gemini response');
     return parts;
   });

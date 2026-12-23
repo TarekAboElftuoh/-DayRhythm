@@ -12,7 +12,7 @@ import {
   fetchGeminiChatNonStream, hasAnswer, postChatRound, withChatRoundTimeout, type ChatRoundRequest, type GeminiResponse,
 } from './chatShared';
 
-async function readChatStream(request: ChatRoundRequest): Promise<GeminiModelPart[]> {
+export async function readChatStream(request: ChatRoundRequest): Promise<GeminiModelPart[]> {
   return withChatRoundTimeout(request, GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS, async (signal, clearFirstBytesTimeout) => {
     let res = await postChatRound(request, signal, true, true);
     if (res.status === 400 && thinkingConfigFor(request.model, request.route)) {
@@ -42,7 +42,9 @@ async function readChatStream(request: ChatRoundRequest): Promise<GeminiModelPar
         return;
       }
       if (parsed.error?.message) throw new Error(parsed.error.message);
-      parts.push(...(parsed.candidates?.[0]?.content?.parts ?? []));
+      const candidate = parsed.candidates?.[0];
+      request.onGroundingMetadata?.(candidate?.groundingMetadata);
+      parts.push(...(candidate?.content?.parts ?? []));
     };
 
     try {
