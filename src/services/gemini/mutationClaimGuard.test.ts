@@ -29,6 +29,9 @@ describe('delete / move / edit claims with no proposal', () => {
     'عدلت ميعاد الدكتور.',
     'غيّرت موعد المذاكرة لـ 7 م',
     'تمام يا بطل. ونقلت فيتامين د لبعد المغرب!',
+    'خلاص، نقلت الموعد لبكرة.',
+    'أنا حذفت المهمة ✅',
+    '✅ حذفت الموعد',
     'I deleted the event ✅',
     "Done, I've moved your team meeting to 5 PM.",
   ])('replaces "%s" whatever the user wrote, even after a read tool', (text) => {
@@ -70,6 +73,20 @@ describe('delete / move / edit claims with no proposal', () => {
     'The meeting was moved to 5 PM.',
   ])('keeps honest text "%s"', (text) => {
     expect(finalize(text)).toMatchObject({ text, noProposal: false });
+  });
+
+  it.each([
+    'العيادة أجلت الموعد ليوم الخميس.',
+    'الشركة غيرت ميعاد الاجتماع.',
+    'سارة نقلت الاجتماع لبكرة.',
+  ])('does not read "she / it moved" as "I moved": "%s"', (text) => {
+    for (const usedReadTools of [false, true]) expect(finalize(text, { usedReadTools })).toMatchObject({ text, noProposal: false });
+  });
+
+  it('«غير» is an order only when it is the verb', () => {
+    const text = 'الاجتماع اتأجل لبكرة.';
+    for (const message of ['فيه ايه غير الاجتماع', 'رتب يومي من أجل الاجتماع']) expect(finalize(text, { message }).text).toBe(text);
+    for (const message of ['غيّر ميعاد الاجتماع', 'لو سمحت غير الاجتماع لبكرة']) expect(finalize(text, { message })).toMatchObject(caught);
   });
 
   it('keeps a report about an earlier change', () => {
