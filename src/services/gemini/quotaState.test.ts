@@ -33,24 +33,29 @@ afterEach(() => {
   send.mockReset();
 });
 
-it.each([429, 503])('caps HTTP %i at two different models and preserves status through translation', async (status) => {
+it.each([429, 503])('caps HTTP %i at three different models and preserves status through translation', async (status) => {
   send.mockImplementation(async () => new Response(JSON.stringify({
     error: { message: 'Please try later', details: [{ retryDelay: '31.5s' }] },
   }), { status }));
   const error = await run().catch((e: unknown) => e);
-  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(3);
   expect(send.mock.calls[0][0]).toContain('gemini-3.6-flash:');
   expect(send.mock.calls[1][0]).toContain('gemini-3.5-flash-lite:');
+  expect(send.mock.calls[2][0]).toContain('gemini-4-hydrogen:');
   expect(formatGeminiChatError(error, false)).toMatchObject({ isTransientRate: true, errMsg: expect.stringContaining('جرّب بعد 32') });
-  expect(quotaForKey('personal-key').ready([...GEMINI_ACTION_CHAIN])).toEqual(['gemini-4-hydrogen']);
-  expect(await checkGeminiStatus(true)).toMatchObject({ ok: true, connected: true, status: 'degraded' });
+  expect(quotaForKey('personal-key').ready([...GEMINI_ACTION_CHAIN])).toEqual([]);
+  expect(await checkGeminiStatus(true)).toMatchObject({ ok: false, connected: false, status: 'degraded' });
 });
 
 it('counts thinking retries and SSE busy responses within the same budget', async () => {
   send.mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: 'thinking unsupported' } }), { status: 400 }))
-    .mockResolvedValueOnce(new Response('data: {"error":{"code":503,"message":"Busy"}}\n'));
+    .mockResolvedValueOnce(new Response('data: {"error":{"code":503,"message":"Busy"}}\n'))
+    .mockResolvedValueOnce(new Response('', { status: 503 }));
   await expect(run()).rejects.toMatchObject({ status: 503 });
-  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(3);
+  expect(send.mock.calls[0][0]).toContain('gemini-3.6-flash:');
+  expect(send.mock.calls[1][0]).toBe(send.mock.calls[0][0]);
+  expect(send.mock.calls[2][0]).toContain('gemini-3.5-flash-lite:');
 });
 
 it('keeps the personal key, separates cooldowns and restores the configured default', async () => {
@@ -60,8 +65,8 @@ it('keeps the personal key, separates cooldowns and restores the configured defa
   setGeminiApiKey('other-key');
   send.mockResolvedValueOnce(new Response('', { status: 401 }));
   await expect(run()).rejects.toThrow(/مفتاح/);
-  expect(send.mock.calls[2][0]).toContain('gemini-3.6-flash:streamGenerateContent?alt=sse&key=other-key');
-  expect(send).toHaveBeenCalledTimes(3);
+  expect(send.mock.calls[3][0]).toContain('gemini-3.6-flash:streamGenerateContent?alt=sse&key=other-key');
+  expect(send).toHaveBeenCalledTimes(4);
   expect(resetGeminiApiKey()).toBe(DEFAULT_GEMINI_API_KEY);
   expect(getGeminiApiKey()).toBe(DEFAULT_GEMINI_API_KEY);
 });
@@ -138,7 +143,7 @@ it.each([429, 503])('does not restart the budget in sendChatTurn for %i', async 
     onChangeMessages: vi.fn(), setStreamStatus: vi.fn(), setStreamingMsgId: vi.fn(), setGeminiStatus: vi.fn(),
   } satisfies SendChatTurnArgs;
   await expect(sendChatTurn(args)).rejects.toMatchObject({ status });
-  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(3);
 });
 
 it('routes simple greetings to the fast chain with lean context', async () => {

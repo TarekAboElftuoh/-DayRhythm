@@ -37,21 +37,22 @@ afterEach(() => {
   send.mockReset();
 });
 
-it('reports a calm timeout after two different models and starts no cooldown', async () => {
+it('reports a calm timeout after three different models and starts no cooldown', async () => {
   send.mockImplementation(hang);
   const error = await settle(run());
   expect(error).toBeInstanceOf(GeminiTimeoutError);
   expect((error as Error).message).not.toMatch(/abort|مشغول|جرّب بعد/i);
-  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(3);
   expect(send.mock.calls[0][0]).toContain('gemini-3.6-flash:');
   expect(send.mock.calls[1][0]).toContain('gemini-3.5-flash-lite:');
+  expect(send.mock.calls[2][0]).toContain('gemini-4-hydrogen:');
   expect(quotaForKey('test-key').ready([...GEMINI_ACTION_CHAIN])).toHaveLength(3);
 });
 
-it('reports the timeout, not busy, when a 503 is followed by a slow fallback', async () => {
-  send.mockImplementationOnce(busy).mockImplementationOnce(hang);
+it('reports the timeout, not busy, when a 503 is followed by slow fallbacks', async () => {
+  send.mockImplementationOnce(busy).mockImplementationOnce(hang).mockImplementationOnce(hang);
   expect(await settle(run())).toBeInstanceOf(GeminiTimeoutError);
-  expect(send).toHaveBeenCalledTimes(2);
+  expect(send).toHaveBeenCalledTimes(3);
 });
 
 it('waits past a slow first model for the fallback answer', async () => {

@@ -44,9 +44,10 @@ vi.mock('react', async (orig) => ({
 }));
 
 const probe = vi.hoisted(() => vi.fn());
+let apiKey = '';
 vi.mock('../../services/apiClient', () => ({ checkGeminiStatus: probe }));
 vi.mock('../../services/geminiClient', () => ({
-  getGeminiApiKey: () => '', resetGeminiApiKey: () => '', setGeminiApiKey: () => ({ saved: '' }),
+  getGeminiApiKey: () => apiKey, resetGeminiApiKey: () => '', setGeminiApiKey: () => ({ saved: '' }),
 }));
 vi.mock('../../ai/memory/accountScope', () => ({ getAiAccount: () => 'a', isAiAccount: () => true }));
 
@@ -82,6 +83,7 @@ async function setVisible(visible: boolean) {
 const answer = (status: string) => probe.mockImplementation(async () => ({ status, checkedAtIso: new Date().toISOString() }));
 
 beforeEach(() => {
+  apiKey = '';
   vi.useFakeTimers();
   Object.assign(host, { slots: [], effects: [], pending: [], dirty: false });
   doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
@@ -128,6 +130,7 @@ it('makes no request while the page is hidden, then checks once when shown', asy
 });
 
 it('stops offline retries off-tab and really re-checks on return', async () => {
+  apiKey = 'test-key';
   answer('offline');
   await render(true);
   await pass(10_000);
