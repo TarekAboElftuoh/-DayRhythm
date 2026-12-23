@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { User } from 'firebase/auth';
+import type { DayInsightInput } from '../../ai/insights/dayCheck';
 import type {
   AppLanguage,
   AppSettingsPatch,
@@ -34,6 +35,10 @@ export type AssistantMode = 'chat' | 'maps' | 'search';
 /** A lane the user picked for the next message only. */
 export type LaneOverride = Exclude<AssistantMode, 'chat'>;
 export type SidebarTab = 'memories' | 'events' | 'tasks';
+
+export interface ChatEmptyStateProps {
+  dayInsights?: DayInsightInput;
+}
 
 export interface GeminiAssistantViewProps {
   isActive: boolean;

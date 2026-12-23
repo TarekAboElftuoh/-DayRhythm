@@ -113,6 +113,10 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
         <ChatMessageList
           visibleMessages={visibleMessages} loading={loading} streamingMsgId={streamingMsgId}
+          dayInsights={props.dayState && {
+            day: props.dayState, profile: lifeProfile, calendarEvents, tasks: props.dayTasks,
+            medications: props.medications, habits: props.resolvedHabits ?? [], travel: currentSettingsSnapshot?.travelState,
+          }}
           streamStatusText={streamStatus} scrollContainerRef={scrollContainerRef} threadEndRef={threadEndRef}
           onScroll={() => { const el = scrollContainerRef.current; if (el) userScrolledUpRef.current = el.scrollHeight - el.scrollTop - el.clientHeight > 120; }}
           language={language} activeLocation={activeLocation} lifeProfile={lifeProfile} currentSettingsSnapshot={currentSettingsSnapshot}

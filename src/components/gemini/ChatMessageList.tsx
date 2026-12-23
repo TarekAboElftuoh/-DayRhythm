@@ -15,12 +15,12 @@ import { ProposalConfirmBlock } from './ProposalConfirmBlock';
 import { isMemoryOnlyProposal, MemorySuggestionChips } from './MemoryChips';
 import { ChatMessageExtras } from './ChatMessageExtras';
 import { ChatEmptyState } from './ChatEmptyState';
-import type { AssistantMode } from './types';
+import type { AssistantMode, ChatEmptyStateProps } from './types';
 import { TimeText } from '../ui/TimeText';
 
 export { ChatEmptyState } from './ChatEmptyState';
 
-export const ChatMessageList: React.FC<{
+export const ChatMessageList: React.FC<ChatEmptyStateProps & {
   visibleMessages: PersistedChatMessage[];
   loading: boolean;
   streamingMsgId: string | null;
@@ -40,7 +40,7 @@ export const ChatMessageList: React.FC<{
   onConfirmProposal: (msgId: string, proposal: PendingProposal) => void;
   onCancelProposal: (msgId: string) => void;
 }> = ({
-  visibleMessages, loading, streamingMsgId, streamStatusText,
+  visibleMessages, loading, streamingMsgId, streamStatusText, dayInsights,
   scrollContainerRef, threadEndRef, onScroll,
   language, activeLocation, lifeProfile, currentSettingsSnapshot, memoriesCount,
   needsAuth, userCoords, executingProposalId, onRetryMessage, onConfirmProposal, onCancelProposal,
@@ -56,7 +56,7 @@ export const ChatMessageList: React.FC<{
     onScroll={onScroll}
     className="flex-1 min-h-0 flex flex-col overflow-y-auto px-4 sm:px-5 py-4 space-y-4 max-sm:px-3 max-sm:py-3 max-sm:space-y-3"
   >
-    {hasOnlyWelcome && !loading && <ChatEmptyState />}
+    {hasOnlyWelcome && !loading && <ChatEmptyState dayInsights={dayInsights} />}
 
     {displayMessages.map((m) => {
       const isStreamingThis = streamingMsgId === m.id;
