@@ -45,3 +45,16 @@ describe('rhythm extra settings', () => {
     expect(result.hasChanges).toBe(false);
   });
 });
+
+it('blocks prayer settings recursively while preserving other alarm preferences', () => {
+  const result = run({
+    oneTimeSilenceMinutes: 35, nested: { one_time_silence_minutes: 30 },
+    soundRepeats: { prayer: 5, pomodoro: 2 }, vibrateSoundFamilies: [],
+  });
+  expect(result.blockedKeys).toEqual(['oneTimeSilenceMinutes', 'nested.one_time_silence_minutes', 'soundRepeats.prayer']);
+  expect(result.warnings[0]).toContain('مواقيت الأذان ومدد الصلاة محمية');
+  expect(result.normalizedPatch).not.toHaveProperty('oneTimeSilenceMinutes');
+  expect(result.profilePatch).not.toHaveProperty('oneTimeSilenceMinutes');
+  expect(result.appSettingsPatch.soundRepeats).toEqual({ pomodoro: 2 });
+  expect(result.profilePatch.vibrateSoundFamilies).toContain('fajr');
+});

@@ -15,7 +15,7 @@ export function useGeminiConnection(isActive: boolean) {
     ok: false,
     connected: false,
     status: 'checking',
-    model: 'gemini-3.1-flash-lite',
+    model: 'gemini-3.5-flash-lite',
     latencyMs: 0,
   });
   const [showApiKeyModal, setShowApiKeyModal] = useState(false);
@@ -95,7 +95,7 @@ export function useGeminiConnection(isActive: boolean) {
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
         const cur = geminiStatusRef.current;
-        if (cur.status === 'offline' || cur.status === 'degraded') {
+        if (cur.status === 'offline') {
           void runGeminiProbe(false, true);
         }
       }
@@ -116,7 +116,7 @@ export function useGeminiConnection(isActive: boolean) {
       window.clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
     }
-    if (geminiStatus.status === 'online' || geminiStatus.status === 'checking') return;
+    if (geminiStatus.status !== 'offline') return;
     const backoffDelaysMs = [3_000, 6_000, 12_000, 20_000, 30_000];
     const delayMs = backoffDelaysMs[Math.min(reconnectAttemptsRef.current, backoffDelaysMs.length - 1)];
     reconnectTimerRef.current = window.setTimeout(() => {
@@ -135,7 +135,7 @@ export function useGeminiConnection(isActive: boolean) {
 
   useEffect(() => {
     if (!isActive) return;
-    if (geminiStatusRef.current.status === 'offline' || geminiStatusRef.current.status === 'degraded') {
+    if (geminiStatusRef.current.status === 'offline') {
       void runGeminiProbe(false, true);
     }
   }, [isActive, runGeminiProbe]);

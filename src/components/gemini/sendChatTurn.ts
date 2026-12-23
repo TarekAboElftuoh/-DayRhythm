@@ -17,9 +17,7 @@ import type {
 import { DEFAULT_TZ, formatMinutes12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { toWireTask } from '../../ai/wireTask';
 import {
-  apiFetchJson,
   apiFetchStream,
-  apiStreamGeminiOverWs,
   buildClientGeminiCacheKey,
   getCachedGeminiResponse,
   isContextDependentChatQuery,
@@ -40,6 +38,7 @@ export interface SendChatTurnArgs {
   lifeProfile: LifeProfile;
   language: AppLanguage;
   contextSummary: string;
+  learnedContext?: string;
   serializedMemories: Array<{ id: string; category: MemoryItem['category']; ruleText: string; source: MemoryItem['source'] }>;
   memoriesCount: number;
   calendarEvents: GoogleCalendarEventItem[];
@@ -79,6 +78,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     normalizedQueryKey,
     contextDependent ? chatHistory.slice(-4) : '',
     contextSummary,
+    args.learnedContext,
     serializedMemories.map((m) => `${m.id}:${m.category}:${m.ruleText}`),
     calendarEvents.slice(0, 30).map((e) => `${e.id}:${e.start}:${e.summary}`),
     wireTasks,
@@ -107,6 +107,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     bypassCache,
     history: chatHistory,
     contextSummary,
+    learnedContext: args.learnedContext,
     longTermChatContext: buildLongTermChatContext(messages, query),
     memories: serializedMemories,
     calendarEvents: calendarEvents
@@ -153,7 +154,6 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     ],
   };
   let streamInserted = false;
-  let streamedSuccessfully = false;
   const finalize = (payload: {
     text?: string;
     sources?: Array<{ title: string; uri: string }>;
@@ -169,7 +169,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     const latencyMs = payload.latencyMs ?? Math.max(1, Date.now() - startedAt);
     setGeminiStatus({
       ok: true, connected: true, status: 'online',
-      model: payload.model || 'gemini-3.1-flash-lite', latencyMs, checkedAtIso: new Date().toISOString(),
+      model: payload.model || 'gemini-3.5-flash-lite', latencyMs, checkedAtIso: new Date().toISOString(),
     });
     const preparedProposal = payload.pendingProposal ? { ...payload.pendingProposal, status: 'pending' as const } : undefined;
     const finalText = payload.text || 'تم إعداد التعديل.';
@@ -210,29 +210,5 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     },
     onDone: finalize,
   };
-  try {
-    streamedSuccessfully = await apiStreamGeminiOverWs(requestBody, chatStreamHandlers);
-  } catch (wsErr: unknown) {
-    if ((wsErr instanceof DOMException && wsErr.name === 'AbortError') || streamInserted) throw wsErr;
-  }
-
-  if (!streamedSuccessfully) {
-    try {
-      streamedSuccessfully = await apiFetchStream('/api/chat/stream', requestBody, chatStreamHandlers);
-    } catch (streamErr: unknown) {
-      if ((streamErr instanceof DOMException && streamErr.name === 'AbortError') || streamInserted) throw streamErr;
-    }
-  }
-
-  if (!streamedSuccessfully) {
-    const { ok, data, status } = await apiFetchJson<{
-      text?: string; error?: string; sources?: Array<{ title: string; uri: string }>;
-      pendingProposal?: PersistedChatMessage['pendingProposal']; latencyMs?: number;
-      memoriesAppliedCount?: number; model?: string; cached?: boolean; usedReadTools?: boolean;
-    }>('/api/chat', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody), signal,
-    });
-    if (!ok) throw Object.assign(new Error(data.error || 'تعذر الرد من المساعد.'), { status });
-    finalize(data);
-  }
+  await apiFetchStream('/api/chat/stream', requestBody, chatStreamHandlers);
 }

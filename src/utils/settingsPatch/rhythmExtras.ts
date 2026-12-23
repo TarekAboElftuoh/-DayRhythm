@@ -82,7 +82,10 @@ function applyProfileExtras(ctx: SettingsValidationCtx): void {
     const v = raw.vibrateSoundFamilies;
     if (!Array.isArray(v) || !v.every(isAlarmFamily)) ctx.errors.push('قائمة أصوات وضع الاهتزاز غير صالحة.');
     else {
-      const next = [...new Set(v)];
+      // Family selection replaces the whole list. Preserve the user's prayer choices.
+      const protectedFamily = (id: string) => ['fajr', 'prayer', 'adhan'].includes(id);
+      const current = cur.vibrateSoundFamilies ?? ['wake', 'fajr'] as const;
+      const next = [...new Set([...v.filter((id) => !protectedFamily(id)), ...current.filter(protectedFamily)])];
       setProfile(ctx, 'vibrateSoundFamilies', next);
       addDiff(ctx, 'vibrateSoundFamilies', 'أصوات وضع الاهتزاز', familyNames(cur.vibrateSoundFamilies ?? ['wake', 'fajr']), familyNames(next), true);
     }

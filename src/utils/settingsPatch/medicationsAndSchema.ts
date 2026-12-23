@@ -100,13 +100,13 @@ export function formatSettingsSchemaForGemini(
     `- النوم والاستيقاظ: sleepTargetHours=${sleepH} (3–14) | bedtime24=${currentProfile.bedtime24 || 'تلقائي'} | wakeLeadBeforeFajrMinutes=${currentProfile.wakeLeadBeforeFajrMinutes ?? 15} (0–180) | suhoorLeadMinutes=${currentProfile.suhoorLeadMinutes} (10–180) | sleepStrategy=${currentProfile.sleepStrategy} | sleepDebtMinutes=${currentProfile.sleepDebtMinutes}`,
     `- الصيام: fastingDays=[${currentProfile.fastingDays.join(',')}] (${fastingDaysStr}) | addFastingDays/removeFastingDays | fastingMonThu=${currentProfile.fastingDays.includes(1) && currentProfile.fastingDays.includes(4)} | fastingWhiteDays=${currentProfile.fastingWhiteDays !== false} | fastingOverride=${context?.fastingOverride ?? 'auto'}`,
     `- الماء والقياسات: dailyWaterTargetLiters / dailyWaterTargetMl=${waterMlStr} | cupSizeMl=${currentProfile.cupSizeMl} (50–2000) | waterRemindersEnabled=${app.waterRemindersEnabled ?? true} | weightKg=${currentProfile.weightKg} | heightCm=${currentProfile.heightCm}`,
-    `- الحرم الصوتي والتنبيهات: adhanLeadMinutes=${currentProfile.adhanLeadMinutes} | sanctuarySilenceMode=${currentProfile.sanctuarySilenceMode ?? 'silent_inbox'} | cancelActiveSanctuaryEarly | defaultSnoozeMinutes=${currentProfile.defaultSnoozeMinutes ?? 5}`,
+    `- الحرم الصوتي والتنبيهات: sanctuarySilenceMode=${currentProfile.sanctuarySilenceMode ?? 'silent_inbox'} | cancelActiveSanctuaryEarly | defaultSnoozeMinutes=${currentProfile.defaultSnoozeMinutes ?? 5}`,
     `- البطارية والشحن: phoneChargeLimitPct=${app.phoneChargeLimitPct ?? 90} (50–100) | chargeAlertEnabled=${app.chargeAlertEnabled ?? true} | chargeAlertKeepUntilUnplugged=${app.chargeAlertKeepUntilUnplugged ?? true}`,
-    `- الأوضاع والمظهر: quietMode=${quiet} (quietModeMinutes) | meetingMode=${quiet !== 'normal'} (meetingModeMinutes) | adhanSoundInSilent=${app.adhanSoundInSilent ?? true} | travelState.active=${travel?.active ?? false} | sunMode=${app.sunMode ?? false} | language=${app.language ?? 'ar'} | lowEnergyDateKey=${currentProfile.lowEnergyDateKey || 'غير مفعّل'}`,
+    `- الأوضاع والمظهر: quietMode=${quiet} (quietModeMinutes) | meetingMode=${quiet !== 'normal'} (meetingModeMinutes) | travelState.active=${travel?.active ?? false} | sunMode=${app.sunMode ?? false} | language=${app.language ?? 'ar'} | lowEnergyDateKey=${currentProfile.lowEnergyDateKey || 'غير مفعّل'}`,
     medsPolicies
       ? `- سياسة صيام الأدوية (medicationFastingPolicies: auto-nearest | before-fajr | after-maghrib | skip | unchanged): ${medsPolicies}`
       : '',
-    '- أمان: يُمنع تماماً قراءة أو تعديل مفاتيح API أو التوكنات أو إعدادات Firebase أو UIDs أو autoExecuteChat أو مواقيت الأذان (adhanMinutes) أو مدد الصلاة (prayerDurations).',
+    '- أمان: يُمنع تماماً قراءة أو تعديل مفاتيح API أو التوكنات أو إعدادات Firebase أو UIDs أو autoExecuteChat. مواقيت الصلاة للقراءة فقط.',
   ]
     .filter(Boolean)
     .join('\n');

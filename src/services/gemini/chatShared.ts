@@ -1,9 +1,10 @@
+import { roundError, type GeminiFailure } from './quotaState';
 import type { GeminiModelPart } from '../../ai/toolLoop';
 import { GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, withModelConfig, type GeminiRoute } from './config';
 
 export interface GeminiResponse {
   candidates?: Array<{ content?: { parts?: GeminiModelPart[] }; groundingMetadata?: unknown }>;
-  error?: { message?: string };
+  error?: GeminiFailure;
 }
 
 export interface ChatRoundRequest {
@@ -12,6 +13,7 @@ export interface ChatRoundRequest {
   model: string;
   route: GeminiRoute;
   deadline: number;
+  budget?: { remaining: number };
   signal?: AbortSignal;
   onGroundingMetadata?: (metadata: unknown) => void;
 }
@@ -19,6 +21,10 @@ export interface ChatRoundRequest {
 export function postChatRound(request: ChatRoundRequest, signal: AbortSignal, stream: boolean, thinking: boolean) {
   const { model, apiKey, body, route } = request;
   const method = stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
+  if (request.budget) {
+    if (request.budget.remaining <= 0) throw new Error('تعذّر إكمال الطلب. جرّب مرة أخرى.');
+    request.budget.remaining--;
+  }
   return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -52,8 +58,8 @@ export async function withChatRoundTimeout<T>(
 export async function fetchGeminiChatNonStream(request: ChatRoundRequest): Promise<GeminiModelPart[]> {
   return withChatRoundTimeout(request, GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, async (signal) => {
     const res = await postChatRound(request, signal, false, false);
-    const data: GeminiResponse = await res.json();
-    if (!res.ok || data.error) throw new Error(data.error?.message || `HTTP ${res.status}`);
+    const data: GeminiResponse = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw roundError(res.status, data.error);
     const candidate = data.candidates?.[0];
     request.onGroundingMetadata?.(candidate?.groundingMetadata);
     const parts = candidate?.content?.parts ?? [];

@@ -1,3 +1,4 @@
+import { PROTECTED_PRAYER_KEYS } from './keys';
 import type {
   AppSettingsPatch,
   LifeProfile,
@@ -61,13 +62,6 @@ export function isBlockedSettingKey(key: string): boolean {
   return false;
 }
 
-const PROTECTED_PRAYER_CANONICAL_KEYS: ReadonlySet<string> = new Set([
-  'prayerdurations',
-  'adhanminutes',
-  'prayersilenceminutes',
-  'fajrsilenceminutes',
-]);
-
 export function collectBlockedKeysDeep(
   value: unknown,
   prefix: string,
@@ -86,10 +80,10 @@ export function collectBlockedKeysDeep(
     const fullKey = prefix ? `${prefix}.${k}` : k;
     if (isBlockedSettingKey(k)) {
       blockedOut.push(fullKey);
-      const isPrayerProtected = PROTECTED_PRAYER_CANONICAL_KEYS.has(canonicalKeyName(k));
+      const isPrayerProtected = PROTECTED_PRAYER_KEYS.has(canonicalKeyName(k));
       warningsOut.push(
         isPrayerProtected
-          ? `مواقيت الأذان ومدد الصلاة محمية ولا يمكن للمساعد تعديلها («${k}»)؛ يمكنك تعديل مدد الصلاة يدوياً من الإعدادات فقط.`
+          ? `مواقيت الأذان ومدد الصلاة محمية ولا يمكن للمساعد تعديلها («${k}»)؛ يمكنك تعديل إعدادات الصلاة يدوياً فقط.`
           : `تم حظر المفتاح الحساس «${k}» لأسباب أمنية ولا يمكن تعديله أو الوصول إليه.`
       );
       continue;

@@ -1,32 +1,6 @@
+import { GeminiBusyError, transientStatus } from './quotaState';
 import { GEMINI_MODEL_CHAIN } from './config';
-import {
-  AppSettingsPatch,
-  CalendarActionProposal,
-  CreativeActivityActionProposal,
-  DynamicHabitAnchor,
-  DynamicHabitStatus,
-  FreeWindow,
-  GroundingPlace,
-  MedicationActionProposal,
-  MemoryActionProposal,
-  PersistedChatMessage,
-  SeasonalSleepMode,
-  SettingsSnapshotContext,
-  TaskActionProposal,
-} from '../../types/dayrhythm';
-import { formatMinutes12h, calculateEgyptianPrayerTimes } from '../../engines/prayerEngine';
-import {
-  DYNAMIC_HABIT_ANCHOR_LABELS,
-  computeDailyRhythmPlan,
-  formatDurationAr,
-} from '../../engines/lifeRhythmEngine';
-import { formatSettingsSchemaForGemini } from '../../utils/settingsPatchValidator';
-import { type GeminiFunctionCall, sanitizeGeminiOutputText, cleanDisplayMessageText } from '../geminiSanitizer/callParser';
-import type { GeminiScheduleGuardContext, GeminiScheduleGuardResult, GeminiScheduleGuardViolation } from '../geminiSanitizer/guardTypes';
-import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/proposalExtractor';
-import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateScheduleProposal';
-
-import { GEMINI_ACTION_CHAIN, getGeminiApiKey, resolveGeminiModelOrder, type GeminiConnectionStatus, type GeminiStreamDonePayload } from './config';
+import { getGeminiApiKey, resolveGeminiModelOrder, type GeminiConnectionStatus } from './config';
 import { getFromCache, setToCache } from './cacheAndTime';
 
 export type {
@@ -47,9 +21,9 @@ export function formatFriendlyGeminiErrorAr(err: unknown): string {
   if (raw.includes('GEMINI_API_KEY') || raw.includes('API_KEY_INVALID') || raw.includes('API key not valid')) {
     return 'مفتاح Gemini API غير صالح أو منتهي الصلاحية — يمكنك تغييره بضغطة واحدة من إعدادات التطبيق.';
   }
-  if (raw.includes('429') || raw.includes('RESOURCE_EXHAUSTED') || raw.includes('quota')) {
-    return 'تم الوصول للحد المؤقت لطلبات Gemini المجانية — انتظر بضع ثوانٍ وجرّب مرة أخرى أو حدّث مفتاحك في الإعدادات.';
-  }
+  if (err instanceof GeminiBusyError) return err.message;
+  const transient = transientStatus(raw);
+  if (transient) return new GeminiBusyError(transient, Date.now() + 20_000).message;
   if (/\b401\b/.test(raw) || raw.includes('UNAUTHENTICATED')) {
     return 'مفتاح Gemini API غير صالح أو منتهي الصلاحية — يمكنك تغييره بضغطة واحدة من إعدادات التطبيق.';
   }
@@ -58,9 +32,6 @@ export function formatFriendlyGeminiErrorAr(err: unknown): string {
   }
   if (raw.includes('403') || raw.includes('PERMISSION_DENIED')) {
     return 'تم رفض الإذن بمفتاح Gemini الحالي — تأكد من تفعيل Gemini API في حسابك بـ Google AI Studio.';
-  }
-  if (raw.includes('503') || raw.includes('UNAVAILABLE') || raw.includes('high demand')) {
-    return 'خوادم Google تشهد ضغطاً مؤقتاً الآن — جرت المحاولة مع نماذج بديلة، انتظر لحظات وحاول مرة أخرى.';
   }
   if (raw.includes('AbortError')) {
     return 'تم إلغاء الطلب.';
@@ -119,7 +90,7 @@ export async function checkGeminiStatus(forceProbe = false): Promise<GeminiConne
       return result;
     }
 
-    if (res.status === 429) {
+    if (res.status === 429 || res.status === 503) {
       return {
         ok: true,
         connected: true,
@@ -127,7 +98,7 @@ export async function checkGeminiStatus(forceProbe = false): Promise<GeminiConne
         model: resolveGeminiModelOrder('fast')[0],
         latencyMs: roundTrip,
         checkedAtIso: new Date().toISOString(),
-        error: 'ضغط مؤقت على Gemini — المحاولة التلقائية نشطة ويمكنك الإرسال مباشرة.',
+        error: formatFriendlyGeminiErrorAr(res.status),
       };
     }
 
@@ -155,8 +126,3 @@ export async function checkGeminiStatus(forceProbe = false): Promise<GeminiConne
     };
   }
 }
-
-/**
- * Client-Side Direct Gemini Multi-turn Chat with Live SSE Streaming and Automatic Model Fallback.
- * Connects directly to generativelanguage.googleapis.com — Zero intermediate backend needed!
- */

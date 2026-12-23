@@ -145,11 +145,11 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       }
       startHangTimeout();
       if (activeMode === 'chat') {
-        const memoryContext = [getRollingContext()?.summary, getStyleTone(),
+        const memoryContext = [getRollingContext()?.summary?.slice(0, 600), getStyleTone()?.slice(0, 300),
           ...getStyleExamples().slice(0, 3).map(({ in: text, tool, args }) => JSON.stringify({ text, tool, args }).slice(0, 420))];
         await sendChatTurn({
           ...shared, signal, messages, language,
-          contextSummary: [contextSummary, ...memoryContext.filter(Boolean)].join('\n'),
+          contextSummary, learnedContext: memoryContext.filter(Boolean).join('\n'),
           calendarEvents, dayTasks, medications, habits, resolvedHabits, creativePlacements,
           currentSettingsSnapshot, dayState: p.dayState,
         });
@@ -164,8 +164,8 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       const { errMsg, isTransientRate } = formatGeminiChatError(err, hangTimedOut);
       setGeminiStatus((prev) => ({
         ...prev,
-        ok: false,
-        connected: isTransientRate ? prev.connected : false,
+        ok: isTransientRate,
+        connected: isTransientRate,
         status: isTransientRate ? 'degraded' : 'offline',
         error: errMsg,
         checkedAtIso: new Date().toISOString(),

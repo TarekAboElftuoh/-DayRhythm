@@ -21,57 +21,6 @@ import type { SettingsValidationCtx } from './helpers';
 
 export function applySanctuariesSection(ctx: SettingsValidationCtx): void {
   // --- Audio Silence Sanctuaries ---
-  if (ctx.sanitizedRaw.adhanLeadMinutes !== undefined) {
-    const val = ctx.sanitizedRaw.adhanLeadMinutes;
-    if (!H.isFiniteNumber(val) || val < 0 || val > 30) {
-      ctx.errors.push('التنبيه قبل الأذان يجب أن يكون بين 0 و30 دقيقة.');
-    } else {
-      const mins = Math.round(val);
-      ctx.profilePatch.adhanLeadMinutes = mins;
-      ctx.normalizedPatch.adhanLeadMinutes = mins;
-      if (ctx.currentProfile.adhanLeadMinutes !== mins) {
-        ctx.diffs.push({
-          key: 'adhanLeadMinutes',
-          labelAr: 'التنبيه قبل الأذان',
-          beforeDisplay: `${ctx.currentProfile.adhanLeadMinutes} دقيقة`,
-          afterDisplay: `${mins} دقيقة`,
-        });
-        ctx.affectsAlarms = true;
-      }
-    }
-  }
-
-  if (ctx.sanitizedRaw.oneTimeSilenceMinutes !== undefined) {
-    const val = ctx.sanitizedRaw.oneTimeSilenceMinutes;
-    if (!H.isFiniteNumber(val) || val < 0 || val > 120) {
-      ctx.errors.push('الصمت المؤقت لمرة واحدة يجب أن يكون بين 0 و120 دقيقة.');
-    } else {
-      const mins = Math.round(val);
-      ctx.profilePatch.oneTimeSilenceMinutes = mins;
-      ctx.normalizedPatch.oneTimeSilenceMinutes = mins;
-      const prev = ctx.currentProfile.oneTimeSilenceMinutes ?? 0;
-      if (prev !== mins) {
-        ctx.diffs.push({
-          key: 'oneTimeSilenceMinutes',
-          labelAr: 'صمت مؤقت لصلاة واحدة',
-          beforeDisplay: prev > 0 ? `${prev} دقيقة` : 'غير مفعّل',
-          afterDisplay: mins > 0 ? `${mins} دقيقة` : 'إيقاف',
-        });
-        ctx.affectsAlarms = true;
-      }
-    }
-  }
-
-  if (ctx.sanitizedRaw.oneTimeSilenceDateKey !== undefined) {
-    const val = ctx.sanitizedRaw.oneTimeSilenceDateKey;
-    if (typeof val === 'string' && (val === '' || H.isValidIsoDate(val))) {
-      ctx.profilePatch.oneTimeSilenceDateKey = val;
-      ctx.normalizedPatch.oneTimeSilenceDateKey = val;
-    } else {
-      ctx.errors.push('تاريخ الصمت المؤقت يجب أن يكون بصيغة YYYY-MM-DD.');
-    }
-  }
-
   if (ctx.sanitizedRaw.sanctuarySilenceMode !== undefined) {
     const val = ctx.sanitizedRaw.sanctuarySilenceMode;
     if (typeof val === 'string' && C.VALID_SANCTUARY_MODES.has(val)) {

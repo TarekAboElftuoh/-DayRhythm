@@ -1,3 +1,5 @@
+import { GeminiBusyError, quotaForKey, roundError, waitForQuota } from './quotaState';
+import { routeForChat } from './modelRouter';
 import { runToolLoop, type GeminiContent, type GeminiModelPart } from '../../ai/toolLoop';
 import {
   GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS, GEMINI_CHAT_TOTAL_BUDGET_MS, getGeminiApiKey,
@@ -22,7 +24,7 @@ export async function readChatStream(request: ChatRoundRequest): Promise<GeminiM
     if (!res.ok) {
       if (res.status === 404) markModelUnavailable(request.model);
       const data: GeminiResponse = await res.json().catch(() => ({}));
-      throw new Error(data.error?.message || `HTTP ${res.status}`);
+      throw roundError(res.status, data.error);
     }
     if (!res.body) throw new Error('Empty response body stream');
 
@@ -41,7 +43,7 @@ export async function readChatStream(request: ChatRoundRequest): Promise<GeminiM
       } catch {
         return;
       }
-      if (parsed.error?.message) throw new Error(parsed.error.message);
+      if (parsed.error) throw roundError(200, parsed.error);
       const candidate = parsed.candidates?.[0];
       request.onGroundingMetadata?.(candidate?.groundingMetadata);
       parts.push(...(candidate?.content?.parts ?? []));
@@ -78,12 +80,14 @@ export async function apiStreamGeminiChatClient(
   if (!apiKey) throw new Error('مفتاح Google Gemini API غير متوفر — تفضل بإضافته في إعدادات التطبيق.');
   handlers.onStatus?.('جارٍ الرد المباشر من Google Gemini...');
 
-  const { systemInstruction, memoriesAppliedCount } = buildChatSystemInstruction(payload);
+  const route: GeminiRoute = routeForChat(userMessage);
+  const quota = quotaForKey(apiKey);
+  const budget = { remaining: 2 };
+  const { systemInstruction, memoriesAppliedCount } = buildChatSystemInstruction(payload, { lean: route === 'fast' });
   const contents: GeminiContent[] = [
     ...normalizeGeminiHistory(payload.history),
     { role: 'user', parts: [{ text: userMessage }] },
   ];
-  const route: GeminiRoute = 'action';
   const modelOrder = resolveGeminiModelOrder(route);
   const deadline = startedAt + GEMINI_CHAT_TOTAL_BUDGET_MS;
 
@@ -91,28 +95,48 @@ export async function apiStreamGeminiChatClient(
     const result = await runToolLoop({
       contents, context: { payload, now: new Date(startedAt) }, signal: handlers.signal,
       generate: async (conversation, includeRead, activeModel) => {
-        const body = {
-          contents: conversation,
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
-          tools: getGeminiChatTools(includeRead),
-        };
         const models = activeModel ? [activeModel] : modelOrder;
+        let ready = quota.ready(models);
+        const busy = quota.earliest(models);
+        if (!ready.length && busy && budget.remaining === 2 && busy.retryAt < deadline - 3000) {
+          handlers.onStatus?.(busy.message);
+          await waitForQuota(busy.retryAt - Date.now(), handlers.signal);
+          if (getGeminiApiKey() !== apiKey) throw new Error('تغيّر المفتاح. أعد إرسال الرسالة.');
+          ready = quota.ready(models);
+        }
+        if (!ready.length && busy) throw quota.earliest(models);
         let lastError: unknown;
-        for (const receive of [readChatStream, fetchGeminiChatNonStream]) {
-          for (const model of models) {
-            if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-            if (Date.now() >= deadline) break;
-            try {
-              const parts = await receive({ body, apiKey, model, route, deadline, signal: handlers.signal });
-              rememberWorkingModel(route, model);
-              return { parts, model };
-            } catch (error) {
-              lastError = error;
+        let retryAsJson: string | undefined;
+        let limited: GeminiBusyError | undefined;
+        while (budget.remaining && Date.now() < deadline) {
+          handlers.signal?.throwIfAborted();
+          const model = retryAsJson ?? ready.shift();
+          if (!model) break;
+          const body = {
+            contents: conversation,
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+            tools: getGeminiChatTools(includeRead && budget.remaining > 1),
+          };
+          try {
+            const receive = retryAsJson ? fetchGeminiChatNonStream : readChatStream;
+            const parts = await receive({ body, apiKey, model, route, deadline, budget, signal: handlers.signal });
+            rememberWorkingModel(route, model);
+            return { parts, model };
+          } catch (error) {
+            if (error instanceof GeminiBusyError) {
+              quota.pause(model, error);
+              limited = error;
+            } else if (error instanceof Error && 'status' in error && [400, 401, 403].includes(Number(error.status))) {
+              throw error;
+            } else if (!limited && !(error instanceof Error && 'status' in error)) {
+              retryAsJson = model;
             }
+            lastError = error;
           }
         }
-        throw lastError ?? new Error('Gemini chat deadline exceeded');
+        if (limited) throw quota.earliest(models) ?? limited;
+        throw lastError ?? new Error('تعذّر إكمال الطلب. جرّب مرة أخرى.');
       },
     });
     if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -124,6 +148,7 @@ export async function apiStreamGeminiChatClient(
     return true;
   } catch (error) {
     if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (error instanceof GeminiBusyError) throw error;
     throw new Error(formatFriendlyGeminiErrorAr(error));
   }
 }

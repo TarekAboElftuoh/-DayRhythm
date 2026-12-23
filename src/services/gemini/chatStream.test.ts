@@ -57,17 +57,17 @@ describe('Gemini chat function responses', () => {
     }));
   });
 
-  it('executes four read hops and allows a final answer with only proposal tools offered', async () => {
+  it('executes a read hop and allows a final answer with only proposal tools offered', async () => {
     const fetchMock = vi.fn<typeof fetch>();
-    for (let hop = 0; hop < 4; hop++) fetchMock.mockResolvedValueOnce(reply([settingsRead]));
+    fetchMock.mockResolvedValueOnce(reply([settingsRead]));
     fetchMock.mockResolvedValueOnce(reply([{ text: 'Final answer.' }]));
     vi.stubGlobal('fetch', fetchMock);
     const callbacks = handlers();
     await apiStreamGeminiChatClient(request, callbacks);
 
-    expect(fetchMock).toHaveBeenCalledTimes(5);
-    const lastBody = JSON.parse(String(fetchMock.mock.calls[4][1]?.body));
-    expect(lastBody.contents).toHaveLength(9);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const lastBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+    expect(lastBody.contents).toHaveLength(3);
     const names = lastBody.tools[0].functionDeclarations.map(({ name }: { name: string }) => name);
     expect(names).not.toContain('get_settings');
     expect(names).toContain('propose_task_actions');
@@ -75,19 +75,21 @@ describe('Gemini chat function responses', () => {
     expect(callbacks.onDone).toHaveBeenCalledWith(expect.objectContaining({ pendingProposal: undefined }));
   });
 
-  it('continues a read call received through the non-stream fallback', async () => {
+  it('uses the second request for JSON when the stream is empty', async () => {
     const fetchMock = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response('', { status: 503 }))
-      .mockResolvedValueOnce(reply([settingsRead], false))
-      .mockResolvedValueOnce(reply([{ text: 'Enabled.' }]));
+      .mockResolvedValueOnce(new Response(''))
+      .mockResolvedValueOnce(reply([{ text: 'Enabled.' }], false));
     vi.stubGlobal('fetch', fetchMock);
     const callbacks = handlers();
     await apiStreamGeminiChatClient(request, callbacks);
-
     expect(fetchMock.mock.calls[1][0]).toContain(':generateContent?');
-    expect(fetchMock.mock.calls[2][0]).toContain(':streamGenerateContent?');
-    const body = JSON.parse(String(fetchMock.mock.calls[2][1]?.body));
-    expect(body.contents.at(-1).parts[0].functionResponse.name).toBe('get_settings');
-    expect(callbacks.onDone).toHaveBeenCalledWith(expect.objectContaining({ text: 'Enabled.', usedReadTools: true }));
+    expect(callbacks.onDone).toHaveBeenCalledWith(expect.objectContaining({ text: 'Enabled.' }));
+  });
+
+  it('never sends a third request if the model asks for another read', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => reply([settingsRead]));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(apiStreamGeminiChatClient(request, handlers())).rejects.toThrow();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

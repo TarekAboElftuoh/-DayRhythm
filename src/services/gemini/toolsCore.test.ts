@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { buildChatTools } from '../../ai/registry';
 import { PROPOSE_TASK_ACTIONS_TOOL } from './toolsTasks';
 
-const BASELINE_DIGEST_WITH_READ = '7ce324fe7b3cd9dbc1d31ff7ec1b99b85708b371ad15a91f669f4b106351f746';
-const BASELINE_DIGEST_WITHOUT_READ = '930b3c06ac43a710f7617a139ab5a2bacd7e8297bbca786250155feaf79c96a1';
+const BASELINE_DIGEST_WITH_READ = '0be30d20e5c67c9534a49c5b8d3a6c2dfee29b8a6837502d4c126a3d004b4ede';
+const BASELINE_DIGEST_WITHOUT_READ = '74fcc103e973e176d45c40375a53a620b58511cdedc57450e32590b8ec8039cd';
 
 const EXPECTED_NAMES_WITH_READ = [
   'propose_calendar_actions',
@@ -43,4 +43,13 @@ describe('buildChatTools() snapshot (18 tools, P1)', () => {
     expect(digestTools(true)).toBe(BASELINE_DIGEST_WITH_READ);
     expect(digestTools(false)).toBe(BASELINE_DIGEST_WITHOUT_READ);
   });
+});
+it.each([true, false])('keeps prayer settings out of write schemas (reads %s)', (reads) => {
+  const settings = buildChatTools(reads)[0].functionDeclarations.filter(
+    ({ name }) => name === 'propose_profile_updates' || name === 'update_app_settings',
+  );
+  expect(settings).toHaveLength(2);
+  expect(JSON.stringify(settings)).not.toMatch(
+    /"(adhanMinutes|prayerDurations|prayerSilenceMinutes|fajrSilenceMinutes|oneTimeSilenceMinutes|oneTimeSilenceDateKey|adhanLeadMinutes|adhanSoundInSilent|includePrayerAnchors|prayer)":/,
+  );
 });

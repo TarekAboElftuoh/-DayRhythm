@@ -211,3 +211,23 @@ describe('proposal payload pipeline', () => {
     });
   });
 });
+
+it('strips protected settings on extraction and restore, keeping shared settings', () => {
+  const forbidden = { oneTimeSilenceMinutes: 45, oneTimeSilenceDateKey: '2026-12-22',
+    adhanLeadMinutes: 5, adhanSoundInSilent: true, includePrayerAnchors: false, soundRepeats: { prayer: 3 } };
+  for (const name of ['propose_profile_updates', 'update_app_settings']) {
+    const wrap = (patch: Record<string, unknown>) => name === 'update_app_settings' ? { patch } : patch;
+    expect(extractPendingProposalFromFunctionCalls([{ name, args: wrap(forbidden) }])).toBeUndefined();
+    const mixed = extractPendingProposalFromFunctionCalls([{ name, args: wrap({ ...forbidden, cupSizeMl: 400 }) }]);
+    expect(mixed?.settingsPatchProposal?.patch).toEqual({ cupSizeMl: 400 });
+    expect(mixed?.settingsPatchProposal?.blockedKeys).toContain('oneTimeSilenceMinutes');
+    expect(mixed?.settingsPatchProposal?.warnings?.join()).toMatch(/محمية.*oneTimeSilenceMinutes/);
+  }
+  expect(restoreProposal({ profileUpdates: forbidden })).toBeUndefined();
+  const restored = restoreProposal({ appSettings: forbidden, settingsPatchProposal: {
+    patch: { ...forbidden, cancelActiveSanctuaryEarly: true }, diffs: [{ key: 'soundRepeats.prayer' }],
+  } });
+  expect(restored?.appSettings).toBeUndefined();
+  expect(restored?.settingsPatchProposal?.patch).toEqual({ cancelActiveSanctuaryEarly: true });
+  expect(restored?.settingsPatchProposal?.diffs).toEqual([]);
+});

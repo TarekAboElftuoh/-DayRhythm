@@ -13,6 +13,7 @@ vi.mock('./sendGroundedTurn', () => ({ sendGroundedTurn: fake.grounded }));
 
 let messages: PersistedChatMessage[];
 let online = true;
+const setStatus = vi.fn();
 
 /** Renders the hook once and sends one message through it, as the composer does. */
 async function send(text: string, lane?: 'maps' | 'search') {
@@ -20,7 +21,7 @@ async function send(text: string, lane?: 'maps' | 'search') {
   const nothing = () => undefined;
   const location = { lat: 30, lng: 31, nameAr: 'القاهرة', timeZone: 'Africa/Cairo' };
   const params = {
-    input: '', setInput: nothing, setLoading: nothing, setStreamingMsgId: nothing, setStreamStatus: nothing, setGeminiStatus: nothing,
+    input: '', setInput: nothing, setLoading: nothing, setStreamingMsgId: nothing, setStreamStatus: nothing, setGeminiStatus: setStatus,
     abortControllerRef: { current: null }, userScrolledUpRef: { current: false }, onGoogleSignIn: async () => undefined,
     onChangeMessages: (next: React.SetStateAction<PersistedChatMessage[]>) => { messages = typeof next === 'function' ? next(messages) : next; },
     activeLocation: location, userCoords: { lat: 30, lng: 31 }, setUserCoords: nothing, setGpsStatus: nothing,
@@ -63,9 +64,11 @@ it('answers offline without calling Gemini', async () => {
   expect(fake.chat).not.toHaveBeenCalled();
 });
 
-it('offers a retry when Gemini fails', async () => {
-  fake.chat.mockRejectedValueOnce(new Error('429 RESOURCE_EXHAUSTED'));
+it.each([429, 503])('offers a retry and stays connected on %i', async (status) => {
+  fake.chat.mockRejectedValueOnce(new Error(String(status)));
   await send('رتب يومي');
+  expect(setStatus.mock.calls[0][0]({ connected: false })).toMatchObject({ connected: true, ok: true, status: 'degraded' });
+  expect(messages.at(-1)?.text).toContain('جرّب بعد');
   expect(messages.at(-1)).toMatchObject({ error: true, retryPrompt: 'رتب يومي' });
 });
 

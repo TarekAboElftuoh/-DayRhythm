@@ -1,32 +1,10 @@
 import { DAYRHYTHM_SYSTEM_INSTRUCTION } from './systemInstruction';
 import { formatServerIsoTo12h, getActiveNowTime12, getActiveTodayIso } from './cacheAndTime';
-import {
-  AppSettingsPatch,
-  CalendarActionProposal,
-  CreativeActivityActionProposal,
-  DynamicHabitAnchor,
-  DynamicHabitStatus,
-  FreeWindow,
-  GroundingPlace,
-  MedicationActionProposal,
-  MemoryActionProposal,
-  PersistedChatMessage,
-  SeasonalSleepMode,
-  SettingsSnapshotContext,
-  TaskActionProposal,
-} from '../../types/dayrhythm';
-import { formatMinutes12h, calculateEgyptianPrayerTimes, zoneOfSnapshot } from '../../engines/prayerEngine';
-import {
-  DYNAMIC_HABIT_ANCHOR_LABELS,
-  computeDailyRhythmPlan,
-  formatDurationAr,
-} from '../../engines/lifeRhythmEngine';
+import { zoneOfSnapshot } from '../../engines/prayerEngine';
+import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { formatSettingsSchemaForGemini } from '../../utils/settingsPatchValidator';
-import { type GeminiFunctionCall, sanitizeGeminiOutputText, cleanDisplayMessageText } from '../geminiSanitizer/callParser';
-import type { GeminiScheduleGuardContext, GeminiScheduleGuardResult, GeminiScheduleGuardViolation } from '../geminiSanitizer/guardTypes';
-import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/proposalExtractor';
-import { validateGeminiScheduleProposal } from '../geminiSanitizer/validateScheduleProposal';
-
+import { cleanDisplayMessageText } from '../geminiSanitizer/callParser';
+import { promptContext } from './promptBlocks';
 import type { ChatRequestPayload } from './config';
 
 import { buildProtectedAndFreeWindowsBlock } from './chatPromptWindows';
@@ -196,7 +174,7 @@ export function buildChatSystemInstruction(
 === LIVE_STATE (JSON) ===
 ${JSON.stringify(liveSnapshot)}`;
 
-  const contextText = (payload.contextSummary ?? '').slice(0, lean ? 600 : 1800);
+  const contextText = promptContext(payload, lean);
   const systemInstruction = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\nالتاريخ: ${todayIso} | الوقت الآن: ${now12} | التزم حرفياً بالدستور والذاكرة أدناه وأجب باختصار مباشر وسريع.
 
 ${ADVISOR_PROMPT_AR}${memoriesBlock}${longTermArchiveBlock}\n\n=== الدستور والسياق ===\n${contextText}${seasonalAndFreeWindowsBlock}${habitsBlockText}${settingsSchemaBlock}${liveSnapshotBlock}${eventsListText}${tasksListText}${medsListText}${creativeListText}`;

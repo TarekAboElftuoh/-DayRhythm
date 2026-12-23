@@ -1,3 +1,16 @@
+export const PROTECTED_PRAYER_KEYS: ReadonlySet<string> = new Set([
+  'prayerdurations',
+  'adhanminutes',
+  'prayersilenceminutes',
+  'fajrsilenceminutes',
+  'onetimesilenceminutes',
+  'onetimesilencedatekey',
+  'adhanleadminutes',
+  'adhansoundinsilent',
+  'includeprayeranchors',
+  'prayer',
+]);
+
 /**
  * Security blocklist: keys that Gemini may NEVER read, expose, or mutate.
  * Normalized by stripping underscores/hyphens and lowercasing.
@@ -36,10 +49,7 @@ export const BLOCKED_CANONICAL_KEYS: ReadonlySet<string> = new Set([
   'authuser',
   'email',
   'autoexecutechat',
-  'prayerdurations',
-  'adhanminutes',
-  'prayersilenceminutes',
-  'fajrsilenceminutes',
+  ...PROTECTED_PRAYER_KEYS,
 ]);
 
 /** Whitelist of patch keys accepted by the validator. */
@@ -68,9 +78,6 @@ export const WHITELISTED_KEYS: ReadonlySet<string> = new Set([
   'weightKg',
   'heightCm',
   // Audio Silence Sanctuaries
-  'adhanLeadMinutes',
-  'oneTimeSilenceMinutes',
-  'oneTimeSilenceDateKey',
   'sanctuarySilenceMode',
   'sanctuaryOverrideUntilMs',
   'sanctuaryOverrideMinutes',
@@ -86,7 +93,6 @@ export const WHITELISTED_KEYS: ReadonlySet<string> = new Set([
   // Daily modes & UI & work & location
   'quietMode',
   'quietModeMinutes',
-  'adhanSoundInSilent',
   'meetingMode',
   'meetingModeMinutes',
   'travelState',
@@ -100,7 +106,6 @@ export const WHITELISTED_KEYS: ReadonlySet<string> = new Set([
   'liveAlertsAlwaysOn',
   'liveAlertsShowCharging',
   'persistentCountdownNotif',
-  'includePrayerAnchors',
   'careerTrack',
   'workEnabled',
   'workStart24',

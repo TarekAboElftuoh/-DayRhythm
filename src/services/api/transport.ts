@@ -1,4 +1,3 @@
-import { GroundingPlace, PersistedChatMessage, ScheduleBlock } from '../../types/dayrhythm';
 import { type ChatRequestPayload, type ChatStreamHandlers, type GeminiConnectionStatus, type GeminiStreamDonePayload, getGeminiApiKey, isCustomGeminiApiKeySet, resetGeminiApiKey, setGeminiApiKey, DEFAULT_GEMINI_API_KEY } from '../gemini/config';
 import { apiStreamGeminiChatClient } from '../gemini/chatStream';
 import { apiStreamGeminiMapsClient } from '../gemini/mapsClient';
@@ -148,77 +147,21 @@ export async function apiFetchJson<T = Record<string, unknown>>(
     };
   }
 
-  if (normalizedPath.startsWith('/api/chat')) {
-    const body = init?.body ? (JSON.parse(String(init.body)) as ChatRequestPayload) : { message: '' };
-    return new Promise((resolve, reject) => {
-      let resultText = '';
-      let donePayload: GeminiStreamDonePayload | undefined;
-      apiStreamGeminiChatClient(body, {
-        signal: init?.signal ?? undefined,
-        onDelta: (text) => {
-          resultText += text;
-        },
-        onDone: (payload) => {
-          donePayload = payload;
-          resolve({
-            ok: true,
-            status: 200,
-            data: resolveEndpointData<T>(
-              {
-                text: payload.text || resultText,
-                pendingProposal: payload.pendingProposal,
-                sources: payload.sources,
-                latencyMs: payload.latencyMs,
-                memoriesAppliedCount: payload.memoriesAppliedCount,
-                model: payload.model,
-                cached: payload.cached,
-                usedReadTools: payload.usedReadTools,
-              },
-              guard
-            ),
-          });
-        },
-      }).catch((err) => {
-        if (donePayload) return;
-        reject(err);
-      });
+  if (['/api/chat', '/api/maps', '/api/search'].some((prefix) => normalizedPath.startsWith(prefix))) {
+    const body = init?.body ? JSON.parse(String(init.body)) : {};
+    let text = '';
+    let done: GeminiStreamDonePayload | undefined;
+    await apiFetchStream(normalizedPath, body, {
+      signal: init?.signal ?? undefined,
+      onDelta: (delta) => { text += delta; },
+      onDone: (payload) => { done = payload; },
     });
-  }
-
-  if (normalizedPath.startsWith('/api/maps') || normalizedPath.startsWith('/api/search')) {
-    const body = init?.body
-      ? (JSON.parse(String(init.body)) as { query: string; lat?: number; lng?: number })
-      : { query: '' };
-    const run = normalizedPath.startsWith('/api/maps')
-      ? apiStreamGeminiMapsClient
-      : apiStreamGeminiSearchClient;
-    return new Promise((resolve, reject) => {
-      let resultText = '';
-      run(body, {
-        signal: init?.signal ?? undefined,
-        onDelta: (text) => {
-          resultText += text;
-        },
-        onDone: (payload) => {
-          resolve({
-            ok: true,
-            status: 200,
-            data: resolveEndpointData<T>(
-              {
-                text: payload.text || resultText,
-                places: payload.places,
-                sources: payload.sources,
-                latencyMs: payload.latencyMs,
-                memoriesAppliedCount: payload.memoriesAppliedCount,
-                model: payload.model,
-                cached: payload.cached,
-              },
-              guard
-            ),
-          });
-        },
-      }).catch(reject);
-    });
+    if (!done) throw new Error('تعذر استلام الرد من Gemini.');
+    return {
+      ok: true,
+      status: 200,
+      data: resolveEndpointData<T>({ ...done, text: done.text || text }, guard),
+    };
   }
 
   // Same-origin dev backend (server.ts). Static builds have none, so fail loudly instead of
@@ -248,8 +191,7 @@ export async function apiStreamGeminiOverWs(
   body: Record<string, unknown>,
   handlers: ChatStreamHandlers
 ): Promise<boolean> {
-  const payload: ChatRequestPayload = isChatRequestPayload(body) ? body : { message: '' };
-  return apiStreamGeminiChatClient(payload, handlers);
+  return apiFetchStream('/api/chat', body, handlers);
 }
 
 /**
