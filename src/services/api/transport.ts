@@ -1,12 +1,14 @@
 import { type ChatRequestPayload, type ChatStreamHandlers, type GeminiConnectionStatus, type GeminiStreamDonePayload, getGeminiApiKey, isCustomGeminiApiKeySet, resetGeminiApiKey, setGeminiApiKey, DEFAULT_GEMINI_API_KEY } from '../gemini/config';
-import { apiStreamGeminiChatClient } from '../gemini/chatStream';
-import { apiStreamGeminiMapsClient } from '../gemini/mapsClient';
-import { apiStreamGeminiSearchClient } from '../gemini/chatNonStreamAndSearch';
-import { checkGeminiStatus } from '../gemini/errorsAndStatus';
+
+/** Startup code imports this file, so the Gemini client (prompt, tools, sanitizer) loads on first use. */
+const loadGeminiClient = () => import('../geminiClient');
+
+export async function checkGeminiStatus(forceProbe = false): Promise<GeminiConnectionStatus> {
+  return (await loadGeminiClient()).checkGeminiStatus(forceProbe);
+}
 
 // Re-export client-side Gemini capabilities for universal usage
 export {
-  checkGeminiStatus,
   getGeminiApiKey,
   setGeminiApiKey,
   resetGeminiApiKey,
@@ -206,15 +208,15 @@ export async function apiFetchStream(
 
   if (normalizedPath.includes('/maps')) {
     const payload: GroundedQueryPayload = isGroundedQueryPayload(body) ? body : { query: '' };
-    return apiStreamGeminiMapsClient(payload, handlers);
+    return (await loadGeminiClient()).apiStreamGeminiMapsClient(payload, handlers);
   }
 
   if (normalizedPath.includes('/search')) {
     const payload: GroundedQueryPayload = isGroundedQueryPayload(body) ? body : { query: '' };
-    return apiStreamGeminiSearchClient(payload, handlers);
+    return (await loadGeminiClient()).apiStreamGeminiSearchClient(payload, handlers);
   }
 
   // Default to Gemini Chat
   const payload: ChatRequestPayload = isChatRequestPayload(body) ? body : { message: '' };
-  return apiStreamGeminiChatClient(payload, handlers);
+  return (await loadGeminiClient()).apiStreamGeminiChatClient(payload, handlers);
 }

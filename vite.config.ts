@@ -124,7 +124,6 @@ export default defineConfig(() => {
           codeSplitting: {
             // Match the legacy order for shared transitive dependencies.
             groups: [
-              { name: 'vendor-ai', test: /node_modules[\\/]@google[\\/]genai[\\/]/ },
               { name: 'vendor-firebase', test: /node_modules[\\/]@?firebase[\\/]/ },
               { name: 'vendor-icons', test: /node_modules[\\/]lucide-react[\\/]/ },
               { name: 'vendor-motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ },

@@ -1,15 +1,18 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Plus, Pill } from 'lucide-react';
 import { subscribeWidgetDeepLink } from '../../services/widgetDeepLinkBus';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { GlassButton } from '../ui/GlassButton';
 import { EmptyState } from '../ui/EmptyState';
+import { useDeferredSheet } from '../ui/useDeferredSheet';
 import { AdherenceRing } from '../medications/card/AdherenceRing';
 import { AdherenceStrip14 } from '../medications/AdherenceStrip14';
 import { FormSection } from '../medications/form/FormSection';
-import { MedEditorSheet } from './MedEditorSheet';
 import { MedicationItemCard } from './MedicationItemCard';
 import type { DashboardController } from './useDashboardController';
+
+const loadMedEditor = () => import('./MedEditorSheet').then((m) => ({ default: m.MedEditorSheet }));
+const MedEditorSheet = lazy(loadMedEditor);
 
 export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
@@ -30,6 +33,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
     setDeleteMedConfirmed(false);
   };
 
+  const mountMedEditor = useDeferredSheet(loadMedEditor, medEditor !== null);
   const historyId = useId();
   const [historyOpen, setHistoryOpen] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -92,20 +96,26 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
         </div>
       </section>
 
-      <MedEditorSheet
-        medEditor={medEditor}
-        medications={medications}
-        todayIso={todayCairoIso}
-        prayers={prayers}
-        plan={dailyRhythmPlan}
-        profile={lifeProfile}
-        activeBlocks={activeBlocks}
-        onAddMedication={d.onAddMedication}
-        onUpdateMedication={d.onUpdateMedication}
-        onOpenAssistantWithPrompt={d.onOpenAssistantWithPrompt}
-        showToast={d.showToast}
-        onClose={closeMedEditor}
-      />
+      {mountMedEditor && (
+        <ErrorBoundary sectionTitle="محرر العلاج" compact>
+          <Suspense fallback={null}>
+            <MedEditorSheet
+              medEditor={medEditor}
+              medications={medications}
+              todayIso={todayCairoIso}
+              prayers={prayers}
+              plan={dailyRhythmPlan}
+              profile={lifeProfile}
+              activeBlocks={activeBlocks}
+              onAddMedication={d.onAddMedication}
+              onUpdateMedication={d.onUpdateMedication}
+              onOpenAssistantWithPrompt={d.onOpenAssistantWithPrompt}
+              showToast={d.showToast}
+              onClose={closeMedEditor}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
     </ErrorBoundary>
   );
 };

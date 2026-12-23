@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { haptic } from '../../services/hapticBridge';
 import { subscribeWidgetDeepLink } from '../../services/widgetDeepLinkBus';
@@ -8,7 +8,7 @@ import { DayTaskStoreProvider } from '../tasks/DayTaskStoreContext';
 import { TaskCreateHostProvider, TaskEditorHostProvider, type OpenTaskCreator } from '../tasks/TaskEditorHostContext';
 import type { TaskSheetSeed } from '../tasks/taskSheetDraft';
 import { UndoPill } from '../ui/UndoPill';
-import { TaskSheetModal } from '../tasks/sheet/TaskSheetModal';
+import { useDeferredSheet } from '../ui/useDeferredSheet';
 import { useQuickDates } from '../tasks/sheet/useQuickDates';
 import { GridDragBridgeProvider } from '../timeline/GridDragBridge';
 import { LayoutGroup } from 'framer-motion';
@@ -21,6 +21,9 @@ import { TomorrowSpecialTimeline } from './TomorrowSpecialTimeline';
 import { TomorrowTimeline } from './TomorrowTimeline';
 import type { DashboardController } from './useDashboardController';
 import type { useScheduleSplit } from './useScheduleSplit';
+
+const loadTaskSheet = () => import('../tasks/sheet/TaskSheetModal').then((m) => ({ default: m.TaskSheetModal }));
+const TaskSheetModal = lazy(loadTaskSheet);
 
 type SheetState = { mode: 'add'; seed?: TaskSheetSeed } | { mode: 'edit'; id: string; schedule?: boolean } | null;
 
@@ -45,6 +48,8 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   }), [setScheduleCardMode]);
 
   const editTask = sheet?.mode === 'edit' ? (d.dayTasks.tasks.find((t) => t.id === sheet.id) ?? null) : null;
+  const sheetOpen = sheet !== null && (sheet.mode === 'add' || Boolean(editTask));
+  const mountTaskSheet = useDeferredSheet(loadTaskSheet, sheetOpen);
   const dates = useQuickDates(d.activeTimeZone, d.todayCairoIso);
   const taskPrayerCtx = useMemo(
     () => ({ prayers: d.prayers, profile: d.lifeProfile, weekday: weekdayOfIso(d.todayCairoIso) }),
@@ -103,23 +108,29 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
             </TaskEditorHostProvider>
           </TaskCreateHostProvider>
 
-          <TaskSheetModal
-            isOpen={sheet !== null && (sheet.mode === 'add' || Boolean(editTask))}
-            task={editTask}
-            focusSchedule={sheet?.mode === 'edit' && sheet.schedule}
-            seed={sheet?.mode === 'add' ? sheet.seed : undefined}
-            lists={d.dayTasks.lists}
-            dates={dates}
-            todayIso={d.todayCairoIso}
-            anchors={d.taskAnchors}
-            prayerCtx={taskPrayerCtx}
-            busy={d.taskBusy}
-            onClose={() => setSheet(null)}
-            onCreate={d.dayTasks.upsert}
-            onPatch={d.dayTasks.patch}
-            onDelete={deleteWithUndo}
-            onAddList={d.dayTasks.addList}
-          />
+          {mountTaskSheet && (
+            <ErrorBoundary sectionTitle="محرر المهمة" compact>
+              <Suspense fallback={null}>
+                <TaskSheetModal
+                  isOpen={sheetOpen}
+                  task={editTask}
+                  focusSchedule={sheet?.mode === 'edit' && sheet.schedule}
+                  seed={sheet?.mode === 'add' ? sheet.seed : undefined}
+                  lists={d.dayTasks.lists}
+                  dates={dates}
+                  todayIso={d.todayCairoIso}
+                  anchors={d.taskAnchors}
+                  prayerCtx={taskPrayerCtx}
+                  busy={d.taskBusy}
+                  onClose={() => setSheet(null)}
+                  onCreate={d.dayTasks.upsert}
+                  onPatch={d.dayTasks.patch}
+                  onDelete={deleteWithUndo}
+                  onAddList={d.dayTasks.addList}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
           <UndoPill id={undo?.id ?? null} label={undo ? `حُذفت «${undo.title}»` : ''} onUndo={restore} onExpire={() => setUndo(null)} />
         </DayTaskStoreProvider>
       </section>

@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { LazyMotion, MotionConfig, domMax } from 'framer-motion';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { initErrorTracking } from './services/errorTracking';
 // Fonts ship inside the app (work offline and don't block the first paint on a slow network).
 import '@fontsource/cairo/arabic-400.css';
 import '@fontsource/cairo/latin-400.css';
@@ -84,12 +85,10 @@ async function boot() {
     { default: App },
     { completePermanentLinkIfReturning },
     { applyFreshAccessToken },
-    { initErrorTracking },
   ] = await Promise.all([
     import('./App.tsx'),
     import('./services/googleOfflineAccess'),
     import('./services/googleCalendarAuth'),
-    import('./services/errorTracking'),
   ]);
 
   // No-op unless VITE_SENTRY_DSN is set; must run before anything can throw.
