@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using DayRhythm.Ai;
 
 namespace DayRhythm
 {
@@ -10,6 +11,7 @@ namespace DayRhythm
     {
         private void CloseActiveScreenAlert()
         {
+            StopAlarmVoiceGuard();
             var form = _activeScreenAlert;
             _activeScreenAlert = null;
             if (form == null || form.IsDisposed) return;
@@ -62,58 +64,24 @@ namespace DayRhythm
                 form = new SecondaryScreenAlertForm(
                     payload,
                     target,
-                    onDone: async alertPayload =>
-                    {
-                        if (!await TryDispatchAppEventAsync("dayrhythm:alert-done", alertPayload))
-                            await SendNativeDismissalAsync(alertPayload);
-                    },
+                    onDone: async alertPayload => await DispatchAlertDoneAsync(alertPayload),
                     onSnoozed: async (alertPayload, minutes, localOnly) =>
-                    {
-                        var detail = new
-                        {
-                            id = alertPayload?.id ?? "",
-                            occurrenceKey = alertPayload?.occurrenceKey ?? "",
-                            emoji = alertPayload?.emoji ?? "🔔",
-                            title = alertPayload?.title ?? "",
-                            description = alertPayload?.description ?? "",
-                            sourceLabel = alertPayload?.sourceLabel ?? "تنبيه مؤجّل",
-                            category = alertPayload?.category ?? "general",
-                            isHydration = alertPayload?.isHydration ?? false,
-                            medicationId = alertPayload?.medicationId ?? "",
-                            medicationDoseTime24 = alertPayload?.medicationDoseTime24 ?? "",
-                            habitId = alertPayload?.habitId ?? "",
-                            dayTaskId = alertPayload?.dayTaskId ?? "",
-                            taskId = alertPayload?.taskId ?? "",
-                            taskListId = alertPayload?.taskListId ?? "",
-                            blockId = alertPayload?.blockId ?? "",
-                            soundFamily = alertPayload?.soundFamily ?? "",
-                            minutes = minutes > 0 ? minutes : fallbackSnooze,
-                            localOnly = localOnly,
-                        };
-                        if (!await TryDispatchAppEventAsync("dayrhythm:alert-snoozed", detail) && !localOnly)
-                            await SendNativeDismissalAsync(alertPayload);
-                    },
-                    onDismissed: async occurrenceKey =>
-                    {
-                        var detail = new
-                        {
-                            remote = true,
-                            occurrenceKey = occurrenceKey ?? "",
-                            alertId = payload?.id ?? "",
-                            action = "win_dismiss",
-                        };
-                        if (!await TryDispatchAppEventAsync("dayrhythm:alert-dismissed", detail))
-                            await SendNativeDismissalAsync(payload);
-                    },
+                        await DispatchAlertSnoozedAsync(alertPayload, minutes, fallbackSnooze, localOnly),
+                    onDismissed: async occurrenceKey => await DispatchAlertDismissedAsync(payload, occurrenceKey),
                     compact: !fullScreen
                 ) { MaskPrivateText = _presence.Presenting };
                 _activeScreenAlert = form;
                 form.FormClosed += (_, __) =>
                 {
-                    if (_activeScreenAlert == form) _activeScreenAlert = null;
+                    if (_activeScreenAlert == form)
+                    {
+                        _activeScreenAlert = null;
+                        StopAlarmVoiceGuard();
+                    }
                     if (!_isQuitting && IsHandleCreated) BeginInvoke(new Action(ResumeHeldAlert));
                 };
                 form.Show();
+                SyncAlarmVoiceGuard();
                 _capsuleForm?.AssertTopMost();
                 _ = LoadScreenAlertAsync(form);
             }
@@ -121,6 +89,71 @@ namespace DayRhythm
             {
                 HandleScreenAlertFailure(form, payload);
             }
+        }
+
+        private async Task DispatchAlertDoneAsync(NativeAlertPayload alertPayload)
+        {
+            if (!await TryDispatchAppEventAsync("dayrhythm:alert-done", alertPayload))
+                await SendNativeDismissalAsync(alertPayload);
+        }
+
+        private async Task DispatchAlertSnoozedAsync(NativeAlertPayload alertPayload, int minutes, int fallbackSnooze, bool localOnly)
+        {
+            var detail = new
+            {
+                id = alertPayload?.id ?? "",
+                occurrenceKey = alertPayload?.occurrenceKey ?? "",
+                emoji = alertPayload?.emoji ?? "🔔",
+                title = alertPayload?.title ?? "",
+                description = alertPayload?.description ?? "",
+                sourceLabel = alertPayload?.sourceLabel ?? "تنبيه مؤجّل",
+                category = alertPayload?.category ?? "general",
+                isHydration = alertPayload?.isHydration ?? false,
+                medicationId = alertPayload?.medicationId ?? "",
+                medicationDoseTime24 = alertPayload?.medicationDoseTime24 ?? "",
+                habitId = alertPayload?.habitId ?? "",
+                dayTaskId = alertPayload?.dayTaskId ?? "",
+                taskId = alertPayload?.taskId ?? "",
+                taskListId = alertPayload?.taskListId ?? "",
+                blockId = alertPayload?.blockId ?? "",
+                soundFamily = alertPayload?.soundFamily ?? "",
+                minutes = minutes > 0 ? minutes : fallbackSnooze,
+                localOnly = localOnly,
+            };
+            if (!await TryDispatchAppEventAsync("dayrhythm:alert-snoozed", detail) && !localOnly)
+                await SendNativeDismissalAsync(alertPayload);
+        }
+
+        private async Task DispatchAlertDismissedAsync(NativeAlertPayload payload, string occurrenceKey)
+        {
+            var detail = new
+            {
+                remote = true,
+                occurrenceKey = occurrenceKey ?? "",
+                alertId = payload?.id ?? "",
+                action = "win_dismiss",
+            };
+            if (!await TryDispatchAppEventAsync("dayrhythm:alert-dismissed", detail))
+                await SendNativeDismissalAsync(payload);
+        }
+
+        private void HandleVoiceAlertCommand(string occurrenceKey, AlarmVoiceCommand command)
+        {
+            RunOnUi(async () =>
+            {
+                if (_isQuitting || Disposing || IsDisposed) return;
+                var form = _activeScreenAlert;
+                if (form == null || form.IsDisposed || !form.Payload.Matches(occurrenceKey)) return;
+                var payload = form.Payload;
+                int fallbackSnooze = payload.snoozeMinutes > 0 ? payload.snoozeMinutes : 5;
+                CloseActiveScreenAlert();
+                if (command == AlarmVoiceCommand.Done && !payload.IsMedicationAlert)
+                    await DispatchAlertDoneAsync(payload);
+                else if (command == AlarmVoiceCommand.Snooze)
+                    await DispatchAlertSnoozedAsync(payload, fallbackSnooze, fallbackSnooze, localOnly: false);
+                else if (command == AlarmVoiceCommand.Dismiss)
+                    await DispatchAlertDismissedAsync(payload, payload.occurrenceKey);
+            });
         }
 
         private async Task SendNativeDismissalAsync(NativeAlertPayload payload)

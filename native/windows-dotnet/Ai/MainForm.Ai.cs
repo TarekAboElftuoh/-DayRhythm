@@ -22,6 +22,7 @@ namespace DayRhythm
         private AiPackDownloader _aiPackDownloader;
         private LocalEmbedService _localEmbedService;
         private LocalLlmService _localLlmService;
+        private AlarmVoiceGuard _alarmVoiceGuard;
 
         private AiPackDownloader GetAiPackDownloader() =>
             _aiPackDownloader ??= new AiPackDownloader(DispatchAiEvent, UnloadAiPack);
@@ -32,10 +33,15 @@ namespace DayRhythm
         private LocalLlmService GetLocalLlmService() =>
             _localLlmService ??= new LocalLlmService(DispatchAiEvent);
 
+        private AlarmVoiceGuard GetAlarmVoiceGuard() =>
+            _alarmVoiceGuard ??= new AlarmVoiceGuard(DispatchAiEvent, HandleVoiceAlertCommand);
+
         private void UnloadAiPack(string packId)
         {
             if (string.Equals(packId, LocalEmbedService.PackId, StringComparison.Ordinal))
                 _localEmbedService?.Unload();
+            else if (string.Equals(packId, AlarmVoiceGuard.PackId, StringComparison.Ordinal))
+                _alarmVoiceGuard?.UnloadPack();
             else
                 _localLlmService?.Unload(packId);
         }
@@ -44,8 +50,10 @@ namespace DayRhythm
 
         private void DisposeAiServices()
         {
+            try { _alarmVoiceGuard?.Dispose(); } catch { }
             try { _localLlmService?.Dispose(); } catch { }
             try { _localEmbedService?.Dispose(); } catch { }
+            _alarmVoiceGuard = null;
             _localLlmService = null;
             _localEmbedService = null;
         }
@@ -106,6 +114,18 @@ namespace DayRhythm
                 case "llm.abort":
                     _localLlmService?.Abort(reqId);
                     return true;
+                case "vp.enroll":
+                    HandleVpEnroll(message);
+                    return true;
+                case "vp.cancel":
+                    GetAlarmVoiceGuard().CancelEnrollment(ReadUid(message));
+                    return true;
+                case "vp.status":
+                    GetAlarmVoiceGuard().RequestStatus(ReadUid(message));
+                    return true;
+                case "vp.clear":
+                    GetAlarmVoiceGuard().ClearVoiceprint(ReadUid(message));
+                    return true;
                 default:
                     return true;
             }
@@ -127,7 +147,7 @@ namespace DayRhythm
                     embed = NativeCore.IsTokenizerAvailable(),
                     llm = true,
                     stt = false,
-                    voiceprint = false,
+                    voiceprint = true,
                 },
                 totalRamMb = totalRamMb > 0 ? (long?)totalRamMb : null,
                 freeDiskBytes = freeDisk >= 0 ? (long?)freeDisk : null,
@@ -136,14 +156,26 @@ namespace DayRhythm
             };
         }
 
-        private void HandleAiAccountSet(JsonElement message)
+        private void HandleAiAccountSet(JsonElement message) => SetActiveAiUid(ReadUid(message));
+
+        internal void SetActiveAiUid(string uid)
         {
-            string uid = message.TryGetProperty("uid", out var uidEl) && uidEl.ValueKind == JsonValueKind.String
-                ? (uidEl.GetString() ?? "")
-                : "";
             _localLlmService?.Abort("");
             AiAccount.SetUid(uid);
+            _alarmVoiceGuard?.OnActiveUidChanged(AiAccount.CurrentUid);
+            RunOnUi(SyncAlarmVoiceGuard);
         }
+
+        private void HandleVpEnroll(JsonElement message)
+        {
+            int sampleIdx = message.TryGetProperty("sampleIdx", out var idxEl) && idxEl.TryGetInt32(out int idx) ? idx : 0;
+            GetAlarmVoiceGuard().StartEnrollSample(ReadUid(message), sampleIdx);
+        }
+
+        private static string ReadUid(JsonElement message) =>
+            message.TryGetProperty("uid", out var uidEl) && uidEl.ValueKind == JsonValueKind.String
+                ? (uidEl.GetString() ?? "")
+                : "";
 
         private void HandleAiEmbed(string reqId, JsonElement message)
         {
