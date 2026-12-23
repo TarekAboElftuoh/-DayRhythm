@@ -43,11 +43,11 @@ namespace DayRhythm.Ai
         private static readonly (AlarmVoiceCommand Command, string[] Phrases)[] Commands =
         {
             (AlarmVoiceCommand.Snooze, Normalized(
-                "تأجيل", "أجل", "غفوة", "شوية", "كمان", "snooze")),
+                "تأجيل", "أجل", "أجله", "أجلها", "غفوة", "شوية", "كمان", "snooze")),
             (AlarmVoiceCommand.Dismiss, Normalized(
-                "إيقاف", "وقف", "اقفل", "قفل", "اسكت", "إلغاء", "stop", "dismiss")),
+                "إيقاف", "وقف", "وقفه", "أوقف", "أوقفه", "اقفل", "اقفله", "قفل", "اسكت", "إلغاء", "stop", "dismiss")),
             (AlarmVoiceCommand.Done, Normalized(
-                "خلصت", "عملتها", "شربت", "صحيت", "تم", "done")),
+                "خلصت", "خلصتها", "خلصته", "عملتها", "شربت", "شربتها", "شربته", "صحيت", "تم", "done")),
         };
 
         // Any of these rejects the whole utterance: negation or a question.

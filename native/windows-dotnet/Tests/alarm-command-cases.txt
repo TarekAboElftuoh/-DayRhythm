@@ -17,7 +17,6 @@ None|don't stop
 None|not done
 None|إيقاف المنبه، صحيت خلاص
 None|تم تأجيل
-None|وقفة
 None|abandoned
 None|
 None|
@@ -43,3 +42,15 @@ Dismiss|اقفل المنبه
 Dismiss|أقفل
 Dismiss|إلغاء
 Dismiss|STOP
+None|ما خلصتهاش
+None|مش عايز أوقفه
+Done|خلصتها
+Done|خلصته
+Done|شربتها
+Done|شربته
+Snooze|أجله
+Snooze|أجلها
+Dismiss|أوقف المنبه
+Dismiss|أوقفه
+Dismiss|وقفه
+Dismiss|اقفله
