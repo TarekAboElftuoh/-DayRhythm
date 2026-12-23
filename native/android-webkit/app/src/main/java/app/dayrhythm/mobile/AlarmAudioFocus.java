@@ -14,8 +14,6 @@ final class AlarmAudioFocus {
     private static final String TAG = "DRAlarmFocus";
     private static AudioFocusRequest activeFocusRequest = null;
     private static int systemFocus = AlarmAudioEngine.FOCUS_FULL;
-    private static Object voiceOwner;
-    private static int voiceNotif = -1;
 
     /** Duck on "can duck", pause on any other loss (call, other alarm), restore on regain. */
     private static synchronized void onSystemFocus(int change) {
@@ -26,35 +24,7 @@ final class AlarmAudioFocus {
                     systemFocus = AlarmAudioEngine.FOCUS_PAUSED;
             default -> { return; }
         }
-        applyFocus();
-    }
-
-    static synchronized boolean duckForVoice(Object owner, int notifId) {
-        if (!AlarmAudioEngine.isRingingFor(notifId) || systemFocus == AlarmAudioEngine.FOCUS_PAUSED) return false;
-        voiceOwner = owner;
-        voiceNotif = notifId;
-        applyFocus();
-        return true;
-    }
-
-    static synchronized boolean voiceMayListen() {
-        return systemFocus != AlarmAudioEngine.FOCUS_PAUSED;
-    }
-
-    static synchronized void endVoiceDuck(Object owner) {
-        if (voiceOwner != owner) return;
-        int notifId = voiceNotif;
-        voiceOwner = null;
-        voiceNotif = -1;
-        if (AlarmAudioEngine.isRingingFor(notifId)) applyFocus();
-    }
-
-    private static void applyFocus() {
-        int state = systemFocus;
-        if (state == AlarmAudioEngine.FOCUS_FULL && AlarmAudioEngine.isRingingFor(voiceNotif)) {
-            state = AlarmAudioEngine.FOCUS_DUCKED;
-        }
-        AlarmAudioEngine.onFocusChanged(state);
+        AlarmAudioEngine.onFocusChanged(systemFocus);
     }
 
     static synchronized void requestAlarmAudioFocus(Context context) {
@@ -83,8 +53,6 @@ final class AlarmAudioFocus {
     }
 
     static synchronized void abandonAlarmAudioFocus(Context context) {
-        voiceOwner = null;
-        voiceNotif = -1;
         systemFocus = AlarmAudioEngine.FOCUS_FULL;
         if (context == null || activeFocusRequest == null) return;
         try {

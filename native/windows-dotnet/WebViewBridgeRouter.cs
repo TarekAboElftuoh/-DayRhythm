@@ -50,7 +50,7 @@ namespace DayRhythm
                             string msgType = typeEl.GetString() ?? "";
                             if (TryRouteWindowCommand(msgType)) return;
                             if (TryRouteScreenShield(msgType, doc.RootElement)) return;
-                            if (TryRouteWindowsPref(msgType, doc.RootElement) || TryRouteAi(msgType, doc.RootElement)) return;
+                            if (TryRouteWindowsPref(msgType, doc.RootElement)) return;
                             if (string.Equals(msgType, "capsule-state", StringComparison.OrdinalIgnoreCase))
                             {
                                 CapsuleStatePayload payload = JsonSerializer.Deserialize<CapsuleStatePayload>(msg);
@@ -82,7 +82,7 @@ namespace DayRhythm
                                 {
                                     alertPayload.theme = string.IsNullOrWhiteSpace(alertPayload.theme) ? _activeTheme : NormalizeTheme(alertPayload.theme);
                                     _activeTheme = alertPayload.theme;
-                                    UnloadAiLlmForAlert(); RunOnUi(() => RouteNativeAlert(alertPayload));
+                                    RunOnUi(() => RouteNativeAlert(alertPayload));
                                 }
                             }
                             else if (string.Equals(msgType, "theme-sync", StringComparison.OrdinalIgnoreCase))

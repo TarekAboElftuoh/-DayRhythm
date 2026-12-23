@@ -48,13 +48,6 @@ android {
         }
     }
 
-    // The app still supports armv7. Both local inference runtimes are arm64 only.
-    packaging {
-        jniLibs {
-            excludes += ['lib/armeabi-v7a/libonnxruntime.so', 'lib/armeabi-v7a/libonnxruntime4j_jni.so']
-        }
-    }
-
     buildFeatures {
         buildConfig true
     }
@@ -95,25 +88,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
-    sourceSets {
-        main {
-            assets.srcDirs += layout.buildDirectory.dir('generated/ai-packs-assets')
-        }
-        test {
-            resources.srcDir('../../windows-dotnet/Tests')
-            resources.include('alarm-command-cases.txt')
-        }
-    }
-}
-
-def syncAiPacksAsset = tasks.register('syncAiPacksAsset', Copy) {
-    from('../../../core/ai-packs.json')
-    into(layout.buildDirectory.dir('generated/ai-packs-assets'))
-}
-
-tasks.named('preBuild') {
-    dependsOn(syncAiPacksAsset)
 }
 
 dependencies {
@@ -122,8 +96,6 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.18.0'
     implementation 'androidx.work:work-runtime:2.12.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.23.2'
-    testImplementation 'junit:junit:4.13.2'
 }
 
 // AGP 8.13.2 caps at compileSdk 36; core/core-ktx >=1.18 need newer AGP/compileSdk,

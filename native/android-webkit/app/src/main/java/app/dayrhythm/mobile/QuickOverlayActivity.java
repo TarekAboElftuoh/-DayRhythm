@@ -180,18 +180,12 @@ public class QuickOverlayActivity extends Activity implements QuickVoiceInput.Si
     }
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        if (requestCode == QuickVoiceInput.REQ_PERMISSION) voice.onPermission(grantResults);
-    }
-
-    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == QuickVoiceInput.REQ_INTENT) voice.onIntentResult(resultCode, data);
     }
 
     @Override
     protected void onDestroy() {
-        voice.stop();
         releaseWeb();
         super.onDestroy();
     }

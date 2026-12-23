@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using DayRhythm.Ai;
 
 namespace DayRhythm
 {
@@ -11,7 +10,6 @@ namespace DayRhythm
     {
         private void CloseActiveScreenAlert()
         {
-            StopAlarmVoiceGuard();
             var form = _activeScreenAlert;
             _activeScreenAlert = null;
             if (form == null || form.IsDisposed) return;
@@ -76,12 +74,10 @@ namespace DayRhythm
                     if (_activeScreenAlert == form)
                     {
                         _activeScreenAlert = null;
-                        StopAlarmVoiceGuard();
                     }
                     if (!_isQuitting && IsHandleCreated) BeginInvoke(new Action(ResumeHeldAlert));
                 };
                 form.Show();
-                SyncAlarmVoiceGuard();
                 _capsuleForm?.AssertTopMost();
                 _ = LoadScreenAlertAsync(form);
             }
@@ -135,25 +131,6 @@ namespace DayRhythm
             };
             if (!await TryDispatchAppEventAsync("dayrhythm:alert-dismissed", detail))
                 await SendNativeDismissalAsync(payload);
-        }
-
-        private void HandleVoiceAlertCommand(string occurrenceKey, AlarmVoiceCommand command)
-        {
-            RunOnUi(async () =>
-            {
-                if (_isQuitting || Disposing || IsDisposed) return;
-                var form = _activeScreenAlert;
-                if (form == null || form.IsDisposed || !form.Payload.Matches(occurrenceKey)) return;
-                var payload = form.Payload;
-                int fallbackSnooze = payload.snoozeMinutes > 0 ? payload.snoozeMinutes : 5;
-                CloseActiveScreenAlert();
-                if (command == AlarmVoiceCommand.Done && !payload.IsMedicationAlert)
-                    await DispatchAlertDoneAsync(payload);
-                else if (command == AlarmVoiceCommand.Snooze)
-                    await DispatchAlertSnoozedAsync(payload, fallbackSnooze, fallbackSnooze, localOnly: false);
-                else if (command == AlarmVoiceCommand.Dismiss)
-                    await DispatchAlertDismissedAsync(payload, payload.occurrenceKey);
-            });
         }
 
         private async Task SendNativeDismissalAsync(NativeAlertPayload payload)

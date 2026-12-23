@@ -9,5 +9,4 @@ add_subdirectory("${DR_CORE_DIR}" dayrhythm-core)
 
 if(ANDROID_ABI STREQUAL "arm64-v8a")
   add_subdirectory("${DR_CORE_DIR}/android-tokenizer" dayrhythm-tokenizer)
-  add_subdirectory("${DR_CORE_DIR}/llm" dayrhythm-llm)
 endif()

@@ -75,7 +75,7 @@ namespace DayRhythm
             });
             _screenShield.StatusChanged += PushScreenShieldStatusToWeb;
             _presence = new WindowsPresenceService(this);
-            Disposed += (_, _) => { DisposeAiServices(); DisposeWindowsInteractions(); _screenShield.Dispose(); _bgServices.Dispose(); };
+            Disposed += (_, _) => { DisposeWindowsInteractions(); _screenShield.Dispose(); _bgServices.Dispose(); };
             InitializeTray(appIcon);
             InitializeDesktopCapsule();
             InitializeWebViewControl();

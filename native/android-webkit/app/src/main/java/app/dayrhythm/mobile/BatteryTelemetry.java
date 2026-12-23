@@ -156,8 +156,6 @@ final class BatteryTelemetry {
                 : activity.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         Reading reading = readBattery(resolved);
         if (reading == null) return;
-        LocalLlmEngine.updateThermalState(reading.temperatureC == null ? 0 : reading.temperatureC,
-                reading.thermalGuard);
 
         long nowMs = SystemClock.elapsedRealtime();
         String fastKey = reading.pct + ":" + reading.charging + ":" + reading.thermalGuard + ":"

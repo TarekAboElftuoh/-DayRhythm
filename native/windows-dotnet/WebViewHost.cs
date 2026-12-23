@@ -109,7 +109,11 @@ namespace DayRhythm
 
             _webView.CoreWebView2.PermissionRequested += (_, args) =>
             {
-                if (args.Uri != null && args.Uri.StartsWith(VirtualAppOrigin, StringComparison.OrdinalIgnoreCase))
+                if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
+                {
+                    args.State = CoreWebView2PermissionState.Deny;
+                }
+                else if (args.Uri != null && args.Uri.StartsWith(VirtualAppOrigin, StringComparison.OrdinalIgnoreCase))
                 {
                     args.State = CoreWebView2PermissionState.Allow;
                 }

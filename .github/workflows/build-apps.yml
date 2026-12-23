@@ -162,7 +162,7 @@ jobs:
             -PVERSION_CODE="$NEXT_VC" \
             -PVERSION_NAME="2.0.${{ github.run_number }}" \
             -PNATIVE_REV="$NATIVE_REV"
-      - name: Check Android APK growth and inference libraries
+      - name: Check Android APK growth
         run: python3 native/android-webkit/check-apk.py native/android-webkit/app/build/outputs/apk/release/app-release.apk
       - name: Verify APK signing certificate
         run: |

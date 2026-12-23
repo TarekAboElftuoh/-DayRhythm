@@ -75,7 +75,6 @@ namespace DayRhythm
                 && _activeScreenAlert.MaskPrivateText == _presence.Presenting) return;
 
             ShowSecondaryMonitorAlert(payload);
-            SyncAlarmVoiceGuard();
         }
 
         private void ReconcileAlertPresence()
@@ -103,25 +102,7 @@ namespace DayRhythm
                     if (held.ExpiresAt >= Environment.TickCount64) RouteNativeAlert(held.Payload);
             }
             ResumeHeldAlert();
-            SyncAlarmVoiceGuard();
         }
-
-        private void SyncAlarmVoiceGuard()
-        {
-            var form = _activeScreenAlert;
-            bool shouldListen = !_isQuitting && !Disposing && !IsDisposed
-                && form != null && !form.IsDisposed
-                && !_presence.Locked && !_presence.Presenting
-                && form.Payload is { } payload && !payload.muted;
-            if (!shouldListen)
-            {
-                StopAlarmVoiceGuard();
-                return;
-            }
-            GetAlarmVoiceGuard().StartAlertGuard(form.Payload.CardRef, form.Payload.IsMedicationAlert);
-        }
-
-        private void StopAlarmVoiceGuard() => _alarmVoiceGuard?.StopAlertGuard();
 
         private void ResumeHeldAlert()
         {
@@ -143,7 +124,6 @@ namespace DayRhythm
                 if (Matches(pending.Payload)) pending.Canceled = true;
             if (_activeScreenAlert is { } form && Matches(form.Payload))
             {
-                StopAlarmVoiceGuard();
                 form.Close();
             }
         }

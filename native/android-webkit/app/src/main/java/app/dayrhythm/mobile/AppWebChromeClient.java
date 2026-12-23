@@ -1,8 +1,6 @@
 package app.dayrhythm.mobile;
 
-import android.Manifest;
 import android.app.Dialog;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -12,7 +10,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
-import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -23,12 +20,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.core.content.ContextCompat;
 import androidx.webkit.WebViewAssetLoader;
-
-import java.util.Arrays;
 
 /** Main WebView chrome client: web permission grants and the Google sign-in popup dialog. */
 final class AppWebChromeClient extends WebChromeClient {
@@ -61,63 +53,6 @@ final class AppWebChromeClient extends WebChromeClient {
         }
         permissions.requestLocationIfMissing();
         callback.invoke(origin, true, true);
-    }
-
-    @Override public void onPermissionRequest(PermissionRequest request) {
-        if (request == null) return;
-        if (!MainActivity.isTrustedAppOrigin(request.getOrigin())
-                || !Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
-            request.deny();
-            return;
-        }
-        activity.microphone.request(request);
-    }
-
-    @Override public void onPermissionRequestCanceled(PermissionRequest request) {
-        if (request != null && request == activity.microphone.pending) activity.microphone.finish(false);
-    }
-
-    static final class Microphone {
-        private final MainActivity activity;
-        private final ActivityResultLauncher<String> launcher;
-        private PermissionRequest pending;
-        private boolean prompting;
-
-        Microphone(MainActivity activity) {
-            this.activity = activity;
-            launcher = activity.registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
-                prompting = false; // WebView cancellation does not dismiss the Android dialog.
-                finish(granted);
-            });
-        }
-
-        private boolean allowed() {
-            return !activity.isFinishing() && !activity.isDestroyed()
-                    && MainActivity.isTrustedAppOrigin(activity.webView().getUrl());
-        }
-
-        void request(PermissionRequest next) {
-            if (pending == next) return;
-            if (!allowed()) { next.deny(); return; }
-            finish(false);
-            pending = next;
-            if (ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO)
-                    == PackageManager.PERMISSION_GRANTED) {
-                finish(true);
-            } else if (!prompting) {
-                prompting = true;
-                try { launcher.launch(Manifest.permission.RECORD_AUDIO); }
-                catch (RuntimeException failed) { prompting = false; finish(false); }
-            }
-        }
-
-        void finish(boolean granted) {
-            PermissionRequest request = pending;
-            pending = null;
-            if (request == null) return;
-            if (granted && allowed()) request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-            else request.deny();
-        }
     }
 
     @Override

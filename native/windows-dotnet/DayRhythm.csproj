@@ -22,7 +22,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.20.1" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
   </ItemGroup>
 
@@ -36,14 +35,6 @@
     <Content Include="DayRhythmCore.dll" Condition="Exists('DayRhythmCore.dll')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="..\..\core\ai-packs.json" Link="ai-packs.json" Condition="Exists('..\..\core\ai-packs.json')">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Tests\ is its own project; keep it out of the app build. -->
-    <Compile Remove="Tests\**" />
   </ItemGroup>
 
 </Project>
