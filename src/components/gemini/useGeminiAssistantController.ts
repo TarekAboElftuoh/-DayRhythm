@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sortChatMessagesChronologically } from '../../services/apiClient';
-import type { AssistantMode, GeminiAssistantViewProps } from './types';
+import { setProviderMode, type AiProviderMode } from '../../ai/providerMode';
+import type { GeminiAssistantViewProps, LaneOverride } from './types';
 import { readChatOfflineQueue, writeChatOfflineQueue } from './chatHelpers';
 import { useVoiceInput } from './useVoiceInput';
 import { useProposalActions } from './useProposalActions';
@@ -9,10 +10,11 @@ import { useGeminiScrollAndAutoSend } from './useGeminiScrollAndAutoSend';
 import { getAiAccount, isAiAccount } from '../../ai/memory/accountScope';
 import { confirmedAssistantProposal } from './assistantLearning';
 import { useGeminiChatController } from './useGeminiChatController';
+import { useProviderMode } from './useProviderMode';
 
 /**
  * Non-UI state and message-handling for the Gemini assistant view:
- * mode, per-mode drafts/loading/streaming, voice-result
+ * engine choice, one thread's draft/loading/streaming, voice-result
  * routing, offline-queue flushing, scroll/autosend wiring and chat actions.
  * Presentation stays in GeminiAssistantView.
  */
@@ -26,17 +28,12 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     autoStartVoice, onConsumeAutoStartVoice, memories, lifeProfile, runtimeActions,
   } = props;
 
-  const [mode, setMode] = useState<AssistantMode>('chat');
-  const [draftsByMode, setDraftsByMode] = useState<Record<AssistantMode, string>>({ chat: '', maps: '', search: '' });
-  const [loadingByMode, setLoadingByMode] = useState<Record<AssistantMode, boolean>>({ chat: false, maps: false, search: false });
-  const [streamingMsgIdByMode, setStreamingMsgIdByMode] = useState<Record<AssistantMode, string | null>>({ chat: null, maps: null, search: null });
-  const [streamStatusByMode, setStreamStatusByMode] = useState<Record<AssistantMode, string>>({ chat: '', maps: '', search: '' });
-
-
-  const input = draftsByMode[mode];
-  const loading = loadingByMode[mode];
-  const setInputForMode = useCallback((m: AssistantMode, v: string) => setDraftsByMode((p) => ({ ...p, [m]: v })), []);
-  const setInput = useCallback((v: string) => setDraftsByMode((p) => ({ ...p, [mode]: v })), [mode]);
+  const engine = useProviderMode();
+  const [laneOverride, setLaneOverride] = useState<LaneOverride | null>(null);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
+  const [streamStatus, setStreamStatus] = useState('');
 
   const conn = useGeminiConnection(isActive);
   const voice = useVoiceInput({ language, input, setInput });
@@ -47,7 +44,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     onConfirmed: (id, proposal) => confirmedAssistantProposal(id, proposal, messages),
   });
 
-  const abortControllersRef = useRef<Record<AssistantMode, AbortController | null>>({ chat: null, maps: null, search: null });
+  const abortControllerRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
@@ -57,17 +54,15 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
 
   const { focusComposerInput, scrollThreadToBottom } = useGeminiScrollAndAutoSend({
     isActive,
-    mode,
-    setMode,
     input,
-    setInputForMode,
+    setInput,
     messages,
     loading,
-    streamingMsgIdByMode,
+    streamingMsgId,
     activeLocation,
     setUserCoords,
     setGpsStatus,
-    abortControllersRef,
+    abortControllerRef,
     textareaRef,
     scrollContainerRef,
     userScrolledUpRef,
@@ -81,14 +76,12 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   });
 
   const { stopGeneration, handleSignInClick, requestBrowserGps, sendMessage } = useGeminiChatController({
-    mode,
-    draftsByMode,
-    loadingByMode,
-    setInputForMode,
-    setLoadingByMode,
-    setStreamingMsgIdByMode,
-    setStreamStatusByMode,
-    abortControllersRef,
+    input,
+    setInput,
+    setLoading,
+    setStreamingMsgId,
+    setStreamStatus,
+    abortControllerRef,
     userScrolledUpRef,
     onGoogleSignIn,
     onChangeMessages,
@@ -116,6 +109,23 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const sendMessageRef = useRef(sendMessage);
   sendMessageRef.current = sendMessage;
 
+  /** Composer, chips and voice: the picked lane covers this one message, then routing is automatic again. */
+  const submit = (text?: string) => {
+    if (abortControllerRef.current || !(text ?? input).trim()) return;
+    setLaneOverride(null);
+    void sendMessage(text, laneOverride ?? undefined);
+  };
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+
+  const changeEngine = (next: AiProviderMode) => {
+    if (!setProviderMode(next)) return;
+    if (next === 'local') {
+      stopGeneration();
+      setLaneOverride(null);
+    } else if (engine === 'local') void conn.runGeminiProbe(true);
+  };
+
   // Route spoken input from the global voice event into the chat.
   useEffect(() => {
     const onVoice = (ev: Event) => {
@@ -124,8 +134,9 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
       if (detail.text && detail.text.trim()) {
         const combined = [voice.voiceBaseInputRef.current, detail.text.trim()].filter(Boolean).join(' ');
         voice.voiceBaseInputRef.current = '';
-        setMode('chat');
-        void sendMessageRef.current(combined, 'chat');
+        // A running turn keeps the composer, so the words wait in the draft instead of getting lost.
+        if (abortControllerRef.current) setInput(combined);
+        else submitRef.current(combined);
       } else if (detail.error) {
         voice.setVoiceNote(detail.error);
         window.setTimeout(() => voice.setVoiceNote(''), 3500);
@@ -159,14 +170,14 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   }, []);
 
   const pendingTasks = useMemo(() => dayTasks.filter((t) => !t.completed), [dayTasks]);
-  const visibleMessages = useMemo(() => sortChatMessagesChronologically(messages.filter((m) => m.mode === mode)), [messages, mode]);
+  const visibleMessages = useMemo(() => sortChatMessagesChronologically(messages), [messages]);
 
   return {
-    mode, setMode, input, setInput, loading,
+    engine, changeEngine, laneOverride, setLaneOverride, input, setInput, loading,
     conn, voice, executingProposalId, handleConfirmProposal, handleCancelProposal,
     textareaRef, scrollContainerRef, threadEndRef, userScrolledUpRef,
     userCoords, gpsStatus, pendingTasks, visibleMessages,
-    streamingMsgIdByMode, streamStatusByMode,
-    stopGeneration, handleSignInClick, requestBrowserGps, sendMessage,
+    streamingMsgId, streamStatus,
+    stopGeneration, handleSignInClick, requestBrowserGps, sendMessage, submit,
   };
 }

@@ -6,9 +6,9 @@ import type {
 } from '../../types/dayrhythm';
 import type { AssistantMode } from './types';
 import { getAiAccount, isAiAccount } from '../../ai/memory/accountScope';
-import { getProviderMode } from '../../ai/providerMode';
+import { classifyLane } from '../../ai/router/laneIntent';
 import { routeProviderTurn } from '../../ai/providerRouter';
-import { getLocalBrain } from '../../ai/local/localBrain';
+import { getLocalBrain, LOCAL_GATES } from '../../ai/local/localBrain';
 import { refreshLocalPacks } from '../../ai/local/localPacks';
 import { getRollingContext } from '../../ai/memory/rollingContext';
 import { getStyleTone, getStyleExamples } from '../../ai/memory/styleStore';
@@ -20,18 +20,18 @@ import { sendGroundedTurn } from './sendGroundedTurn';
 import type { useGeminiConnection } from './useGeminiConnection';
 import { formatGeminiChatError } from './geminiChatErrorHelper';
 import { useChatGps } from './useChatGps';
+import { pendingStatus, unavailableText } from './engineCopy';
+import { readAssistantEngine } from './useProviderMode';
 
 export { useChatGps, type UseChatGpsParams } from './useChatGps';
 
 export interface UseGeminiChatControllerParams {
-  mode: AssistantMode;
-  draftsByMode: Record<AssistantMode, string>;
-  loadingByMode: Record<AssistantMode, boolean>;
-  setInputForMode: (m: AssistantMode, v: string) => void;
-  setLoadingByMode: Dispatch<SetStateAction<Record<AssistantMode, boolean>>>;
-  setStreamingMsgIdByMode: Dispatch<SetStateAction<Record<AssistantMode, string | null>>>;
-  setStreamStatusByMode: Dispatch<SetStateAction<Record<AssistantMode, string>>>;
-  abortControllersRef: MutableRefObject<Record<AssistantMode, AbortController | null>>;
+  input: string;
+  setInput: (v: string) => void;
+  setLoading: (v: boolean) => void;
+  setStreamingMsgId: (id: string | null) => void;
+  setStreamStatus: (status: string) => void;
+  abortControllerRef: MutableRefObject<AbortController | null>;
   userScrolledUpRef: MutableRefObject<boolean>;
   onGoogleSignIn: () => Promise<void>;
   onChangeMessages: Dispatch<SetStateAction<PersistedChatMessage[]>>;
@@ -58,19 +58,21 @@ export interface UseGeminiChatControllerParams {
 
 export function useGeminiChatController(p: UseGeminiChatControllerParams) {
   const {
-    mode, draftsByMode, loadingByMode, setInputForMode, setLoadingByMode,
-    setStreamingMsgIdByMode, setStreamStatusByMode, abortControllersRef, userScrolledUpRef,
+    input, setInput, setLoading, setStreamingMsgId, setStreamStatus, abortControllerRef, userScrolledUpRef,
     onGoogleSignIn, onChangeMessages, activeLocation, userCoords, setUserCoords, setGpsStatus,
     memories, messages, lifeProfile, language, contextSummary, calendarEvents, dayTasks,
     medications, habits, resolvedHabits, creativePlacements, currentSettingsSnapshot, setGeminiStatus,
   } = p;
 
-  const stopGeneration = (targetMode: AssistantMode = mode) => {
-    abortControllersRef.current[targetMode]?.abort();
-    abortControllersRef.current[targetMode] = null;
-    setLoadingByMode((prev) => ({ ...prev, [targetMode]: false }));
-    setStreamingMsgIdByMode((prev) => ({ ...prev, [targetMode]: null }));
-    setStreamStatusByMode((prev) => ({ ...prev, [targetMode]: '' }));
+  const settle = () => {
+    abortControllerRef.current = null;
+    setLoading(false);
+    setStreamingMsgId(null);
+    setStreamStatus('');
+  };
+  const stopGeneration = () => {
+    abortControllerRef.current?.abort();
+    settle();
   };
 
   const handleSignInClick = async () => {
@@ -98,13 +100,14 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
 
   const sendMessage = async (
     overrideText?: string,
-    overrideMode?: AssistantMode,
+    forcedLane?: AssistantMode,
     options?: { bypassCache?: boolean; queuedId?: string }
   ) => {
-    const activeMode = overrideMode ?? mode;
-    const query = (overrideText ?? draftsByMode[activeMode]).trim();
-    if (!query || loadingByMode[activeMode] || abortControllersRef.current[activeMode]) return;
+    const query = (overrideText ?? input).trim();
+    if (!query || abortControllerRef.current) return;
+    const activeMode = forcedLane ?? classifyLane(query);
     const account = getAiAccount();
+    const engine = readAssistantEngine(account);
     const updateMessages: typeof onChangeMessages = (action) => {
       onChangeMessages((prev) => isAiAccount(account) ? (typeof action === 'function' ? action(prev) : action) : prev);
     };
@@ -124,20 +127,12 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
     } else {
       updateMessages((prev) => [...prev, userMsg]);
     }
-    if (!overrideText) setInputForMode(activeMode, '');
-    setLoadingByMode((prev) => ({ ...prev, [activeMode]: true }));
-    setStreamStatusByMode((prev) => ({
-      ...prev,
-      [activeMode]:
-        activeMode === 'maps'
-          ? 'جارٍ البحث في الخرائط حول موقعك'
-          : activeMode === 'search'
-            ? 'جارٍ البحث المباشر وتجميع المصادر'
-            : 'جارٍ إعداد الرد وفق إعداداتك وذاكرتك',
-    }));
+    if (!overrideText) setInput('');
+    setLoading(true);
+    setStreamStatus(pendingStatus(engine, activeMode));
 
     const controller = new AbortController();
-    abortControllersRef.current[activeMode] = controller;
+    abortControllerRef.current = controller;
     let hangTimedOut = false;
     const hangTimeoutId = window.setTimeout(() => {
       hangTimedOut = true;
@@ -153,10 +148,10 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       activeLocation, lifeProfile, serializedMemories, memoriesCount: memories.length,
       onChangeMessages: updateMessages,
       setStreamStatus: (status: string) => {
-        if (!signal.aborted) setStreamStatusByMode((prev) => ({ ...prev, [activeMode]: status }));
+        if (!signal.aborted) setStreamStatus(status);
       },
       setStreamingMsgId: (id: string | null) => {
-        if (!signal.aborted) setStreamingMsgIdByMode((prev) => ({ ...prev, [activeMode]: id }));
+        if (!signal.aborted) setStreamingMsgId(id);
       },
       setGeminiStatus: (next: Parameters<typeof setGeminiStatus>[0]) => { if (!signal.aborted) setGeminiStatus(next); },
     };
@@ -167,12 +162,14 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
         text: query, timeZone, day: p.dayState, settingsSnapshot: currentSettingsSnapshot,
         events: calendarEvents.filter((e) => Date.parse(e.end || e.start) >= startedAt),
         tasks: dayTasks, medications, habits, creative: creativePlacements.map(({ activity }) => activity),
-        mayWait: !online || getProviderMode(account) === 'local',
+        mayWait: !online || engine === 'local',
       });
       const result = await routeProviderTurn<LocalReply | null, typeof shared>({
-        mode: getProviderMode(account, Boolean(local)), lane: activeMode, online,
+        mode: engine, lane: activeMode, online,
         context: shared, signal, local, allowLocalAnswer: Boolean(local?.answer),
-        tierZero: () => runAssistantTierZero(query, streamId, timeZone, p.dayState, p.onLogTierZeroWater),
+        // A lane the user picked by hand is not a command; only a guessed one lets Tier-0 try first.
+        tierZero: () => forcedLane && forcedLane !== 'chat' ? undefined
+          : runAssistantTierZero(query, streamId, timeZone, p.dayState, p.onLogTierZeroWater),
         cloud: async (request, requestSignal, onTextStarted) => {
           if (activeMode === 'chat') {
             const memoryContext = [getRollingContext()?.summary, getStyleTone(),
@@ -193,11 +190,11 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       });
       signal.throwIfAborted();
       const unavailable = 'unavailable' in result;
-      const reply = unavailable ? { text: result.unavailable === 'pack' ? 'الأوامر السريعة متاحة. نزّل حزمة محلية للردود التانية.'
-        : result.unavailable === 'switch-local' ? 'جرّب الوضع المحلي عشان تكمل من غير اتصال.'
-          : 'محتاج إنترنت للسؤال ده.' } : result.value;
+      const reply = unavailable ? { text: unavailableText(result.unavailable, {
+        mode: engine, lane: activeMode, online, localGate: LOCAL_GATES.tier2,
+      }) } : result.value;
       if (reply) updateMessages((prev) => [...prev, {
-        ...reply, id: streamId, role: 'model', mode: activeMode, createdAtIso: new Date().toISOString(),
+        ...reply, id: streamId, role: 'model', mode: 'chat', createdAtIso: new Date().toISOString(),
         provider: unavailable ? undefined : result.provider,
       }]);
     } catch (err: unknown) {
@@ -226,12 +223,7 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       ]);
     } finally {
       window.clearTimeout(hangTimeoutId);
-      if (abortControllersRef.current[activeMode] === controller) {
-        abortControllersRef.current[activeMode] = null;
-        setLoadingByMode((prev) => ({ ...prev, [activeMode]: false }));
-        setStreamingMsgIdByMode((prev) => ({ ...prev, [activeMode]: null }));
-        setStreamStatusByMode((prev) => ({ ...prev, [activeMode]: '' }));
-      }
+      if (abortControllerRef.current === controller) settle();
     }
   };
 

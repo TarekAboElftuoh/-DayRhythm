@@ -1,21 +1,18 @@
 import { useCallback, useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { PersistedChatMessage } from '../../types/dayrhythm';
-import type { AssistantMode } from './types';
 import { shouldAutoFocusComposer } from './composerFocus';
 
 export interface UseGeminiScrollAndAutoSendParams {
   isActive: boolean;
-  mode: AssistantMode;
-  setMode: Dispatch<SetStateAction<AssistantMode>>;
   input: string;
-  setInputForMode: (m: AssistantMode, v: string) => void;
+  setInput: (v: string) => void;
   messages: PersistedChatMessage[];
   loading: boolean;
-  streamingMsgIdByMode: Record<AssistantMode, string | null>;
+  streamingMsgId: string | null;
   activeLocation: { nameAr: string; lat: number; lng: number };
   setUserCoords: Dispatch<SetStateAction<{ lat: number; lng: number }>>;
   setGpsStatus: Dispatch<SetStateAction<string>>;
-  abortControllersRef: MutableRefObject<Record<AssistantMode, AbortController | null>>;
+  abortControllerRef: MutableRefObject<AbortController | null>;
   textareaRef: MutableRefObject<HTMLTextAreaElement | null>;
   scrollContainerRef: MutableRefObject<HTMLDivElement | null>;
   userScrolledUpRef: MutableRefObject<boolean>;
@@ -31,17 +28,15 @@ export interface UseGeminiScrollAndAutoSendParams {
 export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) {
   const {
     isActive,
-    mode,
-    setMode,
     input,
-    setInputForMode,
+    setInput,
     messages,
     loading,
-    streamingMsgIdByMode,
+    streamingMsgId,
     activeLocation,
     setUserCoords,
     setGpsStatus,
-    abortControllersRef,
+    abortControllerRef,
     textareaRef,
     scrollContainerRef,
     userScrolledUpRef,
@@ -55,14 +50,13 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
   } = p;
 
   useEffect(() => {
-    const controllers = abortControllersRef.current;
     return () => {
       recognitionRef.current?.abort();
-      controllers.chat?.abort();
-      controllers.maps?.abort();
-      controllers.search?.abort();
+      abortControllerRef.current?.abort();
+      // A remount (StrictMode) must not find the finished turn still holding the composer.
+      abortControllerRef.current = null;
     };
-  }, [abortControllersRef, recognitionRef]);
+  }, [abortControllerRef, recognitionRef]);
 
   useEffect(() => {
     setUserCoords({ lat: activeLocation.lat, lng: activeLocation.lng });
@@ -73,10 +67,10 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
     if (!userScrolledUpRef.current) {
       scrollContainerRef.current?.scrollTo({
         top: scrollContainerRef.current.scrollHeight,
-        behavior: streamingMsgIdByMode[mode] ? 'auto' : 'smooth',
+        behavior: streamingMsgId ? 'auto' : 'smooth',
       });
     }
-  }, [messages, loading, streamingMsgIdByMode, mode, scrollContainerRef, userScrolledUpRef]);
+  }, [messages, loading, streamingMsgId, scrollContainerRef, userScrolledUpRef]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -121,7 +115,7 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
       window.clearTimeout(timerId);
       window.clearTimeout(lateId);
     };
-  }, [isActive, mode, focusComposerInput, scrollThreadToBottom]);
+  }, [isActive, focusComposerInput, scrollThreadToBottom]);
 
   useEffect(() => {
     const onFocusChat = () => {
@@ -133,14 +127,12 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
 
   useEffect(() => {
     if (!initialPrompt) return;
-    setMode('chat');
-    setInputForMode('chat', initialPrompt);
+    setInput(initialPrompt);
     onConsumeInitialPrompt?.();
-  }, [initialPrompt, onConsumeInitialPrompt, setInputForMode, setMode]);
+  }, [initialPrompt, onConsumeInitialPrompt, setInput]);
 
   useEffect(() => {
     if (!autoStartVoice) return;
-    setMode('chat');
     onConsumeAutoStartVoice?.();
     const timer = window.setTimeout(() => {
       try {

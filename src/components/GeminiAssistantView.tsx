@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { MapPin, MessageSquare, PanelLeftOpen, RefreshCw, RotateCcw, Search, WifiOff } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { getGeminiApiKey } from '../services/geminiClient';
 import type { GeminiAssistantViewProps, SidebarTab } from './gemini/types';
+import { AssistantHeader } from './gemini/AssistantHeader';
 import { WorkspaceSidebar } from './gemini/WorkspaceSidebar';
 import { GeminiKeyModal } from './gemini/GeminiKeyModal';
 import { ChatMessageList } from './gemini/ChatMessageList';
@@ -26,23 +27,19 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
   const isKeyboardOpen = useMobileKeyboardOpen();
 
   const {
-    mode, setMode, input, setInput, loading, conn, voice,
+    engine, changeEngine, laneOverride, setLaneOverride, input, setInput, loading, conn, voice,
     executingProposalId, handleConfirmProposal, handleCancelProposal, textareaRef, scrollContainerRef,
     threadEndRef, userScrolledUpRef, userCoords, gpsStatus, pendingTasks, visibleMessages,
-    streamingMsgIdByMode, streamStatusByMode, stopGeneration, handleSignInClick, requestBrowserGps,
-    sendMessage,
+    streamingMsgId, streamStatus, stopGeneration, handleSignInClick, requestBrowserGps,
+    sendMessage, submit,
   } = useGeminiAssistantController(props);
 
-  const isChecking = conn.geminiStatus.status === 'checking';
-  const isOffline = conn.geminiStatus.status === 'offline';
-  const statusText = isChecking ? 'جارٍ الفحص' : conn.geminiStatus.connected ? 'متصل' : 'غير متصل';
-  const statusDotClass = isChecking ? 'bg-amber-400 animate-pulse' : conn.geminiStatus.connected ? 'bg-[var(--dr-success)]' : 'bg-rose-500';
-  const statusTextColor = isChecking
-    ? 'text-amber-300 sun:text-amber-700'
-    : conn.geminiStatus.connected
-      ? 'text-[var(--dr-success)]'
-      : 'text-rose-400 sun:text-[var(--dr-danger)]';
-  const resetLabel = mode === 'chat' ? 'محادثة جديدة' : mode === 'maps' ? 'مسح الخرائط' : 'مسح البحث';
+  const resetThread = () => {
+    setMobilePanelOpen(false);
+    stopGeneration();
+    // `chat` goes last: it puts the welcome message back.
+    for (const lane of ['maps', 'search', 'chat'] as const) onResetChat(lane);
+  };
   const gpsCoordsMatch = gpsStatus.match(/^(.*)\((-?\d+\.\d+,\s*-?\d+\.\d+)\)$/);
 
   const sidebarProps = {
@@ -55,59 +52,11 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
   return (
     <div data-gemini-active={props.isActive || undefined} data-keyboard-open={isKeyboardOpen} className="mx-auto flex flex-col flex-1 min-h-0 w-full max-w-[1380px] gap-2 lg:gap-4 px-7 sm:px-6 py-2 lg:py-4">
-      <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between shrink-0 gap-2 pb-2 lg:gap-3 lg:pb-4 border-b border-hairline">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="text-base sm:text-lg font-bold text-ink whitespace-nowrap">
-              مساعد <bdi dir="ltr">Gemini</bdi>
-            </h1>
-            <GlassButton
-              variant="ghost"
-              size="sm"
-              onClick={() => void conn.runGeminiProbe(true)}
-              title={conn.geminiStatus.error ? `${conn.geminiStatus.error} — اضغط لإعادة الفحص` : 'إعادة فحص الاتصال'}
-              className="whitespace-nowrap"
-            >
-              {isOffline ? (
-                <WifiOff strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-rose-400 sun:text-[var(--dr-danger)]" aria-hidden="true" />
-              ) : (
-                <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} aria-hidden="true" />
-              )}
-              <span role={isOffline ? 'status' : undefined} className={`font-medium ${statusTextColor}`}>{statusText}</span>
-              <RefreshCw strokeWidth={1.75} className={`w-3.5 h-3.5 text-[var(--text-muted)] ${isChecking ? 'animate-spin text-amber-300' : ''}`} aria-hidden="true" />
-            </GlassButton>
-            {isOffline && (
-              <GlassButton
-                variant="default"
-                size="sm"
-                onClick={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }}
-                className="font-semibold whitespace-nowrap text-xs"
-              >
-                مفتاح <bdi dir="ltr">API</bdi>
-              </GlassButton>
-            )}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 max-sm:flex-nowrap max-sm:gap-1.5">
-          <div role="tablist" aria-label="وضع المساعد" className="flex-1 sm:flex-none grid grid-cols-3 sm:flex items-center p-1 rounded-2xl bg-[var(--bg-surface)] border border-hairline min-w-0">
-            {([{ id: 'chat', label: 'محادثة', Icon: MessageSquare }, { id: 'maps', label: 'خرائط', Icon: MapPin }, { id: 'search', label: 'بحث', Icon: Search }] as const).map(({ id, label, Icon }) => {
-              const active = mode === id;
-              return (
-                <button key={id} type="button" role="tab" aria-selected={active} onClick={() => { setMobilePanelOpen(false); setMode(id); }} className={`dr-press dr-press--chip relative flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-1.5 sm:px-3 py-1 text-xs cursor-pointer whitespace-nowrap select-none min-w-0 ${active ? 'text-[var(--dr-aqua)] sun:text-[var(--sun-accent-ink)] font-bold' : 'font-medium text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}>
-                  {active && <m.span layoutId="gemini-mode-pill" transition={{ type: 'spring', stiffness: 460, damping: 35 }} className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]" />}
-                  <Icon strokeWidth={1.75} className="relative z-10 w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span className="relative z-10">{label}</span>
-                </button>
-              );
-            })}
-          </div>
-          <GlassButton variant={mobilePanelOpen ? 'pill-active' : 'default'} size="sm" onClick={() => setMobilePanelOpen((v) => !v)} aria-label="الذاكرة والتقويم" aria-expanded={mobilePanelOpen} className="lg:hidden max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
-            <PanelLeftOpen strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" /><span className="max-sm:hidden">الذاكرة والتقويم</span>
-          </GlassButton>
-          <GlassButton variant="default" size="sm" onClick={() => { setMobilePanelOpen(false); stopGeneration(mode); onResetChat(mode); }} aria-label={resetLabel} className="max-sm:min-w-[44px] max-sm:px-0 whitespace-nowrap shrink-0">
-            <RotateCcw strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" /><span className="max-sm:hidden">{resetLabel}</span>
-          </GlassButton>
-        </div>
-      </header>
+      <AssistantHeader
+        engine={engine} onEngineChange={changeEngine} geminiStatus={conn.geminiStatus} onProbe={() => void conn.runGeminiProbe(true)}
+        onOpenKey={() => { conn.setApiKeyDraft(getGeminiApiKey()); conn.setKeySaveMessage(null); conn.setShowApiKeyModal(true); }}
+        panelOpen={mobilePanelOpen} onTogglePanel={() => setMobilePanelOpen((v) => !v)} onReset={resetThread}
+      />
 
       <GeminiKeyModal open={conn.showApiKeyModal} apiKeyDraft={conn.apiKeyDraft} setApiKeyDraft={conn.setApiKeyDraft} keySaveMessage={conn.keySaveMessage} isProbingKey={conn.isProbingKey} onClose={() => conn.setShowApiKeyModal(false)} onResetApiKey={() => void conn.handleResetApiKey()} onProbe={() => void conn.runGeminiProbe(true)} onSaveApiKey={() => void conn.handleSaveApiKey()} />
 
@@ -121,7 +70,9 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
 
       <div className={`${mobilePanelOpen ? 'hidden lg:grid' : 'grid'} flex-1 min-h-0 grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-12 gap-4`}>
         <section className="lg:col-span-8 flex min-h-0 min-w-0 flex-col overflow-hidden glass-card rounded-2xl border">
-          {mode === 'maps' && (
+          <AnimatePresence initial={false}>
+          {laneOverride === 'maps' && (
+            <m.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.18 }} className="shrink-0 overflow-hidden">
             <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-hairline bg-[var(--bg-card)] px-4 py-2 text-xs">
               <div className="flex items-center gap-2 text-[var(--text-muted)] min-w-0">
                 <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
@@ -140,11 +91,13 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
                 تحديث <bdi dir="ltr">GPS</bdi>
               </GlassButton>
             </div>
+            </m.div>
           )}
+          </AnimatePresence>
 
           <ChatMessageList
-            mode={mode} visibleMessages={visibleMessages} loading={loading} streamingMsgId={streamingMsgIdByMode[mode]}
-            streamStatusText={streamStatusByMode[mode]} scrollContainerRef={scrollContainerRef} threadEndRef={threadEndRef}
+            engine={engine} visibleMessages={visibleMessages} loading={loading} streamingMsgId={streamingMsgId}
+            streamStatusText={streamStatus} scrollContainerRef={scrollContainerRef} threadEndRef={threadEndRef}
             onScroll={() => { const el = scrollContainerRef.current; if (el) userScrolledUpRef.current = el.scrollHeight - el.scrollTop - el.clientHeight > 120; }}
             language={language} activeLocation={activeLocation} lifeProfile={lifeProfile} currentSettingsSnapshot={currentSettingsSnapshot}
             memoriesCount={memories.length} needsAuth={needsAuth} userCoords={userCoords} executingProposalId={executingProposalId}
@@ -153,10 +106,10 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           />
 
           <ChatComposer
-            mode={mode} loading={loading} input={input} setInput={setInput} textareaRef={textareaRef}
+            engine={engine} lane={laneOverride} onLaneChange={setLaneOverride} loading={loading} input={input} setInput={setInput} textareaRef={textareaRef}
             isListeningVoice={voice.isListeningVoice} voiceNote={voice.voiceNote} onToggleVoiceInput={voice.toggleVoiceInput}
             onStopVoiceIfListening={() => { voice.recognitionRef.current?.abort(); voice.setIsListeningVoice(false); }}
-            onSendMessage={(text) => void sendMessage(text)} onStopGeneration={() => stopGeneration(mode)}
+            onSendMessage={submit} onStopGeneration={stopGeneration}
           />
         </section>
 

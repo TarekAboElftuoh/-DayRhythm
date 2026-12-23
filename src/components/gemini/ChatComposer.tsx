@@ -1,11 +1,15 @@
 import React from 'react';
 import { Mic, MicOff, Send, Square } from 'lucide-react';
-import { QUICK_ACTION_CHIPS, SUGGESTED_PROMPTS, type AssistantMode } from './types';
-import { FluentEmoji } from '../FluentEmoji';
+import type { AiProviderMode } from '../../ai/providerMode';
+import { ComposerChips } from './ComposerChips';
+import { composerPlaceholder } from './engineCopy';
+import type { LaneOverride } from './types';
 import { GlassButton } from '../ui/GlassButton';
 
 export const ChatComposer: React.FC<{
-  mode: AssistantMode;
+  engine: AiProviderMode;
+  lane: LaneOverride | null;
+  onLaneChange: (lane: LaneOverride | null) => void;
   loading: boolean;
   input: string;
   setInput: (val: string) => void;
@@ -17,7 +21,9 @@ export const ChatComposer: React.FC<{
   onSendMessage: (overrideText?: string) => void;
   onStopGeneration: () => void;
 }> = ({
-  mode,
+  engine,
+  lane,
+  onLaneChange,
   loading,
   input,
   setInput,
@@ -30,34 +36,7 @@ export const ChatComposer: React.FC<{
   onStopGeneration,
 }) => (
   <>
-    <div className="px-3 sm:px-4 py-2 border-t border-hairline flex shrink-0 items-center gap-2 overflow-x-auto snap-x scroll-px-3 bg-[var(--bg-surface)] no-scrollbar">
-      {mode === 'chat'
-        ? QUICK_ACTION_CHIPS.map((chip, idx) => (
-            <GlassButton
-              key={idx}
-              variant="pill"
-              size="sm"
-              disabled={loading}
-              onClick={() => onSendMessage(chip.prompt)}
-              className="snap-start whitespace-nowrap shrink-0"
-            >
-              <FluentEmoji emoji={chip.emoji} size={14} className="shrink-0" />
-              <span>{chip.label}</span>
-            </GlassButton>
-          ))
-        : SUGGESTED_PROMPTS[mode].map((prompt, idx) => (
-            <GlassButton
-              key={idx}
-              variant="pill"
-              size="sm"
-              disabled={loading}
-              onClick={() => onSendMessage(prompt)}
-              className="snap-start whitespace-nowrap shrink-0"
-            >
-              {prompt}
-            </GlassButton>
-          ))}
-    </div>
+    <ComposerChips engine={engine} lane={lane} onLaneChange={onLaneChange} loading={loading} onSend={onSendMessage} />
 
     {voiceNote && (
       <div className="px-4 py-1.5 border-t border-hairline bg-[var(--dr-aqua)]/[0.06] text-xs text-[var(--dr-aqua)] flex shrink-0 items-center justify-between gap-2 overflow-hidden">
@@ -104,15 +83,8 @@ export const ChatComposer: React.FC<{
             }
           }
         }}
-        placeholder={
-          isListeningVoice
-            ? 'تكلّم الآن...'
-            : mode === 'maps'
-              ? 'ابحث عن أقرب مسجد أو مكان...'
-              : mode === 'search'
-                ? 'ابحث مباشرة على الويب...'
-                : 'اكتب أمرك لـ Gemini…'
-        }
+        placeholder={isListeningVoice ? 'تكلّم الآن…' : composerPlaceholder(engine, lane)}
+        aria-label="رسالتك للمساعد"
         className="flex-1 min-w-0 min-h-[44px] max-h-[140px] resize-none rounded-2xl border border-hairline bg-[var(--bg-card)] px-4 py-2.5 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] leading-5"
       />
 
@@ -134,7 +106,7 @@ export const ChatComposer: React.FC<{
           size="md"
           disabled={!input.trim()}
           aria-label="إرسال"
-          className="max-sm:px-3.5 whitespace-nowrap shrink-0"
+          className="min-w-11 max-sm:px-3.5 whitespace-nowrap shrink-0"
         >
           <Send strokeWidth={1.75} className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           <span className="max-sm:hidden">إرسال</span>

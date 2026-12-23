@@ -31,6 +31,8 @@ import type {
 import type { AiRuntimeActions } from '../../types/rhythm/aiActions';
 
 export type AssistantMode = 'chat' | 'maps' | 'search';
+/** A lane the user picked for the next message only. */
+export type LaneOverride = Exclude<AssistantMode, 'chat'>;
 export type SidebarTab = 'memories' | 'events' | 'tasks';
 
 export interface GeminiAssistantViewProps {
@@ -121,7 +123,7 @@ export const SUGGESTED_PROMPTS: Record<AssistantMode, string[]> = {
   ],
   search: [
     'حالة الطقس اليوم في موقعي وتأثيرها على احتياج شرب المياه',
-    'مواقيت الصلاة اليوم في مدينتي',
+    'ما علاج الصداع النصفي ومتى أراجع الطبيب؟',
     'أفضل الأوقات العلمية لتناول الفيتامينات والمكملات اليومية',
   ],
 };
@@ -147,6 +149,13 @@ export const QUICK_ACTION_CHIPS: QuickActionChip[] = [
     emoji: '⏱️',
     prompt: 'احجز لي قيلولة تعويضية لمدة 25 دقيقة بعيداً عن أوقات الصلاة',
   },
+];
+
+/** Local Only shows just what Tier-0 can run without Gemini. */
+export const LOCAL_ACTION_CHIPS: QuickActionChip[] = [
+  { label: 'شربت كوباية', emoji: '💧', prompt: 'شربت كوباية' },
+  { label: 'جدولي النهارده', emoji: '📅', prompt: 'جدولي النهارده' },
+  { label: 'سجل المية', emoji: '📊', prompt: 'وريني سجل المية آخر 7 يوم' },
 ];
 
 export const MEMORY_CATEGORIES: MemoryCategory[] = [

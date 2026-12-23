@@ -14,13 +14,14 @@ import { cleanDisplayMessageText } from '../../services/geminiClient';
 import { ProposalConfirmBlock } from './ProposalConfirmBlock';
 import { ChatMessageExtras } from './ChatMessageExtras';
 import { ChatEmptyState } from './ChatEmptyState';
+import type { AiProviderMode } from '../../ai/providerMode';
 import type { AssistantMode } from './types';
 import { TimeText } from '../ui/TimeText';
 
 export { ChatEmptyState } from './ChatEmptyState';
 
 export const ChatMessageList: React.FC<{
-  mode: AssistantMode;
+  engine: AiProviderMode;
   visibleMessages: PersistedChatMessage[];
   loading: boolean;
   streamingMsgId: string | null;
@@ -40,7 +41,7 @@ export const ChatMessageList: React.FC<{
   onConfirmProposal: (msgId: string, proposal: PendingProposal) => void;
   onCancelProposal: (msgId: string) => void;
 }> = ({
-  mode, visibleMessages, loading, streamingMsgId, streamStatusText,
+  engine, visibleMessages, loading, streamingMsgId, streamStatusText,
   scrollContainerRef, threadEndRef, onScroll,
   language, activeLocation, lifeProfile, currentSettingsSnapshot, memoriesCount,
   needsAuth, userCoords, executingProposalId, onRetryMessage, onConfirmProposal, onCancelProposal,
@@ -56,7 +57,7 @@ export const ChatMessageList: React.FC<{
     onScroll={onScroll}
     className="flex-1 min-h-0 flex flex-col overflow-y-auto px-4 sm:px-5 py-4 space-y-4 max-sm:px-3 max-sm:py-3 max-sm:space-y-3"
   >
-    {hasOnlyWelcome && !loading && <ChatEmptyState mode={mode} />}
+    {hasOnlyWelcome && !loading && <ChatEmptyState engine={engine} />}
 
     {displayMessages.map((m) => {
       const isStreamingThis = streamingMsgId === m.id;
@@ -76,12 +77,13 @@ export const ChatMessageList: React.FC<{
               <span>
                 {m.role === 'user' ? (
                   'أنت'
-                ) : m.mode === 'maps' ? (
-                  <>خرائط <bdi dir="ltr">Google</bdi> · <bdi dir="ltr">Gemini</bdi></>
-                ) : m.mode === 'search' ? (
-                  <>بحث الويب · <bdi dir="ltr">Gemini</bdi></>
-                ) : (
-                  <><bdi dir="ltr">Gemini</bdi> · إيقاع اليوم</>
+                ) : m.provider === 'tier0' ? 'أمر سريع · على جهازك'
+                  : m.provider === 'local' ? 'المساعد المحلي'
+                  : m.provider !== 'cloud' ? 'المساعد' : (
+                  <>
+                    <bdi dir="ltr">Gemini</bdi>
+                    {m.mode === 'maps' ? ' · أماكن' : m.mode !== 'search' ? '' : m.sources?.length ? ' · بحث الويب' : ' · معلومات'}
+                  </>
                 )}
               </span>
               {m.createdAtIso && (

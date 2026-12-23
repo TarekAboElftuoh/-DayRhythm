@@ -9,9 +9,6 @@ export const ChatMessageExtras: React.FC<{
   userCoords: { lat: number; lng: number };
 }> = ({ message: m, visibleMessages, userCoords }) => (
   <>
-    {m.provider && <span className="block text-xs text-[var(--text-muted)]">
-      {m.provider === 'cloud' ? 'رد سحابي' : m.provider === 'local' ? 'رد محلي' : 'أمر سريع'}
-    </span>}
     {m.pendingProposal?.status === 'confirmed' && <LearningOfferButton id={m.id} />}
     {m.places && m.places.length > 0 && (
       <div className="mt-3 pt-3 border-t border-hairline space-y-2.5">

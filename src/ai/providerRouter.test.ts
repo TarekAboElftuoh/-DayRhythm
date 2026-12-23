@@ -30,6 +30,18 @@ describe('AI provider routing', () => {
     expect(turn.cloud).not.toHaveBeenCalled();
   });
 
+  it('runs an instant command before a guessed Maps or Search lane', async () => {
+    const turn = { ...defaultTurn(), lane: 'search' as const };
+    turn.tierZero.mockReturnValue('shortcut');
+    expect(await routeProviderTurn(turn)).toEqual({ provider: 'tier0', value: 'shortcut' });
+    expect(turn.cloud).not.toHaveBeenCalled();
+  });
+
+  it('escalates an Auto search turn to Gemini when nothing local matches', async () => {
+    const turn = { ...defaultTurn(), lane: 'search' as const };
+    expect(await routeProviderTurn(turn)).toEqual({ provider: 'cloud', value: 'cloud' });
+  });
+
   it('offers a switch in Cloud Only when offline and a local provider exists', async () => {
     const turn = { ...defaultTurn(), mode: 'cloud' as const, online: false, local: { answer: vi.fn(async () => 'local') } };
     expect(await routeProviderTurn(turn)).toEqual({ unavailable: 'switch-local' });

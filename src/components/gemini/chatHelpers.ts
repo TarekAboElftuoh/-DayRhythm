@@ -46,7 +46,7 @@ export function buildLongTermChatContext(
   currentQuery: string
 ): string {
   const cleanChat = allMessages.filter(
-    (m) => m.mode === 'chat' && !m.error && m.id !== 'welcome-1' && (m.text || '').trim().length > 0
+    (m) => !m.error && m.id !== 'welcome-1' && (m.text || '').trim().length > 0
   );
   if (cleanChat.length <= 14) return '';
   const older = cleanChat.slice(0, -14);
@@ -107,7 +107,7 @@ export function buildNormalizedHistory(
   const sorted = sortChatMessagesChronologically(msgs);
   const merged: Array<{ role: 'user' | 'model'; text: string }> = [];
   for (const m of sorted) {
-    if (m.mode !== 'chat' || m.error || m.id === 'welcome-1') continue;
+    if (m.error || m.id === 'welcome-1') continue;
     const text = (m.text || '').trim();
     if (!text) continue;
     if (merged.length === 0 && m.role !== 'user') continue;

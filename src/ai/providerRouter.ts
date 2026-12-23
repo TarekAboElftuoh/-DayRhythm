@@ -48,6 +48,9 @@ export async function routeProviderTurn<T, C>(turn: ProviderTurn<T, C>): Promise
       return undefined;
     }
   };
+  // Tier-0 comes before the lane: a learned shortcut or instant command wins over a guessed lane.
+  const immediate = turn.tierZero();
+  if (immediate !== undefined) return { provider: 'tier0', value: immediate };
   if (lane !== 'chat') {
     if (!online || mode === 'local') return { unavailable: 'internet' };
     const value = await turn.cloud(context, signal, () => undefined);
@@ -55,8 +58,6 @@ export async function routeProviderTurn<T, C>(turn: ProviderTurn<T, C>): Promise
     return { provider: 'cloud', value };
   }
 
-  const immediate = turn.tierZero();
-  if (immediate !== undefined) return { provider: 'tier0', value: immediate };
   const localAnswer = async (): Promise<ProviderTurnResult<T>> => {
     // Pack 1 alone can classify but not answer: the missing piece is still a pack.
     if (!local?.answer) return { unavailable: 'pack' };
