@@ -5,6 +5,7 @@ import type {
   TaskActionProposal,
 } from '../../types/dayrhythm';
 import { classifyScientificTaskEnergy } from '../../engines/lifeRhythmEngine';
+import { magnetGap, normalizeHabitOffset } from '../../engines/rhythm/habitPrayerOffset';
 import { getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { createGuardDayContext } from './guardDayContext';
 import { parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardResult, type GeminiScheduleGuardViolation } from './guardTypes';
@@ -47,6 +48,7 @@ export function validateGeminiScheduleProposal(
     const dur = typeof act.durationMinutes === 'number' ? act.durationMinutes : 30;
     const violation = checkProposedSlotConstraints({
       title: act.title,
+      calendarEvent: true,
       startMin,
       durationMin: dur,
       ...day,
@@ -86,7 +88,9 @@ export function validateGeminiScheduleProposal(
   }
 
   const validHabits: HabitActionProposal[] = [];
-  for (const hb of proposal.habitActions ?? []) {
+  for (const raw of proposal.habitActions ?? []) {
+    const hb = normalizeHabitOffset(raw);
+    if (!hb) continue;
     if (
       hb.operation === 'remove' ||
       hb.operation === 'pause' ||
@@ -109,7 +113,15 @@ export function validateGeminiScheduleProposal(
       const ovE = Math.min(w.endMin, bounds.end);
       return ovE - ovS >= dur;
     });
-    const probeStart = candidateStart ? Math.max(candidateStart.startMin, bounds.start) : bounds.start;
+    let probeStart = candidateStart ? Math.max(candidateStart.startMin, bounds.start) : bounds.start;
+    if (hb.magnet && !hb.magnet.untilPeriod && (hb.magnet.edge === 'after'
+      ? hb.anchor === `after-${hb.magnet.period}`
+      : hb.anchor === 'pre-maghrib' && hb.magnet.period === 'maghrib')) {
+      const adhan = day.prayers.find(p => p.id === hb.magnet?.period)?.adhanMinutes;
+      probeStart = hb.magnet.edge === 'before'
+        ? bounds.end - magnetGap(hb.magnet, bounds.end, adhan) - dur
+        : bounds.start + (hb.magnet.offsetMin ?? 0);
+    }
     const violation = checkProposedSlotConstraints({
       title: hb.title,
       startMin: probeStart,

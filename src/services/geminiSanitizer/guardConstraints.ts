@@ -38,6 +38,7 @@ import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchVali
 import { formatMinutes24Str, parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardViolation } from './guardTypes';
 
 export function checkProposedSlotConstraints(params: {
+  calendarEvent?: boolean;
   title: string;
   startMin: number;
   durationMin: number;
@@ -70,12 +71,15 @@ export function checkProposedSlotConstraints(params: {
     };
   };
 
-  // 1. Hard Guard: Obligatory Prayers (+ lead & silence buffer)
-  const preBuffer = prayerPreBuffer(profile);
+  // Calendar events use the displayed prayer interval and their actual length.
+  // A zero-duration event is a point. Flexible placements retain lead and minimum slot size.
+  const preBuffer = params.calendarEvent ? 0 : prayerPreBuffer(profile);
+  const prayerCheckEnd = params.calendarEvent && Number.isFinite(durationMin)
+    ? startMin + Math.max(1, durationMin) : endMin;
   for (const { prayer: p, durationMin } of resolvePrayerWindows(prayers, profile, plan.weekday)) {
     const pEnd = p.adhanMinutes + durationMin;
     const pStart = Math.max(0, p.adhanMinutes - preBuffer);
-    if (startMin < pEnd && endMin > pStart) {
+    if (startMin < pEnd && prayerCheckEnd > pStart) {
       const alt = suggestAlt();
       return {
         kind: 'prayer',

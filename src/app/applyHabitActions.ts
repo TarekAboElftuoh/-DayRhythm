@@ -2,6 +2,7 @@ import { hasPrayerMutation } from '../ai/actions/day';
 import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecutionResult } from '../types/dayrhythm';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/sanitizeHabit';
 import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
+import { normalizeHabitOffset } from '../engines/rhythm/habitPrayerOffset';
 
 /** A new anchor from the assistant replaces the magnet and fixed time, which would otherwise override it. */
 const dropPinnedTimeOnAnchorChange = (habit: DynamicHabit, anchor: DynamicHabit['anchor'] | undefined) =>
@@ -56,8 +57,9 @@ export function applyHabitActions(
   let next = [...prev];
   const results: HabitExecutionResult[] = [];
   const refused: string[] = [];
-  for (const act of habitActions) {
-    if (invalid(act)) {
+  for (const raw of habitActions) {
+    const act = normalizeHabitOffset(raw);
+    if (!act || invalid(act)) {
       refused.push('بيانات العادة غير صالحة');
       continue;
     }

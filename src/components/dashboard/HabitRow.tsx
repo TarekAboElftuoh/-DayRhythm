@@ -3,7 +3,7 @@ import { m } from 'framer-motion';
 import { Pencil } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
-import { magnetLabelAr } from '../../engines/rhythm/habitMagnet';
+import { HabitAnchorLabel } from '../habits/HabitAnchorLabel';
 import { reminderLabelAr } from '../../engines/rhythm/habitReminder';
 import { haptic } from '../../services/hapticBridge';
 import type { AppLanguage, DynamicHabit, ResolvedHabitPlacement } from '../../types/dayrhythm';
@@ -70,7 +70,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
               ) : !item.activeAnchor && habit.magnet ? (
                 <>
                   <FluentEmoji emoji="🧲" size={13} className="align-[-2px] me-1" />
-                  {magnetLabelAr(habit.magnet)}
+                  <HabitAnchorLabel link={habit.magnet} />
                 </>
               ) : (
                 anchorMeta.labelAr

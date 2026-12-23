@@ -3,6 +3,7 @@ import { clampInt } from './fieldSanitizers';
 import { habitLeadDays } from '../engines/rhythm/habitLeadDays';
 import { anchorSides, clampHabitDuration, clampMagnetGap, sanitizeAllowOverlapWith, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
 import { migrateSunHabit } from '../engines/rhythm/migrateSunHabits';
+import { prayerOffsetMagnet } from '../engines/rhythm/habitPrayerOffset';
 import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
 import { cleanHabitStamps } from '../utils/habitMerge';
 import { habitResilienceFields } from '../utils/waveOneSyncFields';
@@ -43,6 +44,7 @@ function sanitizeHabitMagnet(raw: unknown): HabitMagnet | undefined {
   const untilOffset = typeof untilOffsetMin === 'number' ? clampMagnetGap(untilOffsetMin) : 0;
   return {
     period, edge, ...(offset > 0 ? { offsetMin: offset } : {}),
+    ...(edge === 'before' && period === 'maghrib' && (raw as HabitMagnet).fromAdhan === true ? { fromAdhan: true } : {}),
     ...(rangeOk ? { untilPeriod, ...(untilOffset > 0 ? { untilOffsetMin: untilOffset } : {}) } : {}),
   };
 }
@@ -138,7 +140,7 @@ export function sanitizeDynamicHabit(raw: Partial<DynamicHabit>, previous?: Dyna
   // A fixed time always wins, so a leftover magnet must not come back when that time is later cleared.
   const { anchor, magnet } = migrateSunHabit({
     anchor: rawAnchor,
-    magnet: fixedTime24 ? undefined : sanitizeHabitMagnet(raw.magnet),
+    magnet: fixedTime24 ? undefined : sanitizeHabitMagnet(raw.magnet ?? prayerOffsetMagnet(rawAnchor, raw.anchorOffsetMin)),
     fixedTime24,
   });
   const allowOverlapWith = sanitizeAllowOverlapWith(raw.allowOverlapWith);

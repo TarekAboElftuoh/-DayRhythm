@@ -197,6 +197,10 @@ export const GEMINI_CORE_TOOLS = [
                     ],
                     description: 'المرتكز الزمني الديناميكي للعادة.',
                   },
+                  anchorOffsetMin: {
+                    type: 'INTEGER',
+                    description: 'مع مرتكز الصلاة فقط، بخطوات 5 حتى 60 دقيقة. بعد نهاية العصر بعشر دقائق: after-asr و10. قبل أذان المغرب بعشر دقائق: pre-maghrib و-10.',
+                  },
                   durationMin: {
                     type: 'NUMBER',
                     description: 'مدة العادة بالدقائق (الافتراضي 30).',

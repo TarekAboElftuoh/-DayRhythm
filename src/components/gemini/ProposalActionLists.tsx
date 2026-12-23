@@ -1,6 +1,8 @@
 import React from 'react';
 import { Calendar, SquareCheckBig, Palette, Pill, Sparkles } from 'lucide-react';
 import { ARABIC_WEEKDAYS, DYNAMIC_HABIT_ANCHOR_LABELS, MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
+import { HabitAnchorLabel } from '../habits/HabitAnchorLabel';
+import { prayerOffsetMagnet } from '../../engines/rhythm/habitPrayerOffset';
 import { formatTime24To12h } from '../../engines/prayerEngine';
 import { FluentEmoji } from '../FluentEmoji';
 import type { AppLanguage, PersistedChatMessage } from '../../types/dayrhythm';
@@ -117,6 +119,7 @@ export const ProposalActionLists: React.FC<{
       <ul className="divide-y divide-hairline text-xs">
         {proposal.habitActions.map((hAct, idx) => {
           const anchorMeta = hAct.anchor ? DYNAMIC_HABIT_ANCHOR_LABELS[hAct.anchor] : null;
+          const link = hAct.magnet ?? prayerOffsetMagnet(hAct.anchor, hAct.anchorOffsetMin);
           const opLabel =
             hAct.operation === 'remove'
               ? 'حذف عادة'
@@ -141,7 +144,7 @@ export const ProposalActionLists: React.FC<{
                 )}
                 <span className="truncate">
                   <bdi>{hAct.title}</bdi>
-                  {anchorMeta ? <span className="text-[var(--text-muted)] font-normal"> · {anchorMeta.labelAr}</span> : null}
+                  {anchorMeta ? <span className="text-[var(--text-muted)] font-normal"> · {link ? <HabitAnchorLabel link={link} /> : anchorMeta.labelAr}</span> : null}
                 </span>
               </span>
               <span className="font-mono-tabular text-[var(--dr-aqua)] shrink-0 text-xs">

@@ -116,7 +116,8 @@ export function buildHabitMovePatch(
       anchor: habit.anchor,
       durationMin,
       dailyOverrides,
-      magnet: { period: magnet.period, edge: magnet.edge, ...(gap > 0 ? { offsetMin: gap } : {}), ...keepRange(magnet, magnet.edge) },
+      magnet: { period: magnet.period, edge: magnet.edge, ...(gap > 0 ? { offsetMin: gap } : {}),
+        ...(magnet.fromAdhan ? { fromAdhan: true } : {}), ...keepRange(magnet, magnet.edge) },
     };
   }
   return {

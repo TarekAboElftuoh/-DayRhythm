@@ -1,5 +1,4 @@
-import type { CreativeCadence } from './integrations';
-import type { CreativeActivityItem } from './integrations';
+import type { CreativeActivityItem, CreativeCadence } from './integrations';
 import type { DayTask } from './dayTask';
 import type { HabitConsistency30Day, HabitDayOutcome } from './waveOne';
 
@@ -16,12 +15,8 @@ export type DynamicHabitAnchor =
   | 'pre-maghrib'
   | 'after-maghrib'
   | 'after-isha'
-  | 'sun-morning'
-  | 'sun-noon'
-  | 'sun-evening'
-  | 'sun-morning-end'
-  | 'sun-noon-end'
-  | 'sun-evening-end'
+  | 'sun-morning' | 'sun-noon' | 'sun-evening'
+  | 'sun-morning-end' | 'sun-noon-end' | 'sun-evening-end'
   | 'any-free-slot';
 
 /** Computed sun-session times (structural subset of ComputedSunlightSession) fed to habit anchor consumers. */
@@ -57,6 +52,8 @@ export interface HabitMagnet {
   edge: 'before' | 'after';
   /** 0–60 whole minutes, always away from the period. Omitted when 0. */
   offsetMin?: number;
+  /** Before prayer, count the protected lead as part of the requested gap. */
+  fromAdhan?: boolean;
   /** Range mode (edge 'after' only): the habit spans from this link to the "before" side of `untilPeriod`. */
   untilPeriod?: HabitMagnetPeriod;
   /** 0–60 whole minutes before `untilPeriod`. Omitted when 0. */
@@ -65,6 +62,8 @@ export interface HabitMagnet {
 
 /** Cadence + fixed-time fields shared by DynamicHabit and add/update payloads. */
 export interface HabitScheduleFields {
+  /** Prayer gap in minutes, converted to a magnet when saved. */
+  anchorOffsetMin?: number;
   /** Defaults to weekly when daysOfWeek is set, otherwise daily. */
   cadence?: HabitCadence;
   upcomingLeadDays?: number;

@@ -12,6 +12,7 @@ import { pushPastDawnBlocks } from './dawnGuard';
 import { barredHabitIntervals, findHabitClash, habitClashReasonAr, type TakenHabitSlot } from './habitOverlap';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import { clampHabitDuration } from './habitLimits';
+import { magnetGap, prayerOffsetMagnet } from './habitPrayerOffset';
 import { habitPauseForPlan, isHabitPausedOrSkippedOn } from './habitPause';
 import { isHabitCadenceDue, parseHabitFixedMin } from './habitSchedule';
 import { isRangeMagnet, resolveRangeSlot } from './magnetRange';
@@ -72,6 +73,9 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
 
   const queue: Array<{ habit: DynamicHabit; tier: number; order: number; range: number }> = [];
   habits.forEach((habit, order) => {
+    if (!habit.magnet && habit.anchorOffsetMin !== undefined) {
+      habit = { ...habit, magnet: prayerOffsetMagnet(habit.anchor, habit.anchorOffsetMin) };
+    }
     const ov = habit.dailyOverrides?.[todayIso];
     if (habit.status !== 'active' || ov?.unplaced) return;
     const moved = typeof ov?.startMin === 'number' && !keptLink(habit, ov);
@@ -136,8 +140,8 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
         continue;
       }
       const key = `${magnet.period}:${magnet.edge}`;
-      const gapMin = magnet.offsetMin ?? 0;
       const edgeMin = edge.min;
+      const gapMin = magnetGap(magnet, edgeMin, prayers.find(p => p.id === magnet.period)?.adhanMinutes);
       const fit = fitAtAnchor({
         edgeMin, side: magnet.edge, gapMin, durationMin: dur,
         dayEnd: sleepLink ? Math.max(1440, edgeMin) : 1440, strictEdge: Boolean(prayerLink),
