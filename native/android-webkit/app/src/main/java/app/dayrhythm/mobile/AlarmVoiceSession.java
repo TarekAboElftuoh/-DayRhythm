@@ -11,6 +11,8 @@ import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
 
 /** One fire, one owner. Closing never waits for inference. */
 final class AlarmVoiceSession {
+    /** Full volume after each duck, so the ring's own echo cannot keep itself low. Longest ring + gap is 4.8 s. */
+    static final long DUCK_REST_MS = 10_000L;
     final int id;
     final long fired;
     private final AtomicBoolean action;
@@ -62,17 +64,17 @@ final class AlarmVoiceSession {
         return true;
     }
 
-    Command listen(AlarmVoiceEngine engine, byte[] print, Runnable duck) throws Exception {
+    Command listen(AlarmVoiceEngine engine, byte[] print, Consumer<Boolean> lowerRing) throws Exception {
         AlarmVoiceSegmenter segmenter = new AlarmVoiceSegmenter();
         short[] frame = new short[320];
-        long nextDuck = 0;
+        long nextCheck = 0, nextDuck = 0;
+        boolean speaking = false, low = false;
         try {
             while (active()) {
                 long now = clock.getAsLong();
-                if (now >= nextDuck) {
+                if (now >= nextCheck) {
                     if (!eligible.test(null) || mic.silenced() || !active()) return null;
-                    duck.run();
-                    nextDuck = now + 500;
+                    nextCheck = now + 500;
                 }
                 int n = mic.read(frame);
                 if (n < 0) return null;
@@ -81,6 +83,16 @@ final class AlarmVoiceSession {
                     continue;
                 }
                 short[] clip = segmenter.push(frame, n);
+                boolean started = !speaking && segmenter.speaking();
+                speaking = segmenter.speaking();
+                if (low && !speaking) {
+                    lowerRing.accept(false); // before scoring, which can take a while
+                    low = false;
+                    nextDuck = now + DUCK_REST_MS;
+                } else if (started && now >= nextDuck) {
+                    lowerRing.accept(true); // once per utterance; it also expires by itself
+                    low = true;
+                }
                 if (clip == null) continue;
                 try {
                     if (!active() || mic.silenced()) return null;
@@ -92,6 +104,7 @@ final class AlarmVoiceSession {
             }
             return null;
         } finally {
+            if (low) lowerRing.accept(false);
             Arrays.fill(frame, (short) 0);
         }
     }

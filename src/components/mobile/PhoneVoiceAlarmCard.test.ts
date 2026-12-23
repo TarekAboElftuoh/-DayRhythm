@@ -49,6 +49,10 @@ function makeController(
   };
 }
 
+function render(state: VoiceAlarmState, overrides: Partial<VoiceEnrollmentController> = {}): string {
+  return renderToStaticMarkup(createElement(PhoneVoiceAlarmCard, { controller: makeController(state, overrides) }));
+}
+
 describe('PhoneVoiceAlarmCard (Track C)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -112,13 +116,44 @@ describe('PhoneVoiceAlarmCard (Track C)', () => {
     expect(html).toContain('اكتملت العينات الثلاث');
   });
 
-  it('renders ready state, re-enroll, delete confirmation, model download, and blocked mic', () => {
+  it('calls an enrolled voice a trial until native says commands are live', () => {
+    const trial = render(makeState({ enrolled: true }));
+    expect(trial).toContain('وضع تجريبي');
+    expect(trial).toContain('مش بيتنفّذ');
+    expect(trial).not.toContain('جاهز');
+
+    const live = render(makeState({ enrolled: true, testMode: false }));
+    expect(live).toContain('جاهز');
+    expect(live).not.toContain('وضع تجريبي');
+    expect(live).not.toContain('مش بيتنفّذ');
+  });
+
+  it.each<Partial<VoiceAlarmState>>([
+    { mic: 'blocked' }, { mic: 'denied' }, { model: 'error' }, { model: 'missing' },
+    { model: 'downloading', modelPct: 10 }, { mic: 'blocked', model: 'error' },
+  ])('keeps delete available for a stored voiceprint (%o)', (patch) => {
+    // Native sends enrolled and needsReenroll as separate states, never both.
+    for (const stored of [{ enrolled: true }, { needsReenroll: true }]) {
+      expect(render(makeState({ ...stored, ...patch }))).toContain('امسح بصمتي');
+      const confirming = render(makeState({ ...stored, ...patch }), { confirmDelete: true });
+      expect(confirming).toContain('تأكيد المسح');
+      expect(confirming).not.toContain('امسح بصمتي');
+    }
+    expect(render(makeState(patch))).not.toContain('امسح بصمتي');
+  });
+
+  it('does not offer recording while the mic is blocked or the model failed', () => {
+    expect(render(makeState({ enrolled: true, mic: 'blocked' }))).not.toContain('سجّل من جديد');
+    expect(render(makeState({ enrolled: true, model: 'error' }))).not.toContain('سجّل من جديد');
+  });
+
+  it('renders enrolled state, re-enroll, delete confirmation, model download, and blocked mic', () => {
     const readyHtml = renderToStaticMarkup(
       createElement(PhoneVoiceAlarmCard, {
         controller: makeController(makeState({ enrolled: true }), { confirmDelete: true }),
       }),
     );
-    expect(readyHtml).toContain('جاهز');
+    expect(readyHtml).toContain('وضع تجريبي');
     expect(readyHtml).toContain('سجّل من جديد');
     expect(readyHtml).toContain('تأكيد المسح');
     expect(readyHtml).toContain('يدوي فقط');
@@ -140,7 +175,7 @@ describe('PhoneVoiceAlarmCard (Track C)', () => {
 
     const reenrollHtml = renderToStaticMarkup(
       createElement(PhoneVoiceAlarmCard, {
-        controller: makeController(makeState({ enrolled: true, needsReenroll: true })),
+        controller: makeController(makeState({ needsReenroll: true })),
       }),
     );
     expect(reenrollHtml).toContain('يحتاج إعادة تسجيل');

@@ -77,6 +77,12 @@ final class AlarmVoiceAudio {
         AlarmAudioEngine.mainHandler.postDelayed(RESTORE, left + 20);
     }
 
+    /** Full ring volume again now, without waiting for the duck to expire. */
+    static void restore(int notifId) {
+        STATE.duck(notifId, 0, SystemClock.elapsedRealtime());
+        AlarmAudioEngine.refreshVolume();
+    }
+
     static void endSession(int notifId) {
         AlarmAudioEngine.endVoiceSession(notifId);
     }

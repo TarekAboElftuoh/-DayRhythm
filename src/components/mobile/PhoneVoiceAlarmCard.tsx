@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Download,
   ExternalLink,
+  FlaskConical,
   Mic,
   RefreshCw,
   Trash2,
@@ -20,6 +21,8 @@ import { VoiceEnrollSteps } from './VoiceEnrollSteps';
 
 const SAFETY_HINT =
   'بصمة صوتك متشفّرة على الموبايل ده بس. تنبيهات الأدوية يدوي فقط بالأزرار دايمًا.';
+
+const TRIAL_HINT = 'تجربة فقط: الأمر الصوتي بيظهر على الشاشة ومش بيتنفّذ. قفل التنبيه بالأزرار.';
 
 interface PhoneVoiceAlarmCardProps {
   controller?: VoiceEnrollmentController;
@@ -39,7 +42,12 @@ export const PhoneVoiceAlarmCard: React.FC<PhoneVoiceAlarmCardProps> = ({ contro
   const downloadPct = state.modelPct ?? 0;
   const motionDur = reducedMotion ? 0 : 0.18;
 
-  const statusLabel = state.enrolled
+  // Native reports a stale voiceprint as needsReenroll with enrolled:false. It is still stored, so still deletable.
+  const hasVoiceprint = state.enrolled || state.needsReenroll;
+  const trial = state.testMode !== false;
+  const canEnroll = state.mic !== 'blocked' && state.model !== 'error';
+
+  const statusLabel = hasVoiceprint
     ? state.needsReenroll
       ? (
         <span className="inline-flex items-center gap-1.5 text-amber-300 sun:text-amber-800">
@@ -47,7 +55,12 @@ export const PhoneVoiceAlarmCard: React.FC<PhoneVoiceAlarmCardProps> = ({ contro
           <span>يحتاج إعادة تسجيل</span>
         </span>
       )
-      : (
+      : trial ? (
+        <span className="inline-flex items-center gap-1.5 text-amber-300 sun:text-amber-800">
+          <FlaskConical strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>وضع تجريبي</span>
+        </span>
+      ) : (
         <span className="inline-flex items-center gap-1.5 text-[var(--dr-success)] sun:text-emerald-700">
           <CheckCircle2 strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>جاهز</span>
@@ -55,9 +68,11 @@ export const PhoneVoiceAlarmCard: React.FC<PhoneVoiceAlarmCardProps> = ({ contro
       )
     : 'صوتي للمنبهات';
 
-  const statusHint = state.enrolled && state.needsReenroll
-    ? `تغيّر نموذج الصوت، أعد تسجيل بصمتك للاستمرار. ${SAFETY_HINT}`
-    : SAFETY_HINT;
+  const statusHint = [
+    state.needsReenroll && 'تغيّر نموذج الصوت، أعد تسجيل بصمتك للاستمرار.',
+    trial && TRIAL_HINT,
+    SAFETY_HINT,
+  ].filter(Boolean).join(' ');
 
   return (
     <SettingsGroup title="صوتي للمنبهات" topic="alerts">
@@ -130,23 +145,23 @@ export const PhoneVoiceAlarmCard: React.FC<PhoneVoiceAlarmCardProps> = ({ contro
           </div>
         )}
 
-        {!isRecordingFlow && !isDownloading && state.mic !== 'blocked' && state.model !== 'error' && (
+        {!isRecordingFlow && ((canEnroll && !isDownloading) || (hasVoiceprint && !confirmDelete)) && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <GlassButton
-              variant={state.enrolled && !state.needsReenroll ? 'default' : 'primary'}
-              size="md"
-              onClick={() => { haptic('tick'); ctrl.startEnroll(); }}
-              className="text-xs font-bold"
-              icon={
-                state.enrolled
+            {canEnroll && !isDownloading && (
+              <GlassButton
+                variant={state.enrolled && !state.needsReenroll ? 'default' : 'primary'}
+                size="md"
+                onClick={() => { haptic('tick'); ctrl.startEnroll(); }}
+                className="text-xs font-bold"
+                icon={hasVoiceprint
                   ? <RefreshCw strokeWidth={1.75} className="h-4 w-4" />
-                  : <Mic strokeWidth={1.75} className="h-4 w-4" />
-              }
-            >
-              <span>{state.enrolled ? 'سجّل من جديد' : 'سجّل صوتي'}</span>
-            </GlassButton>
+                  : <Mic strokeWidth={1.75} className="h-4 w-4" />}
+              >
+                <span>{hasVoiceprint ? 'سجّل من جديد' : 'سجّل صوتي'}</span>
+              </GlassButton>
+            )}
 
-            {state.enrolled && !confirmDelete && (
+            {hasVoiceprint && !confirmDelete && (
               <GlassButton
                 variant="ghost"
                 size="md"

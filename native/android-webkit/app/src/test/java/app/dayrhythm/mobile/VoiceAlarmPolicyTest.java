@@ -56,6 +56,31 @@ public class VoiceAlarmPolicyTest {
         assertBlocked("prayer", "After prayer: take MED.", false);
     }
 
+    @Test public void dosageFormsStayManualOnlyInEveryPosition() {
+        for (String kind : new String[] {"task", "habit", "event", "calendar", "meeting_event"}) {
+            for (String word : new String[] {"أقراص", "قرص", "قرصين", "القرص", "نقط", "النقط", "قطرة", "قطرات",
+                    "أقراص الضغط", "نقط العين", "نقطة في العين", "شراب", "شراب السعال", "بخاخ", "لبوس", "تحاميل",
+                    "محلول", "كورتيزون", "تطعيم", "لقاح", "نُقَط", "شـراب", "eye drops", "Ear Drops",
+                    "nasal spray", "cough syrup", "vaccine", "ointment", "suppository"}) {
+                assertBlocked(kind, word, false);
+                assertBlocked(kind, "موعد " + word, false);
+                assertBlocked(kind, word + " المساء", false);
+                assertBlocked(kind, "«" + word + "»: 8", false);
+            }
+        }
+        AlertIdentity task = new AlertIdentity("", "task", "task", "");
+        for (String command : new String[] {null, "done", "dismiss", "snooze"}) {
+            assertFalse(VoiceAlertGate.allowed(task, "موعد", "قرص بعد الأكل", "", "", false, f -> false, command));
+        }
+    }
+
+    @Test public void lookalikeWordsStillAllowVoice() {
+        for (String title : new String[] {"نقطة تجمع", "مراجعة النقطة الأولى", "فيلم القرصان", "اشرب مياه",
+                "شرب الماء", "انقطاع النت", "raindrops playlist"}) {
+            assertTrue(title, VoiceAlarmPolicy.isVoiceEligible("task", title, false));
+        }
+    }
+
     @Test public void medicationMarkersOverridePlainTitlesAndRelayKinds() {
         assertTrue(VoiceAlarmPolicy.hasMedicationMarker("med_123", "", null, null, ""));
         assertTrue(VoiceAlarmPolicy.hasMedicationMarker("", "med_123_followup", null, null, ""));

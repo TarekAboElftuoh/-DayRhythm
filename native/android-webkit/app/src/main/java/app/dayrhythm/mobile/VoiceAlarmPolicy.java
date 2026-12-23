@@ -10,6 +10,12 @@ public final class VoiceAlarmPolicy {
     private static final Pattern MEDICINE = Pattern.compile(
             "💊|💉|🩹|دوا(?!م)|ادوي|علاج|جرع|حبوب|حباي|حقن|كبسول|انسولين|برشام|فيتامين"
             + "|حب[ةه]|حبتين|حبتان|مضاد\\s*حيو|قطر[ةه]|مرهم|بخاخ|مسكن|شراب\\s*(?:ال)?كح|روشت[ةه]|تداوي"
+            + "|اقراص|قطرات|لبوس|تحاميل|محلول|كورتيزون|تطعيم|لقاح"
+            // Whole words only, so «نقطة تجمع» and «قرصان» stay allowed.
+            + "|(?<!\\p{L})[وفبكل]{0,3}(?:ال)?(?:قرص(?:ين)?|نقط|شراب)(?!\\p{L})"
+            + "|نقط[ةه]\\s*(?:في\\s*)?(?:ال)?(?:عين|انف|اذن|ودن)"
+            + "|(?<![a-z])(?:eye\\s*drops?|ear\\s*drops?|nasal\\s*(?:drops?|sprays?)|syrups?|vaccines?|ointments?"
+            + "|suppositor(?:y|ies))(?![a-z])"
             + "|(?<![a-z])(?:meds?|medications?|medicines?|treatments?|doses?|dosage|pills?"
             + "|antibiotics?|inhalers?|capsules?|tablets?|insulin|injections?|vitamins?)(?![a-z])");
 

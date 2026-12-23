@@ -26,6 +26,8 @@ export interface VoiceAlarmState {
   needsReenroll: boolean;
   phase: VoicePhase;
   counts: VoiceCounts;
+  /** Only an explicit false means voice commands really run. Older APKs do not send it and are all trial. */
+  testMode?: false;
   error?: VoiceAlarmError;
 }
 
@@ -126,6 +128,7 @@ export function parseVoiceAlarmState(raw: unknown): VoiceAlarmState | null {
     phase: rec.phase as VoicePhase,
     counts,
   };
+  if (rec.testMode === false) state.testMode = false;
   if (typeof rec.modelPct === 'number' && Number.isFinite(rec.modelPct)) {
     state.modelPct = clampInt(rec.modelPct, 0, 100);
   }

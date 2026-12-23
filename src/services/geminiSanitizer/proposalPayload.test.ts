@@ -110,7 +110,7 @@ describe('proposal payload pipeline', () => {
       },
       {
         name: 'update_app_settings',
-        args: { patch: { cupSizeMl: 400, phoneChargeLimitPct: 85, cancelActiveSanctuaryEarly: true } },
+        args: { patch: { cupSizeMl: 400, phoneChargeLimitPct: 85, fastingOverride: 'normal' } },
       },
       ...runtimeCalls,
     ], { guardContext });
@@ -123,7 +123,7 @@ describe('proposal payload pipeline', () => {
       memoryActions: [{ category: 'general' }],
       profileUpdates: { cupSizeMl: 400 },
       appSettings: { phoneChargeLimitPct: 85 },
-      settingsPatchProposal: { patch: { cancelActiveSanctuaryEarly: true } },
+      settingsPatchProposal: { patch: { fastingOverride: 'normal' } },
       fromTextFallback: true,
       ...runtimePayloads,
     });
@@ -133,7 +133,7 @@ describe('proposal payload pipeline', () => {
     const handlers = confirmFromChat(messages);
     await handlers.confirm();
     expect(handlers.onApplySettingsPatch).toHaveBeenCalledWith({
-      cupSizeMl: 400, phoneChargeLimitPct: 85, cancelActiveSanctuaryEarly: true,
+      cupSizeMl: 400, phoneChargeLimitPct: 85, fastingOverride: 'normal',
     });
     expect(handlers.onExecuteCalendarActions).toHaveBeenCalledWith(proposal!.actions);
     expect(handlers.onExecuteTaskActions).toHaveBeenCalledWith(proposal!.taskActions);
@@ -165,19 +165,19 @@ describe('proposal payload pipeline', () => {
   it('keeps a unified-only change and its metadata on reload', async () => {
     const proposal = extractPendingProposalFromFunctionCalls([{
       name: 'update_app_settings',
-      args: { patch: { cancelActiveSanctuaryEarly: true, geminiApiKey: 'blocked' } },
+      args: { patch: { fastingOverride: 'normal', geminiApiKey: 'blocked' } },
     }], { guardContext });
     expect(proposal?.profileUpdates).toBeUndefined();
     expect(proposal?.appSettings).toBeUndefined();
     const messages = saveAndReload(proposal!);
     expect(messages[0].pendingProposal?.settingsPatchProposal).toMatchObject({
-      patch: { cancelActiveSanctuaryEarly: true },
+      patch: { fastingOverride: 'normal' },
       blockedKeys: ['geminiApiKey'],
     });
     expect(countProposalItems(messages[0].pendingProposal!)).toBe(1);
     const handlers = confirmFromChat(messages);
     await handlers.confirm();
-    expect(handlers.onApplySettingsPatch).toHaveBeenCalledWith({ cancelActiveSanctuaryEarly: true });
+    expect(handlers.onApplySettingsPatch).toHaveBeenCalledWith({ fastingOverride: 'normal' });
   });
 
   it('leaves a mixed proposal pending and shows an error when an executor is missing', async () => {
@@ -225,9 +225,9 @@ it('strips protected settings on extraction and restore, keeping shared settings
   }
   expect(restoreProposal({ profileUpdates: forbidden })).toBeUndefined();
   const restored = restoreProposal({ appSettings: forbidden, settingsPatchProposal: {
-    patch: { ...forbidden, cancelActiveSanctuaryEarly: true }, diffs: [{ key: 'soundRepeats.prayer' }],
+    patch: { ...forbidden, fastingOverride: 'normal' }, diffs: [{ key: 'soundRepeats.prayer' }],
   } });
   expect(restored?.appSettings).toBeUndefined();
-  expect(restored?.settingsPatchProposal?.patch).toEqual({ cancelActiveSanctuaryEarly: true });
+  expect(restored?.settingsPatchProposal?.patch).toEqual({ fastingOverride: 'normal' });
   expect(restored?.settingsPatchProposal?.diffs).toEqual([]);
 });

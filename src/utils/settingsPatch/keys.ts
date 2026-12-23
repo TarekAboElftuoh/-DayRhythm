@@ -8,6 +8,10 @@ export const PROTECTED_PRAYER_KEYS: ReadonlySet<string> = new Set([
   'adhanleadminutes',
   'adhansoundinsilent',
   'includeprayeranchors',
+  // Ending the shared silence early also removes the prayer windows. Manual button only.
+  'sanctuaryoverrideuntilms',
+  'sanctuaryoverrideminutes',
+  'cancelactivesanctuaryearly',
   'prayer',
 ]);
 
@@ -79,9 +83,6 @@ export const WHITELISTED_KEYS: ReadonlySet<string> = new Set([
   'heightCm',
   // Audio Silence Sanctuaries
   'sanctuarySilenceMode',
-  'sanctuaryOverrideUntilMs',
-  'sanctuaryOverrideMinutes',
-  'cancelActiveSanctuaryEarly',
   'defaultSnoozeMinutes',
   'soundRepeats',
   // Phone & battery

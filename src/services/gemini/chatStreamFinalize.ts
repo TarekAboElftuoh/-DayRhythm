@@ -1,4 +1,5 @@
 import type { ChatRequestPayload, ChatStreamHandlers } from './config';
+import { claimsDoseLogged, DOSE_NOT_LOGGED_AR } from './doseClaimGuard';
 import { recordLastChatUsage, type GeminiUsageMetadata } from './chatShared';
 import { extractPendingProposalFromFunctionCalls } from '../geminiSanitizer/proposalExtractor';
 import { sanitizeGeminiOutputText, type GeminiFunctionCall } from '../geminiSanitizer/callParser';
@@ -53,21 +54,30 @@ export function finalizeChatStreamResult(params: {
   }
 
   const bare = sanitized.cleanText.replace(/[\u064B-\u065F\u0670]/g, '');
+  const doseClaim =
+    !pendingProposal?.medicationActions?.length &&
+    claimsDoseLogged(bare, {
+      userMessage: payload.message,
+      medicationNames: (payload.medications ?? []).map((med) => med.name),
+      usedReadTools: params.usedReadTools,
+      hasOtherProposal: Boolean(pendingProposal),
+    });
+  const replyText = doseClaim ? DOSE_NOT_LOGGED_AR : sanitized.cleanText;
   // A reply that used read tools may truthfully report something added earlier.
   const ghostClaim =
     !pendingProposal &&
     !guardRefusalNote &&
-    (!bare || READY_CLAIM_RE.test(bare) || (!params.usedReadTools && DONE_CLAIM_RE.test(bare)));
+    (doseClaim || !bare || READY_CLAIM_RE.test(bare) || (!params.usedReadTools && DONE_CLAIM_RE.test(bare)));
   const emptyReply = sanitized.recoveredFnCalls.length ? BAD_PROPOSAL_AR : NO_PROPOSAL_AR;
 
   const finalText =
     guardRefusalNote && !pendingProposal
       ? guardRefusalNote
       : guardRefusalNote
-        ? `${sanitized.cleanText ? `${sanitized.cleanText}\n\n` : ''}${guardRefusalNote}`
+        ? `${replyText ? `${replyText}\n\n` : ''}${guardRefusalNote}`
         : ghostClaim
-          ? emptyReply
-          : sanitized.cleanText ||
+          ? doseClaim ? DOSE_NOT_LOGGED_AR : emptyReply
+          : replyText ||
             (pendingProposal
               ? pendingProposal.summaryAr || 'أعددتُ التعديلات المطلوبة — راجع التفاصيل وأكد التنفيذ.'
               : emptyReply);

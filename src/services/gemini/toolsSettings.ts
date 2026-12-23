@@ -35,7 +35,7 @@ export const GEMINI_SETTINGS_TOOLS = [
       {
         name: 'update_app_settings',
         description:
-          'الأداة الموحدة لتعديل أي إعداد في التطبيق أو الدستور الشخصي أو الأوضاع اليومية: النوم والاستيقاظ، الصيام والأيام البيض، الماء وحجم الكوب، الحرم الصوتي للصلاة والنوم وإنهاؤه مبكراً، حد شحن البطارية (50–100)، وضع الهدوء/الاجتماع/السفر، المظهر، اللغة، التنبيهات الحية، وسياسة صيام الأدوية. أرسل فقط الحقول المطلوب تغييرها داخل patch. يُمنع تعديل مفاتيح API أو التوكنات أو UIDs أو autoExecuteChat.',
+          'الأداة الموحدة لتعديل أي إعداد في التطبيق أو الدستور الشخصي أو الأوضاع اليومية: النوم والاستيقاظ، الصيام والأيام البيض، الماء وحجم الكوب، شكل الإشعارات أثناء الحرم الصوتي، حد شحن البطارية (50–100)، وضع الهدوء/الاجتماع/السفر، المظهر، اللغة، التنبيهات الحية، وسياسة صيام الأدوية. أرسل فقط الحقول المطلوب تغييرها داخل patch. يُمنع تعديل مفاتيح API أو التوكنات أو UIDs أو autoExecuteChat.',
         parameters: {
           type: 'OBJECT',
           properties: {
@@ -63,9 +63,7 @@ export const GEMINI_SETTINGS_TOOLS = [
                 waterRemindersEnabled: { type: 'BOOLEAN' },
                 weightKg: { type: 'NUMBER', description: 'الوزن بالكيلوجرام (30 إلى 250).' },
                 heightCm: { type: 'NUMBER', description: 'الطول بالسنتيمتر (100 إلى 240).' },
-                sanctuarySilenceMode: { type: 'STRING', enum: ['silent_inbox', 'silent_notif', 'vibrate_notif', 'hide_all'] },
-                cancelActiveSanctuaryEarly: { type: 'BOOLEAN', description: 'إنهاء الحرم الصوتي النشط الآن مبكراً.' },
-                sanctuaryOverrideMinutes: { type: 'INTEGER', description: 'تجاوز الحرم الصوتي لعدد دقائق (0 لإعادة التفعيل).' },
+                sanctuarySilenceMode: { type: 'STRING', enum: ['silent_inbox', 'silent_notif', 'vibrate_notif', 'hide_all'], description: 'شكل الإشعارات أثناء صمت الصلاة والنوم. لا يوقف الصمت.' },
                 defaultSnoozeMinutes: { type: 'INTEGER', description: '5 أو 10 أو 15 دقيقة.' },
                 phoneChargeLimitPct: { type: 'INTEGER', description: 'حد شحن البطارية (50 إلى 100).' },
                 chargeAlertEnabled: { type: 'BOOLEAN' },

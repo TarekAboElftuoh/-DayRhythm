@@ -41,6 +41,11 @@ final class AlarmVoiceSegmenter {
         return ready.poll();
     }
 
+    /** True only inside a possible word. An overlong sound (ring, TV) stops counting after 2.5 s. */
+    boolean speaking() {
+        return open;
+    }
+
     private void consume() {
         double rms = VoiceFeatures.rms(block, 0, BLOCK);
         boolean loud = rms > Math.max(MIN_RMS, floor * ABOVE_FLOOR);

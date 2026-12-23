@@ -83,7 +83,7 @@ export function collectBlockedKeysDeep(
       const isPrayerProtected = PROTECTED_PRAYER_KEYS.has(canonicalKeyName(k));
       warningsOut.push(
         isPrayerProtected
-          ? `مواقيت الأذان ومدد الصلاة محمية ولا يمكن للمساعد تعديلها («${k}»)؛ يمكنك تعديل إعدادات الصلاة يدوياً فقط.`
+          ? `مواقيت الأذان ومدد الصلاة محمية هي وصمت الصلاة، ولا يمكن للمساعد تعديلها («${k}»)؛ يمكنك تعديل إعدادات الصلاة يدوياً فقط.`
           : `تم حظر المفتاح الحساس «${k}» لأسباب أمنية ولا يمكن تعديله أو الوصول إليه.`
       );
       continue;

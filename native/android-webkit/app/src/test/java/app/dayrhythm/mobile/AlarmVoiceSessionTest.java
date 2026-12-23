@@ -54,7 +54,7 @@ public class AlarmVoiceSessionTest {
             public Score score(short[] pcm, byte[] print) { return new Score(Command.DONE, .94f, .2f, .8f); }
             public void close() {}
         };
-        Command result = session.listen(engine, new byte[]{1}, () -> {});
+        Command result = session.listen(engine, new byte[]{1}, low -> {});
         assertEquals(Command.DONE, result);
         session.commit(result, false, c -> {
             assertTrue(mic.closed);
@@ -161,7 +161,7 @@ public class AlarmVoiceSessionTest {
         AlarmVoiceSession session = session();
         assertTrue(session.open(mic));
         mic.call = true;
-        assertNull(session.listen(null, null, () -> fail()));
+        assertNull(session.listen(null, null, low -> fail()));
         session.commit(Command.SNOOZE, false, c -> fail());
         session.stop();
         assertTrue(mic.closed);

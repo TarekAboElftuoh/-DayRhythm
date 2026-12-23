@@ -18,6 +18,7 @@ import static app.dayrhythm.mobile.ReminderAlarmReceiver.*;
 
 /** One microphone across alarm hosts. Section 5 must pass before real actions are enabled. */
 final class AlarmVoiceHub {
+    /** The web card says «وضع تجريبي» until VoiceAlarmBridge.emit sends testMode:false. Change both together. */
     static final boolean TEST_MODE = true;
     private static final AtomicReference<AlarmVoiceSession> live = new AtomicReference<>();
     private static volatile Fire muted;
@@ -100,7 +101,11 @@ final class AlarmVoiceHub {
                     try {
                         if (!session.open(AlarmVoiceEngines.newMic())) return;
                         AlarmVoiceEngine.Command command = session.listen(engine, print,
-                                () -> AlarmVoiceAudio.duck(id, SystemClock.elapsedRealtime() + 1000));
+                                low -> {
+                                    if (low) AlarmVoiceAudio.duck(id,
+                                            SystemClock.elapsedRealtime() + AlarmVoiceAudio.MAX_DUCK_MS);
+                                    else AlarmVoiceAudio.restore(id);
+                                });
                         if (command == null || !session.active()) return;
                         synchronized (ExactAlarmScheduler.class) {
                             session.commit(command, TEST_MODE, accepted -> dispatch(app, snapshot, fired, accepted));

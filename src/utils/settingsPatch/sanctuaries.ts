@@ -30,7 +30,7 @@ export function applySanctuariesSection(ctx: SettingsValidationCtx): void {
       if (ctx.currentSanctuaryMode !== mode) {
         ctx.diffs.push({
           key: 'sanctuarySilenceMode',
-          labelAr: 'سلوك الإشعارات أثناء الحرم الصوتي',
+          labelAr: 'شكل الإشعارات أثناء صمت الصلاة والنوم',
           beforeDisplay: C.SANCTUARY_MODE_LABELS_AR[ctx.currentSanctuaryMode],
           afterDisplay: C.SANCTUARY_MODE_LABELS_AR[mode],
         });
