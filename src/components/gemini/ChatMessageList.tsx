@@ -12,6 +12,7 @@ import type {
 import { DEFAULT_TZ, formatIsoTo12h } from '../../engines/prayerEngine';
 import { cleanDisplayMessageText } from '../../services/geminiClient';
 import { ProposalConfirmBlock } from './ProposalConfirmBlock';
+import { isMemoryOnlyProposal, MemorySuggestionChips } from './MemoryChips';
 import { ChatMessageExtras } from './ChatMessageExtras';
 import { ChatEmptyState } from './ChatEmptyState';
 import type { AssistantMode } from './types';
@@ -158,17 +159,27 @@ export const ChatMessageList: React.FC<{
             )}
 
             {displayProposal && (
-              <ProposalConfirmBlock
-                msgId={m.id}
-                proposal={displayProposal}
-                lifeProfile={lifeProfile}
-                currentSettingsSnapshot={currentSettingsSnapshot}
-                needsAuth={needsAuth}
-                language={language}
-                executingProposalId={executingProposalId}
-                onConfirm={onConfirmProposal}
-                onCancel={onCancelProposal}
-              />
+              isMemoryOnlyProposal(displayProposal) ? (
+                <MemorySuggestionChips
+                  msgId={m.id}
+                  proposal={displayProposal}
+                  isExecuting={executingProposalId === m.id}
+                  onConfirm={onConfirmProposal}
+                  onCancel={onCancelProposal}
+                />
+              ) : (
+                <ProposalConfirmBlock
+                  msgId={m.id}
+                  proposal={displayProposal}
+                  lifeProfile={lifeProfile}
+                  currentSettingsSnapshot={currentSettingsSnapshot}
+                  needsAuth={needsAuth}
+                  language={language}
+                  executingProposalId={executingProposalId}
+                  onConfirm={onConfirmProposal}
+                  onCancel={onCancelProposal}
+                />
+              )
             )}
 
             <ChatMessageExtras message={m} visibleMessages={visibleMessages} userCoords={userCoords} />

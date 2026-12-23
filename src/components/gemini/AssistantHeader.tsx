@@ -1,5 +1,5 @@
 import React from 'react';
-import { PanelLeftOpen, RefreshCw, RotateCcw } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, RefreshCw, RotateCcw } from 'lucide-react';
 import type { GeminiConnectionStatus } from '../../services/apiClient';
 import { GlassButton } from '../ui/GlassButton';
 import { useOnline } from './useOnline';
@@ -22,6 +22,7 @@ export const AssistantHeader: React.FC<{
   const online = useOnline();
   const checking = online && geminiStatus.status === 'checking';
   const status = engineStatus({ online, checking, connected: geminiStatus.connected });
+  const ToggleIcon = panelOpen ? PanelLeftClose : PanelLeftOpen;
   const line = (
     <>
       <span className={`h-2 w-2 shrink-0 rounded-full transition-colors ${TONE_DOT[status.tone]}`} aria-hidden="true" />
@@ -33,8 +34,17 @@ export const AssistantHeader: React.FC<{
     <header className="shrink-0 border-b border-hairline pb-1">
       <div className="flex items-center gap-2">
         <h1 className="min-w-0 flex-1 truncate text-base font-bold text-ink sm:text-lg">المساعد</h1>
-        <GlassButton variant={panelOpen ? 'pill-active' : 'default'} size="icon" onClick={onTogglePanel} aria-label="الذاكرة والتقويم" aria-expanded={panelOpen} className="shrink-0 lg:hidden">
-          <PanelLeftOpen strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-aqua)]" aria-hidden="true" />
+        <GlassButton
+          variant={panelOpen ? 'pill-active' : 'default'}
+          size="icon"
+          onClick={onTogglePanel}
+          aria-label="الذاكرة والنهارده"
+          title="الذاكرة والنهارده"
+          aria-expanded={panelOpen}
+          aria-controls="assistant-context-sheet"
+          className="shrink-0"
+        >
+          <ToggleIcon strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-aqua)]" aria-hidden="true" />
         </GlassButton>
         <GlassButton size="icon" onClick={onReset} aria-label="محادثة جديدة" title="محادثة جديدة" className="shrink-0">
           <RotateCcw strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
