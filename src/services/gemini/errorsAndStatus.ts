@@ -1,4 +1,4 @@
-import { GeminiBusyError, transientStatus } from './quotaState';
+import { GeminiBusyError, GeminiTimeoutError, transientStatus } from './quotaState';
 import { GEMINI_MODEL_CHAIN } from './config';
 import { getGeminiApiKey, resolveGeminiModelOrder, type GeminiConnectionStatus } from './config';
 import { getFromCache, setToCache } from './cacheAndTime';
@@ -22,6 +22,11 @@ export function formatFriendlyGeminiErrorAr(err: unknown): string {
     return 'مفتاح Gemini API غير صالح أو منتهي الصلاحية — يمكنك تغييره بضغطة واحدة من إعدادات التطبيق.';
   }
   if (err instanceof GeminiBusyError) return err.message;
+  const name = (err as { name?: unknown } | null)?.name;
+  if (name === 'AbortError' || name === 'TimeoutError' || /\babort(ed)?\b|AbortError/i.test(raw)) {
+    return new GeminiTimeoutError().message;
+  }
+  if (/empty (gemini )?response/i.test(raw)) return 'لم يصل رد من Gemini — اضغط «إعادة المحاولة».';
   const transient = transientStatus(raw);
   if (transient) return new GeminiBusyError(transient, Date.now() + 20_000).message;
   if (/\b401\b/.test(raw) || raw.includes('UNAUTHENTICATED')) {
@@ -32,9 +37,6 @@ export function formatFriendlyGeminiErrorAr(err: unknown): string {
   }
   if (raw.includes('403') || raw.includes('PERMISSION_DENIED')) {
     return 'تم رفض الإذن بمفتاح Gemini الحالي — تأكد من تفعيل Gemini API في حسابك بـ Google AI Studio.';
-  }
-  if (raw.includes('AbortError')) {
-    return 'تم إلغاء الطلب.';
   }
   return raw.length > 260 ? 'حدث خطأ مؤقت أثناء الاتصال بـ Google Gemini API — يرجى إعادة المحاولة.' : raw || 'تعذر الاتصال بخدمة Gemini.';
 }

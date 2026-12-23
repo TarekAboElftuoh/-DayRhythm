@@ -12,6 +12,7 @@ import { getStyleTone, getStyleExamples } from '../../ai/memory/styleStore';
 import { sendChatTurn } from './sendChatTurn';
 import { sendGroundedTurn } from './sendGroundedTurn';
 import type { useGeminiConnection } from './useGeminiConnection';
+import { GeminiTimeoutError } from '../../services/gemini/quotaState';
 import { formatGeminiChatError } from './geminiChatErrorHelper';
 import { useChatGps } from './useChatGps';
 import { OFFLINE_REPLY, pendingStatus } from './engineCopy';
@@ -162,11 +163,12 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
       if (!isAiAccount(account)) return;
       if (err instanceof DOMException && err.name === 'AbortError' && !hangTimedOut) return;
       const { errMsg, isTransientRate } = formatGeminiChatError(err, hangTimedOut);
+      const reachable = isTransientRate || hangTimedOut || err instanceof GeminiTimeoutError;
       setGeminiStatus((prev) => ({
         ...prev,
-        ok: isTransientRate,
-        connected: isTransientRate,
-        status: isTransientRate ? 'degraded' : 'offline',
+        ok: reachable,
+        connected: reachable,
+        status: reachable ? 'degraded' : 'offline',
         error: errMsg,
         checkedAtIso: new Date().toISOString(),
       }));

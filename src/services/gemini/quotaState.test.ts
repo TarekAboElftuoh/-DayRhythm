@@ -38,9 +38,9 @@ it.each([429, 503])('caps HTTP %i at two different models and preserves status t
   const error = await run().catch((e: unknown) => e);
   expect(send).toHaveBeenCalledTimes(2);
   expect(send.mock.calls[0][0]).toContain('gemini-3.6-flash:');
-  expect(send.mock.calls[1][0]).toContain('gemini-4-hydrogen:');
+  expect(send.mock.calls[1][0]).toContain('gemini-3.5-flash-lite:');
   expect(formatGeminiChatError(error, false)).toMatchObject({ isTransientRate: true, errMsg: expect.stringContaining('جرّب بعد 32') });
-  expect(quotaForKey('personal-key').ready([...GEMINI_ACTION_CHAIN])).toEqual(['gemini-3.5-flash-lite']);
+  expect(quotaForKey('personal-key').ready([...GEMINI_ACTION_CHAIN])).toEqual(['gemini-4-hydrogen']);
   expect(await checkGeminiStatus(true)).toMatchObject({ ok: true, connected: true, status: 'degraded' });
 });
 

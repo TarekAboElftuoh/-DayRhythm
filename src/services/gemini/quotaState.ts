@@ -15,6 +15,13 @@ export class GeminiBusyError extends Error {
   }
 }
 
+/** Our own round timer fired: not a Gemini busy signal, so it never starts a cooldown. */
+export class GeminiTimeoutError extends Error {
+  constructor() {
+    super('تأخر رد Gemini هذه المرة — اضغط «إعادة المحاولة».');
+  }
+}
+
 export function transientStatus(error: unknown): 429 | 503 | undefined {
   if (error instanceof GeminiBusyError) return error.status;
   const message = error instanceof Error ? error.message : String(error);

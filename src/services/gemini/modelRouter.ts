@@ -1,13 +1,13 @@
 export const GEMINI_FAST_CHAIN = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'] as const;
-export const GEMINI_ACTION_CHAIN = ['gemini-3.6-flash', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'] as const;
+export const GEMINI_ACTION_CHAIN = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'] as const;
 
 /** Kept for callers/labels that need "the" default model. */
 export const GEMINI_MODEL_CHAIN = GEMINI_ACTION_CHAIN;
 
 export type GeminiRoute = 'fast' | 'action';
-export const GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS = 10_000;
-export const GEMINI_CHAT_TOTAL_BUDGET_MS = 30_000;
-export const GEMINI_CHAT_NON_STREAM_TIMEOUT_MS = 8_000;
+export const GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS = 15_000;
+export const GEMINI_CHAT_TOTAL_BUDGET_MS = 40_000;
+export const GEMINI_CHAT_NON_STREAM_TIMEOUT_MS = 15_000;
 
 // Prefer full context for commands, follow-ups and ambiguous requests.
 export function routeForChat(text: string): GeminiRoute {

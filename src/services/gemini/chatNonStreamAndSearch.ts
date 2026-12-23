@@ -6,6 +6,7 @@ import {
   type ChatStreamHandlers,
 } from './config';
 import { formatFriendlyGeminiErrorAr } from './errorsAndStatus';
+import { GeminiTimeoutError } from './quotaState';
 
 export { fetchGeminiChatNonStream } from './chatShared';
 
@@ -112,5 +113,6 @@ export async function apiStreamGeminiSearchClient(
     }
   }
   if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  throw new Error(formatFriendlyGeminiErrorAr(lastError ?? new Error('Gemini search deadline exceeded')));
+  if (!lastError || lastError instanceof GeminiTimeoutError) throw new GeminiTimeoutError();
+  throw new Error(formatFriendlyGeminiErrorAr(lastError));
 }

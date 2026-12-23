@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { PersistedChatMessage } from '../../types/dayrhythm';
 import { switchAiAccount } from '../../ai/memory/accountScope';
 import { OFFLINE_REPLY } from './engineCopy';
+import { GeminiTimeoutError } from '../../services/gemini/quotaState';
 import { useGeminiChatController, type UseGeminiChatControllerParams } from './useGeminiChatController';
 
 vi.mock('../../firebase/core', () => ({ db: {} }));
@@ -16,13 +17,13 @@ let online = true;
 const setStatus = vi.fn();
 
 /** Renders the hook once and sends one message through it, as the composer does. */
-async function send(text: string, lane?: 'maps' | 'search') {
+async function send(text: string, lane?: 'maps' | 'search', abortControllerRef: { current: AbortController | null } = { current: null }) {
   let controller: ReturnType<typeof useGeminiChatController> | undefined;
   const nothing = () => undefined;
   const location = { lat: 30, lng: 31, nameAr: 'القاهرة', timeZone: 'Africa/Cairo' };
   const params = {
     input: '', setInput: nothing, setLoading: nothing, setStreamingMsgId: nothing, setStreamStatus: nothing, setGeminiStatus: setStatus,
-    abortControllerRef: { current: null }, userScrolledUpRef: { current: false }, onGoogleSignIn: async () => undefined,
+    abortControllerRef, userScrolledUpRef: { current: false }, onGoogleSignIn: async () => undefined,
     onChangeMessages: (next: React.SetStateAction<PersistedChatMessage[]>) => { messages = typeof next === 'function' ? next(messages) : next; },
     activeLocation: location, userCoords: { lat: 30, lng: 31 }, setUserCoords: nothing, setGpsStatus: nothing,
     memories: [], messages, lifeProfile: {}, language: 'ar', contextSummary: '',
@@ -79,4 +80,26 @@ it('writes nothing once the account has changed mid-turn', async () => {
   });
   await send('رتب يومي');
   expect(messages).toHaveLength(1);
+});
+
+it('stays connected and offers a retry when Gemini times out', async () => {
+  fake.chat.mockRejectedValueOnce(new GeminiTimeoutError());
+  await send('رتب يومي');
+  expect(setStatus.mock.calls[0][0]({})).toMatchObject({ connected: true, ok: true, status: 'degraded' });
+  expect(messages.at(-1)).toMatchObject({ text: new GeminiTimeoutError().message, error: true, retryPrompt: 'رتب يومي' });
+});
+
+it('leaves the active send running across a re-render and a second submit', async () => {
+  const ref: { current: AbortController | null } = { current: null };
+  let finish = () => {};
+  fake.chat.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+  const first = send('رتب يومي', undefined, ref);
+  const active = ref.current;
+  await send('تاني', undefined, ref);
+  expect(active?.signal.aborted).toBe(false);
+  expect(ref.current).toBe(active);
+  expect(fake.chat).toHaveBeenCalledTimes(1);
+  finish();
+  await first;
+  expect(ref.current).toBeNull();
 });

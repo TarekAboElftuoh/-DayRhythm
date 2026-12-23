@@ -1,4 +1,4 @@
-import { roundError, type GeminiFailure } from './quotaState';
+import { GeminiTimeoutError, roundError, type GeminiFailure } from './quotaState';
 import type { GeminiModelPart } from '../../ai/toolLoop';
 import { GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, withModelConfig, type GeminiRoute } from './config';
 
@@ -77,14 +77,20 @@ export async function withChatRoundTimeout<T>(
 ): Promise<T> {
   if (request.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   const remaining = request.deadline - Date.now();
-  if (remaining <= 0) throw new Error('Gemini chat deadline exceeded');
+  if (remaining <= 0) throw new GeminiTimeoutError();
   const ctrl = new AbortController();
   const abort = () => ctrl.abort();
   request.signal?.addEventListener('abort', abort, { once: true });
-  const deadline = setTimeout(abort, remaining);
-  const firstBytes = setTimeout(abort, firstBytesMs);
+  let timedOut = false;
+  const expire = () => { timedOut = true; ctrl.abort(); };
+  const deadline = setTimeout(expire, remaining);
+  const firstBytes = setTimeout(expire, firstBytesMs);
   try {
     return await receive(ctrl.signal, () => clearTimeout(firstBytes));
+  } catch (error) {
+    // `res.json().catch` can swallow the abort, so trust the flag rather than the error type.
+    if (timedOut && !request.signal?.aborted) throw new GeminiTimeoutError();
+    throw error;
   } finally {
     clearTimeout(deadline);
     clearTimeout(firstBytes);

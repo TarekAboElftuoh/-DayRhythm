@@ -1,4 +1,4 @@
-import { GeminiBusyError, quotaForKey, roundError, waitForQuota } from './quotaState';
+import { GeminiBusyError, GeminiTimeoutError, quotaForKey, roundError, waitForQuota } from './quotaState';
 import { routeForChat } from './modelRouter';
 import { runToolLoop, type GeminiContent, type GeminiModelPart } from '../../ai/toolLoop';
 import {
@@ -109,7 +109,7 @@ export async function apiStreamGeminiChatClient(
         const models = activeModel ? [activeModel] : modelOrder;
         let ready = quota.ready(models);
         const busy = quota.earliest(models);
-        if (!ready.length && busy && budget.remaining === 2 && busy.retryAt < deadline - 3000) {
+        if (!ready.length && busy && budget.remaining === 2 && busy.retryAt < deadline - GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS) {
           handlers.onStatus?.(busy.message);
           await waitForQuota(busy.retryAt - Date.now(), handlers.signal);
           if (getGeminiApiKey() !== apiKey) throw new Error('تغيّر المفتاح. أعد إرسال الرسالة.');
@@ -150,13 +150,14 @@ export async function apiStreamGeminiChatClient(
               limited = error;
             } else if (error instanceof Error && 'status' in error && [400, 401, 403].includes(Number(error.status))) {
               throw error;
-            } else if (!limited && !(error instanceof Error && 'status' in error)) {
+            } else if (!limited && !(error instanceof GeminiTimeoutError) && !(error instanceof Error && 'status' in error)) {
+              // A slow model moves on to the next one; only a broken reply is re-asked as JSON.
               retryAsJson = model;
             }
             lastError = error;
           }
         }
-        if (limited) throw quota.earliest(models) ?? limited;
+        if (limited && !(lastError instanceof GeminiTimeoutError)) throw quota.earliest(models) ?? limited;
         throw lastError ?? new Error('تعذّر إكمال الطلب. جرّب مرة أخرى.');
       },
     });
@@ -170,7 +171,7 @@ export async function apiStreamGeminiChatClient(
     return true;
   } catch (error) {
     if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    if (error instanceof GeminiBusyError) throw error;
+    if (error instanceof GeminiBusyError || error instanceof GeminiTimeoutError) throw error;
     throw new Error(formatFriendlyGeminiErrorAr(error));
   }
 }
