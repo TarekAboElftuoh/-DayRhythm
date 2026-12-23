@@ -55,6 +55,7 @@ final class AiBridge {
                     if (request.opt("uid") instanceof String uid && AiAccount.setUid(ctx, uid)) {
                         accountEpoch++;
                         LocalLlmEngine.abort(null);
+                        AlarmVoiceGuard.stopOnAccountChange();
                     }
                 }
                 case "pack.status" -> AiPackController.handleStatus(ctx, packId);
@@ -68,11 +69,38 @@ final class AiBridge {
                 case "llm.prompt" -> LocalLlmEngine.submit(ctx.getApplicationContext(), request,
                         resultTo(webView, "dayrhythm:local-llm-chunk"));
                 case "llm.abort" -> LocalLlmEngine.abort(request.optString("reqId"));
+                case "vp.status", "vp.clear", "vp.enroll", "vp.cancel" -> handleVoiceprint(webView, request);
                 default -> { }
             }
         } catch (JSONException ignored) {
             // Ignore malformed messages.
         }
+    }
+
+    private static void handleVoiceprint(WebView view, JSONObject request) {
+        Context context = view.getContext().getApplicationContext();
+        Object supplied = request.opt("uid");
+        if (!(supplied instanceof String uid) || uid.isEmpty() || !uid.equals(AiAccount.getUid(context))) return;
+        String op = request.optString("op");
+        Consumer<JSONObject> reply = resultTo(view, "dayrhythm:voiceprint-status");
+        if ("vp.clear".equals(op)) AlarmVoiceGuard.stopOnAccountChange();
+        CompletableFuture.runAsync(() -> {
+            String error = "vp.enroll".equals(op) ? "engine_unavailable" : null;
+            float[] voiceprint;
+            synchronized (AiAccount.class) {
+                if (!uid.equals(AiAccount.getUid(context))) return;
+                if ("vp.clear".equals(op) && !VoiceprintStore.clear(context, uid)) error = "clear_failed";
+                voiceprint = VoiceprintStore.load(context, uid);
+            }
+            boolean enrolled = voiceprint != null;
+            SpeakerGate.wipe(voiceprint);
+            try {
+                JSONObject status = new JSONObject().put("uid", uid).put("ready", enrolled)
+                        .put("enrolledCount", enrolled ? 6 : 0);
+                if (error != null) status.put("error", error);
+                reply.accept(status);
+            } catch (JSONException ignored) { }
+        });
     }
 
     private static Consumer<JSONObject> resultTo(WebView webView, String event) {
@@ -87,7 +115,7 @@ final class AiBridge {
             boolean embed = LocalEmbedEngine.isAvailable();
             boolean llm = NativeLlm.isLoaded();
             JSONObject engines = new JSONObject()
-                    .put("embed", embed).put("llm", llm).put("stt", false).put("voiceprint", false);
+                    .put("embed", embed).put("llm", llm).put("stt", false).put("voiceprint", AlarmVoiceGuard.isSupported());
             JSONObject caps = new JSONObject().put("v", VERSION).put("platform", "android")
                     .put("packs", AiPackController.getAllPackStatuses(ctx)).put("engines", engines);
             if (!embed && !llm) caps.put("reason", "engine_unavailable");

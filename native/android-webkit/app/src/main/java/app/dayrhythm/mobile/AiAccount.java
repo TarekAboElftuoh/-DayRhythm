@@ -8,7 +8,12 @@ final class AiAccount {
 
     private AiAccount() {}
 
-    static boolean setUid(Context context, String uid) {
+    static String getUid(Context context) {
+        return context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_UID, "");
+    }
+
+    static synchronized boolean setUid(Context context, String uid) {
         SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
         if (uid.equals(prefs.getString(KEY_UID, ""))) return false;
         SharedPreferences.Editor editor = prefs.edit();

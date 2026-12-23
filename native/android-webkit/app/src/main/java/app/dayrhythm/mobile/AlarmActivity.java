@@ -17,22 +17,14 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-/**
- * High-visibility Lock Screen Alert Card tailored for OnePlus 12R (1.5K 19.8:9 ProXDR AMOLED).
- * Replicates the exact visual design of the PC desktop alert card (SecondaryScreenAlert):
- * - AMOLED Pure Black canvas
- * - Breathing aqua / coral pulsing ring around the category emoji
- * - Big primary action button ("شربت كوب ماء" / "أخذت الجرعة" / "تم")
- * - 3-tier Snooze row (5m, 10m, 15m)
- * - Dismiss-only action
- */
+/** High-visibility lock-screen alert card. */
 public class AlarmActivity extends Activity {
     public static final String ACTION_CLOSE_ALARM_UI = "app.dayrhythm.mobile.ACTION_CLOSE_ALARM_UI";
     public static volatile AlarmActivity activeInstance = null;
-
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long startedAtMs = 0L;
     private TextView elapsedView = null;
+    private boolean resumed;
     private final Runnable autoTimeoutRunnable = () -> {
         if (!isFinishing()) {
             ReminderAlarmReceiver.stopRinging();
@@ -42,21 +34,41 @@ public class AlarmActivity extends Activity {
     private AlarmScreenViewBuilder cardScreen = null;
     private PowerManager.WakeLock activityWakeLock = null;
     private final AlarmFlipController flipController = new AlarmFlipController(this, handler, this::sendSnoozeAction);
+    private final AlarmVoiceGuard voiceGuard = new AlarmVoiceGuard(this, action -> {
+        switch (action) {
+            case DONE -> sendDoneAction();
+            case SNOOZE -> sendSnoozeAction(5);
+            case DISMISS -> sendDismissAction();
+        }
+    });
 
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         flipController.start();
+        voiceGuard.start();
     }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused && resumed && !isFinishing()) voiceGuard.start();
+        else voiceGuard.stop();
+    }
+
+    void stopAlarmVoice() { voiceGuard.stop(); }
 
     @Override
     protected void onPause() {
+        resumed = false;
+        voiceGuard.stop();
         flipController.stop();
         super.onPause();
     }
 
     @Override
     public void finish() {
+        voiceGuard.stop();
         flipController.stop();
         super.finish();
     }
@@ -91,7 +103,6 @@ public class AlarmActivity extends Activity {
         activeInstance = this;
         setVolumeControlStream(android.media.AudioManager.STREAM_ALARM);
 
-        // Turn on screen and show directly over lock screen without requesting keyguard dismissal or unlocking
         getWindow().addFlags(
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                         | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
@@ -116,13 +127,9 @@ public class AlarmActivity extends Activity {
         } catch (Exception ignored) {
         }
 
-        // Auto-close card after 1 minute so ReminderAlarmReceiver can auto-snooze 5 minutes if unacknowledged
         handler.postDelayed(autoTimeoutRunnable, 60_000L);
-
         AlarmGlassTheme.load(this).applySystemBars(getWindow());
-
         startedAtMs = System.currentTimeMillis();
-
         cardScreen = new AlarmScreenViewBuilder(this, new AlarmScreenViewBuilder.Actions() {
             @Override
             public void onDone() {
@@ -141,12 +148,10 @@ public class AlarmActivity extends Activity {
         });
         View root = cardScreen.build();
         elapsedView = cardScreen.elapsedView;
+        root.setOnLongClickListener(view -> resumed && voiceGuard.probe());
         setContentView(root);
         AmbientLight.dimIfDark(this);
-        // Start live elapsed timer
         handler.post(elapsedRunnable);
-
-        // Register close broadcast listener
         IntentFilter f = new IntentFilter(ACTION_CLOSE_ALARM_UI);
         if (Build.VERSION.SDK_INT >= 33) {
             registerReceiver(closeReceiver, f, Context.RECEIVER_NOT_EXPORTED);
@@ -156,6 +161,7 @@ public class AlarmActivity extends Activity {
     }
 
     private void sendDoneAction() {
+        voiceGuard.stop();
         if ("medication".equals(getIntent().getStringExtra(ReminderAlarmReceiver.EXTRA_KIND))) {
             MedicationTakenActivity.handle(this, getIntent(), System.currentTimeMillis());
             return;
@@ -193,6 +199,7 @@ public class AlarmActivity extends Activity {
                 || keyCode == KeyEvent.KEYCODE_VOLUME_UP
                 || keyCode == KeyEvent.KEYCODE_POWER) {
             // A pocket press only mutes: the alert and its 5-minute repeat stay.
+            voiceGuard.stop();
             ReminderAlarmReceiver.stopRinging();
             return true;
         }
@@ -201,6 +208,7 @@ public class AlarmActivity extends Activity {
 
     @Override
     protected void onNewIntent(Intent intent) {
+        voiceGuard.stop();
         super.onNewIntent(intent);
         setIntent(intent);
         recreate();
@@ -208,10 +216,9 @@ public class AlarmActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        voiceGuard.stop();
         flipController.stop();
-        if (activeInstance == this) {
-            activeInstance = null;
-        }
+        if (activeInstance == this) activeInstance = null;
         handler.removeCallbacks(elapsedRunnable);
         handler.removeCallbacks(autoTimeoutRunnable);
         if (cardScreen != null) cardScreen.cancelAnimations();
