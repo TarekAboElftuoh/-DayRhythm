@@ -56,12 +56,14 @@ export function describeProposal(proposal: PendingProposal, c: DescribeContext):
       const list = t.taskListId ?? (t.operation === 'create' ? 'عام' : undefined);
       const anchor = t.prayerAnchor;
       lines.push(join(
-        t.operation === 'create' ? `إضافة مهمة ${q(t.title)}` : `تعديل مهمة ${rename(t.taskId, t.title)}`,
+        t.operation === 'create' ? `إضافة مهمة ${q(t.title)}`
+          : list ? `نقل مهمة ${rename(t.taskId, t.title)} إلى قائمة ${q(list)}`
+          : `تعديل مهمة ${rename(t.taskId, t.title)}`,
         day(t.scheduledDate), at(t.scheduledTime),
         anchor && `${anchor.edge === 'before' ? 'قبل' : 'بعد'} ${PRAYER[anchor.ref] ?? anchor.ref}${anchor.offsetMin ? ` بـ ${anchor.offsetMin} دقيقة` : ''}`,
         minutes(t.durationMin), t.priority && PRIORITY[t.priority],
         t.recurrence && join(FREQ[t.recurrence.freq], days(t.recurrence.byWeekday)),
-        list && `قائمة ${q(list)}${!c.knownLists || c.knownLists.includes(list) ? '' : ' (قائمة جديدة)'}`,
+        t.operation === 'create' && list && `قائمة ${q(list)}${!c.knownLists || c.knownLists.includes(list) ? '' : ' (قائمة جديدة)'}`,
         t.subtasks?.length && `مهام فرعية: ${t.subtasks.map((sub) => sub.title).join('، ')}`,
         t.notes && `ملاحظة: ${t.notes}`,
         t.clear?.length && `مسح ${t.clear.map((field) => CLEAR[field] ?? field).join('، ')}`,

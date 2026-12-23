@@ -10,7 +10,7 @@ const words = (list: string) => new RegExp(`(?:^| )(?:و|ف|ب|ل|ع)?(?:ال|ل
 /** Argument names must be visible: without them the grammar still forces valid JSON, but the details get dropped. */
 export const TOOL_GUIDE: Record<string, string> = {
   propose_calendar_actions: 'appointments and meetings. actions:[{operation create|update|delete, title, eventId, dateIso, startTime24, durationMinutes, recurrenceRule, byDays, description}]',
-  propose_task_actions: 'to-do tasks, reminders, alarms at a time. taskActions:[{operation create|update|complete|reopen|delete, title, taskId, taskListId (list name), scheduledDate, scheduledTime, durationMin, priority, recurrence, prayerAnchor, subtasks, notes, clear}]',
+  propose_task_actions: 'to-do tasks, reminders, alarms. To move a task to a list, use update with taskId and taskListId (destination list name). taskActions:[{operation create|update|complete|reopen|delete, title, taskId, taskListId, scheduledDate, scheduledTime, durationMin, priority, recurrence, prayerAnchor, subtasks, notes, clear}]',
   propose_medication_actions: 'medicines. medicationActions:[{operation add|update|remove|mark_taken, name, medicationId, time24, times24, daysOfWeek, courseEndDate, remainingDoses, doseNote}]',
   propose_creative_actions: 'hobbies and projects. creativeActions:[{operation add|update|remove|log_session, name, activityId, cadence, goalCount, sessionMinutes, scheduledTime24}]',
   propose_habit_actions: 'habits. habitActions:[{operation add|update|pause|activate|remove|toggle_today (done today), title, habitId, anchor, durationMin, daysOfWeek}]',

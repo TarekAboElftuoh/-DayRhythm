@@ -4,7 +4,8 @@ import { getAiAccount } from '../memory/accountScope';
 import { replyToCommand, type LocalReply } from '../router/localReply';
 import { NEGATION } from '../router/slotBuilders';
 import { normalizeEgyptian, normalizePhrase } from '../egyptian/normalize';
-import { asksMedicineIntake, ASK_DOCTOR, chatLocally, greetBack, isCasualChat, REPHRASE, type ChatPair } from './localChat';
+import { asksMedicineIntake, ASK_DOCTOR, chatLocally, REPHRASE, type ChatPair } from './localChat';
+import { greetBack, isCasualChat } from '../router/greetings';
 import { buildCard } from './localCard';
 import { localErrorText, LocalLlmError } from './localErrors';
 import { examplesFor } from './localExamples';
@@ -20,6 +21,7 @@ import { matchReadQuestion } from './readQuestion';
 import { answerRead, answerSettingQuestion } from './readTool';
 import { resolveClauses } from './localMulti';
 import { hasSecondCommand, splitClauses } from '../router/multiIntent';
+import { resolveTaskListMove } from './taskListMove';
 
 export interface LocalTurn extends LocalState {
   text: string;
@@ -88,6 +90,11 @@ function singleBrain(turn: LocalTurn): { answer?: Answer } {
   if (greeting) return { answer: () => Promise.resolve({ text: greeting }) };
 
   const items = indexItems(turn, nowMs);
+  const move = resolveTaskListMove(text, turn);
+  if (move) {
+    return { answer: async () => 'ask' in move ? { text: move.ask }
+      : buildCard('propose_task_actions', { taskActions: [move.task] }, { state: turn, items, nowMs }) };
+  }
   const { tools, settings, certain } = !isCasualChat(text) && mayAskLocalModel(text)
     ? chooseTools(text, items) : { tools: [], settings: [], certain: false };
   if (!tools.length && !turn.chat) return {};

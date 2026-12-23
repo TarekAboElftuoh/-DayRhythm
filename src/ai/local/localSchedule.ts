@@ -148,11 +148,7 @@ export function taskItem(raw: Item, r: ItemRequest, lists: readonly string[]): F
   } else if (!stored?.dueDate && item.scheduledDate) item.dueDateIso = item.scheduledDate;
   else delete item.dueDateIso;
   delete item.taskListId;
-  const list = listInText(r.text, lists);
-  if (list && isNew) item.taskListId = list.name;
-  if (list && !isNew && !changesOf(item).length) {
-    return { say: 'نقل المهمة من قائمة لقائمة بيتعمل من شاشة المهام نفسها، مش من الشات.' };
-  }
+  if (isNew) item.taskListId = listInText(r.text, lists)?.name;
   if (!isNew && !changesOf(item).length && item.title === stored?.title) return { ask: 'محتاج أعرف أعدّل فيها إيه بالظبط؟' };
   return Object.fromEntries(Object.entries(item).filter(([, value]) => value !== undefined));
 }

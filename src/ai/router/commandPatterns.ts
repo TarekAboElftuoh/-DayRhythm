@@ -5,6 +5,7 @@ import { nextDateFor, nextWeekday } from '../local/localWhen';
 import type { LearnedCommand } from '../memory/aliasStore';
 import { asksForHelp } from './appHelp';
 import { isQuickTaskTitle, matchDailyCommands } from './dailyCommandPatterns';
+import { greetBack } from './greetings';
 
 export type TierZeroMatch =
   | { kind: 'command'; command: LearnedCommand; aliasId?: string }
@@ -34,6 +35,8 @@ function rawTaskTitle(text: string, title: string): string | undefined {
 export function matchCommandPatterns(text: string, context: EgyptianParseContext): TierZeroMatch {
   const clean = normalizeEgyptian(text).replace(/[.!،؟?]+$/u, '').trim();
   if (asksForHelp(text)) return found('app_help', {});
+  const greeting = greetBack(text, context.nowMs);
+  if (greeting) return found('greeting', { text: greeting });
   if (WATER.test(clean)) return found('propose_hydration_actions', { operation: 'add_cups', cups: 1 });
   if (text.length > 240 || COMPLEX.test(clean) || EXTRA_ACTION.test(clean) || /[\r\n]/u.test(text)) return { kind: 'miss' };
   const daily = matchDailyCommands(text, clean, context);

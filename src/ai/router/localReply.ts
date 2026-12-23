@@ -54,6 +54,7 @@ export function replyToCommand(
 ): LocalReply | undefined {
   const { tool, args } = command;
   if (tool === 'app_help') return { text: APP_HELP };
+  if (tool === 'greeting' && typeof args.text === 'string') return { text: args.text };
   if (tool === 'propose_hydration_actions' && args.operation === 'add_cups' && args.cups === 1) {
     // Without a direct logger the cup waits for approval, like every other change.
     if (!logCup) {

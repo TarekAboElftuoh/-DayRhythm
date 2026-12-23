@@ -40,26 +40,6 @@ export const REPLY_ENVELOPE: JsonSchema = {
   additionalProperties: false,
 };
 
-/** The whole message is a greeting or thanks: no tool could match, so the routing round is skipped. */
-const CASUAL = /^(?:(?:هاي|هالو|هلا|اهلا|اهلين|سلام|السلام عليكم|يا|يسطا|ياسطا|اسطا|صاحبي|معلم|باشا|ازيك|ازيكو|عامل ايه|عامله ايه|اخبارك|اخبارك ايه|صباح الخير|صباح النور|مساء الخير|مساء النور|شكرا|تسلم|ميرسي|hi|hey|hello|thanks|ezayak) ?)+$/u;
-export const isCasualChat = (text: string): boolean => CASUAL.test(normalizePhrase(text));
-
-/** Greetings are answered here: instant, always warm, and a small model cannot turn them into something odd. */
-const GREETINGS: ReadonlyArray<[RegExp, readonly string[]]> = [
-  [/السلام عليكم/u, ['وعليكم السلام ورحمة الله! أساعدك في إيه النهارده؟']],
-  [/صباح/u, ['صباح النور! تحب نشوف يومك فيه إيه؟', 'صباح الفل! أساعدك في إيه النهارده؟']],
-  [/مساء/u, ['مساء النور! محتاج مني حاجة؟', 'مساء الفل! تحب نرتب بكرة؟']],
-  [/شكرا|تسلم|ميرسي|thanks/u, ['العفو! أنا موجود لو احتجت حاجة تانية.', 'الله يسلمك! لو في حاجة تانية قولّي.']],
-  [/ازيك|عامل|اخبارك|ezayak/u, ['الحمد لله تمام! إنت عامل إيه؟', 'بخير الحمد لله، إنت أخبارك إيه النهارده؟']],
-];
-const HELLO = ['أهلاً بيك! أساعدك في إيه؟', 'أهلاً وسهلاً! قولّي محتاج إيه النهارده.'];
-
-export function greetBack(text: string, nowMs: number): string | undefined {
-  if (!isCasualChat(text)) return undefined;
-  const replies = GREETINGS.find(([pattern]) => pattern.test(normalizePhrase(text)))?.[1] ?? HELLO;
-  return replies[Math.floor(nowMs / 1000) % replies.length];
-}
-
 export const EXAMPLES: readonly ChatPair[] = [
   { user: 'أعمل إيه الأول النهارده؟', model: 'ابدأ بأقرب حاجة ليها ميعاد، وبعدها أكتر حاجة محتاجة تركيز، وسيب الخفيف للآخر.' },
   { user: 'مين انت', model: 'أنا مساعد DayRhythm. بساعدك ترتب مهامك ومواعيدك وعاداتك، وأي تغيير بعرضه عليك الأول.' },

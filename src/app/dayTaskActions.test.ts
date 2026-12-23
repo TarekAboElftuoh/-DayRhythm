@@ -43,6 +43,14 @@ describe('planDayTaskActions', () => {
     } }]);
   });
 
+  it.each([['البيت', 'البيت'], ['@default', 'عام']])('moves a task to %s on update', (taskListId, listId) => {
+    const { writes, results } = planDayTaskActions([
+      { operation: 'update', taskId: task.id, title: task.title, taskListId },
+    ], [task], now);
+    expect(writes).toEqual([{ kind: 'patch', id: task.id, changes: { title: task.title, listId } }]);
+    expect(results[0]).toMatchObject({ taskListId: listId, status: 'updated' });
+  });
+
   it('sets completedAt on completion and clears it on reopen', () => {
     const { writes, results } = planDayTaskActions([
       { operation: 'complete', taskId: task.id, title: task.title },

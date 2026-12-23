@@ -56,8 +56,10 @@ function plannedCreate(action: TaskActionProposal, nowMs: number): DayTask {
 function plannedPatch(action: TaskActionProposal, nowMs: number, task: DayTask): Partial<DayTask> {
   if (action.operation === 'complete') return { completed: true, completedAt: nowMs };
   if (action.operation === 'reopen') return { completed: false, completedAt: undefined };
+  const listId = action.taskListId?.trim();
   return {
     ...(action.title && { title: action.title }),
+    ...(listId && { listId: listId === '@default' ? DEFAULT_LISTS[0] : listId }),
     ...(action.notes !== undefined && { notes: action.notes }),
     // A new date moves the schedule (time kept); the deadline is only filled in when there is none.
     ...(action.dueDateIso && {
@@ -102,7 +104,7 @@ export function planDayTaskActions(actions: readonly TaskActionProposal[], tasks
     results.push({
       id: task.id,
       title: action.title || task.title,
-      taskListId: task.listId,
+      taskListId: byId.get(task.id)?.listId ?? task.listId,
       operation: action.operation,
       status: resultStatus[action.operation],
     });

@@ -82,6 +82,41 @@ describe('details survive a careless model', () => {
 });
 
 describe('edits hit the real item', () => {
+  it('offers a pending move for the task and list the user named without a model call', async () => {
+    const { card, text } = await ask('انقل مهمة دفع فاتورة النت لقائمة الشغل',
+      ...task({ operation: 'update', title: 'مراجعة العقد', taskId: 't2', taskListId: 'بيت' }));
+    expect(card).toMatchObject({
+      status: 'pending', summaryAr: 'نقل مهمة «دفع فاتورة النت» إلى قائمة «شغل»',
+      taskActions: [{ operation: 'update', title: 'دفع فاتورة النت', taskId: 'task-net', taskListId: 'شغل' }],
+    });
+    expect(text).toContain('توافق');
+    expect(prompts).toEqual([]);
+  });
+
+  it('uses the task tool for an implicit list move and resolves a multi-word destination', async () => {
+    const tasks = [...state.tasks, { ...state.tasks[1], id: 'house-task', title: 'شراء لبن', listId: 'شغل البيت' }];
+    const { card } = await ask('انقل مهمة شراء لبن لشغل البيت',
+      ...task({ operation: 'update', title: 'شراء لبن', taskId: 't3', taskListId: 'شغل البيت' }), { ...state, tasks });
+    expect(prompts).toHaveLength(1);
+    expect(card?.taskActions).toEqual([{ operation: 'update', title: 'شراء لبن', taskId: 'house-task', taskListId: 'شغل البيت' }]);
+  });
+
+  it.each([
+    ['انقل مهمة دفع فاتورة النت لقائمة شغل', 'في أنهي قائمة'],
+    ['انقل مهمة مش موجودة لقائمة الشغل', 'اسم المهمة'],
+    ['انقل مهمة مراجعة العقد لقائمة النادي', 'اسم القائمة'],
+    ['انقل مهمة مراجعة العقد لقائمة مشاريع', 'اسم القائمة'],
+    ['انقل مهمة مراجعة العقد لقائمة', 'اسم القائمة'],
+  ])('asks for clarification on "%s" despite a model pick', async (text, question) => {
+    const tasks = [...state.tasks,
+      { ...state.tasks[0], id: 'duplicate', listId: 'عام' },
+      { ...state.tasks[1], id: 'projects', listId: 'مشاريع', title: 'إرسال العرض' },
+      { ...state.tasks[1], id: 'the-projects', listId: 'المشاريع', title: 'عرض السعر' }];
+    const reply = await ask(text, ...task({ operation: 'update', title: 'مراجعة العقد', taskId: 't2', taskListId: 'شغل' }), { ...state, tasks });
+    expect(reply.card).toBeUndefined();
+    expect(reply.text).toContain(question);
+  });
+
   it('sends short codes to the model and maps them back to stored ids', async () => {
     const { card } = await ask('خلصت مهمة فاتورة النت', ...task({ operation: 'complete', title: 'فاتورة', taskId: 't1' }));
     const live = prompts[0].messages.at(-1)?.content ?? '';

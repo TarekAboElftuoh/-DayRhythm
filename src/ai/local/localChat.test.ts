@@ -4,9 +4,10 @@ import type { AiProviderMode } from '../providerMode';
 import { AI_EVENTS, type AiLlmChunk, type AiOpArgs } from '../native/aiBridgeTypes';
 import { routeProviderTurn } from '../providerRouter';
 import { getAction } from '../registry';
+import { isCasualChat } from '../router/greetings';
 import { classifyLane } from '../router/laneIntent';
 import { getLocalBrain } from './localBrain';
-import { ASK_DOCTOR, EXAMPLES, guardChatReply, isCasualChat, parseChatReply, recentPairs, REPHRASE, REPLY_ENVELOPE } from './localChat';
+import { ASK_DOCTOR, EXAMPLES, guardChatReply, parseChatReply, recentPairs, REPHRASE, REPLY_ENVELOPE } from './localChat';
 import { laneForLocal } from './localLane';
 import { refreshLocalPacks } from './localPacks';
 

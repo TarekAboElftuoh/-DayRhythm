@@ -8,6 +8,7 @@ import { clock, coverage, cutPhrase } from './localText';
 import { REMEMBER } from './localTools';
 import { readWhen, type When } from './localWhen';
 import { dropProtected } from './settingsKeys';
+import { resolveTaskListMove } from './taskListMove';
 
 export interface ArgsRequest { text: string; state: LocalState; items: readonly LiveItem[]; nowMs: number }
 export interface ItemRequest extends ArgsRequest { when: When; /** The message is about one item, so its dates belong to it. */ single: boolean; /** The words about this item only. */ focus: string }
@@ -199,6 +200,10 @@ export function finishArgs(tool: string, args: Record<string, unknown>, request:
   if (!key) return { args };
   // The same item twice is the model repeating itself.
   const rows = [...new Map((args[key] as Item[]).map((row) => [JSON.stringify(row), row])).values()];
+  if (tool === 'propose_task_actions' && rows.length === 1 && rows[0].operation === 'update') {
+    const move = resolveTaskListMove(request.text, request.state, rows[0].taskListId);
+    if (move) return 'ask' in move ? move : { args: { [key]: [move.task] } };
+  }
   const when = readWhen(request.text, request.state, request.nowMs);
   const single = rows.length === 1 && !when.conflict;
   if (single && when.ask && !['delete', 'remove', 'complete', 'reopen'].includes(String(rows[0].operation))) return { ask: when.ask };
