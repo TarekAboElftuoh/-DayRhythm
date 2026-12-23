@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { ExternalLink, LoaderCircle, RefreshCw } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type {
@@ -17,8 +17,16 @@ import { ChatMessageExtras } from './ChatMessageExtras';
 import { ChatEmptyState } from './ChatEmptyState';
 import type { AssistantMode, ChatEmptyStateProps } from './types';
 import { TimeText } from '../ui/TimeText';
+import { useStreamedRow, useStreamedText } from './streamedReply';
 
 export { ChatEmptyState } from './ChatEmptyState';
+
+/** The only reader of the live text: a chunk repaints this and nothing above it. */
+const StreamedText: React.FC<{ onGrow: () => void }> = ({ onGrow }) => {
+  const text = useStreamedText();
+  useLayoutEffect(onGrow, [text, onGrow]);
+  return cleanDisplayMessageText(text);
+};
 
 export const ChatMessageList: React.FC<ChatEmptyStateProps & {
   visibleMessages: PersistedChatMessage[];
@@ -28,6 +36,8 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
   threadEndRef: React.RefObject<HTMLDivElement | null>;
   onScroll: () => void;
+  /** Must be stable: it runs whenever the live reply grows. */
+  onStreamGrow: () => void;
   language: AppLanguage;
   activeLocation: GeoLocation;
   lifeProfile: LifeProfile;
@@ -41,14 +51,18 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
   onCancelProposal: (msgId: string) => void;
 }> = ({
   visibleMessages, loading, streamingMsgId, streamStatusText, dayInsights,
-  scrollContainerRef, threadEndRef, onScroll,
+  scrollContainerRef, threadEndRef, onScroll, onStreamGrow,
   language, activeLocation, lifeProfile, currentSettingsSnapshot, memoriesCount,
   needsAuth, userCoords, executingProposalId, onRetryMessage, onConfirmProposal, onCancelProposal,
 }) => {
   const hasOnlyWelcome =
     visibleMessages.length === 0 ||
     (visibleMessages.length === 1 && visibleMessages[0]?.id === 'welcome-1');
-  const displayMessages = hasOnlyWelcome ? [] : visibleMessages;
+  const streamedRow = useStreamedRow();
+  // Same key as the saved reply that replaces it, so the bubble never remounts.
+  const isLive = streamedRow !== null && streamedRow.id === streamingMsgId && !visibleMessages.some((m) => m.id === streamingMsgId);
+  const thread = hasOnlyWelcome ? [] : visibleMessages;
+  const displayMessages = isLive ? [...thread, streamedRow] : thread;
 
   return (
   <div
@@ -94,7 +108,7 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
             </div>
 
             <div className="whitespace-pre-wrap break-words">
-              {cleanDisplayMessageText(m.text)}
+              {isLive && isStreamingThis ? <StreamedText onGrow={onStreamGrow} /> : cleanDisplayMessageText(m.text)}
               {isStreamingThis && (
                 <span className="inline-block w-1.5 h-3.5 align-middle me-1 bg-[var(--dr-aqua)] animate-pulse" aria-hidden="true" />
               )}
@@ -150,8 +164,8 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
             {m.executionLinks && m.executionLinks.length > 0 && (
               <div className="mt-2.5 pt-2 border-t border-hairline flex flex-wrap gap-2">
                 {m.executionLinks.map((lnk, i) => (
-                  <a key={i} href={lnk.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 text-xs text-[var(--dr-success)] hover:underline">
-                    <span>فتح «<bdi>{lnk.title}</bdi>» في <bdi dir="ltr">Google Calendar</bdi></span>
+                  <a key={i} href={lnk.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] sm:min-h-0 max-w-full items-center gap-1.5 text-xs text-[var(--dr-success)] hover:underline">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">فتح «<bdi>{lnk.title}</bdi>» في <bdi dir="ltr">Google Calendar</bdi></span>
                     <ExternalLink strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
                   </a>
                 ))}
@@ -182,7 +196,7 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
               )
             )}
 
-            <ChatMessageExtras message={m} visibleMessages={visibleMessages} userCoords={userCoords} />
+            <ChatMessageExtras message={m} visibleMessages={displayMessages} userCoords={userCoords} />
           </article>
         </div>
       );

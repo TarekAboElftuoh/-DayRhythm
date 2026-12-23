@@ -73,7 +73,7 @@ export const MemoryItemEditor: React.FC<MemoryItemEditorProps> = ({
               type="button"
               onMouseDown={(e) => e.preventDefault()}
               onClick={onRevert}
-              className="dr-press dr-press--chip px-2 py-1 rounded-xl border border-ink/15 text-xs text-zinc-400 hover:text-ink flex items-center gap-1 cursor-pointer"
+              className="dr-press dr-press--chip min-h-[44px] min-w-[44px] px-3 rounded-xl border border-ink/15 text-xs text-zinc-400 hover:text-ink flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw strokeWidth={1.75} className="w-4 h-4" />
               <span>تراجع</span>

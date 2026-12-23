@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, Pencil, Trash2 } from 'lucide-react';
+import { Check, Pencil } from 'lucide-react';
 import { MemoryCategory, MemoryItem } from '../types/dayrhythm';
 import { MEMORY_CATEGORY_LABELS } from '../engines/lifeRhythmEngine';
 import { MemoryItemEditor } from './MemoryItemEditor';
+import { ArmedDeleteButton } from './tasks/ArmedDeleteButton';
 
 export { MemoryItemEditor } from './MemoryItemEditor';
 export type { MemoryItemEditorProps } from './MemoryItemEditor';
@@ -127,7 +128,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               value={draftCategory}
               onChange={(e) => setDraftCategory(e.target.value as MemoryCategory)}
               aria-label="تصنيف القاعدة"
-              className="rounded-xl border border-[var(--dr-aqua)]/35 bg-well px-2 py-0.5 text-xs text-[var(--dr-aqua)] focus:outline-none focus:border-[var(--dr-aqua)]"
+              className="min-h-[44px] rounded-xl border border-[var(--dr-aqua)]/35 bg-well px-2 py-0.5 text-xs text-[var(--dr-aqua)] focus:outline-none focus:border-[var(--dr-aqua)]"
             >
               {MEMORY_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -153,27 +154,19 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="-my-1.5 flex items-center gap-1 shrink-0">
           {isEditable && !hasChanges && (
             <button
               type="button"
               onClick={focusEditor}
               aria-label="تحرير نص القاعدة"
               title="تحرير نص القاعدة مباشرة"
-              className="dr-press dr-press--chip p-1 rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 cursor-pointer"
+              className="dr-press dr-press--chip flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 cursor-pointer"
             >
               <Pencil strokeWidth={1.75} className="w-4 h-4" />
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => onDelete(memory.id)}
-            aria-label="حذف القاعدة"
-            title="حذف القاعدة"
-            className="dr-press dr-press--chip p-1 rounded-xl text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
-          >
-            <Trash2 strokeWidth={1.75} className="w-4 h-4" />
-          </button>
+          <ArmedDeleteButton label="حذف القاعدة" onConfirm={() => onDelete(memory.id)} />
         </div>
       </div>
 

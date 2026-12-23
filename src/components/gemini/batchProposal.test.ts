@@ -70,6 +70,22 @@ describe('per-row selection', () => {
     expect(block({ ...card(), taskActions: [], actions: card().actions.slice(0, 1) })).not.toContain('type="checkbox"');
   });
 
+  it('never cuts a name or a time on a crowded medication row', () => {
+    const html = renderToStaticMarkup(createElement(ProposalConfirmBlock, {
+      msgId: 'm', lifeProfile: DEFAULT_LIFE_PROFILE, needsAuth: false, language: 'ar',
+      executingProposalId: null, onConfirm: vi.fn(), onCancel: vi.fn(),
+      proposal: {
+        ...card(),
+        medicationActions: [{
+          operation: 'add', name: 'أوجمنتين أقراص ألف مللي', times24: ['06:00', '12:00', '18:00', '23:30'], minimumDoseIntervalMinutes: 360,
+        }],
+      },
+    }));
+    expect(html).toContain('أوجمنتين أقراص ألف مللي');
+    expect(html).toContain('360');
+    expect(html).not.toContain('truncate');
+  });
+
   it('refuses to run when every row is unticked', async () => {
     const h = harness(card());
     const none = selectProposal(card(), new Set(['actions:0', 'actions:1', 'taskActions:0']));
@@ -88,6 +104,13 @@ describe('selective apply', () => {
     expect(h.calendar.mock.calls[0][0].map((a) => a.title)).toEqual(['ب']);
     expect(h.stored().status).toBe('confirmed');
     expect(h.stored().actions.map((a) => a.title)).toEqual(['ب']);
+  });
+
+  it('counts every row that ran once the card is finished, whatever was unticked before', async () => {
+    const h = harness(card());
+    const deselected = new Set(['actions:0']);
+    await h.confirm(selectProposal(h.stored(), deselected));
+    expect(countSelectableRows(selectProposal(h.stored(), deselected))).toBe(2);
   });
 
   it('keeps unfinished lists unfiltered after a failure so the ticks still line up', async () => {

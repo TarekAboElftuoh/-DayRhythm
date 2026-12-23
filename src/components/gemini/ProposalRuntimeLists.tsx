@@ -5,6 +5,7 @@ import type { AiRuntimeActionLists } from '../../types/rhythm/aiActions';
 import type { AppLanguage, PendingProposal, TaskActionProposal } from '../../types/dayrhythm';
 import { FluentEmoji } from '../FluentEmoji';
 import { TimeText } from '../ui/TimeText';
+import { ProposalLine } from './ProposalConfirmParts';
 
 const num = (n: number | string) => <bdi dir="ltr">{n}</bdi>;
 const RITUAL_NAMES = { room_weekly: 'تنظيف الغرفة', pc_biweekly: 'تنظيف الكمبيوتر', personal_monthly: 'العناية الشخصية' };
@@ -65,12 +66,8 @@ function runtimeList<K extends keyof AiRuntimeActionLists>(key: K, items: AiRunt
       {(items as Array<AiRuntimeActionLists[K][number]>).map((action, idx) => {
         const { title, detail } = row(action);
         return (
-          <li key={`${key}-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-ink font-medium min-w-0">
-              {rowIcon}
-              <span className="truncate">{title}</span>
-            </span>
-            <span className="text-[var(--dr-aqua)] shrink-0 text-xs">{detail}</span>
+          <li key={`${key}-${idx}`} className="py-1.5">
+            <ProposalLine icon={rowIcon} detail={detail}>{title}</ProposalLine>
           </li>
         );
       })}

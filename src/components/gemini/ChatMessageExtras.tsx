@@ -212,17 +212,17 @@ export const ChatMessageExtras: React.FC<{
       {msg.sources && msg.sources.length > 0 && (
         <div className="mt-3 pt-2.5 border-t border-hairline space-y-1.5">
           <div className="text-xs font-semibold text-[var(--dr-aqua)]">مصادر البحث الموثقة:</div>
-          <div className="flex flex-wrap gap-x-3 gap-y-1">
+          <div className="flex flex-wrap gap-x-3">
             {msg.sources.map((s, idx) => (
               <a
                 key={idx}
                 href={s.uri}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] underline underline-offset-4 transition-colors"
+                className="inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-1 text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] underline underline-offset-4 transition-colors"
               >
-                <span>{s.title}</span>
-                <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
+                <bdi className="min-w-0 truncate">{s.title}</bdi>
+                <ExternalLink strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               </a>
             ))}
           </div>

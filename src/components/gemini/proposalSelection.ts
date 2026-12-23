@@ -23,9 +23,12 @@ export function toggleRow(deselected: ReadonlySet<string>, key: string): Set<str
   return next;
 }
 
-/** The proposal holding only the ticked rows. The source is never mutated, so row indices stay stable. */
+/**
+ * The proposal holding only the ticked rows. The source is never mutated, so row indices stay stable.
+ * A finished card already holds just the rows that ran, so the old ticks no longer apply to it.
+ */
 export function selectProposal(proposal: PendingProposal, deselected: ReadonlySet<string>): PendingProposal {
-  if (deselected.size === 0) return proposal;
+  if (deselected.size === 0 || proposal.status !== 'pending') return proposal;
   const next: Record<string, unknown> = { ...proposal };
   for (const key of listKeys) {
     const list: readonly unknown[] | undefined = proposal[key];

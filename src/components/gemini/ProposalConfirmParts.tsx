@@ -40,6 +40,22 @@ export const ProposalRow: React.FC<{
   );
 };
 
+/** Name and detail share a line only when both fit; otherwise the detail drops under the full name, so no name is ever cut. */
+export const ProposalLine: React.FC<{
+  icon: React.ReactNode;
+  detail: React.ReactNode;
+  detailClass?: string;
+  children: React.ReactNode;
+}> = ({ icon, detail, detailClass = 'text-[var(--dr-aqua)]', children }) => (
+  <div className="flex items-start gap-1.5 text-xs">
+    <span className="mt-px inline-flex shrink-0">{icon}</span>
+    <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+      <span className="min-w-0 max-w-full font-medium text-ink [overflow-wrap:anywhere]">{children}</span>
+      <span className={`max-w-full font-mono-tabular ${detailClass}`}>{detail}</span>
+    </div>
+  </div>
+);
+
 /** One tap reverts what this card wrote. Says up front when only part of it can be reverted. */
 export const ProposalUndoBar: React.FC<{ msgId: string }> = ({ msgId }) => {
   const read = () => getUndoEntry(msgId);

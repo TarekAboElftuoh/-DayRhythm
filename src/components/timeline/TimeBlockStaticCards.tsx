@@ -1,11 +1,11 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Lock, Moon } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr, type DayTimelineLockedBlock } from '../../engines/lifeRhythmEngine';
 import { SLEEP_TAIL_BLOCK_ID } from '../../engines/rhythm/timelineTypes';
 import type { BackgroundGridItem } from './types';
-import { MedDoseButtons } from './MedDoseButtons';
+import { MedDoseSheetContext, MedPillButton, MedPillGlyph } from './MedDoseButtons';
 import { DOSE_COLLISION_NOTE_AR } from '../../engines/rhythm/medicationSchedule';
 import { columnStyle, type ColumnSlot } from './timelineColumns';
 import { FluentEmoji } from '../FluentEmoji';
@@ -127,33 +127,37 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
   isNow: boolean;
 }) {
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
+  const tappable = useContext(MedDoseSheetContext) !== null && Boolean(item.med);
 
   // Non-blocking system item: a compact pill pinned at its start minute. It is an overlay, not a lane
   // card: no height from its duration, no column, pointer-events off, so it never splits or blocks anything.
+  // A medication pill is the exception: it sits above the cards (z-30) so its whole 44px target is reachable.
   return (
     <div
       style={{ top: `${topPx}px`, height: '20px', ...columnStyle(slot) }}
       aria-label={`${item.title} (${rangeText})${item.med && item.subtitleAr ? ` · ${item.subtitleAr}` : ''}`}
-      className={`pointer-events-none select-none absolute @container z-10 flex items-center rounded-full border border-dashed bg-well px-1 sm:px-2 overflow-hidden ${
+      className={`pointer-events-none select-none absolute @container ${tappable ? 'z-[31]' : 'z-10'} flex items-center rounded-full border border-dashed bg-well px-1 sm:px-2 ${
         isNow ? 'border-teal-300/40' : 'border-teal-800/70'
       }`}
     >
-      <div className="flex w-full items-center justify-between gap-1 min-w-0">
+      <div className="flex w-full items-center justify-between gap-1 min-w-0 overflow-hidden">
         <div className="flex items-center gap-1 min-w-0">
-          {item.med ? <MedDoseButtons med={item.med} title={item.title} compact /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[180px]:hidden" aria-hidden="true" />}
-          <FluentEmoji emoji={item.emoji} size={12} className="shrink-0 @max-[140px]:hidden" />
+          {item.med ? <MedPillGlyph med={item.med} /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[180px]:hidden" aria-hidden="true" />}
+          <FluentEmoji emoji={item.emoji} size={12} className={`shrink-0 ${item.med ? '@max-[180px]:hidden' : '@max-[140px]:hidden'}`} />
           {item.title === 'الشمس الحمراء' ? (
             <span className="truncate dr-phone-meta text-xs font-medium text-ink">
               <span className="@max-[150px]:hidden">{item.title}</span>
               <span className="hidden @max-[150px]:inline">شمس حمراء</span>
             </span>
           ) : <span className="truncate dr-phone-meta text-xs font-medium text-ink">{item.title}</span>}
-          {item.med && item.med.doses.length > 1 && <span className="truncate dr-phone-meta text-xs text-amber-300 sun:text-amber-800">{DOSE_COLLISION_NOTE_AR}</span>}
+          {item.med && item.med.doses.length > 1 && <span className="truncate dr-phone-meta text-xs text-amber-300 sun:text-amber-800 @max-[240px]:hidden">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>
-        <span className="shrink-0 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-xs text-[var(--text-muted)]">
+        {/* A narrow lane gives the room to the medication name; the ruler and the sheet show the time. */}
+        <span className={`shrink-0 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-xs text-[var(--text-muted)] ${item.med ? '@max-[180px]:hidden' : ''}`}>
           <TimeText value={formatMinutes12h(item.startMin, language)} />
         </span>
       </div>
+      {item.med && <MedPillButton blockId={item.id} label={item.title} />}
     </div>
   );
 });

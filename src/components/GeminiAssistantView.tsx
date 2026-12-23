@@ -28,7 +28,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
     laneOverride, setLaneOverride, input, setInput, loading, conn,
     executingProposalId, handleConfirmProposal, handleCancelProposal, textareaRef, scrollContainerRef,
     threadEndRef, userScrolledUpRef, userCoords, gpsStatus, pendingTasks, visibleMessages,
-    streamingMsgId, streamStatus, stopGeneration, handleSignInClick, requestBrowserGps,
+    streamingMsgId, streamStatus, followStream, stopGeneration, handleSignInClick, requestBrowserGps,
     sendMessage, submit,
   } = useGeminiAssistantController(props);
 
@@ -119,6 +119,7 @@ export const GeminiAssistantView: React.FC<GeminiAssistantViewProps> = (props) =
           }}
           streamStatusText={streamStatus} scrollContainerRef={scrollContainerRef} threadEndRef={threadEndRef}
           onScroll={() => { const el = scrollContainerRef.current; if (el) userScrolledUpRef.current = el.scrollHeight - el.scrollTop - el.clientHeight > 120; }}
+          onStreamGrow={followStream}
           language={language} activeLocation={activeLocation} lifeProfile={lifeProfile} currentSettingsSnapshot={currentSettingsSnapshot}
           memoriesCount={memories.length} needsAuth={needsAuth} userCoords={userCoords} executingProposalId={executingProposalId}
           onRetryMessage={(p, m) => void sendMessage(p, m, { bypassCache: true })}

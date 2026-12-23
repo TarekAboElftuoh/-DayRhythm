@@ -1,5 +1,5 @@
 import React, { useSyncExternalStore } from 'react';
-import { AlertTriangle, Pin, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { AlertTriangle, Pin, SlidersHorizontal } from 'lucide-react';
 import type { MemoryActionProposal, MemoryItem, PendingProposal } from '../../types/dayrhythm';
 import { MEMORY_CATEGORY_LABELS } from '../../engines/lifeRhythmEngine';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../../ai/memory/memoryConflicts';
 import { refuseMemorySuggestion } from '../../ai/memory/suggestions';
 import { countProposalItems } from '../../services/geminiSanitizer/proposalPayload';
+import { ArmedDeleteButton } from '../tasks/ArmedDeleteButton';
 import { GlassButton } from '../ui/GlassButton';
 import { AssistantMemoryControls } from './AssistantMemoryControls';
 import { MemorySuggestionChip } from './MemorySuggestionChip';
@@ -167,15 +168,7 @@ export const MemoryChips: React.FC<{
                       <Pin strokeWidth={1.75} className="size-4" aria-hidden="true" />
                     </GlassButton>
                   )}
-                  <GlassButton
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => onDeleteMemory(mem.id)}
-                    aria-label={`حذف «${mem.ruleText}»`}
-                    className="shrink-0 text-[var(--text-muted)] hover:text-rose-400"
-                  >
-                    <Trash2 strokeWidth={1.75} className="size-4" aria-hidden="true" />
-                  </GlassButton>
+                  <ArmedDeleteButton label={`حذف «${mem.ruleText}»`} onConfirm={() => onDeleteMemory(mem.id)} />
                 </div>
               </li>
             );
@@ -193,15 +186,7 @@ export const MemoryChips: React.FC<{
                 className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] ps-3 pe-1 py-1"
               >
                 <bdi className="truncate text-ink">{row.text}</bdi>
-                <GlassButton
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removeAiMemory(row.id)}
-                  aria-label={`حذف «${row.text}»`}
-                  className="shrink-0 text-[var(--text-muted)] hover:text-rose-400"
-                >
-                  <Trash2 strokeWidth={1.75} className="size-4" aria-hidden="true" />
-                </GlassButton>
+                <ArmedDeleteButton label={`حذف «${row.text}»`} onConfirm={() => removeAiMemory(row.id)} />
               </li>
             ))}
           </ul>

@@ -65,4 +65,13 @@ describe('ChatMessageExtras — Idea 7 ("ليه؟" rationale disclosure)', () =>
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain('backdrop-filter');
   });
+
+  it('gives web sources a 44px target and cuts an unbreakable title inside the bubble', () => {
+    const html = renderToStaticMarkup(React.createElement(ChatMessageExtras, {
+      message: { id: 'm2', role: 'model', mode: 'search', text: 'x', sources: [{ title: 'https://a.example/' + 'x'.repeat(200), uri: 'https://a.example' }] },
+      visibleMessages: [], userCoords: baseCoords,
+    }));
+    expect(html).toMatch(/<a [^>]*class="[^"]*min-h-\[44px\][^"]*max-w-full/);
+    expect(html).toMatch(/<bdi class="min-w-0 truncate">https/);
+  });
 });

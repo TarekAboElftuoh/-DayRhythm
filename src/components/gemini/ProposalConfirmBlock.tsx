@@ -72,7 +72,7 @@ export const ProposalConfirmBlock: React.FC<{
         disabled: executingProposalId === msgId,
       }
     : undefined;
-  const settingsSelected = !deselected.has(SETTINGS_ROW);
+  const settingsSelected = proposal.status !== 'pending' || !deselected.has(SETTINGS_ROW);
   const totalProposalCount = countProposalItems(selected, settingsSelected ? displayedDiffs.length || undefined : 0);
 
   const confirmDisabled =
@@ -88,7 +88,7 @@ export const ProposalConfirmBlock: React.FC<{
     <div dir="rtl" className="mt-3 pt-3 border-t border-[var(--dr-aqua)]/30 space-y-2.5">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-bold text-[var(--dr-aqua)]">
-          {hasSettingsInput ? 'تأكيد تعديل الإعدادات' : 'تأكيد التعديلات'} ({totalProposalCount})
+          {hasSettingsInput ? 'تأكيد تعديل الإعدادات' : 'تأكيد التعديلات'} (<bdi dir="ltr">{totalProposalCount}</bdi>)
         </span>
         <span
           className={`inline-flex items-center gap-1 text-xs font-medium ${
@@ -110,7 +110,7 @@ export const ProposalConfirmBlock: React.FC<{
         </span>
       </div>
 
-      <p className="text-xs text-[var(--text-muted)]">{proposal.summaryAr}</p>
+      <p className="text-xs text-[var(--text-muted)] break-words">{proposal.summaryAr}</p>
 
       {hasSettingsInput && selection && (
         <ul className="text-xs">

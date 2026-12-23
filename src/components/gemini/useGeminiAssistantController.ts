@@ -46,7 +46,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
   const [userCoords, setUserCoords] = useState({ lat: activeLocation.lat, lng: activeLocation.lng });
   const [gpsStatus, setGpsStatus] = useState<string>(activeLocation.nameAr);
 
-  const { focusComposerInput, scrollThreadToBottom } = useGeminiScrollAndAutoSend({
+  const { followStream } = useGeminiScrollAndAutoSend({
     isActive,
     input,
     setInput,
@@ -133,7 +133,7 @@ export function useGeminiAssistantController(props: GeminiAssistantViewProps) {
     conn, executingProposalId, handleConfirmProposal, handleCancelProposal,
     textareaRef, scrollContainerRef, threadEndRef, userScrolledUpRef,
     userCoords, gpsStatus, pendingTasks, visibleMessages,
-    streamingMsgId, streamStatus,
+    streamingMsgId, streamStatus, followStream,
     stopGeneration, handleSignInClick, requestBrowserGps, sendMessage, submit,
   };
 }

@@ -25,6 +25,7 @@ import {
   type GeminiConnectionStatus,
 } from '../../services/apiClient';
 import { buildLongTermChatContext, buildNormalizedHistory } from './chatHelpers';
+import { openStreamedReply } from './streamedReply';
 
 export interface SendChatTurnArgs {
   query: string;
@@ -153,7 +154,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       })),
     ],
   };
-  let streamInserted = false;
+  const reply = openStreamedReply({ id: streamId, mode: 'chat', signal, onChangeMessages, setStreamingMsgId });
   const finalize = (payload: {
     text?: string;
     sources?: Array<{ title: string; uri: string }>;
@@ -189,12 +190,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       cached: Boolean(payload.cached), error: payload.noProposal || undefined,
       retryPrompt: payload.cached || payload.noProposal ? query : undefined,
     };
-    if (!streamInserted) {
-      streamInserted = true;
-      onChangeMessages((prev) => [...prev, finalMsg]);
-    } else {
-      onChangeMessages((prev) => prev.map((m) => (m.id === streamId ? finalMsg : m)));
-    }
+    reply.commit(finalMsg);
   };
   const chatStreamHandlers = {
     signal,
@@ -202,15 +198,14 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
     onDelta: (deltaText: string) => {
       signal.throwIfAborted();
       args.onTextStarted?.();
-      if (!streamInserted) {
-        streamInserted = true;
-        setStreamingMsgId(streamId);
-        onChangeMessages((prev) => [...prev, { id: streamId, role: 'model', mode: 'chat', provider: 'cloud', text: deltaText, createdAtIso: new Date().toISOString() }]);
-      } else {
-        onChangeMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, text: m.text + deltaText } : m)));
-      }
+      reply.push(deltaText);
     },
     onDone: finalize,
   };
-  await apiFetchStream('/api/chat/stream', requestBody, chatStreamHandlers);
+  try {
+    await apiFetchStream('/api/chat/stream', requestBody, chatStreamHandlers);
+  } catch (error) {
+    reply.keepPartial();
+    throw error;
+  }
 }

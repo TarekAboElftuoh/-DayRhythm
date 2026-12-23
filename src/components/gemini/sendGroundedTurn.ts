@@ -9,6 +9,7 @@ import {
   setCachedGeminiResponse,
   type GeminiConnectionStatus,
 } from '../../services/apiClient';
+import { openStreamedReply } from './streamedReply';
 
 export interface SendGroundedTurnArgs {
   mode: 'maps' | 'search';
@@ -66,7 +67,7 @@ export async function sendGroundedTurn(args: SendGroundedTurnArgs): Promise<void
     memories: serializedMemories, constitutionBrief: contextSummary.slice(0, 600),
   };
 
-  let streamInserted = false;
+  const reply = openStreamedReply({ id: streamId, mode, signal, onChangeMessages, setStreamingMsgId });
   let streamedSuccessfully = false;
 
   const finalize = (payload: {
@@ -99,31 +100,21 @@ export async function sendGroundedTurn(args: SendGroundedTurnArgs): Promise<void
       memoriesAppliedCount: payload.memoriesAppliedCount ?? memoriesCount,
       cached: Boolean(payload.cached), retryPrompt: payload.cached ? query : undefined,
     };
-    if (!streamInserted) {
-      streamInserted = true;
-      onChangeMessages((prev) => [...prev, finalMsg]);
-    } else {
-      onChangeMessages((prev) => prev.map((m) => (m.id === streamId ? finalMsg : m)));
-    }
+    reply.commit(finalMsg);
   };
 
   try {
     streamedSuccessfully = await apiFetchStream(isMaps ? '/api/maps/stream' : '/api/search/stream', requestBody, {
       signal,
       onStatus: setStreamStatus,
-      onDelta: (deltaText) => {
-        if (!streamInserted) {
-          streamInserted = true;
-          setStreamingMsgId(streamId);
-          onChangeMessages((prev) => [...prev, { id: streamId, role: 'model', provider: 'cloud', mode, text: deltaText, createdAtIso: new Date().toISOString() }]);
-        } else {
-          onChangeMessages((prev) => prev.map((m) => (m.id === streamId ? { ...m, text: m.text + deltaText } : m)));
-        }
-      },
+      onDelta: reply.push,
       onDone: finalize,
     });
   } catch (streamErr: unknown) {
-    if ((streamErr instanceof DOMException && streamErr.name === 'AbortError') || streamInserted) throw streamErr;
+    if ((streamErr instanceof DOMException && streamErr.name === 'AbortError') || reply.started()) {
+      reply.keepPartial();
+      throw streamErr;
+    }
   }
 
   if (!streamedSuccessfully) {

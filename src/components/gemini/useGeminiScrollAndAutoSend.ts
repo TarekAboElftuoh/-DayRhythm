@@ -80,6 +80,12 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
     }
   }, [textareaRef]);
 
+  /** Follows the live reply, which grows outside `messages`, unless the user scrolled up to read. */
+  const followStream = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (el && !userScrolledUpRef.current) el.scrollTop = el.scrollHeight;
+  }, [scrollContainerRef, userScrolledUpRef]);
+
   const scrollThreadToBottom = useCallback(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
@@ -120,5 +126,5 @@ export function useGeminiScrollAndAutoSend(p: UseGeminiScrollAndAutoSendParams) 
     onConsumeInitialPrompt?.();
   }, [initialPrompt, onConsumeInitialPrompt, setInput]);
 
-  return { focusComposerInput, scrollThreadToBottom };
+  return { focusComposerInput, scrollThreadToBottom, followStream };
 }
