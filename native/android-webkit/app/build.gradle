@@ -90,6 +90,10 @@ android {
         main {
             assets.srcDirs += layout.buildDirectory.dir('generated/ai-packs-assets')
         }
+        test {
+            resources.srcDir('../../windows-dotnet/Tests')
+            resources.include('alarm-command-cases.txt')
+        }
     }
 }
 
@@ -109,6 +113,7 @@ dependencies {
     implementation 'androidx.work:work-runtime:2.12.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.23.2'
+    testImplementation 'junit:junit:4.13.2'
 }
 
 // AGP 8.13.2 caps at compileSdk 36; core/core-ktx >=1.18 need newer AGP/compileSdk,
