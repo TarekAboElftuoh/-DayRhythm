@@ -1,5 +1,6 @@
 /** Splits "do X and also Y" into two commands. Precision first: anything doubtful stays one message. */
 import { normalizeEgyptian } from '../egyptian/normalize';
+import { withoutWhen } from '../local/localWhen';
 import type { LocalReply } from './localReply';
 import { NEGATION } from './slotBuilders';
 
@@ -10,6 +11,7 @@ const CUP = '(?:\\d+ )?(?:ال)?(?:كوب|كوبايه|كوبايات|كوباي
 const HEAD = new RegExp(`^${LEAD}(?:${[
   `(?:ت|ا)?(?:ضيف|ضف|اضف|اعمل|اكتب|سجل)(?:لي)? (?:${ITEM}|${CUP})`,
   `(?:ت|ا)?(?:احذف|حذف|امسح|شيل|الغي|لغي|عدل|غير|انقل|اجل)(?:لي)? ${ITEM}`,
+  `(?:ت|ا)?(?:احجز|حجز)(?:لي)? ${ITEM}`,
   '(?:ت)?(?:صحيني|فكرني)',
   '(?:ت|ا)?(?:ابدا|شغل)(?:لي)? (?:جلسه )?(?:ال)?(?:تركيز|تايمر)',
   '(?:ت|ا)?(?:اقفل|شغل|فعل|وقف)(?:لي)? (?:ال)?درع',
@@ -22,15 +24,16 @@ const FILLER = /^(?:و?كمان|و?بعدين|و?بعدها|كده)$/u;
 /** Conditions, choices, questions and quoted titles are never cut apart. */
 const UNSAFE = /[?؟«»"“”]|(?:^| )(?:لو|لكن|ولا|بس|هل|ليه|ازاي)(?= |$)/u;
 
-export function splitClauses(text: string): [string, string] | undefined {
+/** "وفكرني بيها", "وفكرني بكرة": a detail of the first command, not a second one. */
+const REFERS_BACK = /(?:^| )(?:بيها|بيه|بيهم|قبلها|قبله|بعدها|عليها|ساعتها|وقتها)(?= |$)/u;
+const REMIND = new RegExp(`^${LEAD}(?:ت)?فكرني(?= |$)`, 'u');
+
+/** 0 or 1: how many letters («و») stand before the command that opens this phrase. */
+const headIn = (phrase: string) => HEAD.test(phrase) ? 0 : phrase.startsWith('و') && HEAD.test(phrase.slice(1)) ? 1 : undefined;
+
+function read(text: string) {
   const raw = text.trim().split(/\s+/);
-  const words = raw.map((word) => normalizeEgyptian(word).replace(/[،,.!؛]+/gu, ''));
-  const whole = words.join(' ');
-  if (UNSAFE.test(text) || UNSAFE.test(whole) || NEGATION.test(whole)) return undefined;
-  const headAt = (from: number) => {
-    const rest = words.slice(from).join(' ');
-    return HEAD.test(rest) ? 0 : rest.startsWith('و') && HEAD.test(rest.slice(1)) ? 1 : undefined;
-  };
+  const words = raw.map((word) => normalizeEgyptian(word).replace(/[،,.!؛؟?]+/gu, ''));
   const cuts: Array<{ end: number; from: number; strip: number }> = [];
   for (let i = 1; i < words.length; i++) {
     let from = i;
@@ -38,19 +41,33 @@ export function splitClauses(text: string): [string, string] | undefined {
       from = i + 1;
       while (from < words.length && FILLER.test(words[from])) from++;
     } else if (!words[i].startsWith('و')) continue;
-    const strip = headAt(from);
+    const strip = headIn(words.slice(from).join(' '));
     // Without a joining word the verb itself must carry the «و».
     if (strip === undefined || (from === i && !strip)) continue;
+    const next = words.slice(from).join(' ').slice(strip);
+    const said = [raw[from].slice(strip), ...raw.slice(from + 1)].join(' ');
+    if (REFERS_BACK.test(next) || (REMIND.test(next) && !withoutWhen(said).includes(' '))) continue;
     cuts.push({ end: i, from, strip });
     i = from;
   }
-  if (cuts.length !== 1) return undefined;
+  return { raw, words, cuts };
+}
+
+/** A second command anywhere, even in a message too doubtful to split, so it is never dropped without a word. */
+export const hasSecondCommand = (text: string): boolean => read(text).cuts.length > 0;
+
+export function splitClauses(text: string): [string, string] | undefined {
+  const { raw, words, cuts } = read(text);
+  const whole = words.join(' ');
+  if (cuts.length !== 1 || UNSAFE.test(text) || UNSAFE.test(whole) || NEGATION.test(whole)) return undefined;
   const [{ end, from, strip }] = cuts;
+  const lead = headIn(words.slice(0, end).join(' '));
+  if (lead === undefined) return undefined;
   const clean = (part: string[]) => part.join(' ').replace(/[\s،,.!؛]+$/u, '');
-  const first = clean(raw.slice(0, end));
+  const first = clean([raw[0].slice(lead), ...raw.slice(1, end)]);
   const second = clean([raw[from].slice(strip), ...raw.slice(from + 1)]);
   const complete = (part: string) => part.split(' ').length > 1;
-  return HEAD.test(words.slice(0, end).join(' ')) && complete(first) && complete(second) ? [first, second] : undefined;
+  return complete(first) && complete(second) ? [first, second] : undefined;
 }
 
 /** Tier-0 for the whole message, else for both halves; one half alone is left for the model. */

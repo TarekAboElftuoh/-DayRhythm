@@ -88,3 +88,18 @@ it('asks about the unclear half, then builds both cards from the answer', async 
   const times = messages.flatMap((message) => message.pendingProposal?.taskActions?.[0].scheduledTime ?? []);
   expect(times).toEqual(['21:00', '07:00']);
 });
+
+it('keeps both commands when each half needs its own question', async () => {
+  await send('ممكن تضيف مهمة أكلم أحمد الساعة 9 وكمان صحيني الساعة 7');
+  await send('بالليل');
+  await send('الصبح');
+  const times = messages.flatMap((message) => message.pendingProposal?.taskActions?.[0].scheduledTime ?? []);
+  expect(times).toEqual(['21:00', '07:00']);
+});
+
+it.each([
+  'ممكن تضيف مهمة أكلم أحمد بكرة وكمان صحيني الساعة 7 الصبح وبعدين ابدأ تركيز 25 دقيقة',
+  'ممكن تضيف مهمة أكلم أحمد بكرة وكمان تصحيني الساعة 7 الصبح؟',
+])('says the rest is still to be sent for «%s»', async (text) => {
+  expect((await send(text)).text).toContain('ابعت الباقي');
+});

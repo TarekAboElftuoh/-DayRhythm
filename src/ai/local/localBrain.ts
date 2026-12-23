@@ -19,7 +19,7 @@ import { answerQuestion } from './readAnswer';
 import { matchReadQuestion } from './readQuestion';
 import { answerRead, answerSettingQuestion } from './readTool';
 import { resolveClauses } from './localMulti';
-import { splitClauses } from '../router/multiIntent';
+import { hasSecondCommand, splitClauses } from '../router/multiIntent';
 
 export interface LocalTurn extends LocalState {
   text: string;
@@ -108,7 +108,7 @@ function singleBrain(turn: LocalTurn): { answer?: Answer } {
     if ('say' in fixed) return { text: fixed.say };
     const card = buildCard(call.name, fixed.args, { state: turn, items, nowMs });
     const single = Object.values(fixed.args).every((value) => !Array.isArray(value) || value.length < 2);
-    return card?.pendingProposal && single && EXTRA_ACTION.test(normalizeEgyptian(text))
+    return card?.pendingProposal && single && (EXTRA_ACTION.test(normalizeEgyptian(text)) || hasSecondCommand(text))
       ? { ...card, text: `${card.text}\n${REST_LATER}` } : card;
   };
 
