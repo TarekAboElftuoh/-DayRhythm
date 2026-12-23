@@ -130,31 +130,27 @@ jobs:
           cp public/pwa-512x512.png native/android-webkit/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
           cp public/pwa-192x192.png native/android-webkit/app/src/main/res/mipmap-xhdpi/ic_launcher.png
           cp public/pwa-192x192.png native/android-webkit/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
-      - name: Prepare permanent Android release signing keystore
+      - name: Decode Android release signing keystore
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS_SECRET: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          KS_FILE="$RUNNER_TEMP/dayrhythm-release.p12"
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > "$KS_FILE"
-            echo "ANDROID_KEYSTORE_PASSWORD=${KEYSTORE_PASS}" >> "$GITHUB_ENV"
-            echo "ANDROID_KEY_ALIAS=${KEY_ALIAS_SECRET}" >> "$GITHUB_ENV"
-            echo "ANDROID_KEY_PASSWORD=${KEY_PASS}" >> "$GITHUB_ENV"
-          elif [ -f "native/android-webkit/app/dayrhythm-release.p12" ]; then
-            cp "native/android-webkit/app/dayrhythm-release.p12" "$KS_FILE"
-            echo "ANDROID_KEYSTORE_PASSWORD=dayrhythm2026" >> "$GITHUB_ENV"
-            echo "ANDROID_KEY_ALIAS=dayrhythm" >> "$GITHUB_ENV"
-            echo "ANDROID_KEY_PASSWORD=dayrhythm2026" >> "$GITHUB_ENV"
-          else
-            echo "ERROR: Permanent keystore native/android-webkit/app/dayrhythm-release.p12 missing!"
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "ERROR: Missing Android signing secrets (ANDROID_KEYSTORE_BASE64/PASSWORD/ALIAS/KEY_PASSWORD)." >&2
             exit 1
           fi
+          KS_FILE="$RUNNER_TEMP/dayrhythm-release-v2.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$KS_FILE"
+          chmod 600 "$KS_FILE"
           echo "ANDROID_KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
       - name: Build signed standalone release APK
         working-directory: native/android-webkit
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           NATIVE_REV=$(git -C "${{ github.workspace }}" ls-files -s native/android-webkit core | sha256sum | cut -c1-16)
           NEXT_VC=$(( ${{ github.run_number }} + 100 ))
@@ -176,7 +172,7 @@ jobs:
           [ -x "$APKSIGNER" ] || { echo "ERROR: apksigner not found"; exit 1; }
           CERTS=$("$APKSIGNER" verify --print-certs "$APK" 2>&1) || { printf 'ERROR: APK signature verification failed\n%s\n' "$CERTS" >&2; exit 1; }
           ACTUAL=$(awk 'BEGIN{IGNORECASE=1} /certificate[[:space:]]+SHA-256[[:space:]]+digest:/ {sub(/.*certificate[[:space:]]+SHA-256[[:space:]]+digest:[[:space:]]*/, ""); gsub(/[[:space:]:]/, ""); print tolower($0); exit}' <<< "$CERTS")
-          PINNED=$(echo "${{ vars.ANDROID_CERT_SHA256 || '67983781e2f9b0caabba0688059ca784dd86a788ecdea16409656161fae8ad58' }}" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          PINNED=$(echo "${{ vars.ANDROID_CERT_SHA256 || '9bddfd964fadbe91b6e1ba46475fad231a8920b68b1319b0ff2d944d02dc11b3' }}" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
           if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$PINNED" ]; then
             echo "ERROR: APK signer mismatch (got '$ACTUAL', expected '$PINNED')" >&2
             printf '%s\n' "$CERTS" >&2
@@ -191,6 +187,9 @@ jobs:
           cp native/android-webkit/app/build/outputs/apk/release/app-release.apk release-android/DayRhythm-OnePlus12R.apk
           printf '{"nativeRev":"%s","versionCode":%s}\n' "$NATIVE_REV" "$NEXT_VC" > release-android/android-native.json
           gh release upload "$TAG" release-android/DayRhythm-OnePlus12R.apk release-android/android-native.json --repo "${{ github.repository }}" --clobber
+      - name: Clean up decoded Android keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/dayrhythm-release-v2.p12"
 
   build-windows-exe:
     permissions:

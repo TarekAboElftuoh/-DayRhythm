@@ -58,3 +58,8 @@ test-results/
 
 # Local UI screenshot scratch
 .tmp-ui-shots/
+
+# Android release signing keystores (never commit)
+*.p12
+*.jks
+*.keystore
