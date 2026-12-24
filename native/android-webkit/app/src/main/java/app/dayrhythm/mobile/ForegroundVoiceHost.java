@@ -156,10 +156,10 @@ final class ForegroundVoiceHost {
             new Handler(Looper.getMainLooper()).postDelayed(retry, 300);
         }
 
-        /** The web card has no voice line, so the app shows a short toast instead. */
+        /** The web card has no voice line, so the app shows a toast instead. */
         @Override public void show(String line) {
             if (toast != null) toast.cancel();
-            toast = line.isEmpty() ? null : Toast.makeText(app, line, Toast.LENGTH_SHORT);
+            toast = line.isEmpty() ? null : Toast.makeText(app, line, Toast.LENGTH_LONG);
             if (toast != null) toast.show();
         }
 

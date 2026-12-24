@@ -16,8 +16,11 @@ final class VoiceTemplateMatcher {
     private static final int NEAREST = 2;
     /** A template this much longer or shorter than the clip is not the same word. */
     private static final double MAX_LENGTH_RATIO = 1.8;
-    /** DTW distance that maps to a similarity of 1/e. Provisional until tried on real speech. */
-    private static final double DISTANCE_SCALE = 20.0;
+    /**
+     * Similarity is 0.5 at MIDPOINT and falls to 0.2 one unit further. Arabic TTS with normalized features: the same
+     * word sits at 1.7 to 3.8, other words and another voice at 4 to 5.6. Provisional until tried on real speech.
+     */
+    private static final double MIDPOINT = 4.5, SPREAD = 0.74;
 
     private VoiceTemplateMatcher() {}
 
@@ -33,7 +36,7 @@ final class VoiceTemplateMatcher {
             for (int i = 0; i < distances.length; i++) distances[i] = distance(clip, list.get(i));
             Arrays.sort(distances);
             double sum = 0;
-            for (int i = 0; i < NEAREST; i++) sum += Math.exp(-distances[i] / DISTANCE_SCALE);
+            for (int i = 0; i < NEAREST; i++) sum += similarity(distances[i]);
             double score = sum / NEAREST;
             if (score > bestScore) {
                 runnerUp = Math.max(0, bestScore);
@@ -44,6 +47,11 @@ final class VoiceTemplateMatcher {
             }
         }
         return new Match(best, (float) bestScore, (float) runnerUp);
+    }
+
+    /** 0.72 at distance 3.8 and 0.80 at 3.5, the bars in AlarmVoiceDecision. 0 for an infinite distance. */
+    static double similarity(double distance) {
+        return 1 / (1 + Math.exp((distance - MIDPOINT) / SPREAD));
     }
 
     /**

@@ -2,14 +2,23 @@ package app.dayrhythm.mobile;
 
 import java.util.Arrays;
 
-/** MFCC frames of one short 16 kHz utterance, silence trimmed, for template matching. Pure Java. */
+/**
+ * MFCC + delta frames of one short 16 kHz utterance, silence trimmed and scaled to mean 0, variance 1, for
+ * template matching. Enrollment and alarms share it. Any change here needs a new SherpaVoiceEngine.MODEL_ID.
+ */
 final class VoiceFeatures {
     static final int SAMPLE_RATE = 16_000;
-    static final int COEFFICIENTS = 12;
+    private static final int CEPSTRA = 12;
+    /** 12 cepstra, then the slope of each one. */
+    static final int COEFFICIENTS = 2 * CEPSTRA;
     private static final int BINS = 40, FRAME = 400, SHIFT = 160, FFT = 512;
     /** Below this many voiced frames there is no word to compare (about 165 ms). */
     private static final int MIN_FRAMES = 15;
-    private static final double MIN_PEAK_RMS = 200;
+    /** Below the segmenter's gate, so a word that opened a clip is never dropped here for being soft. */
+    private static final double MIN_PEAK_RMS = 80;
+    private static final int DELTA_SPAN = 2;
+    /** Smallest spread a feature is divided by, so one that barely moves does not become pure noise. */
+    private static final double MIN_CEPSTRUM_STD = 0.5, MIN_DELTA_STD = 0.1;
     /** Frames this far under the loudest one (-30 dB) are lead-in or tail. */
     private static final double TRIM_RATIO = 0.032;
     /** So are frames within about 10 dB of the room's own noise, but never above -18 dB of the peak. */
@@ -42,7 +51,6 @@ final class VoiceFeatures {
 
         float[][] out = new float[count][COEFFICIENTS];
         double[] real = new double[FFT], imag = new double[FFT], logMel = new double[BINS];
-        double[] mean = new double[COEFFICIENTS];
         for (int t = 0; t < count; t++) {
             spectrum(pcm, (first + t) * SHIFT, real, imag);
             for (int bin = 0; bin < BINS; bin++) {
@@ -51,20 +59,44 @@ final class VoiceFeatures {
                 logMel[bin] = Math.log(Math.max(1.0, energy));
             }
             // DCT-II without c0, so overall loudness does not count.
-            for (int c = 0; c < COEFFICIENTS; c++) {
+            for (int c = 0; c < CEPSTRA; c++) {
                 double sum = 0;
                 for (int bin = 0; bin < BINS; bin++) sum += logMel[bin] * Math.cos(Math.PI * (c + 1) * (bin + 0.5) / BINS);
                 out[t][c] = (float) (sum * Math.sqrt(2.0 / BINS));
-                mean[c] += out[t][c];
             }
         }
-        for (float[] frame : out) {
-            for (int c = 0; c < COEFFICIENTS; c++) frame[c] -= (float) (mean[c] / count);
-        }
+        addDeltas(out);
+        normalize(out);
         Arrays.fill(real, 0);
         Arrays.fill(imag, 0);
         Arrays.fill(logMel, 0);
         return out;
+    }
+
+    /** Regression slope over two frames each side; the edges repeat the first and last frame. */
+    private static void addDeltas(float[][] frames) {
+        int last = frames.length - 1;
+        for (int t = 0; t <= last; t++) {
+            for (int c = 0; c < CEPSTRA; c++) {
+                double slope = 0;
+                for (int k = 1; k <= DELTA_SPAN; k++) {
+                    slope += k * (frames[Math.min(last, t + k)][c] - frames[Math.max(0, t - k)][c]);
+                }
+                frames[t][CEPSTRA + c] = (float) (slope / 10); // 2 * (1 + 4)
+            }
+        }
+    }
+
+    /** Per-utterance CMVN: a fixed microphone tone or noise level shifts and squeezes features, and this undoes it. */
+    private static void normalize(float[][] frames) {
+        for (int c = 0; c < COEFFICIENTS; c++) {
+            double sum = 0, squares = 0;
+            for (float[] frame : frames) sum += frame[c];
+            double mean = sum / frames.length;
+            for (float[] frame : frames) squares += (frame[c] - mean) * (frame[c] - mean);
+            double std = Math.max(Math.sqrt(squares / frames.length), c < CEPSTRA ? MIN_CEPSTRUM_STD : MIN_DELTA_STD);
+            for (float[] frame : frames) frame[c] = (float) ((frame[c] - mean) / std);
+        }
     }
 
     /** DC-free RMS of length samples from offset. */

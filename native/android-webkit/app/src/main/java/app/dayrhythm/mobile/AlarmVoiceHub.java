@@ -94,6 +94,7 @@ final class AlarmVoiceHub {
                         if (focus.getAndSet(false)) AlarmVoiceAudio.endSession(id);
                     } catch (RuntimeException | LinkageError ignored) {}
                 });
+        session.report = VoiceExit::trace;
         replace(session);
         // Deadline and call checks must keep running even during a slow score.
         Runnable guard = new Runnable() {
@@ -123,7 +124,7 @@ final class AlarmVoiceHub {
                     if (engine == null) session.fail(VoiceExit.ENGINE);
                     if (!session.active()) return;
                     print = store.load(engine.modelId());
-                    if (print == null) session.fail(VoiceExit.VOICEPRINT);
+                    if (print == null) session.fail(VoiceExit.VOICEPRINT_OLD);
                     if (!session.active()) return;
                     AlarmVoiceAudio.beginSession(id);
                     focus.set(true);

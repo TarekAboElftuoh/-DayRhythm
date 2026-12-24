@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -47,6 +48,9 @@ final class VoiceEnrollment {
         AlarmVoiceEngine engine();
     }
 
+    /** Just under the distance where other words start. A repeat beyond it could never be matched at alarm time. */
+    private static final double MAX_REPEAT_DISTANCE = 4.2;
+
     /** One microphone: an alert must not listen while words are being recorded. */
     static volatile boolean running;
 
@@ -55,6 +59,8 @@ final class VoiceEnrollment {
     private final Consumer<String> update;
     private final AtomicReference<AlarmMicSource> mic = new AtomicReference<>();
     private volatile Samples run;
+    /** Calibration lines for logcat. */
+    private Consumer<String> report = line -> {};
     private VoiceprintStore store;
     private String phase = "idle";
 
@@ -64,6 +70,7 @@ final class VoiceEnrollment {
             public AlarmMicSource newMic() { return AlarmVoiceEngines.newMic(); }
             public AlarmVoiceEngine engine() { return AlarmVoiceEngines.openOrNull(app); }
         }, worker, ui, update);
+        report = VoiceExit::trace;
     }
 
     VoiceEnrollment(Inputs inputs, Executor worker, Executor ui, Consumer<String> update) {
@@ -125,7 +132,7 @@ final class VoiceEnrollment {
                     Thread.sleep(10);
                     continue;
                 }
-                if (VoiceFeatures.rms(frame, 0, n) > 250) loud += n;
+                if (VoiceFeatures.rms(frame, 0, n) > AlarmVoiceSegmenter.MIN_RMS) loud += n;
                 clip = segmenter.push(frame, n);
                 if (clip != null) break;
             }
@@ -133,6 +140,7 @@ final class VoiceEnrollment {
             AlarmVoiceSession.closeMic(source);
             error = clip == null ? (loud > 32000 ? "too_noisy" : "too_short")
                     : quality(clip, samples.clips.get(command));
+            if (clip != null) report.accept(numbers(clip, samples.clips.get(command), command, error));
         } catch (Exception | LinkageError ignored) {
             error = "failed";
         } finally {
@@ -159,15 +167,29 @@ final class VoiceEnrollment {
         for (short sample : clip) if (Math.abs((int) sample) >= 32760) clipped++;
         if (clipped > clip.length / 100) return "clipped";
         double tail = VoiceFeatures.rms(clip, clip.length - 3200, 3200);
-        if (VoiceFeatures.rms(clip, 0, clip.length) < 3 * tail) return "too_noisy";
+        // Over the whole clip, so half a second of its own silence already pulls a short «تم» down.
+        if (VoiceFeatures.rms(clip, 0, clip.length) < 2 * tail) return "too_noisy";
         float[][] features = VoiceFeatures.extract(clip);
         if (features == null) return "too_short";
+        if (!VoiceClip.speechLike(clip)) return "too_noisy";
         // Reject a repeat that is far from every prior sample of this word.
-        if (previous.isEmpty()) return null;
+        return previous.isEmpty() || nearest(features, previous) <= MAX_REPEAT_DISTANCE ? null : "mismatch";
+    }
+
+    private static double nearest(float[][] features, List<short[]> previous) {
+        double nearest = Double.POSITIVE_INFINITY;
         for (short[] prior : previous) {
-            if (VoiceTemplateMatcher.distance(features, VoiceFeatures.extract(prior)) <= 12) return null;
+            nearest = Math.min(nearest, VoiceTemplateMatcher.distance(features, VoiceFeatures.extract(prior)));
         }
-        return "mismatch";
+        return nearest;
+    }
+
+    /** Numbers and fixed codes only. nearest is Infinity for the first take of a word. */
+    static String numbers(short[] clip, List<short[]> previous, Command word, String error) {
+        return String.format(Locale.ROOT, "enroll word=%s ms=%d rms=%.0f tail=%.0f nearest=%.2f result=%s", word,
+                clip.length / 16, VoiceFeatures.rms(clip, 0, clip.length),
+                VoiceFeatures.rms(clip, Math.max(0, clip.length - 3200), Math.min(3200, clip.length)),
+                nearest(VoiceFeatures.extract(clip), previous), error == null ? "ok" : error);
     }
 
     void finish() {

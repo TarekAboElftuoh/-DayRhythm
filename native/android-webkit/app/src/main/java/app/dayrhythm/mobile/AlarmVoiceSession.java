@@ -12,8 +12,11 @@ import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
 
 /** One fire, one owner. Closing never waits for inference. */
 final class AlarmVoiceSession {
-    /** Full volume after each duck, so the ring's own echo cannot keep itself low. Longest ring + gap is 4.8 s. */
-    static final long DUCK_REST_MS = 10_000L;
+    /**
+     * The ring is low from the first moment of listening, not after a sound is heard, so its own echo cannot decide
+     * the volume. After this it returns to full, so a long ring still wakes a sleeper. Listening goes on in its gaps.
+     */
+    static final long LOW_RING_MS = 20_000L;
     /** A waking screen can refuse or silence the microphone for a moment. */
     static final long MIC_RETRY_MS = 2_000L;
     private static final long FIRST_WAIT_MS = 100L, MAX_WAIT_MS = 400L;
@@ -33,6 +36,8 @@ final class AlarmVoiceSession {
     private volatile AlarmMicSource mic;
     private volatile VoiceExit exit = VoiceExit.CLOSED;
     private volatile VoiceExit lost;
+    /** Calibration lines for logcat. Set before hear(). */
+    volatile Consumer<String> report = line -> {};
 
     AlarmVoiceSession(int id, long fired, AtomicBoolean action, LongSupplier clock,
             Function<String, VoiceExit> gate, Consumer<String> status, Runnable release) {
@@ -135,8 +140,8 @@ final class AlarmVoiceSession {
     Command listen(AlarmVoiceEngine engine, byte[] print, Consumer<Boolean> lowerRing) throws Exception {
         AlarmVoiceSegmenter segmenter = new AlarmVoiceSegmenter();
         short[] frame = new short[320];
-        long nextCheck = 0, nextDuck = 0;
-        boolean speaking = false, low = false;
+        long nextCheck = 0, lowUntil = clock.getAsLong() + LOW_RING_MS;
+        boolean low = false;
         try {
             while (active()) {
                 long now = clock.getAsLong();
@@ -145,6 +150,9 @@ final class AlarmVoiceSession {
                     if (lost == null && mic.silenced()) lost = VoiceExit.MIC_SILENCED;
                     if (lost != null || !active()) return null;
                     nextCheck = now + 500;
+                    // Asked for again on every check: it expires by itself, so a stuck thread cannot keep the ring low.
+                    if (now < lowUntil) lowerRing.accept(low = true);
+                    else if (low) lowerRing.accept(low = false);
                 }
                 int n = mic.read(frame);
                 if (n < 0) {
@@ -156,21 +164,11 @@ final class AlarmVoiceSession {
                     continue;
                 }
                 short[] clip = segmenter.push(frame, n);
-                boolean started = !speaking && segmenter.speaking();
-                speaking = segmenter.speaking();
-                if (low && !speaking) {
-                    lowerRing.accept(false); // before scoring, which can take a while
-                    low = false;
-                    nextDuck = now + DUCK_REST_MS;
-                } else if (started && now >= nextDuck) {
-                    lowerRing.accept(true); // once per utterance; it also expires by itself
-                    low = true;
-                }
                 if (clip == null) continue;
                 try {
                     if (mic.silenced()) lost = VoiceExit.MIC_SILENCED;
                     if (lost != null || !active()) return null;
-                    Command accepted = AlarmVoiceDecision.accept(engine.score(clip, print));
+                    Command accepted = judge(clip, segmenter.floor(), engine, print);
                     if (accepted != null) return accepted;
                 } finally {
                     Arrays.fill(clip, (short) 0);
@@ -180,7 +178,20 @@ final class AlarmVoiceSession {
         } finally {
             if (low) lowerRing.accept(false);
             Arrays.fill(frame, (short) 0);
+            report.accept("listen " + segmenter.summary());
         }
+    }
+
+    /** Scores one clip and reports the outcome. In test mode a rejected word also says why on screen. */
+    private Command judge(short[] clip, double floor, AlarmVoiceEngine engine, byte[] print) throws Exception {
+        boolean speech = VoiceClip.speechLike(clip);
+        AlarmVoiceEngine.Score score = speech ? engine.score(clip, print) : null;
+        if (!active()) return null; // answered during the score, so there is nothing left to say
+        AlarmVoiceDecision.Reason reason = speech ? AlarmVoiceDecision.reason(score) : AlarmVoiceDecision.Reason.NOT_SPEECH;
+        AlarmVoiceClip result = AlarmVoiceClip.of(clip, floor, score, reason);
+        report.accept(result.line());
+        if (AlarmVoiceHub.TEST_MODE && !result.cue().isEmpty()) status.accept(result.cue());
+        return AlarmVoiceDecision.accept(score);
     }
 
     /** Called under the receiver's scheduler lock. A preview never consumes the buttons' action. */

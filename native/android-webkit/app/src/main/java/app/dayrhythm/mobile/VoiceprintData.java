@@ -12,7 +12,7 @@ import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
 /** What one enrollment keeps: per command, the owner's average voice and the templates of the word. */
 final class VoiceprintData {
     static final int CLIPS = 5;
-    private static final int MAGIC = 0x44525631; // "DRV1"
+    private static final int MAGIC = 0x44525632; // "DRV2": normalized features with deltas
     private static final int MAX_FRAMES = 1000;
 
     final Map<Command, float[]> speaker = new EnumMap<>(Command.class);

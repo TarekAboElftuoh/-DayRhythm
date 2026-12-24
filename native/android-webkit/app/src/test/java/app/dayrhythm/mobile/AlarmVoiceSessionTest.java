@@ -28,7 +28,7 @@ public class AlarmVoiceSessionTest {
         public int read(short[] frame) {
             if (frames > 35) return -1;
             for (int i = 0; i < frame.length; i++)
-                frame[i] = (short) (frames < 16 ? (i % 2 == 0 ? 1600 : -1600) : 0);
+                frame[i] = (short) (frames < 16 ? (i / 40 % 2 == 0 ? 1600 : -1600) : 0);
             frames++;
             return frame.length;
         }
@@ -88,6 +88,26 @@ public class AlarmVoiceSessionTest {
         assertTrue(mic.closed);
         assertTrue(line.contains("إلغاء"));
         assertFalse(action.get());
+    }
+
+    @Test public void aRejectedWordSaysWhyAndKeepsListening() throws Exception {
+        AlarmVoiceSession session = session();
+        java.util.List<String> logged = new java.util.ArrayList<>();
+        session.report = logged::add;
+        assertTrue(session.open(mic));
+        AlarmVoiceEngine stranger = new AlarmVoiceEngine() {
+            public String modelId() { return "test"; }
+            public byte[] enroll(Map<Command, List<short[]>> samples) { throw new AssertionError(); }
+            public Score score(short[] pcm, byte[] print) { return new Score(Command.DONE, .94f, .2f, .3f); }
+            public void close() {}
+        };
+        assertNull(session.listen(stranger, new byte[]{1}, low -> {}));
+        assertEquals("لم يُقبل · مش مطابق لبصمتك", line);
+        assertTrue(session.active());
+        assertFalse(action.get());
+        assertEquals(2, logged.size());
+        assertTrue(logged.get(0), logged.get(0).contains("speakerCosine=0.300 decision=REJECT reason=SPEAKER"));
+        assertTrue(logged.get(1), logged.get(1).startsWith("listen peak=1600 "));
     }
 
     @Test public void tapAndVoiceRace() throws Exception {

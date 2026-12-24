@@ -5,7 +5,6 @@ import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.AudioRecordingConfiguration;
 import android.media.MediaRecorder;
-import android.media.audiofx.AcousticEchoCanceler;
 import android.os.Build;
 
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -20,6 +19,12 @@ final class AlarmMicCapture implements AlarmMicSource {
         boolean silenced();
         void release();
     }
+
+    /**
+     * Enrollment and alarms both record here. Not VOICE_COMMUNICATION: call processing reshapes a voice, and echo
+     * cancelling does nothing for an alarm sound outside a call.
+     */
+    static final int SOURCE = MediaRecorder.AudioSource.VOICE_RECOGNITION;
 
     private final Supplier<Recorder> opener;
     private final AtomicBoolean used = new AtomicBoolean();
@@ -94,7 +99,6 @@ final class AlarmMicCapture implements AlarmMicSource {
     private static final class VoiceRecorder implements Recorder {
         private static final int RATE = VoiceFeatures.SAMPLE_RATE;
         private final AudioRecord record;
-        private AcousticEchoCanceler echo;
 
         // Callers check RECORD_AUDIO first. Without it Android leaves the recorder uninitialized.
         @SuppressLint("MissingPermission")
@@ -102,17 +106,11 @@ final class AlarmMicCapture implements AlarmMicSource {
             int channel = AudioFormat.CHANNEL_IN_MONO, format = AudioFormat.ENCODING_PCM_16BIT;
             // One second of room, so scoring a word does not drop the next one.
             int bytes = Math.max(AudioRecord.getMinBufferSize(RATE, channel, format), RATE * Short.BYTES);
-            record = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, channel, format, bytes);
+            record = new AudioRecord(SOURCE, RATE, channel, format, bytes);
         }
 
         @Override public boolean start() {
             if (record.getState() != AudioRecord.STATE_INITIALIZED) return false;
-            try {
-                if (AcousticEchoCanceler.isAvailable()) echo = AcousticEchoCanceler.create(record.getAudioSessionId());
-                if (echo != null) echo.setEnabled(true);
-            } catch (RuntimeException optional) {
-                // Listening still works without echo cancellation, only less well during a ring.
-            }
             record.startRecording();
             return record.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING;
         }
@@ -128,11 +126,7 @@ final class AlarmMicCapture implements AlarmMicSource {
         }
 
         @Override public void release() {
-            try {
-                if (echo != null) echo.release();
-            } finally {
-                record.release(); // also stops it
-            }
+            record.release(); // also stops it
         }
     }
 }

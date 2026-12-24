@@ -10,11 +10,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
 import static org.junit.Assert.*;
 
-/** The ring is lowered only around a possible word, never for the whole listening window. */
+/** The ring is low from the first read, whatever is heard, and full again before a long ring could be slept through. */
 public class AlarmVoiceDuckTest {
     private static final long FIRED = 1000;
     private long now = FIRED;
-    private boolean eligible = true, low;
+    private boolean eligible = true, low, firstReadLow, read;
     private long lowMs;
     private final List<Long> ducks = new ArrayList<>();
     private final List<Boolean> lowWhileScoring = new ArrayList<>();
@@ -38,8 +38,10 @@ public class AlarmVoiceDuckTest {
             public boolean silenced() { return false; }
             public void close() {}
             public int read(short[] frame) {
+                if (!read) firstReadLow = low;
+                read = true;
                 boolean loud = room.loud(now - FIRED);
-                for (int i = 0; i < frame.length; i++) frame[i] = (short) (loud ? (i % 2 == 0 ? 3000 : -3000) : 0);
+                for (int i = 0; i < frame.length; i++) frame[i] = (short) (loud ? (i / 40 % 2 == 0 ? 3000 : -3000) : 0);
                 if (low) lowMs += 20;
                 now += 20;
                 return frame.length;
@@ -49,50 +51,48 @@ public class AlarmVoiceDuckTest {
                 command -> eligible ? null : VoiceExit.KIND, line -> {}, () -> {});
         assertTrue(session.open(mic));
         assertNull(session.listen(engine, new byte[]{1}, lower -> {
-            assertNotEquals("no repeated call", low, lower);
             low = lower;
             if (lower) ducks.add(now - FIRED);
         }));
         assertFalse("always ends at full volume", low);
     }
 
-    @Test public void silentMinuteNeverLowersTheRing() throws Exception {
-        listen(t -> false);
+    private void assertLowOnlyAtTheStart() {
+        assertTrue("low before the first read", firstReadLow);
+        assertEquals(0L, (long) ducks.get(0));
+        assertTrue("lasted " + lowMs, Math.abs(lowMs - AlarmVoiceSession.LOW_RING_MS) <= 500);
+        for (int i = 1; i < ducks.size(); i++) {
+            assertTrue("renewed before it expires", ducks.get(i) - ducks.get(i - 1) < AlarmVoiceAudio.MAX_DUCK_MS / 2);
+        }
         assertEquals(60_000, now - FIRED);
-        assertEquals(0, ducks.size());
     }
 
-    @Test public void oneWordLowersOnceAndRestoresBeforeScoring() throws Exception {
-        listen(t -> t >= 5000 && t < 5500);
-        assertEquals(1, ducks.size());
-        assertTrue("starts with the word", ducks.get(0) >= 5000 && ducks.get(0) <= 5060);
-        assertTrue("lasted " + lowMs, lowMs <= 900);
-        assertEquals(List.of(false), lowWhileScoring);
-    }
-
-    @Test public void steadyNoiseIsNotSpeechForever() throws Exception {
-        listen(t -> t >= 2000);
-        assertEquals(1, ducks.size());
-        assertTrue("lasted " + lowMs, lowMs <= AlarmVoiceAudio.MAX_DUCK_MS);
-    }
-
-    @Test public void ringEchoCannotKeepTheRingLow() throws Exception {
-        for (long ring : new long[]{500, 1000, 2180, 2900}) {
-            now = FIRED;
-            lowMs = 0;
-            ducks.clear();
-            listen(t -> t % (ring + 1900) < ring);
-            for (int i = 1; i < ducks.size(); i++) {
-                assertTrue(ducks.get(i) - ducks.get(i - 1) >= AlarmVoiceSession.DUCK_REST_MS);
-            }
-            assertTrue("ring " + ring + " low for " + lowMs, lowMs <= 60_000 / 4);
+    @Test public void silenceSpeechAndNoiseAllGetTheSameQuietStart() throws Exception {
+        for (Room room : new Room[]{t -> false, t -> t >= 5000 && t < 5500, t -> t >= 2000}) {
+            reset();
+            listen(room);
+            assertLowOnlyAtTheStart();
         }
     }
 
-    @Test public void wordsDuringTheRestAreStillScored() throws Exception {
-        listen(t -> (t >= 1000 && t < 1500) || (t >= 3000 && t < 3500));
-        assertEquals(1, ducks.size());
-        assertEquals(2, lowWhileScoring.size());
+    @Test public void theRingsOwnEchoNeverChangesTheVolume() throws Exception {
+        for (long ring : new long[]{500, 1000, 2180, 2900}) {
+            reset();
+            listen(t -> t % (ring + 1900) < ring);
+            assertLowOnlyAtTheStart();
+        }
+    }
+
+    @Test public void wordsAreScoredWhileLowAndLaterInTheGaps() throws Exception {
+        listen(t -> (t >= 1000 && t < 1500) || (t >= 30_000 && t < 30_500));
+        assertEquals(List.of(true, false), lowWhileScoring);
+    }
+
+    private void reset() {
+        now = FIRED;
+        lowMs = 0;
+        read = false;
+        ducks.clear();
     }
 
     @Test public void eligibilityIsStillCheckedDuringSilence() throws Exception {
@@ -108,7 +108,6 @@ public class AlarmVoiceDuckTest {
             if (t >= 1200) eligible = false;
             return t >= 1000;
         });
-        assertEquals(1, ducks.size());
         assertTrue(now - FIRED <= 1800);
     }
 }

@@ -138,7 +138,7 @@ public class VoiceExitTest {
             public void close() { closed[0] = true; }
             public int read(short[] frame) {
                 for (int i = 0; i < frame.length; i++)
-                    frame[i] = (short) (frames < 16 ? (i % 2 == 0 ? 1600 : -1600) : 0);
+                    frame[i] = (short) (frames < 16 ? (i / 40 % 2 == 0 ? 1600 : -1600) : 0);
                 return frames++ > 60 ? -1 : frame.length;
             }
         };

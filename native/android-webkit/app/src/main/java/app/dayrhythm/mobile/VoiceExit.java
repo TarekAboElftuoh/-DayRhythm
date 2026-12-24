@@ -19,6 +19,7 @@ enum VoiceExit {
     MODEL("ملف الصوت مش متحمّل"),
     ENGINE("محرك الصوت ما اشتغلش"),
     VOICEPRINT("سجّل صوتك من الإعدادات"),
+    VOICEPRINT_OLD("سجّل صوتك من جديد في الإعدادات"),
     BRIDGE(""),
     // Microphone
     MIC_START("الميكروفون ما فتحش"),
@@ -43,6 +44,11 @@ enum VoiceExit {
     /** A microphone that may open a moment later, unlike a rule or a missing permission. */
     boolean retryable() {
         return this == MIC_START || this == MIC_SILENCED || this == MIC_READ;
+    }
+
+    /** Calibration numbers, test mode only. Never a title, body, alert id or audio. */
+    static void trace(String numbers) {
+        if (AlarmVoiceHub.TEST_MODE) android.util.Log.i("DayRhythmVoice", numbers);
     }
 
     /** Fixed code only: never a title, body, alert id or audio. Android only, so JVM-tested classes must not call it. */

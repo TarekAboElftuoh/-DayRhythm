@@ -31,6 +31,10 @@ public class AlarmMicCaptureTest {
     private final AlarmMicCapture mic = new AlarmMicCapture(() -> fake);
     private final short[] frame = new short[320];
 
+    @Test public void recordsWithoutCallProcessing() {
+        assertEquals("VOICE_RECOGNITION", 6, AlarmMicCapture.SOURCE);
+    }
+
     @Test public void readsOnlyBetweenStartAndClose() {
         assertEquals(-1, mic.read(frame));
         assertTrue(mic.start());

@@ -59,6 +59,16 @@ public class AlarmVoiceSegmenterTest {
         assertEquals(2, feed(new AlarmVoiceSegmenter(), pcm, pcm.length).size());
     }
 
+    @Test public void hearsASoftShortWordAtArmsLength() {
+        // «تم» without automatic gain: a 40 ms burst, then a fade that is mostly under the opening gate.
+        for (double gain : new double[] {0.06, 0.1, 0.3}) {
+            short[] soft = VoiceTestAudio.word(new double[][] {{50, 750, 1300, 1}, {60, 500, 1100, 0.6},
+                    {110, 280, 1000, 0.45}}, 1, gain, 210, 7);
+            short[] room = VoiceTestAudio.noise(800, 10, 11);
+            assertEquals("gain " + gain, 1, feed(new AlarmVoiceSegmenter(), VoiceTestAudio.join(room, soft, room), 320).size());
+        }
+    }
+
     @Test public void ignoresSilenceAndClicks() {
         short[] click = VoiceTestAudio.noise(60, 6000, 2);
         short[] pcm = VoiceTestAudio.join(quiet(1000), click, quiet(1000));

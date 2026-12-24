@@ -91,6 +91,41 @@ public class VoiceTemplateMatcherTest {
         assertEquals(DONE, decide(match(padded)));
     }
 
+    @Test public void featuresAreNormalizedCepstraWithTheirSlopes() {
+        float[][] frames = VoiceFeatures.extract(VoiceTestAudio.word(VoiceTestAudio.SNOOZE, 1, 1, 130, 3));
+        assertEquals(24, VoiceFeatures.COEFFICIENTS);
+        double slopes = 0;
+        for (int c = 0; c < 24; c++) {
+            double sum = 0, squares = 0;
+            for (float[] frame : frames) {
+                assertEquals(24, frame.length);
+                sum += frame[c];
+                squares += frame[c] * frame[c];
+                if (c >= 12) slopes += Math.abs(frame[c]);
+            }
+            assertEquals("mean of " + c, 0, sum / frames.length, 1e-4);
+            assertTrue("spread of " + c, squares / frames.length <= 1.001);
+        }
+        assertTrue("slopes are filled in", slopes / frames.length / 12 > 0.3);
+    }
+
+    @Test public void aNoisierRoomAndADullerMicrophoneStillMatchTheQuietEnrollment() {
+        double[][][] words = {VoiceTestAudio.DONE, VoiceTestAudio.SNOOZE, VoiceTestAudio.DISMISS};
+        for (AlarmVoiceEngine.Command command : AlarmVoiceEngine.Command.values()) {
+            short[] pcm = VoiceTestAudio.word(words[command.ordinal()], 1, 1, 131, 90);
+            short[] room = VoiceTestAudio.noise(pcm.length / 16 + 1, 60, 5);
+            double previous = 0;
+            for (int i = 0; i < pcm.length; i++) {
+                previous = 0.6 * pcm[i] + 0.4 * previous; // a softer top end
+                pcm[i] = (short) (previous + room[i]);
+            }
+            VoiceTemplateMatcher.Match m = match(pcm);
+            assertEquals(m.toString(), command, decide(m));
+            assertNull("the right word in another voice", AlarmVoiceDecision.accept(
+                    new AlarmVoiceEngine.Score(m.best(), m.command(), m.runnerUp(), 0.49f)));
+        }
+    }
+
     @Test public void needsEveryCommandEnrolled() {
         Map<AlarmVoiceEngine.Command, List<float[][]>> partial = new EnumMap<>(TEMPLATES);
         partial.remove(DISMISS);

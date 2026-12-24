@@ -17,7 +17,8 @@ import java.util.concurrent.locks.ReentrantLock;
  * AlarmVoiceDecision accepts or rejects, and the session decides whether anything happens.
  */
 final class SherpaVoiceEngine implements AlarmVoiceEngine {
-    static final String MODEL_ID = "campplus-" + VoiceModelStore.SHA256.substring(0, 12) + "+mfcc12-v1";
+    /** Also names the microphone source and clip padding. Bump it with any of them: old voiceprints then ask to re-enroll. */
+    static final String MODEL_ID = "campplus-" + VoiceModelStore.SHA256.substring(0, 12) + "+cmvn24-pad15-recog-v2";
 
     /** Turns a clip into a voice vector. Null when the clip is too short. */
     interface Embedder {
@@ -107,8 +108,13 @@ final class SherpaVoiceEngine implements AlarmVoiceEngine {
     }
 
     private float[] voice(short[] pcm) {
-        float[] voice = embedder.embed(pcm);
-        return normalize(voice, embedder.dimensions()) ? voice : null;
+        short[] padded = VoiceClip.forSpeaker(pcm); // enrollment and scoring both pass here
+        try {
+            float[] voice = embedder.embed(padded);
+            return normalize(voice, embedder.dimensions()) ? voice : null;
+        } finally {
+            Arrays.fill(padded, (short) 0);
+        }
     }
 
     /** Scales to unit length. False when the size is wrong or any value is not a real number. */

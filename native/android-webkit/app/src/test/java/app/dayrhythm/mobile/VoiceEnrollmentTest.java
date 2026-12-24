@@ -43,7 +43,7 @@ public class VoiceEnrollmentTest {
                 public int read(short[] frame) {
                     if (frames > 45) return -1;
                     for (int i = 0; i < frame.length; i++)
-                        frame[i] = (short) (frames < 20 ? (i % 2 == 0 ? 1600 : -1600) : 0);
+                        frame[i] = (short) (frames < 20 ? (i / 40 % 2 == 0 ? 1600 : -1600) : 0);
                     frames++;
                     return frame.length;
                 }
@@ -132,13 +132,38 @@ public class VoiceEnrollmentTest {
         assertEquals(0, controller.count(Command.DONE));
     }
 
+    @Test public void acceptsFiveNaturalTakesAndRefusesAnotherWord() {
+        for (double[][] word : new double[][][]{VoiceTestAudio.DONE, VoiceTestAudio.SNOOZE, VoiceTestAudio.DISMISS}) {
+            for (double gain : new double[]{0.15, 1}) {
+                List<short[]> takes = new java.util.ArrayList<>();
+                for (int i = 0; i < 5; i++) {
+                    short[] take = take(word, 0.9 + 0.05 * i, gain, 126 + 2 * i, i);
+                    assertNull("take " + i + " x" + gain, VoiceEnrollment.quality(take, takes));
+                    takes.add(take);
+                }
+                short[] other = take(VoiceTestAudio.OTHER, 1, gain, 130, 9);
+                assertEquals("mismatch", VoiceEnrollment.quality(other, takes));
+                String line = VoiceEnrollment.numbers(other, takes, Command.DONE, "mismatch");
+                assertTrue(line, line.matches("enroll word=DONE ms=\\d+ rms=\\d+ tail=\\d+ nearest=[\\d.]+ result=mismatch"));
+            }
+        }
+    }
+
+    private static short[] take(double[][] word, double tempo, double gain, double pitch, long seed) {
+        return VoiceTestAudio.join(VoiceTestAudio.noise(200, 20, seed + 50),
+                VoiceTestAudio.word(word, tempo, gain, pitch, seed), VoiceTestAudio.noise(300, 20, seed + 70));
+    }
+
     @Test public void rejectShortClippedAndNoisySamples() {
         short[] clip = new short[12000];
         assertEquals("too_short", VoiceEnrollment.quality(clip, Collections.emptyList()));
         Arrays.fill(clip, Short.MIN_VALUE);
         assertEquals("clipped", VoiceEnrollment.quality(clip, Collections.emptyList()));
-        for (int i = 0; i < clip.length; i++) clip[i] = (short) (i % 2 == 0 ? 1000 : -1000);
+        for (int i = 0; i < clip.length; i++) clip[i] = (short) (i / 40 % 2 == 0 ? 1000 : -1000);
         assertEquals("too_noisy", VoiceEnrollment.quality(clip, Collections.emptyList()));
+        short[] whistle = new short[12000];
+        for (int i = 0; i < 7200; i++) whistle[i] = (short) (i / 4 % 2 == 0 ? 1000 : -1000);
+        assertEquals("a 2 kHz tone is not a word", "too_noisy", VoiceEnrollment.quality(whistle, Collections.emptyList()));
         Arrays.fill(clip, 7200, clip.length, (short) 0);
         assertNull(VoiceEnrollment.quality(clip, Collections.singletonList(clip)));
     }

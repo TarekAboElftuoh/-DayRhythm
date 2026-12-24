@@ -139,7 +139,7 @@ public class AlarmActivity extends Activity {
         View root = cardScreen.build();
         elapsedView = cardScreen.elapsedView;
         if (elapsedView != null && elapsedView.getParent() instanceof LinearLayout parent) {
-            micStatusView = AlarmCardParts.text(this, "", theme.muted, 11, false);
+            micStatusView = AlarmCardParts.text(this, "", theme.ink, 15, true);
             micStatusView.setSingleLine(true);
             parent.addView(micStatusView, parent.indexOfChild(elapsedView) + 1, AlarmCardParts.wrap(AlarmCardParts.dp(this, 4)));
         }

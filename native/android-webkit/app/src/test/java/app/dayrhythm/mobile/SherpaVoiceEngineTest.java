@@ -25,6 +25,7 @@ public class SherpaVoiceEngineTest {
         float[] next = {3, 0, 0, 0};
         Runnable during = () -> {};
         int closed, calls;
+        final java.util.Set<Integer> lengths = new java.util.TreeSet<>();
 
         @Override public int dimensions() {
             if (closed > 0) throw new AssertionError("native memory used after release");
@@ -34,6 +35,7 @@ public class SherpaVoiceEngineTest {
         @Override public float[] embed(short[] pcm) {
             if (closed > 0) throw new AssertionError("native memory used after release");
             calls++;
+            lengths.add(pcm.length);
             during.run();
             return next == null ? null : next.clone();
         }
@@ -84,6 +86,20 @@ public class SherpaVoiceEngineTest {
         voice.next = new float[] {0.55f, 0.8352f, 0, 0};
         assertEquals(Command.DONE, AlarmVoiceDecision.accept(engine.score(say(Command.DONE), print)));
         assertNull(AlarmVoiceDecision.accept(engine.score(say(Command.DISMISS), print)));
+    }
+
+    @Test public void enrollmentAndAlarmsGiveTheModelTheSameSafeLength() {
+        byte[] print = engine.enroll(clips());
+        assertEquals(java.util.Set.of(24_000), voice.lengths);
+        engine.score(say(Command.DONE), print);
+        assertEquals(java.util.Set.of(24_000), voice.lengths);
+    }
+
+    @Test public void theFeatureChangeRetiresOldVoiceprints() {
+        assertTrue(!"campplus-53cab20ba8f2+mfcc12-v1".equals(engine.modelId()));
+        byte[] old = engine.enroll(clips());
+        old[3] = 0x31; // "DRV1"
+        assertNull(engine.score(say(Command.DONE), old));
     }
 
     @Test public void anUnusableVoiceVectorIsNoScore() {

@@ -6,21 +6,43 @@ package app.dayrhythm.mobile;
  * calibrated on the owner's real recordings.
  */
 final class AlarmVoiceDecision {
+    /** Why a clip was accepted or not. The cue is the short Arabic text shown in test mode. */
+    enum Reason {
+        MATCH(""),
+        NOT_SPEECH("صوت مش كلام"),
+        NO_WORD("الصوت قصير أو واطي"),
+        WORD("الكلمة مش واضحة"),
+        MARGIN("قريبة من كلمة تانية"),
+        SPEAKER("مش مطابق لبصمتك");
+
+        private final String cue;
+
+        Reason(String cue) { this.cue = cue; }
+
+        String cue() { return cue; }
+    }
+
     private AlarmVoiceDecision() {}
 
     /** Null means reject. */
     static AlarmVoiceEngine.Command accept(AlarmVoiceEngine.Score score) {
-        if (score == null || score.best() == null) return null;
+        return reason(score) == Reason.MATCH ? score.best() : null;
+    }
+
+    /** The first check that failed, or MATCH. */
+    static Reason reason(AlarmVoiceEngine.Score score) {
+        if (score == null || score.best() == null) return Reason.NO_WORD;
         return switch (score.best()) {
-            case DONE, SNOOZE -> passes(score, 0.72f, 0.12f, 0.50f) ? score.best() : null;
+            case DONE, SNOOZE -> check(score, 0.72f, 0.12f, 0.50f);
             // إلغاء drops the reminder, so it is the strictest.
-            case DISMISS -> passes(score, 0.80f, 0.20f, 0.60f) ? score.best() : null;
+            case DISMISS -> check(score, 0.80f, 0.20f, 0.60f);
         };
     }
 
-    private static boolean passes(AlarmVoiceEngine.Score s, float command, float margin, float speaker) {
-        // Written as >= so that NaN fails every test.
-        return Float.isFinite(s.command()) && Float.isFinite(s.runnerUp()) && Float.isFinite(s.speaker())
-                && s.command() >= command && s.command() - s.runnerUp() >= margin && s.speaker() >= speaker;
+    private static Reason check(AlarmVoiceEngine.Score s, float command, float margin, float speaker) {
+        // Written as !(x >= bar) so that NaN fails every test.
+        if (!Float.isFinite(s.command()) || !(s.command() >= command)) return Reason.WORD;
+        if (!Float.isFinite(s.runnerUp()) || !(s.command() - s.runnerUp() >= margin)) return Reason.MARGIN;
+        return Float.isFinite(s.speaker()) && s.speaker() >= speaker ? Reason.MATCH : Reason.SPEAKER;
     }
 }
