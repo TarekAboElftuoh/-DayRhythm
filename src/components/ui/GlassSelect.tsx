@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { Drawer } from 'vaul';
 import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
@@ -24,7 +24,6 @@ export function GlassSelect<T extends string>({
   value, options, onChange, label, disabled, className = '',
 }: GlassSelectProps<T>) {
   const isMobile = useIsMobileViewport();
-  const reduce = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   if (open && !mounted) setMounted(true);
@@ -93,9 +92,9 @@ export function GlassSelect<T extends string>({
             {open && (
               <div key="select-popover" ref={panelRef} className="fixed z-[65] min-w-44 max-w-72">
                 <m.div
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0, transition: MODAL_ENTER }}
-                  exit={reduce ? { opacity: 0, transition: MODAL_EXIT } : { opacity: 0, y: -2, transition: MODAL_EXIT }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: MODAL_ENTER }}
+                  exit={{ opacity: 0, transition: MODAL_EXIT }}
                   className="glass-elevated max-h-72 overflow-y-auto overscroll-contain rounded-xl border p-1 text-ink"
                 >
                   {list}
