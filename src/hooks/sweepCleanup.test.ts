@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MockEl, asEl, stubEngineEnv } from './ambientGlassTestDom';
 import { cancelSweep, triggerSweep } from './useSweep';
@@ -17,7 +18,7 @@ function start(modal = false) {
   return host;
 }
 
-it.each([[false, 600], [true, 450]] as const)('clears a stalled sweep after duration + 120ms (modal %s)', (modal, duration) => {
+it.each([[false, 600], [true, 1200]] as const)('clears a stalled sweep after duration + 120ms (modal %s)', (modal, duration) => {
   const host = start(modal);
   host.setAttribute('disabled', '');
   vi.advanceTimersByTime(duration + 119);
@@ -25,6 +26,12 @@ it.each([[false, 600], [true, 450]] as const)('clears a stalled sweep after dura
   vi.advanceTimersByTime(1);
   expect(host.hasAttribute('data-sweep')).toBe(false);
   expect(host.listeners.get('animationcancel')?.size).toBe(0);
+});
+
+it('JS sweep durations match the CSS tokens', () => {
+  const css = readFileSync('src/styles/horizon.css', 'utf8');
+  const token = (name: string) => Number(css.match(new RegExp(`${name}:\\s*(\\d+)ms`))?.[1]);
+  expect([token('--dr-sweep-dur'), token('--dr-sweep-modal-dur')]).toEqual([600, 1200]);
 });
 
 it('animationcancel releases both listeners and the timer immediately', () => {

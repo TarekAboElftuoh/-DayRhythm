@@ -1,4 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { preloadable } from '../ui/preloadable';
+import { Skeleton } from '../ui/Skeleton';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { haptic } from '../../services/hapticBridge';
 import { subscribeWidgetDeepLink } from '../../services/widgetDeepLinkBus';
@@ -25,8 +27,9 @@ const loadTomorrowTimeline = () => import('./TomorrowTimeline').then((m) => ({ d
 const loadTomorrowSpecial = () => import('./TomorrowSpecialTimeline').then((m) => ({ default: m.TomorrowSpecialTimeline }));
 const TaskSheetModal = lazy(loadTaskSheet);
 const TasksTabPanel = lazy(loadTasksTabPanel);
-const TomorrowTimeline = lazy(loadTomorrowTimeline);
-const TomorrowSpecialTimeline = lazy(loadTomorrowSpecial);
+const { Component: TomorrowTimeline, preload: preloadTomorrow } = preloadable(loadTomorrowTimeline);
+const { Component: TomorrowSpecialTimeline, preload: preloadSpecial } = preloadable(loadTomorrowSpecial);
+const dayFallback = <Skeleton className="min-h-[320px]" lines={4} />;
 
 type SheetState = { mode: 'add'; seed?: TaskSheetSeed } | { mode: 'edit'; id: string; schedule?: boolean } | null;
 
@@ -44,7 +47,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const [undo, setUndo] = useState<DayTask | null>(null);
 
   useEffect(() => runWhenIdle(() => {
-    void loadTasksTabPanel().catch(() => undefined);
+    for (const load of [loadTasksTabPanel, preloadTomorrow, preloadSpecial]) void load().catch(() => undefined);
   }), []);
 
   useEffect(() => subscribeWidgetDeepLink((link) => {
@@ -76,8 +79,8 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
       <LayoutGroup>
         <ScheduleFilterBar d={d} setTarget={setToolbar} />
       </LayoutGroup>
-      {timelineFilter === 'tomorrow' ? <Suspense fallback={null}><TomorrowTimeline d={d} /></Suspense>
-        : timelineFilter === 'special' ? <Suspense fallback={null}><TomorrowSpecialTimeline d={d} /></Suspense>
+      {timelineFilter === 'tomorrow' ? <Suspense fallback={dayFallback}><TomorrowTimeline d={d} /></Suspense>
+        : timelineFilter === 'special' ? <Suspense fallback={dayFallback}><TomorrowSpecialTimeline d={d} /></Suspense>
         : <TodayScheduleList d={d} />}
     </ScheduleToolbarTarget.Provider>
   );

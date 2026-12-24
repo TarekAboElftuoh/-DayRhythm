@@ -1,16 +1,13 @@
 import { EmptyState } from '../ui/EmptyState';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
 import React, { useState } from 'react';
-import { useSheetSweep } from './useSheetSweep';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, m } from 'framer-motion';
 import { FastForward } from 'lucide-react';
 import type { AppLanguage } from '../../types/rhythm/core';
 import type { CascadeReplanPlan } from '../../engines/rhythm/cascadeReplan';
 import { haptic } from '../../services/hapticBridge';
-import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { GlassButton } from '../ui/GlassButton';
-import { useModalMotion } from '../ui/modalMotion';
+import { PcModalFrame } from '../ui/PcModalFrame';
 import { sheetBackdrop, sheetPanel } from '../ui/sheetTokens';
 import { CascadePreviewList } from './CascadePreviewList';
 import { CascadeShiftControl } from './CascadeShiftControl';
@@ -35,9 +32,8 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
   open, isApplying, plan, shiftMin, onShiftChange, language, canPostponeTomorrow, onClose, onApply, undoToast, onUndo,
 }) => {
   const [overflowToTomorrow, setOverflowToTomorrow] = useState(false);
-  const motion = useModalMotion();
-  const panelRef = useSheetSweep(open);
-  useBackPressHandler(open, () => { if (!isApplying) onClose(); }, 'sheet');
+  // One guard for Escape, Back and backdrop: nothing dismisses a shift mid-apply.
+  const dismiss = () => { if (!isApplying) onClose(); };
 
   if (typeof document === 'undefined') return null;
 
@@ -46,91 +42,79 @@ export const CascadeReplanSheet: React.FC<CascadeReplanSheetProps> = ({
 
   return createPortal(
     <>
-      <AnimatePresence>
-        {open && (
-          <m.div
-            {...motion.backdrop}
-            className={sheetBackdrop}
-            onClick={() => { if (!isApplying) onClose(); }}
-          >
-            <m.div
-              ref={panelRef} data-sweep-scope="modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="cascade-replan-title"
-              dir="rtl"
-              {...motion.sheet}
-              onClick={(e) => e.stopPropagation()}
-              className={`${sheetPanel} h-[min(600px,88dvh)] [letter-spacing:0]`}
-            >
-              <div className="flex min-h-0 flex-1 flex-col gap-2 py-4 px-5">
-                <div className="flex shrink-0 items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FastForward strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-                    <h3 id="cascade-replan-title" className="dr-phone-title text-sm font-bold text-ink truncate">
-                      إزاحة الجدول
-                    </h3>
-                  </div>
-                  <fieldset disabled={isApplying} className="shrink-0"><ModalCloseButton onClose={onClose} /></fieldset>
-                </div>
+      <PcModalFrame
+        isOpen={open}
+        onClose={dismiss}
+        dir="rtl"
+        ariaLabel="إزاحة الجدول"
+        backdropClassName={sheetBackdrop}
+        panelClassName={`${sheetPanel} h-[min(600px,88dvh)] [letter-spacing:0]`}
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-2 py-4 px-5">
+          <div className="flex shrink-0 items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <FastForward strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+              <h3 className="dr-phone-title text-sm font-bold text-ink truncate">
+                إزاحة الجدول
+              </h3>
+            </div>
+            <fieldset disabled={isApplying} className="shrink-0"><ModalCloseButton onClose={onClose} /></fieldset>
+          </div>
 
-                <CascadeShiftControl shiftMin={shiftMin} onChange={onShiftChange} disabled={isApplying} />
-                {hasChanges && <p className="shrink-0 dr-phone-meta text-xs text-[var(--text-muted)]">
-                  {plan.summaryAr}
-                </p>}
-                <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
-                  {hasTaskOverflow && (
-                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-hairline bg-[var(--bg-surface)] p-1">
-                      {[
-                        { tomorrow: false, label: 'إبقاء الفائض في القائمة' },
-                        { tomorrow: true, label: 'ترحيل الفائض إلى الغد' },
-                      ].map((opt) => (
-                        <button
-                          key={String(opt.tomorrow)}
-                          type="button"
-                          disabled={isApplying}
-                          aria-pressed={overflowToTomorrow === opt.tomorrow}
-                          onClick={() => { haptic('tick'); setOverflowToTomorrow(opt.tomorrow); }}
-                          className={`dr-press min-h-[44px] rounded-lg px-2 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
-                            overflowToTomorrow === opt.tomorrow
-                              ? 'bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] border border-[var(--dr-aqua)]/40 font-semibold'
-                              : 'text-[var(--text-muted)] border border-transparent hover:text-ink'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {hasChanges ? (
-                    <CascadePreviewList plan={plan} language={language} overflowToTomorrow={overflowToTomorrow && hasTaskOverflow} />
-                  ) : <EmptyState icon={FastForward} title={plan.summaryAr} />}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2 pt-1">
-                  <GlassButton
-                    variant="primary"
-                    size="md"
-                    onClick={() => void onApply(overflowToTomorrow)}
-                    disabled={isApplying || !hasChanges}
-                    className="flex-1 min-h-[44px] dr-phone-meta text-xs sm:text-sm"
-                  >
-                    {isApplying ? 'جارٍ التحديث' : 'تأكيد الإزاحة'}
-                  </GlassButton>
+          <CascadeShiftControl shiftMin={shiftMin} onChange={onShiftChange} disabled={isApplying} />
+          {hasChanges && <p className="shrink-0 dr-phone-meta text-xs text-[var(--text-muted)]">
+            {plan.summaryAr}
+          </p>}
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
+            {hasTaskOverflow && (
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-hairline bg-[var(--bg-surface)] p-1">
+                {[
+                  { tomorrow: false, label: 'إبقاء الفائض في القائمة' },
+                  { tomorrow: true, label: 'ترحيل الفائض إلى الغد' },
+                ].map((opt) => (
                   <button
+                    key={String(opt.tomorrow)}
                     type="button"
-                    onClick={onClose}
                     disabled={isApplying}
-                    className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline text-ink dr-phone-meta text-xs sm:text-sm font-medium hover:text-ink cursor-pointer transition-colors sun:text-[var(--text-muted)]"
+                    aria-pressed={overflowToTomorrow === opt.tomorrow}
+                    onClick={() => { haptic('tick'); setOverflowToTomorrow(opt.tomorrow); }}
+                    className={`dr-press min-h-[44px] rounded-lg px-2 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
+                      overflowToTomorrow === opt.tomorrow
+                        ? 'bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] border border-[var(--dr-aqua)]/40 font-semibold'
+                        : 'text-[var(--text-muted)] border border-transparent hover:text-ink'
+                    }`}
                   >
-                    إلغاء
+                    {opt.label}
                   </button>
-                </div>
+                ))}
               </div>
-            </m.div>
-          </m.div>
-        )}
-      </AnimatePresence>
+            )}
+            {hasChanges ? (
+              <CascadePreviewList plan={plan} language={language} overflowToTomorrow={overflowToTomorrow && hasTaskOverflow} />
+            ) : <EmptyState icon={FastForward} title={plan.summaryAr} />}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 pt-1">
+            <GlassButton
+              variant="primary"
+              size="md"
+              onClick={() => void onApply(overflowToTomorrow)}
+              disabled={isApplying || !hasChanges}
+              className="flex-1 min-h-[44px] dr-phone-meta text-xs sm:text-sm"
+            >
+              {isApplying ? 'جارٍ التحديث' : 'تأكيد الإزاحة'}
+            </GlassButton>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isApplying}
+              className="dr-press min-h-[44px] px-4 rounded-xl border border-hairline text-ink dr-phone-meta text-xs sm:text-sm font-medium hover:text-ink cursor-pointer transition-colors sun:text-[var(--text-muted)]"
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+      </PcModalFrame>
 
       <CascadeUndoToast undoToast={undoToast} onUndo={onUndo} />
     </>,
