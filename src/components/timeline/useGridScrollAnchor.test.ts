@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
+  MIN_SCROLL_COMPENSATION_PX,
   computeCenterAnchor,
   computeScrollAnchorDelta,
   computeTapAnchor,
+  hasBlockingOverlay,
+  shouldCompensateScroll,
 } from './useGridScrollAnchor';
 
 describe('useGridScrollAnchor pure math helpers', () => {
@@ -44,5 +47,38 @@ describe('useGridScrollAnchor pure math helpers', () => {
     const bottomClamped = computeCenterAnchor(-1500, 1728, 800, yToMin);
     expect(bottomClamped.minute).toBeCloseTo(1728 / 1.2, 4);
     expect(bottomClamped.clientY).toBe(-1500 + 1728);
+  });
+
+  it('shouldCompensateScroll blocks jolts during open overlays, hidden columns, unchanged grid height, and subpixel jitter', () => {
+    const valid = {
+      delta: 120,
+      columnHeightPx: 900,
+      prevGridHeightPx: 1400,
+      nextGridHeightPx: 1728,
+      overlayOpen: false,
+    };
+    expect(shouldCompensateScroll(valid)).toBe(true);
+    expect(shouldCompensateScroll({ ...valid, overlayOpen: true })).toBe(false);
+    expect(shouldCompensateScroll({ ...valid, columnHeightPx: 0 })).toBe(false);
+    expect(shouldCompensateScroll({ ...valid, nextGridHeightPx: 1400.4 })).toBe(false);
+    expect(shouldCompensateScroll({ ...valid, delta: MIN_SCROLL_COMPENSATION_PX - 0.5 })).toBe(false);
+    expect(shouldCompensateScroll({ ...valid, delta: -MIN_SCROLL_COMPENSATION_PX })).toBe(true);
+  });
+
+  it('hasBlockingOverlay detects active modal, menu, listbox, and open drawer selectors', () => {
+    expect(hasBlockingOverlay(null)).toBe(false);
+    expect(hasBlockingOverlay({ querySelector: () => null })).toBe(false);
+    let capturedSelector = '';
+    const open = hasBlockingOverlay({
+      querySelector: (sel: string) => {
+        capturedSelector = sel;
+        return {} as Element;
+      },
+    });
+    expect(open).toBe(true);
+    expect(capturedSelector).toContain('[aria-modal="true"]');
+    expect(capturedSelector).toContain('[role="listbox"]');
+    expect(capturedSelector).toContain('[role="menu"]');
+    expect(capturedSelector).toContain('[data-vaul-drawer][data-state="open"]');
   });
 });

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sheetBackdrop } from '../components/ui/sheetTokens';
-import { cancelAmbientPass, startAmbientGlassEngine } from './useAmbientGlassLight';
+import { AMBIENT_RESCAN_DEBOUNCE_MS, cancelAmbientPass, startAmbientGlassEngine } from './useAmbientGlassLight';
 import { MockEl, asEl, stubEngineEnv } from './ambientGlassTestDom';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -87,5 +87,43 @@ describe('ambient glass engine', () => {
     vi.advanceTimersByTime(2400);
     expect(b.getAttribute('data-ambient-sweep')).toBe('rtl');
     stop();
+  });
+
+  it('coalesces burst mutations off opening frames and skips aria-expanded attribute triggers', () => {
+    vi.useFakeTimers();
+    const body = new MockEl();
+    body.append(new MockEl(['glass-card']));
+    const querySpy = vi.spyOn(body, 'querySelectorAll');
+    let observedOpts: MutationObserverInit | undefined;
+    const harness = stubEngineEnv(body);
+    const BaseMO = globalThis.MutationObserver;
+    vi.stubGlobal('MutationObserver', class extends BaseMO {
+      override observe(_target: Node, opts?: MutationObserverInit) {
+        observedOpts = opts;
+      }
+    });
+
+    const stop = startAmbientGlassEngine(() => 0);
+    expect(querySpy).toHaveBeenCalledTimes(1);
+    expect(observedOpts?.attributeFilter).not.toContain('aria-expanded');
+    expect(observedOpts?.attributeFilter).not.toContain('disabled');
+    expect(observedOpts?.attributeFilter).not.toContain('aria-disabled');
+
+    // Burst mutations during a menu/accordion opening window must not rescan immediately
+    harness.triggerMutation();
+    vi.advanceTimersByTime(32);
+    harness.triggerMutation();
+    vi.advanceTimersByTime(AMBIENT_RESCAN_DEBOUNCE_MS - 20);
+    expect(querySpy).toHaveBeenCalledTimes(1);
+
+    // After the quiet debounce window + scheduled frame, exactly one coalesced rescan runs
+    vi.advanceTimersByTime(40);
+    expect(querySpy).toHaveBeenCalledTimes(2);
+
+    // Teardown cancels any pending rescan
+    harness.triggerMutation();
+    stop();
+    vi.advanceTimersByTime(AMBIENT_RESCAN_DEBOUNCE_MS + 100);
+    expect(querySpy).toHaveBeenCalledTimes(2);
   });
 });

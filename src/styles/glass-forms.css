@@ -51,16 +51,31 @@
 
   .glass-counter__strip > span { height: 1lh; }
 
-  /* Accordion: animating the grid track needs no height measurement */
+  /* Accordion: clip & disable scroll-anchoring to prevent subpixel jitter and scroller jumps */
   .glass-accordion__body {
     display: grid;
     grid-template-rows: 0fr;
-    transition-property: grid-template-rows;
-    transition-duration: 220ms;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 0;
+    visibility: hidden;
+    overflow: clip;
+    overflow-anchor: none;
+    transition-property: grid-template-rows, opacity, visibility;
+    transition-duration: 220ms, 160ms, 0ms;
+    transition-delay: 0ms, 0ms, 220ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), ease, linear;
   }
 
-  .glass-accordion__body[data-open="true"] { grid-template-rows: 1fr; }
+  .glass-accordion__body > * {
+    min-height: 0;
+    overflow: clip;
+  }
+
+  .glass-accordion__body[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0ms, 20ms, 0ms;
+  }
 
   /* The sun theme rings bare inputs; here the shell already does. */
   html.theme-sun .glass-input input:focus-visible { box-shadow: none; }

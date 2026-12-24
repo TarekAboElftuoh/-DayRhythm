@@ -8,9 +8,35 @@ export interface ScrollAnchorPoint {
   clientY: number;
 }
 
+interface PendingScrollAnchor extends ScrollAnchorPoint {
+  gridHeightPx: number;
+}
+
 export interface GapTapAnchorInput {
   clientY: number;
   detail: number;
+}
+
+export const MIN_SCROLL_COMPENSATION_PX = 2;
+const ACTIVE_OVERLAY_SELECTOR = '[aria-modal="true"], [data-vaul-drawer][data-state="open"], [role="menu"], [role="listbox"]';
+
+export function hasBlockingOverlay(
+  root: Pick<ParentNode, 'querySelector'> | null | undefined = typeof document !== 'undefined' ? document : null
+): boolean {
+  return Boolean(root?.querySelector(ACTIVE_OVERLAY_SELECTOR));
+}
+
+export function shouldCompensateScroll(params: {
+  delta: number;
+  columnHeightPx: number;
+  prevGridHeightPx: number;
+  nextGridHeightPx: number;
+  overlayOpen: boolean;
+}): boolean {
+  if (params.overlayOpen) return false;
+  if (params.columnHeightPx <= 0) return false;
+  if (Math.abs(params.nextGridHeightPx - params.prevGridHeightPx) < 1) return false;
+  return Math.abs(params.delta) >= MIN_SCROLL_COMPENSATION_PX;
 }
 
 /** Pure math: compute the anchor point from a gap tap (or gap top for keyboard activation). */
@@ -62,7 +88,7 @@ export function useGridScrollAnchor(
   yMap: DayYMapper,
   focusRange: FreeWindow | null
 ) {
-  const pendingRef = useRef<ScrollAnchorPoint | null>(null);
+  const pendingRef = useRef<PendingScrollAnchor | null>(null);
   const yMapRef = useRef(yMap);
   yMapRef.current = yMap;
 
@@ -71,8 +97,10 @@ export function useGridScrollAnchor(
       const col = columnRef.current;
       if (!col) return;
       const rect = col.getBoundingClientRect();
+      if (rect.height <= 0) return;
       const map = yMapRef.current;
-      pendingRef.current = computeTapAnchor(rect.top, gapStartMin, map.minToY, map.yToMin, tap);
+      const anchor = computeTapAnchor(rect.top, gapStartMin, map.minToY, map.yToMin, tap);
+      pendingRef.current = { ...anchor, gridHeightPx: map.gridHeightPx };
     },
     [columnRef]
   );
@@ -81,10 +109,13 @@ export function useGridScrollAnchor(
     const col = columnRef.current;
     if (!col) return;
     const rect = col.getBoundingClientRect();
-    const map = yMapRef.current;
+    if (rect.height <= 0) return;
     const bounds = getScrollContainerBounds(findScrollContainer(col));
+    if (rect.bottom <= bounds.top || rect.top >= bounds.bottom) return;
+    const map = yMapRef.current;
     const centerY = (bounds.top + bounds.bottom) / 2;
-    pendingRef.current = computeCenterAnchor(rect.top, map.gridHeightPx, centerY * 2, map.yToMin);
+    const anchor = computeCenterAnchor(rect.top, map.gridHeightPx, centerY * 2, map.yToMin);
+    pendingRef.current = { ...anchor, gridHeightPx: map.gridHeightPx };
   }, [columnRef]);
 
   useLayoutEffect(() => {
@@ -93,12 +124,18 @@ export function useGridScrollAnchor(
     if (!anchor) return;
     const col = columnRef.current;
     if (!col) return;
-    const delta = computeScrollAnchorDelta(
-      col.getBoundingClientRect().top,
-      yMapRef.current.minToY(anchor.minute),
-      anchor.clientY
-    );
-    if (Math.abs(delta) >= 0.5) {
+    const rect = col.getBoundingClientRect();
+    const map = yMapRef.current;
+    const delta = computeScrollAnchorDelta(rect.top, map.minToY(anchor.minute), anchor.clientY);
+    if (
+      shouldCompensateScroll({
+        delta,
+        columnHeightPx: rect.height,
+        prevGridHeightPx: anchor.gridHeightPx,
+        nextGridHeightPx: map.gridHeightPx,
+        overlayOpen: hasBlockingOverlay(),
+      })
+    ) {
       scrollContainerBy(findScrollContainer(col), delta, 'instant');
     }
   }, [focusRange, columnRef]);

@@ -20,7 +20,9 @@ const OPEN_POPOVER = '[aria-expanded="true"], [role="menu"], [role="listbox"]';
 const MODAL_ROOT = '[aria-modal="true"], [data-vaul-drawer]';
 const HERO_SURFACE = '[aria-modal="true"], [data-vaul-drawer], .glass-elevated';
 const AMB_ANIMATIONS = new Set(['dr-amb-sweep-ltr', 'dr-amb-sweep-rtl']);
-const MUTATION_ATTRS = ['class', 'disabled', 'aria-disabled', 'aria-expanded', 'aria-modal', 'data-ambient-glass', 'data-vaul-drawer'];
+const MUTATION_ATTRS = ['class', 'aria-modal', 'data-ambient-glass', 'data-vaul-drawer'];
+export const AMBIENT_RESCAN_DEBOUNCE_MS = 180;
+const RESCAN_IDLE_TIMEOUT_MS = 400;
 const TIER_SPEC: Record<AmbientGlassTier, { gain: number; minMs: number; maxMs: number; weight: number }> = {
   hero: { gain: 1.15, minMs: 3000, maxMs: 3800, weight: 3.0 },
   card: { gain: 1.0, minMs: 2500, maxMs: 3300, weight: 2.0 },
@@ -115,7 +117,8 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
 
   const visibleWidths = new Map<HTMLElement, number>(), observed = new Set<HTMLElement>();
   const active = new Map<HTMLElement, () => void>(), cooldownUntil = new WeakMap<HTMLElement, number>();
-  let lastPickedEl: HTMLElement | null = null, tickTimer: number | null = null, rescanRaf: number | null = null, disposed = false;
+  let lastPickedEl: HTMLElement | null = null, tickTimer: number | null = null, disposed = false;
+  let rescanTimer: number | null = null, rescanRaf: number | null = null, rescanIdle: number | null = null;
 
   const graceMs = () => Math.round(1400 + rng() * 1000);
   const purgeAll = () => {
@@ -142,9 +145,23 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
     for (const el of observed) if (!next.has(el)) { io.unobserve(el); observed.delete(el); visibleWidths.delete(el); }
     for (const el of next) if (!observed.has(el)) { observed.add(el); io.observe(el); }
   };
+  const cancelPendingRescan = () => {
+    if (rescanTimer !== null) { window.clearTimeout(rescanTimer); rescanTimer = null; }
+    if (rescanIdle !== null) { window.cancelIdleCallback?.(rescanIdle); rescanIdle = null; }
+    if (rescanRaf !== null) { window.cancelAnimationFrame(rescanRaf); rescanRaf = null; }
+  };
   const scheduleRescan = () => {
-    if (rescanRaf !== null || disposed) return;
-    rescanRaf = window.requestAnimationFrame(() => { rescanRaf = null; if (!disposed) rescan(); });
+    if (disposed) return;
+    cancelPendingRescan();
+    rescanTimer = window.setTimeout(() => {
+      rescanTimer = null;
+      if (disposed) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        rescanIdle = window.requestIdleCallback(() => { rescanIdle = null; if (!disposed) rescan(); }, { timeout: RESCAN_IDLE_TIMEOUT_MS });
+      } else {
+        rescanRaf = window.requestAnimationFrame(() => { rescanRaf = null; if (!disposed) rescan(); });
+      }
+    }, AMBIENT_RESCAN_DEBOUNCE_MS);
   };
   const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(scheduleRescan) : null;
   mo?.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: MUTATION_ATTRS });
@@ -202,7 +219,7 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
     if (disposed) return;
     disposed = true;
     purgeAll();
-    if (rescanRaf !== null) { window.cancelAnimationFrame(rescanRaf); rescanRaf = null; }
+    cancelPendingRescan();
     io.disconnect(); mo?.disconnect();
     observed.clear(); visibleWidths.clear();
     document.removeEventListener('visibilitychange', onVisibility);
