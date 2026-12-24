@@ -82,13 +82,13 @@ export const PrayerSettingsSection: React.FC<{
 
     <div className="space-y-1.5 pt-1 text-start">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[var(--text-muted)]">سلوك التنبيهات أثناء الصمت</span>
+        <span className="min-w-0 flex-1 text-[var(--text-muted)]">سلوك التنبيهات أثناء الصمت</span>
         <GlassSelect
           label="سلوك التنبيهات أثناء الصمت"
           value={draft.sanctuarySilenceMode ?? 'silent_inbox'}
           options={SILENCE_SELECT_OPTIONS}
           onChange={(mode) => updateDraft((p) => ({ ...p, sanctuarySilenceMode: mode }))}
-          className="min-w-40"
+          className="min-w-36 max-w-[55%] shrink-0"
         />
       </div>
       <p className="dr-phone-meta text-xs text-[var(--text-muted)] leading-relaxed">

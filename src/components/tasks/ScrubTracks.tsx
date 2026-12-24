@@ -33,7 +33,7 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
         className="dr-press dr-press--flat relative flex min-h-11 w-full rounded-xl border-transparent bg-transparent! focus-visible:outline-[var(--dr-aqua)]"
       >
         {QUICK_DATES.map(({ label }, i) => (
-          <div key={label} className={`relative flex min-w-0 items-center justify-center text-center ${i === LAST_DATE_INDEX ? 'flex-[2_1_0%]' : 'flex-1'}`}>
+          <div key={label} className={`relative flex min-w-0 items-center justify-center text-center ${i === LAST_DATE_INDEX ? 'flex-[1.9_1_0%]' : i === 0 ? 'flex-[1.35_1_0%]' : i === LAST_DATE_INDEX - 1 ? 'flex-[1.1_1_0%]' : 'flex-1'}`}>
             {i === index ? (
               <m.span
                 layoutId="task-date-scrub-thumb"
@@ -43,7 +43,7 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
             ) : (
               <span className="absolute inset-y-0 inset-x-0.5 rounded-xl border border-[var(--border-locked)]" />
             )}
-            <span className={`relative whitespace-nowrap dr-phone-meta text-[11px] font-medium leading-snug ${i === index ? 'text-[var(--sun-accent-ink,var(--dr-aqua))]' : 'text-[var(--text-muted)]'}`}>
+            <span className={`relative max-w-full truncate px-1.5 whitespace-nowrap dr-phone-meta text-[11px] font-medium leading-snug ${i === index ? 'text-[var(--sun-accent-ink,var(--dr-aqua))]' : 'text-[var(--text-muted)]'}`}>
               {label}
             </span>
           </div>
@@ -103,16 +103,16 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           </span>
           {scale.wakeMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-1 dr-phone-meta text-xs text-[var(--text-muted)]"
-              style={{ left: `${scale.minToFrac(scale.wakeMin) * 100}%`, transform: 'translateX(4px)' }}
+              className="pointer-events-none absolute bottom-1 whitespace-nowrap dr-phone-meta text-xs text-[var(--text-muted)]"
+              style={{ left: `clamp(6px, ${scale.minToFrac(scale.wakeMin) * 100}%, calc(100% - 44px))`, transform: 'translateX(6px)' }}
             >
               <TimeText value={shortClockAr(scale.wakeMin)} />
             </span>
           )}
           {scale.bedMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-1 dr-phone-meta text-xs text-[var(--text-muted)]"
-              style={{ left: `${scale.minToFrac(scale.bedMin) * 100}%`, transform: 'translateX(calc(-100% - 4px))' }}
+              className="pointer-events-none absolute bottom-1 whitespace-nowrap dr-phone-meta text-xs text-[var(--text-muted)]"
+              style={{ left: `clamp(48px, ${scale.minToFrac(scale.bedMin) * 100}%, calc(100% - 6px))`, transform: 'translateX(calc(-100% - 6px))' }}
             >
               <TimeText value={shortClockAr(scale.bedMin)} />
             </span>

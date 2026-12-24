@@ -42,13 +42,13 @@ export const SleepFastingSection: React.FC<{
     <SettingsCard title="النوم والصيام" topic="sleep">
       <div className="space-y-2 text-start">
         <span className="text-[var(--text-muted)] block">أيام الصيام الأسبوعية</span>
-        <div className="grid grid-cols-7 gap-1">
+        <div className="flex flex-wrap gap-1.5">
           {ARABIC_WEEKDAYS.map((day) => {
             const active = draft.fastingDays.includes(day.id);
             return (
               <button
                 key={day.id} type="button" aria-pressed={active} onClick={() => toggleFastingDay(day.id)}
-                className={`dr-press dr-press--chip min-h-[44px] py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
+                className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] px-2.5 py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
                   active
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                     : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
@@ -107,8 +107,8 @@ export const SleepFastingSection: React.FC<{
 
       <GlassAccordion title="خيارات القيلولة" className="text-start">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-ink dr-phone-meta font-semibold">قيلولة أيام العمل</span>
-            <div className="flex gap-2">
+            <span className="min-w-0 text-ink dr-phone-meta font-semibold">قيلولة أيام العمل</span>
+            <div className="flex flex-wrap gap-2">
               {NAP_POLICIES.map(({ id, label }) => {
                 const active = (draft.workDayNapPolicy ?? 'nap_25') === id;
                 return (

@@ -36,7 +36,7 @@ export const HabitCadencePicker: React.FC<Props> = ({
   upcomingLeadDays, setUpcomingLeadDays,
 }) => (
   <div className="lg:col-start-2 lg:row-start-4">
-    <div className="flex gap-2" role="group" aria-label="التكرار">
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="التكرار">
       {CADENCES.map((c) => (
         <button
           key={c.id}
@@ -47,7 +47,7 @@ export const HabitCadencePicker: React.FC<Props> = ({
             setHabitCadence(c.id);
             if (c.id !== 'daily') requestAnimationFrame(() => group?.scrollIntoView({ block: 'nearest' }));
           }}
-          className={`dr-press dr-press--chip flex-1 min-h-11 px-2 py-2 rounded-xl dr-phone-meta text-xs font-semibold border cursor-pointer transition-colors ${
+          className={`dr-press dr-press--chip flex-1 min-w-[44px] min-h-11 px-2.5 py-2 whitespace-nowrap rounded-xl dr-phone-meta text-xs font-semibold border cursor-pointer transition-colors ${
             habitCadence === c.id
               ? 'bg-[var(--dr-aqua)]/15 border-[var(--dr-aqua)]/50 text-[var(--dr-ink-on-wash)]'
               : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
@@ -81,13 +81,13 @@ export const HabitCadencePicker: React.FC<Props> = ({
             <HabitIntervalPicker days={habitIntervalDays} onChange={setHabitIntervalDays} startIso={habitIntervalStartIso} dayOfMonth={habitDayOfMonth} />
           )}
           <div className="flex items-center justify-between gap-3 pt-1">
-            <span className="dr-phone-meta text-xs font-medium text-ink">تظهر قبل موعدها</span>
+            <span className="min-w-0 flex-1 dr-phone-meta text-xs font-medium text-ink">تظهر قبل موعدها</span>
             <GlassSelect
               label="تظهر قبل موعدها"
               value={String(upcomingLeadDays)}
               options={LEAD_DAY_SELECT_OPTIONS}
               onChange={(id) => setUpcomingLeadDays(Number(id))}
-              className="min-w-32"
+              className="min-w-32 max-w-[52%] shrink-0"
             />
           </div>
         </div>

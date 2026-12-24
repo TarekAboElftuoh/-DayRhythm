@@ -90,11 +90,11 @@ export const AlertsSoundSection: React.FC<{
                       <button
                         type="button"
                         onClick={() => onTriggerTaskAlert?.(meta.labelAr, cat, { isTest: true, bypassSanctuary: true })}
-                        className="dr-press min-h-[44px] flex items-center gap-2 text-ink hover:text-[var(--dr-aqua)] cursor-pointer text-start"
+                        className="dr-press min-h-[44px] min-w-0 flex-1 flex items-center gap-2 text-ink hover:text-[var(--dr-aqua)] cursor-pointer text-start"
                         title="تجربة النغمة"
                       >
-                        <span aria-hidden="true">{meta.icon}</span>
-                        <span className="dr-phone-body font-medium">{meta.labelAr}</span>
+                        <span aria-hidden="true" className="shrink-0">{meta.icon}</span>
+                        <span className="min-w-0 truncate dr-phone-body font-medium">{meta.labelAr}</span>
                         <Volume2 strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                       </button>
                       <GlassSelect
@@ -104,7 +104,7 @@ export const AlertsSoundSection: React.FC<{
                         onChange={(id) =>
                           onUpdateSoundRepeat(cat, id === 'continuous' ? 'continuous' : (Number(id) as SoundRepeatSetting))
                         }
-                        className="min-w-28 font-mono-tabular"
+                        className="min-w-24 max-w-[46%] shrink-0 font-mono-tabular"
                       />
                     </div>
                   );
