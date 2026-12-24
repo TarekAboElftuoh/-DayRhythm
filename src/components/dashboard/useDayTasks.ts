@@ -1,23 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { onSnapshot } from 'firebase/firestore';
 import { auth } from '../../firebase/core';
 import type { DayTask, TaskRolloverMode } from '../../types/rhythm/dayTask';
-import { markGuestDayData, mergeDayTasksById, takeGuestDayData } from './dayTaskSync';
+import { markGuestDayData } from './dayTaskSync';
+import { useDayTasksSync } from './useDayTasksSync';
 import { saveJson } from '../../utils/persistedSetter';
 import {
-  DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch, insertTask, migrateDayTask, normalizeListName, applyRollover,
+  DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch, insertTask, normalizeListName, applyRollover,
   stampTask, toSpircPayload, visibleTasks,
 } from './dayTaskModel';
-import { applySpircTaskDelta, mergeBackupTasks, mergeFirestoreSnapshot, purgeStale } from './dayTaskLww';
+import { applySpircTaskDelta, mergeBackupTasks } from './dayTaskLww';
 import { seedTaskLists } from './dayTaskListSeed';
 import {
-  LS_LISTS, LS_TASKS, clearDirtyTaskIds, dayTaskListsDoc, dayTasksCollection, deleteTaskDoc, initializeCustomListsDoc,
-  loadDirtyTaskIds, loadLists, loadListsSeeded, loadTasks, markListsSeeded, uploadGuestTasks, writeCustomListsDoc, writeTaskDoc,
+  LS_LISTS, LS_TASKS, loadLists, loadListsSeeded, loadTasks, markListsSeeded, writeCustomListsDoc, writeTaskDoc,
 } from './dayTaskStore';
 import { publishDayTask, registerDayTaskSink } from './dayTaskBus';
 import { loadRolloverMode, saveRolloverMode } from './rolloverMode';
-import { spawnNextInstance } from './dayTaskRecurrence';
+import { spawnNextInstance, withdrawNextInstance } from './dayTaskRecurrence';
 
 export type { DayTask, Subtask, TaskPriority } from '../../types/rhythm/dayTask';
 export { DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch, clean, countOpenTasks, insertTask, newId, normalize, sortTasks } from './dayTaskModel';
@@ -96,69 +95,7 @@ export function useDayTasks(todayIso: string) {
     if (res.listsGrew) saveLists(res.nextLists);
     return res.mergedCount;
   }, [commit, saveLists]);
-  // Real-time sync: Firestore is the source of truth once signed in, merged per id by LWW.
-  useEffect(() => {
-    if (!uid) return undefined;
-    // Work done while signed out is merged into the account on the first snapshot, not overwritten.
-    const guest = takeGuestDayData();
-    let tasksLoaded = false, listsLoaded = false, initializing = false, active = true;
-    const finishHydration = () => {
-      if (!tasksLoaded || !listsLoaded) return;
-      hydratedRef.current = true;
-      const pending = pendingBackupRef.current;
-      pendingBackupRef.current = null;
-      if (pending) mergeBackup(pending.rows, pending.lists);
-    };
-    const unsubTasks = onSnapshot(
-      dayTasksCollection(uid),
-      (snap) => {
-        const remote = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
-        if (guest.tasksPending()) {
-          const remoteTasks = remote.map((r) => migrateDayTask(r.data, r.id));
-          const { merged, localOnly } = mergeDayTasksById(remoteTasks, visibleTasks(allRef.current));
-          uploadGuestTasks(uid, localOnly);
-          guest.tasksDone();
-          commit(purgeStale(merged, Date.now()));
-        } else {
-          const { nextAll, resurrectedIdsToDelete, unackedLocalToUpload } = mergeFirestoreSnapshot(
-            allRef.current, remote, Date.now(), loadDirtyTaskIds()
-          );
-          clearDirtyTaskIds(remote.map((r) => r.id));
-          resurrectedIdsToDelete.forEach((id) => deleteTaskDoc(uid, id));
-          unackedLocalToUpload.forEach((t) => writeTaskDoc(uid, t));
-          commit(purgeStale(nextAll, Date.now()));
-        }
-        tasksLoaded = true;
-        finishHydration();
-      },
-      () => { /* offline/permission: keep local cache */ }
-    );
-    const unsubLists = onSnapshot(
-      dayTaskListsDoc(uid),
-      { includeMetadataChanges: true },
-      (snap) => {
-        const data = snap.data();
-        const mergingGuest = guest.listsPending();
-        if (data?.seeded === true && !mergingGuest) {
-          commitLists(seedTaskLists(Array.isArray(data.lists) ? data.lists : [], true));
-          listsLoaded = true;
-          return finishHydration();
-        }
-        if (snap.metadata.fromCache || initializing) return;
-        initializing = true;
-        const current = customListsRef.current;
-        void initializeCustomListsDoc(uid, mergingGuest ? current : []).then((lists) => {
-          if (!active) return;
-          guest.listsDone();
-          if (customListsRef.current === current) commitLists(lists);
-          listsLoaded = true;
-          finishHydration();
-        }).catch(() => { /* Keep the local cache. */ }).finally(() => { initializing = false; });
-      },
-      () => { /* keep local */ }
-    );
-    return () => { active = false; unsubTasks(); unsubLists(); };
-  }, [uid, commit, commitLists, mergeBackup]);
+  useDayTasksSync({ uid, allRef, customListsRef, hydratedRef, pendingBackupRef, commit, commitLists, mergeBackup });
   /** Local user write → Firestore + Spirc. Signed out: local state + localStorage only. */
   const persist = useCallback((t: DayTask) => {
     const u = uidRef.current;
@@ -178,9 +115,12 @@ export function useDayTasks(todayIso: string) {
       spawned = spawnNextInstance(stamped, nextAll, todayIso, now);
       if (spawned) nextAll = insertTask(nextAll, spawned);
     }
+    const withdrawn = prev?.completed && !stamped.completed ? withdrawNextInstance(prev, nextAll, now) : null;
+    if (withdrawn) nextAll = insertTask(nextAll, withdrawn);
     commit(nextAll);
     persist(stamped);
     if (spawned) persist(spawned);
+    if (withdrawn) persist(withdrawn);
   }, [commit, persist, todayIso]);
 
   const patch = useCallback((id: string, changes: Partial<DayTask>) => {

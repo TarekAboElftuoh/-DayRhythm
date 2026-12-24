@@ -21,6 +21,8 @@ import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
 import { HabitYearNote, SuhoorAsk } from '../habits/SuhoorAsk';
 import { draftHabitId, judgeHabitDraft, useHabitYearForm } from '../habits/useHabitYearForm';
 import { LockMergeToggle } from './habitForm/LockMergeToggle';
+import { FormSection } from '../medications/form/FormSection';
+import { habitCloseStep } from './habitForm/habitCloseStep';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { cancelSweep, clearSweepOnEnd, triggerSweep } from '../../hooks/useSweep';
@@ -62,28 +64,30 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     ...scheduleFields, id: draftHabitId(editingHabitId), title: habitTitle, status: 'active', completedDates: [],
     suhoorPolicy: habitSuhoorPolicy, allowOverlapWith: saved?.allowOverlapWith,
   };
-  const draftSnap = JSON.stringify({ title: habitTitle.trim(), scheduleFields, suhoorPolicy: habitSuhoorPolicy });
+  // The typed duration, not today's range gap: that moves with prayer times and is not an edit.
+  const draftSnap = JSON.stringify({ title: habitTitle.trim(), ...scheduleFields, durationMin: habitDurationMin, suhoorPolicy: habitSuhoorPolicy });
   useEffect(() => {
-    if (!habitModalOpen) { setConfirmDiscard(false); return; }
+    if (!habitModalOpen) { initialSnapRef.current = ''; setConfirmDiscard(false); return; }
     initialSnapRef.current = draftSnap;
     setConfirmDiscard(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [habitModalOpen, editingHabitId]);
-  const hasUnsavedChanges = habitModalOpen && initialSnapRef.current !== '' && draftSnap !== initialSnapRef.current;
 
   const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, habitList, habitModalOpen);
   const [suhoorFor, setSuhoorFor] = useState<SaveStatus | null>(null);
-  const attemptClose = (guardDirty = false) => {
-    if (confirmDiscard) { setConfirmDiscard(false); return; }
-    if (suhoorFor) { setSuhoorFor(null); return; }
-    if (guardDirty && hasUnsavedChanges) { setConfirmDiscard(true); return; }
-    setHabitModalOpen(false);
+  // Reads the baseline on call, not at render: an effect sets it after the first open render.
+  const attemptClose = () => {
+    const step = habitCloseStep({ asking: confirmDiscard, suhoorOpen: Boolean(suhoorFor), baseline: initialSnapRef.current, draft: draftSnap });
+    if (step === 'keep-editing') setConfirmDiscard(false);
+    else if (step === 'cancel-suhoor') setSuhoorFor(null);
+    else if (step === 'ask-discard') setConfirmDiscard(true);
+    else setHabitModalOpen(false);
   };
   const attemptCloseRef = useRef(attemptClose);
   attemptCloseRef.current = attemptClose;
   useEffect(() => {
     if (!habitModalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') attemptCloseRef.current(false); };
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') attemptCloseRef.current(); };
     const sweepTimer = window.setTimeout(() => triggerSweep(panelRef.current), 120);
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -92,7 +96,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [habitModalOpen]);
-  useBackPressHandler(habitModalOpen, () => attemptCloseRef.current(false));
+  useBackPressHandler(habitModalOpen, () => attemptCloseRef.current());
   useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin, habitReminderOnly]);
   const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
 
@@ -131,7 +135,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           className={dashSheetBackdrop}
           role="dialog" aria-modal="true" aria-label={isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}
           onPointerDown={(e) => { pressOnBackdropRef.current = e.target === e.currentTarget; }}
-          onClick={() => { if (pressOnBackdropRef.current) attemptClose(true); pressOnBackdropRef.current = false; }}
+          onClick={() => { if (pressOnBackdropRef.current) attemptClose(); pressOnBackdropRef.current = false; }}
         >
           <m.div
             key="habit-modal-panel" ref={panelRef} data-sweep-scope="modal" {...panelMotion}
@@ -145,7 +149,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             <CircleCheck className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
             <span>{isEditing ? 'تعديل العادة' : 'إضافة عادة جديدة'}</span>
           </h2>
-          <ModalCloseButton onClose={() => setHabitModalOpen(false)} />
+          <ModalCloseButton onClose={attemptClose} />
         </div>
 
         {/* Phone: one column. PC: dial beside the controls. */}
@@ -207,6 +211,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
           />
         )}
 
+        <FormSection view={confirmDiscard ? 'discard' : 'footer'}>
         {confirmDiscard ? (
           <div role="alertdialog" aria-label="تجاهل التغييرات غير المحفوظة؟" className="flex flex-wrap items-center gap-2 border-t border-hairline pt-2 pb-4 sm:pb-0">
             <p className="w-full dr-phone-meta text-xs font-medium text-ink">تجاهل التغييرات غير المحفوظة؟</p>
@@ -223,6 +228,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             onDelete={isEditing && onDeleteHabit && editingHabitId ? () => { onDeleteHabit(editingHabitId); setHabitModalOpen(false); } : undefined}
           />
         )}
+        </FormSection>
           </m.div>
         </m.div>
       )}

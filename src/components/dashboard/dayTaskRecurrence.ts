@@ -88,7 +88,8 @@ export function nextOccurrenceIso(rec: TaskRecurrence, baseIso: string, complete
 
 /**
  * Spawn the next instance of a completed recurring task.
- * Checks ALL rows (including tombstones) so deleting the next instance prevents resurrection.
+ * Checks ALL rows (including tombstones) so deleting the next instance prevents resurrection;
+ * only a tombstone left by reopening (`createdAt: 0`) may be spawned again.
  */
 export function spawnNextInstance(
   done: DayTask,
@@ -104,7 +105,10 @@ export function spawnNextInstance(
   const seriesId = done.seriesId ?? done.id;
   const doneSeq = done.seq ?? 0;
   const id = nextInstanceId(done);
-  if (all.some((t) => t.id === id || ((t.seriesId ?? t.id) === seriesId && (t.seq ?? 0) > doneSeq))) return null;
+  const withdrawn = all.find((t) => t.id === id && t.deleted && t.createdAt === 0);
+  if (all.some((t) => t !== withdrawn && (t.id === id || ((t.seriesId ?? t.id) === seriesId && (t.seq ?? 0) > doneSeq)))) return null;
+  // Must be newer than the tombstone it replaces (a tie goes to the delete).
+  const stamp = withdrawn ? Math.max(now, withdrawn.updatedAtMs + 1) : now;
 
   const next: DayTask = {
     id,
@@ -121,8 +125,8 @@ export function spawnNextInstance(
     seq: doneSeq + 1,
     scheduledDate: nextDate,
     dueDate: nextDate,
-    createdAt: now,
-    updatedAtMs: now,
+    createdAt: stamp,
+    updatedAtMs: stamp,
   };
   if (done.emoji) next.emoji = done.emoji;
   if (done.durationMin && done.durationMin > 0) next.durationMin = done.durationMin;
@@ -132,4 +136,15 @@ export function spawnNextInstance(
   if (done.notes) next.notes = done.notes;
   if (done.gridVisibility) next.gridVisibility = done.gridVisibility;
   return next;
+}
+
+/**
+ * Reopening a repeating task takes back the next instance it spawned, unless the user has since
+ * edited or completed it (spawned rows have `updatedAtMs === createdAt`).
+ */
+export function withdrawNextInstance(reopened: DayTask, all: readonly DayTask[], now: number): DayTask | null {
+  const id = nextInstanceId(reopened);
+  const next = all.find((t) => t.id === id);
+  if (!next || next.deleted || next.completed || next.updatedAtMs !== next.createdAt) return null;
+  return { ...next, deleted: true, createdAt: 0, updatedAtMs: Math.max(now, next.updatedAtMs + 1) };
 }

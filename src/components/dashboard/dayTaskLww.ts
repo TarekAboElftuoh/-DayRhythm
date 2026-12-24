@@ -31,7 +31,8 @@ export function applySpircTaskDelta(
       ?? finitePositive(frameTimestampMs)
       ?? (local ? local.updatedAtMs : now);
     const incoming: DayTask = local
-      ? { ...local, deleted: true, updatedAtMs: deleteTs }
+      // `createdAt: 0` marks a reopen withdrawal, which may be spawned again.
+      ? { ...local, deleted: true, updatedAtMs: deleteTs, ...(Reflect.get(payload, 'createdAt') === 0 && { createdAt: 0 }) }
       : { ...migrateDayTask(payload, id), id, deleted: true, updatedAtMs: deleteTs };
     if (!shouldIncomingWin(local, incoming)) return null;
     return insertTask(all, incoming);
@@ -47,13 +48,15 @@ export function applySpircTaskDelta(
  * Firestore snapshot vs local state. Firestore never holds tombstones (hard deleteDoc).
  * Legacy remote docs (no `updatedAtMs`, old writers) win. A newer local tombstone stays and its id is
  * returned for re-deletion. A newer local live copy (Spirc ahead of Firestore) stays. Local live ids
- * missing from remote are dropped; local tombstones are kept until the 30-day purge.
+ * missing from remote are dropped; local tombstones are kept until the 30-day purge. A `fromCache` snapshot
+ * may be partial, so it adds and updates rows but never removes or re-uploads them.
  */
 export function mergeFirestoreSnapshot(
   localAll: DayTask[],
   remoteDocs: RemoteTaskDoc[],
   now: number = Date.now(),
   dirtyIds?: ReadonlySet<string>,
+  fromCache = false,
 ): { nextAll: DayTask[]; resurrectedIdsToDelete: string[]; unackedLocalToUpload: DayTask[] } {
   const local = new Map(localAll.map((t) => [t.id, t] as const));
   const seen = new Set<string>();
@@ -76,7 +79,7 @@ export function mergeFirestoreSnapshot(
   }
   for (const l of localAll) {
     if (seen.has(l.id)) continue;
-    if (l.deleted) {
+    if (l.deleted || fromCache) {
       nextAll.push(l);
     } else if (dirtyIds?.has(l.id)) {
       nextAll.push(l);
