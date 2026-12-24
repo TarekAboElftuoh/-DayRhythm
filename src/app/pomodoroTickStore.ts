@@ -25,18 +25,27 @@ export function getPomodoroTickRemaining(fallbackSec: number): number {
   return currentRemainingSec ?? fallbackSec;
 }
 
-/** Repaints on each second boundary and at once on return; calls `onExpire` one time. */
+const LATE_MS = 5_000;
+const SYNC_GRACE_MS = 3_000;
+
+/** Repaints on each second boundary and at once on return; calls `onExpire` one time. A late expiry waits for sync first. */
 export function runPomodoroClock(onExpire: (endsAtMs: number) => void): () => void {
   if (!anchor) return () => {};
   const { endsAtMs, totalSeconds } = anchor;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let done = false;
+  let expireAtMs: number | null = null;
   const tick = () => {
     if (done) return;
     clearTimeout(timer);
     const left = secondsUntil(endsAtMs, totalSeconds, Date.now());
     publish(left);
     if (left <= 0) {
+      expireAtMs ??= Date.now() - endsAtMs > LATE_MS ? Date.now() + SYNC_GRACE_MS : Date.now();
+      if (Date.now() < expireAtMs) {
+        timer = setTimeout(tick, expireAtMs - Date.now());
+        return;
+      }
       done = true;
       onExpire(endsAtMs);
       return;

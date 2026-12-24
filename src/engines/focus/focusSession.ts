@@ -74,7 +74,7 @@ export function pauseFocusPomodoro(prev: PomodoroState, remainingSeconds: number
   const session = prev.focusSession;
   if (!session || session.phase === 'finished') {
     // A newer stamp lets a paused break reach other devices.
-    const focusSession = session ? { ...session, updatedAtMs: safeNow(nowMs, session.startedAtMs) } : session;
+    const focusSession = session ? { ...session, updatedAtMs: safeNow(nowMs, session.startedAtMs) } : null;
     return { ...prev, remainingSeconds: rem, isRunning: false, endsAtMs: null, focusSession };
   }
   const ts = safeNow(nowMs, session.startedAtMs);
@@ -103,7 +103,7 @@ export function resumeFocusPomodoro(
   const existing = prev.focusSession;
   if (prev.phase !== 'focus') {
     const ts = safeNow(nowMs);
-    const focusSession = existing ? { ...existing, updatedAtMs: ts } : existing;
+    const focusSession = existing ? { ...existing, updatedAtMs: ts } : null;
     return { ...prev, remainingSeconds: rem, isRunning: true, endsAtMs: ts + rem * 1000, focusSession };
   }
   if (!existing || existing.phase === 'finished') {

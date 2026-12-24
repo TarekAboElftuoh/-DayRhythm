@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PomodoroState } from '../types/dayrhythm';
 import { getPomodoroTickRemaining, runPomodoroClock, setPomodoroTickState } from './pomodoroTickStore';
-import { startFocusPomodoro, updateFinishedFocusOutcome } from '../engines/focus/focusSession';
+import { completeFocusPomodoro, pauseFocusPomodoro, startFocusPomodoro, updateFinishedFocusOutcome } from '../engines/focus/focusSession';
 import { livePomodoroRemaining } from '../engines/focus/pomodoroClock';
 import { settleExpiredPomodoro } from '../engines/focus/pomodoroExpiry';
 import { mergeSyncedPomodoro } from '../utils/waveOneSyncFields';
@@ -42,12 +42,36 @@ describe('wall-clock pomodoro', () => {
     const stop = runPomodoroClock(onExpire);
     vi.setSystemTime(T0 + 27 * MIN);
     page.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(1_000);
+    page.dispatchEvent(new Event('visibilitychange'));
+    expect(onExpire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2_000);
     page.dispatchEvent(new Event('visibilitychange'));
     expect(onExpire.mock.calls).toEqual([[T0 + 25 * MIN]]);
     stop();
     const res = settleExpiredPomodoro(running(), T0 + 25 * MIN, T0 + 27 * MIN);
-    expect(res.next.focusSession?.updatedAtMs).toBe(T0 + 25 * MIN);
+    expect(res.next.focusSession?.updatedAtMs).toBe(T0 + 1);
+    expect(res.writeBack).toBeNull();
     expect(livePomodoroRemaining(res.next, T0 + 27 * MIN)).toBe(180);
+  });
+
+  it('drops a late completion when sync cancels the clock first', () => {
+    setPomodoroTickState(running());
+    const onExpire = vi.fn();
+    vi.setSystemTime(T0 + 40 * MIN);
+    runPomodoroClock(onExpire)();
+    vi.advanceTimersByTime(10_000);
+    expect(onExpire).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['pause', () => pauseFocusPomodoro(running(), 900, T0 + 10 * MIN)],
+    ['early finish', () => completeFocusPomodoro(running(), 900, 'partial', T0 + 10 * MIN).next],
+  ] as const)('lets a %s made elsewhere beat a stale automatic completion', (_name, make) => {
+    const other = make();
+    const stale = settleExpiredPomodoro(running(), T0 + 25 * MIN, T0 + 40 * MIN).next;
+    expect(mergeSyncedPomodoro(stale, other)?.focusSession).toEqual(other.focusSession);
+    expect(mergeSyncedPomodoro(other, stale)).toBeUndefined();
   });
 
   it('settles to idle focus when the break also ran out', () => {
