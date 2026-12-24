@@ -77,29 +77,21 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
       )}
 
       {onUpdatePhoneChargeLimit && (
-        <SettingsRow
-          stacked
-          label={
-            <div className="flex items-center justify-between gap-2">
-              <span>حد تنبيه الشحن</span>
-              <GlassButton
-                variant={batteryGuard.bypassChargingLimitPct !== null ? 'pill-active' : 'pill'}
-                size="sm"
-                onClick={() =>
-                  onToggleBypassCharging(
-                    batteryGuard.bypassChargingLimitPct === null ? phoneChargeLimitPct : null
-                  )
-                }
-                aria-pressed={batteryGuard.bypassChargingLimitPct !== null}
-                className="px-2.5 font-bold"
-              >
-                {batteryGuard.bypassChargingLimitPct !== null ? 'تجاوزي نشط' : 'عادي'}
-              </GlassButton>
-            </div>
-          }
-        >
-          <ChargeLimitControl value={phoneChargeLimitPct} onChange={onUpdatePhoneChargeLimit} />
-        </SettingsRow>
+        <>
+          <SettingsRow stacked label="حد تنبيه الشحن">
+            <ChargeLimitControl value={phoneChargeLimitPct} onChange={onUpdatePhoneChargeLimit} />
+          </SettingsRow>
+          <SettingsRow id="bypass-charge-limit-label" label="تجاهل الحد مؤقتًا">
+            <GlassSwitch
+              ariaLabelledBy="bypass-charge-limit-label"
+              checked={batteryGuard.bypassChargingLimitPct !== null}
+              onChange={(checked) =>
+                onToggleBypassCharging(checked ? phoneChargeLimitPct : null)
+              }
+              className="shrink-0"
+            />
+          </SettingsRow>
+        </>
       )}
 
       {quietMode !== 'normal' && (
@@ -142,7 +134,7 @@ export const PhoneGpsCard: React.FC<PhoneGpsCardProps> = ({
   <SettingsGroup title="توحيد GPS مع الكمبيوتر" topic="location">
     <SettingsRow
       stacked
-      label={activeLocation?.nameAr || 'جاري تحديد الموقع...'}
+      label={activeLocation?.nameAr || 'جارٍ تحديد الموقع...'}
       hint={
         activeLocation ? (
           <bdi dir="ltr" className="font-mono-tabular">
@@ -164,7 +156,7 @@ export const PhoneGpsCard: React.FC<PhoneGpsCardProps> = ({
         >
           <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${gpsSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>
-            {gpsSyncing ? 'جاري قراءة GPS...' : 'تحديث الموقع'}
+            {gpsSyncing ? 'جارٍ قراءة GPS...' : 'تحديث الموقع'}
           </span>
         </GlassButton>
       )}

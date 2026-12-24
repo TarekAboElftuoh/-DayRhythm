@@ -14,6 +14,7 @@ import type { MobilePreviewViewProps } from './types';
 import { PersistentCountdownToggleCard } from './PersistentCountdownToggleCard';
 import { GlassSelect } from '../ui/GlassSelect';
 import { GlassSwitch } from '../ui/GlassSwitch';
+import { SettingsRow } from '../ui/SettingsGroup';
 
 const LEAD_MINUTE_OPTIONS: ReadonlyArray<{ id: string; label: string }> = [
   { id: '5', label: '5 د' },
@@ -123,27 +124,26 @@ export const LiveAlertsSection: React.FC<{
                 />
               </div>
 
-              <label
-                htmlFor="live-alerts-charging-switch"
-                className="glass-card flex min-h-[44px] items-center justify-between gap-3 rounded-xl border border-hairline px-3 py-3 text-start cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <div id="live-alerts-charging-label" className="text-xs font-semibold text-ink flex items-center gap-2">
-                    <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-                    <span>إظهار كبسولة الشحن المباشرة</span>
-                  </div>
-                  <div className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-                    تعرض نسبة البطارية والوقت المتبقي في شريط الحالة أثناء الشحن
-                  </div>
-                </div>
-                <GlassSwitch
-                  id="live-alerts-charging-switch"
-                  ariaLabelledBy="live-alerts-charging-label"
-                  checked={showChargingPill}
-                  onChange={(checked) => onUpdateDeviceSettings({ liveAlertsShowCharging: checked })}
-                  className="shrink-0"
-                />
-              </label>
+              <div className="border-t border-[var(--border-locked)] pt-1">
+                <SettingsRow
+                  id="live-alerts-charging-label"
+                  label={
+                    <span className="flex items-center gap-2">
+                      <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+                      <span>إظهار كبسولة الشحن المباشرة</span>
+                    </span>
+                  }
+                  hint="تعرض نسبة البطارية والوقت المتبقي في شريط الحالة أثناء الشحن"
+                >
+                  <GlassSwitch
+                    id="live-alerts-charging-switch"
+                    ariaLabelledBy="live-alerts-charging-label"
+                    checked={showChargingPill}
+                    onChange={(checked) => onUpdateDeviceSettings({ liveAlertsShowCharging: checked })}
+                    className="shrink-0"
+                  />
+                </SettingsRow>
+              </div>
             </div>
           </m.div>
         )}

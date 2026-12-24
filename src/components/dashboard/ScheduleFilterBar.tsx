@@ -9,6 +9,7 @@ import { ScheduleToolbarSlot } from './ScheduleToolbarSlot';
 import { TimeText } from '../ui/TimeText';
 import { SegmentPill } from '../ui/SegmentedTabs';
 import { haptic } from '../../services/hapticBridge';
+import { FormSection } from '../medications/form/FormSection';
 
 interface Props {
   d: DashboardController;
@@ -94,7 +95,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
         </div>
       </div>
 
-      {showTrash && deletedBlocks.length > 0 && (
+      <FormSection show={showTrash && deletedBlocks.length > 0} size={deletedBlocks.length}>
         <div className="mt-3 rounded-xl border border-hairline bg-well sun:bg-[var(--bg-surface)] p-3">
           <div className="flex items-center justify-between mb-2">
             <span className="dr-phone-meta text-xs font-semibold text-ink">محذوفات اليوم</span>
@@ -102,15 +103,16 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
           </div>
           <div className="flex flex-wrap gap-2">
             {deletedBlocks.map((b) => (
-              <GlassButton key={b.id} size="sm" onClick={() => onRestoreBlock(b.id)}>
+              <GlassButton key={b.id} size="sm" className="min-h-[44px] max-w-full min-w-0" onClick={() => onRestoreBlock(b.id)}>
                 <FluentEmoji emoji={b.emojiPair} size={16} />
-                <TimeText className="font-mono-tabular text-[var(--text-muted)]" value={formatMinutes12h(b.startMin, language)} />
-                <RotateCcw strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+                <span className="truncate max-w-[120px]">{language === 'en' ? (b.categoryEn || b.categoryAr) : b.categoryAr}</span>
+                <TimeText className="shrink-0 font-mono-tabular text-[var(--text-muted)]" value={formatMinutes12h(b.startMin, language)} />
+                <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               </GlassButton>
             ))}
           </div>
         </div>
-      )}
+      </FormSection>
     </>
   );
 };
