@@ -137,6 +137,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onPause() {
         isInForeground = false;
+        ForegroundVoiceHost.paused(this);
         ambientLight.stop();
         DayRhythmJsBridge.applyHighRefreshHint(this, false);
         super.onPause();
@@ -211,13 +212,11 @@ public class MainActivity extends ComponentActivity {
         }
         try {
             startService(new Intent(this, DayRhythmSyncService.class).setAction(DayRhythmSyncService.ACTION_RECONNECT_WS));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
+        ForegroundVoiceHost.resumed(this);
     }
 
-    BatteryTelemetry batteryTelemetry() {
-        return battery;
-    }
+    BatteryTelemetry batteryTelemetry() { return battery; }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {

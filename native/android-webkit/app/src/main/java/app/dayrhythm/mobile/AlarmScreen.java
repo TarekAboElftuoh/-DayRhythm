@@ -46,10 +46,19 @@ final class AlarmScreen {
         return !fullScreenAllowed && (overlay || foreground);
     }
 
+    /** Android opens the card itself only with the permission and a visible, high-importance alarm channel. */
+    static boolean systemOpensCard(boolean permission, int channelImportance) {
+        return permission && channelImportance >= android.app.NotificationManager.IMPORTANCE_HIGH;
+    }
+
     static boolean needsFallback(Context context) {
         android.app.NotificationManager nm = context.getSystemService(android.app.NotificationManager.class);
-        return Build.VERSION.SDK_INT >= 34 && nm != null && direct(nm.canUseFullScreenIntent(),
-                android.provider.Settings.canDrawOverlays(context), MainActivity.isInForeground);
+        boolean permission = Build.VERSION.SDK_INT < 34 || nm == null || nm.canUseFullScreenIntent();
+        // IMPORTANCE_NONE also means notifications are off for the whole app.
+        boolean system = systemOpensCard(permission, AlarmNotifier.channelImportance(context, false));
+        boolean launch = direct(system, android.provider.Settings.canDrawOverlays(context), MainActivity.isInForeground);
+        if (!system && !launch) VoiceExit.NO_ACTIVITY.log("lock");
+        return launch;
     }
 
     static android.os.Bundle launchOptions() {
@@ -134,7 +143,8 @@ final class AlarmScreen {
             fsIntent.putExtra(EXTRA_FUSION, fusionJson != null ? fusionJson : "");
 
             context.startActivity(fsIntent);
-        } catch (Exception ignored) {
+        } catch (Exception refused) {
+            VoiceExit.NO_ACTIVITY.log("launch");
             handoff(notifId);
         }
     }

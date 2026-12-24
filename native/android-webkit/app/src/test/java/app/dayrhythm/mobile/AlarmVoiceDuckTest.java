@@ -46,7 +46,7 @@ public class AlarmVoiceDuckTest {
             }
         };
         AlarmVoiceSession session = new AlarmVoiceSession(9, FIRED, new AtomicBoolean(), () -> now,
-                command -> eligible, line -> {}, () -> {});
+                command -> eligible ? null : VoiceExit.KIND, line -> {}, () -> {});
         assertTrue(session.open(mic));
         assertNull(session.listen(engine, new byte[]{1}, lower -> {
             assertNotEquals("no repeated call", low, lower);

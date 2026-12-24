@@ -22,6 +22,16 @@ public class BatchOneTest {
         assertTrue(AlarmScreen.direct(false, false, true));
     }
 
+    @Test public void hiddenAlarmChannelFallsBackToTheCard() {
+        for (int importance : new int[]{0, 1, 2, 3}) { // off, or lowered below high
+            assertFalse(AlarmScreen.systemOpensCard(true, importance));
+            assertTrue(AlarmScreen.direct(AlarmScreen.systemOpensCard(true, importance), true, false));
+            assertFalse("Android blocks it", AlarmScreen.direct(AlarmScreen.systemOpensCard(true, importance), false, false));
+        }
+        assertTrue(AlarmScreen.systemOpensCard(true, 4));
+        assertFalse(AlarmScreen.systemOpensCard(false, 4));
+    }
+
     @Test public void runtimeResultsNeverConsumeSettingsPrompts() {
         assertNull(AndroidPermissionsHelper.visitedKey(201));
         assertNull(AndroidPermissionsHelper.visitedKey(202));

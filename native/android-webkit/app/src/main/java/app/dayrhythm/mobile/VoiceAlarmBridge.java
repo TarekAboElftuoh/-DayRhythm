@@ -42,7 +42,10 @@ final class VoiceAlarmBridge implements Application.ActivityLifecycleCallbacks {
 
     static void attach(Activity activity, WebView web) {
         try {
-            if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                VoiceExit.BRIDGE.log("webview");
+                return;
+            }
             VoiceAlarmBridge bridge = new VoiceAlarmBridge(activity, web);
             WebViewCompat.addWebMessageListener(web, "DayRhythmVoice",
                     Collections.singleton("https://" + MainActivity.APP_HOST),
@@ -54,6 +57,7 @@ final class VoiceAlarmBridge implements Application.ActivityLifecycleCallbacks {
             activity.getApplication().registerActivityLifecycleCallbacks(bridge);
         } catch (RuntimeException | LinkageError ignored) {
             // WebView without listener support keeps the card hidden.
+            VoiceExit.BRIDGE.log("attach");
         }
     }
 
@@ -119,11 +123,15 @@ final class VoiceAlarmBridge implements Application.ActivityLifecycleCallbacks {
                 }
                 default -> {
                     if (model != ModelState.READY || !"granted".equals(permission())) {
+                        (model != ModelState.READY ? VoiceExit.MODEL : VoiceExit.PERMISSION).log("enroll");
                         emit("failed");
                         return;
                     }
                     switch (op) {
-                        case "enroll.start" -> enrollment.start(new VoiceprintStore(app));
+                        case "enroll.start" -> {
+                            AlarmVoiceHub.stop(-1);
+                            enrollment.start(new VoiceprintStore(app));
+                        }
                         case "enroll.record" -> enrollment.record(
                                 Command.valueOf(msg.getString("command").toUpperCase(Locale.ROOT)));
                         case "enroll.finish" -> enrollment.finish();
@@ -131,6 +139,7 @@ final class VoiceAlarmBridge implements Application.ActivityLifecycleCallbacks {
                 }
             }
         } catch (Exception | LinkageError ignored) {
+            VoiceExit.ERROR.log("bridge");
             if (model == ModelState.DOWNLOADING) model = ModelState.ERROR;
             emit("failed");
         }

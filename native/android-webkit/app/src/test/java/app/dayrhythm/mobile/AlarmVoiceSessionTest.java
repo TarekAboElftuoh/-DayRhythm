@@ -40,7 +40,8 @@ public class AlarmVoiceSessionTest {
     }
 
     private AlarmVoiceSession session() {
-        return new AlarmVoiceSession(9, 1000, action, () -> now, this::allowed, text -> line = text, () -> {});
+        return new AlarmVoiceSession(9, 1000, action, () -> now,
+                command -> allowed(command) ? null : VoiceExit.KIND, text -> line = text, () -> {});
     }
 
     @After public void close() { AlarmVoiceHub.stop(-1); }

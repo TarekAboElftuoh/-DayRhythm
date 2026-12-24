@@ -68,6 +68,7 @@ public class AlarmActivity extends Activity {
 
     private boolean claim() {
         if (isFinishing() || !action.compareAndSet(false, true)) return false;
+        ForegroundVoiceHost.handled(this);
         stopVoice();
         return true;
     }

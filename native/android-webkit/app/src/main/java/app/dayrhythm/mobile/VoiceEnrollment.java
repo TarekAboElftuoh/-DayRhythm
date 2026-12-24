@@ -47,6 +47,9 @@ final class VoiceEnrollment {
         AlarmVoiceEngine engine();
     }
 
+    /** One microphone: an alert must not listen while words are being recorded. */
+    static volatile boolean running;
+
     private final Inputs inputs;
     private final Executor worker, ui;
     private final Consumer<String> update;
@@ -77,12 +80,14 @@ final class VoiceEnrollment {
         cancel();
         store = target;
         run = new Samples();
+        running = true;
         update.accept(null);
     }
 
     void cancel() {
         Samples old = run;
         run = null;
+        running = false;
         phase = "idle";
         AlarmVoiceSession.closeMic(mic.getAndSet(null));
         if (old != null) worker.execute(old::wipe);

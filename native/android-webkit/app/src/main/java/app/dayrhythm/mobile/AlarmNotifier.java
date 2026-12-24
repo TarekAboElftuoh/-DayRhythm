@@ -124,6 +124,8 @@ final class AlarmNotifier {
         // Keep ringing alerts addressable even if Android suppressed the notification.
         String key = QuickActionProcessor.fusionOccurrenceKey(fusion);
         ActiveAlertStore.put(context, notifId, new AlertIdentity(key, alarmId, kind, medId));
+        ForegroundVoiceHost.offer(context, ForegroundVoiceHost.putAlert(new Intent(), notifId, alarmId, kind, title, body,
+                medId, doseTime, snoozeMin, fusion), fullScreen, silent);
     }
 
     private static void post(NotificationManager nm, Context context, int notifId, String alarmId, String kind,
@@ -143,11 +145,9 @@ final class AlarmNotifier {
                 .putExtra(EXTRA_TITLE, title).putExtra(EXTRA_BODY, body).putExtra(EXTRA_SNOOZE_MIN, snoozeMin);
         PendingIntent snoozePi = PendingIntent.getBroadcast(context, notifId + 200_000, snoozeIntent, PI_FLAGS);
 
-        Intent fsIntent = new Intent(context, AlarmActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)
-                .putExtra(EXTRA_NOTIF_ID, notifId).putExtra(EXTRA_ALARM_ID, alarmId).putExtra(EXTRA_KIND, kind)
-                .putExtra(EXTRA_TITLE, title).putExtra(EXTRA_BODY, body).putExtra(EXTRA_MED_ID, medId)
-                .putExtra(EXTRA_DOSE_TIME, doseTime).putExtra(EXTRA_SNOOZE_MIN, snoozeMin).putExtra(EXTRA_FUSION, fusion);
+        Intent fsIntent = ForegroundVoiceHost.putAlert(new Intent(context, AlarmActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION),
+                notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fusion);
         PendingIntent fullScreenPi = PendingIntent.getActivity(context, notifId + 300_000, fsIntent, PI_FLAGS, AlarmScreen.launchOptions());
 
         Intent dismissIntent = baseActionIntent(context, ACTION_DISMISS, notifId, alarmId, kind, medId, "", fusion);
