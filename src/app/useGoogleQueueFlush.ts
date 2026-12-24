@@ -5,6 +5,7 @@ import type { CalendarActionProposal, CalendarExecutionResult } from '../types/d
 import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { workspaceActionCopy as copy } from './workspaceActionCopy';
+import { calendarQueueOp, repairLegacyCalendarQueue } from './coalesceCalendarQueue';
 import {
   type FailedGoogleOp,
   getErrorHttpStatus,
@@ -32,7 +33,7 @@ export interface UseGoogleQueueFlushParams {
   setFailedGoogleOps: React.Dispatch<React.SetStateAction<FailedGoogleOp[]>>;
   executeCalendarActionsNow: (
     actions: CalendarActionProposal[],
-    options?: { isUndoRestore?: boolean; alreadyResolved?: boolean; silent?: true }
+    options?: { alreadyResolved?: boolean; canWrite?: () => boolean; onWriteAttempt?: () => void }
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
@@ -41,17 +42,18 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
   const [isFlushingGoogleOps, setIsFlushingGoogleOps] = useState(false);
   const [pendingQueueError, setPendingQueueError] = useState('');
   const flushingQueueRef = useRef(false);
+  const inFlightOpId = useRef<string | null>(null);
 
   const flushQueue = useCallback(async (options?: { force?: boolean; retryNow?: boolean }): Promise<FlushOutcome> => {
     if (!p.authUser || p.needsAuth) return { synced: 0, failed: 0, stopReason: 'auth' };
     if (flushingQueueRef.current) return { synced: 0, failed: 0, stopReason: 'busy' };
-    if (navigator.onLine === false) return { synced: 0, failed: 0, stopReason: 'offline' };
+    const isOffline = () => navigator.onLine === false;
+    if (isOffline()) return { synced: 0, failed: 0, stopReason: 'offline' };
 
     const pending = readGoogleOfflineQueue();
-    const queue = pending.filter(
-      (op) => op.kind === 'calendar' && Array.isArray(op.actions) && op.actions.length > 0
-    );
-    if (queue.length !== pending.length) {
+    const calendarOps = pending.filter((op) => calendarQueueOp(op) && op.actions.length > 0);
+    const queue = repairLegacyCalendarQueue(calendarOps);
+    if (queue !== calendarOps || queue.length !== pending.length) {
       writeGoogleOfflineQueue(queue);
       p.setQueuedGoogleOpsCount(queue.length);
     }
@@ -79,12 +81,31 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
       // while this runs are sent in the same pass.
       const tried = new Set<string>();
       for (;;) {
-        const op = readGoogleOfflineQueue().find((q) => q.kind === 'calendar' && !tried.has(q.id));
-        if (!op) break;
+        if (isOffline()) { stopReason = 'offline'; break; }
+        let current = readGoogleOfflineQueue();
+        const op = current.find((q) => calendarQueueOp(q) && !tried.has(q.id));
+        if (!op || !calendarQueueOp(op)) break;
+        const hasCreate = op.actions.some((a) => a.operation === 'create');
+        // Each insert must still be cancellable while earlier writes are waiting on Google.
+        if (hasCreate && op.actions.length > 1) {
+          current = current.flatMap((q) => q === op
+            ? op.actions.map((a) => ({ ...op, id: `q_${crypto.randomUUID()}`, actions: [a] }))
+            : [q]);
+          writeGoogleOfflineQueue(current);
+          p.setQueuedGoogleOpsCount(current.length);
+          continue;
+        }
         tried.add(op.id);
+        inFlightOpId.current = op.id;
         try {
-          await p.executeCalendarActionsNow(op.actions as CalendarActionProposal[], { alreadyResolved: true });
-          done += 1;
+          const canWrite = hasCreate ? () => readGoogleOfflineQueue().some((q) => q.id === op.id) : undefined;
+          const onWriteAttempt = op.createAttempted === false ? () => {
+            const latest = readGoogleOfflineQueue();
+            writeGoogleOfflineQueue(latest.map((q) => q.id === op.id ? { ...q, createAttempted: true } : q));
+          } : undefined;
+          const result = await p.executeCalendarActionsNow(op.actions, canWrite
+            ? { alreadyResolved: true, canWrite, onWriteAttempt } : { alreadyResolved: true });
+          if (result.googleSynced) done += 1;
           const rest = readGoogleOfflineQueue().filter((q) => q.id !== op.id);
           writeGoogleOfflineQueue(rest);
           p.setQueuedGoogleOpsCount(rest.length);
@@ -93,11 +114,14 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
           if (isNetworkFailure(err)) { stopReason = 'network'; break; }
           if (isAuthFailure(err) || status === 401) { stopReason = 'auth'; break; }
           if (status === 429 || (status !== undefined && status >= 500)) { stopReason = 'network'; break; }
-          const rest = readGoogleOfflineQueue().filter((q) => q.id !== op.id);
+          const pending = readGoogleOfflineQueue();
+          const rejected = pending.find((q) => q.id === op.id);
+          if (!rejected) continue;
+          const rest = pending.filter((q) => q.id !== op.id);
           writeGoogleOfflineQueue(rest);
           p.setQueuedGoogleOpsCount(rest.length);
           const failedEntry: FailedGoogleOp = {
-            ...op,
+            ...rejected,
             status: status ?? 0,
             errorMessage: err instanceof Error && err.message ? err.message : `خطأ ${status ?? 0}`,
             failedAtMs: Date.now(),
@@ -112,6 +136,7 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
       if (stopReason === 'none') setPendingQueueError('');
       return { synced: done, failed, stopReason };
     } finally {
+      inFlightOpId.current = null;
       flushingQueueRef.current = false;
       setIsFlushingGoogleOps(false);
     }
@@ -174,5 +199,5 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
     else setPendingQueueError('');
   }, [flushQueue, p.onReconnectGoogle]);
 
-  return { flushQueue, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps };
+  return { flushQueue, inFlightOpId, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps };
 }

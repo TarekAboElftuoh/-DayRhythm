@@ -30,6 +30,8 @@ export interface CalendarActionProposal {
   eventId?: string;
   calendarId?: string;
   title: string;
+  /** A timeline move changes the time without writing back a potentially stale title. */
+  preserveTitle?: true;
   dateIso?: string;
   startTime24?: string;
   /** Relative start ("in 5 minutes"): the app turns it into dateIso/startTime24 from its own clock. */

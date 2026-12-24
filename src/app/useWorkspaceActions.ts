@@ -17,12 +17,12 @@ import { toastWriteError } from './googleWriteToken';
 import { useDayTaskActionExecutor } from './useDayTaskActionExecutor';
 import { useGoogleQueueFlush } from './useGoogleQueueFlush';
 import { withClientEventIds } from './calendarWriteTransport';
+import { coalesceCalendarQueue, hasQueuedCalendarTarget, resolveLegacyQueuedTarget } from './coalesceCalendarQueue';
 import { getCalendarAccessToken } from '../services/googleCalendarAuth';
 import {
   type FailedGoogleOp,
   isAuthFailure,
   isNetworkFailure,
-  type QueuedGoogleOp,
   readGoogleFailedEdits,
   readGoogleOfflineQueue,
   resolveCalendarActionTargets,
@@ -46,7 +46,7 @@ export interface UseWorkspaceActionsParams {
   setLastDeletedWorkspaceItem: React.Dispatch<React.SetStateAction<DeletedWorkspaceSnapshot | null>>;
   executeCalendarActionsNow: (
     actions: CalendarActionProposal[],
-    options?: { isUndoRestore?: boolean; alreadyResolved?: boolean; silent?: true }
+    options?: { isUndoRestore?: boolean; alreadyResolved?: boolean; silent?: true; canWrite?: () => boolean; onWriteAttempt?: () => void }
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
@@ -55,7 +55,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
   const [queuedGoogleOpsCount, setQueuedGoogleOpsCount] = useState<number>(() => readGoogleOfflineQueue().length);
   const [failedGoogleOps, setFailedGoogleOps] = useState<FailedGoogleOp[]>(() => readGoogleFailedEdits());
 
-  const { flushQueue, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps } = useGoogleQueueFlush({
+  const { flushQueue, inFlightOpId, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps } = useGoogleQueueFlush({
     authUser: p.authUser,
     needsAuth: p.needsAuth,
     googleLinkState: p.googleLinkState,
@@ -67,53 +67,59 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     showToast: p.showToast,
   });
 
-  const queueGoogleOp = useCallback(
-    (kind: QueuedGoogleOp['kind'], actions: QueuedGoogleOp['actions'], reason: 'offline' | 'auth' = 'offline') => {
-      const next = [
-        ...readGoogleOfflineQueue(),
-        { id: `q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, kind, actions, createdAtMs: Date.now() },
-      ];
-      writeGoogleOfflineQueue(next);
-      setQueuedGoogleOpsCount(next.length);
-      p.showToast(copy.queued[reason]);
-    },
-    [p.showToast]
-  );
-
   const handleExecuteCalendarActions = useCallback(
     async (
       actions: CalendarActionProposal[],
       options?: { isUndoRestore?: boolean; silent?: true }
     ): Promise<{ googleSynced: boolean; results: CalendarExecutionResult[]; queued?: boolean }> => {
       if (actions.length === 0) return { googleSynced: false, results: [] };
-      const queueNow = (reason: 'offline' | 'auth', retryNow = false) => {
-        queueGoogleOp('calendar', resolved, reason);
-        p.setCalendarEvents((prev) => applyQueuedCalendarActions(prev, resolved, p.activeTimeZone));
-        void flushQueue({ force: true, retryNow });
-        return { googleSynced: false, results: [], queued: true };
-      };
-      if (options?.silent) return serializeCalendarPatches(actions, () =>
-        p.executeCalendarActionsNow(actions, { ...options, alreadyResolved: true }));
-      const resolved = withClientEventIds(options?.isUndoRestore
+      const prepared = withClientEventIds(options?.isUndoRestore || options?.silent
         ? actions
         : resolveCalendarActionTargets(resolveRelativeCalendarStarts(actions, p.activeTimeZone), p.calendarEvents));
-      if (navigator.onLine === false) return queueNow('offline');
-      // The link state can lag behind a token that already works, so only a missing token queues the edit.
-      if (p.googleLinkState !== 'online' && !getCalendarAccessToken()) return queueNow('auth', true);
-      // An older edit of the same event still waits: keep the order, or it would overwrite this one.
-      const ids = new Set(resolved.flatMap((a) => a.eventId ?? []));
-      if (ids.size > 0 && readGoogleOfflineQueue().some((op) => op.kind === 'calendar' &&
-        (op.actions as CalendarActionProposal[]).some((a) => a.eventId && ids.has(a.eventId)))) return queueNow('auth', true);
-      try {
-        return await p.executeCalendarActionsNow(resolved, { ...options, alreadyResolved: true });
-      } catch (err: unknown) {
-        if (isNetworkFailure(err)) return queueNow('offline');
-        if (isAuthFailure(err)) return queueNow('auth');
-        toastWriteError(err, p.showToast);
-        throw err;
-      }
+      const queueNow = (reason: 'offline' | 'auth', retryNow = false, writeAttempted = false) => {
+        const queue = readGoogleOfflineQueue();
+        const resolved = prepared.map((a) => resolveLegacyQueuedTarget(queue, a));
+        const next = coalesceCalendarQueue(queue, {
+          id: `q_${crypto.randomUUID()}`, kind: 'calendar', actions: resolved, createdAtMs: Date.now(), createAttempted: writeAttempted,
+        }, inFlightOpId.current);
+        writeGoogleOfflineQueue(next);
+        setQueuedGoogleOpsCount(next.length);
+        p.setCalendarEvents((prev) => {
+          const events = prev.map((event) => {
+            const index = prepared.findIndex((a) => a.eventId === event.id &&
+              (a.calendarId || 'primary') === (event.calendarId || 'primary'));
+            const id = resolved[index]?.eventId;
+            return id && id !== event.id ? { ...event, id } : event;
+          });
+          return applyQueuedCalendarActions(events, resolved, p.activeTimeZone);
+        });
+        if (!options?.silent && next.length > 0) p.showToast(copy.queued[reason]);
+        if (reason === 'offline' || retryNow || writeAttempted) void flushQueue({ force: true, retryNow });
+        return { googleSynced: false, results: [], queued: true };
+      };
+      const hasPendingTarget = () => {
+        const queue = readGoogleOfflineQueue();
+        return hasQueuedCalendarTarget(queue, prepared.map((a) => resolveLegacyQueuedTarget(queue, a)));
+      };
+      return serializeCalendarPatches(prepared, async () => {
+        if (navigator.onLine === false) return queueNow('offline');
+        // The link state can lag behind a token that already works.
+        if (p.googleLinkState !== 'online' && !getCalendarAccessToken()) return queueNow('auth', true);
+        if (hasPendingTarget()) return queueNow('auth', true);
+        let writeAttempted = false;
+        try {
+          return await p.executeCalendarActionsNow(prepared, {
+            ...options, alreadyResolved: true, onWriteAttempt: () => { writeAttempted = true; },
+          });
+        } catch (err: unknown) {
+          if (isNetworkFailure(err)) return queueNow('offline', false, writeAttempted);
+          if (isAuthFailure(err)) return queueNow('auth', false, writeAttempted);
+          if (!options?.silent) toastWriteError(err, p.showToast);
+          throw err;
+        }
+      });
     },
-    [p.activeTimeZone, p.calendarEvents, p.executeCalendarActionsNow, p.googleLinkState, p.setCalendarEvents, p.showToast, queueGoogleOp, flushQueue]
+    [p.activeTimeZone, p.calendarEvents, p.executeCalendarActionsNow, p.googleLinkState, p.setCalendarEvents, p.showToast, inFlightOpId, flushQueue]
   );
 
   const executeDayTaskActions = useDayTaskActionExecutor(p.dayTasks);

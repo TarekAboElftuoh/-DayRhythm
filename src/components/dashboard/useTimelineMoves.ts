@@ -53,7 +53,7 @@ export function useTimelineMoves({
   showToast?: (message: string, tone: 'warning') => void;
   onExecuteCalendarActions: (
     actions: CalendarActionProposal[], options?: { silent?: true }
-  ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
+  ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[]; queued?: boolean }>;
 }) {
   // Local moves are keyed by date, so editing one day never shifts the same block on another.
   const keyOf = (id: string) => localMoveKey(targetDate, id);
@@ -101,6 +101,7 @@ export function useTimelineMoves({
               eventId: item.scheduleBlock.googleEventId,
               calendarId: item.scheduleBlock.googleCalendarId,
               title: item.title,
+              preserveTitle: true,
               dateIso: targetDate,
               startTime24: item.suggestedSlot.time24,
               durationMinutes: item.durationMin,
@@ -141,7 +142,7 @@ export function useTimelineMoves({
   ) => {
     try {
       const result = await onExecuteCalendarActions(actions, { silent: true });
-      if (!result.googleSynced) throw new Error('Calendar move was not synced');
+      if (!result.googleSynced && !result.queued) throw new Error('Calendar move was not synced');
       clearAutoPlacedFor(ids, starts, durations);
     } catch {
       showToast?.('تم نقل الموعد محلياً وتعذرت مزامنته مع Google Calendar', 'warning');
@@ -174,7 +175,7 @@ export function useTimelineMoves({
     try {
       await syncCalendarMoves([{
         operation: 'update', eventId: block.googleEventId, calendarId: block.googleCalendarId,
-        title: item.title, dateIso: targetDate, startTime24: slot.time24, durationMinutes: item.durationMin,
+        title: item.title, preserveTitle: true, dateIso: targetDate, startTime24: slot.time24, durationMinutes: item.durationMin,
       }], [block.id], { [key]: slot.startMin }, { [key]: item.durationMin });
     } finally {
       setIsSyncingAutoPlace(false);
@@ -200,12 +201,11 @@ export function useTimelineMoves({
         operation: 'update', eventId, calendarId: item.googleCalendarId ?? item.scheduleBlock?.googleCalendarId,
         title, description: details.description,
       }], { silent: true });
-      if (result.googleSynced) return true;
+      if (result.googleSynced || result.queued) return true;
     } catch { /* the editor can retry the same draft */ }
     showToast?.('تعذر تحديث تفاصيل الموعد في Google Calendar', 'warning');
     return false;
   };
-
   /** Skips the habit's occurrence on the edited day; other days are untouched. */
   const skipHabitOnTargetDate = (habit: DynamicHabit) => {
     if (!onUpdateHabit) return;

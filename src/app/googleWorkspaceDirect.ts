@@ -69,7 +69,7 @@ export async function executeCalendarDirect(
       const created = (await r.json()) as { id?: string; htmlLink?: string };
       directResults.push({ operation: 'create', title: act.title, status: 'created', id: created.id, htmlLink: created.htmlLink });
     } else if ((act.operation === 'update' || act.operation === 'shift') && act.eventId) {
-      const body: Record<string, unknown> = { summary: act.title };
+      const body: Record<string, unknown> = act.preserveTitle ? {} : { summary: act.title };
       if (act.description !== undefined) body.description = act.description;
       if (act.dateIso && act.startTime24) {
         const { startDateTime, endDateTime } = computeEventRangeInTimeZone(

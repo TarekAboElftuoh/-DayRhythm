@@ -1,6 +1,8 @@
 import type React from 'react';
 import type { CalendarActionProposal, GoogleCalendarEventItem } from '../types/dayrhythm';
 import { applySyncedCalendarUpdates } from './applyQueuedCalendarActions';
+import { calendarEventKey, calendarQueueOp } from './coalesceCalendarQueue';
+import { readGoogleOfflineQueue } from '../utils/appHelpers/googleActions';
 
 type SetEvents = React.Dispatch<React.SetStateAction<GoogleCalendarEventItem[]>>;
 
@@ -16,8 +18,14 @@ const states = new WeakMap<object, RefreshState>();
 export function applyWrittenActions(
   events: GoogleCalendarEventItem[], actions: CalendarActionProposal[], timeZone: string
 ): GoogleCalendarEventItem[] {
-  const deleted = new Set(actions.flatMap((a) => (a.operation === 'delete' && a.eventId ? [a.eventId] : [])));
-  return applySyncedCalendarUpdates(events.filter((e) => !deleted.has(e.id)), actions, timeZone);
+  const deleted = new Set(actions.flatMap((a) => a.operation === 'delete' && a.eventId
+    ? [calendarEventKey(a.calendarId, a.eventId)] : []));
+  return applySyncedCalendarUpdates(events.filter((e) => !deleted.has(calendarEventKey(e.calendarId, e.id))), actions, timeZone);
+}
+
+export function withPendingCalendarEdits(timeZone: string, setEvents: SetEvents, write: (events: GoogleCalendarEventItem[]) => GoogleCalendarEventItem[]) {
+  const pending = readGoogleOfflineQueue().filter(calendarQueueOp).flatMap((op) => op.actions);
+  setEvents((prev) => pending.reduce((events, action) => applyWrittenActions(events, [action], timeZone), write(prev)));
 }
 
 /** Adds rows Google just created, replacing the placeholder rows shown while they waited in the queue. */
@@ -48,7 +56,8 @@ export function refreshCalendarAfterWrite(
       state.next = null;
       try { await run(); } catch { /* the next refresh repairs the list */ }
       const written = [...state.written];
-      setEvents((prev) => written.reduce((list, acts) => applyWrittenActions(list, acts, timeZone), prev));
+      withPendingCalendarEdits(timeZone, setEvents, (prev) =>
+        written.reduce((list, acts) => applyWrittenActions(list, acts, timeZone), prev));
     }
     state.written = [];
     state.running = false;

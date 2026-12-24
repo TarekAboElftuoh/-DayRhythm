@@ -1,13 +1,14 @@
 import type { CalendarActionProposal, GoogleCalendarEventItem } from '../types/dayrhythm';
 import { computeEventRangeInTimeZone } from '../engines/prayerEngine';
 import { setEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
+import { calendarEventKey } from './coalesceCalendarQueue';
 
 const pendingPatches = new Map<string, Promise<unknown>>();
 
 export async function serializeCalendarPatches<T>(actions: CalendarActionProposal[], patch: () => Promise<T>): Promise<T> {
-  const keys = actions.flatMap((a) => a.eventId ? [`${a.calendarId ?? 'primary'}:${a.eventId}`] : []);
-  const previous = keys.map((key) => pendingPatches.get(key));
-  const current = Promise.allSettled(previous).then(patch);
+  const keys = actions.flatMap((a) => a.eventId ? [calendarEventKey(a.calendarId, a.eventId)] : []);
+  const previous = keys.flatMap((key) => pendingPatches.get(key) ?? []);
+  const current = previous.length > 0 ? Promise.allSettled(previous).then(patch) : patch();
   for (const key of keys) pendingPatches.set(key, current);
   try {
     return await current;
@@ -32,7 +33,7 @@ export function applySyncedCalendarUpdates(
       : undefined;
     return {
       ...event,
-      summary: action.title,
+      summary: action.preserveTitle ? event.summary : action.title,
       description: action.description ?? event.description,
       ...(range && { start: range.startDateTime, end: range.endDateTime }),
     };
@@ -44,15 +45,16 @@ export function applyQueuedCalendarActions(
   resolved: CalendarActionProposal[],
   activeTimeZone: string
 ): GoogleCalendarEventItem[] {
-  const deleteIds = new Set(resolved.filter((a) => a.operation === 'delete').map((a) => a.eventId));
-  const kept = prev.filter((e) => !deleteIds.has(e.id));
+  const deleteIds = new Set(resolved.flatMap((a) => a.operation === 'delete' ? [calendarEventKey(a.calendarId, a.eventId)] : []));
+  const kept = applySyncedCalendarUpdates(prev.filter((e) => !deleteIds.has(calendarEventKey(e.calendarId, e.id))), resolved, activeTimeZone);
   const created = resolved
-    .flatMap((a, i) => {
-      if (a.operation !== 'create' || !a.dateIso || !a.startTime24) return [];
+    .flatMap((a) => {
+      if (a.operation !== 'create' || !a.clientEventId || !a.dateIso || !a.startTime24 ||
+        deleteIds.has(calendarEventKey(a.calendarId, a.clientEventId))) return [];
       const { startDateTime, endDateTime } = computeEventRangeInTimeZone(
         a.dateIso, a.startTime24, a.durationMinutes, activeTimeZone
       );
-      const id = 'queued-' + Date.now() + '-' + i;
+      const id = a.clientEventId;
       if (a.allowOverlap) setEventOverlap(id, true);
       return [{
         id,
@@ -64,5 +66,6 @@ export function applyQueuedCalendarActions(
         isAllDay: false,
       }];
     });
-  return [...kept, ...created].sort((x, y) => x.start.localeCompare(y.start));
+  return [...kept.filter((e) => !created.some((c) => c.id === e.id && c.calendarId === (e.calendarId || 'primary'))), ...created]
+    .sort((x, y) => x.start.localeCompare(y.start));
 }

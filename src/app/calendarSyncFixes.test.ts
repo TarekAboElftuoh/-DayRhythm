@@ -58,6 +58,8 @@ function workspaceParams(overrides: Partial<UseWorkspaceActionsParams>): UseWork
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.getToken.mockReturnValue(null);
+  mocks.getOrRefreshToken.mockResolvedValue(null);
   mocks.effects = [];
   mocks.listeners = new Map();
   const mem = new Map<string, string>();
@@ -84,6 +86,23 @@ async function runPendingEffects() {
 }
 
 describe('calendar sync verified fixes', () => {
+  it('replaces a legacy queued create and delete with cleanup of the known Google id', async () => {
+    const executeNow = vi.fn(async () => ({ googleSynced: true, results: [] }));
+    mocks.getToken.mockReturnValue('valid-tok');
+    writeGoogleOfflineQueue([
+      { id: 'old-create', kind: 'calendar', createdAtMs: 1000, actions: [{ ...createEv, clientEventId: 'abc123' }] },
+      { id: 'old-delete', kind: 'calendar', createdAtMs: 1200, actions: [{
+        operation: 'delete', calendarId: 'primary', title: createEv.title, eventId: 'queued-1001-0',
+      }] },
+    ]);
+    useWorkspaceActions(workspaceParams({ executeCalendarActionsNow: executeNow }));
+    await runPendingEffects();
+    expect(executeNow).toHaveBeenCalledExactlyOnceWith(
+      [expect.objectContaining({ operation: 'delete', eventId: 'abc123' })], { alreadyResolved: true },
+    );
+    expect(readGoogleOfflineQueue()).toEqual([]);
+  });
+
   it('reconnecting via Settings releases blocked link state and flushes queued events', async () => {
     writeGoogleOfflineQueue([{ id: 'q1', kind: 'calendar', actions: [createEv], createdAtMs: 1 }]);
     let linkState: 'online' | 'unlinked' = 'unlinked';

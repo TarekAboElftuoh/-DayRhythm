@@ -16,7 +16,8 @@ import { computeEventRangeInTimeZone, getDateIsoInTimeZone, parseIsoToTimeZoneIn
 import { completedKey } from '../utils/completedStore';
 import { resolveCalendarActionTargets } from '../utils/appHelpers/googleActions';
 import { sendCalendarWrites, withClientEventIds } from './calendarWriteTransport';
-import { applyWrittenActions, mergeCreatedEvents, refreshCalendarAfterWrite } from './calendarWriteRefresh';
+import { applyWrittenActions, mergeCreatedEvents, refreshCalendarAfterWrite, withPendingCalendarEdits } from './calendarWriteRefresh';
+import { calendarEventKey } from './coalesceCalendarQueue';
 import { applyOfflineActionsToBlocks } from './applyOfflineActionsHelper';
 import { cancelTargetAlarms } from './useAlertSnoozeHandler';
 import { setEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
@@ -50,7 +51,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
   const executeCalendarActionsNow = useCallback(
     async (
       actions: CalendarActionProposal[],
-      options?: { isUndoRestore?: boolean; alreadyResolved?: boolean; silent?: true }
+      options?: { isUndoRestore?: boolean; alreadyResolved?: boolean; silent?: true; canWrite?: () => boolean; onWriteAttempt?: () => void }
     ): Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }> => {
       if (actions.length === 0) return { googleSynced: false, results: [] };
       if (!options?.isUndoRestore && !options?.alreadyResolved) {
@@ -113,7 +114,8 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
         try {
           results = await sendCalendarWrites({
             actions, token, timeZone: p.activeTimeZone, user: p.firebaseUser, clientId: p.clientIdRef.current,
-            silent: options?.silent, undoSnapshot: undoSnap, onUnauthorized: p.handleWorkspaceUnauthorized,
+            silent: options?.silent, undoSnapshot: undoSnap, onUnauthorized: p.handleWorkspaceUnauthorized, canWrite: options?.canWrite,
+            onWriteAttempt: options?.onWriteAttempt,
           });
         } catch (execErr) {
           if (deletedBackup.length > 0) {
@@ -125,6 +127,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
           throw execErr;
         }
 
+        if (options?.canWrite?.() === false) return { googleSynced: false, results: [] };
         googleSynced = true;
         const createdItems: GoogleCalendarEventItem[] = [];
         for (const act of actions) {
@@ -143,7 +146,8 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
           }
         }
         if (createdItems.length > 0) {
-          p.setCalendarEvents((prev) => mergeCreatedEvents(prev, createdItems));
+          const clients = new Set(actions.flatMap((a) => a.clientEventId ? [calendarEventKey(a.calendarId, a.clientEventId)] : []));
+          p.setCalendarEvents((prev) => mergeCreatedEvents(prev.filter((e) => !clients.has(calendarEventKey(e.calendarId, e.id))), createdItems));
           setTimeout(() => createdItems.forEach((c) => p.recentlyCreatedEventIdsRef.current.delete(c.id)), 30_000);
         }
         for (const act of actions) {
@@ -161,7 +165,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
         }
         // Show the accepted edit now; the full re-read follows in the background and holds nothing up.
         const written = actions;
-        p.setCalendarEvents((prev) => applyWrittenActions(prev, written, p.activeTimeZone));
+        withPendingCalendarEdits(p.activeTimeZone, p.setCalendarEvents, (prev) => applyWrittenActions(prev, written, p.activeTimeZone));
         refreshCalendarAfterWrite(
           p.recentlyCreatedEventIdsRef, written, p.activeTimeZone, () => p.fetchCalendarEvents(token), p.setCalendarEvents
         );
