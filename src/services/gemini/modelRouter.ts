@@ -5,16 +5,24 @@ export const GEMINI_ACTION_CHAIN = ['gemini-3.6-flash', 'gemini-3.5-flash-lite',
 export const GEMINI_MODEL_CHAIN = GEMINI_ACTION_CHAIN;
 
 export type GeminiRoute = 'fast' | 'action';
-export const GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS = 15_000;
+const ACTION_FIRST_TOKEN_TIMEOUT_MS = 13_000;
+export const GEMINI_CHAT_FIRST_TOKEN_TIMEOUT_MS = ACTION_FIRST_TOKEN_TIMEOUT_MS;
+export const GEMINI_SEARCH_FIRST_TOKEN_TIMEOUT_MS = 15_000;
 export const GEMINI_CHAT_TOTAL_BUDGET_MS = 40_000;
 export const GEMINI_CHAT_NON_STREAM_TIMEOUT_MS = 15_000;
 
+export function firstTokenMsFor(route: GeminiRoute): number {
+  return route === 'fast' ? 10_000 : ACTION_FIRST_TOKEN_TIMEOUT_MS;
+}
+
 const PERSONAL_CHAT_RE = /(?:جدول|مواعيد|مهام|علاج|ادوي|أدوي|دوا|جرع|صلو|صلا|اذان|أذان|نوم|مي[اه]|عادات|اعدادات|إعدادات|بتاع|يومي|ذاكر|تقويم)/u;
+const PERSONAL_CHAT_EN_RE = /\b(?:my|today|tomorrow|schedules?|tasks?|meds?|doses?|prayers?|sleep|habits?)\b/i;
+const SMALL_TALK_RE = /^(?:أهلا|اهلا|مرحبا|السلام عليكم|شكرا|شكراً|صباح الخير|مساء الخير|ازيك|عامل ايه|تصبح على خير|تسلم|hi|hello|thanks|good morning)[! ?.،]*$/i;
 
 // Prefer full context for commands, follow-ups and ambiguous requests.
 export function routeForChat(text: string): GeminiRoute {
-  if (PERSONAL_CHAT_RE.test(text)) return 'action';
-  return /^(?:(?:أهلا|اهلا|مرحبا|السلام عليكم|شكرا|شكراً|صباح الخير|مساء الخير|hi|hello|thanks)[! ?.،]*|(?:اشرح لي|اشرحلي|ما معنى|يعني ايه|what is|explain) .+)$/i.test(text)
+  if (PERSONAL_CHAT_RE.test(text) || PERSONAL_CHAT_EN_RE.test(text)) return 'action';
+  return SMALL_TALK_RE.test(text) || /^(?:اشرح لي|اشرحلي|ما معنى|يعني ايه|what is|explain) .+$/i.test(text)
     ? 'fast' : 'action';
 }
 
@@ -49,8 +57,9 @@ export function resolveGeminiModelOrder(route: GeminiRoute): string[] {
   return alive.length ? alive : base;
 }
 
-/** Light thinking for Gemini 3.x (default thinking added ~1 s+ before the first word). */
+/** Keep thinking light on the chat model chains. */
 export function thinkingConfigFor(model: string, route: GeminiRoute): Record<string, unknown> | undefined {
+  if (model.startsWith('gemini-4')) return { thinkingLevel: 'low' };
   if (!model.startsWith('gemini-3')) return undefined;
   return { thinkingLevel: route === 'action' ? 'low' : 'minimal' };
 }
