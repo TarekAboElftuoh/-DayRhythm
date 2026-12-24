@@ -85,3 +85,16 @@ describe('silent Google renewal', () => {
     expect(m.popup).not.toHaveBeenCalled();
   });
 });
+
+describe('renewal asked for by a save', () => {
+  it('does not sit out the pause left by an earlier refusal', async () => {
+    vi.stubGlobal('navigator', { onLine: true });
+    m.auth.currentUser = { uid: 'u1', email: 'a@b.c' };
+    const request = answer('');
+    const { calendar } = await load(request);
+    await calendar.getOrRefreshCalendarAccessToken();
+    request.mockImplementation((id: string) => win().__onNativeGoogleToken?.(JSON.stringify({ id, token: 'now' })));
+    await expect(calendar.getOrRefreshCalendarAccessToken({ retryNow: true })).resolves.toBe('now');
+    vi.unstubAllGlobals();
+  });
+});

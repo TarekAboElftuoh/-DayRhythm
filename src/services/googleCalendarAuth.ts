@@ -203,22 +203,23 @@ export function applyFreshAccessToken(uid: string, token: string, expiresInSec =
  * Renews the Google access token with no UI: from the refresh token if there is one, else from the phone's
  * own Google account. null elsewhere: browsers only renew after a tap, so the web app waits quietly.
  */
-export async function refreshGoogleCalendarTokenSilently(): Promise<string | null> {
+export async function refreshGoogleCalendarTokenSilently(options?: { retryNow?: boolean }): Promise<string | null> {
   const user = auth.currentUser;
   const uid = user?.uid;
   if (!uid) return null;
-  const fresh = (hasPermanentLink(uid) ? await refreshAccessTokenSilently() : null) ?? (await requestNativeGoogleToken(user.email));
+  const fresh = (hasPermanentLink(uid) ? await refreshAccessTokenSilently() : null) ?? (await requestNativeGoogleToken(user.email, options));
   // Signed out or switched account meanwhile: this token belongs to someone else.
   if (!fresh || auth.currentUser?.uid !== uid) return null;
   applyFreshAccessToken(uid, fresh.accessToken, fresh.expiresInSec);
   return fresh.accessToken;
 }
 
-export async function getOrRefreshCalendarAccessToken(): Promise<string | null> {
+/** `retryNow`: the user is saving, so ask the phone again even if it refused a moment ago. */
+export async function getOrRefreshCalendarAccessToken(options?: { retryNow?: boolean }): Promise<string | null> {
   const existing = getCalendarAccessToken();
   if (existing) return existing;
   try {
-    return await refreshGoogleCalendarTokenSilently();
+    return await refreshGoogleCalendarTokenSilently(options);
   } catch {
     return null;
   }

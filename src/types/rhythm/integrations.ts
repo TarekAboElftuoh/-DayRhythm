@@ -41,6 +41,8 @@ export interface CalendarActionProposal {
   byDays?: string[]; // e.g., ['SU', 'TU', 'TH'] for WEEKLY recurrence
   /** Apply change/deletion across all upcoming days of a recurring series (targets master recurring event) */
   applyToAllDays?: boolean;
+  /** Google id chosen by the app for a create, so a retry cannot add the event twice. */
+  clientEventId?: string;
 }
 
 export interface CalendarExecutionResult {

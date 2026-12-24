@@ -125,14 +125,3 @@ export async function refineSavedEmoji(title: string, saved: string, apply: (nex
   const next = await pickEventEmojiWithGemini(title);
   if (next && next !== saved) apply(next);
 }
-
-/** Gemini's emoji if it answers within `maxMs`, otherwise the one on screen. */
-export function settleEmoji(title: string, shown: string, maxMs: number): Promise<string> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(shown), maxMs);
-    void pickEventEmojiWithGemini(title).then((next) => {
-      clearTimeout(timer);
-      resolve(next ?? shown);
-    });
-  });
-}

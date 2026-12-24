@@ -20,13 +20,15 @@ export const canRenewNatively = (): boolean => typeof getAndroidBridge()?.reques
 /** True when this device can renew the Google session without asking the user. */
 export const canRenewSilently = (uid?: string | null): boolean => hasPermanentLink(uid) || canRenewNatively();
 
-export function requestNativeGoogleToken(email: string | null | undefined): Promise<FreshAccessToken | null> {
+export function requestNativeGoogleToken(
+  email: string | null | undefined, options?: { retryNow?: boolean }
+): Promise<FreshAccessToken | null> {
   const bridge = getAndroidBridge();
   const win = getBridgeWindow();
   if (!email || !win || !bridge?.requestGoogleAccessToken) return Promise.resolve(null);
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(null);
   if (inFlight?.email === email) return inFlight.result;
-  if (refused.email === email && Date.now() < refused.untilMs) return Promise.resolve(null);
+  if (!options?.retryNow && refused.email === email && Date.now() < refused.untilMs) return Promise.resolve(null);
 
   const id = `gt_${Date.now().toString(36)}_${++seq}`;
   const result = new Promise<string>((resolve) => {

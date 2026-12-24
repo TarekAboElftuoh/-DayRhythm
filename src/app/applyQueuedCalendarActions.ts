@@ -24,7 +24,7 @@ export function applySyncedCalendarUpdates(
   activeTimeZone: string
 ): GoogleCalendarEventItem[] {
   return events.map((event) => {
-    const action = actions.find((a) => a.operation === 'update' && a.eventId === event.id &&
+    const action = actions.find((a) => (a.operation === 'update' || a.operation === 'shift') && a.eventId === event.id &&
       (a.calendarId ?? 'primary') === (event.calendarId ?? 'primary'));
     if (!action) return event;
     const range = action.dateIso && action.startTime24

@@ -1,7 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
-import { settleEmoji } from '../../services/gemini/eventEmoji';
 import { useAutoEmoji } from '../../hooks/useAutoEmoji';
 import { getDefaultCreatedDescription } from '../../utils/eventDefaultDescription';
 import { CreateEventDatePicker } from './CreateEventDatePicker';
@@ -25,8 +24,6 @@ import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
 import { useIsMobileViewport } from '../../hooks/useIsMobileViewport';
 import { TimeText } from '../ui/TimeText';
 
-const EMOJI_WAIT_MS = 1000;
-
 export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const {
     language, activeTimeZone, onOpenAssistantWithPrompt, todayCairoIso, syncLoading,
@@ -38,8 +35,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
   } = d;
 
   const { emoji: evEmoji, dismiss } = useAutoEmoji(newEvTitle, { active: newEventModalOpen });
-  const [settling, setSettling] = useState(false);
-  const settlingRef = useRef(false);
+  const savingRef = useRef(false);
   const isMobile = useIsMobileViewport();
   const [scrubbing, setScrubbing] = useState(false);
 
@@ -52,14 +48,13 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
 
   const finalTitle = evEmoji ? `${evEmoji} ${newEvTitle.trim()}` : newEvTitle.trim();
   const createEvent = async () => {
-    if (settlingRef.current) return;
-    settlingRef.current = true; setSettling(true);
-    const title = newEvTitle.trim();
-    const emoji = evEmoji ? await settleEmoji(title, evEmoji, EMOJI_WAIT_MS) : '';
-    try { await handleConfirmCreateGoogleEvent(emoji ? `${emoji} ${title}` : title); }
-    finally { settlingRef.current = false; setSettling(false); }
+    if (savingRef.current) return;
+    savingRef.current = true;
+    // Saves the emoji on screen: waiting for a better one would hold back the write to Google.
+    try { await handleConfirmCreateGoogleEvent(finalTitle); }
+    finally { savingRef.current = false; }
   };
-  const busy = syncLoading || settling;
+  const busy = syncLoading;
   const closeModal = () => { setNewEventModalOpen(false); setNewEvConfirmStep(false); };
   const handleBackOrEsc = () => {
     if (newEvConfirmStep) { setNewEvConfirmStep(false); return; }

@@ -29,7 +29,7 @@ vi.mock('../services/googleOfflineAccess', () => ({
   startPermanentLink: vi.fn(),
 }));
 vi.mock('../services/googleOfflineRefresh', () => ({ linkStateAfterFailure: () => () => 'unlinked' as const }));
-vi.mock('../services/api/transport', () => ({ apiFetchJson: mocks.apiFetch }));
+vi.mock('../services/api/transport', () => ({ apiFetchJson: mocks.apiFetch, hasSameOriginBackend: () => true }));
 vi.mock('../services/firebaseIdToken', () => ({ getFirebaseIdToken: async () => 'id-tok' }));
 vi.mock('./useDayTaskActionExecutor', () => ({ useDayTaskActionExecutor: () => vi.fn() }));
 vi.mock('./useAlertSnoozeHandler', () => ({ cancelTargetAlarms: vi.fn() }));

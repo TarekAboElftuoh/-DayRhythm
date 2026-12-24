@@ -11,7 +11,7 @@ vi.mock('../services/gemini/config', () => ({
 import { localEventEmoji, pickShownEmoji } from './emojiRules';
 import { FLUENT_3D_KEYS } from './fluentEmojiKeys';
 import { coerceToBundled, emojiKeyFor } from './fluentEmojiResolver';
-import { pickEventEmojiWithGemini, refineSavedEmoji, settleEmoji } from '../services/gemini/eventEmoji';
+import { pickEventEmojiWithGemini, refineSavedEmoji } from '../services/gemini/eventEmoji';
 
 const answer = (emoji: string) => ({ ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: emoji }] } }] }) });
 const fail = (status: number) => ({ ok: false, status, json: async () => ({}) });
@@ -102,15 +102,6 @@ describe('saving before Gemini answers', () => {
     await refineSavedEmoji('gym', '', apply);
     expect(apply).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('events wait at most 1s, then keep what is on screen', async () => {
-    vi.useFakeTimers();
-    const { release } = slowFetch();
-    const settled = settleEmoji('موعد مجهول', '📍', 1000);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(await settled).toBe('📍');
-    release(answer('🗓️'));
   });
 });
 

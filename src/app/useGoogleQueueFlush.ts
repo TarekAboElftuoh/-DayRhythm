@@ -42,7 +42,7 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
   const [pendingQueueError, setPendingQueueError] = useState('');
   const flushingQueueRef = useRef(false);
 
-  const flushQueue = useCallback(async (options?: { force?: boolean }): Promise<FlushOutcome> => {
+  const flushQueue = useCallback(async (options?: { force?: boolean; retryNow?: boolean }): Promise<FlushOutcome> => {
     if (!p.authUser || p.needsAuth) return { synced: 0, failed: 0, stopReason: 'auth' };
     if (flushingQueueRef.current) return { synced: 0, failed: 0, stopReason: 'busy' };
     if (navigator.onLine === false) return { synced: 0, failed: 0, stopReason: 'offline' };
@@ -63,7 +63,7 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
     const cached = getCalendarAccessToken();
     const token =
       cached ||
-      (options?.force || p.googleLinkState === 'online' ? await getOrRefreshCalendarAccessToken() : null);
+      (options?.force || p.googleLinkState === 'online' ? await getOrRefreshCalendarAccessToken({ retryNow: options?.retryNow }) : null);
     if (!token || flushingQueueRef.current) {
       return { synced: 0, failed: 0, stopReason: token ? 'busy' : 'auth' };
     }
@@ -75,7 +75,13 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
     let failed = 0;
     let stopReason: FlushOutcome['stopReason'] = 'none';
     try {
-      for (const op of queue) {
+      // Re-read before each write: the token wait may have outlived the first read, and edits saved
+      // while this runs are sent in the same pass.
+      const tried = new Set<string>();
+      for (;;) {
+        const op = readGoogleOfflineQueue().find((q) => q.kind === 'calendar' && !tried.has(q.id));
+        if (!op) break;
+        tried.add(op.id);
         try {
           await p.executeCalendarActionsNow(op.actions as CalendarActionProposal[], { alreadyResolved: true });
           done += 1;
@@ -139,7 +145,7 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
       setPendingQueueError('لا يوجد اتصال بالإنترنت — ستُزامن عند عودة الاتصال');
       return;
     }
-    let token = getCalendarAccessToken() || (await getOrRefreshCalendarAccessToken());
+    let token = getCalendarAccessToken() || (await getOrRefreshCalendarAccessToken({ retryNow: true }));
     if (!token) {
       if (!p.onReconnectGoogle) {
         setPendingQueueError('انتهت جلسة Google — أعد الربط من الإعدادات');

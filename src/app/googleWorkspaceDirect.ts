@@ -48,6 +48,7 @@ export async function executeCalendarDirect(
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...(act.clientEventId ? { id: act.clientEventId } : {}),
           summary: act.title,
           description: act.description || '',
           start: { dateTime: startDateTime, timeZone: activeTimeZone },
@@ -58,6 +59,11 @@ export async function executeCalendarDirect(
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
         throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
+      }
+      if (r.status === 409 && act.clientEventId) {
+        // An earlier attempt reached Google but its reply was lost.
+        directResults.push({ operation: 'create', title: act.title, status: 'created', id: act.clientEventId });
+        continue;
       }
       if (!r.ok) throw directError('تعذر إنشاء الحدث في Google Calendar.', r.status);
       const created = (await r.json()) as { id?: string; htmlLink?: string };

@@ -12,13 +12,11 @@ import type {
 import type { EmitCrossDeviceSync } from '../types/appTypes';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { calendarWriteToken } from './googleWriteToken';
-import { apiFetchJson } from '../services/api/transport';
-import { getFirebaseIdToken } from '../services/firebaseIdToken';
 import { computeEventRangeInTimeZone, getDateIsoInTimeZone, parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
 import { completedKey } from '../utils/completedStore';
 import { resolveCalendarActionTargets } from '../utils/appHelpers/googleActions';
-import { executeCalendarDirect } from './googleWorkspaceDirect';
-import { applySyncedCalendarUpdates } from './applyQueuedCalendarActions';
+import { sendCalendarWrites, withClientEventIds } from './calendarWriteTransport';
+import { applyWrittenActions, mergeCreatedEvents, refreshCalendarAfterWrite } from './calendarWriteRefresh';
 import { applyOfflineActionsToBlocks } from './applyOfflineActionsHelper';
 import { cancelTargetAlarms } from './useAlertSnoozeHandler';
 import { setEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
@@ -58,12 +56,13 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
       if (!options?.isUndoRestore && !options?.alreadyResolved) {
         actions = resolveCalendarActionTargets(actions, p.calendarEvents);
       }
+      actions = withClientEventIds(actions);
       // Resolved before the optimistic delete below, so a blocked write changes nothing.
       const notify = options?.silent ? () => {} : p.showToast;
       const signedIn = Boolean(p.firebaseUser);
       let token: string | null;
       try {
-        token = await calendarWriteToken(actions, getOrRefreshCalendarAccessToken, notify, { signedIn });
+        token = await calendarWriteToken(actions, () => getOrRefreshCalendarAccessToken({ retryNow: true }), notify, { signedIn });
       } catch (err) {
         if (signedIn && (err as { status?: number } | null)?.status === 401) {
           p.handleWorkspaceUnauthorized();
@@ -111,41 +110,11 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
       }
 
       if (token) {
-        let serverHandled = false;
         try {
-          if (options?.silent && actions.every((act) => (act.operation === 'update' || act.operation === 'shift') && act.eventId)) {
-            results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized);
-            if (results.length !== actions.length) throw new Error('تعذر تحديث الحدث في Google Calendar.');
-            serverHandled = true;
-          } else try {
-            const firebaseIdToken = await getFirebaseIdToken();
-            if (!firebaseIdToken) throw new Error('Firebase session missing');
-            const { ok, status, data } = await apiFetchJson<{ results?: CalendarExecutionResult[]; error?: string }>(
-              '/api/calendar/execute',
-              {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${token}`,
-                  'X-Firebase-Id-Token': firebaseIdToken,
-                  ...(p.firebaseUser?.uid ? { 'x-user-uid': p.firebaseUser.uid } : {}),
-                  'x-client-id': p.clientIdRef.current,
-                  'x-time-zone': p.activeTimeZone,
-                },
-                body: JSON.stringify({ actions, undoSnapshot: undoSnap }),
-              }
-            );
-            if (!ok) {
-              if (status === 401) p.handleWorkspaceUnauthorized();
-              await p.fetchCalendarEvents(token);
-              throw Object.assign(new Error(data.error || 'تعذر تنفيذ التعديلات على Google Calendar.'), { status });
-            }
-            results = Array.isArray(data.results) ? data.results : [];
-            serverHandled = true;
-          } catch {
-            results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized);
-            serverHandled = true;
-          }
+          results = await sendCalendarWrites({
+            actions, token, timeZone: p.activeTimeZone, user: p.firebaseUser, clientId: p.clientIdRef.current,
+            silent: options?.silent, undoSnapshot: undoSnap, onUnauthorized: p.handleWorkspaceUnauthorized,
+          });
         } catch (execErr) {
           if (deletedBackup.length > 0) {
             p.setCalendarEvents((prev) => {
@@ -156,49 +125,46 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
           throw execErr;
         }
 
-        if (serverHandled) {
-          googleSynced = true;
-          const createdItems: GoogleCalendarEventItem[] = [];
-          for (const act of actions) {
-            if (act.operation === 'create' && act.dateIso && act.startTime24) {
-              const resItem = results.find((r) => r.operation === 'create' && r.title === act.title);
-              const { startDateTime, endDateTime } = computeEventRangeInTimeZone(
-                act.dateIso, act.startTime24, act.durationMinutes, p.activeTimeZone
-              );
-              const createdId = resItem?.id || `created_${Date.now()}`;
-              if (act.allowOverlap) setEventOverlap(createdId, true);
-              createdItems.push({
-                id: createdId, calendarId: act.calendarId || 'primary', summary: act.title,
-                description: act.description || '', start: startDateTime, end: endDateTime, isAllDay: false, htmlLink: resItem?.htmlLink,
-              });
-              p.recentlyCreatedEventIdsRef.current.add(createdId);
-            }
-          }
-          if (createdItems.length > 0) {
-            p.setCalendarEvents((prev) => {
-              const newIds = new Set(createdItems.map((c) => c.id));
-              return [...prev.filter((e) => !newIds.has(e.id)), ...createdItems].sort((a, b) => a.start.localeCompare(b.start));
+        googleSynced = true;
+        const createdItems: GoogleCalendarEventItem[] = [];
+        for (const act of actions) {
+          if (act.operation === 'create' && act.dateIso && act.startTime24) {
+            const resItem = results.find((r) => r.operation === 'create' && r.title === act.title);
+            const { startDateTime, endDateTime } = computeEventRangeInTimeZone(
+              act.dateIso, act.startTime24, act.durationMinutes, p.activeTimeZone
+            );
+            const createdId = resItem?.id || `created_${Date.now()}`;
+            if (act.allowOverlap) setEventOverlap(createdId, true);
+            createdItems.push({
+              id: createdId, calendarId: act.calendarId || 'primary', summary: act.title,
+              description: act.description || '', start: startDateTime, end: endDateTime, isAllDay: false, htmlLink: resItem?.htmlLink,
             });
-            setTimeout(() => createdItems.forEach((c) => p.recentlyCreatedEventIdsRef.current.delete(c.id)), 30_000);
-          }
-          for (const act of actions) {
-            if (act.eventId) {
-              const bId = `gcal_${act.calendarId || 'primary'}_${act.eventId}`;
-              p.acknowledgedBlockIdsRef.current.delete(bId);
-              const key = completedKey(getDateIsoInTimeZone(p.activeTimeZone), bId);
-              p.setCompletedOverrides((prev) => {
-                if (!prev[key]) return prev;
-                const next = { ...prev };
-                delete next[key];
-                return next;
-              });
-            }
-          }
-          await p.fetchCalendarEvents(token);
-          if (options?.silent) {
-            p.setCalendarEvents((prev) => applySyncedCalendarUpdates(prev, actions, p.activeTimeZone));
+            p.recentlyCreatedEventIdsRef.current.add(createdId);
           }
         }
+        if (createdItems.length > 0) {
+          p.setCalendarEvents((prev) => mergeCreatedEvents(prev, createdItems));
+          setTimeout(() => createdItems.forEach((c) => p.recentlyCreatedEventIdsRef.current.delete(c.id)), 30_000);
+        }
+        for (const act of actions) {
+          if (act.eventId) {
+            const bId = `gcal_${act.calendarId || 'primary'}_${act.eventId}`;
+            p.acknowledgedBlockIdsRef.current.delete(bId);
+            const key = completedKey(getDateIsoInTimeZone(p.activeTimeZone), bId);
+            p.setCompletedOverrides((prev) => {
+              if (!prev[key]) return prev;
+              const next = { ...prev };
+              delete next[key];
+              return next;
+            });
+          }
+        }
+        // Show the accepted edit now; the full re-read follows in the background and holds nothing up.
+        const written = actions;
+        p.setCalendarEvents((prev) => applyWrittenActions(prev, written, p.activeTimeZone));
+        refreshCalendarAfterWrite(
+          p.recentlyCreatedEventIdsRef, written, p.activeTimeZone, () => p.fetchCalendarEvents(token), p.setCalendarEvents
+        );
 
         if (undoSnap) p.setLastDeletedWorkspaceItem(undoSnap);
         p.emitCrossDeviceSync('calendar', options?.isUndoRestore ? 'undo_restore' : deleteAct ? 'delete' : 'update', undoSnap);
