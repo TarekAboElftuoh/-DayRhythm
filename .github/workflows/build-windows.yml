@@ -4,9 +4,6 @@ on:
     inputs:
       remote_ws_url:
         type: string
-    secrets:
-      SPIRC_AUTH_TOKEN:
-        required: false
 jobs:
   build-windows-exe:
     name: Build & Upload Windows EXE
@@ -51,7 +48,6 @@ jobs:
         shell: pwsh
         env:
           REMOTE_WS_URL: ${{ inputs.remote_ws_url }}
-          SPIRC_AUTH_TOKEN: ${{ secrets.SPIRC_AUTH_TOKEN }}
         run: |
           $repoFull = "${{ github.repository }}"
           $parts = $repoFull.Split("/")
@@ -59,7 +55,6 @@ jobs:
           $repoName = $parts[1]
           $ver = "2.0.${{ github.run_number }}"
           $wsUrl = ([string]$env:REMOTE_WS_URL).Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n')
-          $spircToken = ([string]$env:SPIRC_AUTH_TOKEN).Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n')
 
           $cfgPath = "native/windows-dotnet/AppConfig.cs"
           $cfg = Get-Content $cfgPath -Raw
@@ -67,7 +62,6 @@ jobs:
           $cfg = $cfg.Replace("DAYRHYTHM_GITHUB_REPO", $repoName)
           $cfg = $cfg.Replace("DAYRHYTHM_APP_VERSION", $ver)
           $cfg = $cfg.Replace("DAYRHYTHM_REMOTE_WS_URL", $wsUrl)
-          $cfg = $cfg.Replace("DAYRHYTHM_SPIRC_AUTH_TOKEN", $spircToken)
           Set-Content -Path $cfgPath -Value $cfg -NoNewline
 
           $csprojPath = "native/windows-dotnet/DayRhythm.csproj"

@@ -47,6 +47,13 @@ describe('Spirc client auth header and WebSocket protocol wiring (High #2)', () 
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('ignores legacy web build tokens for both transports', () => {
+    vi.stubEnv('VITE_SPIRC_AUTH_TOKEN', 'obsolete');
+    expect(buildSpircAuthHeaders()).toEqual({});
+    expect(buildSpircWsProtocols()).toBeUndefined();
   });
 
   it('builds Authorization Bearer header when token is provided and omits when empty', () => {

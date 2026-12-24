@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import { getOrRefreshCalendarAccessToken, refreshGoogleCalendarToken, signInWithGoogleCalendar } from '../services/googleCalendarAuth';
-import { isPermanentLinkAvailable, startPermanentLink, type GoogleLinkState } from '../services/googleOfflineAccess';
+import { type GoogleLinkState } from '../services/googleOfflineAccess';
 import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 
 export interface UseWorkspaceRefreshParams {
@@ -49,11 +49,7 @@ export function useWorkspaceRefresh({
     setIsRefreshingWorkspaceToken(true);
     try {
       let res = await refreshGoogleCalendarToken();
-      if (!res && authUser && isPermanentLinkAvailable()) {
-        await startPermanentLink({ uid: authUser.uid, loginHint: authUser.email });
-        return;
-      }
-      if (!res && authUser && !isPermanentLinkAvailable()) {
+      if (!res && authUser) {
         res = await signInWithGoogleCalendar();
       }
       if (res) {

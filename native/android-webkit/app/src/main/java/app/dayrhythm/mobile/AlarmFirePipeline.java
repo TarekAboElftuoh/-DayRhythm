@@ -10,6 +10,10 @@ import org.json.JSONObject;
 final class AlarmFirePipeline {
     private AlarmFirePipeline() {}
 
+    private static void logFailure(String step, Exception error) {
+        android.util.Log.e("DayRhythmAlarm", step + " failed: " + error.getClass().getSimpleName());
+    }
+
     private static final java.util.Map<String, Long> RECENT_FIRED_KEYS = new java.util.concurrent.ConcurrentHashMap<>();
 
     // Shorter than the smallest snooze re-fire (5 min), long enough for the scheduled, live and relayed paths.
@@ -106,22 +110,23 @@ final class AlarmFirePipeline {
             final String fusionJson = fusionJsonIn != null ? fusionJsonIn : "";
             String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
             if (MedicationDose.taken(context, kind, key)) return;
-            testRing = testRing || TestRing.claim(key, title);
+            boolean testing = testRing || TestRing.claim(key, title);
             String ref = !key.isEmpty() ? key : alarmIdIn;
-            if (!testRing && isDuplicateFire(ref, title)) return;
+            if (!testing && isDuplicateFire(ref, title)) return;
             try {
                 int notifId = AlarmIds.liveCode(context, ref, kind, medId, doseTime);
                 String alarmId = alarmIdIn != null && !alarmIdIn.isEmpty() ? alarmIdIn
                         : key.isEmpty() ? "live_" + notifId : key;
-                boolean silent = !testRing && SilencePolicy.silences(context, kind, alarmId, fusionJson);
+                boolean silent = !testing && SilencePolicy.silences(context, kind, alarmId, fusionJson);
                 boolean fullScreen = !silent && AlarmScreen.shouldShowFullScreenAlert(context);
-                AlarmNotifier.showInteractiveNotification(context, notifId, alarmId,
+                AlarmDelivery.deliver(silent, () -> AlarmNotifier.showInteractiveNotification(context, notifId, alarmId,
                         kind != null ? kind : "general", title != null ? title : "تنبيه إيقاع اليوم",
                         body != null ? body : "", medId, doseTime, ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMinutes),
-                        fullScreen, fusionJson, silent);
+                        fullScreen, fusionJson, silent),
+                    () -> scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson),
+                    () -> AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, testing ? fusionJson : SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, testing && key.isEmpty()),
+                    AlarmFirePipeline::logFailure);
                 if (silent) return;
-                scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-                AlarmAudioEngine.ringForAlarm(context, notifId, continuous, kind, testRing ? fusionJson : SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, testRing && key.isEmpty());
                 if (fullScreen && AlarmScreen.needsFallback(context)) {
                     AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind != null ? kind : "general",
                             title != null ? title : "تنبيه إيقاع اليوم", body != null ? body : "", medId, doseTime,
@@ -129,7 +134,7 @@ final class AlarmFirePipeline {
                 }
                 CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis(),
                         new AlertIdentity(QuickActionProcessor.fusionOccurrenceKey(fusionJson), alarmId, kind, medId));
-            } catch (Exception ignored) {}
+            } catch (Exception error) { logFailure("immediate", error); }
         }
     }
 
@@ -186,11 +191,11 @@ final class AlarmFirePipeline {
         boolean duplicate = isDuplicateFire(identity.ref(), dedupeTitle);
         if (duplicate && !(snoozed && isSunlightAlert(identity.occurrenceKey, kind,
                 QuickActionProcessor.soundFamilyFrom(fusionJson)))) return;
-
         // Silenced: no sound, wake, full screen or auto-snooze; the notification stays to be read.
         if (SilencePolicy.silences(context, kind, alarmId, fusionJson)) {
             try {
-                AlarmNotifier.showInteractiveNotification(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, false, fusionJson, true);
+                AlarmDelivery.attempt("notification", () -> AlarmNotifier.showInteractiveNotification(context, notifId,
+                        alarmId, kind, title, body, medId, doseTime, snoozeMin, false, fusionJson, true), AlarmFirePipeline::logFailure);
                 String occ = identity.occurrenceKey.isEmpty() ? alarmId : identity.occurrenceKey;
                 CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin, "", "", occ,
                         QuickActionProcessor.soundFamilyFrom(fusionJson), true);
@@ -202,19 +207,17 @@ final class AlarmFirePipeline {
         boolean fullScreen = AlarmScreen.shouldShowFullScreenAlert(context);
         try {
             boolean isContinuous = !"water".equals(kind) || AlarmAudioEngine.getRingRepeats(context, kind) <= 0;
-            AlarmNotifier.showInteractiveNotification(context, notifId, alarmId, kind, title, body,
-                    medId, doseTime, snoozeMin, fullScreen, fusionJson, false);
-            scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson);
-            AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, false);
-
+            AlarmDelivery.deliver(false, () -> AlarmNotifier.showInteractiveNotification(context, notifId, alarmId, kind, title, body,
+                    medId, doseTime, snoozeMin, fullScreen, fusionJson, false),
+                () -> scheduleUnattendedAutoSnooze(context, notifId, alarmId, kind, title, body, medId, doseTime, fusionJson),
+                () -> AlarmAudioEngine.ringForAlarm(context, notifId, isContinuous, kind, SilencePolicy.nightFusion(context, kind, alarmId, fusionJson), alarmId, title, false),
+                AlarmFirePipeline::logFailure);
             // Locked / screen off → full-screen card; unlocked + app open → instant in-app Glass card.
             if (fullScreen && AlarmScreen.needsFallback(context)) {
                 AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
             } else if (!fullScreen) {
                 AlarmScreen.deliverToForegroundWebView(alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
             }
-
-            // Spotify Connect: Ultra-low latency LAN broadcast + cloud trigger (<5ms local)
             String trigOcc = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
             if (trigOcc.isEmpty() && alarmId != null) trigOcc = alarmId;
             String trigEmoji = "";
@@ -228,12 +231,9 @@ final class AlarmFirePipeline {
             } catch (Exception ignored) {}
             CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin, trigEmoji, trigSource, trigOcc,
                     QuickActionProcessor.soundFamilyFrom(fusionJson), QuickActionProcessor.fusionMuted(fusionJson));
-
             // If the PC (or another device) stops this alert, stop it here too.
             CloudSignalClient.watchForRemoteDismiss(context, System.currentTimeMillis(), identity);
-
-            // Immediately advance the background Live Alerts countdown to the next scheduled event
             DayRhythmSyncService.advanceScheduleIfExpired(context);
-        } catch (Exception ignored) {}
+        } catch (Exception error) { logFailure("scheduled", error); }
     }
 }

@@ -15,6 +15,15 @@ describe('release security', () => {
 
   it('does not hand the sync broker token to the Windows build', () => {
     expect(workflow).not.toContain('SPIRC_AUTH_TOKEN');
+    expect(read('.github/workflows/build-windows.yml')).not.toContain('SPIRC_AUTH_TOKEN');
+    expect(read('native/windows-dotnet/AppConfig.cs')).not.toContain('DAYRHYTHM_SPIRC_AUTH_TOKEN');
+    expect(read('src/services/spirc/wsTransport.ts')).not.toContain('VITE_SPIRC_AUTH_TOKEN');
+  });
+
+  it('has no client secret or browser token exchange', () => {
+    for (const path of ['.env.example', 'src/services/googleOfflineAccess.ts', 'src/services/googleOfflineRefresh.ts']) {
+      expect(read(path)).not.toMatch(/client_secret|oauth2\.googleapis\.com\/token|VITE_SPIRC_AUTH_TOKEN/i);
+    }
   });
 
   it('publishes one run at a time and marks only the highest version as latest', () => {

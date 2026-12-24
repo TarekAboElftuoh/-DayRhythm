@@ -50,7 +50,6 @@ export function useAppController() {
     handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, handleSetQuietMode, handleToggleQuiet,
     gmailLastSyncedIso, fetchGmailDigest, refreshWorkspace,
     handleRefreshWorkspaceToken, handleToggleSunMode, pushFullCloudBackupImmediately, 
-    permanentLinkActive,
   } = sw;
   const {
     pushToTasksVaultImmediately,
@@ -149,8 +148,7 @@ export function useAppController() {
   const {
     handleAddCreativeActivity, handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, 
     handleExecuteCreativeActions, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, 
-    handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleExecuteHabitActions, isStartingPermanentLink, 
-    permanentLinkHintDismissed, setPermanentLinkHintDismissed, handleStartPermanentLink, 
+    handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleExecuteHabitActions,
     handleToggleWaterReminders, handleRequestNotificationPermission, 
     handleDismissTwoWay, handleToggleDailyCommitmentStreak, nextMedicationQuick, hasDailyWirdHabit, 
     capsuleTimerState, assistantContextSummary, handleExportBackupJson, handleImportBackupJson,
@@ -171,9 +169,9 @@ export function useAppController() {
     surfaceTheme, themeWaveDirection, activeTab, handleSelectTab, 
     language, setLanguage, activeBrandLogo, handleCheckAppUpdates, isCheckingUpdates,
     availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage, toastTone, showToast,
-    authUser, needsAuth, googleLinkState, googleLastSyncedIso, workspaceTokenExpired, permanentLinkActive, permanentLinkHintDismissed,
-    isStartingPermanentLink, handleStartPermanentLink, handleRefreshWorkspaceToken,
-    setPermanentLinkHintDismissed, queuedGoogleOpsCount, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
+    authUser, needsAuth, googleLinkState, googleLastSyncedIso, workspaceTokenExpired,
+    handleRefreshWorkspaceToken,
+    queuedGoogleOpsCount, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
     activeLocation, activeTimeZone, capsulePrefs, capsuleTimerState, googleDriveSynced, syncPulseSeq,
     handleAcknowledgeAudioAlert, handleAddMemory, handleApplyTravel, 
     handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel, handleExecuteTaskActions,

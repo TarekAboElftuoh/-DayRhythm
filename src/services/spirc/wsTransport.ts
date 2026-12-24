@@ -17,18 +17,13 @@ interface CreateSpircTransportOpts {
   onBinary: (bytes: Uint8Array) => void;
 }
 
-export function getConfiguredSpircAuthToken(): string {
-  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  return (env?.VITE_SPIRC_AUTH_TOKEN ?? '').trim();
-}
-
 export function buildSpircAuthHeaders(authToken?: string): Record<string, string> {
-  const token = (authToken ?? getConfiguredSpircAuthToken()).trim();
+  const token = (authToken ?? '').trim();
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export function buildSpircWsProtocols(authToken?: string): string[] | undefined {
-  const token = (authToken ?? getConfiguredSpircAuthToken()).trim();
+  const token = (authToken ?? '').trim();
   if (!token) return undefined;
   return [SPIRC_WS_SUBPROTOCOL, `${SPIRC_AUTH_PROTOCOL_PREFIX}${encodeURIComponent(token)}`];
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useCallback, useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import {
   ActiveTab,
   DualStreaks,
@@ -6,7 +6,6 @@ import {
   TaskSoundCategory,
 } from '../types/dayrhythm';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
-import { hasPermanentLink, startPermanentLink } from '../services/googleOfflineAccess';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
@@ -39,7 +38,6 @@ export interface UseAppMiscHandlersParams {
 
 export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
   const {
-    authUser,
     appSettingsRef,
     updateAppSettings,
     showToast,
@@ -60,26 +58,6 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
     pushToTasksVaultImmediately,
     pushFullCloudBackupImmediately,
   } = p;
-
-  const [isStartingPermanentLink, setIsStartingPermanentLink] = useState(false);
-  const [permanentLinkHintDismissed, setPermanentLinkHintDismissed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('dayrhythm_permanent_link_hint_dismissed_v1') === '1';
-    } catch {
-      return false;
-    }
-  });
-
-  const handleStartPermanentLink = useCallback(async () => {
-    if (!authUser) return;
-    setIsStartingPermanentLink(true);
-    try {
-      await startPermanentLink({ uid: authUser.uid, loginHint: authUser.email });
-    } catch (err: unknown) {
-      setIsStartingPermanentLink(false);
-      showToast(err instanceof Error ? err.message : 'تعذر بدء الربط الدائم.', 'error');
-    }
-  }, [authUser, showToast]);
 
   const handleToggleWaterReminders = useCallback(() => {
     const next = !appSettingsRef.current.waterRemindersEnabled;
@@ -180,10 +158,6 @@ export function useAppMiscHandlers(p: UseAppMiscHandlersParams) {
   };
 
   return {
-    isStartingPermanentLink,
-    permanentLinkHintDismissed,
-    setPermanentLinkHintDismissed,
-    handleStartPermanentLink,
     handleToggleWaterReminders,
     handleRequestNotificationPermission,
     handleDismissTwoWay,

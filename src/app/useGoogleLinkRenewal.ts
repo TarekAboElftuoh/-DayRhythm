@@ -4,28 +4,11 @@ import {
   isCalendarTokenExpiringSoon,
   refreshGoogleCalendarTokenSilently,
 } from '../services/googleCalendarAuth';
-import { hasPermanentLink } from '../services/googleOfflineAccess';
 import { canRenewSilently } from '../services/nativeGoogleToken';
 import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 import type { UseAuthAndWorkspaceInitParams } from './useAuthAndWorkspaceInit';
 
 export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
-  useEffect(() => {
-    const w = window as Window & { __dayRhythmPermanentLinkResult?: { ok: boolean; error?: string } };
-    const result = w.__dayRhythmPermanentLinkResult;
-    if (!result) return;
-    delete w.__dayRhythmPermanentLinkResult;
-    if (result.ok) {
-      p.setPermanentLinkActive(true);
-      p.onWorkspaceOnline();
-      p.showToast('🔗 تم الربط الدائم مع Google على هذا الجهاز ✓', 'success');
-      void p.hydrateGoogleDriveOnce();
-    } else if (result.error) {
-      p.showToast(result.error);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.showToast, p.hydrateGoogleDriveOnce]);
-
   useEffect(() => {
     if (!p.authUser || p.needsAuth) return;
     let cancelled = false;
@@ -50,7 +33,6 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
         if (force || !hadToken) void p.refreshWorkspace(token);
         if (!p.hasHydratedGoogleDriveRef.current) void p.hydrateGoogleDriveOnce(token);
       } else {
-        p.setPermanentLinkActive(hasPermanentLink(p.authUser!.uid));
         p.setGoogleLinkState(linkStateAfterFailure());
       }
     };

@@ -75,8 +75,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
   useTodayDefer(b, { liveBlocks, resolvedHabits, updateHabit: handleUpdateHabit });
 
   const {
-    isStartingPermanentLink, permanentLinkHintDismissed, setPermanentLinkHintDismissed,
-    handleStartPermanentLink, handleToggleWaterReminders, handleRequestNotificationPermission,
+    handleToggleWaterReminders, handleRequestNotificationPermission,
     handleDismissTwoWay, handleToggleDailyCommitmentStreak,
   } = useAppMiscHandlers({
     authUser,
@@ -229,8 +228,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
   return {
     handleAddCreativeActivity, handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, 
     handleExecuteCreativeActions, handleAddHabit, handleUpdateHabit, handleToggleHabitToday, 
-    handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleExecuteHabitActions, isStartingPermanentLink, 
-    permanentLinkHintDismissed, setPermanentLinkHintDismissed, handleStartPermanentLink, 
+    handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleExecuteHabitActions,
     handleToggleWaterReminders, handleRequestNotificationPermission, 
     handleDismissTwoWay, handleToggleDailyCommitmentStreak, nextMedicationQuick, hasDailyWirdHabit, 
     capsuleTimerState, assistantContextSummary, handleExportBackupJson, handleImportBackupJson,

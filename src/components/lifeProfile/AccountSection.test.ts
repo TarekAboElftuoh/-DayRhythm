@@ -22,16 +22,12 @@ vi.mock('react', async (importOriginal) => {
 const authMocks = vi.hoisted(() => ({
   getToken: vi.fn<() => string | null>(() => null),
   signIn: vi.fn<() => Promise<{ accessToken: string } | null>>(async () => null),
-  isPermanentLinkAvailable: vi.fn(() => false),
   readQueue: vi.fn(() => []),
 }));
 
 vi.mock('../../services/googleCalendarAuth', () => ({
   getCalendarAccessToken: authMocks.getToken,
   signInWithGoogleCalendar: authMocks.signIn,
-}));
-vi.mock('../../services/googleOfflineAccess', () => ({
-  isPermanentLinkAvailable: authMocks.isPermanentLinkAvailable,
 }));
 vi.mock('../../utils/appHelpers/googleActions', () => ({
   readGoogleOfflineQueue: authMocks.readQueue,
@@ -87,7 +83,6 @@ describe('AccountSection Google renewal error feedback', () => {
     stateSlots.length = 0;
     cursor = 0;
     authMocks.getToken.mockReturnValue(null);
-    authMocks.isPermanentLinkAvailable.mockReturnValue(false);
     authMocks.readQueue.mockReturnValue([]);
   });
 

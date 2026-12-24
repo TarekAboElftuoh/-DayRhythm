@@ -50,7 +50,8 @@ namespace DayRhythm
             AppConfig.ApplyAutoLaunch(_settings.AutoLaunch);
 
             Text = "إيقاع اليوم | DayRhythm";
-            BackColor = Color.FromArgb(7, 10, 15);
+            _activeTheme = NormalizeTheme(_settings.FrameTheme);
+            ApplyFrameTheme();
             ForeColor = Color.White;
             Width = 1280;
             Height = 860;
@@ -107,6 +108,7 @@ namespace DayRhythm
         {
             base.OnHandleCreated(e);
             BorderlessWindowHelper.ApplyBorderlessFrame(Handle);
+            ApplyFrameTheme();
             _powerRegistration = RegisterSuspendResumeNotification(Handle, flags: 0); // DEVICE_NOTIFY_WINDOW_HANDLE
             SystemEvents.TimeChanged += OnSystemTimeChanged;
             if (_powerRegistration == IntPtr.Zero) SystemEvents.PowerModeChanged += OnFallbackPowerModeChanged;

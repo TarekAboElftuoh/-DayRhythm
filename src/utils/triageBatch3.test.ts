@@ -17,7 +17,6 @@ import { createPersistQueue } from '../services/cloudState/persistQueue';
 import { nextOccurrenceIso } from '../components/dashboard/dayTaskRecurrence';
 import { calendarEventsToBlocks } from '../engines/rhythm/calendarEventBlocks';
 import { CALENDAR_SCOPES } from '../services/googleOAuthStorage';
-import { hasPermanentLink, OFFLINE_ACCESS_SCOPES } from '../services/googleOfflineAccess';
 import { engineStatus } from '../components/gemini/engineCopy';
 import type { DayTask } from '../types/rhythm/dayTask';
 import type { DynamicHabit } from '../types/dayrhythm';
@@ -122,12 +121,12 @@ describe('Master Triage Batch 3 P0/P1 regressions', () => {
     expect(cfg).toContain('oauth2callback');
   });
 
-  it('removes gmail/tasks scopes and gates hasPermanentLink when OAuth env missing (#6, #7)', () => {
-    for (const scope of [...CALENDAR_SCOPES, ...OFFLINE_ACCESS_SCOPES]) {
+  it('removes gmail/tasks scopes and client-side permanent linking (#6, #7)', () => {
+    for (const scope of CALENDAR_SCOPES) {
       expect(scope).not.toContain('gmail');
       expect(scope).not.toContain('/auth/tasks');
     }
-    expect(hasPermanentLink('u1')).toBe(false);
+    expect(readFileSync(resolve(process.cwd(), 'src/services/googleCalendarAuth.ts'), 'utf8')).not.toMatch(/PermanentLink|client_secret/);
   });
 
   it('validates TIME_24_RE, completion recurrence, multi-day all-day blocks, and degraded/no_key status (#18, #19, #21)', () => {

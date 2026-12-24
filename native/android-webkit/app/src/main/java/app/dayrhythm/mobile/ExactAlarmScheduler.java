@@ -85,9 +85,6 @@ final class ExactAlarmScheduler {
         boolean rearm = AlarmRegistration.needsRearm(prefs.getBoolean(AlarmRegistration.INEXACT, false),
                 AlarmRegistration.canExact(am));
         String prevBatch = prefs.getString("last_batch_raw", "");
-        if (pcUpdatedAtMs == null && !forceReschedule && !rearm && jsonArrayStr.equals(prevBatch)
-                && DirectBootAlarms.hasSchedule(context)) return;
-
         String prevCached = prefs.getString(KEY_CACHED_SCHEDULE, "[]");
         Map<Integer, String> prevMap = StaleAlarmCleaner.readSignatures(prefs, prevCached);
         Map<Integer, String> nextMap = new HashMap<>();
@@ -99,6 +96,12 @@ final class ExactAlarmScheduler {
         try {
             String trimmed = jsonArrayStr.trim();
             JSONObject wrapper = trimmed.startsWith("{") ? new JSONObject(trimmed) : null;
+            if (wrapper != null && pcUpdatedAtMs == null && !forceReschedule && wrapper.has("voiceMedicationNames")) {
+                VoiceAlertGate.saveMedicationNames(context, wrapper.remove("voiceMedicationNames"));
+                jsonArrayStr = wrapper.toString();
+            }
+            if (pcUpdatedAtMs == null && !forceReschedule && !rearm && jsonArrayStr.equals(prevBatch)
+                    && DirectBootAlarms.hasSchedule(context)) return;
             JSONArray arr = wrapper == null ? new JSONArray(trimmed) : wrapper.optJSONArray("alarms");
             if (arr == null) {
                 if (wrapper != null && pcUpdatedAtMs == null) {

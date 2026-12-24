@@ -63,6 +63,8 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     previousHabitSlots.current = slotSchedule;
     const nativeBatchPayload = JSON.stringify({
       ...batch,
+      // Phone only. Include untimed medicines and names outside the alarm horizon.
+      voiceMedicationNames: androidBridge ? p.medications.map((med) => med.name) : undefined,
       isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
       activeTargetCups: p.targetCups,
       timeZone: p.activeTimeZone,

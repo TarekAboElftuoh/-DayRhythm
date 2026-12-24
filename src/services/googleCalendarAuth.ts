@@ -11,8 +11,7 @@ import {
   User,
 } from 'firebase/auth';
 import { auth } from '../firebase/core';
-import { clearPermanentLink, hasPermanentLink, isPermanentLinkAvailable } from './googleOfflineAccess';
-import { refreshAccessTokenSilently } from './googleOfflineRefresh';
+import { clearLegacyGoogleCredentials } from './googleOfflineAccess';
 import { requestNativeGoogleToken } from './nativeGoogleToken';
 import { clearAuthHint, readAuthHint } from './authHint';
 import {
@@ -67,7 +66,7 @@ export function initCalendarAuth(
       .then((redirectResult) => {
         if (!redirectResult) return;
         const credential = GoogleAuthProvider.credentialFromResult(redirectResult);
-        const token = isPermanentLinkAvailable() ? '' : credential?.accessToken ?? '';
+        const token = credential?.accessToken ?? '';
         if (token) {
           setCachedAccessToken(token);
           persistAccessToken(redirectResult.user.uid, token);
@@ -81,20 +80,12 @@ export function initCalendarAuth(
       });
   }
 
-  return onAuthStateChanged(auth, async (user: User | null) => {
+  return onAuthStateChanged(auth, (user: User | null) => {
     if (user && !user.isAnonymous) {
       // Keep Firebase Auth session permanently fresh in the background (works 100% offline too)
       void user.getIdToken(false).catch(() => {});
 
-      let restoredToken = getCachedAccessToken() || readStoredAccessToken(user.uid) || '';
-      // The phone account can take seconds to answer; the caller asks it in the background instead.
-      if (!restoredToken && hasPermanentLink(user.uid)) {
-        try {
-          restoredToken = (await refreshGoogleCalendarTokenSilently()) || '';
-        } catch {
-          // ignore
-        }
-      }
+      const restoredToken = getCachedAccessToken() || readStoredAccessToken(user.uid) || '';
       setCachedAccessToken(restoredToken || null);
       // CRITICAL: Never sign the user out just because the 60-min Google Calendar OAuth token expired or device is offline!
       onAuthSuccess?.(user, restoredToken);
@@ -122,14 +113,12 @@ export async function signInWithGoogleCalendar(options?: {
     const existingEmail = options?.forceAccountChooser
       ? null
       : (auth.currentUser?.email ?? readAuthHint()?.email ?? null);
-    // Basic profile only when the permanent link can supply Workspace scopes once per device.
-    const basicOnly = isPermanentLinkAvailable();
-    const fullProvider = buildGoogleProvider(basicOnly ? [] : CALENDAR_SCOPES, existingEmail);
+    const fullProvider = buildGoogleProvider(CALENDAR_SCOPES, existingEmail);
 
     try {
       const result = await signInWithPopup(auth, fullProvider, browserPopupRedirectResolver);
       const credential = GoogleAuthProvider.credentialFromResult(result);
-      const token = basicOnly ? '' : credential?.accessToken ?? '';
+      const token = credential?.accessToken ?? '';
       if (token) {
         setCachedAccessToken(token);
         persistAccessToken(result.user.uid, token);
@@ -152,7 +141,7 @@ export async function signInWithGoogleCalendar(options?: {
         return null;
       }
 
-      if (!basicOnly && (code === 'auth/invalid-credential' || code === 'auth/internal-error')) {
+      if (code === 'auth/invalid-credential' || code === 'auth/internal-error') {
         const coreProvider = buildGoogleProvider(CORE_CALENDAR_SCOPES, existingEmail);
         const retryResult = await signInWithPopup(auth, coreProvider, browserPopupRedirectResolver);
         const retryCred = GoogleAuthProvider.credentialFromResult(retryResult);
@@ -183,7 +172,7 @@ export async function refreshGoogleCalendarToken(): Promise<{
     return inFlightTokenRefresh;
   }
   inFlightTokenRefresh = (async () => {
-    // Renew silently from the device's refresh token. Never opens a sign-in popup.
+    // Renew silently from the phone account. Never opens a sign-in popup.
     const silent = await refreshGoogleCalendarTokenSilently();
     return silent && auth.currentUser ? { user: auth.currentUser, accessToken: silent } : null;
   })().finally(() => {
@@ -192,7 +181,7 @@ export async function refreshGoogleCalendarToken(): Promise<{
   return inFlightTokenRefresh;
 }
 
-/** Stores an access token obtained outside Firebase (permanent-link exchange or silent refresh). */
+/** Stores an access token obtained outside Firebase (native renewal). */
 export function applyFreshAccessToken(uid: string, token: string, expiresInSec = 3600): void {
   setCachedAccessToken(token);
   persistAccessToken(uid, token, expiresInSec);
@@ -200,14 +189,14 @@ export function applyFreshAccessToken(uid: string, token: string, expiresInSec =
 }
 
 /**
- * Renews the Google access token with no UI: from the refresh token if there is one, else from the phone's
+ * Renews the Google access token with no UI: from the phone's
  * own Google account. null elsewhere: browsers only renew after a tap, so the web app waits quietly.
  */
 export async function refreshGoogleCalendarTokenSilently(options?: { retryNow?: boolean }): Promise<string | null> {
   const user = auth.currentUser;
   const uid = user?.uid;
   if (!uid) return null;
-  const fresh = (hasPermanentLink(uid) ? await refreshAccessTokenSilently() : null) ?? (await requestNativeGoogleToken(user.email, options));
+  const fresh = await requestNativeGoogleToken(user.email, options);
   // Signed out or switched account meanwhile: this token belongs to someone else.
   if (!fresh || auth.currentUser?.uid !== uid) return null;
   applyFreshAccessToken(uid, fresh.accessToken, fresh.expiresInSec);
@@ -227,7 +216,7 @@ export async function getOrRefreshCalendarAccessToken(options?: { retryNow?: boo
 
 export async function signOutGoogleCalendar(): Promise<void> {
   clearStoredAccessToken();
-  clearPermanentLink();
+  clearLegacyGoogleCredentials();
   clearAuthHint();
   await auth.signOut();
 }

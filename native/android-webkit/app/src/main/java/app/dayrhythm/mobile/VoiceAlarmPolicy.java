@@ -41,10 +41,31 @@ public final class VoiceAlarmPolicy {
         };
     }
 
+    private static String bare(String text) {
+        String normalized = Normalizer.normalize(text, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
+        return MARKS.matcher(normalized).replaceAll("");
+    }
+
+    /** No current list means buttons only. Match the brand even when stored with a strength or suffix. */
+    static boolean matchesPersonalMedicine(String title, String body, Iterable<String> medicines) {
+        if (medicines == null) return true;
+        String text = bare((title == null ? "" : title) + "\n" + (body == null ? "" : body));
+        String compactText = text.replaceAll("[^\\p{L}\\p{N}]", "");
+        for (String name : medicines) {
+            String drug = bare(name).trim();
+            if (drug.isEmpty() || text.contains(drug)) return true;
+            String compact = drug.replaceAll("[^\\p{L}\\p{N}]", "");
+            if (!compact.isEmpty() && compactText.contains(compact)) return true;
+            for (String word : drug.split("[^\\p{L}]+")) {
+                if (word.length() >= 3 && text.contains(word)) return true;
+            }
+        }
+        return false;
+    }
+
     static boolean mentionsMedicine(String title) {
         if (title == null) return false;
-        String normalized = Normalizer.normalize(title, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
-        String bare = MARKS.matcher(normalized).replaceAll("");
+        String bare = bare(title);
         return MEDICINE.matcher(bare).find() || DRUG_NAME.matcher(bare).find();
     }
 

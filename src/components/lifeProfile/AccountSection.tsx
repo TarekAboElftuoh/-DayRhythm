@@ -3,7 +3,6 @@ import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { LogIn, LogOut, RefreshCw } from 'lucide-react';
 import { APP_VERSION } from '../../types/dayrhythm';
 import { getCalendarAccessToken, signInWithGoogleCalendar } from '../../services/googleCalendarAuth';
-import { isPermanentLinkAvailable } from '../../services/googleOfflineAccess';
 import { readGoogleOfflineQueue } from '../../utils/appHelpers/googleActions';
 import { CloudBackupSection } from './CloudBackupSection';
 import { SettingsCard } from './SettingsCard';
@@ -42,7 +41,7 @@ export const AccountSection: React.FC<{
     try {
       if (onSignIn) {
         await onSignIn();
-        if (calendarConnected && !isPermanentLinkAvailable() && !getCalendarAccessToken()) {
+        if (calendarConnected && !getCalendarAccessToken()) {
           setSignInError(fallbackError);
         }
       } else {
@@ -60,7 +59,7 @@ export const AccountSection: React.FC<{
     }
   };
 
-  const sessionExpired = calendarConnected && !isPermanentLinkAvailable() && !getCalendarAccessToken();
+  const sessionExpired = calendarConnected && !getCalendarAccessToken();
   const pendingCount = calendarConnected ? readGoogleOfflineQueue().length : 0;
   const errorNotice = (
     <AnimatePresence initial={false}>

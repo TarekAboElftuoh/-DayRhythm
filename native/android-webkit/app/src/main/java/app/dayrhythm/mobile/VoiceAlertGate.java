@@ -11,6 +11,31 @@ import static app.dayrhythm.mobile.ReminderAlarmReceiver.*;
 final class VoiceAlertGate {
     private VoiceAlertGate() {}
 
+    // Account-scoped preferences cleared on sign-out. Never copy these names to direct boot.
+    private static volatile boolean medicationWriteFailed;
+    private static final String MED_NAMES = "voice_medication_names";
+
+    static void saveMedicationNames(Context context, Object payload) {
+        java.util.Set<String> names = null;
+        if (payload instanceof org.json.JSONArray array) {
+            names = new java.util.HashSet<>();
+            for (int i = 0; i < array.length(); i++) {
+                if (!(array.opt(i) instanceof String name) || name.trim().isEmpty()) {
+                    names = null;
+                    break;
+                }
+                names.add(name);
+            }
+        }
+        try {
+            WidgetStore.prefs(context).edit().putStringSet(MED_NAMES, names).apply();
+            medicationWriteFailed = false;
+        } catch (RuntimeException unavailable) {
+            // Never abort alarm scheduling over an optional voice capability.
+            medicationWriteFailed = true;
+        }
+    }
+
     static long remainingMs(long fired, long now) {
         if (fired <= 0 || now < fired) return 0;
         return Math.max(0L, 60_000L - (now - fired));
@@ -63,6 +88,8 @@ final class VoiceAlertGate {
                     || SilencePolicy.silencesVoice(context, id.kind, id.alertId, fusion)
                     || QuickActionProcessor.fusionMuted(SilencePolicy.nightFusion(context, id.kind, id.alertId, fusion));
             String title = intent.getStringExtra(EXTRA_TITLE), body = intent.getStringExtra(EXTRA_BODY);
+            if (medicationWriteFailed || VoiceAlarmPolicy.matchesPersonalMedicine(title, body, WidgetStore.prefs(context).getStringSet(MED_NAMES, null)))
+                return no(VoiceExit.MEDICINE);
             String dose = intent.getStringExtra(EXTRA_DOSE_TIME), family = QuickActionProcessor.soundFamilyFrom(fusion);
             Predicate<String> vibrateOnly = name -> SilencePolicy.quietsVoice(context);
             if (!allowed(id, title, body, dose, family, muted, vibrateOnly, command))

@@ -10,11 +10,6 @@ namespace DayRhythm
 {
     internal sealed partial class MainForm
     {
-        private string _activeTheme = "amoled";
-
-        private static string NormalizeTheme(string theme) =>
-            string.Equals(theme, "sun", StringComparison.OrdinalIgnoreCase) ? "sun" : "amoled";
-
         // Sun = Light, AMOLED = Dark. Page does not use prefers-color-scheme, so page CSS is unaffected.
         internal void ApplyNativeColorScheme()
         {
@@ -81,15 +76,13 @@ namespace DayRhythm
                                 if (alertPayload != null)
                                 {
                                     alertPayload.theme = string.IsNullOrWhiteSpace(alertPayload.theme) ? _activeTheme : NormalizeTheme(alertPayload.theme);
-                                    _activeTheme = alertPayload.theme;
                                     RunOnUi(() => RouteNativeAlert(alertPayload));
                                 }
                             }
                             else if (string.Equals(msgType, "theme-sync", StringComparison.OrdinalIgnoreCase))
                             {
                                 string nextTheme = doc.RootElement.TryGetProperty("theme", out JsonElement thProp) ? (thProp.GetString() ?? "") : "";
-                                _activeTheme = NormalizeTheme(nextTheme);
-                                RunOnUi(() => { _activeScreenAlert?.ApplyTheme(_activeTheme); ApplyNativeColorScheme(); });
+                                RunOnUi(() => SyncFrameTheme(nextTheme));
                             }
                             else if (string.Equals(msgType, "stop-alert", StringComparison.OrdinalIgnoreCase))
                             {

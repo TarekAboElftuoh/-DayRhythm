@@ -1,4 +1,4 @@
-import { hasPermanentLink, type FreshAccessToken } from './googleOfflineAccess';
+import { type FreshAccessToken } from './googleOfflineAccess';
 import { getAndroidBridge, getBridgeWindow } from './nativeBridgeTypes';
 
 /**
@@ -18,7 +18,7 @@ let seq = 0;
 export const canRenewNatively = (): boolean => typeof getAndroidBridge()?.requestGoogleAccessToken === 'function';
 
 /** True when this device can renew the Google session without asking the user. */
-export const canRenewSilently = (uid?: string | null): boolean => hasPermanentLink(uid) || canRenewNatively();
+export const canRenewSilently = (_uid?: string | null): boolean => canRenewNatively();
 
 export function requestNativeGoogleToken(
   email: string | null | undefined, options?: { retryNow?: boolean }

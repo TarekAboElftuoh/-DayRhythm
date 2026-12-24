@@ -32,7 +32,6 @@ export interface UseAuthAndWorkspaceInitParams {
   hasHydratedCloudChatRef: React.MutableRefObject<boolean>;
   syncedChatTextByIdRef: React.MutableRefObject<Map<string, string>>;
   cloudChatIdsRef: React.MutableRefObject<Set<string>>;
-  setPermanentLinkActive: React.Dispatch<React.SetStateAction<boolean>>;
   setGoogleLinkState: React.Dispatch<React.SetStateAction<GoogleLinkState>>;
   onWorkspaceOnline: (syncedAtIso?: string) => void;
   setGoogleLastSyncedIso: React.Dispatch<React.SetStateAction<string>>;

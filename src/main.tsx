@@ -82,27 +82,10 @@ async function boot() {
     return;
   }
 
-  const [
-    { default: App },
-    { completePermanentLinkIfReturning },
-    { applyFreshAccessToken },
-  ] = await Promise.all([
-    import('./App.tsx'),
-    import('./services/googleOfflineAccess'),
-    import('./services/googleCalendarAuth'),
-  ]);
+  const { default: App } = await import('./App.tsx');
 
   // No-op unless VITE_SENTRY_DSN is set; must run before anything can throw.
   initErrorTracking();
-  // Finish the "permanent Google link" redirect (if we're coming back from Google) before the app reads tokens.
-  const linkResult = await completePermanentLinkIfReturning().catch(() => null);
-  if (linkResult?.ok && linkResult.token && linkResult.uid) {
-    applyFreshAccessToken(linkResult.uid, linkResult.token.accessToken, linkResult.token.expiresInSec);
-  }
-  if (linkResult) {
-    (window as Window & { __dayRhythmPermanentLinkResult?: unknown }).__dayRhythmPermanentLinkResult = linkResult;
-  }
-
   createRoot(rootEl).render(
     <ErrorBoundary>
       <LazyMotion features={domMax} strict>

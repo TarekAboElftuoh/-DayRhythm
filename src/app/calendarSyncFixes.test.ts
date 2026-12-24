@@ -24,10 +24,6 @@ vi.mock('../services/googleCalendarAuth', () => ({
   refreshGoogleCalendarToken: mocks.refreshInteractive,
   signInWithGoogleCalendar: mocks.signInInteractive,
 }));
-vi.mock('../services/googleOfflineAccess', () => ({
-  isPermanentLinkAvailable: () => false,
-  startPermanentLink: vi.fn(),
-}));
 vi.mock('../services/googleOfflineRefresh', () => ({ linkStateAfterFailure: () => () => 'unlinked' as const }));
 vi.mock('../services/api/transport', () => ({ apiFetchJson: mocks.apiFetch, hasSameOriginBackend: () => true }));
 vi.mock('../services/firebaseIdToken', () => ({ getFirebaseIdToken: async () => 'id-tok' }));

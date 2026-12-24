@@ -22,7 +22,6 @@ import type {
   SilentNotificationItem,
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
-import { startLinkOnceAfterSignIn } from '../services/googleLinkAutoStart';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { DEFAULT_CREATIVE_ACTIVITIES, DEFAULT_DEVICE_SETTINGS, DEFAULT_HABITS, DEFAULT_MEDICATIONS, DEFAULT_MEMORIES, type OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { DEFAULT_LIFE_PROFILE } from '../engines/lifeRhythmEngine';
@@ -125,7 +124,6 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
         p.setUseOfflineDemo(false);
         await p.refreshWorkspace(result.accessToken, { forceGmail: true });
         p.showToast('تم ربط حساب Google ✓', 'success');
-        void startLinkOnceAfterSignIn(result.user).catch(() => {});
       }
     } catch (err: unknown) {
       p.showToast(err instanceof Error ? err.message : 'تعذر تسجيل الدخول بحساب Google.', 'error');

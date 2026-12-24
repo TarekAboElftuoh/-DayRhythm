@@ -1,6 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import { markCalendarTokenExpired, refreshGoogleCalendarTokenSilently } from '../services/googleCalendarAuth';
-import { hasPermanentLink } from '../services/googleOfflineAccess';
 import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 import { useThemeAndReactiveSync } from './useThemeAndReactiveSync';
 import { useAppMiscHandlers } from './useAppMiscHandlers';
@@ -89,7 +88,6 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     showToast,
   });
 
-  const [permanentLinkActive, setPermanentLinkActive] = useState<boolean>(() => hasPermanentLink());
   const attempted401RefreshRef = useRef(false);
   const unauthorizedRefreshRef = useRef<Promise<void> | null>(null);
   const refreshWorkspaceRef = useRef<((tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>) | undefined>(undefined);
@@ -108,7 +106,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     }
     if (unauthorizedRefreshRef.current) return;
     if (attempted401RefreshRef.current) {
-      setGoogleLinkState(hasPermanentLink(authUser?.uid) ? 'revoked' : 'unlinked');
+      setGoogleLinkState('unlinked');
       return;
     }
     attempted401RefreshRef.current = true;
@@ -121,7 +119,6 @@ export function useAppSyncWorkspace(b: AppBaseState) {
           void refreshWorkspaceRef.current?.(freshToken);
           return;
         }
-        setPermanentLinkActive(hasPermanentLink(authUser?.uid));
         setGoogleLinkState(linkStateAfterFailure());
       } catch {
         setGoogleLinkState(linkStateAfterFailure());
@@ -129,7 +126,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
         unauthorizedRefreshRef.current = null;
       }
     })();
-  }, [authUser?.uid, setGmailNeedsReauth, setGoogleLinkState]);
+  }, [setGmailNeedsReauth, setGoogleLinkState]);
 
   const fetchCalendarEvents = useCalendarFetcher({
     recentlyCreatedEventIdsRef, setLoadingEvents, onWorkspaceOnline,
@@ -180,7 +177,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
   useAuthAndWorkspaceInit({
     setAccountUid: b.setAccountUid, authUser, needsAuth, googleLinkState, gmailNeedsReauth,
     hasHydratedGoogleDriveRef, gmailRetryAttemptRef, lastGmailAutoScanMsRef, hasHydratedRemoteRef,
-    hasHydratedCloudChatRef, syncedChatTextByIdRef, cloudChatIdsRef, setPermanentLinkActive,
+    hasHydratedCloudChatRef, syncedChatTextByIdRef, cloudChatIdsRef,
     setGoogleLinkState, onWorkspaceOnline, setGoogleLastSyncedIso, setGmailNeedsReauth, setAuthUser,
     setNeedsAuth, setUseOfflineDemo, setCalendarList, setCalendarEvents,
     setGmailDigest, setGmailScannedCount, setGmailLastSyncedIso, setFirebaseUser,
@@ -199,7 +196,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     lastSyncedHabitsSigRef, lastSyncedMemoriesSigRef, 
     lastSyncedQuietSigRef, pushFullCloudBackupImmediately, handleWorkspaceUnauthorized, 
     fetchCalendarEvents, syncedChatTextByIdRef, cloudChatIdsRef,
-    hasHydratedCloudChatRef, permanentLinkActive,
+    hasHydratedCloudChatRef,
   };
 }
 

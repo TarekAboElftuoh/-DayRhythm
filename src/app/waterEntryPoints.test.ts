@@ -34,7 +34,6 @@ vi.mock('../engines/audioEngine', async (importOriginal) => ({
 vi.mock('../engines/hapticsEngine', () => ({ triggerHapticWaveform: vi.fn() }));
 vi.mock('../utils/deviceHelpers', () => ({ stopNativeAlerts: vi.fn() }));
 vi.mock('../services/spircClient', () => ({ sendEntity: vi.fn() }));
-vi.mock('../services/googleOfflineAccess', () => ({ hasPermanentLink: vi.fn(), startPermanentLink: vi.fn() }));
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
