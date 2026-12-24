@@ -210,7 +210,9 @@ final class AlarmVoiceSession {
                 pause.sleep(20);
             }
         }
-        if (active()) fail(speech.path() == AlarmSpeech.Path.OUT ? VoiceExit.RECOGNIZER : VoiceExit.UNVERIFIED);
+        VoiceExit why = speech.path() == AlarmSpeech.Path.OUT ? VoiceExit.RECOGNIZER : VoiceExit.UNVERIFIED;
+        String line = why.line(), problem = speech.problem(); // line is empty outside test mode
+        if (active()) end(why, line.isEmpty() || problem.isEmpty() ? line : line + " · " + problem);
         stop();
         return null;
     }

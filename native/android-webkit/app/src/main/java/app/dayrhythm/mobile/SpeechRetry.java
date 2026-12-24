@@ -31,6 +31,18 @@ final class SpeechRetry {
         rung = first;
     }
 
+    /** Where to begin. Without an on-device recognizer the standard one is enough. */
+    static Rung first(boolean onDevice, boolean standard, boolean canPipe) {
+        if (!onDevice && !standard) return Rung.OUT;
+        if (!canPipe) return Rung.DIRECT;
+        return onDevice ? Rung.DEVICE_PIPE : Rung.STANDARD_PIPE;
+    }
+
+    /** Only the on-device rung. Forced offline, the standard one fails too when the Arabic pack is absent. */
+    static boolean offlineOnly(Rung rung) {
+        return rung == Rung.DEVICE_PIPE;
+    }
+
     /** The recognizer now uses its own microphone, whatever the reason was. */
     void direct() {
         rung = Rung.DIRECT;

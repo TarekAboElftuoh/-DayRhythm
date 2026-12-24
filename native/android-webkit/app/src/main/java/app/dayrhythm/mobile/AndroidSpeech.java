@@ -34,6 +34,8 @@ final class AndroidSpeech implements AlarmSpeech {
     private final SpeechRetry retry;
     private volatile Rung rung;
     private volatile boolean closed;
+    /** The last failure, short enough for the status line. */
+    private volatile String problem = "";
     /** Names the running utterance, so late callbacks of an older one are ignored. */
     private volatile int turn;
     // Main thread only from here.
@@ -48,9 +50,10 @@ final class AndroidSpeech implements AlarmSpeech {
         pipe = Build.VERSION.SDK_INT >= 33 ? new SpeechPipe() : null;
         finishAudio = () -> { if (pipe != null) pipe.finish(); };
         boolean onDevice = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(app);
-        if (!onDevice && !SpeechRecognizer.isRecognitionAvailable(app)) rung = Rung.OUT;
-        else if (pipe == null) rung = Rung.DIRECT;
-        else rung = onDevice ? Rung.DEVICE_PIPE : Rung.STANDARD_PIPE;
+        boolean standard = SpeechRecognizer.isRecognitionAvailable(app);
+        report.accept("onDeviceAvail=" + onDevice + " stdAvail=" + standard);
+        rung = SpeechRetry.first(onDevice, standard, pipe != null);
+        if (rung == Rung.OUT) problem = "unavailable";
         retry = new SpeechRetry(rung);
     }
 
@@ -70,13 +73,13 @@ final class AndroidSpeech implements AlarmSpeech {
         });
     }
 
-    @Override public Path path() {
-        return rung.path;
-    }
+    @Override public Path path() { return rung.path; }
 
     @Override public String mode() {
         return rung == Rung.DEVICE_PIPE ? "ON_DEVICE" : "STANDARD";
     }
+
+    @Override public String problem() { return problem; }
 
     @Override public void feed(short[] pcm, int n) {
         if (pipe == null || rung.path != Path.PIPE) return;
@@ -84,9 +87,7 @@ final class AndroidSpeech implements AlarmSpeech {
         if (!pipe.feed(pcm, n)) main.post(() -> ended(current, SpeechRetry.STALLED));
     }
 
-    @Override public Event poll() {
-        return events.poll();
-    }
+    @Override public Event poll() { return events.poll(); }
 
     @Override public void close() {
         closed = true;
@@ -121,8 +122,8 @@ final class AndroidSpeech implements AlarmSpeech {
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        if (SpeechRetry.offlineOnly(rung)) intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
         if (Build.VERSION.SDK_INT >= 33) {
             // A hint only: alone, a word as short as «تم» is easily written as another one.
             intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS,
@@ -151,12 +152,13 @@ final class AndroidSpeech implements AlarmSpeech {
         events.add(new Event(Kind.FINAL, List.of()));
         long lasted = SystemClock.elapsedRealtime() - startedAt;
         SpeechRetry.Next next = retry.after(code, lasted, progressed);
-        if (code != SpeechRetry.RESULTS) {
-            report.accept("recognizer code=" + code + " ms=" + lasted + " heardSpeech=" + progressed
-                    + " from=" + rung + " next=" + next.rung());
-        }
         boolean clean = code == SpeechRetry.RESULTS || code == SpeechRecognizer.ERROR_NO_MATCH
                 || code == SpeechRecognizer.ERROR_SPEECH_TIMEOUT;
+        if (!clean) problem = "err=" + code; // before rung: the listening thread reads it once it sees OUT
+        if (code != SpeechRetry.RESULTS) {
+            report.accept("recognizer errorCode=" + code + " ms=" + lasted + " heardSpeech=" + progressed
+                    + " from=" + rung + " next=" + next.rung());
+        }
         if (!clean || next.rung() != rung) release();
         rung = next.rung();
         // Direct listening waits for start(true), after our own microphone was released.
@@ -183,9 +185,7 @@ final class AndroidSpeech implements AlarmSpeech {
             this.mine = mine;
         }
 
-        private boolean stale() {
-            return closed || mine != turn;
-        }
+        private boolean stale() { return closed || mine != turn; }
 
         private List<String> texts(Bundle bundle) {
             List<String> texts = bundle == null ? null
@@ -227,12 +227,9 @@ final class AndroidSpeech implements AlarmSpeech {
             ended(mine, SpeechRetry.RESULTS);
         }
 
-        @Override public void onError(int error) {
-            ended(mine, error);
-        }
+        @Override public void onError(int error) { ended(mine, error); }
 
-        @Override public void onRmsChanged(float rms) {}
-        @Override public void onBufferReceived(byte[] buffer) {}
+        @Override public void onRmsChanged(float rms) {}  @Override public void onBufferReceived(byte[] buffer) {}
         @Override public void onEvent(int type, Bundle params) {}
     }
 }

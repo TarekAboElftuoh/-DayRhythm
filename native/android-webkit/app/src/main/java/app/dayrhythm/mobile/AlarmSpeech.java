@@ -23,6 +23,9 @@ interface AlarmSpeech extends AutoCloseable {
     /** ON_DEVICE or STANDARD, for the log. */
     String mode();
 
+    /** Why the recognizer failed, such as err=13. Empty when it has not. */
+    default String problem() { return ""; }
+
     /** Copies one microphone frame to the recognizer. Never blocks. */
     void feed(short[] pcm, int n);
 

@@ -12,6 +12,7 @@ class FakeSpeech implements AlarmSpeech {
     /** Once this many samples were fed, path becomes then, like a recognizer that refuses our audio. */
     int refuseAfter = Integer.MAX_VALUE;
     Path then = Path.DIRECT;
+    String problem = "";
     int fed, piped, direct;
 
     static FakeSpeech partial(String... texts) {
@@ -28,6 +29,7 @@ class FakeSpeech implements AlarmSpeech {
         else piped++;
     }
     @Override public Path path() { return path; }
+    @Override public String problem() { return problem; }
     @Override public String mode() { return "ON_DEVICE"; }
     @Override public void feed(short[] pcm, int n) {
         fed += n;

@@ -110,6 +110,7 @@ public class AlarmVoiceSessionTest {
             FakeSpeech speech = new FakeSpeech();
             speech.refuseAfter = 640;
             speech.then = then;
+            speech.problem = "err=13";
             Mic own = new Mic();
             assertNull(session.hear(() -> own, speech, FakeSpeech.voice(0.9f), new byte[]{1}, low -> {}, ms -> {
                 assertTrue("released before the recognizer opens its own", own.closed);
@@ -121,6 +122,7 @@ public class AlarmVoiceSessionTest {
             boolean direct = then == AlarmSpeech.Path.DIRECT;
             assertEquals(direct ? 1 : 0, speech.direct);
             assertEquals(direct ? VoiceExit.UNVERIFIED : VoiceExit.RECOGNIZER, session.exit());
+            if (!direct) assertEquals(VoiceExit.RECOGNIZER.line() + " · err=13", line);
             assertTrue("short, because it can pause the ring", now <= 1000 + AlarmVoiceSession.LOW_RING_MS + 100);
             session.commit(Command.DONE, false, c -> fail());
             assertFalse(action.get());
