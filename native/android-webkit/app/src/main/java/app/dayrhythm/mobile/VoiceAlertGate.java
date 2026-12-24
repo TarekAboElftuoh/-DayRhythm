@@ -7,7 +7,7 @@ import java.util.function.Predicate;
 
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.*;
 
-/** Both the diagnostic mic and voice dispatch must match a live, audible alert. */
+/** Both the diagnostic mic and voice dispatch must match a live alert that no quiet time covers. The Alert Slider never blocks voice. */
 final class VoiceAlertGate {
     private VoiceAlertGate() {}
 
@@ -60,17 +60,13 @@ final class VoiceAlertGate {
                     intent.getStringExtra(EXTRA_MED_ID));
             boolean muted = QuickActionProcessor.fusionMuted(fusion)
                     || SilencePolicy.isBedtime(id.alertId, id.occurrenceKey)
-                    || SilencePolicy.silences(context, id.kind, id.alertId, fusion)
+                    || SilencePolicy.silencesVoice(context, id.kind, id.alertId, fusion)
                     || QuickActionProcessor.fusionMuted(SilencePolicy.nightFusion(context, id.kind, id.alertId, fusion));
             String title = intent.getStringExtra(EXTRA_TITLE), body = intent.getStringExtra(EXTRA_BODY);
             String dose = intent.getStringExtra(EXTRA_DOSE_TIME), family = QuickActionProcessor.soundFamilyFrom(fusion);
-            Predicate<String> vibrateOnly = name -> SilencePolicy.vibrateOnly(context, name);
-            if (!allowed(id, title, body, dose, family, muted, vibrateOnly, command)) {
-                VoiceExit why = reason(id, title, body, dose, family, muted, vibrateOnly);
-                boolean slider = why == VoiceExit.MUTED && SilencePolicy.sliderLinked(context)
-                        && "mute_audio".equals(SilencePolicy.readHardwareSliderMode(context));
-                return no(slider ? VoiceExit.SLIDER_SILENT : why);
-            }
+            Predicate<String> vibrateOnly = name -> SilencePolicy.quietsVoice(context);
+            if (!allowed(id, title, body, dose, family, muted, vibrateOnly, command))
+                return no(reason(id, title, body, dose, family, muted, vibrateOnly));
 
             VoiceExit missing = VoiceExit.NO_ALERT;
             for (ActiveAlertStore.Entry entry : ActiveAlertStore.all(context)) {

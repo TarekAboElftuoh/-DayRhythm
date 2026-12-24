@@ -110,10 +110,11 @@ final class ForegroundVoiceHost {
     static void offer(Context context, Intent snapshot, boolean lockScreenCard, boolean silent) {
         try {
             int id = snapshot.getIntExtra(EXTRA_NOTIF_ID, -1);
-            if (silent) { // never rang, so voice is not offered and an alert already on screen keeps its session
-                VoiceExit why = VoiceAlertGate.check(context, snapshot, null).exit();
-                (why == null ? VoiceExit.MUTED : why).log("silent");
-                if (why == VoiceExit.SLIDER_SILENT) onMain(context, h -> { if (h.resumed) h.screen.show(why.line()); });
+            // Silent for a quiet time: voice is refused and an alert already on screen keeps its session.
+            // Silent only because of the slider: no refusal, so it is offered like any other alert.
+            VoiceExit quiet = silent ? VoiceAlertGate.check(context, snapshot, null).exit() : null;
+            if (quiet != null) {
+                quiet.log("silent");
                 return;
             }
             Alert next = new Alert(id, ActiveAlertStore.firedAtMs(context, id), snapshot);

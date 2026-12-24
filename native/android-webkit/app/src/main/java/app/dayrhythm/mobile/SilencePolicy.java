@@ -13,8 +13,11 @@ import org.json.JSONObject;
  * Charge alarm: silenced by prayer silence, any meeting mode and sleep silence.
  * Sleep window: every other alert but prayer, wake-up and focus is vibrate-only, never dropped.
  * Bedtime alert: always vibrate-only, never silenced.
+ * The Alert Slider decides only how an alert rings. The voice checks never read it.
  */
 final class SilencePolicy {
+    /** Slider mode for voice: neither Vibrate nor Silent. */
+    static final String IGNORE_SLIDER = "";
     private static final String KEY_QUIET_MODE = "silence_quiet_mode";
     private static final String KEY_QUIET_UNTIL = "silence_quiet_until_ts";
     private static final String KEY_ALERT_SLIDER_LINKED = "alert_slider_linked";
@@ -75,14 +78,33 @@ final class SilencePolicy {
         return json != null && json.trim().startsWith("{") && !json.contains("\"alarms\"");
     }
 
+    private static String sliderMode(Context context) {
+        return sliderLinked(context) ? readHardwareSliderMode(context) : IGNORE_SLIDER;
+    }
+
     static boolean vibrateOnly(Context context, String family) {
+        return vibrates(quietVibrates(context), sliderMode(context),
+                prefs(context).getStringSet(KEY_FAMILIES, VibrateFamilies.DEFAULTS).contains(family));
+    }
+
+    /** vibrateOnly without the slider: only the quiet mode chosen in the app. */
+    static boolean quietsVoice(Context context) {
+        return vibrates(quietVibrates(context), IGNORE_SLIDER, false);
+    }
+
+    private static boolean quietVibrates(Context context) {
         SharedPreferences settings = prefs(context);
-        if ("vibrate_only".equals(settings.getString(KEY_QUIET_MODE, "normal"))) {
-            long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
-            if (until <= 0L || System.currentTimeMillis() <= until) return true;
-        }
-        return sliderLinked(context) && "vibrate_only".equals(readHardwareSliderMode(context))
-                && !settings.getStringSet(KEY_FAMILIES, VibrateFamilies.DEFAULTS).contains(family);
+        if (!"vibrate_only".equals(settings.getString(KEY_QUIET_MODE, "normal"))) return false;
+        long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
+        return until <= 0L || System.currentTimeMillis() <= until;
+    }
+
+    static boolean vibrates(boolean quietMode, String slider, boolean familyMayRing) {
+        return quietMode || ("vibrate_only".equals(slider) && !familyMayRing);
+    }
+
+    static boolean fullMute(String slider, boolean meetingMuted) {
+        return "mute_audio".equals(slider) || meetingMuted;
     }
 
     /** A batch without these fields (boot reschedule, PC cloud sync) keeps the stored state. */
@@ -124,6 +146,15 @@ final class SilencePolicy {
 
     /** True: post a silent notification only (no sound, vibration, full screen or auto-snooze). */
     static boolean silences(Context context, String kind, String alarmId, String fusionJson) {
+        return silences(context, kind, alarmId, fusionJson, sliderMode(context));
+    }
+
+    /** silences without the slider: prayer, sleep and meeting silence still refuse voice. */
+    static boolean silencesVoice(Context context, String kind, String alarmId, String fusionJson) {
+        return silences(context, kind, alarmId, fusionJson, IGNORE_SLIDER);
+    }
+
+    private static boolean silences(Context context, String kind, String alarmId, String fusionJson, String slider) {
         long now = System.currentTimeMillis();
         String id = alarmId != null ? alarmId : "";
         String key = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
@@ -138,11 +169,9 @@ final class SilencePolicy {
         String mode = settings.getString(KEY_QUIET_MODE, "normal");
         long until = settings.getLong(KEY_QUIET_UNTIL, 0L);
         boolean meeting = !"normal".equals(mode) && (until <= 0L || now <= until);
-        String sliderMode = sliderLinked(context) ? readHardwareSliderMode(context) : "";
-        boolean sliderMuted = "mute_audio".equals(sliderMode);
         if ("charge".equals(kind) && meeting) return true;
-        boolean fullMute = sliderMuted || (meeting && !"vibrate_only".equals(mode)) || alarmInFullMute(fusionJson, now);
-        return fullMute && !prayer && !wake;
+        boolean meetingMuted = (meeting && !"vibrate_only".equals(mode)) || alarmInFullMute(fusionJson, now);
+        return fullMute(slider, meetingMuted) && !prayer && !wake;
     }
 
     static boolean isBedtime(String alarmId, String key) {

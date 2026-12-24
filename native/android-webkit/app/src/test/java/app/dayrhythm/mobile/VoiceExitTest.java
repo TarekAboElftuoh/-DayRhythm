@@ -167,6 +167,33 @@ public class VoiceExitTest {
         assertEquals(VoiceExit.MUTED, reason("water", "اشرب مياه", "", true, false));
     }
 
+    private static boolean voice(String kind, String title, String slider, boolean quietMode, boolean meeting) {
+        return VoiceAlertGate.allowed(new AlertIdentity("key", "id", kind, ""), title, "", "", "",
+                SilencePolicy.fullMute(slider, meeting), family -> SilencePolicy.vibrates(quietMode, slider, false), null);
+    }
+
+    @Test public void sliderStillDecidesTheRing() {
+        assertFalse(SilencePolicy.vibrates(false, "normal", false));
+        assertTrue(SilencePolicy.vibrates(false, "vibrate_only", false));
+        assertFalse(SilencePolicy.vibrates(false, "vibrate_only", true));
+        assertTrue(SilencePolicy.fullMute("mute_audio", false));
+        assertFalse(SilencePolicy.fullMute("vibrate_only", false));
+    }
+
+    @Test public void voiceIgnoresTheSliderButNotQuietTimes() {
+        assertTrue(voice("water", "اشرب مياه", SilencePolicy.IGNORE_SLIDER, false, false));
+        assertFalse(voice("water", "اشرب مياه", SilencePolicy.IGNORE_SLIDER, true, false));
+        assertFalse(voice("water", "اشرب مياه", SilencePolicy.IGNORE_SLIDER, false, true));
+    }
+
+    @Test public void medicineStaysBlockedAtEverySliderPosition() {
+        for (String slider : new String[]{"normal", "vibrate_only", "mute_audio", SilencePolicy.IGNORE_SLIDER}) {
+            assertFalse(slider, voice("medication", "موعد المساء", slider, false, false));
+            assertFalse(slider, voice("task", "كونكور", slider, false, false));
+            assertFalse(slider, voice("event", "Panadol", slider, false, false));
+        }
+    }
+
     @Test public void medicineIsNamedFirstAndStaysBlocked() {
         for (boolean quiet : new boolean[]{false, true}) {
             assertEquals(VoiceExit.MEDICINE, reason("medication", "موعد المساء", "", quiet, quiet));
