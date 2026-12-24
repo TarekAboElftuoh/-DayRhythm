@@ -155,6 +155,8 @@ export interface PomodoroState {
   isRunning: boolean;
   completedCycles: number;
   focusSession?: FocusSession | null;
+  /** Wall-clock end of the running phase; null while stopped. */
+  endsAtMs?: number | null;
 }
 
 export interface CalendarTombstone {

@@ -15,7 +15,7 @@ import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import type { SyncedRhythmPayload } from '../firebase';
 import { sendEntity } from '../services/spircClient';
 import { getWindowsWebView } from '../services/nativeBridgeTypes';
-import { getPomodoroTickRemaining, setPomodoroTickRemaining } from './pomodoroTickStore';
+import { getPomodoroTickRemaining, setPomodoroTickState } from './pomodoroTickStore';
 import { collectTodayFocusBlocks, findAutoStartCandidate, focusResultKey, selectFocusPickerBlocks } from '../engines/focus/focusBlocks';
 import { checkFocusSanctuaryConflict, isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
 import { pauseFocusPomodoro, startFocusPomodoro } from '../engines/focus/focusSession';
@@ -60,7 +60,7 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
   const autoStartedKeysRef = useRef<Set<string>>(new Set());
 
   const syncPomodoro = useCallback((next: PomodoroState) => {
-    setPomodoroTickRemaining(next.remainingSeconds);
+    setPomodoroTickState(next);
     sendEntity('timer', 'pomodoro', next);
     void p.pushToTasksVaultImmediately({ pomodoro: next });
   }, [p.pushToTasksVaultImmediately]);
@@ -97,7 +97,9 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
     if (!isBlockingFocusSanctuary(p.activeSanctuary.type)) return;
     const cur = pomodoroRef.current;
     if (!cur.isRunning || cur.phase !== 'focus') return;
-    const next = pauseFocusPomodoro(cur, getPomodoroTickRemaining(cur.remainingSeconds), Date.now());
+    const rem = getPomodoroTickRemaining(cur.remainingSeconds);
+    if (rem <= 0) return; // Already over: the clock completes it.
+    const next = pauseFocusPomodoro(cur, rem, Date.now());
     p.setPomodoro(next);
     syncPomodoro(next);
     p.showToast(`تم إيقاف التركيز مؤقتاً احتراماً لـ ${p.activeSanctuary.labelAr}`, 'info');

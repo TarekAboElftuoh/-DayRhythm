@@ -52,7 +52,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
               if (focusController) { focusController.toggleRun(null); return; }
               setPomodoro((prev) => {
                 const rem = prev.isRunning ? getPomodoroTickRemaining(prev.remainingSeconds) : prev.remainingSeconds;
-                const next = { ...prev, remainingSeconds: rem, isRunning: !prev.isRunning };
+                const next = { ...prev, remainingSeconds: rem, isRunning: !prev.isRunning, endsAtMs: null };
                 sendEntity('timer', 'pomodoro', next);
                 void pushToTasksVaultImmediately({ pomodoro: next });
                 return next;

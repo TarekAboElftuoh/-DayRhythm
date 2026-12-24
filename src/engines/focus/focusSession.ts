@@ -65,18 +65,24 @@ export function startFocusPomodoro(
     totalSeconds,
     isRunning: true,
     focusSession: createFocusSession({ ...params, plannedMinutes }),
+    endsAtMs: safeNow(params.nowMs) + totalSeconds * 1000,
   };
 }
 
 export function pauseFocusPomodoro(prev: PomodoroState, remainingSeconds: number, nowMs: number): PomodoroState {
   const rem = Math.max(0, Math.round(remainingSeconds));
   const session = prev.focusSession;
-  if (!session || session.phase === 'finished') return { ...prev, remainingSeconds: rem, isRunning: false };
+  if (!session || session.phase === 'finished') {
+    // A newer stamp lets a paused break reach other devices.
+    const focusSession = session ? { ...session, updatedAtMs: safeNow(nowMs, session.startedAtMs) } : session;
+    return { ...prev, remainingSeconds: rem, isRunning: false, endsAtMs: null, focusSession };
+  }
   const ts = safeNow(nowMs, session.startedAtMs);
   return {
     ...prev,
     remainingSeconds: rem,
     isRunning: false,
+    endsAtMs: null,
     focusSession: {
       ...session,
       phase: 'paused',
@@ -95,7 +101,11 @@ export function resumeFocusPomodoro(
 ): PomodoroState {
   const rem = Math.max(1, Math.round(remainingSeconds || prev.totalSeconds || prev.presetMinutes * 60));
   const existing = prev.focusSession;
-  if (prev.phase !== 'focus') return { ...prev, remainingSeconds: rem, isRunning: true };
+  if (prev.phase !== 'focus') {
+    const ts = safeNow(nowMs);
+    const focusSession = existing ? { ...existing, updatedAtMs: ts } : existing;
+    return { ...prev, remainingSeconds: rem, isRunning: true, endsAtMs: ts + rem * 1000, focusSession };
+  }
   if (!existing || existing.phase === 'finished') {
     const plannedMinutes = Math.max(1, Math.round((prev.totalSeconds || rem) / 60));
     const session = createFocusSession({
@@ -111,6 +121,7 @@ export function resumeFocusPomodoro(
       totalSeconds: Math.max(rem, prev.totalSeconds || plannedMinutes * 60),
       isRunning: true,
       focusSession: { ...session, endsAtMs: session.startedAtMs + rem * 1000 },
+      endsAtMs: session.startedAtMs + rem * 1000,
     };
   }
   const ts = safeNow(nowMs, existing.startedAtMs);
@@ -118,6 +129,7 @@ export function resumeFocusPomodoro(
     ...prev,
     remainingSeconds: rem,
     isRunning: true,
+    endsAtMs: ts + rem * 1000,
     focusSession: {
       ...existing,
       phase: 'running',
@@ -140,7 +152,8 @@ export function extendFocusPomodoro(
   const nextTotal = Math.max(nextRemaining, prev.totalSeconds + deltaSec);
   const session = prev.focusSession;
   if (!session || session.phase === 'finished') {
-    return { ...prev, remainingSeconds: nextRemaining, totalSeconds: nextTotal };
+    const endsAtMs = prev.isRunning ? safeNow(nowMs) + nextRemaining * 1000 : null;
+    return { ...prev, remainingSeconds: nextRemaining, totalSeconds: nextTotal, endsAtMs };
   }
   const ts = safeNow(nowMs, session.startedAtMs);
   const running = prev.isRunning && session.phase === 'running';
@@ -148,6 +161,7 @@ export function extendFocusPomodoro(
     ...prev,
     remainingSeconds: nextRemaining,
     totalSeconds: nextTotal,
+    endsAtMs: running ? ts + nextRemaining * 1000 : null,
     focusSession: {
       ...session,
       plannedMinutes: session.plannedMinutes + delta,
@@ -180,8 +194,8 @@ export function completeFocusPomodoro(
     : null;
   const completedCycles = outcome === 'completed' ? prev.completedCycles + 1 : prev.completedCycles;
   const next: PomodoroState = opts?.transitionToBreak
-    ? { ...prev, phase: 'break', remainingSeconds: 300, totalSeconds: 300, isRunning: true, completedCycles, focusSession: finishedSession }
-    : { ...prev, phase: 'focus', remainingSeconds: 0, isRunning: false, completedCycles, focusSession: finishedSession };
+    ? { ...prev, phase: 'break', remainingSeconds: 300, totalSeconds: 300, isRunning: true, endsAtMs: ts + 300_000, completedCycles, focusSession: finishedSession }
+    : { ...prev, phase: 'focus', remainingSeconds: 0, isRunning: false, endsAtMs: null, completedCycles, focusSession: finishedSession };
   return { next, writeBack };
 }
 

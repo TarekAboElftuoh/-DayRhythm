@@ -89,8 +89,9 @@ export function sanitizeSyncedPomodoro(raw: unknown): PomodoroState | undefined 
   if ((phase !== 'focus' && phase !== 'break') || (presetMinutes !== 25 && presetMinutes !== 50 && presetMinutes !== 5)) return;
   if (typeof isRunning !== 'boolean' || remainingSeconds === undefined || totalSeconds === undefined || completedCycles === undefined) return;
   const session = focusSession(input?.focusSession);
+  const endsAtMs = input?.endsAtMs === null ? null : nonnegative(input?.endsAtMs);
   return { phase, presetMinutes, remainingSeconds, totalSeconds, isRunning, completedCycles,
-    ...(session !== undefined ? { focusSession: session } : {}) };
+    ...(session !== undefined ? { focusSession: session } : {}), ...(endsAtMs !== undefined ? { endsAtMs } : {}) };
 }
 
 /** Total order (updatedAtMs, then id) so two devices holding different sessions settle on the same one. */

@@ -16,8 +16,9 @@ import type { SyncedRhythmPayload } from '../firebase';
 import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { createShakeUndoGate, isShakeUndoGesture } from './shakeUndoDebounce';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
-import { getPomodoroTickRemaining, setPomodoroTickRemaining } from './pomodoroTickStore';
-import { completeFocusPomodoro } from '../engines/focus/focusSession';
+import { getPomodoroTickRemaining, runPomodoroClock, setPomodoroTickState } from './pomodoroTickStore';
+import { pomodoroEndsAtMs } from '../engines/focus/pomodoroClock';
+import { settleExpiredPomodoro } from '../engines/focus/pomodoroExpiry';
 import { useFocusSessionEffects } from './useFocusSessionEffects';
 
 export interface UsePomodoroAndUndoEffectsParams {
@@ -107,47 +108,33 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
 
   const pomodoroRef = useRef(p.pomodoro);
   pomodoroRef.current = p.pomodoro;
-  const remainingSecRef = useRef(p.pomodoro.remainingSeconds);
   const triggerTaskAlertRef = useRef(p.triggerTaskAlert);
   triggerTaskAlertRef.current = p.triggerTaskAlert;
+  const alertGateRef = useRef({ sanctuary: p.activeSanctuary.type, quiet: p.quietMode });
+  alertGateRef.current = { sanctuary: p.activeSanctuary.type, quiet: p.quietMode };
+
+  const expiryRef = useRef({ syncPomodoro, recordFocusWriteBack });
+  expiryRef.current = { syncPomodoro, recordFocusWriteBack };
 
   useEffect(() => {
-    remainingSecRef.current = p.pomodoro.remainingSeconds;
-    setPomodoroTickRemaining(p.pomodoro.remainingSeconds);
-  }, [p.pomodoro]);
-
-  useEffect(() => {
+    setPomodoroTickState(p.pomodoro);
     if (!p.pomodoro.isRunning) return;
-    const id = window.setInterval(() => {
+    return runPomodoroClock((endsAtMs) => {
       const cur = pomodoroRef.current;
       if (!cur.isRunning) return;
-      const curRemaining = remainingSecRef.current;
-      if (curRemaining > 1) {
-        const nextRemaining = curRemaining - 1;
-        remainingSecRef.current = nextRemaining;
-        setPomodoroTickRemaining(nextRemaining);
-        return;
-      }
+      const res = settleExpiredPomodoro(cur, endsAtMs, Date.now());
+      pomodoroRef.current = res.next;
+      p.setPomodoro(res.next);
+      expiryRef.current.syncPomodoro(res.next);
+      if (res.writeBack) expiryRef.current.recordFocusWriteBack(res.writeBack.block, res.writeBack.result);
 
-      const finishedPhase = cur.phase;
-      if (cur.phase === 'focus') {
-        const res = completeFocusPomodoro(cur, 0, 'completed', Date.now(), { transitionToBreak: true });
-        p.setPomodoro(res.next);
-        syncPomodoro(res.next);
-        if (res.writeBack) recordFocusWriteBack(res.writeBack.block, res.writeBack.result);
-      } else {
-        const next: PomodoroState = {
-          ...cur,
-          phase: 'focus',
-          remainingSeconds: cur.presetMinutes * 60,
-          totalSeconds: cur.presetMinutes * 60,
-          isRunning: false,
-        };
-        p.setPomodoro(next);
-        syncPomodoro(next);
-      }
+      // A late catch-up stays quiet if it is old news or the Android alarm already rang.
+      const lateMs = Date.now() - res.endedAtMs;
+      if (lateMs > 600_000 || (lateMs > 5_000 && getAndroidBridge()?.scheduleFocusAlarm)) return;
+      const finishedPhase = res.finished;
+      const { sanctuary, quiet } = alertGateRef.current;
 
-      if (p.activeSanctuary.type !== 'prayer' && p.quietMode !== 'silent_all' && p.quietMode !== 'mute_audio') {
+      if (sanctuary !== 'prayer' && quiet !== 'silent_all' && quiet !== 'mute_audio') {
         triggerHapticWaveform('pomodoro');
       }
       if (finishedPhase === 'focus') {
@@ -165,9 +152,8 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
           description: 'اضغط بدء التركيز عند استعدادك للدورة التالية.',
         });
       }
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [p.pomodoro.isRunning, p.quietMode, p.activeSanctuary.type, p.setPomodoro, recordFocusWriteBack, syncPomodoro]);
+    });
+  }, [p.pomodoro, p.setPomodoro]);
 
   // Android: schedule a native alarm for the running phase end so it rings with the WebView backgrounded.
   useEffect(() => {
@@ -178,12 +164,15 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     const title = isFocus ? '🍅 انتهت جلسة التركيز! حان وقت الاستراحة (5 د)' : '🍅 انتهت الاستراحة! جاهز لجلسة تركيز جديدة';
     const body = isFocus ? 'مؤقت بومودورو · خذ نفساً عميقاً قبل الدورة القادمة.' : 'مؤقت بومودورو';
     try {
-      native.scheduleFocusAlarm(String(Date.now() + getPomodoroTickRemaining(pomodoroRef.current.remainingSeconds) * 1000), title, body, 5);
+      const cur = pomodoroRef.current;
+      const endsAtMs = pomodoroEndsAtMs(cur) ?? Date.now() + getPomodoroTickRemaining(cur.remainingSeconds) * 1000;
+      if (endsAtMs <= Date.now()) return;
+      native.scheduleFocusAlarm(String(endsAtMs), title, body, 5);
     } catch { /* ignore */ }
     return () => {
       try { native.cancelFocusAlarm?.(); } catch { /* ignore */ }
     };
-  }, [p.pomodoro.isRunning, p.pomodoro.phase, p.pomodoro.focusSession?.endsAtMs]);
+  }, [p.pomodoro.isRunning, p.pomodoro.phase, pomodoroEndsAtMs(p.pomodoro)]);
 
   return { handleTriggerShakeUndo, focusController };
 }

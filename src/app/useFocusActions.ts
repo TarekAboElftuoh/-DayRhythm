@@ -128,7 +128,10 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
   }, [p.pomodoroRef, onManualTransition, setPomodoro, syncPomodoro, recordFocusWriteBack]);
 
   const setFinishedOutcome = useCallback((outcome: FocusOutcome) => {
-    const res = updateFinishedFocusOutcome(p.pomodoroRef.current, outcome, Date.now());
+    const cur = p.pomodoroRef.current;
+    // Carry the live seconds so picking an outcome never rewinds a running break.
+    const remainingSeconds = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
+    const res = updateFinishedFocusOutcome({ ...cur, remainingSeconds }, outcome, Date.now());
     setPomodoro(res.next);
     syncPomodoro(res.next);
     if (res.writeBack) recordFocusWriteBack(res.writeBack.block, res.writeBack.result);
@@ -138,7 +141,7 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
     const cur = p.pomodoroRef.current;
     const focusMin = cur.presetMinutes === 50 ? 50 : 25;
     const sec = cur.phase === 'break' ? 300 : focusMin * 60;
-    const next: PomodoroState = { ...cur, presetMinutes: focusMin, remainingSeconds: sec, totalSeconds: sec, isRunning: false, focusSession: null };
+    const next: PomodoroState = { ...cur, presetMinutes: focusMin, remainingSeconds: sec, totalSeconds: sec, isRunning: false, endsAtMs: null, focusSession: null };
     onManualTransition?.();
     setPomodoro(next);
     syncPomodoro(next);
@@ -153,6 +156,7 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
       remainingSeconds: minutes * 60,
       totalSeconds: minutes * 60,
       isRunning: false,
+      endsAtMs: null,
       focusSession: null,
     };
     onManualTransition?.();
