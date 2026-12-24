@@ -23,4 +23,21 @@ describe('AppShellBanners', () => {
     expect(html).toContain('مزامنة الآن');
     expect(html).not.toContain('تجديد');
   });
+
+  const failed = [{ id: 'f1', kind: 'calendar', actions: [{ title: 'موعد' }], status: 400, errorMessage: 'x' }];
+  it.each([
+    ['pending', { queuedGoogleOpsCount: 2 }, 'مزامنة الآن'],
+    ['failed', { failedGoogleOps: failed }, 'إعادة المحاولة'],
+  ])('mounts the %s banner inside the height reveal', (_name, over, label) => {
+    const html = render(over);
+    expect(html).toMatch(/^<div class="overflow-hidden"/);
+    expect(html).toContain(label);
+    expect(html).not.toMatch(/transition-all|backdrop-filter|backdrop-blur/);
+  });
+
+  it('keeps a 44px sync button and reveals the queue error', () => {
+    const html = render({ queuedGoogleOpsCount: 1, pendingQueueError: 'تعذرت' });
+    expect(html).toContain('min-h-[44px]');
+    expect(html).toContain('role="status"');
+  });
 });

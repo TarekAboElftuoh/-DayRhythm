@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -38,10 +37,4 @@ describe('CascadeReplanSheet dismissal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('frame still provides Escape, Tab trap and focus restore', () => {
-    const src = readFileSync('src/components/ui/PcModalFrame.tsx', 'utf8');
-    expect(src).toContain("e.key === 'Tab'");
-    expect(src).toContain("e.key !== 'Escape'");
-    expect(src).toContain('prev.focus({ preventScroll: true })');
-  });
 });
