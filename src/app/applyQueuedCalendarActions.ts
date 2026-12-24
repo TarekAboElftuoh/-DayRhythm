@@ -48,13 +48,13 @@ export function applyQueuedCalendarActions(
   const deleteIds = new Set(resolved.flatMap((a) => a.operation === 'delete' ? [calendarEventKey(a.calendarId, a.eventId)] : []));
   const kept = applySyncedCalendarUpdates(prev.filter((e) => !deleteIds.has(calendarEventKey(e.calendarId, e.id))), resolved, activeTimeZone);
   const created = resolved
-    .flatMap((a) => {
-      if (a.operation !== 'create' || !a.clientEventId || !a.dateIso || !a.startTime24 ||
-        deleteIds.has(calendarEventKey(a.calendarId, a.clientEventId))) return [];
+    .flatMap((a, i) => {
+      if (a.operation !== 'create' || !a.dateIso || !a.startTime24) return [];
+      const id = a.clientEventId || `queued-${Date.now()}-${i}`;
+      if (deleteIds.has(calendarEventKey(a.calendarId, id))) return [];
       const { startDateTime, endDateTime } = computeEventRangeInTimeZone(
         a.dateIso, a.startTime24, a.durationMinutes, activeTimeZone
       );
-      const id = a.clientEventId;
       if (a.allowOverlap) setEventOverlap(id, true);
       return [{
         id,
