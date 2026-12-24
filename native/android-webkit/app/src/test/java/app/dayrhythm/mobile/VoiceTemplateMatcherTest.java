@@ -40,40 +40,21 @@ public class VoiceTemplateMatcherTest {
         TEMPLATES.put(command, list);
     }
 
-    private static VoiceTemplateMatcher.Match match(short[] pcm) {
-        return VoiceTemplateMatcher.match(VoiceFeatures.extract(pcm), TEMPLATES);
+    private static double nearest(AlarmVoiceEngine.Command command, short[] pcm) {
+        return TEMPLATES.get(command).stream()
+                .mapToDouble(t -> VoiceTemplateMatcher.distance(VoiceFeatures.extract(pcm), t)).min().orElseThrow();
     }
 
-    /** The decision with a speaker score that passes, so only the word is under test. */
-    private static AlarmVoiceEngine.Command decide(VoiceTemplateMatcher.Match m) {
-        return m == null ? null : AlarmVoiceDecision.accept(
-                new AlarmVoiceEngine.Score(m.best(), m.command(), m.runnerUp(), 0.9f));
-    }
-
-    private static void assertHears(AlarmVoiceEngine.Command expected, double[][] word) {
-        for (int i = 0; i < QUERIES.length; i++) {
-            VoiceTemplateMatcher.Match m = match(
-                    VoiceTestAudio.word(word, QUERIES[i][0], QUERIES[i][1], QUERIES[i][2], 900 + i));
-            assertEquals("query " + i + " " + m, expected, decide(m));
-        }
-    }
-
-    @Test public void hearsDone() {
-        assertHears(DONE, VoiceTestAudio.DONE);
-    }
-
-    @Test public void hearsSnooze() {
-        assertHears(SNOOZE, VoiceTestAudio.SNOOZE);
-    }
-
-    @Test public void hearsDismiss() {
-        assertHears(DISMISS, VoiceTestAudio.DISMISS);
-    }
-
-    @Test public void rejectsAnotherWordAndNoise() {
-        for (int seed = 0; seed < 5; seed++) {
-            assertNull(decide(match(VoiceTestAudio.word(VoiceTestAudio.OTHER, 1, 1, 130, seed))));
-            assertNull(decide(match(VoiceTestAudio.noise(600, 4000, seed))));
+    /** Enrollment asks: is this recording the same word as the ones before it? */
+    @Test public void aRepeatOfTheWordIsCloserThanAnyOther() {
+        double[][][] words = {VoiceTestAudio.DONE, VoiceTestAudio.SNOOZE, VoiceTestAudio.DISMISS};
+        for (AlarmVoiceEngine.Command said : AlarmVoiceEngine.Command.values()) {
+            for (int i = 0; i < QUERIES.length; i++) {
+                short[] pcm = VoiceTestAudio.word(words[said.ordinal()], QUERIES[i][0], QUERIES[i][1], QUERIES[i][2], 900 + i);
+                for (AlarmVoiceEngine.Command other : AlarmVoiceEngine.Command.values()) {
+                    if (other != said) assertTrue(said + " " + other, nearest(said, pcm) < nearest(other, pcm));
+                }
+            }
         }
     }
 
@@ -83,12 +64,6 @@ public class VoiceTemplateMatcherTest {
         assertNull(VoiceFeatures.extract(new short[16_000]));
         assertNull(VoiceFeatures.extract(VoiceTestAudio.noise(600, 40, 1)));
         assertNull(VoiceFeatures.extract(VoiceTestAudio.noise(100, 4000, 1)));
-    }
-
-    @Test public void leadInAndTailDoNotChangeTheWord() {
-        short[] word = VoiceTestAudio.word(VoiceTestAudio.DONE, 1, 1, 130, 3);
-        short[] padded = VoiceTestAudio.join(new short[3200], word, new short[4800]);
-        assertEquals(DONE, decide(match(padded)));
     }
 
     @Test public void featuresAreNormalizedCepstraWithTheirSlopes() {
@@ -107,38 +82,6 @@ public class VoiceTemplateMatcherTest {
             assertTrue("spread of " + c, squares / frames.length <= 1.001);
         }
         assertTrue("slopes are filled in", slopes / frames.length / 12 > 0.3);
-    }
-
-    @Test public void aNoisierRoomAndADullerMicrophoneStillMatchTheQuietEnrollment() {
-        double[][][] words = {VoiceTestAudio.DONE, VoiceTestAudio.SNOOZE, VoiceTestAudio.DISMISS};
-        for (AlarmVoiceEngine.Command command : AlarmVoiceEngine.Command.values()) {
-            short[] pcm = VoiceTestAudio.word(words[command.ordinal()], 1, 1, 131, 90);
-            short[] room = VoiceTestAudio.noise(pcm.length / 16 + 1, 60, 5);
-            double previous = 0;
-            for (int i = 0; i < pcm.length; i++) {
-                previous = 0.6 * pcm[i] + 0.4 * previous; // a softer top end
-                pcm[i] = (short) (previous + room[i]);
-            }
-            VoiceTemplateMatcher.Match m = match(pcm);
-            assertEquals(m.toString(), command, decide(m));
-            assertNull("the right word in another voice", AlarmVoiceDecision.accept(
-                    new AlarmVoiceEngine.Score(m.best(), m.command(), m.runnerUp(), 0.49f)));
-        }
-    }
-
-    @Test public void needsEveryCommandEnrolled() {
-        Map<AlarmVoiceEngine.Command, List<float[][]>> partial = new EnumMap<>(TEMPLATES);
-        partial.remove(DISMISS);
-        float[][] clip = TEMPLATES.get(DONE).get(0);
-        assertNull(VoiceTemplateMatcher.match(clip, partial));
-        partial.put(DISMISS, TEMPLATES.get(DISMISS).subList(0, 1));
-        assertNull(VoiceTemplateMatcher.match(clip, partial));
-        assertNull(VoiceTemplateMatcher.match(null, TEMPLATES));
-    }
-
-    @Test public void runnerUpIsAnotherCommandNotAnotherTake() {
-        VoiceTemplateMatcher.Match m = VoiceTemplateMatcher.match(TEMPLATES.get(DONE).get(0), TEMPLATES);
-        assertTrue(m.toString(), m.command() - m.runnerUp() > 0.2f);
     }
 
     @Test public void distanceIsSymmetricAndRefusesVeryDifferentLengths() {

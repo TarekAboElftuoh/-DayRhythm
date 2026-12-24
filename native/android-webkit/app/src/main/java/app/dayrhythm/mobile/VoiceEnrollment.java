@@ -48,7 +48,7 @@ final class VoiceEnrollment {
         AlarmVoiceEngine engine();
     }
 
-    /** Just under the distance where other words start. A repeat beyond it could never be matched at alarm time. */
+    /** Just under the distance where other words start, so all five recordings are of the same word. */
     private static final double MAX_REPEAT_DISTANCE = 4.2;
 
     /** One microphone: an alert must not listen while words are being recorded. */

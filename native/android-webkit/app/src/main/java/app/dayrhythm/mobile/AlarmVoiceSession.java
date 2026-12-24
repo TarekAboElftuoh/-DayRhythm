@@ -36,7 +36,7 @@ final class AlarmVoiceSession {
     private volatile AlarmMicSource mic;
     private volatile VoiceExit exit = VoiceExit.CLOSED;
     private volatile VoiceExit lost;
-    /** Calibration lines for logcat. Set before hear(). */
+    /** Diagnostic lines for logcat. Set before hear(). */
     volatile Consumer<String> report = line -> {};
 
     AlarmVoiceSession(int id, long fired, AtomicBoolean action, LongSupplier clock,
@@ -105,28 +105,36 @@ final class AlarmVoiceSession {
     }
 
     /** Listens until a command, a rule or the deadline. Microphone failures in the first seconds are retried. */
-    Command hear(Supplier<AlarmMicSource> mics, AlarmVoiceEngine engine, byte[] print,
+    Command hear(Supplier<AlarmMicSource> mics, AlarmSpeech speech, AlarmVoiceEngine engine, byte[] print,
             Consumer<Boolean> lowerRing, Pause pause) throws Exception {
+        AlarmVoiceJudge judge = new AlarmVoiceJudge(engine, print, clock, this::active, report, status);
         try {
-            return hearUntilDone(mics, engine, print, lowerRing, pause);
+            return hearUntilDone(mics, speech, judge, lowerRing, pause);
         } catch (Exception | LinkageError broken) {
             fail(VoiceExit.ERROR); // named here, before the caller's own cleanup closes the session
             throw broken;
+        } finally {
+            judge.wipe();
         }
     }
 
-    private Command hearUntilDone(Supplier<AlarmMicSource> mics, AlarmVoiceEngine engine, byte[] print,
+    private Command hearUntilDone(Supplier<AlarmMicSource> mics, AlarmSpeech speech, AlarmVoiceJudge judge,
             Consumer<Boolean> lowerRing, Pause pause) throws Exception {
         long until = clock.getAsLong() + MIC_RETRY_MS, wait = FIRST_WAIT_MS;
+        boolean streamed = false;
         for (int attempt = 1; active(); attempt++) {
             if (open(mics.get())) {
-                Command heard = listen(engine, print, lowerRing);
+                streamed = true;
+                Command heard = listen(speech, judge, lowerRing);
                 if (heard != null) return heard;
                 closeMic(mic);
+                if (active() && speech.path() != AlarmSpeech.Path.PIPE) return withoutPipe(speech, judge, pause);
             }
             if (!active()) break;
             VoiceExit why = lost == null ? VoiceExit.CLOSED : lost;
             if (!why.retryable() || attempt >= MAX_ATTEMPTS || clock.getAsLong() + wait > until) {
+                // Muted only once the recognizer started: it ignored our audio and took the microphone itself.
+                if (streamed && why == VoiceExit.MIC_SILENCED) return withoutPipe(speech, judge, pause);
                 fail(why);
                 return null;
             }
@@ -137,13 +145,13 @@ final class AlarmVoiceSession {
         return null;
     }
 
-    Command listen(AlarmVoiceEngine engine, byte[] print, Consumer<Boolean> lowerRing) throws Exception {
-        AlarmVoiceSegmenter segmenter = new AlarmVoiceSegmenter();
+    Command listen(AlarmSpeech speech, AlarmVoiceJudge judge, Consumer<Boolean> lowerRing) throws Exception {
         short[] frame = new short[320];
         long nextCheck = 0, lowUntil = clock.getAsLong() + LOW_RING_MS;
         boolean low = false;
+        speech.start(false);
         try {
-            while (active()) {
+            while (active() && speech.path() == AlarmSpeech.Path.PIPE) {
                 long now = clock.getAsLong();
                 if (now >= nextCheck) {
                     lost = gate.apply(null);
@@ -159,39 +167,49 @@ final class AlarmVoiceSession {
                     lost = VoiceExit.MIC_READ;
                     return null;
                 }
-                if (n == 0) {
-                    Thread.sleep(10);
-                    continue;
+                if (n > 0) {
+                    judge.hear(frame, n);
+                    speech.feed(frame, n);
                 }
-                short[] clip = segmenter.push(frame, n);
-                if (clip == null) continue;
-                try {
-                    if (mic.silenced()) lost = VoiceExit.MIC_SILENCED;
-                    if (lost != null || !active()) return null;
-                    Command accepted = judge(clip, segmenter.floor(), engine, print);
-                    if (accepted != null) return accepted;
-                } finally {
-                    Arrays.fill(clip, (short) 0);
-                }
+                Command heard = judge.next(speech);
+                if (heard != null) return heard;
+                if (n == 0) Thread.sleep(10);
             }
             return null;
         } finally {
             if (low) lowerRing.accept(false);
             Arrays.fill(frame, (short) 0);
-            report.accept("listen " + segmenter.summary());
         }
     }
 
-    /** Scores one clip and reports the outcome. In test mode a rejected word also says why on screen. */
-    private Command judge(short[] clip, double floor, AlarmVoiceEngine engine, byte[] print) throws Exception {
-        boolean speech = VoiceClip.speechLike(clip);
-        AlarmVoiceEngine.Score score = speech ? engine.score(clip, print) : null;
-        if (!active()) return null; // answered during the score, so there is nothing left to say
-        AlarmVoiceDecision.Reason reason = speech ? AlarmVoiceDecision.reason(score) : AlarmVoiceDecision.Reason.NOT_SPEECH;
-        AlarmVoiceClip result = AlarmVoiceClip.of(clip, floor, score, reason);
-        report.accept(result.line());
-        if (AlarmVoiceHub.TEST_MODE && !result.cue().isEmpty()) status.accept(result.cue());
-        return AlarmVoiceDecision.accept(score);
+    /**
+     * The recognizer cannot use our audio. Its own microphone gives words but no voice to check, so this only shows
+     * the words, in test mode, and never returns a command. It is short because it can pause the ring.
+     */
+    private Command withoutPipe(AlarmSpeech speech, AlarmVoiceJudge judge, Pause pause) throws Exception {
+        closeMic(mic);
+        report.accept("extraAudioSourceFallback=true path=" + speech.path() + " speakerCheck=BYPASSED");
+        if (speech.path() != AlarmSpeech.Path.OUT && AlarmVoiceHub.TEST_MODE) {
+            status.accept("سامعك · من غير فحص البصمة");
+            speech.start(true);
+            long until = clock.getAsLong() + LOW_RING_MS, nextCheck = 0;
+            while (active() && clock.getAsLong() < until) {
+                if (clock.getAsLong() >= nextCheck) {
+                    VoiceExit rule = gate.apply(null);
+                    if (rule != null) {
+                        fail(rule);
+                        return null;
+                    }
+                    nextCheck = clock.getAsLong() + 500;
+                }
+                if (speech.path() == AlarmSpeech.Path.OUT) break;
+                judge.next(speech);
+                pause.sleep(20);
+            }
+        }
+        if (active()) fail(speech.path() == AlarmSpeech.Path.OUT ? VoiceExit.RECOGNIZER : VoiceExit.UNVERIFIED);
+        stop();
+        return null;
     }
 
     /** Called under the receiver's scheduler lock. A preview never consumes the buttons' action. */
@@ -207,11 +225,7 @@ final class AlarmVoiceSession {
         release.run();
         if (!won) return;
         if (testMode) {
-            status.accept(switch (command) {
-                case DONE -> "اختبار · تم";
-                case SNOOZE -> "اختبار · تأجيل";
-                case DISMISS -> "اختبار · إلغاء";
-            });
+            status.accept("اختبار · " + AlarmVoiceJudge.name(command));
         } else {
             status.accept("");
             dispatch.accept(command);

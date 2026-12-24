@@ -133,8 +133,8 @@ final class AlarmVoiceHub {
                         return;
                     }
                     main.post(guard);
-                    try {
-                        AlarmVoiceEngine.Command command = session.hear(AlarmVoiceEngines::newMic, engine, print,
+                    try (AlarmSpeech speech = new AndroidSpeech(app, session.report)) {
+                        AlarmVoiceEngine.Command command = session.hear(AlarmVoiceEngines::newMic, speech, engine, print,
                                 low -> {
                                     if (low) AlarmVoiceAudio.duck(id,
                                             SystemClock.elapsedRealtime() + AlarmVoiceAudio.MAX_DUCK_MS);

@@ -3,8 +3,6 @@ package app.dayrhythm.mobile;
 import org.junit.After;
 import org.junit.Test;
 
-import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -19,7 +17,7 @@ public class AlarmVoiceSessionTest {
     private int dispatched;
     private final Mic mic = new Mic();
 
-    private static final class Mic implements AlarmMicSource {
+    private final class Mic implements AlarmMicSource {
         boolean opened, closed, call;
         int frames;
         public boolean start() { opened = true; return true; }
@@ -30,6 +28,7 @@ public class AlarmVoiceSessionTest {
             for (int i = 0; i < frame.length; i++)
                 frame[i] = (short) (frames < 16 ? (i / 40 % 2 == 0 ? 1600 : -1600) : 0);
             frames++;
+            now += 20;
             return frame.length;
         }
     }
@@ -44,18 +43,17 @@ public class AlarmVoiceSessionTest {
                 command -> allowed(command) ? null : VoiceExit.KIND, text -> line = text, () -> {});
     }
 
+    private Command listen(AlarmVoiceSession session, FakeSpeech speech, float cosine) throws Exception {
+        return session.listen(speech, new AlarmVoiceJudge(FakeSpeech.voice(cosine), new byte[]{1}, () -> now,
+                session::active, session.report, text -> line = text), low -> {});
+    }
+
     @After public void close() { AlarmVoiceHub.stop(-1); }
 
     @Test public void waterDoneClosesBeforeDispatch() throws Exception {
         AlarmVoiceSession session = session();
         assertTrue(session.open(mic));
-        AlarmVoiceEngine engine = new AlarmVoiceEngine() {
-            public String modelId() { return "test"; }
-            public byte[] enroll(Map<Command, List<short[]>> samples) { throw new AssertionError(); }
-            public Score score(short[] pcm, byte[] print) { return new Score(Command.DONE, .94f, .2f, .8f); }
-            public void close() {}
-        };
-        Command result = session.listen(engine, new byte[]{1}, low -> {});
+        Command result = listen(session, FakeSpeech.partial("تم"), 0.8f);
         assertEquals(Command.DONE, result);
         session.commit(result, false, c -> {
             assertTrue(mic.closed);
@@ -90,24 +88,67 @@ public class AlarmVoiceSessionTest {
         assertFalse(action.get());
     }
 
-    @Test public void aRejectedWordSaysWhyAndKeepsListening() throws Exception {
+    @Test public void aRejectedVoiceSaysWhyAndKeepsListening() throws Exception {
         AlarmVoiceSession session = session();
         java.util.List<String> logged = new java.util.ArrayList<>();
         session.report = logged::add;
         assertTrue(session.open(mic));
-        AlarmVoiceEngine stranger = new AlarmVoiceEngine() {
-            public String modelId() { return "test"; }
-            public byte[] enroll(Map<Command, List<short[]>> samples) { throw new AssertionError(); }
-            public Score score(short[] pcm, byte[] print) { return new Score(Command.DONE, .94f, .2f, .3f); }
-            public void close() {}
-        };
-        assertNull(session.listen(stranger, new byte[]{1}, low -> {}));
-        assertEquals("لم يُقبل · مش مطابق لبصمتك", line);
+        assertNull(listen(session, FakeSpeech.partial("تم"), 0.3f));
+        assertEquals("لم يُقبل · الصوت مش مطابق لبصمتك", line);
         assertTrue(session.active());
         assertFalse(action.get());
-        assertEquals(2, logged.size());
-        assertTrue(logged.get(0), logged.get(0).contains("speakerCosine=0.300 decision=REJECT reason=SPEAKER"));
-        assertTrue(logged.get(1), logged.get(1).startsWith("listen peak=1600 "));
+        assertEquals(1, logged.size());
+        assertTrue(logged.get(0), logged.get(0).contains("decision=REJECT reason=SPEAKER"));
+    }
+
+    @Test public void aRecognizerWithItsOwnMicrophoneNeverGivesACommand() throws Exception {
+        for (AlarmSpeech.Path then : new AlarmSpeech.Path[]{AlarmSpeech.Path.DIRECT, AlarmSpeech.Path.OUT}) {
+            now = 1000;
+            AlarmVoiceSession session = session();
+            java.util.List<String> logged = new java.util.ArrayList<>();
+            session.report = logged::add;
+            FakeSpeech speech = new FakeSpeech();
+            speech.refuseAfter = 640;
+            speech.then = then;
+            Mic own = new Mic();
+            assertNull(session.hear(() -> own, speech, FakeSpeech.voice(0.9f), new byte[]{1}, low -> {}, ms -> {
+                assertTrue("released before the recognizer opens its own", own.closed);
+                if (now == 3000) speech.say(AlarmSpeech.Kind.FINAL, "تم");
+                if (now == 3020) assertEquals("اختبار · تم · البصمة ما اتفحصتش", line);
+                now += ms;
+            }));
+            assertEquals("extraAudioSourceFallback=true path=" + then + " speakerCheck=BYPASSED", logged.get(0));
+            boolean direct = then == AlarmSpeech.Path.DIRECT;
+            assertEquals(direct ? 1 : 0, speech.direct);
+            assertEquals(direct ? VoiceExit.UNVERIFIED : VoiceExit.RECOGNIZER, session.exit());
+            assertTrue("short, because it can pause the ring", now <= 1000 + AlarmVoiceSession.LOW_RING_MS + 100);
+            session.commit(Command.DONE, false, c -> fail());
+            assertFalse(action.get());
+        }
+    }
+
+    @Test public void medicineNeverStartsTheRecognizer() throws Exception {
+        for (String drug : new String[]{"كونكور", "Panadol", "جرعة الدواء"}) {
+            title = drug;
+            FakeSpeech speech = FakeSpeech.partial("تم");
+            Mic other = new Mic();
+            assertNull(session().hear(() -> other, speech, FakeSpeech.voice(0.9f), new byte[]{1}, low -> fail(), ms -> {}));
+            assertFalse(other.opened);
+            assertEquals(0, speech.piped + speech.direct);
+            assertEquals(1, speech.events.size());
+        }
+    }
+
+    @Test public void turningIntoMedicineStopsDirectListeningToo() throws Exception {
+        FakeSpeech speech = new FakeSpeech();
+        speech.refuseAfter = 640;
+        AlarmVoiceSession session = session();
+        assertNull(session.hear(Mic::new, speech, FakeSpeech.voice(0.9f), new byte[]{1}, low -> {}, ms -> {
+            now += ms;
+            title = "جرعة الدواء";
+        }));
+        assertEquals(VoiceExit.KIND, session.exit());
+        assertTrue(now <= 1600);
     }
 
     @Test public void tapAndVoiceRace() throws Exception {
@@ -182,7 +223,9 @@ public class AlarmVoiceSessionTest {
         AlarmVoiceSession session = session();
         assertTrue(session.open(mic));
         mic.call = true;
-        assertNull(session.listen(null, null, low -> fail()));
+        FakeSpeech speech = FakeSpeech.partial("تم");
+        assertNull(session.listen(speech, null, low -> fail()));
+        assertEquals("nothing was read or judged", 1, speech.events.size());
         session.commit(Command.SNOOZE, false, c -> fail());
         session.stop();
         assertTrue(mic.closed);

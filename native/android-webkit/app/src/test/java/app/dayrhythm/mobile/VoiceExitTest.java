@@ -41,7 +41,7 @@ public class VoiceExitTest {
         return session.hear(() -> {
             made.add(new Mic(silenced || made.size() + 1 >= goodAt, silenced));
             return made.getLast();
-        }, null, null, low -> {}, ms -> { waits.add(ms); now += ms; onWait.run(); });
+        }, new FakeSpeech(), null, null, low -> {}, ms -> { waits.add(ms); now += ms; onWait.run(); });
     }
 
     private void assertAllClosed() {
@@ -86,7 +86,7 @@ public class VoiceExitTest {
 
     @Test public void frozenClockStillGivesUp() throws Exception {
         assertNull(session.hear(() -> { made.add(new Mic(false, false)); return made.getLast(); },
-                null, null, low -> {}, ms -> {}));
+                new FakeSpeech(), null, null, low -> {}, ms -> {}));
         assertEquals(8, made.size());
         assertAllClosed();
     }
@@ -127,7 +127,7 @@ public class VoiceExitTest {
         AlarmVoiceEngine broken = new AlarmVoiceEngine() {
             public String modelId() { return "test"; }
             public byte[] enroll(java.util.Map<Command, List<short[]>> samples) { throw new AssertionError(); }
-            public Score score(short[] pcm, byte[] print) { throw new IllegalStateException("broken"); }
+            public float speaker(short[] pcm, byte[] print, Command command) { throw new IllegalStateException("broken"); }
             public void close() {}
         };
         boolean[] closed = new boolean[1];
@@ -142,8 +142,11 @@ public class VoiceExitTest {
                 return frames++ > 60 ? -1 : frame.length;
             }
         };
+        FakeSpeech speech = new FakeSpeech();
+        for (int i = 0; i < 18; i++) speech.say(AlarmSpeech.Kind.FINAL); // the word is over by then
+        speech.say(AlarmSpeech.Kind.FINAL, "تم");
         assertThrows(IllegalStateException.class,
-                () -> session.hear(() -> word, broken, new byte[]{1}, low -> {}, ms -> {}));
+                () -> session.hear(() -> word, speech, broken, new byte[]{1}, low -> {}, ms -> {}));
         session.stop();
         session.fail(VoiceExit.CLOSED);
         assertEquals(VoiceExit.ERROR, session.exit());

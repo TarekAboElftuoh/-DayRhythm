@@ -25,7 +25,7 @@ public class VoiceEnrollmentTest {
         public boolean available() { return true; }
         public AlarmVoiceEngine engine() { return this; }
         public String modelId() { return "test"; }
-        public Score score(short[] pcm, byte[] data) { throw new AssertionError(); }
+        public float speaker(short[] pcm, byte[] data, Command command) { throw new AssertionError(); }
         public void close() {}
         public byte[] enroll(Map<Command, List<short[]>> clips) {
             for (Command c : Command.values()) assertEquals(5, clips.get(c).size());

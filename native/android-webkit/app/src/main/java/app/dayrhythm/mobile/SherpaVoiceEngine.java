@@ -13,8 +13,8 @@ import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Word match by our own templates, speaker check by sherpa-onnx, all on the phone. It only scores:
- * AlarmVoiceDecision accepts or rejects, and the session decides whether anything happens.
+ * Speaker check by sherpa-onnx, all on the phone. Word templates are still checked and saved at enrollment, to keep
+ * the voiceprint format, but alarms no longer use them. It only scores: AlarmVoiceDecision accepts or rejects, and the session decides whether anything happens.
  */
 final class SherpaVoiceEngine implements AlarmVoiceEngine {
     /** Also names the microphone source and clip padding. Bump it with any of them: old voiceprints then ask to re-enroll. */
@@ -80,31 +80,41 @@ final class SherpaVoiceEngine implements AlarmVoiceEngine {
         return new IllegalArgumentException("unusable clips for " + command);
     }
 
-    /** Null for a closed engine, a damaged voiceprint, or a clip without a usable word or voice. */
-    @Override public Score score(short[] pcm16k, byte[] voiceprint) {
+    /**
+     * The better of two references: the owner saying this very command, and the owner's average over all commands.
+     * The second one is for words that were never enrolled, like «خلصت».
+     */
+    @Override public float speaker(short[] pcm16k, byte[] voiceprint, Command command) {
         busy.lock();
         VoiceprintData print = null;
-        float[][] word = null;
-        float[] voice = null;
+        float[] voice = null, average = null;
         try {
-            if (closed) return null;
-            print = VoiceprintData.decode(voiceprint, embedder.dimensions());
-            word = print == null ? null : VoiceFeatures.extract(pcm16k);
-            VoiceTemplateMatcher.Match match = word == null ? null : VoiceTemplateMatcher.match(word, print.templates);
-            voice = match == null ? null : voice(pcm16k);
-            if (voice == null) return null;
-            float[] owner = print.speaker.get(match.best());
-            if (!normalize(owner, voice.length)) return null;
-            double cosine = 0;
-            for (int i = 0; i < voice.length; i++) cosine += (double) owner[i] * voice[i];
+            if (closed || pcm16k == null || pcm16k.length == 0) return Float.NaN;
+            int size = embedder.dimensions();
+            print = VoiceprintData.decode(voiceprint, size);
+            voice = print == null ? null : voice(pcm16k);
+            if (voice == null) return Float.NaN;
+            average = new float[size];
+            for (float[] owner : print.speaker.values()) {
+                if (!normalize(owner, size)) return Float.NaN;
+                for (int i = 0; i < size; i++) average[i] += owner[i];
+            }
+            float best = dot(print.speaker.get(command), voice);
+            if (normalize(average, size)) best = Math.max(best, dot(average, voice));
             // A result that arrives after close belongs to a finished alert.
-            return closed ? null : new Score(match.best(), match.command(), match.runnerUp(), (float) cosine);
+            return closed ? Float.NaN : best;
         } finally {
             if (print != null) print.wipe();
-            VoiceprintData.wipe(word);
             if (voice != null) Arrays.fill(voice, 0);
+            if (average != null) Arrays.fill(average, 0);
             unlock();
         }
+    }
+
+    private static float dot(float[] a, float[] b) {
+        double sum = 0;
+        for (int i = 0; i < a.length; i++) sum += (double) a[i] * b[i];
+        return (float) sum;
     }
 
     private float[] voice(short[] pcm) {

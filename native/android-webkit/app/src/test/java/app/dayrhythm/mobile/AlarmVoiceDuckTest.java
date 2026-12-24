@@ -4,10 +4,8 @@ import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
 import static org.junit.Assert.*;
 
 /** The ring is low from the first read, whatever is heard, and full again before a long ring could be slept through. */
@@ -17,19 +15,10 @@ public class AlarmVoiceDuckTest {
     private boolean eligible = true, low, firstReadLow, read;
     private long lowMs;
     private final List<Long> ducks = new ArrayList<>();
-    private final List<Boolean> lowWhileScoring = new ArrayList<>();
+    private final List<Boolean> lowWhileSpeaking = new ArrayList<>();
+    private long[] spoken = {};
 
     private interface Room { boolean loud(long sinceFire); }
-
-    private final AlarmVoiceEngine engine = new AlarmVoiceEngine() {
-        public String modelId() { return "test"; }
-        public byte[] enroll(Map<Command, List<short[]>> samples) { throw new AssertionError(); }
-        public Score score(short[] pcm, byte[] print) {
-            lowWhileScoring.add(low);
-            return new Score(Command.DONE, 0f, 0f, 0f);
-        }
-        public void close() {}
-    };
 
     /** Listens for the full window on a virtual clock, 20 ms per read. */
     private void listen(Room room) throws Exception {
@@ -50,7 +39,18 @@ public class AlarmVoiceDuckTest {
         AlarmVoiceSession session = new AlarmVoiceSession(9, FIRED, new AtomicBoolean(), () -> now,
                 command -> eligible ? null : VoiceExit.KIND, line -> {}, () -> {});
         assertTrue(session.open(mic));
-        assertNull(session.listen(engine, new byte[]{1}, lower -> {
+        FakeSpeech speech = new FakeSpeech() {
+            @Override public Event poll() {
+                for (long at : spoken) if (now - FIRED == at) {
+                    lowWhileSpeaking.add(low);
+                    return new Event(Kind.FINAL, List.of("تم"));
+                }
+                return null;
+            }
+        };
+        AlarmVoiceJudge judge = new AlarmVoiceJudge(FakeSpeech.voice(0f), new byte[]{1}, () -> now, session::active,
+                text -> {}, text -> {});
+        assertNull(session.listen(speech, judge, lower -> {
             low = lower;
             if (lower) ducks.add(now - FIRED);
         }));
@@ -83,9 +83,10 @@ public class AlarmVoiceDuckTest {
         }
     }
 
-    @Test public void wordsAreScoredWhileLowAndLaterInTheGaps() throws Exception {
+    @Test public void wordsAreJudgedWhileLowAndLaterInTheGaps() throws Exception {
+        spoken = new long[]{1600, 30_600};
         listen(t -> (t >= 1000 && t < 1500) || (t >= 30_000 && t < 30_500));
-        assertEquals(List.of(true, false), lowWhileScoring);
+        assertEquals(List.of(true, false), lowWhileSpeaking);
     }
 
     private void reset() {
