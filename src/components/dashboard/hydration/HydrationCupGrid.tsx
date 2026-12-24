@@ -25,7 +25,7 @@ const REST = 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--t
 const TILE_TONE: Record<CupVisualState, string> = {
   logged: 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-on-accent',
   'logged-extra': 'border-dashed border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]',
-  late: REST,
+  late: 'border-[var(--dr-warning)]/60 bg-[var(--dr-warning)]/10 text-ink',
   paused: 'border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[var(--text-muted)]',
   elapsed: REST,
   next: 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/10 text-[var(--dr-ink-on-wash)]',

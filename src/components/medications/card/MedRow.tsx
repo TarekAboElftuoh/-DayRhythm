@@ -1,7 +1,6 @@
 import { ChevronLeft, Package } from 'lucide-react';
 import type { MedRowModel } from '../../dashboard/medCardModel';
 import { DoseChipsToday } from './DoseChipsToday';
-import { AR_DOSE, arCount } from '../../../utils/arCount';
 import { MedBadge } from './MedBadge';
 
 interface MedRowProps {
@@ -28,18 +27,11 @@ export function MedRow({ name, row, onOpen, onStock, onToggle }: MedRowProps) {
         {todayDoses.length > 0 && (
           <DoseChipsToday className="min-w-0" doses={todayDoses} onToggle={onToggle} />
         )}
-        {stock && (
-          <button type="button" onClick={onStock} aria-haspopup="dialog" aria-label={`تعديل مخزون ${name}، المتبقي ${stock.remaining}`}
-            className="dr-press dr-press--flat ms-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[13px]">
-            <span className="inline-flex items-center gap-2 text-[var(--text-muted)]">
-              <Package aria-hidden="true" className="size-4" />
-            </span>
-            <span className={stock.isLow ? 'text-[var(--dr-warning-ink)]' : 'text-ink'}>
-              {stock.remaining === 0 ? 'نفد المخزون' : <>
-                {stock.isLow ? 'منخفض · ' : 'متبقي '}
-                <bdi className="font-mono-tabular">{arCount(stock.remaining, AR_DOSE)}</bdi>
-              </>}
-            </span>
+        {stock && (stock.isLow || stock.remaining === 0) && (
+          <button type="button" onClick={onStock} aria-haspopup="dialog" aria-label={`تعديل مخزون ${name}`}
+            className="dr-press dr-press--flat ms-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[13px] text-[var(--dr-warning-ink)]">
+            <Package aria-hidden="true" className="size-4" />
+            <span>{stock.remaining === 0 ? 'نفد المخزون' : 'أعد التعبئة'}</span>
           </button>
         )}
       </div>

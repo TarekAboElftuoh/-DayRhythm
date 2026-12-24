@@ -3,7 +3,7 @@ import { Leaf, CircleAlert, ShoppingBag } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
 import { NoticeBanner } from '../ui/NoticeBanner';
-import { AR_DAY, AR_DOSE, arCount } from '../../utils/arCount';
+import { AR_DAY, arCount } from '../../utils/arCount';
 import { EarlyReminderBanner } from './EarlyReminderBanner';
 
 export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d }) => {
@@ -41,7 +41,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                         ·{' '}
                         {remainingDoses === 0
                           ? 'نفد المخزون'
-                          : <>المتبقي <bdi>{arCount(remainingDoses, AR_DOSE)}</bdi> · نحو <bdi>{arCount(daysLeftRounded, AR_DAY)}</bdi></>}
+                          : <>يكفي نحو <bdi>{arCount(daysLeftRounded, AR_DAY)}</bdi></>}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">

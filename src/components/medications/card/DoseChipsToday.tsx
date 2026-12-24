@@ -29,7 +29,7 @@ export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTod
           ? 'border-hairline bg-ink/5 text-[var(--text-muted)]'
           : d.taken
             ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-            : 'border-hairline bg-[var(--bg-surface)] text-ink';
+            : 'border-[var(--dr-aqua)]/45 bg-[var(--bg-surface)] text-ink font-semibold';
         const Icon = d.skipped ? Minus : d.taken ? Check : Circle;
         return (
           <button
@@ -41,7 +41,7 @@ export function DoseChipsToday({ doses, onToggle, className = '' }: DoseChipsTod
             onClick={() => onToggle(d.id)}
             className={`dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full border px-2 dr-phone-meta text-[13px] cursor-pointer disabled:cursor-default ${tone}`}
           >
-            <Icon aria-hidden="true" className="size-3 shrink-0" />
+            <Icon aria-hidden="true" className={`shrink-0 ${d.taken || d.skipped ? 'size-3' : 'size-3.5 text-[var(--dr-aqua)]'}`} />
             <span className="grid text-start"><TimeText className="tabular-nums" value={d.timeLabel} />
               {d.originalLabel && <span className="dr-phone-meta text-[13px] text-[var(--text-muted)]">الأصل <TimeText value={d.originalLabel} /></span>}
             </span>

@@ -6,7 +6,7 @@ import { addCupToDay, dayCupIds, emptyHydrationDay, toggleCupInDay, waterSlotFro
 import { mergeRemoteDay } from '../../../engines/hydration/hydrationRemoteDays';
 import type { HydrationDayLog } from '../../../types/dayrhythm';
 
-type Captured = { 'aria-label': string; onClick: () => void };
+type Captured = { 'aria-label': string; className?: string; onClick: () => void };
 const captured: Captured[] = [];
 vi.mock('../../ui/Pressable', () => ({
   Pressable: (props: Captured) => {
@@ -46,6 +46,12 @@ describe('hydration cup grid: tapped cup N toggles cup N', () => {
     tiles[0].onClick();
     tiles[6].onClick();
     expect(calls).toEqual([0, 6]);
+  });
+
+  it('tints a cup whose time has passed with the warning tone, and only that state', () => {
+    const tiles = renderGrid(() => {});
+    expect(tiles[0].className).toContain('bg-[var(--dr-warning)]/10');
+    expect(tiles[6].className).not.toContain('--dr-warning');
   });
 });
 
