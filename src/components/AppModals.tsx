@@ -41,6 +41,7 @@ export function AppModals(props: AppModalsProps) {
     handleToggleLanguage,
     handleToggleLowEnergyToday,
     lowEnergyActive,
+    fastingDay,
     adhanOverrideSilent,
     handleToggleAdhanOverrideSilent,
     handleToggleMedication,
@@ -175,6 +176,7 @@ export function AppModals(props: AppModalsProps) {
             language={language}
             onToggleLanguage={handleToggleLanguage}
             lowEnergyActive={lowEnergyActive}
+            fastingDay={fastingDay}
             onToggleLowEnergyToday={handleToggleLowEnergyToday}
             travelActive={travelState.active}
             onOpenTravel={() => setIsTravelModalOpen(true)}

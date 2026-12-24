@@ -43,6 +43,7 @@ export const SettingsLayout: React.FC<{
             onToggleLowEnergyToday={p.onToggleLowEnergyToday}
             travelActive={p.travelActive}
             onOpenTravel={() => onLeaveTo(p.onOpenTravel)}
+            fastingDay={p.fastingDay}
           />
           <AppearanceCard
             prayers={p.prayers}

@@ -85,6 +85,7 @@ export interface AppModalsProps {
   handleToggleLanguage: () => void;
   handleToggleLowEnergyToday: () => void;
   lowEnergyActive: boolean;
+  fastingDay: LifeProfileProps['fastingDay'];
   availableUpdate: UpdateCheckResult | null;
   onDismissUpdate?: () => void;
   isCheckingUpdates: boolean;

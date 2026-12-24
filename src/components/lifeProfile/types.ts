@@ -1,4 +1,5 @@
 import type { PreviewAlertOptions } from './AlertExtraPreviews';
+import type { FastingDayControl } from './FastingDayRow';
 import type { UpdateCheckResult } from '../../services/updateCheckService';
 import type {
   AppLanguage,
@@ -32,6 +33,7 @@ export interface LifeProfileModalProps {
   onToggleLowEnergyToday: () => void;
   travelActive: boolean;
   onOpenTravel: () => void;
+  fastingDay?: FastingDayControl;
   onOpenDeviceTab: () => void;
   memories: MemoryItem[];
   onAddMemory: (input: { category: MemoryCategory; ruleText: string }) => void;

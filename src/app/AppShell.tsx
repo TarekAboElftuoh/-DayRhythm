@@ -42,7 +42,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     pomodoro, focusController, prayers, pushFullCloudBackupImmediately, pushToTasksVaultImmediately,
     quietMode, selectedLogoId, setIsLifeProfileModalOpen, setIsLogoPickerOpen,
     setIsPomodoroModalOpen, setIsTravelModalOpen, setPersistentAlert, setPomodoro,
-    sunlightSettings, todayCairoIso, travelState, triggerTaskAlert, handleToggleLowEnergyToday, lowEnergyActive,
+    sunlightSettings, todayCairoIso, travelState, triggerTaskAlert, handleToggleLowEnergyToday, lowEnergyActive, dailyRhythmPlan, handleChangeFastingOverride,
   } = a;
   const handleToggleLanguage = () => setLanguage((l: 'ar' | 'en') => (l === 'ar' ? 'en' : 'ar'));
   const borderless = supportsBorderlessWindow();
@@ -167,6 +167,13 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleToggleLanguage={handleToggleLanguage}
         handleToggleLowEnergyToday={handleToggleLowEnergyToday}
         lowEnergyActive={lowEnergyActive}
+        fastingDay={{
+          isFastingToday: Boolean(dailyRhythmPlan.isFastingToday),
+          autoFastToday: Boolean(dailyRhythmPlan.autoFastToday),
+          fastingReasonAr: dailyRhythmPlan.fastingReasonAr,
+          onChange: handleChangeFastingOverride,
+          showToast,
+        }}
         availableUpdate={availableUpdate}
         onDismissUpdate={() => setAvailableUpdate(null)}
         isCheckingUpdates={isCheckingUpdates}

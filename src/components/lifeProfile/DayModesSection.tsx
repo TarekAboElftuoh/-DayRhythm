@@ -2,6 +2,7 @@ import React from 'react';
 import { Globe, Leaf, Plane } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { SettingsCard, chipClass } from './SettingsCard';
+import { FastingDayRow, type FastingDayControl } from './FastingDayRow';
 
 export const DayModesSection: React.FC<{
   language: AppLanguage;
@@ -10,6 +11,7 @@ export const DayModesSection: React.FC<{
   onToggleLowEnergyToday: () => void;
   travelActive: boolean;
   onOpenTravel: () => void;
+  fastingDay?: FastingDayControl;
 }> = (p) => (
   <SettingsCard title="اليوم والأوضاع" topic="days">
     <div className="grid grid-cols-3 gap-2 w-full">
@@ -47,5 +49,6 @@ export const DayModesSection: React.FC<{
         </span>
       </button>
     </div>
+    {p.fastingDay && <FastingDayRow {...p.fastingDay} />}
   </SettingsCard>
 );

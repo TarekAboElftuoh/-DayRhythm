@@ -99,8 +99,6 @@ export interface DashboardViewProps {
   smartChargeAudioActive: boolean;
   lifeProfile: LifeProfile;
   dailyRhythmPlan: DailyRhythmPlan;
-  fastingOverride?: 'auto' | 'fasting' | 'normal';
-  onChangeFastingOverride?: (next: 'auto' | 'fasting' | 'normal') => void;
   onOpenLifeProfile: () => void;
   activeSanctuary: ActiveSanctuaryState;
   onCancelActiveSanctuaryEarly?: () => void;
