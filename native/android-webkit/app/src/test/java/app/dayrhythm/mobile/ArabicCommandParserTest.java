@@ -57,6 +57,8 @@ public class ArabicCommandParserTest {
 
     @Test public void aMisheardSingleWordMayUseTheOtherAlternatives() {
         assertEquals(Command.DONE, parse("ثم", "تم", "طعم").command());
+        assertEquals(ArabicCommandParser.NONE, parse("تمام", "تم"));
+        assertEquals(ArabicCommandParser.NONE, parse("اجلس", "اجل"));
         assertEquals("a sentence may not", ArabicCommandParser.NONE, parse("ما تم", "تم"));
         assertEquals(Command.DONE, parse(" ", "تم").command());
     }

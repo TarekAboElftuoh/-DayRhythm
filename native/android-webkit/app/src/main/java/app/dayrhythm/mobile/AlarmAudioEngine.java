@@ -65,6 +65,7 @@ final class AlarmAudioEngine {
     /** Under the class lock, so a new ring cannot lose the focus it just took. */
     static synchronized void endVoiceSession(int notifId) {
         if (AlarmVoiceAudio.STATE.end(notifId)) AlarmAudioFocus.abandonAlarmAudioFocus(lastAppContext);
+        AlarmAudioFocus.voiceEnded();
         refreshVolume();
     }
 

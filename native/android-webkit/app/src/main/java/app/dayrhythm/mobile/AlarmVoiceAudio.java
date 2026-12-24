@@ -19,6 +19,10 @@ final class AlarmVoiceAudio {
             duckUntil = 0;
         }
 
+        synchronized boolean listening() {
+            return session != -1;
+        }
+
         /** Milliseconds until the duck ends, or 0 when the call is late, stale or for another alert. */
         synchronized long duck(int notifId, long until, long now) {
             if (notifId == -1 || notifId != session) return 0;

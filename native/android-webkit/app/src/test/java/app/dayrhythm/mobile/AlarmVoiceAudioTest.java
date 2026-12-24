@@ -30,6 +30,21 @@ public class AlarmVoiceAudioTest {
         assertEquals(0, state.duck(7, 100, 9000));
     }
 
+    @Test public void theRecognizerCanLowerTheAlarmButNotSilenceIt() {
+        int brief = android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT;
+        assertEquals(AlarmAudioEngine.FOCUS_DUCKED, AlarmAudioFocus.stateFor(brief, true));
+        assertEquals(AlarmAudioEngine.FOCUS_PAUSED, AlarmAudioFocus.stateFor(brief, false));
+        assertEquals(AlarmAudioEngine.FOCUS_PAUSED,
+                AlarmAudioFocus.stateFor(android.media.AudioManager.AUDIOFOCUS_LOSS, true));
+        assertEquals(AlarmAudioEngine.FOCUS_FULL,
+                AlarmAudioFocus.stateFor(android.media.AudioManager.AUDIOFOCUS_GAIN, true));
+        assertFalse(state.listening());
+        state.begin(7);
+        assertTrue(state.listening());
+        state.end(7);
+        assertFalse(state.listening());
+    }
+
     @Test public void duckIsIgnoredWithoutALiveSession() {
         assertEquals(0, state.duck(7, 2000, 1000));
         assertEquals(0, state.duck(-1, 2000, 1000));

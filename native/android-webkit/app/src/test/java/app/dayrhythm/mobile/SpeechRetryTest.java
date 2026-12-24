@@ -45,6 +45,22 @@ public class SpeechRetryTest {
         assertEquals(Rung.DIRECT, after(SpeechRetry.STALLED, 4000, false));
     }
 
+    @Test public void aRecognizerThatNeverReadsOurAudioMovesOnEvenWhenItHearsSpeech() {
+        assertEquals(Rung.STANDARD_PIPE, after(SpeechRetry.IGNORED, 3000, true));
+        assertEquals(Rung.DIRECT, after(SpeechRetry.IGNORED, 3000, true));
+    }
+
+    @Test public void aColdStartGetsASecondChance() {
+        assertEquals(Rung.DEVICE_PIPE, after(SpeechRetry.UNBOUND, 4000, false));
+        assertEquals(Rung.STANDARD_PIPE, after(SpeechRetry.UNBOUND, 4000, false));
+    }
+
+    @Test public void directListeningNeverGoesBackToThePipe() {
+        retry.direct();
+        for (int code : new int[]{SpeechRetry.RESULTS, SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_CLIENT})
+            assertEquals(Rung.DIRECT, after(code, 3000, true));
+    }
+
     @Test public void networkTroubleNeverDropsTheVoiceCheck() {
         retry = new SpeechRetry(Rung.STANDARD_PIPE);
         long previous = 0;

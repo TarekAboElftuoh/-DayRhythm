@@ -15,8 +15,11 @@ final class SpeechRetry {
 
     record Next(Rung rung, long delayMs) {}
 
-    /** Our own codes beside SpeechRecognizer.ERROR_*. STALLED: the recognizer does not read our audio. */
-    static final int RESULTS = 0, STALLED = -1;
+    /**
+     * Our own codes beside SpeechRecognizer.ERROR_*. STALLED: it stopped reading our audio. IGNORED: it listens, but
+     * never read any of it. UNBOUND: it was never ready, which a cold start can cause once.
+     */
+    static final int RESULTS = 0, STALLED = -1, IGNORED = -2, UNBOUND = -3;
     private static final long PAUSE_MS = 150, MAX_PAUSE_MS = 1000;
     /** An utterance that ends sooner without a sound never really listened. */
     private static final long REAL_LISTEN_MS = 1000;
@@ -26,6 +29,12 @@ final class SpeechRetry {
 
     SpeechRetry(Rung first) {
         rung = first;
+    }
+
+    /** The recognizer now uses its own microphone, whatever the reason was. */
+    void direct() {
+        rung = Rung.DIRECT;
+        strikes = 0;
     }
 
     /** progressed: the recognizer heard a beginning of speech or gave text. */
@@ -43,7 +52,7 @@ final class SpeechRetry {
         boolean unrelated = language || code == SpeechRecognizer.ERROR_NETWORK
                 || code == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
                 || code == SpeechRecognizer.ERROR_TOO_MANY_REQUESTS;
-        int limit = language || code == STALLED ? 1 : unrelated || rung == Rung.DIRECT ? 4 : 2;
+        int limit = language || code == STALLED || code == IGNORED ? 1 : unrelated || rung == Rung.DIRECT ? 4 : 2;
         if (strikes >= limit) {
             strikes = 0;
             rung = switch (rung) {

@@ -46,7 +46,7 @@ final class ArabicCommandParser {
 
     /**
      * Recognizer alternatives, best first. When the best one is not a command, the others count only if it is a
-     * single word: «ثم» may be a misheard «تم», but «تم افتتاح المحل» is a sentence.
+     * single word: «ثم» may be a misheard «تم», but «تم افتتاح المحل» is a sentence and «تمام» a longer word.
      */
     static Verdict parse(List<String> alternatives) {
         List<String> texts = new ArrayList<>();
@@ -55,7 +55,8 @@ final class ArabicCommandParser {
             if (!clean.isEmpty()) texts.add(clean);
         }
         if (texts.isEmpty()) return NONE;
-        if (one(texts.get(0)).equals(NONE) && texts.get(0).contains(" ")) return NONE;
+        String best = texts.get(0);
+        if (one(best).equals(NONE) && (best.contains(" ") || startsLikeCommand(best))) return NONE;
         EnumSet<Command> found = EnumSet.noneOf(Command.class);
         for (String text : texts) {
             Verdict verdict = one(text);
@@ -78,6 +79,10 @@ final class ArabicCommandParser {
         if (found.size() > 1) return CONFLICT;
         return found.isEmpty() || other || words.length > MAX_WORDS ? NONE
                 : new Verdict(found.iterator().next(), false);
+    }
+
+    private static boolean startsLikeCommand(String word) {
+        return WORDS.values().stream().flatMap(Set::stream).anyMatch(word::startsWith);
     }
 
     private static Command command(String word) {

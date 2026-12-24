@@ -38,7 +38,7 @@ final class AndroidSpeech implements AlarmSpeech {
     private volatile int turn;
     // Main thread only from here.
     private SpeechRecognizer recognizer;
-    private boolean started, direct, progressed;
+    private boolean started, direct, ready, progressed;
     private long startedAt;
     private final Runnable finishAudio;
 
@@ -60,8 +60,10 @@ final class AndroidSpeech implements AlarmSpeech {
             started = true;
             if (ownMic) {
                 direct = true;
+                retry.direct();
                 rung = Rung.DIRECT;
                 turn++;
+                if (pipe != null) pipe.end();
                 release();
             }
             if (rung.path == Path.PIPE || direct) begin();
@@ -100,7 +102,7 @@ final class AndroidSpeech implements AlarmSpeech {
         if (closed) return;
         int current = ++turn;
         startedAt = SystemClock.elapsedRealtime();
-        progressed = false;
+        ready = progressed = false;
         try {
             if (recognizer == null) {
                 recognizer = rung == Rung.DEVICE_PIPE && Build.VERSION.SDK_INT >= 31
@@ -136,8 +138,13 @@ final class AndroidSpeech implements AlarmSpeech {
     }
 
     /** Every utterance ends here once, with a result, an error or a stall. */
-    private void ended(int which, int code) {
+    private void ended(int which, int reason) {
         if (closed || which != turn) return;
+        // It heard speech, or was ready for seconds, without reading our audio: it listens to something else.
+        boolean ignored = rung.path == Path.PIPE && pipe.untouched()
+                && (progressed || ready && reason == SpeechRetry.STALLED);
+        int code = ignored ? SpeechRetry.IGNORED
+                : reason == SpeechRetry.STALLED && !ready ? SpeechRetry.UNBOUND : reason;
         int waiting = ++turn;
         main.removeCallbacks(finishAudio);
         if (pipe != null) pipe.end();
@@ -188,6 +195,10 @@ final class AndroidSpeech implements AlarmSpeech {
             return clean;
         }
 
+        @Override public void onReadyForSpeech(Bundle params) {
+            if (!stale()) ready = true;
+        }
+
         @Override public void onBeginningOfSpeech() {
             if (!stale()) progressed = true;
         }
@@ -220,7 +231,6 @@ final class AndroidSpeech implements AlarmSpeech {
             ended(mine, error);
         }
 
-        @Override public void onReadyForSpeech(Bundle params) {}
         @Override public void onRmsChanged(float rms) {}
         @Override public void onBufferReceived(byte[] buffer) {}
         @Override public void onEvent(int type, Bundle params) {}

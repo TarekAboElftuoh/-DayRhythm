@@ -6,6 +6,7 @@ import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -63,6 +64,7 @@ final class SpeechPipe {
     /** Our copy of the read end stays open until end(): startListening passes it on later, from another call. */
     private ParcelFileDescriptor read, write;
     private boolean closed;
+    private int accepted;
 
     /** A fresh pipe, already holding the frames that waited. The caller must not close it. */
     synchronized ParcelFileDescriptor open() throws IOException, ErrnoException {
@@ -71,6 +73,7 @@ final class SpeechPipe {
         ParcelFileDescriptor[] ends = ParcelFileDescriptor.createPipe();
         read = ends[0];
         write = ends[1];
+        accepted = 0;
         Os.fcntlInt(write.getFileDescriptor(), OsConstants.F_SETFL, OsConstants.O_NONBLOCK);
         backlog.drain(this::offer);
         return read;
@@ -93,10 +96,21 @@ final class SpeechPipe {
     /** One 20 ms frame is far below PIPE_BUF, so it goes in whole or not at all. */
     private boolean offer(byte[] frame) {
         try {
-            Os.write(write.getFileDescriptor(), frame, 0, frame.length);
+            accepted += Os.write(write.getFileDescriptor(), frame, 0, frame.length);
             return true;
         } catch (ErrnoException | IOException full) {
             return false; // EAGAIN. Any other failure looks the same and ends as a stall.
+        }
+    }
+
+    /** True when at least half a second went in and every byte still lies there: nobody reads this pipe. */
+    synchronized boolean untouched() {
+        if (read == null || accepted < VoiceFeatures.SAMPLE_RATE) return false;
+        try {
+            // Only asks how much is waiting. The stream does not own the descriptor, so it is not closed.
+            return new FileInputStream(read.getFileDescriptor()).available() >= accepted;
+        } catch (IOException unknown) {
+            return false;
         }
     }
 

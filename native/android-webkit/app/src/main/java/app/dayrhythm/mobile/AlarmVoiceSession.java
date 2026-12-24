@@ -188,11 +188,14 @@ final class AlarmVoiceSession {
      */
     private Command withoutPipe(AlarmSpeech speech, AlarmVoiceJudge judge, Pause pause) throws Exception {
         closeMic(mic);
+        judge.wipe(); // sound from before the switch belongs to no later word
         report.accept("extraAudioSourceFallback=true path=" + speech.path() + " speakerCheck=BYPASSED");
-        if (speech.path() != AlarmSpeech.Path.OUT && AlarmVoiceHub.TEST_MODE) {
+        VoiceExit refused = gate.apply(null);
+        if (refused != null) fail(refused);
+        if (active() && speech.path() != AlarmSpeech.Path.OUT && AlarmVoiceHub.TEST_MODE) {
             status.accept("سامعك · من غير فحص البصمة");
             speech.start(true);
-            long until = clock.getAsLong() + LOW_RING_MS, nextCheck = 0;
+            long until = clock.getAsLong() + LOW_RING_MS, nextCheck = clock.getAsLong() + 500;
             while (active() && clock.getAsLong() < until) {
                 if (clock.getAsLong() >= nextCheck) {
                     VoiceExit rule = gate.apply(null);
