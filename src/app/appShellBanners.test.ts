@@ -16,10 +16,11 @@ describe('AppShellBanners', () => {
     expect(render({ googleLinkState })).toBe('');
   });
 
-  it('states unsynced edits without asking for anything', () => {
+  it('renders an actionable sync button for unsynced edits', () => {
     const html = render({ googleLinkState: 'unlinked', queuedGoogleOpsCount: 2 });
+    expect(html).toContain('<button');
     expect(html).toContain('لم تُزامن بعد');
-    expect(html).not.toContain('<button');
+    expect(html).toContain('مزامنة الآن');
     expect(html).not.toContain('تجديد');
   });
 
