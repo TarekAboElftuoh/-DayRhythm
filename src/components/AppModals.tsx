@@ -8,6 +8,7 @@ import { isAndroidNativeApp, resolveNavPlatform } from '../services/platform';
 import { isWindowsWebView } from '../app/alertMatch';
 import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT } from '../app/completeAlertItem';
 import { useNativeCardDone } from '../app/nativeCard';
+import { useExitLinger } from '../hooks/useExitLinger';
 import { getPomodoroTickRemaining } from '../app/pomodoroTickStore';
 import { liveFocusSessionSnapshot } from '../engines/focus/focusNativeActions';
 import { FloatingPiPCapsule, LifeProfileModal, type AppModalsProps } from './modals/types';
@@ -108,6 +109,9 @@ export function AppModals(props: AppModalsProps) {
     setBackRootState(atRoot);
   }, [atRoot]);
 
+  // Stays mounted through its exit, then unmounts and drops the draft.
+  const settingsMounted = useExitLinger(isLifeProfileModalOpen);
+
   return (
     <>
       {!isAndroidNativeApp() && (
@@ -167,7 +171,7 @@ export function AppModals(props: AppModalsProps) {
 
       <OfflineIndicator language={language} />
 
-      {isLifeProfileModalOpen && (
+      {settingsMounted && (
         <Suspense fallback={null}>
           <LifeProfileModal
             isOpen={isLifeProfileModalOpen}

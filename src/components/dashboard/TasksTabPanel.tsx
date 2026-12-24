@@ -38,7 +38,10 @@ export const TasksTabPanel: React.FC<TasksTabPanelProps> = ({ d, onDeleteTask, o
   const { view, sort, filters, activeFilterCount, setView, setSort, setFilters, setQuery, clearFilters } = useTasksView(lists);
   const openEditor = useTaskEditorHost();
   const [filterOpen, setFilterOpen] = useState(false);
-  const { anchorRef, panelRef } = useAnchoredPopover(filterOpen);
+  // Anchored until the exit fade ends, so the panel never jumps while leaving.
+  const [filterMounted, setFilterMounted] = useState(false);
+  if (filterOpen && !filterMounted) setFilterMounted(true);
+  const { anchorRef, panelRef } = useAnchoredPopover(filterMounted);
   /** Memory-only subtask expand toggles; cleared on view switch and never stored. */
   const [toggledSubtasks, setToggledSubtasks] = useState<Set<string>>(() => new Set());
   const { held, hold, release } = useCompletionHold();
@@ -107,13 +110,16 @@ export const TasksTabPanel: React.FC<TasksTabPanelProps> = ({ d, onDeleteTask, o
         filterRef={anchorRef} filterOpen={filterOpen} filterCount={activeFilterCount} onToggleFilter={() => setFilterOpen((v) => !v)}
         rolloverMode={rolloverMode} onRolloverMode={setRolloverMode}
       />
+      <AnimatePresence onExitComplete={() => { if (!filterOpen) setFilterMounted(false); }}>
       {filterOpen && (
         <TaskFilterPopover
+          key="task-filter"
           panelRef={panelRef} filters={filters} onChange={setFilters} sort={sort} onSort={setSort} sortDisabled={view === 'done'}
           onClose={() => setFilterOpen(false)} lists={lists} counts={listCounts} total={countOpenTasks(tasks)}
           onAdd={addList} onRename={renameList} onRemove={removeList}
         />
       )}
+      </AnimatePresence>
 
       {view === 'today' && (
         <>

@@ -77,7 +77,10 @@ export const PcModalFrame: React.FC<PcModalFrameProps> = ({
       }
     };
     const containFocus = () => {
-      if (activeModal() === backdrop && !backdrop.contains(document.activeElement)) focusInside();
+      const active = document.activeElement;
+      // A dropdown opened from this dialog is portaled to body but still belongs to it.
+      if (activeModal() !== backdrop || backdrop.contains(active) || active?.closest?.('[data-dr-portal-menu]')) return;
+      focusInside();
     };
     containFocus();
     document.addEventListener('focusin', containFocus);

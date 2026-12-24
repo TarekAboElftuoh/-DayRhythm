@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { m, useIsPresent } from 'framer-motion';
+import { useModalMotion } from '../ui/modalMotion';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { TaskPriority } from '../../types/rhythm/dayTask';
@@ -30,20 +32,29 @@ export const TaskFilterPopover: React.FC<{
   onRename: (from: string, to: string) => void;
   onRemove: (name: string) => void;
 }> = ({ panelRef, filters, onChange, sort, onSort, sortDisabled = false, onClose, lists, counts, total, onAdd, onRename, onRemove }) => {
-  useBackPressHandler(true, onClose, 'sheet');
+  // False while the parent AnimatePresence plays the exit: hand back focus, input and Back at once.
+  const isPresent = useIsPresent();
+  const { backdrop: fade } = useModalMotion();
+  useBackPressHandler(isPresent, onClose, 'sheet');
   useEffect(() => {
+    if (!isPresent) return;
     const previousFocus = document.activeElement;
-    panelRef.current?.focus();
+    panelRef.current?.focus({ preventScroll: true });
     return () => {
-      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
     };
-  }, [panelRef]);
+  }, [panelRef, isPresent]);
 
   if (typeof document === 'undefined') return null;
 
   return createPortal(
     <>
-      <div aria-hidden="true" className="fixed inset-0 z-40 bg-[var(--backdrop-scrim)]" onClick={onClose} />
+      <m.div
+        {...fade}
+        aria-hidden="true"
+        className={`fixed inset-0 z-40 bg-[var(--backdrop-scrim)] ${isPresent ? '' : 'pointer-events-none'}`}
+        onClick={onClose}
+      />
       <div
         ref={panelRef}
         role="dialog"
@@ -51,6 +62,7 @@ export const TaskFilterPopover: React.FC<{
         aria-labelledby="task-filter-heading"
         dir="rtl"
         tabIndex={-1}
+        inert={!isPresent}
         onKeyDown={(e) => {
           if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement)) {
             e.stopPropagation();
@@ -69,8 +81,13 @@ export const TaskFilterPopover: React.FC<{
             first?.focus();
           }
         }}
-        className="fixed z-[41] max-h-[calc(100dvh-56px)] w-[min(24rem,calc(100vw-56px))] space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] p-3 text-ink outline-none"
+        className="fixed z-[41] w-[min(24rem,calc(100vw-56px))] outline-none"
       >
+        {/* Fade sits inside: the positioning hook owns the wrapper's opacity. */}
+        <m.div
+          {...fade}
+          className="max-h-[calc(100dvh-56px)] space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] p-3 text-ink"
+        >
         <div className="flex items-center gap-2">
           <h2 id="task-filter-heading" className="dr-phone-title text-sm font-semibold">تصفية المهام وترتيبها</h2>
           <ModalCloseButton onClose={onClose} />
@@ -132,6 +149,7 @@ export const TaskFilterPopover: React.FC<{
             })}
           </div>
         </div>
+        </m.div>
       </div>
     </>,
     document.body,

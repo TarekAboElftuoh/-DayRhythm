@@ -41,7 +41,7 @@ export function GlassSelectList<T extends string>({ label, value, options, onSel
   };
 
   return (
-    <div ref={listRef} role="listbox" aria-label={label} onKeyDown={handleKeyDown} dir="rtl">
+    <div ref={listRef} data-dr-portal-menu role="listbox" aria-label={label} onKeyDown={handleKeyDown} dir="rtl">
       {options.map((option, index) => {
         const active = option.id === value;
         return (
