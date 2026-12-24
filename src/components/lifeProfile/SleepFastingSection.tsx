@@ -13,6 +13,8 @@ import { SettingsCard, settingsRow } from './SettingsCard';
 import { SLEEP_HOURS_MAX, SLEEP_HOURS_MIN, applySleepHours, sleepHoursOf } from './draftState';
 import { TimeText } from '../ui/TimeText';
 
+const FASTING_DAY_LETTERS = { 6: 'س', 0: 'ح', 1: 'ن', 2: 'ث', 3: 'ر', 4: 'خ', 5: 'ج' } as const;
+
 const NAP_POLICIES: Array<{ id: WorkDayNapPolicy; label: string }> = [
   { id: 'nap_25', label: '25 د' },
   { id: 'skip', label: 'إلغاء' },
@@ -42,19 +44,20 @@ export const SleepFastingSection: React.FC<{
     <SettingsCard title="النوم والصيام" topic="sleep">
       <div className="space-y-2 text-start">
         <span className="text-[var(--text-muted)] block">أيام الصيام الأسبوعية</span>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-7 gap-1">
           {ARABIC_WEEKDAYS.map((day) => {
             const active = draft.fastingDays.includes(day.id);
             return (
               <button
                 key={day.id} type="button" aria-pressed={active} onClick={() => toggleFastingDay(day.id)}
-                className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] px-2.5 py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
+                aria-label={day.fullAr} title={day.fullAr}
+                className={`dr-press dr-press--chip min-h-[44px] min-w-0 px-0 text-center rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
                   active
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                     : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
                 }`}
               >
-                {day.shortAr}
+                {FASTING_DAY_LETTERS[day.id]}
               </button>
             );
           })}
