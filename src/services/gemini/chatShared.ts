@@ -1,6 +1,11 @@
 import { GeminiTimeoutError, roundError, type GeminiFailure } from './quotaState';
 import type { GeminiModelPart } from '../../ai/toolLoop';
-import { GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, withModelConfig, type GeminiRoute } from './config';
+import {
+  GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, firstTokenMsFor, markModelUnavailable, thinkingConfigFor, withModelConfig, type GeminiRoute,
+} from './config';
+import { withChatRoundTimeout } from './roundTimers';
+
+export { withChatRoundTimeout } from './roundTimers';
 
 export interface GeminiUsageMetadata {
   promptTokenCount?: number;
@@ -23,6 +28,9 @@ export interface ChatRoundRequest {
   route: GeminiRoute;
   deadline: number;
   budget?: { remaining: number };
+  turnBudget?: { remaining: number };
+  firstBytesMs?: number;
+  onActivity?: () => void;
   signal?: AbortSignal;
   onGroundingMetadata?: (metadata: unknown) => void;
   onUsageMetadata?: (usage: GeminiUsageMetadata | undefined) => void;
@@ -58,10 +66,9 @@ export function mergeUsageMetadata(
 export function postChatRound(request: ChatRoundRequest, signal: AbortSignal, stream: boolean, thinking: boolean) {
   const { model, apiKey, body, route } = request;
   const method = stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
-  if (request.budget) {
-    if (request.budget.remaining <= 0) throw new Error('تعذّر إكمال الطلب. جرّب مرة أخرى.');
-    request.budget.remaining--;
-  }
+  const budgets = [request.budget, request.turnBudget].flatMap((b) => (b ? [b] : []));
+  if (budgets.some((b) => b.remaining <= 0)) throw new GeminiTimeoutError();
+  for (const b of budgets) b.remaining--;
   return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -70,37 +77,89 @@ export function postChatRound(request: ChatRoundRequest, signal: AbortSignal, st
   });
 }
 
-export async function withChatRoundTimeout<T>(
-  request: ChatRoundRequest,
-  firstBytesMs: number,
-  receive: (signal: AbortSignal, clearFirstBytesTimeout: () => void) => Promise<T>,
-): Promise<T> {
-  if (request.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const remaining = request.deadline - Date.now();
-  if (remaining <= 0) throw new GeminiTimeoutError();
-  const ctrl = new AbortController();
-  const abort = () => ctrl.abort();
-  request.signal?.addEventListener('abort', abort, { once: true });
-  let timedOut = false;
-  const expire = () => { timedOut = true; ctrl.abort(); };
-  const deadline = setTimeout(expire, remaining);
-  const firstBytes = setTimeout(expire, firstBytesMs);
-  try {
-    return await receive(ctrl.signal, () => clearTimeout(firstBytes));
-  } catch (error) {
-    // `res.json().catch` can swallow the abort, so trust the flag rather than the error type.
-    if (timedOut && !request.signal?.aborted) throw new GeminiTimeoutError();
-    throw error;
-  } finally {
-    clearTimeout(deadline);
-    clearTimeout(firstBytes);
-    request.signal?.removeEventListener('abort', abort);
+/** Sends one round; drops the thinking level only if the model rejects it. */
+export async function postWithThinkingFallback(request: ChatRoundRequest, signal: AbortSignal, stream: boolean) {
+  let res = await postChatRound(request, signal, stream, true);
+  if (res.status === 400 && thinkingConfigFor(request.model, request.route)) {
+    const error: GeminiResponse = await res.clone().json().catch(() => ({}));
+    if (/thinking/i.test(error.error?.message ?? '')) res = await postChatRound(request, signal, stream, false);
   }
+  if (res.status === 404) markModelUnavailable(request.model);
+  return res;
+}
+
+export async function readChatStream(request: ChatRoundRequest): Promise<GeminiModelPart[]> {
+  const firstBytesMs = request.firstBytesMs ?? firstTokenMsFor(request.route);
+  return withChatRoundTimeout(request, firstBytesMs, async (signal, onBytes) => {
+    const res = await postWithThinkingFallback(request, signal, true);
+    if (!res.ok) {
+      const data: GeminiResponse = await res.json().catch(() => ({}));
+      throw roundError(res.status, data.error);
+    }
+    if (!res.body) throw new Error('Empty response body stream');
+    signal.throwIfAborted();
+
+    const parts: GeminiModelPart[] = [];
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let seenCall = false;
+    const processLine = (line: string) => {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('data:')) return;
+      const data = trimmed.slice(5).trim();
+      if (!data || data === '[DONE]') return;
+      let parsed: GeminiResponse;
+      try {
+        parsed = JSON.parse(data);
+      } catch {
+        return;
+      }
+      if (parsed.error) throw roundError(200, parsed.error);
+      if (parsed.usageMetadata) request.onUsageMetadata?.(parsed.usageMetadata);
+      const candidate = parsed.candidates?.[0];
+      request.onGroundingMetadata?.(candidate?.groundingMetadata);
+      const chunkParts = candidate?.content?.parts ?? [];
+      if (chunkParts.some((p) => typeof p.functionCall?.name === 'string')) seenCall = true;
+      if (request.onTextDelta && !seenCall) {
+        for (const part of chunkParts) {
+          if (!part.thought && typeof part.text === 'string' && part.text) request.onTextDelta(part.text);
+        }
+      }
+      parts.push(...chunkParts);
+    };
+
+    // Cancel unblocks a pending read; its `done` must not pass off a stalled partial as a reply.
+    const cancel = () => { void reader.cancel().catch(() => {}); };
+    signal.addEventListener('abort', cancel, { once: true });
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        signal.throwIfAborted();
+        if (done) break;
+        if (value.length) {
+          onBytes();
+          request.onActivity?.();
+        }
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+        lines.forEach(processLine);
+      }
+      processLine(buffer + decoder.decode());
+    } finally {
+      signal.removeEventListener('abort', cancel);
+      cancel();
+      reader.releaseLock();
+    }
+    if (!hasAnswer(parts)) throw new Error('Empty Gemini response');
+    return parts;
+  });
 }
 
 export async function fetchGeminiChatNonStream(request: ChatRoundRequest): Promise<GeminiModelPart[]> {
   return withChatRoundTimeout(request, GEMINI_CHAT_NON_STREAM_TIMEOUT_MS, async (signal) => {
-    const res = await postChatRound(request, signal, false, false);
+    const res = await postWithThinkingFallback(request, signal, false);
     const data: GeminiResponse = await res.json().catch(() => ({}));
     if (!res.ok || data.error) throw roundError(res.status, data.error);
     const candidate = data.candidates?.[0];

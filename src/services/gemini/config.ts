@@ -3,6 +3,7 @@ import type {
   PersistedChatMessage, SeasonalSleepMode, SettingsSnapshotContext,
 } from '../../types/dayrhythm';
 import type { GeminiLocalReadState } from '../../ai/localReadState';
+import type { GeminiRoute } from './modelRouter';
 export * from './modelRouter';
 
 /**
@@ -90,12 +91,23 @@ export interface GeminiStreamDonePayload {
 export interface ChatStreamHandlers {
   signal?: AbortSignal;
   onStatus?: (statusText: string) => void;
+  /** Any bytes arrived, including silent thinking or tool-call chunks. */
+  onActivity?: () => void;
   onDelta: (deltaText: string) => void;
   onDone: (payload: GeminiStreamDonePayload) => void;
 }
 
+export interface ChatPrompt {
+  systemInstruction: string;
+  memoriesAppliedCount: number;
+  /** Per-turn data, sent as the first part of the same user message as the question. */
+  turnContext?: string;
+}
+
 export interface ChatRequestPayload {
   message: string;
+  /** Overrides routing by message text. */
+  route?: GeminiRoute | 'search';
   localReadState?: GeminiLocalReadState;
   bypassCache?: boolean;
   history?: Array<{ role: 'user' | 'model'; text: string }>;

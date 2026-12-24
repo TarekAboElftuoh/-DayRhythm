@@ -1,8 +1,8 @@
+import { isAuthError } from './attemptPolicy';
 import { cleanDisplayMessageText } from '../geminiSanitizer/callParser';
-import { fetchGeminiChatNonStream } from './chatShared';
-import { readChatStream } from './chatStream';
+import { fetchGeminiChatNonStream, readChatStream } from './chatShared';
 import {
-  GEMINI_CHAT_TOTAL_BUDGET_MS, getGeminiApiKey, resolveGeminiModelOrder,
+  GEMINI_CHAT_TOTAL_BUDGET_MS, GEMINI_SEARCH_FIRST_TOKEN_TIMEOUT_MS, getGeminiApiKey, resolveGeminiModelOrder,
   type ChatStreamHandlers,
 } from './config';
 import { formatFriendlyGeminiErrorAr } from './errorsAndStatus';
@@ -73,7 +73,7 @@ export async function apiStreamGeminiSearchClient(
   const body = {
     contents: [{ role: 'user', parts: [{ text: query }] }],
     systemInstruction: { parts: [{ text: instructions }] },
-    generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+    generationConfig: { maxOutputTokens: 2048 },
     tools: [{ googleSearch: {} }],
   };
   const route = 'fast';
@@ -82,7 +82,7 @@ export async function apiStreamGeminiSearchClient(
   const budget = { remaining: 2 };
   let lastError: unknown;
 
-  for (const receive of [readChatStream, fetchGeminiChatNonStream]) {
+  search: for (const receive of [readChatStream, fetchGeminiChatNonStream]) {
     for (const model of models) {
       if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       if (!budget.remaining || Date.now() >= deadline) break;
@@ -92,11 +92,13 @@ export async function apiStreamGeminiSearchClient(
       try {
         const parts = await receive({
           body, apiKey, model, route, deadline, budget, signal: handlers.signal, onGroundingMetadata: grounding.add,
+          firstBytesMs: GEMINI_SEARCH_FIRST_TOKEN_TIMEOUT_MS, onActivity: handlers.onActivity,
         });
         answer = cleanDisplayMessageText(parts.filter((part) => !part.thought).map((part) => part.text ?? '').join(''));
         if (!answer) throw new Error('Empty Gemini response');
       } catch (error) {
         lastError = error;
+        if (isAuthError(error)) break search;
         continue;
       }
       if (handlers.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
