@@ -76,20 +76,25 @@ export function createSpircTransport({
     try {
       const wsUrl = toWsUrl(workerBaseUrl, uid);
       const protocols = buildSpircWsProtocols(authToken);
-      ws = protocols ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
-      ws.binaryType = 'arraybuffer';
-      ws.onopen = () => {
+      const socket = protocols ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
+      clearHeartbeat();
+      ws = socket;
+      const isCurrent = () => !closed && ws === socket;
+      socket.binaryType = 'arraybuffer';
+      socket.onopen = () => {
+        if (!isCurrent()) return;
         retryMs = 1500;
         clearHeartbeat();
         pingTimer = window.setInterval(() => {
-          if (!ws || ws.readyState !== WebSocket.OPEN) return;
+          if (!isCurrent() || socket.readyState !== WebSocket.OPEN) return;
           try {
-            ws.send('ping');
+            socket.send('ping');
             if (pongTimeoutTimer !== null) window.clearTimeout(pongTimeoutTimer);
             pongTimeoutTimer = window.setTimeout(() => {
+              if (!isCurrent()) return;
               pongTimeoutTimer = null;
               try {
-                ws?.close();
+                socket.close();
               } catch {
                 // ignore
               }
@@ -100,7 +105,8 @@ export function createSpircTransport({
         }, 20_000);
         onOpen();
       };
-      ws.onmessage = (ev) => {
+      socket.onmessage = (ev) => {
+        if (!isCurrent()) return;
         if (pongTimeoutTimer !== null) {
           window.clearTimeout(pongTimeoutTimer);
           pongTimeoutTimer = null;
@@ -108,24 +114,24 @@ export function createSpircTransport({
         if (!(ev.data instanceof ArrayBuffer)) return;
         onBinary(new Uint8Array(ev.data));
       };
-      ws.onclose = () => {
+      socket.onclose = () => {
+        if (!isCurrent()) return;
         clearHeartbeat();
-        if (ws) {
-          ws.onopen = null;
-          ws.onmessage = null;
-          ws.onerror = null;
-          ws.onclose = null;
-        }
         ws = null;
-        if (!closed && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-          if (retryTimer !== null) window.clearTimeout(retryTimer);
-          retryTimer = window.setTimeout(connect, retryMs);
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          const timer = window.setTimeout(() => {
+            if (retryTimer !== timer || ws !== null || closed) return;
+            retryTimer = null;
+            connect();
+          }, retryMs);
+          retryTimer = timer;
           retryMs = Math.min(SPIRC_MAX_BACKOFF_MS, retryMs * 2);
         }
       };
-      ws.onerror = () => {
+      socket.onerror = () => {
+        if (!isCurrent()) return;
         clearHeartbeat();
-        ws?.close();
+        socket.close();
       };
     } catch {
       // ignore socket errors

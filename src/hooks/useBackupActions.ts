@@ -1,49 +1,27 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import type { User } from 'firebase/auth';
-import {
-  CreativeActivityItem,
-  DualStreaks,
-  DynamicHabit,
-  HydrationDayLog,
-  LifeProfile,
-  MedicationItem,
-  MemoryItem,
-  PomodoroState,
-  QuietModeType,
-  SurfaceTheme,
-  TravelState,
-  UiPrefs,
+import type {
+  CreativeActivityItem, DualStreaks, DynamicHabit, HydrationDayLog, LifeProfile, MedicationItem,
+  MemoryItem, PomodoroState, QuietModeType, SurfaceTheme, TravelState, UiPrefs,
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
 import {
-  OnePlusDeviceSettings,
-  sanitizeCreativeActivityItem,
-  sanitizeDeviceSettings,
-  sanitizeDynamicHabit,
-  sanitizeMedicationItem,
-  sanitizeMemoryItem,
-  sanitizeUiPrefs,
-  type SyncedRhythmPayload,
+  type OnePlusDeviceSettings, sanitizeCreativeActivityItem, sanitizeDeviceSettings,
+  sanitizeMemoryItem, sanitizeUiPrefs, type SyncedRhythmPayload,
 } from '../firebase';
 import { sanitizeLifeProfile } from '../app/sanitizers';
-import { mergeMedDoses } from './medications/doseMerge';
-import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY } from './medications/storage';
-import { mergeHabit } from '../utils/habitMerge';
+import { recordMedicationRestore, restoreHabits, restoreMedications } from './backupRestoreMerge';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { CAPSULE_PREFS_STORAGE_KEY, rollOverHydrationHistoryIfNeeded } from '../utils/appHelpers';
 
-import { bumpHabitsUpdatedAt, reissueDeletedHabitIds } from '../utils/deletedHabits';
+import { bumpHabitsUpdatedAt } from '../utils/deletedHabits';
 import { TRAVEL_STATE_STORAGE_KEY } from '../app/coreStorage';
 import { saveCompleted } from '../utils/completedStore';
 import {
-  downloadBackupJsonFile,
-  importDayTasksFromBackup,
-  readBackupJsonPayload,
-  sanitizeImportedCompletedOverrides,
-  sanitizeImportedPomodoro,
-  sanitizeImportedStreaks,
-  sanitizeImportedTravelState,
+  downloadBackupJsonFile, importDayTasksFromBackup, readBackupJsonPayload,
+  sanitizeImportedCompletedOverrides, sanitizeImportedPomodoro,
+  sanitizeImportedStreaks, sanitizeImportedTravelState,
 } from './backupExportHelper';
 
 export interface UseBackupActionsParams {
@@ -143,15 +121,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
           : deviceSettings;
         const restoreTz = nextProfile.currentTimeZone || activeTimeZone;
         const restoreTodayIso = getDateIsoInTimeZone(restoreTz);
-        const nextMeds = Array.isArray(parsed.medications)
-          ? parsed.medications
-              .filter((m): m is Partial<MedicationItem> => Boolean(m && typeof m === 'object'))
-              .map((m) => {
-                const clean = sanitizeMedicationItem(m);
-                const existing = medications.find((l) => l.id === clean.id);
-                return existing ? mergeMedDoses(clean, existing, restoreTodayIso) : clean;
-              })
-          : medications;
+        const nextMeds = restoreMedications(medications, parsed.medications, restoreTodayIso);
         const nextMems = Array.isArray(parsed.memories)
           ? parsed.memories
               .filter((m): m is Partial<MemoryItem> => Boolean(m && typeof m === 'object'))
@@ -162,17 +132,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
               .filter((a): a is Partial<CreativeActivityItem> => Boolean(a && typeof a === 'object'))
               .map((a) => sanitizeCreativeActivityItem(a))
           : creativeActivities;
-        const nextHabits = Array.isArray(parsed.habits)
-          ? reissueDeletedHabitIds(
-              parsed.habits
-                .filter((h): h is Partial<DynamicHabit> => Boolean(h && typeof h === 'object'))
-                .map((h) => {
-                  const clean = sanitizeDynamicHabit(h);
-                  const existing = habits.find((l) => l.id === clean.id);
-                  return existing ? mergeHabit(clean, existing) : clean;
-                })
-            )
-          : habits;
+        const nextHabits = restoreHabits(habits, parsed.habits);
         const nextUi: UiPrefs =
           (parsed.uiPrefs ? sanitizeUiPrefs(parsed.uiPrefs as Partial<UiPrefs>) : undefined) ?? {
             selectedLogoId,
@@ -196,14 +156,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
         if (nextPomodoro) setPomodoro?.(nextPomodoro);
         setLifeProfile(nextProfile);
         setDeviceSettings(nextDevice);
-        if (Array.isArray(parsed.medications)) {
-          const restoredIds = new Set(nextMeds.map((m) => m.id));
-          const remainingDeleted = loadDeletedMedicationIds().filter((id) => !restoredIds.has(id));
-          try {
-            localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(remainingDeleted));
-            localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(Date.now()));
-          } catch { /* ignore */ }
-        }
+        if (Array.isArray(parsed.medications)) recordMedicationRestore(nextMeds);
         setMedications(nextMeds);
         setMemories(nextMems);
         importDayTasksFromBackup(parsed);
