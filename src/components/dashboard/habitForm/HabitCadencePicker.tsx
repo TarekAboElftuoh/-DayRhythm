@@ -4,7 +4,16 @@ import type { DashboardController } from '../useDashboardController';
 import { HabitDayChips } from './HabitDayChips';
 import { HabitIntervalPicker } from './HabitIntervalPicker';
 import { LEAD_DAY_OPTIONS } from '../../../engines/rhythm/habitLeadDays';
+import { GlassSelect } from '../../ui/GlassSelect';
 import { HabitReveal } from '../HabitReveal';
+
+const leadDayLabel = (days: number): string =>
+  days === 1 ? 'يوم واحد' : days === 2 ? 'يومين' : `${days} أيام`;
+
+const LEAD_DAY_SELECT_OPTIONS = LEAD_DAY_OPTIONS.map((days) => ({
+  id: String(days),
+  label: leadDayLabel(days),
+}));
 
 const CADENCES: Array<{ id: HabitCadence; label: string }> = [
   { id: 'daily', label: 'يومي' },
@@ -71,20 +80,16 @@ export const HabitCadencePicker: React.FC<Props> = ({
           {habitCadence === 'monthly' && (
             <HabitIntervalPicker days={habitIntervalDays} onChange={setHabitIntervalDays} startIso={habitIntervalStartIso} dayOfMonth={habitDayOfMonth} />
           )}
-          <fieldset className="min-w-0">
-            <legend className="dr-phone-meta text-xs font-medium text-ink">إظهار العادة قبل موعدها (بالأيام)</legend>
-            <div className="flex flex-wrap gap-1 pt-1">
-              {LEAD_DAY_OPTIONS.map((days) => (
-                <button
-                  key={days} type="button" aria-pressed={days === upcomingLeadDays}
-                  onClick={() => setUpcomingLeadDays(days)}
-                  className="dr-press flex-1 min-w-[44px] min-h-[44px] rounded-xl border border-hairline dr-phone-body text-sm font-medium text-ink transition-colors duration-200 motion-reduce:transition-none aria-pressed:border-[var(--dr-aqua)] aria-pressed:bg-[var(--dr-aqua)]/15"
-                >
-                  <bdi dir="ltr">{days}</bdi>
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <span className="dr-phone-meta text-xs font-medium text-ink">تظهر قبل موعدها</span>
+            <GlassSelect
+              label="تظهر قبل موعدها"
+              value={String(upcomingLeadDays)}
+              options={LEAD_DAY_SELECT_OPTIONS}
+              onChange={(id) => setUpcomingLeadDays(Number(id))}
+              className="min-w-32"
+            />
+          </div>
         </div>
       )}
     </HabitReveal>

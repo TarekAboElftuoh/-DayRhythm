@@ -61,10 +61,9 @@ const SuggestionRationaleLine: React.FC<{
   const [expanded, setExpanded] = useState(false);
   const reduce = useReducedMotion();
   const used = getUsedMemoriesForQuery(query);
-  const rules = appliedRulesForProposal(proposal);
-  if (used.length === 0 && rules.length === 0) return null;
+  if (used.length === 0) return null;
 
-  const isSuggestion = rules.length > 0;
+  const isSuggestion = Boolean(proposal);
 
   return (
     <div dir="rtl" className="mt-2 pt-1.5 border-t border-hairline">
@@ -82,10 +81,7 @@ const SuggestionRationaleLine: React.FC<{
         <span>
           {isSuggestion ? (
             <>
-              ليه؟
-              {used.length > 0 && (
-                <> · ذكريات (<bdi dir="ltr">{used.length}</bdi>)</>
-              )}
+              ليه؟ · ذكريات (<bdi dir="ltr">{used.length}</bdi>)
             </>
           ) : (
             <>
@@ -109,34 +105,19 @@ const SuggestionRationaleLine: React.FC<{
             transition={{ duration: 0.18 }}
             className="mt-1.5 space-y-1.5 overflow-hidden ps-2"
           >
-            {rules.length > 0 && (
-              <ul className="space-y-1">
-                {rules.map((rule, idx) => (
-                  <li
-                    key={idx}
-                    className="rounded-lg border border-hairline bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] leading-snug text-[var(--text-muted)] break-words"
-                  >
-                    <span className="font-semibold text-ink">القاعدة: </span>
-                    {rule}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {used.length > 0 && (
-              <ul className="space-y-1">
-                {used.map((mem) => (
-                  <li
-                    key={mem.id}
-                    className="rounded-lg border border-hairline bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] leading-snug text-ink break-words"
-                  >
-                    <span className="me-1.5 inline-block rounded bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 text-[11px] font-medium text-[var(--dr-aqua)]">
-                      {MEMORY_KIND_AR[mem.kind]}
-                    </span>
-                    <bdi>{mem.text}</bdi>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ul className="space-y-1">
+              {used.map((mem) => (
+                <li
+                  key={mem.id}
+                  className="rounded-lg border border-hairline bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11px] leading-snug text-ink break-words"
+                >
+                  <span className="me-1.5 inline-block rounded bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 text-[11px] font-medium text-[var(--dr-aqua)]">
+                    {MEMORY_KIND_AR[mem.kind]}
+                  </span>
+                  <bdi>{mem.text}</bdi>
+                </li>
+              ))}
+            </ul>
           </m.div>
         )}
       </AnimatePresence>

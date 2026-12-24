@@ -2,6 +2,7 @@ import React from 'react';
 import { MapPin, BatteryCharging, Smartphone, Circle, Moon, BellOff, Thermometer } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 import { ChargingStatusCard } from './DashboardStatusStrip';
+import { shouldShowChargingCard } from './ChargingStatusCard';
 import { DesktopClock } from './DesktopClock';
 import { useIsMobileViewport } from '../lifeProfile/types';
 import { isMobileDevice, isWindowsNative } from '../../services/platform';
@@ -85,7 +86,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
             </>
           )}
 
-          {phoneBattery && !isMobile && (
+          {phoneBattery && !isMobile && !shouldShowChargingCard(phoneBattery, phoneBattery.chargeLimitPct ?? phoneChargeLimitPct) && (
             <>
               <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
               <span

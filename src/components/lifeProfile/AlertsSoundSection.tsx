@@ -8,6 +8,7 @@ import type {
 } from '../../types/dayrhythm';
 import { PillGroup } from '../ui/scrub/PillGroup';
 import { GlassAccordion } from '../ui/GlassAccordion';
+import { GlassSelect } from '../ui/GlassSelect';
 import { GlassSlider } from '../ui/GlassSlider';
 import { haptic } from '../../services/hapticBridge';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
@@ -26,7 +27,13 @@ const SOUND_CATEGORIES: readonly TaskSoundCategory[] = [
   'general',
 ];
 
-const REPEAT_OPTIONS: readonly SoundRepeatSetting[] = [1, 2, 3, 4, 'continuous'];
+const REPEAT_SELECT_OPTIONS: ReadonlyArray<{ id: string; label: string }> = [
+  { id: '1', label: '1×' },
+  { id: '2', label: '2×' },
+  { id: '3', label: '3×' },
+  { id: '4', label: '4×' },
+  { id: 'continuous', label: 'مستمر' },
+];
 
 export const AlertsSoundSection: React.FC<{
   draft: LifeProfile;
@@ -72,14 +79,14 @@ export const AlertsSoundSection: React.FC<{
                 onChange={(v) => { haptic('tick'); updateDraft((p) => ({ ...p, ringPauseSeconds: v })); }}
               />
               <p className="dr-phone-meta text-xs text-[var(--text-muted)]">
-                اضغط على أي فئة لتجربة نغمتها · ∞ مستمر حتى الإيقاف
+                اضغط على أي فئة لتجربة نغمتها · مستمر حتى الإيقاف
               </p>
               <div className="divide-y divide-hairline">
                 {SOUND_CATEGORIES.map((cat) => {
                   const meta = TASK_SOUND_META[cat];
                   const currentRepeat = soundRepeats[cat] ?? 1;
                   return (
-                    <div key={cat} className="py-2 flex flex-wrap items-center justify-between gap-2 dr-phone-meta text-xs">
+                    <div key={cat} className="py-2 flex items-center justify-between gap-2 dr-phone-meta text-xs">
                       <button
                         type="button"
                         onClick={() => onTriggerTaskAlert?.(meta.labelAr, cat, { isTest: true, bypassSanctuary: true })}
@@ -90,26 +97,15 @@ export const AlertsSoundSection: React.FC<{
                         <span className="dr-phone-body font-medium">{meta.labelAr}</span>
                         <Volume2 strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                       </button>
-                      <div className="flex items-center gap-1 font-mono-tabular">
-                        {REPEAT_OPTIONS.map((opt) => {
-                          const selected = currentRepeat === opt;
-                          return (
-                            <button
-                              key={String(opt)}
-                              type="button"
-                              aria-pressed={selected}
-                              onClick={() => onUpdateSoundRepeat(cat, opt)}
-                              className={`dr-press dr-press--chip min-w-[44px] min-h-[44px] px-2 py-1 rounded-xl border dr-phone-meta text-xs cursor-pointer transition-colors ${
-                                selected
-                                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold'
-                                  : 'border-hairline text-[var(--text-muted)] hover:text-ink'
-                              }`}
-                            >
-                              {opt === 'continuous' ? '∞' : <bdi dir="ltr">{opt}×</bdi>}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <GlassSelect
+                        label={`تكرار ${meta.labelAr}`}
+                        value={String(currentRepeat)}
+                        options={REPEAT_SELECT_OPTIONS}
+                        onChange={(id) =>
+                          onUpdateSoundRepeat(cat, id === 'continuous' ? 'continuous' : (Number(id) as SoundRepeatSetting))
+                        }
+                        className="min-w-28 font-mono-tabular"
+                      />
                     </div>
                   );
                 })}

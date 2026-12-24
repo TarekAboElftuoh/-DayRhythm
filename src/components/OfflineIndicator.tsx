@@ -21,8 +21,8 @@ export const OfflineIndicator: React.FC<OfflineIndicatorProps> = ({ language }) 
       <WifiOff strokeWidth={1.75} className="w-4 h-4 text-amber-300 shrink-0" />
       <span className="min-w-0 truncate">
         {language === 'ar'
-          ? 'أنت غير متصل — المواقيت والترطيب والعلاجات تعمل أوفلاين بالكامل'
-          : 'Offline — Prayer times, hydration & meds continue working locally'}
+          ? 'بدون إنترنت · بياناتك محفوظة'
+          : 'Offline · Your data is saved'}
       </span>
     </div>
   );

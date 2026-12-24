@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { GlassAccordion } from '../ui/GlassAccordion';
+import { SettingsTopicIcon, type SettingsTopic } from '../settings/SettingsTopicIcon';
 
 export interface SettingsPane {
   id: string;
@@ -6,13 +8,40 @@ export interface SettingsPane {
   node: React.ReactNode;
 }
 
-/** Phone: sections stacked. PC: section list beside the content. */
+const SECTION_TOPICS: Record<string, SettingsTopic> = {
+  day: 'days',
+  prayer: 'prayer',
+  sleep: 'sleep',
+  body: 'water',
+  alerts: 'alerts',
+  location: 'location',
+  gemini: 'memory',
+  account: 'account',
+};
+
+/** Phone: collapsible sections with first open. PC: section list beside the content. */
 export const SettingsPanes: React.FC<{ sections: SettingsPane[]; twoPane: boolean }> = ({ sections, twoPane }) => {
   const [activeId, setActiveId] = useState(sections[0]?.id);
   const paneRef = useRef<HTMLDivElement>(null);
 
   if (!twoPane) {
-    return <>{sections.map((s) => <React.Fragment key={s.id}>{s.node}</React.Fragment>)}</>;
+    return (
+      <div className="space-y-2.5">
+        {sections.map((s, idx) => {
+          const topic = SECTION_TOPICS[s.id];
+          return (
+            <GlassAccordion
+              key={s.id}
+              title={s.label}
+              icon={topic ? <SettingsTopicIcon topic={topic} /> : undefined}
+              defaultOpen={idx === 0}
+            >
+              {s.node}
+            </GlassAccordion>
+          );
+        })}
+      </div>
+    );
   }
 
   return (

@@ -1,9 +1,15 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PersistedChatMessage } from '../../types/dayrhythm';
+import { getUsedMemoriesForQuery } from '../../ai/memoryStore';
 import { appliedRulesForProposal, ChatMessageExtras } from './ChatMessageExtras';
 
+vi.mock('../../ai/memoryStore', () => ({
+  getUsedMemoriesForQuery: vi.fn(() => []),
+}));
+
+const mockedUsedMemories = vi.mocked(getUsedMemoriesForQuery);
 const baseCoords = { lat: 30.0444, lng: 31.2357 };
 
 describe('ChatMessageExtras — Idea 7 ("ليه؟" rationale disclosure)', () => {
@@ -30,7 +36,43 @@ describe('ChatMessageExtras — Idea 7 ("ليه؟" rationale disclosure)', () =>
     ]);
   });
 
-  it('renders an RTL 44px "ليه؟" disclosure button on messages with a pendingProposal', () => {
+  it('hides "ليه؟" when no memories were used even if pendingProposal exists', () => {
+    mockedUsedMemories.mockReturnValue([]);
+    const userMsg: PersistedChatMessage = {
+      id: 'u1',
+      role: 'user',
+      mode: 'chat',
+      text: 'ضيف جلسة قراءة العصر',
+      createdAtIso: '2026-12-23T12:00:00Z',
+    };
+    const modelMsg: PersistedChatMessage = {
+      id: 'm1',
+      role: 'model',
+      mode: 'chat',
+      text: 'اقترحت جلسة قراءة بعد العصر.',
+      createdAtIso: '2026-12-23T12:00:02Z',
+      pendingProposal: {
+        summaryAr: 'جلسة قراءة',
+        status: 'pending',
+        actions: [{ operation: 'create', title: 'قراءة', startTime24: '15:30', durationMinutes: 30 }],
+      },
+    };
+
+    const html = renderToStaticMarkup(
+      React.createElement(ChatMessageExtras, {
+        message: modelMsg,
+        visibleMessages: [userMsg, modelMsg],
+        userCoords: baseCoords,
+      }),
+    );
+
+    expect(html).not.toContain('ليه؟');
+  });
+
+  it('renders an RTL 44px "ليه؟" disclosure button only when memories were actually used', () => {
+    mockedUsedMemories.mockReturnValue([
+      { id: 'mem-1', kind: 'preference', text: 'يفضل القراءة بعد العصر', createdAtIso: '2026-12-20T00:00:00Z' } as never,
+    ]);
     const userMsg: PersistedChatMessage = {
       id: 'u1',
       role: 'user',
@@ -64,6 +106,7 @@ describe('ChatMessageExtras — Idea 7 ("ليه؟" rationale disclosure)', () =>
     expect(html).toContain('min-h-[44px]');
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain('backdrop-filter');
+    mockedUsedMemories.mockReturnValue([]);
   });
 
   it('gives web sources a 44px target and cuts an unbreakable title inside the bubble', () => {

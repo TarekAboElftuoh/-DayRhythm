@@ -1,9 +1,7 @@
 import React from 'react';
-import { PillGroup } from '../ui/scrub/PillGroup';
 import { AnimatePresence, m } from 'framer-motion';
 import {
   BatteryCharging,
-  CircleCheck,
   ExternalLink,
   TriangleAlert,
   Clock,
@@ -14,7 +12,17 @@ import { openLiveAlertSettings } from '../../services/androidPermissions';
 import type { MobilePreviewViewProps } from './types';
 
 import { PersistentCountdownToggleCard } from './PersistentCountdownToggleCard';
+import { GlassSelect } from '../ui/GlassSelect';
 import { GlassSwitch } from '../ui/GlassSwitch';
+
+const LEAD_MINUTE_OPTIONS: ReadonlyArray<{ id: string; label: string }> = [
+  { id: '5', label: '5 د' },
+  { id: '10', label: '10 د' },
+  { id: '15', label: '15 د' },
+  { id: '20', label: '20 د' },
+  { id: '30', label: '30 د' },
+  { id: '0', label: 'دائماً' },
+];
 
 function formatLeadMinutesAr(minutes: number): string {
   return minutes >= 3 && minutes <= 10 ? `${minutes} دقائق` : `${minutes} دقيقة`;
@@ -87,25 +95,6 @@ export const LiveAlertsSection: React.FC<{
         </div>
       )}
 
-      {isAndroid && promotedGranted === true && deviceSettings.liveAlertsEnabled && (
-        <div className="rounded-xl border border-[#4ADE80]/25 bg-[#4ADE80]/8 px-4 py-3 flex items-center justify-between gap-3">
-          <span className="text-xs text-[var(--dr-success)] sun:text-emerald-700 font-semibold flex items-center gap-2">
-            <CircleCheck strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>
-              إذن <bdi dir="ltr">Live Alerts</bdi> مفعّل في النظام
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={openLiveAlertSettings}
-            className="dr-press dr-press--chip min-h-[44px] sm:min-h-[36px] px-3 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-ink hover:bg-track sun:hover:bg-[var(--sun-hover)] cursor-pointer flex items-center gap-1"
-          >
-            <span>فتح الإعدادات</span>
-            <ExternalLink strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
       <AnimatePresence initial={false}>
         {deviceSettings.liveAlertsEnabled && (
           <m.div
@@ -116,30 +105,21 @@ export const LiveAlertsSection: React.FC<{
             className="overflow-hidden"
           >
             <div className="space-y-4 pt-1">
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink flex items-center gap-2">
-                    <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
-                    <span>بداية ظهور الكبسولة قبل الموعد</span>
-                  </span>
-                  <span className="font-mono-tabular text-xs font-medium text-[var(--dr-aqua)]">
-                    {alwaysOn ? 'ظهور مستمر طوال اليوم' : `قبل ${leadMinutesText}`}
-                  </span>
-                </div>
-
-                <PillGroup
-                  layoutId="mobile-lead-minute-pill"
-                  label="وقت ظهور الكبسولة"
-                  options={[5, 10, 15, 20, 30, 0].map((m) => ({
-                    id: m,
-                    label: m === 0 ? 'دائماً' : `${m} د`,
-                  }))}
-                  value={alwaysOn ? 0 : deviceSettings.liveAlertsLeadMinutes}
-                  onChange={(m) =>
-                    m === 0
-                      ? onUpdateDeviceSettings({ liveAlertsAlwaysOn: !alwaysOn })
-                      : onUpdateDeviceSettings({ liveAlertsLeadMinutes: m as LiveAlertsLeadMinutes, liveAlertsAlwaysOn: false })
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-semibold text-ink flex items-center gap-2">
+                  <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+                  <span>تظهر قبل الموعد</span>
+                </span>
+                <GlassSelect
+                  label="تظهر قبل الموعد"
+                  value={String(alwaysOn ? 0 : deviceSettings.liveAlertsLeadMinutes)}
+                  options={LEAD_MINUTE_OPTIONS}
+                  onChange={(id) =>
+                    id === '0'
+                      ? onUpdateDeviceSettings({ liveAlertsAlwaysOn: true })
+                      : onUpdateDeviceSettings({ liveAlertsLeadMinutes: Number(id) as LiveAlertsLeadMinutes, liveAlertsAlwaysOn: false })
                   }
+                  className="min-w-28 font-mono-tabular"
                 />
               </div>
 

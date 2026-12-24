@@ -6,6 +6,7 @@ import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
 import { PrayerDurationControls } from './PrayerDurationControls';
 import { SettingsCard, settingsRow } from './SettingsCard';
+import { GlassSelect } from '../ui/GlassSelect';
 import { GlassSwitch } from '../ui/GlassSwitch';
 
 const SILENCE_OPTIONS: ReadonlyArray<{ id: SanctuarySilenceMode; title: string; desc: string }> = [
@@ -14,6 +15,10 @@ const SILENCE_OPTIONS: ReadonlyArray<{ id: SanctuarySilenceMode; title: string; 
   { id: 'vibrate_notif', title: 'اهتزاز وإشعار', desc: 'اهتزاز خفيف وإشعار مرئي دون صوت' },
   { id: 'hide_all', title: 'إخفاء تام', desc: 'إخفاء جميع التنبيهات خلال فترة الصمت' },
 ];
+
+const SILENCE_SELECT_OPTIONS: ReadonlyArray<{ id: SanctuarySilenceMode; label: string }> = SILENCE_OPTIONS.map(
+  (opt) => ({ id: opt.id, label: opt.title }),
+);
 
 export const PrayerSettingsSection: React.FC<{
   draft: LifeProfile;
@@ -75,31 +80,24 @@ export const PrayerSettingsSection: React.FC<{
 
     <PrayerDurationControls draft={draft} updateDraft={updateDraft} />
 
-    <div className="space-y-2 pt-1 text-start">
-      <span className="text-[var(--text-muted)] block">سلوك التنبيهات أثناء الصمت</span>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {SILENCE_OPTIONS.map((opt) => {
-          const active = (draft.sanctuarySilenceMode ?? 'silent_inbox') === opt.id;
-          return (
-            <button
-              key={opt.id} type="button" aria-pressed={active}
-              onClick={() => updateDraft((p) => ({ ...p, sanctuarySilenceMode: opt.id }))}
-              className={`dr-press dr-press--chip glass-card min-h-[44px] rounded-xl border p-3 text-start transition-colors cursor-pointer ${
-                active
-                  ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/12 text-[var(--dr-ink-on-wash)]'
-                  : 'border-hairline text-ink hover:border-[var(--dr-aqua)]/35'
-              }`}
-            >
-              <div className="dr-phone-body font-semibold">{opt.title}</div>
-              <div className="dr-phone-meta text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{opt.desc}</div>
-            </button>
-          );
-        })}
+    <div className="space-y-1.5 pt-1 text-start">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-[var(--text-muted)]">سلوك التنبيهات أثناء الصمت</span>
+        <GlassSelect
+          label="سلوك التنبيهات أثناء الصمت"
+          value={draft.sanctuarySilenceMode ?? 'silent_inbox'}
+          options={SILENCE_SELECT_OPTIONS}
+          onChange={(mode) => updateDraft((p) => ({ ...p, sanctuarySilenceMode: mode }))}
+          className="min-w-40"
+        />
       </div>
+      <p className="dr-phone-meta text-xs text-[var(--text-muted)] leading-relaxed">
+        {SILENCE_OPTIONS.find((opt) => opt.id === (draft.sanctuarySilenceMode ?? 'silent_inbox'))?.desc}
+      </p>
     </div>
 
     <p className="text-[var(--text-muted)] leading-relaxed text-start">
-      تحل مدة الجمعة محل الظهر تلقائياً، ويُكتم الصوت أثناء النوم مع حفظ التنبيهات الصامتة
+      الجمعة تستبدل الظهر تلقائيًا
     </p>
   </SettingsCard>
 );

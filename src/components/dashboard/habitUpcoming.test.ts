@@ -29,12 +29,12 @@ describe('habit visibility', () => {
       setHabitCadence() {}, setHabitDaysOfWeek() {}, setHabitIntervalDays() {}, setUpcomingLeadDays() {},
     }));
     if (habitCadence === 'daily') {
-      expect(html).not.toContain('إظهار العادة');
+      expect(html).not.toContain('تظهر قبل موعدها');
       return;
     }
-    const strip = html.split('إظهار العادة')[1];
-    expect(strip.match(/<button/g)).toHaveLength(5);
-    expect(strip).toMatch(/aria-pressed="true"[^>]*><bdi dir="ltr">2</);
+    expect(html).toContain('تظهر قبل موعدها');
+    expect(html).toContain('aria-haspopup="listbox"');
+    expect(html).toContain('aria-label="تظهر قبل موعدها: يومين"');
   });
 
   it.each([

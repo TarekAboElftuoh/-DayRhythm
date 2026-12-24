@@ -78,7 +78,7 @@ export const DeleteMedModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             {deleteMedStep === 1 ? (
               <div className="space-y-2.5">
                 <p className="dr-phone-meta text-xs text-ink leading-relaxed">
-                  هل تريد حذف هذا العلاج نهائياً وإيقاف تنبيهاته؟ يمكن أيضاً أن يراجع <bdi dir="ltr">Gemini</bdi> الحذف ويزيل حدثه من التقويم
+                  حذف العلاج وتنبيهاته نهائيًا؟
                 </p>
                 <div className="flex flex-col gap-2">
                   <GlassButton

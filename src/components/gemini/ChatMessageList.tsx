@@ -53,7 +53,7 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
 }> = ({
   visibleMessages, loading, streamingMsgId, streamStatusText, dayInsights,
   scrollContainerRef, threadEndRef, onScroll, onStreamGrow,
-  language, activeLocation, lifeProfile, currentSettingsSnapshot, memoriesCount,
+  language, activeLocation, lifeProfile, currentSettingsSnapshot,
   needsAuth, userCoords, executingProposalId, onRetryMessage, onConfirmProposal, onCancelProposal,
 }) => {
   const hasOnlyWelcome =
@@ -131,34 +131,18 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
               </div>
             )}
 
-            {m.role === 'model' && !m.error && !isStreamingThis && m.id !== 'welcome-1' && (m.latencyMs || m.memoriesAppliedCount !== undefined || m.cached) && (
-              <div className="mt-2 pt-1.5 border-t border-hairline flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] font-mono-tabular">
-                <div className="flex flex-wrap items-center gap-x-2">
-                  <span>معتمد على الإعدادات و{m.memoriesAppliedCount ?? memoriesCount} قاعدة ذاكرة</span>
-                  {m.cached ? (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-[var(--dr-aqua)]">استجابة مؤقتة فورية</span>
-                    </>
-                  ) : typeof m.latencyMs === 'number' && m.latencyMs > 0 ? (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>{(m.latencyMs / 1000).toFixed(1)} ث</span>
-                    </>
-                  ) : null}
-                </div>
-                {m.cached && m.retryPrompt && (
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => onRetryMessage(m.retryPrompt, m.mode)}
-                    className="dr-press dr-press--chip inline-flex min-h-[44px] sm:min-h-0 px-2 sm:px-0 items-center gap-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40"
-                    title="توليد رد جديد وتجاوز الذاكرة المؤقتة"
-                  >
-                    <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>تحديث الرد</span>
-                  </button>
-                )}
+            {m.role === 'model' && !m.error && !isStreamingThis && m.id !== 'welcome-1' && m.cached && m.retryPrompt && (
+              <div className="mt-2 pt-1.5 border-t border-hairline flex items-center justify-end text-xs text-[var(--text-muted)]">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => onRetryMessage(m.retryPrompt, m.mode)}
+                  className="dr-press dr-press--chip inline-flex min-h-[44px] sm:min-h-0 px-2 sm:px-0 items-center gap-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40"
+                  title="توليد رد جديد وتجاوز الذاكرة المؤقتة"
+                >
+                  <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>تحديث الرد</span>
+                </button>
               </div>
             )}
 

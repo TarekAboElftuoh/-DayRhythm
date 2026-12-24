@@ -33,7 +33,6 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
       window.dispatchEvent(new CustomEvent('dayrhythm:gemini-key-updated'));
       const status = await checkGeminiStatus(true);
       if (status.status === 'online') {
-        setKeyFeedback({ tone: 'ok', text: `تم حفظ المفتاح والاتصال جاهز (${status.latencyMs}ms)` });
         setTestResult({ ok: true, latencyMs: status.latencyMs });
       } else {
         setKeyFeedback({ tone: 'error', text: status.error || 'حُفظ المفتاح وتعذر الاتصال حالياً' });

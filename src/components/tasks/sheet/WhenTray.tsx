@@ -6,9 +6,15 @@ import type { PrayerAnchor } from '../../../types/rhythm/waveOne';
 import { TimeScrubTrack } from '../ScrubTracks';
 import type { BusySpan } from '../taskScrub';
 import { AnyDateRow } from './AnyDateRow';
-import { GridVisibilityPills } from './GridVisibilityPills';
+import { GlassSelect } from '../../ui/GlassSelect';
 import { OverlapChip } from './OverlapChip';
 import { TaskPrayerAnchorPicker } from './TaskPrayerAnchorPicker';
+
+const VISIBILITY_OPTIONS: ReadonlyArray<{ id: TaskGridVisibility; label: string }> = [
+  { id: 'grid', label: 'على الشبكة' },
+  { id: 'system', label: 'مع النظام' },
+  { id: 'hidden', label: 'مخفية' },
+];
 
 export interface WhenTrayProps {
   id: string;
@@ -78,7 +84,16 @@ export const WhenTray: React.FC<WhenTrayProps> = ({
         <TaskPrayerAnchorPicker value={prayerAnchor} prayerCtx={prayerCtx} onChange={onPrayerAnchorChange} />
       )}
       {scheduledDate && (
-        <GridVisibilityPills value={gridVisibility} onChange={onGridVisibilityChange} inTaskSheet />
+        <div className="flex items-center justify-between gap-3">
+          <span className="dr-phone-meta text-xs font-medium text-[var(--text-muted)]">الظهور</span>
+          <GlassSelect
+            label="الظهور"
+            value={gridVisibility}
+            options={VISIBILITY_OPTIONS}
+            onChange={onGridVisibilityChange}
+            className="min-w-36"
+          />
+        </div>
       )}
       {hasSchedule && gridVisibility !== 'hidden' && (
         <OverlapChip checked={allowOverlap} onChange={onAllowOverlapChange} />

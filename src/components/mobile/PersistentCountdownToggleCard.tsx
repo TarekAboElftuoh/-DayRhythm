@@ -9,10 +9,10 @@ export const PersistentCountdownToggleCard: React.FC<{
   <div className="pt-4 border-t border-hairline flex items-start justify-between gap-4">
     <div className="space-y-1">
       <h3 id="persistent-countdown-label" className="text-sm font-bold text-ink">
-        إشعار ثابت غني بالمعلومات في الستارة
+        إشعار ثابت
       </h3>
       <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-        يبقي الموعد القادم وتفاصيله والعدّاد التنازلي والترطيب والمهمة التالية ظاهرين في ستارة الإشعارات بصمت طوال اليوم.
+        الموعد القادم والعدّاد في الإشعارات
       </p>
     </div>
     <GlassSwitch

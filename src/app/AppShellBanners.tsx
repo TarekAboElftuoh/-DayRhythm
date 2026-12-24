@@ -1,37 +1,17 @@
 import React from 'react';
 import { CalendarDays, ListTodo, RefreshCw, X } from 'lucide-react';
-import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayer/formatting';
 import { GlassButton } from '../components/ui/GlassButton';
 import type { AppControllerModel } from './useAppController';
-import { TimeText } from '../components/ui/TimeText';
 
 export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
-    activeTimeZone, authUser, needsAuth, googleLinkState, googleLastSyncedIso, gmailLastSyncedIso,
     queuedGoogleOpsCount, isFlushingGoogleOps, isRefreshingWorkspaceToken, pendingQueueError,
     handleSyncPendingGoogleOps, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
   } = a;
   const syncingQueue = isFlushingGoogleOps || isRefreshingWorkspaceToken;
-  const lastSyncTimeLabel = (() => {
-    const iso = googleLastSyncedIso || gmailLastSyncedIso;
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '';
-    return formatMinutes12h(getNowMinutesInTimeZone(activeTimeZone, d));
-  })();
-  const showOfflineBanner = Boolean(authUser && !needsAuth && googleLinkState === 'offline');
 
   return (
     <>
-      {showOfflineBanner && (
-        <div className="max-w-[1380px] mx-auto px-[28px] sm:px-6 pt-3">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)]">
-            لا يوجد اتصال بالإنترنت
-            {lastSyncTimeLabel && <> · آخر مزامنة <TimeText value={lastSyncTimeLabel} /></>}
-          </div>
-        </div>
-      )}
-
       {queuedGoogleOpsCount > 0 && (
         <div className="max-w-[1380px] mx-auto px-[28px] sm:px-6 pt-3">
           <div className="space-y-1.5">

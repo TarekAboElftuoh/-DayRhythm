@@ -12,7 +12,7 @@ const render = (over: Record<string, unknown>) => renderToStaticMarkup(createEle
 }));
 
 describe('AppShellBanners', () => {
-  it.each(['online', 'unlinked', 'revoked'])('shows nothing about the Google session when it is %s', (googleLinkState) => {
+  it.each(['online', 'unlinked', 'revoked', 'offline'])('shows nothing about the Google session or offline duplicate when it is %s', (googleLinkState) => {
     expect(render({ googleLinkState })).toBe('');
   });
 
@@ -23,6 +23,4 @@ describe('AppShellBanners', () => {
     expect(html).toContain('مزامنة الآن');
     expect(html).not.toContain('تجديد');
   });
-
-  it('still reports being offline', () => expect(render({ googleLinkState: 'offline' })).toContain('لا يوجد اتصال بالإنترنت'));
 });

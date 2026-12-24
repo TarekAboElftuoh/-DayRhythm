@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 import { BellRing, CircleCheck, Cloud } from 'lucide-react';
 import { AndroidPermissionsCard } from './AndroidPermissionsCard';
+import { GlassAccordion } from './ui/GlassAccordion';
 import {
   type AndroidPermissionsStatus,
   getAndroidPermissionsStatus,
@@ -183,8 +184,6 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         batteryGuard={batteryGuard}
         onToggleBypassCharging={onToggleBypassCharging}
         onTriggerRing={onTriggerRing}
-        alarmRinging={alarmRinging}
-        onDismissTwoWay={onDismissTwoWay}
         hasShakeUndoActive={hasShakeUndoActive}
         onTriggerShakeUndo={onTriggerShakeUndo}
       />
@@ -212,7 +211,14 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         availableUpdate={availableUpdate}
       />
 
-      {isAndroid && !permissionsMissing && <AndroidPermissionsCard />}
+      {isAndroid && !permissionsMissing && (
+        <GlassAccordion
+          title="كل الصلاحيات مفعّلة"
+          icon={<CircleCheck strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)]" aria-hidden="true" />}
+        >
+          <AndroidPermissionsCard />
+        </GlassAccordion>
+      )}
     </div>
   );
 };

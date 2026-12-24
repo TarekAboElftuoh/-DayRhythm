@@ -19,8 +19,6 @@ export interface PhoneChargingCardProps {
   batteryGuard: MobilePreviewViewProps['batteryGuard'];
   onToggleBypassCharging: MobilePreviewViewProps['onToggleBypassCharging'];
   onTriggerRing: MobilePreviewViewProps['onTriggerRing'];
-  alarmRinging: boolean;
-  onDismissTwoWay: MobilePreviewViewProps['onDismissTwoWay'];
   hasShakeUndoActive: boolean;
   onTriggerShakeUndo: MobilePreviewViewProps['onTriggerShakeUndo'];
 }
@@ -37,8 +35,6 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
   batteryGuard,
   onToggleBypassCharging,
   onTriggerRing,
-  alarmRinging,
-  onDismissTwoWay,
   hasShakeUndoActive,
   onTriggerShakeUndo,
 }) => (
@@ -115,29 +111,17 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
         </div>
       )}
 
-      {(onTriggerRing || alarmRinging) && (
+      {onTriggerRing && (
         <div className="py-3 flex flex-wrap gap-2">
-          {onTriggerRing && (
-            <GlassButton
-              variant="default"
-              size="md"
-              onClick={onTriggerRing}
-              className="flex-1 min-h-[48px] text-xs font-bold"
-            >
-              <BellRing strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>اختبار التنبيه المتزامن</span>
-            </GlassButton>
-          )}
-          {alarmRinging && (
-            <GlassButton
-              variant="primary"
-              size="md"
-              onClick={onDismissTwoWay}
-              className="flex-1 min-h-[48px] text-xs font-bold"
-            >
-              إيقاف على الجهازين الآن
-            </GlassButton>
-          )}
+          <GlassButton
+            variant="default"
+            size="md"
+            onClick={onTriggerRing}
+            className="flex-1 min-h-[48px] text-xs font-bold"
+          >
+            <BellRing strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>اختبار التنبيه المتزامن</span>
+          </GlassButton>
         </div>
       )}
   </SettingsGroup>
@@ -180,7 +164,7 @@ export const PhoneGpsCard: React.FC<PhoneGpsCardProps> = ({
         >
           <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${gpsSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>
-            {gpsSyncing ? 'جاري قراءة GPS...' : 'تحديث موقع GPS الآن ومزامنته للكمبيوتر'}
+            {gpsSyncing ? 'جاري قراءة GPS...' : 'تحديث الموقع'}
           </span>
         </GlassButton>
       )}
