@@ -168,6 +168,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleToggleLowEnergyToday={handleToggleLowEnergyToday}
         lowEnergyActive={lowEnergyActive}
         fastingDay={{
+          todayIso: todayCairoIso,
           isFastingToday: Boolean(dailyRhythmPlan.isFastingToday),
           autoFastToday: Boolean(dailyRhythmPlan.autoFastToday),
           fastingReasonAr: dailyRhythmPlan.fastingReasonAr,

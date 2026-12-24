@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { RotateCcw, Sun } from 'lucide-react';
 import { haptic } from '../../services/hapticBridge';
+import { loadSpecialFastDecisions, saveSpecialFastDecision } from '../../utils/specialFastDecisions';
 import { ConfirmFooter } from '../ui/ConfirmFooter';
 import { FormSection } from '../medications/form/FormSection';
 
 export interface FastingDayControl {
+  todayIso: string;
   isFastingToday: boolean;
   autoFastToday: boolean;
   fastingReasonAr: string;
@@ -17,6 +19,11 @@ const ACTION =
 
 /** Breaking an auto fast marks today normal; breaking an extra fast just drops it. */
 export const breakFastTarget = (autoFastToday: boolean) => (autoFastToday ? 'normal' : 'auto');
+
+/** A declined Arafah/Ashura forces today normal whatever the override says, so resuming must answer it too. */
+export function liftDeclinedSpecialFast(todayIso: string): void {
+  if (loadSpecialFastDecisions()[todayIso] === 'normal') saveSpecialFastDecision(todayIso, 'fasting');
+}
 
 export const FastingDayView: React.FC<
   Pick<FastingDayControl, 'isFastingToday' | 'fastingReasonAr'> & {
@@ -61,7 +68,7 @@ export const FastingDayView: React.FC<
 
 /** Today's fast inside Settings. Breaking it needs a confirm step; resuming is one tap. */
 export const FastingDayRow: React.FC<FastingDayControl> = ({
-  isFastingToday, autoFastToday, fastingReasonAr, onChange, showToast,
+  todayIso, isFastingToday, autoFastToday, fastingReasonAr, onChange, showToast,
 }) => {
   const [confirming, setConfirming] = useState(false);
   const [seenFasting, setSeenFasting] = useState(isFastingToday);
@@ -87,7 +94,10 @@ export const FastingDayRow: React.FC<FastingDayControl> = ({
         onAsk={() => setConfirming(true)}
         onCancel={() => setConfirming(false)}
         onBreak={() => change(breakFastTarget(autoFastToday), 'تم تحويل اليوم ليوم عادي')}
-        onResume={() => change('auto', 'تمت العودة لوضع الصيام اليوم')}
+        onResume={() => {
+          liftDeclinedSpecialFast(todayIso);
+          change('auto', 'تمت العودة لوضع الصيام اليوم');
+        }}
       />
     </FormSection>
   );

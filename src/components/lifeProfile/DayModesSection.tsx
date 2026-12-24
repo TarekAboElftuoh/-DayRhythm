@@ -14,6 +14,8 @@ export const DayModesSection: React.FC<{
   fastingDay?: FastingDayControl;
 }> = (p) => (
   <SettingsCard title="اليوم والأوضاع" topic="days">
+    {/* One child for the card, so a hidden fasting row adds no gap. */}
+    <div>
     <div className="grid grid-cols-3 gap-2 w-full">
       <button
         type="button"
@@ -50,5 +52,6 @@ export const DayModesSection: React.FC<{
       </button>
     </div>
     {p.fastingDay && <FastingDayRow {...p.fastingDay} />}
+    </div>
   </SettingsCard>
 );

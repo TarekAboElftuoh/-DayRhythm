@@ -1,10 +1,11 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { breakFastTarget, FastingDayView } from './FastingDayRow';
+import { breakFastTarget, FastingDayView, liftDeclinedSpecialFast } from './FastingDayRow';
 import { DayModesSection } from './DayModesSection';
 import { DashboardStatusStrip } from '../dashboard/DashboardStatusStrip';
 import type { DashboardController } from '../dashboard/useDashboardController';
+import { loadSpecialFastDecisions, SPECIAL_FAST_DECISIONS_KEY } from '../../utils/specialFastDecisions';
 
 const fasting = { isFastingToday: true, autoFastToday: true, fastingReasonAr: 'صيام تلقائي (الخميس)' };
 
@@ -12,7 +13,7 @@ const settings = (isFastingToday: boolean) =>
   renderToStaticMarkup(createElement(DayModesSection, {
     language: 'ar', onToggleLanguage: vi.fn(), lowEnergyActive: false, onToggleLowEnergyToday: vi.fn(),
     travelActive: false, onOpenTravel: vi.fn(),
-    fastingDay: { ...fasting, isFastingToday, onChange: vi.fn() },
+    fastingDay: { todayIso: '2026-12-24', ...fasting, isFastingToday, onChange: vi.fn() },
   }));
 
 const view = (confirming: boolean) =>
@@ -47,5 +48,19 @@ describe('fasting today', () => {
 
   it('keeps reverting a normal-day override one tap away', () => {
     expect(settings(false)).toContain('العودة للصيام');
+  });
+
+  it('lifts a declined special fast on resume, and only then', () => {
+    const store = new Map([[SPECIAL_FAST_DECISIONS_KEY, '{"2026-12-24":"normal"}']]);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    vi.stubGlobal('window', { dispatchEvent: vi.fn() });
+    liftDeclinedSpecialFast('2026-12-23');
+    expect(loadSpecialFastDecisions()).toEqual({ '2026-12-24': 'normal' });
+    liftDeclinedSpecialFast('2026-12-24');
+    expect(loadSpecialFastDecisions()).toEqual({ '2026-12-24': 'fasting' });
+    vi.unstubAllGlobals();
   });
 });
