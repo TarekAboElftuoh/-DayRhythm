@@ -169,5 +169,5 @@ export function isNetworkFailure(err: unknown): boolean {
 }
 
 export const GOOGLE_SESSION_EXPIRED_AR =
-  'انتهت صلاحية ربط Google — اضغط «تجديد ربط Google الآن» ثم أعد المحاولة';
+  'تعذر حفظ التعديل في Google الآن';
 

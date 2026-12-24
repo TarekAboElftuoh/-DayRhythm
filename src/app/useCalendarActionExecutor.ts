@@ -105,7 +105,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
         let serverHandled = false;
         try {
           if (options?.silent && actions.every((act) => (act.operation === 'update' || act.operation === 'shift') && act.eventId)) {
-            results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized, notify);
+            results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized);
             if (results.length !== actions.length) throw new Error('تعذر تحديث الحدث في Google Calendar.');
             serverHandled = true;
           } else try {
@@ -127,17 +127,14 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
               }
             );
             if (!ok) {
-              if (status === 401) {
-                p.handleWorkspaceUnauthorized();
-                notify('انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى بضغطة واحدة', 'warning');
-              }
+              if (status === 401) p.handleWorkspaceUnauthorized();
               await p.fetchCalendarEvents(token);
               throw Object.assign(new Error(data.error || 'تعذر تنفيذ التعديلات على Google Calendar.'), { status });
             }
             results = Array.isArray(data.results) ? data.results : [];
             serverHandled = true;
           } catch {
-            results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized, notify);
+            results = await executeCalendarDirect(actions, token, p.activeTimeZone, p.handleWorkspaceUnauthorized);
             serverHandled = true;
           }
         } catch (execErr) {

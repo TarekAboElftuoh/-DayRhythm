@@ -1,5 +1,6 @@
 import type { DayTask, DayTaskDoc, Subtask, TaskPriority, TaskRecurrence, TaskRolloverMode } from '../../types/rhythm/dayTask';
 import { sanitizePrayerAnchor } from '../../utils/waveOneSyncFields';
+import { sanitizeDeferredFrom } from '../../engines/rhythm/deferToday';
 import { DEFAULT_LISTS, normalizeListName } from '../../utils/dayTaskLists';
 import { ARCHIVE_LIST } from '../rituals/ritualWindow';
 
@@ -91,6 +92,8 @@ export function migrateDayTask(raw: object, fallbackId: string): DayTask {
   if (durationMin) t.durationMin = durationMin;
   if (field(raw, 'allowOverlap') === true) t.allowOverlap = true;
   if (recurrence) t.recurrence = recurrence;
+  const deferredFrom = recurrence && sanitizeDeferredFrom(field(raw, 'deferredFrom'));
+  if (deferredFrom) t.deferredFrom = deferredFrom;
   if (seriesId) t.seriesId = seriesId;
   if (seq !== undefined && Number.isInteger(seq) && seq >= 0) t.seq = seq;
   if (actualDurationMin) t.actualDurationMin = actualDurationMin;
@@ -123,6 +126,7 @@ export function toDoc(t: DayTask): DayTaskDoc {
   if (t.durationMin && t.durationMin > 0) out.durationMin = t.durationMin;
   if (t.allowOverlap) out.allowOverlap = true;
   if (t.recurrence) out.recurrence = { ...t.recurrence };
+  if (t.recurrence && t.deferredFrom) out.deferredFrom = { ...t.deferredFrom };
   if (t.seriesId) out.seriesId = t.seriesId;
   if (t.seq !== undefined) out.seq = t.seq;
   if (t.actualDurationMin && t.actualDurationMin > 0) out.actualDurationMin = t.actualDurationMin;

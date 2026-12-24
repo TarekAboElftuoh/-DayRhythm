@@ -1,0 +1,76 @@
+/** Today-only defer by a duration: moves one item forward and never leaves it inside a prayer or protected rest. Pure. */
+import type { DayTask, DeferredFrom } from '../../types/rhythm/dayTask';
+import { formatMinutes24h } from '../prayer/formatting';
+import { sanitizePrayerAnchor } from '../../utils/waveOneSyncFields';
+import { findLockedCollision } from './timelineIntervals';
+import type { LockedInterval } from './timelineTypes';
+
+const DAY_MIN = 1440;
+/** A tap within this many minutes of the start still counts from the start, so +15 means exactly +15. */
+const PROMPT_TAP_MIN = 2;
+
+export interface DeferSlot {
+  startMin: number;
+  /** Set when a prayer pushed the item past itself. */
+  afterPrayerAr?: string;
+}
+
+/**
+ * Start for an item deferred by `deferMin`. A slot that touches a prayer, or that cannot hold the whole item
+ * before it, becomes the minute that prayer ends. null = no room left before sleep or midnight.
+ */
+export function planTodayDefer(p: {
+  startMin: number;
+  durationMin: number;
+  deferMin: number;
+  /** Minute of day the user tapped defer. */
+  tapMin: number;
+  intervals: LockedInterval[];
+}): DeferSlot | null {
+  const need = Math.max(1, p.durationMin);
+  let startMin = (p.tapMin - p.startMin > PROMPT_TAP_MIN ? p.tapMin : p.startMin) + p.deferMin;
+  let afterPrayerAr: string | undefined;
+  for (let guard = 0; guard < 32; guard++) {
+    if (startMin + need > DAY_MIN) return null;
+    const hit = findLockedCollision(startMin, startMin + need, p.intervals);
+    if (!hit) return { startMin, ...(afterPrayerAr ? { afterPrayerAr } : {}) };
+    if (hit.kind === 'prayer') afterPrayerAr = hit.labelAr ?? 'الصلاة';
+    startMin = hit.endMin;
+  }
+  return null;
+}
+
+const liveDeferral = (task: DayTask): DeferredFrom | undefined =>
+  task.deferredFrom && task.deferredFrom.movedTo === task.scheduledTime ? task.deferredFrom : undefined;
+
+/** A live prayer link would override the new clock time, so it is dropped; a repeating task remembers its own time. */
+export function deferTaskPatch(task: DayTask, todayIso: string, startMin: number): Partial<DayTask> {
+  const movedTo = formatMinutes24h(startMin);
+  const from = liveDeferral(task) ?? task;
+  return {
+    scheduledDate: todayIso, scheduledTime: movedTo, rolledOver: undefined,
+    ...(task.prayerAnchor ? { prayerAnchor: null } : {}),
+    ...(task.recurrence ? {
+      deferredFrom: {
+        movedTo,
+        ...(from.scheduledTime ? { scheduledTime: from.scheduledTime } : {}),
+        ...(from.prayerAnchor ? { prayerAnchor: { ...from.prayerAnchor } } : {}),
+      },
+    } : {}),
+  };
+}
+
+/** Time the next occurrence takes: the one from before today's defer, unless the user set a new time since. */
+export const seriesTime = (task: DayTask): Pick<DayTask, 'scheduledTime' | 'prayerAnchor'> => liveDeferral(task) ?? task;
+
+export function sanitizeDeferredFrom(raw: unknown): DeferredFrom | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.movedTo !== 'string' || !r.movedTo) return undefined;
+  const anchor = sanitizePrayerAnchor(r.prayerAnchor);
+  return {
+    movedTo: r.movedTo,
+    ...(typeof r.scheduledTime === 'string' && r.scheduledTime ? { scheduledTime: r.scheduledTime } : {}),
+    ...(anchor ? { prayerAnchor: anchor } : {}),
+  };
+}

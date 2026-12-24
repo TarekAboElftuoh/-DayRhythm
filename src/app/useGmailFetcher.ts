@@ -144,7 +144,7 @@ export function useGmailAndWorkspace({
             gmailRetryAttemptRef.current = 0;
             setGmailNeedsReauth(true);
             if (direct.status === 401) handleWorkspaceUnauthorized();
-            setGmailError(direct.error || 'انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى.');
+            setGmailError(direct.error || 'تعذرت مزامنة Gmail الآن');
             return;
           }
           if (!direct.ok) {
@@ -163,7 +163,7 @@ export function useGmailAndWorkspace({
           gmailRetryAttemptRef.current = 0;
           setGmailNeedsReauth(true);
           if (status === 401) handleWorkspaceUnauthorized();
-          setGmailError(data.error || 'انتهت جلسة مزامنة Google — اضغط «تجديد ربط Google الآن» في الأعلى.');
+          setGmailError(data.error || 'تعذرت مزامنة Gmail الآن');
           return;
         }
         if (!ok) {

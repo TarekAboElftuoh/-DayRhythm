@@ -68,7 +68,7 @@ export async function fetchGmailDigestDirectClient(
       ok: false,
       status: listRes.status,
       needsReauth: true,
-      error: 'انتهت جلسة صلاحية Gmail — اضغط «تجديد ربط Google الآن» في الأعلى.',
+      error: 'تعذرت مزامنة Gmail الآن',
       scannedCount: 0,
       digestItems: [],
     };

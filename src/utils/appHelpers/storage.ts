@@ -50,6 +50,7 @@ export const CAPSULE_PREFS_STORAGE_KEY = 'dayrhythm_capsule_prefs_v1';
  * (auth is cleared by sign-out itself; on account switch it already belongs to the new user).
  */
 const PERSONAL_KEYS = [
+  'dr.deferredBlockStarts.v1',
   STORAGE_KEY, MEDS_STORAGE_KEY, CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY,
   MEMORIES_STORAGE_KEY, CHAT_STORAGE_KEY, SILENT_NOTIFS_STORAGE_KEY, ACTIVE_UID_STORAGE_KEY,
   'dayrhythm_google_offline_queue_v1', // literal: googleActions imports this module

@@ -1,4 +1,5 @@
 import type { DayTask, TaskRecurrence } from '../../types/rhythm/dayTask';
+import { seriesTime } from '../../engines/rhythm/deferToday';
 
 /** Pure DayTask recurrence engine. Deterministic across devices; no I/O. */
 
@@ -125,8 +126,9 @@ export function spawnNextInstance(
   };
   if (done.emoji) next.emoji = done.emoji;
   if (done.durationMin && done.durationMin > 0) next.durationMin = done.durationMin;
-  if (done.scheduledTime) next.scheduledTime = done.scheduledTime;
-  if (done.prayerAnchor) next.prayerAnchor = { ...done.prayerAnchor };
+  const { scheduledTime, prayerAnchor } = seriesTime(done);
+  if (scheduledTime) next.scheduledTime = scheduledTime;
+  if (prayerAnchor) next.prayerAnchor = { ...prayerAnchor };
   if (done.notes) next.notes = done.notes;
   if (done.gridVisibility) next.gridVisibility = done.gridVisibility;
   return next;

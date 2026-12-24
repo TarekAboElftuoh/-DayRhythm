@@ -5,6 +5,7 @@ import {
   refreshGoogleCalendarTokenSilently,
 } from '../services/googleCalendarAuth';
 import { hasPermanentLink } from '../services/googleOfflineAccess';
+import { canRenewSilently } from '../services/nativeGoogleToken';
 import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 import type { UseAuthAndWorkspaceInitParams } from './useAuthAndWorkspaceInit';
 
@@ -33,30 +34,31 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
         p.setGoogleLinkState('offline');
         return;
       }
-      if (!hasPermanentLink(p.authUser!.uid)) {
+      if (!canRenewSilently(p.authUser!.uid)) {
         if (force || !getCalendarAccessToken()) {
           p.setGoogleLinkState((prev) => (getCalendarAccessToken() ? 'online' : prev === 'revoked' ? prev : 'unlinked'));
         }
         return;
       }
       if (!force && !isCalendarTokenExpiringSoon(5 * 60_000)) return;
+      const hadToken = Boolean(getCalendarAccessToken());
       const token = await refreshGoogleCalendarTokenSilently();
       if (cancelled) return;
       if (token) {
         p.onWorkspaceOnline();
         p.setGmailNeedsReauth(false);
-        if (force) void p.refreshWorkspace(token);
+        if (force || !hadToken) void p.refreshWorkspace(token);
         if (!p.hasHydratedGoogleDriveRef.current) void p.hydrateGoogleDriveOnce(token);
       } else {
         p.setPermanentLinkActive(hasPermanentLink(p.authUser!.uid));
         p.setGoogleLinkState(linkStateAfterFailure());
       }
     };
-    if (p.googleLinkState === 'revoked' && hasPermanentLink(p.authUser.uid) && navigator.onLine !== false) {
+    if (p.googleLinkState === 'revoked' && canRenewSilently(p.authUser.uid) && navigator.onLine !== false) {
       void renewIfNeeded(true);
     }
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
-    const id = isMobile && hasPermanentLink(p.authUser.uid) ? window.setInterval(() => void renewIfNeeded(false), 60_000) : undefined;
+    const id = isMobile && canRenewSilently(p.authUser.uid) ? window.setInterval(() => void renewIfNeeded(false), 60_000) : undefined;
     const onVisible = () => { if (document.visibilityState === 'visible') void renewIfNeeded(false); };
     const onOffline = () => p.setGoogleLinkState('offline');
     const onOnline = () => {
@@ -81,7 +83,7 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
     const handleOnlineReconnect = () => {
       p.gmailRetryAttemptRef.current = 0;
       p.clearGmailRetryTimers();
-      if (!getCalendarAccessToken() && !hasPermanentLink(p.authUser?.uid)) return;
+      if (!getCalendarAccessToken() && !canRenewSilently(p.authUser?.uid)) return;
       void p.refreshWorkspace(undefined, { forceGmail: false });
     };
     window.addEventListener('online', handleOnlineReconnect);

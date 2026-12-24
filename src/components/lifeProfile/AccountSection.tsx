@@ -53,19 +53,18 @@ export const AccountSection: React.FC<{
         <div className="space-y-2">
           {sessionExpired && (
             <GlassButton
-              variant="primary"
               size="md"
               disabled={isSigningIn}
               onClick={() => void handleSignIn()}
               className="w-full min-h-[44px]"
             >
               <RefreshCw strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{isSigningIn ? 'جارٍ التجديد...' : <>تجديد جلسة <bdi dir="ltr">Google</bdi></>}</span>
+              <span>{isSigningIn ? 'جارٍ المزامنة...' : <>مزامنة تقويم <bdi dir="ltr">Google</bdi></>}</span>
             </GlassButton>
           )}
           {pendingCount > 0 && (
             <p className="dr-phone-meta text-xs text-[var(--dr-warning)] text-start">
-              يوجد <bdi dir="ltr">{pendingCount}</bdi> تعديلات معلّقة — جدّد الجلسة قبل فصل الحساب لتفادي فقدها.
+              يوجد <bdi dir="ltr">{pendingCount}</bdi> تعديلات لم تُزامن بعد — زامنها قبل فصل الحساب لتفادي فقدها.
             </p>
           )}
           {onSignOut && (

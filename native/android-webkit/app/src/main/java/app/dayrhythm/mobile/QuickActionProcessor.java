@@ -15,9 +15,8 @@ import org.json.JSONObject;
 /** Dismiss / snooze / تم, the fusion payload they carry and the pending queue the page drains. */
 final class QuickActionProcessor {
     private QuickActionProcessor() {}
-
     /** Web ids that native "تم" hands back through the pending queue. */
-    private static final String[] COMPLETION_IDS = {"dayTaskId", "taskId", "taskListId", "blockId"};
+    private static final String[] COMPLETION_IDS = {"dayTaskId", "taskId", "taskListId", "blockId", SnoozeDeferral.MINUTES};
 
     /** Copies the non-empty completion ids. */
     private static void copyCompletionIds(JSONObject from, JSONObject to) throws org.json.JSONException {
@@ -117,7 +116,8 @@ final class QuickActionProcessor {
                 kind != null ? kind : "general", title != null ? title : "تذكير مؤجّل · إيقاع اليوم",
                 body != null ? body : ("مرّت " + snoozeMin + " دقائق — حان وقت التنفيذ"),
                 medId != null ? medId : "", doseTime != null ? doseTime : "", snoozeAtMs, snoozeMin, fusionJson);
-        enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, "", fusionOccurrenceKey(fusionJson), "", System.currentTimeMillis(), null);
+        enqueuePendingQuickAction(context, "snooze_dismiss", alarmId, medId, doseTime, null, fusionHabitId(fusionJson), fusionOccurrenceKey(fusionJson),
+                SnoozeDeferral.payload(fusionJson, snoozeMin, intent.getBooleanExtra(EXTRA_LOCAL_ONLY, false)), System.currentTimeMillis(), null);
         broadcastPendingQueueUpdated(context);
     }
 

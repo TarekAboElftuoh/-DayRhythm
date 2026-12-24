@@ -26,7 +26,8 @@ final class BridgeUiCalls {
         dv.setSystemUiVisibility(sun ? f | flags : f & ~flags);
     }
 
-    static void deliverLocationResult(MainActivity activity, String callback, String json) {
+    /** Runs a page callback, only while the app itself is the loaded page. */
+    static void deliverToApp(MainActivity activity, String callback, String json) {
         activity.runOnUiThread(() -> activity.evaluateJavascriptInWebView("if (window.location.origin === "
                 + JSONObject.quote("https://" + MainActivity.APP_HOST)
                 + " && typeof window." + callback + " === 'function') window." + callback

@@ -13,8 +13,7 @@ export async function executeCalendarDirect(
   actions: CalendarActionProposal[],
   token: string,
   activeTimeZone: string,
-  handleWorkspaceUnauthorized: () => void,
-  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void
+  handleWorkspaceUnauthorized: () => void
 ): Promise<CalendarExecutionResult[]> {
   const directResults: CalendarExecutionResult[] = [];
   for (const act of actions) {
@@ -31,7 +30,6 @@ export async function executeCalendarDirect(
       );
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن»', 'warning');
         throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
       }
       if (!r.ok && r.status !== 404 && r.status !== 410) {
@@ -64,7 +62,6 @@ export async function executeCalendarDirect(
       });
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن»', 'warning');
         throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
       }
       if (!r.ok) throw directError('تعذر إنشاء الحدث في Google Calendar.', r.status);
@@ -90,7 +87,6 @@ export async function executeCalendarDirect(
       );
       if (r.status === 401) {
         handleWorkspaceUnauthorized();
-        showToast('انتهت صلاحية رمز Google Calendar — اضغط «تجديد ربط Google الآن»', 'warning');
         throw directError(GOOGLE_SESSION_EXPIRED_AR, 401);
       }
       if (!r.ok) throw directError('تعذر تحديث الحدث في Google Calendar.', r.status);

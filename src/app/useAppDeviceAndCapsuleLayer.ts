@@ -8,6 +8,7 @@ import { useNativeLiveStatusEffect } from './useNativeLiveStatusEffect';
 import { useAndroidQuickActionsEffect } from './useAndroidQuickActionsEffect';
 import { useCreativeHandlers } from './useCreativeHandlers';
 import { useHabitHandlers } from './useHabitHandlers';
+import { useTodayDefer } from './useTodayDefer';
 import type { AppBaseState } from './useAppBaseState';
 import type { AppSyncWorkspace } from './useAppSyncWorkspace';
 import type { AppSyncCloud } from './useAppSyncCloud';
@@ -71,6 +72,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     showToast,
     lastServerFieldsRef: b.lastServerFieldsRef,
   });
+  useTodayDefer(b, { liveBlocks, resolvedHabits, updateHabit: handleUpdateHabit });
 
   const {
     isStartingPermanentLink, permanentLinkHintDismissed, setPermanentLinkHintDismissed,

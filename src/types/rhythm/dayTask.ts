@@ -25,6 +25,9 @@ export interface TaskRecurrence {
   until?: string;
 }
 
+/** Time a repeating task had before a today-only defer. Ignored once `scheduledTime` differs from `movedTo`. */
+export interface DeferredFrom { movedTo: string; scheduledTime?: string; prayerAnchor?: PrayerAnchor | null }
+
 export interface DayTask {
   id: string;
   title: string;
@@ -49,6 +52,7 @@ export interface DayTask {
   /** May share time with tasks and habits while still respecting hard locks. */
   allowOverlap?: boolean;
   recurrence?: TaskRecurrence;
+  deferredFrom?: DeferredFrom;
   /** Root task id of a recurring series; absent on the root itself. */
   seriesId?: string;
   /** Occurrence index in the series; absent = 0. */

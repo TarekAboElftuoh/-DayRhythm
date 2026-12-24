@@ -9,6 +9,7 @@ import { type WaveTwoQuickAction } from '../services/nativeBridgeTypes';
 import { loadSavedCreativeActivities, loadSavedHabits } from '../utils/appHelpers/storage';
 import { completedKey, storedCompleted } from '../utils/completedStore';
 import { routeEarlyDoseConfirmation } from './quickActionAlarmPolicy';
+import { deferItemToday, isDeferWaitingForCalendar, isTodayDeferReady } from './todayDefer';
 import { applyUnifiedQuickActionWithStatus, isWaveTwoQuickAction } from './widgetActionApply';
 import type { UseAndroidQuickActionsEffectParams } from './useAndroidQuickActionsEffect';
 
@@ -17,6 +18,8 @@ export interface QuickAction {
   actionId?: string; alarmId?: string; occurrenceKey?: string; habitId?: string; medicationId?: string;
   doseTime24?: string; waterOpId?: string; hydrationDateKey?: string; timestampMs?: number; zoneKnown?: boolean;
   dayTaskId?: string; taskId?: string; taskListId?: string; blockId?: string;
+  /** On a snooze the user tapped: minutes, as text. */
+  deferMinutes?: string;
 }
 
 export const QUICK_ACTION_RECEIPT_KEY = 'dr.nativeQuickActionReceipts';
@@ -39,7 +42,14 @@ export async function persistQuickAction(
   item: QuickAction | WaveTwoQuickAction,
   p: UseAndroidQuickActionsEffectParams
 ): Promise<boolean> {
-  if (item.kind === 'snooze_dismiss') return true; // SnoozeStore already scheduled the re-ring.
+  if (item.kind === 'snooze_dismiss') {
+    // SnoozeStore already scheduled the re-ring. Moving the item replaces it with the alarm at the new slot.
+    if (!item.deferMinutes) return true;
+    const minutes = Number(item.deferMinutes);
+    if (!isTodayDeferReady() || isDeferWaitingForCalendar(item, (item.timestampMs ?? 0) + minutes * 60_000)) return false;
+    deferItemToday(item, minutes, item.timestampMs);
+    return true;
+  }
   if (isWaveTwoQuickAction(item)) {
     const todayIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(item.timestampMs));
     const status = applyUnifiedQuickActionWithStatus(item, {

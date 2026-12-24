@@ -13,6 +13,7 @@ import {
 import { auth } from '../firebase/core';
 import { clearPermanentLink, hasPermanentLink, isPermanentLinkAvailable } from './googleOfflineAccess';
 import { refreshAccessTokenSilently } from './googleOfflineRefresh';
+import { requestNativeGoogleToken } from './nativeGoogleToken';
 import { clearAuthHint, readAuthHint } from './authHint';
 import {
   CALENDAR_SCOPES,
@@ -86,7 +87,8 @@ export function initCalendarAuth(
       void user.getIdToken(false).catch(() => {});
 
       let restoredToken = getCachedAccessToken() || readStoredAccessToken(user.uid) || '';
-      if (!restoredToken) {
+      // The phone account can take seconds to answer; the caller asks it in the background instead.
+      if (!restoredToken && hasPermanentLink(user.uid)) {
         try {
           restoredToken = (await refreshGoogleCalendarTokenSilently()) || '';
         } catch {
@@ -198,14 +200,16 @@ export function applyFreshAccessToken(uid: string, token: string, expiresInSec =
 }
 
 /**
- * Renews the Google access token from the device's refresh token with no UI.
- * Returns the new token, or null when there is no permanent link (or it was revoked).
+ * Renews the Google access token with no UI: from the refresh token if there is one, else from the phone's
+ * own Google account. null elsewhere: browsers only renew after a tap, so the web app waits quietly.
  */
 export async function refreshGoogleCalendarTokenSilently(): Promise<string | null> {
-  const uid = auth.currentUser?.uid;
-  if (!uid || !hasPermanentLink(uid)) return null;
-  const fresh = await refreshAccessTokenSilently();
-  if (!fresh) return null;
+  const user = auth.currentUser;
+  const uid = user?.uid;
+  if (!uid) return null;
+  const fresh = (hasPermanentLink(uid) ? await refreshAccessTokenSilently() : null) ?? (await requestNativeGoogleToken(user.email));
+  // Signed out or switched account meanwhile: this token belongs to someone else.
+  if (!fresh || auth.currentUser?.uid !== uid) return null;
   applyFreshAccessToken(uid, fresh.accessToken, fresh.expiresInSec);
   return fresh.accessToken;
 }

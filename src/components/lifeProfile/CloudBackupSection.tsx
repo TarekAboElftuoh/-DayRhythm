@@ -105,7 +105,7 @@ export const CloudBackupSection: React.FC<{
                         setDriveSyncNotice('خدمة Google Drive API معطّلة — فعّلها من Google Cloud');
                         setDriveEnableUrl(statusInfo.enableUrl);
                       } else {
-                        setDriveSyncNotice('تعذر رفع النسخة السحابية — تحقق من الاتصال أو جدّد ربط Google');
+                        setDriveSyncNotice('تعذر رفع النسخة السحابية — تحقق من الاتصال ثم أعد المحاولة');
                       }
                     }
                   } finally { setIsSyncingDriveLocal(false); }

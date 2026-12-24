@@ -153,6 +153,8 @@ export interface AndroidNativeBridge {
   ) => boolean;
   sqliteLoadAll?: () => string;
   requestPreciseLocation?: () => void;
+  /** Silent only. Answers through `__onNativeGoogleToken` with `{ id, token }`; an empty token means no. */
+  requestGoogleAccessToken?: (id: string, email: string) => void;
   reverseGeocodeNative?: (lat: number, lng: number) => void;
   syncWidgetSnapshot?: (json: string) => void;
   consumePendingWidgetActions?: () => string;
@@ -188,6 +190,7 @@ export interface DayRhythmBridgeWindow extends Window {
   __dayRhythmNativeBattery?: NativeBatterySnapshot;
   __onNativeLocationResult?: (json: string) => void;
   __onNativeGeocodeResult?: (json: string) => void;
+  __onNativeGoogleToken?: (json: string) => void;
   chrome?: {
     webview?: WindowsWebViewBridge;
   };

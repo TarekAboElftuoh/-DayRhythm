@@ -9,6 +9,7 @@ import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { isSunlightAlert, resolveSnoozeMinutes } from './alertAudioPolicy';
 import { isOccurrenceDismissed } from './alarmOccurrenceGuard';
 import { snoozeTargetMap } from './alertSnoozeTimers';
+import { deferItemToday } from './todayDefer';
 import { alertRef } from './nativeCard';
 import { resolveKeyedSoundFamily } from '../engines/audio/soundRegistry';
 
@@ -77,6 +78,15 @@ export function useAlertSnoozeHandler(p: {
       // Unanswered sunlight card: just close it, no 5-minute repeat. A tapped snooze still works.
       if (options?.localOnly && isSunlightAlert(alertItem)) return;
       if (!options?.localOnly) emitCrossDeviceSync('alarm_dismiss', 'snooze', undefined, { alertId: alertItem.id });
+      // A deferred habit, task or event moves on today's grid, and its alarm there replaces this repeat.
+      const moved = options?.localOnly ? null : deferItemToday(alertItem, safeMin);
+      if (moved) {
+        triggerHapticWaveform('water_cup');
+        showToast(moved.afterPrayerAr
+          ? `⏰ تم تأجيل «${alertItem.title}» اليوم إلى ما بعد صلاة ${moved.afterPrayerAr}`
+          : `⏰ تم تأجيل «${alertItem.title}» ${safeMin} دقيقة اليوم فقط`);
+        return;
+      }
       const timerId = window.setTimeout(() => {
         snoozeTargetMap.delete(timerId);
         snoozeTimersRef.current = snoozeTimersRef.current.filter((id) => id !== timerId);

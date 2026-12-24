@@ -27,12 +27,12 @@ final class DayRhythmJsBridge {
     @JavascriptInterface
     public void requestPreciseLocation() {
         location.requestPreciseLocation(
-                json -> BridgeUiCalls.deliverLocationResult(activity, "__onNativeLocationResult", json));
+                json -> BridgeUiCalls.deliverToApp(activity, "__onNativeLocationResult", json));
     }
     @JavascriptInterface
     public void reverseGeocodeNative(double lat, double lng) {
         location.reverseGeocode(lat, lng,
-                json -> BridgeUiCalls.deliverLocationResult(activity, "__onNativeGeocodeResult", json));
+                json -> BridgeUiCalls.deliverToApp(activity, "__onNativeGeocodeResult", json));
     }
     @JavascriptInterface
     public void setHighRefreshHint(boolean active) {
@@ -216,6 +216,8 @@ final class DayRhythmJsBridge {
     public void openWriteSettings() { permissions.openWriteSettings(); }
     @JavascriptInterface
     public void openOverlaySettings() { permissions.openOverlaySettings(); }
+    @JavascriptInterface
+    public void requestGoogleAccessToken(String id, String email) { GoogleSilentToken.request(activity, id, email); }
 
     // Home-screen widgets. Saved on the bridge thread so snapshots keep their push order.
     @JavascriptInterface
