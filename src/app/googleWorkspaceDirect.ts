@@ -89,6 +89,8 @@ export async function executeCalendarDirect(
       directResults.push({
         operation: act.operation, title: act.title, status: 'updated', id: updated.id || act.eventId, htmlLink: updated.htmlLink,
       });
+    } else {
+      throw directError('بيانات التعديل غير مكتملة.', 400);
     }
   }
   return directResults;

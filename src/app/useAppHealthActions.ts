@@ -48,7 +48,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   } = b;
   const {
     emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSetQuietMode, 
-    pushFullCloudBackupImmediately,
+    pushFullCloudBackupImmediately, onWorkspaceOnline, handleRefreshWorkspaceToken,
   } = p0;
   const {
     saveCloudUserSettingsImmediately, pushToTasksVaultImmediately,
@@ -61,10 +61,12 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   } = p2;
 
   const {
-    queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
+    queuedGoogleOpsCount, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps,
+    failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
     handleExecuteCalendarActions, handleExecuteTaskActions, handleUndoWorkspaceDelete,
   } = useWorkspaceActions({
-    activeTimeZone, authUser, needsAuth, googleLinkState, calendarEvents, dayTasks: b.dayTasks,
+    activeTimeZone, authUser, needsAuth, googleLinkState, onWorkspaceOnline,
+    onReconnectGoogle: handleRefreshWorkspaceToken, calendarEvents, dayTasks: b.dayTasks,
     lastDeletedWorkspaceItem, restoredOpIdsRef, setCalendarEvents,
     setLastDeletedWorkspaceItem, executeCalendarActionsNow, showToast,
   });
@@ -223,7 +225,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
 
 
   return {
-    queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
+    queuedGoogleOpsCount, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
     handleExecuteCalendarActions, handleExecuteTaskActions, 
     handleUndoWorkspaceDelete, handleLogWaterCup, handleToggleWaterSlot, 
     handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, 

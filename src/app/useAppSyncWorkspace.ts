@@ -195,7 +195,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, closeHabitAlert,
     handleSetQuietMode, handleToggleQuiet, lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso,
     setGmailLastSyncedIso, clearGmailRetryTimers, fetchGmailDigest,
-    refreshWorkspace, handleRefreshWorkspaceToken, handleToggleSunMode, lastSyncedCreativeSigRef, 
+    refreshWorkspace, handleRefreshWorkspaceToken, onWorkspaceOnline, handleToggleSunMode, lastSyncedCreativeSigRef,
     lastSyncedHabitsSigRef, lastSyncedMemoriesSigRef, 
     lastSyncedQuietSigRef, pushFullCloudBackupImmediately, handleWorkspaceUnauthorized, 
     fetchCalendarEvents, syncedChatTextByIdRef, cloudChatIdsRef,

@@ -223,9 +223,11 @@ namespace DayRhythm
 
         private static bool IsAuthOrAppUrl(string url) =>
             string.Equals(url, "about:blank", StringComparison.OrdinalIgnoreCase) ||
-            (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsWellFormedOriginalString() && uri.Scheme == Uri.UriSchemeHttps &&
+            (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
              uri.IsDefaultPort && uri.UserInfo.Length == 0 &&
-             uri.Host is VirtualAppHost or "gen-lang-client-0625331922.firebaseapp.com" or "accounts.google.com");
+             uri.Host is VirtualAppHost or "gen-lang-client-0625331922.firebaseapp.com" or "gen-lang-client-0625331922.web.app"
+                 or "accounts.google.com" or "accounts.youtube.com" or "consent.google.com"
+                 or "myaccount.google.com" or "oauth2.googleapis.com" or "apis.google.com");
 
         private static void OpenExternalUrl(string url)
         {

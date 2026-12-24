@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type {
@@ -9,16 +9,15 @@ import type {
   GoogleCalendarEventItem,
   TaskActionProposal,
 } from '../types/dayrhythm';
-import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { applyQueuedCalendarActions, serializeCalendarPatches } from './applyQueuedCalendarActions';
 import { workspaceActionCopy as copy } from './workspaceActionCopy';
 import { toastWriteError } from './googleWriteToken';
 import { useDayTaskActionExecutor } from './useDayTaskActionExecutor';
+import { useGoogleQueueFlush } from './useGoogleQueueFlush';
 import {
   type FailedGoogleOp,
-  getErrorHttpStatus,
   isAuthFailure,
   isNetworkFailure,
   type QueuedGoogleOp,
@@ -35,6 +34,8 @@ export interface UseWorkspaceActionsParams {
   authUser: User | null;
   needsAuth: boolean;
   googleLinkState: GoogleLinkState;
+  onWorkspaceOnline?: () => void;
+  onReconnectGoogle?: () => Promise<void>;
   calendarEvents: GoogleCalendarEventItem[];
   dayTasks: DayTaskStoreApi;
   lastDeletedWorkspaceItem: DeletedWorkspaceSnapshot | null;
@@ -106,67 +107,17 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     }
     return result;
   }, [executeDayTaskActions, p.setLastDeletedWorkspaceItem, p.showToast]);
-  const flushingQueueRef = useRef(false);
-  const flushQueue = useCallback(async () => {
-    if (!p.authUser || p.needsAuth || p.googleLinkState !== 'online') return;
-    if (flushingQueueRef.current || navigator.onLine === false) return;
-    const token = getCalendarAccessToken() || (await getOrRefreshCalendarAccessToken());
-    if (!token || flushingQueueRef.current) return;
-    const pending = readGoogleOfflineQueue();
-    const queue = pending.filter((op) => op.kind === 'calendar');
-    if (queue.length !== pending.length) {
-      writeGoogleOfflineQueue(queue);
-      setQueuedGoogleOpsCount(queue.length);
-    }
-    if (queue.length === 0) return;
-    flushingQueueRef.current = true;
-    let done = 0;
-    try {
-      for (const op of queue) {
-        try {
-          await p.executeCalendarActionsNow(op.actions as CalendarActionProposal[], { alreadyResolved: true });
-          done += 1;
-          const rest = readGoogleOfflineQueue().filter((q) => q.id !== op.id);
-          writeGoogleOfflineQueue(rest);
-          setQueuedGoogleOpsCount(rest.length);
-        } catch (err: unknown) {
-          const status = getErrorHttpStatus(err);
-          // Preserve op & stop replay on offline, 401/auth, 429 rate-limit, or 5xx; never silently drop.
-          if (isNetworkFailure(err) || isAuthFailure(err) || status === 401 || status === 429 || (status !== undefined && status >= 500)) {
-            break;
-          }
-          // Isolate permanent/rejected single-item failures (e.g. 400/403/404/409/410) so later healthy ops still sync.
-          const rest = readGoogleOfflineQueue().filter((q) => q.id !== op.id);
-          writeGoogleOfflineQueue(rest);
-          setQueuedGoogleOpsCount(rest.length);
-          const failedEntry: FailedGoogleOp = {
-            ...op,
-            status: status ?? 0,
-            errorMessage: err instanceof Error && err.message ? err.message : `خطأ ${status ?? 0}`,
-            failedAtMs: Date.now(),
-          };
-          const nextFailed = [...readGoogleFailedEdits().filter((f) => f.id !== op.id), failedEntry];
-          writeGoogleFailedEdits(nextFailed);
-          setFailedGoogleOps(nextFailed);
-          continue;
-        }
-      }
-      if (done > 0) p.showToast(copy.synced(done), 'success');
-    } finally {
-      flushingQueueRef.current = false;
-    }
-  }, [p.authUser, p.needsAuth, p.googleLinkState, p.executeCalendarActionsNow, p.showToast]);
-
-  useEffect(() => {
-    void flushQueue();
-    const onOnlineOrToken = () => { void flushQueue(); };
-    window.addEventListener('online', onOnlineOrToken);
-    window.addEventListener('dayrhythm:google-token-refreshed', onOnlineOrToken);
-    return () => {
-      window.removeEventListener('online', onOnlineOrToken);
-      window.removeEventListener('dayrhythm:google-token-refreshed', onOnlineOrToken);
-    };
-  }, [flushQueue]);
+  const { flushQueue, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps } = useGoogleQueueFlush({
+    authUser: p.authUser,
+    needsAuth: p.needsAuth,
+    googleLinkState: p.googleLinkState,
+    onWorkspaceOnline: p.onWorkspaceOnline,
+    onReconnectGoogle: p.onReconnectGoogle,
+    setQueuedGoogleOpsCount,
+    setFailedGoogleOps,
+    executeCalendarActionsNow: p.executeCalendarActionsNow,
+    showToast: p.showToast,
+  });
 
   const dismissFailedGoogleOp = useCallback((id: string) => {
     const next = readGoogleFailedEdits().filter((f) => f.id !== id);
@@ -226,7 +177,8 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
   }, [p.activeTimeZone, handleExecuteCalendarActions, handleExecuteTaskActions, p.lastDeletedWorkspaceItem, p.restoredOpIdsRef, p.setLastDeletedWorkspaceItem, p.showToast]);
 
   return {
-    queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
+    queuedGoogleOpsCount, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps,
+    failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
     handleExecuteCalendarActions, handleExecuteTaskActions, handleUndoWorkspaceDelete,
   };
 }

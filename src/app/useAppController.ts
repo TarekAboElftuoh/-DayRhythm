@@ -70,7 +70,7 @@ export function useAppController() {
     prayersReady,
   } = sa;
   const {
-    queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
+    queuedGoogleOpsCount, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
     handleExecuteCalendarActions, handleExecuteTaskActions, 
     handleUndoWorkspaceDelete, handleLogWaterCup, handleToggleWaterSlot, 
     handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, 
@@ -173,7 +173,7 @@ export function useAppController() {
     availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage, toastTone, showToast,
     authUser, needsAuth, googleLinkState, googleLastSyncedIso, workspaceTokenExpired, permanentLinkActive, permanentLinkHintDismissed,
     isStartingPermanentLink, handleStartPermanentLink, handleRefreshWorkspaceToken,
-    setPermanentLinkHintDismissed, queuedGoogleOpsCount, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
+    setPermanentLinkHintDismissed, queuedGoogleOpsCount, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
     activeLocation, activeTimeZone, capsulePrefs, capsuleTimerState, googleDriveSynced, syncPulseSeq,
     handleAcknowledgeAudioAlert, handleAddMemory, handleApplyTravel, 
     handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel, handleExecuteTaskActions,
