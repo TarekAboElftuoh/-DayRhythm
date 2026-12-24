@@ -1,14 +1,12 @@
 import React, { useState } from 'react';
-import { FastForward } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
-import { haptic } from '../../services/hapticBridge';
 import { resolveDisplayEventDescription } from '../../utils/eventDefaultDescription';
 import { AllowOverlapRow } from '../tasks/AllowOverlapRow';
 import { EventDeleteRow } from '../timeline/EventDeleteRow';
 import type { Span } from '../timeline/TimeScrubber';
-import type { RippleShiftChange } from '../timeline/timelineRipple';
-import { GlassButton } from '../ui/GlassButton';
+import { RippleShiftRow } from '../timeline/RippleShiftRow';
+import type { RippleShiftPreset } from '../timeline/timelineRipple';
 import { EventConflictBadge, type EventConflictInfo } from './EventConflictBadge';
 import { EventDescriptionRow } from './EventDescriptionRow';
 import { EventTimeStrip } from './EventTimeStrip';
@@ -32,12 +30,12 @@ export interface EventEditBodyProps {
   busySpans: Span[];
   lockedSpans: Span[];
   conflict: EventConflictInfo;
-  rippleChanges: RippleShiftChange[];
+  ripplePresets: RippleShiftPreset[];
   isSaving: boolean;
   onStartChange: (next: number) => void;
   onDurationChange: (next: number) => void;
   onApplySuggested: () => void;
-  onRippleShiftFollowing?: (item: DayTimelinePlacedItem, changes: RippleShiftChange[]) => Promise<void> | void;
+  onRippleShiftFollowing?: (preset: RippleShiftPreset) => Promise<void> | void;
   onDeleteEvent?: (item: DayTimelinePlacedItem) => void;
   onClose: () => void;
 }
@@ -45,12 +43,12 @@ export interface EventEditBodyProps {
 /**
  * Three-tier body for editing a calendar event:
  * Tier 1 (title, time strip, conflict badge) -> Tier 2 (allowOverlap + collapsible description)
- * -> quiet end section (ripple +15m + delete).
+ * -> quiet end section (defer what follows + delete).
  */
 export const EventEditBody: React.FC<EventEditBodyProps> = ({
   item, language, title, onTitleChange, description, onDescriptionChange, seedTitle, fullDescriptionText,
   editable, allowOverlap, onAllowOverlapChange, startMin, durationMin, point = false, busySpans, lockedSpans,
-  conflict, rippleChanges, isSaving, onStartChange, onDurationChange, onApplySuggested, onRippleShiftFollowing,
+  conflict, ripplePresets, isSaving, onStartChange, onDurationChange, onApplySuggested, onRippleShiftFollowing,
   onDeleteEvent, onClose,
 }) => {
   const [scrubbing, setScrubbing] = useState(false);
@@ -105,25 +103,7 @@ export const EventEditBody: React.FC<EventEditBodyProps> = ({
       {(showRipple || showDelete) && (
         <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
           {showRipple && onRippleShiftFollowing && (
-            <GlassButton
-              size="sm"
-              disabled={isSaving || rippleChanges.length === 0}
-              onClick={() => {
-                haptic('click');
-                void onRippleShiftFollowing(item, rippleChanges);
-              }}
-              className="w-full min-h-11 font-semibold"
-            >
-              <FastForward strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-              <span>
-                تأجيل الأحداث التالية <bdi dir="ltr">+15</bdi> د
-              </span>
-              {rippleChanges.length > 0 && (
-                <bdi dir="ltr" className="rounded-full bg-[var(--dr-aqua)]/15 px-2 py-1 font-mono-tabular dr-phone-meta text-xs text-[var(--dr-aqua)]">
-                  {rippleChanges.length}
-                </bdi>
-              )}
-            </GlassButton>
+            <RippleShiftRow presets={ripplePresets} disabled={isSaving} onShift={(preset) => void onRippleShiftFollowing(preset)} />
           )}
           {showDelete && onDeleteEvent && (
             <EventDeleteRow

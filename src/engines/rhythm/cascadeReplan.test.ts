@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { formatMinutes24h } from '../prayer/formatting';
+import { shiftTasksToday } from './deferToday';
 import { CASCADE_SHIFT_MAX, CASCADE_SHIFT_MIN, CASCADE_SHIFT_STEP } from './cascadeShift';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from './timelineTypes';
 import {
   applyCascadeTaskPatches,
   buildCascadeTaskPatches,
-  buildCascadeUndoTaskPatches,
   isFlexibleCascadeItem,
   planCascadeReplan,
 } from './cascadeReplan';
@@ -143,14 +143,13 @@ describe('planCascadeReplan — single-step undo snapshot', () => {
     ];
 
     const plan = planCascadeReplan({ placedBlocks: placed, lockedBlocks: [sleep], nowMin: 1305, bedtimeMin: 1350, wakeMin: 300, todayIso: TODAY });
-    const applyPatches = buildCascadeTaskPatches(plan, { todayIso: TODAY, tomorrowIso: TOMORROW, overflowToTomorrow: true });
-    const afterApply = applyCascadeTaskPatches(tasks, applyPatches);
+    const shift = shiftTasksToday(tasks, buildCascadeTaskPatches(plan, { todayIso: TODAY, tomorrowIso: TOMORROW, overflowToTomorrow: true }), TODAY);
+    const afterApply = applyCascadeTaskPatches(tasks, shift.patches);
 
     expect(afterApply[0]).toMatchObject({ scheduledDate: TODAY, scheduledTime: '22:00' });
     expect(afterApply[1]).toMatchObject({ scheduledDate: TOMORROW, scheduledTime: undefined });
 
-    const undoPatches = buildCascadeUndoTaskPatches(plan.undoSnapshot, TODAY);
-    const afterUndo = applyCascadeTaskPatches(afterApply, undoPatches);
+    const afterUndo = applyCascadeTaskPatches(afterApply, shift.undo);
 
     expect(afterUndo[0]).toMatchObject({ scheduledDate: TODAY, scheduledTime: '21:45' });
     expect(afterUndo[1]).toMatchObject({ scheduledDate: TODAY, scheduledTime: '22:15' });
@@ -184,10 +183,10 @@ describe('variable cascade shifts', () => {
       subtasks: [], scheduledDate: TODAY, scheduledTime: formatMinutes24h(item.startMin),
       durationMin: item.durationMin, createdAt: 1, updatedAtMs: 1, rolledOver: undefined,
     }));
-    const patches = buildCascadeTaskPatches(plan, { todayIso: TODAY, tomorrowIso: TOMORROW, overflowToTomorrow: true });
+    const { patches, undo } = shiftTasksToday(tasks, buildCascadeTaskPatches(plan, { todayIso: TODAY, tomorrowIso: TOMORROW, overflowToTomorrow: true }), TODAY);
     const shifted = applyCascadeTaskPatches(tasks, patches);
     expect(shifted).not.toEqual(tasks);
-    expect(applyCascadeTaskPatches(shifted, buildCascadeUndoTaskPatches(plan.undoSnapshot, TODAY))).toStrictEqual(tasks);
+    expect(applyCascadeTaskPatches(shifted, undo)).toEqual(tasks);
   });
 
   it('can shift when a flexible item exists at every supported step', () => {

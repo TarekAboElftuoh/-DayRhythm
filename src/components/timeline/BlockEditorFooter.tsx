@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { CalendarClock, FastForward, Repeat, Trash2, Undo2, Unlink } from 'lucide-react';
+import { CalendarClock, Repeat, Trash2, Undo2, Unlink } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
-import { haptic } from '../../services/hapticBridge';
 import { GlassButton } from '../ui/GlassButton';
 import { EventConflictBadge } from '../eventSheet/EventConflictBadge';
 import { EventDeleteRow } from './EventDeleteRow';
-import type { RippleShiftChange } from './timelineRipple';
+import { RippleShiftRow } from './RippleShiftRow';
+import type { RippleShiftPreset } from './timelineRipple';
 
 /** Conflict slot, save/ripple actions, and delete or return-to-tray rows for the block editor. */
 export const BlockEditorFooter: React.FC<{
@@ -17,16 +17,16 @@ export const BlockEditorFooter: React.FC<{
   reminder: boolean;
   detachesMagnet?: boolean;
   conflict: { hasConflict: boolean; warnings: string[]; suggestedTime24: string | null };
-  rippleChanges: RippleShiftChange[];
+  ripplePresets: RippleShiftPreset[];
   onApplySuggested: () => void;
   onSave: (scope: 'today' | 'permanent') => void;
   onClose: () => void;
-  onRippleShiftFollowing?: (item: DayTimelinePlacedItem, changes: RippleShiftChange[]) => Promise<void> | void;
+  onRippleShiftFollowing?: (preset: RippleShiftPreset) => Promise<void> | void;
   onDeleteEvent?: (item: DayTimelinePlacedItem) => void;
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
   onDeleteDayTask?: (dayTaskId: string) => void;
 }> = ({
-  item, language, isSaving, futureDay, reminder, detachesMagnet, conflict, rippleChanges, onApplySuggested, onSave, onClose, onRippleShiftFollowing, onDeleteEvent, onMoveToUnplaced, onDeleteDayTask,
+  item, language, isSaving, futureDay, reminder, detachesMagnet, conflict, ripplePresets, onApplySuggested, onSave, onClose, onRippleShiftFollowing, onDeleteEvent, onMoveToUnplaced, onDeleteDayTask,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const dayTaskId = item.dayTaskId;
@@ -66,16 +66,7 @@ export const BlockEditorFooter: React.FC<{
       )}
 
       {onRippleShiftFollowing && !reminder && (
-        <GlassButton
-          size="sm" disabled={isSaving || rippleChanges.length === 0}
-          onClick={() => { haptic('click'); void onRippleShiftFollowing(item, rippleChanges); }}
-          className="w-full min-h-[44px]! font-semibold"
-        >
-          <FastForward strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" /><span>إزاحة المواعيد التالية <bdi dir="ltr">+15</bdi> د</span>
-          {rippleChanges.length > 0 && (
-            <span className="rounded-full bg-[var(--dr-aqua)]/15 px-1.5 py-0.5 font-mono-tabular dr-phone-meta text-[11px] text-[var(--dr-aqua)]"><bdi dir="ltr">{rippleChanges.length}</bdi></span>
-          )}
-        </GlassButton>
+        <RippleShiftRow presets={ripplePresets} disabled={isSaving} onShift={(preset) => void onRippleShiftFollowing(preset)} />
       )}
 
       {dayTaskId && (canReturn || onDeleteDayTask) && (

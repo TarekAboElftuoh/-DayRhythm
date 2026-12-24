@@ -15,7 +15,7 @@ import { SCRUB_SPRING as SHEET_SPRING } from '../ui/scrub/tokens';
 import { TimeScrubber } from './TimeScrubber';
 import { DurationBar } from './DurationBar';
 import { LockMergeToggle } from '../dashboard/habitForm/LockMergeToggle';
-import type { RippleShiftChange } from './timelineRipple';
+import type { RippleShiftPreset } from './timelineRipple';
 import { BlockEditorFooter } from './BlockEditorFooter';
 import { initialDraft, shouldSkipHabitSave, useBlockEditorDraft, willDetachHabitMagnet } from './useBlockEditorDraft';
 import { TaskBlockDetails } from './TaskBlockDetails';
@@ -46,7 +46,7 @@ export const BlockEditorSheet: React.FC<{
   onSave: (item: DayTimelinePlacedItem, next: { startMin: number; durationMin: number; scope: 'today' | 'permanent' }) => Promise<void>;
   onToggleComplete?: (item: DayTimelinePlacedItem) => void;
   onToggleHabitLockMerge?: (habitId: string) => void;
-  onRippleShiftFollowing?: (item: DayTimelinePlacedItem, changes: RippleShiftChange[]) => Promise<void> | void;
+  onRippleShiftFollowing?: (preset: RippleShiftPreset) => Promise<void> | void;
   onDeleteEvent?: (item: DayTimelinePlacedItem) => void;
   /** DayTask only: back to تحتاج توظيف (time cleared, date kept). */
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
@@ -60,7 +60,7 @@ export const BlockEditorSheet: React.FC<{
   const store = useDayTaskStore();
   const task = item?.dayTaskId ? store?.get(item.dayTaskId) : undefined;
   const {
-    startMin, setStartMin, durationMin, setDurationMin, liveHabit, reminder, point, busySpans, lockedSpans, conflict, rippleChanges, applySuggestedTime,
+    startMin, setStartMin, durationMin, setDurationMin, liveHabit, reminder, point, busySpans, lockedSpans, conflict, ripplePresets, applySuggestedTime,
   } = useBlockEditorDraft({ item, model, occupiedPlacedBlocks, prayers, plan, profile, todayIso, isSaving, onClose, allowOverlap: task && Boolean(task.allowOverlap) });
   // Close only when the press began on the backdrop, so a drag that ends outside the panel keeps edits.
   const pressOnBackdropRef = useRef(false);
@@ -137,7 +137,7 @@ export const BlockEditorSheet: React.FC<{
                   seedTitle={eventDraft.seedTitle} fullDescriptionText={eventDraft.fullDescriptionText}
                   editable={eventDraft.editable} allowOverlap={eventDraft.allowOverlap} onAllowOverlapChange={eventDraft.setAllowOverlap}
                   startMin={startMin} durationMin={durationMin} point={point}
-                  busySpans={busySpans} lockedSpans={lockedSpans} conflict={conflict} rippleChanges={rippleChanges}
+                  busySpans={busySpans} lockedSpans={lockedSpans} conflict={conflict} ripplePresets={ripplePresets}
                   isSaving={saving} onStartChange={setStartMin} onDurationChange={setDurationMin}
                   onApplySuggested={applySuggestedTime} onRippleShiftFollowing={onRippleShiftFollowing}
                   onDeleteEvent={onDeleteEvent} onClose={onClose}
@@ -196,7 +196,7 @@ export const BlockEditorSheet: React.FC<{
                 <BlockEditorFooter
                   key={item.id} item={shown} language={language} isSaving={isSaving} futureDay={futureDay} reminder={reminder}
                   detachesMagnet={willDetachHabitMagnet(shown, startMin, liveHabit)}
-                  conflict={conflict} rippleChanges={rippleChanges} onApplySuggested={applySuggestedTime} onClose={onClose}
+                  conflict={conflict} ripplePresets={ripplePresets} onApplySuggested={applySuggestedTime} onClose={onClose}
                   // A point keeps duration 0; exactSlot and the DayTask patch leave its stored length unset.
                   onSave={(scope) => {
                     if (shouldSkipHabitSave(shown, { startMin, durationMin, scope })) { onClose(); return; }

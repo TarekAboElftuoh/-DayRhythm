@@ -25,7 +25,7 @@ import type { TimelineUndoEntry } from './timeline/useTimeGridKeyboard';
 import { useTimelineKeyboardActions } from './timeline/useTimelineKeyboardActions';
 import { CalendarDays } from 'lucide-react';
 import { EmptyState } from './ui/EmptyState';
-import type { RippleShiftChange } from './timeline/timelineRipple';
+import { useRippleShift } from './timeline/useRippleShift';
 import { haptic } from '../services/hapticBridge';
 import { cancelSnoozeTimersForTarget } from '../app/alertSnoozeTimers';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
@@ -122,6 +122,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
       await handleCommitBlockChange(entry.item, { startMin: entry.prevStartMin, durationMin: entry.prevDurationMin, scope: 'today', anchorOverride: entry.prevAnchor });
       return;
     }
+    entry.undoTasks?.();
     await Promise.all(entry.changes.map((c) => handleCommitBlockChange(c.item, { startMin: c.prevStartMin, durationMin: c.prevDurationMin, scope: 'today', anchorOverride: c.prevAnchor })));
   }, [rippleToast.clear, handleCommitBlockChange, onMoveToUnplaced]);
 
@@ -152,16 +153,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     pushUndo, getPrevAnchor, commit: handleCommitBlockChange, onMoveToUnplaced, onUndo: handleUndo,
   });
 
-  const handleRippleShift = async (_anchor: DayTimelinePlacedItem, changes: RippleShiftChange[]) => {
-    if (changes.length === 0 || isApplyingMove) return;
-    setIsApplyingMove(true);
-    try {
-      pushUndo({ type: 'move', changes: changes.map((c) => ({ item: c.item, prevStartMin: c.prevStartMin, prevDurationMin: c.durationMin, prevAnchor: getPrevAnchor(c.item) })) });
-      await Promise.all(changes.map((c) => handleCommitBlockChange(c.item, { startMin: c.nextStartMin, durationMin: c.durationMin, scope: 'today' })));
-      setEditingItem(null);
-      rippleToast.show(changes.length);
-    } finally { setIsApplyingMove(false); }
-  };
+  const handleRippleShift = useRippleShift({
+    todayIso, isApplying: isApplyingMove, setIsApplying: setIsApplyingMove, commit: handleCommitBlockChange,
+    onBatchPatchDayTasks, getPrevAnchor, pushUndo,
+    onShifted: (count, shiftMin) => { setEditingItem(null); rippleToast.show(count, shiftMin); },
+  });
 
   const tools = !listOnly && (
     <TimelineFilterBar
@@ -222,7 +218,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
           </Suspense>
         )}
         <UnplacedDragGhost drag={externalDrag} />
-        <RippleShiftToast count={rippleToast.count} onUndo={() => void handleUndo()} />
+        <RippleShiftToast shown={rippleToast.shown} onUndo={() => void handleUndo()} />
         {mountCascadeSheet && (
           <Suspense fallback={null}>
             <CascadeReplanSheet

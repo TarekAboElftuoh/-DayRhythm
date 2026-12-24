@@ -11,6 +11,8 @@ export interface RippleShiftChange {
   durationMin: number;
 }
 
+export interface RippleShiftPreset { shiftMin: number; changes: RippleShiftChange[] }
+
 function snapToStep(min: number, stepMin: number): number {
   return Math.round(min / stepMin) * stepMin;
 }

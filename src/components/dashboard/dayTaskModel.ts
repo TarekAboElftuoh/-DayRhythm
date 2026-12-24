@@ -1,6 +1,6 @@
 import type { DayTask, DayTaskDoc, Subtask, TaskPriority, TaskRecurrence, TaskRolloverMode } from '../../types/rhythm/dayTask';
 import { sanitizePrayerAnchor } from '../../utils/waveOneSyncFields';
-import { sanitizeDeferredFrom } from '../../engines/rhythm/deferToday';
+import { endTodayDefer, sanitizeDeferredFrom } from '../../engines/rhythm/deferToday';
 import { DEFAULT_LISTS, normalizeListName } from '../../utils/dayTaskLists';
 import { ARCHIVE_LIST } from '../rituals/ritualWindow';
 
@@ -161,7 +161,7 @@ export const schedulePatch = (date?: string, time?: string): Pick<DayTask, 'sche
 /** Incomplete live tasks scheduled before today, moved to today (caller stamps + persists). `dueDate` stays. */
 export const rolloverScheduled = (all: readonly DayTask[], todayIso: string, mode: TaskRolloverMode = 'tray'): DayTask[] =>
   all.filter((t) => !t.deleted && !t.completed && t.scheduledDate && t.scheduledDate < todayIso)
-    .map((t) => ({ ...t, scheduledDate: todayIso, rolledOver: true, ...(mode === 'unschedule' && { scheduledTime: undefined }) }));
+    .map((t) => ({ ...endTodayDefer(t), scheduledDate: todayIso, rolledOver: true, ...(mode === 'unschedule' && { scheduledTime: undefined }) }));
 
 /**
  * Day rollover is derived, not a user edit: `updatedAtMs` stays and nothing is written to the cloud, so a

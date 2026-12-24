@@ -8,6 +8,7 @@ import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { POINT_TASK_SPAN_MIN } from '../../engines/rhythm/dayTaskPlacement';
 import { buildOccupiedScheduleBlocks } from '../../engines/rhythm/occupiedSchedule';
 import { DAY_MIN, DUR_MAX, toSpans } from './TimeScrubber';
+import { QUICK_DEFER_PRESETS } from '../../engines/rhythm/cascadeShift';
 import { rippleShiftFollowingBlocks } from './timelineRipple';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 
@@ -106,8 +107,10 @@ export function useBlockEditorDraft(p: {
     time24, durationMinutes: conflictSpanMin(point, durationMin), dateIso: todayIso, prayers, plan, profile, occupiedBlocks,
   })), [item, reminder, point, time24, durationMin, todayIso, prayers, plan, profile, occupiedBlocks]);
 
-  const rippleChanges = useMemo(
-    () => (item ? rippleShiftFollowingBlocks({ anchorItem: item, placedBlocks: model.placedBlocks, lockedBlocks: model.lockedBlocks }) : []),
+  const ripplePresets = useMemo(
+    () => (item ? QUICK_DEFER_PRESETS.map((shiftMin) => ({
+      shiftMin, changes: rippleShiftFollowingBlocks({ anchorItem: item, placedBlocks: model.placedBlocks, lockedBlocks: model.lockedBlocks, shiftMin }),
+    })) : []),
     [item, model.placedBlocks, model.lockedBlocks]
   );
 
@@ -116,5 +119,5 @@ export function useBlockEditorDraft(p: {
     if (match) { haptic('click'); setStartMin(Number(match[1]) * 60 + Number(match[2])); }
   };
 
-  return { startMin, setStartMin, durationMin, setDurationMin, liveHabit, reminder, point, busySpans, lockedSpans, conflict, rippleChanges, applySuggestedTime };
+  return { startMin, setStartMin, durationMin, setDurationMin, liveHabit, reminder, point, busySpans, lockedSpans, conflict, ripplePresets, applySuggestedTime };
 }

@@ -4,7 +4,6 @@ import type { DayTimelineModel, DayTimelinePlacedItem } from '../../engines/rhyt
 import type { DayTaskSchedulePatch } from '../../engines/rhythm/dayTaskTimeline';
 import {
   buildCascadeTaskPatches,
-  buildCascadeUndoTaskPatches,
   planCascadeReplan,
   type CascadeUndoSnapshot,
 } from '../../engines/rhythm/cascadeReplan';
@@ -24,7 +23,7 @@ interface UseCascadeReplanParams {
     next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent'; anchorOverride?: DayTimelinePlacedItem['anchor'] },
   ) => Promise<void>;
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
-  onBatchPatchDayTasks?: (entries: ReadonlyArray<{ readonly id: string; readonly changes: DayTaskSchedulePatch }>) => void;
+  onBatchPatchDayTasks?: (entries: ReadonlyArray<{ readonly id: string; readonly changes: DayTaskSchedulePatch }>) => (() => void) | void;
 }
 
 /** Coordinates cascade preview, apply, and single-step undo. */
@@ -36,6 +35,7 @@ export function useCascadeReplan({
   const [isApplying, setIsApplying] = useState(false);
   const [undoToast, setUndoToast] = useState<CascadeUndoToastState | null>(null);
   const snapshotRef = useRef<CascadeUndoSnapshot | null>(null);
+  const undoTasksRef = useRef<(() => void) | null>(null);
   const timerRef = useRef<number | null>(null);
 
   const clearToast = useCallback(() => {
@@ -79,7 +79,7 @@ export function useCascadeReplan({
     try {
       const taskPatches = buildCascadeTaskPatches(plan, { todayIso, tomorrowIso, overflowToTomorrow });
       const batchHandledTasks = Boolean(onBatchPatchDayTasks && taskPatches.length > 0);
-      if (batchHandledTasks) onBatchPatchDayTasks!(taskPatches);
+      undoTasksRef.current = (batchHandledTasks && onBatchPatchDayTasks!(taskPatches)) || null;
 
       const ops: Promise<unknown>[] = [];
       for (const mv of plan.moves) {
@@ -114,13 +114,13 @@ export function useCascadeReplan({
     clearToast();
     setIsApplying(true);
     try {
-      const taskPatches = buildCascadeUndoTaskPatches(snap, todayIso);
-      const batchHandledTasks = Boolean(onBatchPatchDayTasks && taskPatches.length > 0);
-      if (batchHandledTasks) onBatchPatchDayTasks!(taskPatches);
+      const undoTasks = undoTasksRef.current;
+      undoTasksRef.current = null;
+      undoTasks?.();
 
       const ops: Promise<unknown>[] = [];
       for (const e of snap.entries) {
-        if (batchHandledTasks && e.item.dayTaskId) continue;
+        if (undoTasks && e.item.dayTaskId) continue;
         ops.push(commitBlockChange(e.item, {
           startMin: e.prevStartMin,
           durationMin: e.prevDurationMin,
@@ -132,7 +132,7 @@ export function useCascadeReplan({
     } finally {
       setIsApplying(false);
     }
-  }, [isApplying, clearToast, todayIso, onBatchPatchDayTasks, commitBlockChange]);
+  }, [isApplying, clearToast, commitBlockChange]);
 
   return { open, setOpen, openSheet, shiftMin, setShiftMin: changeShiftMin, isApplying, plan, canCascade, undoToast, applyCascade, undoCascade };
 }

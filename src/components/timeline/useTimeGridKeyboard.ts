@@ -18,6 +18,8 @@ export type TimelineUndoEntry =
         prevDurationMin: number;
         prevAnchor?: DynamicHabitAnchor;
       }>;
+      /** Restores tasks that moved in one batch; they are not in `changes`. */
+      undoTasks?: () => void;
     }
   | { type: 'drop'; item: DayTimelinePlacedItem }
   | {

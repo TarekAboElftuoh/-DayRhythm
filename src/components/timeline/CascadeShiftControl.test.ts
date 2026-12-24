@@ -28,12 +28,12 @@ it('selects just the matching preset and forwards changed steps while enabled', 
   const haptic = vi.spyOn(haptics, 'haptic').mockImplementation(() => {});
   const range = vi.spyOn(scrub, 'RangeScrub');
   const onChange = vi.fn();
-  const html = renderToStaticMarkup(createElement(CascadeShiftControl, { shiftMin: 30, disabled: false, onChange }));
-  expect(html).toMatch(/aria-pressed="true"[^>]*><bdi dir="ltr">30<\/bdi>/);
+  const html = renderToStaticMarkup(createElement(CascadeShiftControl, { shiftMin: 10, disabled: false, onChange }));
+  expect(html).toMatch(/aria-pressed="true"[^>]*><bdi dir="ltr">10<\/bdi>/);
   expect(html.match(/aria-pressed="false"/g)).toHaveLength(2);
   const rangeProps = range.mock.lastCall?.[0];
   expect(rangeProps).toMatchObject({ rtl: true, step: 5 });
-  rangeProps?.onChange(30);
+  rangeProps?.onChange(10);
   rangeProps?.onChange(35);
   expect(onChange).toHaveBeenCalledExactlyOnceWith(35);
   expect(haptic).toHaveBeenCalledExactlyOnceWith('tick');

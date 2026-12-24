@@ -48,8 +48,6 @@ export interface CascadeUndoEntry {
   readonly prevStartMin: number;
   readonly prevDurationMin: number;
   readonly prevAnchor?: DayTimelinePlacedItem['anchor'];
-  readonly prevScheduledDate?: string;
-  readonly prevScheduledTime?: string;
 }
 
 export interface CascadeUndoSnapshot { readonly createdAtMin: number; readonly shiftMin: number; readonly entries: readonly CascadeUndoEntry[] }
@@ -64,7 +62,7 @@ export interface CascadeReplanPlan {
   readonly undoSnapshot: CascadeUndoSnapshot;
 }
 
-export interface CascadeTaskPatch { readonly id: string; readonly changes: DayTaskSchedulePatch }
+export interface CascadeTaskPatch<C = DayTaskSchedulePatch> { readonly id: string; readonly changes: C }
 
 const snapNearest = (min: number, step: number): number => Math.round(min / step) * step;
 const snapUp = (min: number, step: number): number => Math.ceil(min / step) * step;
@@ -175,7 +173,6 @@ export function planCascadeReplan(input: CascadeReplanInput): CascadeReplanPlan 
     const placed = placeForwardAvoidingObstacles(desired, footDur, obstacles, stepMin);
     const undoBase = {
       item, prevStartMin: item.startMin, prevDurationMin: item.durationMin, prevAnchor,
-      prevScheduledDate: input.todayIso, prevScheduledTime: formatMinutes24h(item.startMin),
     };
 
     if (placed === null) {
@@ -220,18 +217,8 @@ export function buildCascadeTaskPatches(
   return out;
 }
 
-/** Builds atomic DayTask restore patches for a single-step undo of a cascade replan. */
-export function buildCascadeUndoTaskPatches(snapshot: CascadeUndoSnapshot, todayIso: string): CascadeTaskPatch[] {
-  return snapshot.entries
-    .filter((e): e is CascadeUndoEntry & { item: { dayTaskId: string } } => Boolean(e.item.dayTaskId))
-    .map((e) => ({
-      id: e.item.dayTaskId,
-      changes: { scheduledDate: e.prevScheduledDate ?? todayIso, scheduledTime: e.prevScheduledTime ?? formatMinutes24h(e.prevStartMin), rolledOver: undefined },
-    }));
-}
-
 /** Pure helper applying a cascade patch list to a DayTask array (used for deterministic undo verification). */
-export function applyCascadeTaskPatches(tasks: readonly DayTask[], patches: readonly CascadeTaskPatch[]): DayTask[] {
+export function applyCascadeTaskPatches(tasks: readonly DayTask[], patches: readonly CascadeTaskPatch<Partial<DayTask>>[]): DayTask[] {
   if (patches.length === 0) return [...tasks];
   const byId = new Map(patches.map((p) => [p.id, p.changes] as const));
   return tasks.map((t) => { const ch = byId.get(t.id); return ch ? { ...t, ...ch } : t; });

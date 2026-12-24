@@ -68,7 +68,8 @@ export interface DayTimelineViewProps {
   /** Tapping an empty free gap opens creation pre-filled with startMin and durationMin. */
   onSelectFreeGap?: (gap: FreeWindow) => void;
   /** Atomic batch patch for DayTasks (used by +15m cascade apply and single-step undo). */
-  onBatchPatchDayTasks?: (entries: ReadonlyArray<{ readonly id: string; readonly changes: DayTaskSchedulePatch }>) => void;
+  /** Moves tasks for today only and returns the exact undo. */
+  onBatchPatchDayTasks?: (entries: ReadonlyArray<{ readonly id: string; readonly changes: DayTaskSchedulePatch }>) => (() => void) | void;
 }
 
 export interface HabitDragToastState {

@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  CASCADE_SHIFT_MAX, CASCADE_SHIFT_MIN, CASCADE_SHIFT_PRESETS, CASCADE_SHIFT_STEP,
+  CASCADE_SHIFT_MAX, CASCADE_SHIFT_MIN, CASCADE_SHIFT_STEP, QUICK_DEFER_PRESETS,
 } from '../../engines/rhythm/cascadeShift';
 import { formatDurationAr } from '../../engines/rhythm/constants';
 import { haptic } from '../../services/hapticBridge';
@@ -42,7 +42,7 @@ export const CascadeShiftControl: React.FC<CascadeShiftControlProps> = ({ shiftM
         <span><bdi dir="ltr">{CASCADE_SHIFT_MAX}</bdi> د</span>
       </div>
       <div className="mt-1 flex justify-center gap-2">
-        {CASCADE_SHIFT_PRESETS.map((min) => (
+        {QUICK_DEFER_PRESETS.map((min) => (
           <button
             key={min}
             type="button"

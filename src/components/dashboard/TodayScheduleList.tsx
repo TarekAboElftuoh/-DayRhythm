@@ -1,3 +1,4 @@
+import { shiftTasksToday } from '../../engines/rhythm/deferToday';
 import React, { Suspense, lazy, useState } from 'react';
 import { m, useReducedMotion } from 'framer-motion';
 import { CalendarDays, FlaskConical, X } from 'lucide-react';
@@ -88,7 +89,11 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       language={language}
       nowMinutes={nowMinutes}
       isSyncingAutoPlace={isSyncingAutoPlace}
-      onBatchPatchDayTasks={dayTasks.patchMany}
+      onBatchPatchDayTasks={(entries) => {
+        const { patches, undo } = shiftTasksToday(dayTasks.tasks, entries, todayCairoIso);
+        dayTasks.patchMany(patches);
+        return () => dayTasks.patchMany(undo);
+      }}
       onToggleBlockComplete={onToggleComplete}
       onToggleHabitToday={onToggleHabitToday}
       onToggleHabitLockMerge={onToggleHabitLockMerge}

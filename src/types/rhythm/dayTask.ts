@@ -25,7 +25,7 @@ export interface TaskRecurrence {
   until?: string;
 }
 
-/** Time a repeating task had before a today-only defer. Ignored once `scheduledTime` differs from `movedTo`. */
+/** Time a repeating task had before a today-only defer. Ignored once `scheduledTime` differs from `movedTo` ('' = left untimed). */
 export interface DeferredFrom { movedTo: string; scheduledTime?: string; prayerAnchor?: PrayerAnchor | null }
 
 export interface DayTask {

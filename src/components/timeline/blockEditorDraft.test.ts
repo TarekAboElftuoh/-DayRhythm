@@ -67,7 +67,7 @@ describe('block editor draft', () => {
     const common = {
       item: placed, language: 'ar' as const, isSaving: false, reminder: false,
       conflict: { hasConflict: false, warnings: [], suggestedTime24: null },
-      rippleChanges: [], onApplySuggested: () => {}, onSave: () => {}, onClose: () => {},
+      ripplePresets: [], onApplySuggested: () => {}, onSave: () => {}, onClose: () => {},
     };
     expect(renderToStaticMarkup(createElement(BlockEditorFooter, { ...common, detachesMagnet: true }))).toContain('حفظ وفك المغناطيس');
     expect(renderToStaticMarkup(createElement(BlockEditorFooter, { ...common, detachesMagnet: false }))).toContain('تعديل دائم');

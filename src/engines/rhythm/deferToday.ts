@@ -1,6 +1,7 @@
 /** Today-only defer by a duration: moves one item forward and never leaves it inside a prayer or protected rest. Pure. */
 import type { DayTask, DeferredFrom } from '../../types/rhythm/dayTask';
 import { formatMinutes24h } from '../prayer/formatting';
+import type { DayTaskSchedulePatch } from './dayTaskTimeline';
 import { sanitizePrayerAnchor } from '../../utils/waveOneSyncFields';
 import { findLockedCollision } from './timelineIntervals';
 import type { LockedInterval } from './timelineTypes';
@@ -41,15 +42,18 @@ export function planTodayDefer(p: {
 }
 
 const liveDeferral = (task: DayTask): DeferredFrom | undefined =>
-  task.deferredFrom && task.deferredFrom.movedTo === task.scheduledTime ? task.deferredFrom : undefined;
+  task.deferredFrom && !task.prayerAnchor && task.deferredFrom.movedTo === (task.scheduledTime ?? '') ? task.deferredFrom : undefined;
 
-/** A live prayer link would override the new clock time, so it is dropped; a repeating task remembers its own time. */
-export function deferTaskPatch(task: DayTask, todayIso: string, startMin: number): Partial<DayTask> {
-  const movedTo = formatMinutes24h(startMin);
+/**
+ * Makes a schedule change count for this occurrence only: a repeating task remembers its own time.
+ * On today's grid a live prayer link would override the new clock time, so it is dropped.
+ */
+export function todayOnlyTaskPatch(task: DayTask, changes: DayTaskSchedulePatch, todayIso: string): Partial<DayTask> {
+  const movedTo = changes.scheduledTime ?? '';
   const from = liveDeferral(task) ?? task;
   return {
-    scheduledDate: todayIso, scheduledTime: movedTo, rolledOver: undefined,
-    ...(task.prayerAnchor ? { prayerAnchor: null } : {}),
+    ...changes,
+    ...(task.prayerAnchor && changes.scheduledDate === todayIso ? { prayerAnchor: null } : {}),
     ...(task.recurrence ? {
       deferredFrom: {
         movedTo,
@@ -60,13 +64,38 @@ export function deferTaskPatch(task: DayTask, todayIso: string, startMin: number
   };
 }
 
+export const deferTaskPatch = (task: DayTask, todayIso: string, startMin: number): Partial<DayTask> =>
+  todayOnlyTaskPatch(task, { scheduledDate: todayIso, scheduledTime: formatMinutes24h(startMin), rolledOver: undefined }, todayIso);
+
+type TaskEntry<C> = { readonly id: string; readonly changes: C };
+
+/** Batch form for the defer and cascade buttons. `undo` puts back the exact earlier schedule, prayer link included. */
+export function shiftTasksToday(tasks: readonly DayTask[], entries: ReadonlyArray<TaskEntry<DayTaskSchedulePatch>>, todayIso: string) {
+  const patches: TaskEntry<Partial<DayTask>>[] = [];
+  const undo: TaskEntry<Partial<DayTask>>[] = [];
+  for (const { id, changes } of entries) {
+    const task = tasks.find((t) => t.id === id);
+    if (!task) continue;
+    const { scheduledDate, scheduledTime, prayerAnchor, rolledOver, deferredFrom } = task;
+    patches.push({ id, changes: todayOnlyTaskPatch(task, changes, todayIso) });
+    undo.push({ id, changes: { scheduledDate, scheduledTime, prayerAnchor, rolledOver, deferredFrom } });
+  }
+  return { patches, undo };
+}
+
+/** A deferred occurrence left open returns to its own time when it rolls to the next day. */
+export function endTodayDefer(task: DayTask): DayTask {
+  const from = liveDeferral(task);
+  return from ? { ...task, scheduledTime: from.scheduledTime, prayerAnchor: from.prayerAnchor, deferredFrom: undefined } : task;
+}
+
 /** Time the next occurrence takes: the one from before today's defer, unless the user set a new time since. */
 export const seriesTime = (task: DayTask): Pick<DayTask, 'scheduledTime' | 'prayerAnchor'> => liveDeferral(task) ?? task;
 
 export function sanitizeDeferredFrom(raw: unknown): DeferredFrom | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
-  if (typeof r.movedTo !== 'string' || !r.movedTo) return undefined;
+  if (typeof r.movedTo !== 'string') return undefined;
   const anchor = sanitizePrayerAnchor(r.prayerAnchor);
   return {
     movedTo: r.movedTo,
