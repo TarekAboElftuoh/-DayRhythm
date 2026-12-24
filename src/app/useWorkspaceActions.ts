@@ -71,7 +71,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     async (
       actions: CalendarActionProposal[],
       options?: { isUndoRestore?: boolean; silent?: true }
-    ): Promise<{ googleSynced: boolean; results: CalendarExecutionResult[]; queued?: boolean }> => {
+    ): Promise<{ googleSynced: boolean; results: CalendarExecutionResult[]; queued?: boolean; queueReason?: 'offline' | 'auth' }> => {
       if (actions.length === 0) return { googleSynced: false, results: [] };
       const prepared = withClientEventIds(options?.isUndoRestore || options?.silent
         ? actions
@@ -95,7 +95,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
         });
         if (!options?.silent && next.length > 0) p.showToast(copy.queued[reason]);
         if (reason === 'offline' || retryNow || writeAttempted) void flushQueue({ force: true, retryNow });
-        return { googleSynced: false, results: [], queued: true };
+        return { googleSynced: false, results: [], queued: true, queueReason: reason };
       };
       const hasPendingTarget = () => {
         const queue = readGoogleOfflineQueue();

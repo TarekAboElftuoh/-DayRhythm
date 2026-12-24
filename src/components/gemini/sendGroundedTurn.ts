@@ -27,6 +27,7 @@ export interface SendGroundedTurnArgs {
   memoriesCount: number;
   onChangeMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
   setStreamStatus: (s: string) => void;
+  onTextStarted?: () => void;
   setStreamingMsgId: (id: string | null) => void;
   setGeminiStatus: React.Dispatch<React.SetStateAction<GeminiConnectionStatus>>;
 }
@@ -49,6 +50,7 @@ export async function sendGroundedTurn(args: SendGroundedTurnArgs): Promise<void
   if (!bypassCache) {
     const hit = getCachedGeminiResponse(clientCacheKey);
     if (hit) {
+      args.onTextStarted?.();
       onChangeMessages((prev) => [
         ...prev,
         {
@@ -107,7 +109,10 @@ export async function sendGroundedTurn(args: SendGroundedTurnArgs): Promise<void
     streamedSuccessfully = await apiFetchStream(isMaps ? '/api/maps/stream' : '/api/search/stream', requestBody, {
       signal,
       onStatus: setStreamStatus,
-      onDelta: reply.push,
+      onDelta: (deltaText: string) => {
+        args.onTextStarted?.();
+        reply.push(deltaText);
+      },
       onDone: finalize,
     });
   } catch (streamErr: unknown) {

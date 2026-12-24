@@ -19,6 +19,9 @@ import { OFFLINE_REPLY, pendingStatus } from './engineCopy';
 
 export { useChatGps, type UseChatGpsParams } from './useChatGps';
 
+export const STREAM_IDLE_TIMEOUT_MS = 45_000;
+export const STREAM_MAX_TOTAL_MS = 180_000;
+
 /** Drops the failed attempt a retry replaces: its error bubble, question and any half-streamed reply. */
 export function dropFailedAttempt(list: PersistedChatMessage[], query: string, mode: AssistantMode) {
   const failed = list.findLastIndex((m) => m.error && m.retryPrompt === query && m.mode === mode);
@@ -125,22 +128,34 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const signal = AbortSignal.any([controller.signal, account.signal]);
     let hangTimedOut = false;
-    let hangTimeoutId: number | undefined;
+    let idleTimeoutId: number | undefined;
+    let maxTimeoutId: number | undefined;
+    const triggerHangTimeout = () => { hangTimedOut = true; controller.abort(); };
+    const resetIdleTimeout = () => {
+      if (signal.aborted) return;
+      window.clearTimeout(idleTimeoutId);
+      idleTimeoutId = window.setTimeout(triggerHangTimeout, STREAM_IDLE_TIMEOUT_MS);
+    };
     const startHangTimeout = () => {
-      hangTimeoutId = window.setTimeout(() => { hangTimedOut = true; controller.abort(); }, 45_000);
+      resetIdleTimeout();
+      maxTimeoutId = window.setTimeout(triggerHangTimeout, STREAM_MAX_TOTAL_MS);
     };
     const startedAt = Date.now();
     const normalizedQueryKey = query.replace(/\s+/g, ' ').toLowerCase();
 
-    const signal = AbortSignal.any([controller.signal, account.signal]);
     const streamId = userMsg.id.replace(/^u-/, 'm-');
     const shared = {
       query, normalizedQueryKey, bypassCache, streamId, startedAt,
       activeLocation, lifeProfile, serializedMemories, memoriesCount: memories.length,
       onChangeMessages: updateMessages,
+      onTextStarted: resetIdleTimeout,
       setStreamStatus: (status: string) => {
-        if (!signal.aborted) setStreamStatus(status);
+        if (!signal.aborted) {
+          resetIdleTimeout();
+          setStreamStatus(status);
+        }
       },
       setStreamingMsgId: (id: string | null) => {
         if (!signal.aborted) setStreamingMsgId(id);
@@ -195,7 +210,8 @@ export function useGeminiChatController(p: UseGeminiChatControllerParams) {
         },
       ]);
     } finally {
-      window.clearTimeout(hangTimeoutId);
+      window.clearTimeout(idleTimeoutId);
+      window.clearTimeout(maxTimeoutId);
       if (abortControllerRef.current === controller) settle();
     }
   };

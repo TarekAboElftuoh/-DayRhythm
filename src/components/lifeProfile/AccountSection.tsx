@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { LogIn, LogOut, RefreshCw } from 'lucide-react';
 import { APP_VERSION } from '../../types/dayrhythm';
 import { getCalendarAccessToken, signInWithGoogleCalendar } from '../../services/googleCalendarAuth';
@@ -29,21 +30,31 @@ export const AccountSection: React.FC<{
 }) => {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
+  const reducedMotion = useReducedMotion();
 
   const handleSignIn = async () => {
     if (isSigningIn) return;
     setIsSigningIn(true);
     setSignInError(null);
+    const fallbackError = calendarConnected
+      ? 'تعذر تجديد جلسة Google حالياً — حاول مرة أخرى.'
+      : 'تعذر تسجيل الدخول حالياً';
     try {
-      if (onSignIn) await onSignIn();
-      else {
+      if (onSignIn) {
+        await onSignIn();
+        if (calendarConnected && !isPermanentLinkAvailable() && !getCalendarAccessToken()) {
+          setSignInError(fallbackError);
+        }
+      } else {
         const res = await signInWithGoogleCalendar();
         if (res && typeof window !== 'undefined') {
           window.dispatchEvent(new Event('dayrhythm:google-token-refreshed'));
+        } else if (!res) {
+          setSignInError(fallbackError);
         }
       }
     } catch (err: unknown) {
-      setSignInError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول حالياً');
+      setSignInError(err instanceof Error && err.message.trim() ? err.message : fallbackError);
     } finally {
       setIsSigningIn(false);
     }
@@ -51,6 +62,23 @@ export const AccountSection: React.FC<{
 
   const sessionExpired = calendarConnected && !isPermanentLinkAvailable() && !getCalendarAccessToken();
   const pendingCount = calendarConnected ? readGoogleOfflineQueue().length : 0;
+  const errorNotice = (
+    <AnimatePresence initial={false}>
+      {signInError && (
+        <m.p
+          key="account-signin-error"
+          initial={reducedMotion ? false : { opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+          transition={{ duration: reducedMotion ? 0 : 0.16, ease: 'easeOut' }}
+          className="dr-phone-meta text-xs text-[var(--dr-danger)] text-start leading-relaxed"
+          role="alert"
+        >
+          {signInError}
+        </m.p>
+      )}
+    </AnimatePresence>
+  );
 
   return (
     <SettingsCard title="الحساب والنسخ" topic="account">
@@ -67,6 +95,7 @@ export const AccountSection: React.FC<{
               <span>{isSigningIn ? 'جارٍ المزامنة...' : <>مزامنة تقويم <bdi dir="ltr">Google</bdi></>}</span>
             </GlassButton>
           )}
+          {errorNotice}
           {pendingCount > 0 && (
             <p className="dr-phone-meta text-xs text-[var(--dr-warning)] text-start">
               يوجد <bdi dir="ltr">{pendingCount}</bdi> تعديلات لم تُزامن بعد — زامنها قبل فصل الحساب لتفادي فقدها.
@@ -102,9 +131,7 @@ export const AccountSection: React.FC<{
             <LogIn strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{isSigningIn ? 'جارٍ تسجيل الدخول...' : <>تسجيل الدخول بحساب <bdi dir="ltr">Google</bdi></>}</span>
           </GlassButton>
-          {signInError && (
-            <p className="dr-phone-meta text-xs text-[var(--dr-danger)]" role="alert">{signInError}</p>
-          )}
+          {errorNotice}
         </div>
       )}
 

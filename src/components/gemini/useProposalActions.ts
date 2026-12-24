@@ -38,10 +38,10 @@ interface UseProposalActionsArgs {
   onExecuteMemoryActions: (memoryActions: MemoryActionProposal[]) => void;
   onExecuteCalendarActions: (
     actions: CalendarActionProposal[]
-  ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[]; queued?: boolean }>;
+  ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[]; queued?: boolean; queueReason?: 'offline' | 'auth' }>;
   onExecuteTaskActions: (
     taskActions: TaskActionProposal[]
-  ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[]; queued?: boolean }>;
+  ) => Promise<{ googleSynced: boolean; results: TaskExecutionResult[]; queued?: boolean; queueReason?: 'offline' | 'auth' }>;
   onExecuteMedicationActions: (
     medicationActions: MedicationActionProposal[],
     linkedCalendarIds?: Record<string, string>
@@ -54,6 +54,12 @@ interface UseProposalActionsArgs {
   onConfirmed?: (id: string, proposal: PendingProposal) => void;
   runtimeActions?: AiRuntimeActions;
   onChangeMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
+}
+
+export function formatQueuedProposalNote(reason: 'offline' | 'auth' | null): string {
+  if (reason === 'offline') return '\n\nلا يوجد اتصال بالإنترنت — تم حفظ التعديل وسيُنفّذ في Google تلقائياً عند عودة الاتصال';
+  if (reason === 'auth') return '\n\nانتهت جلسة Google — تم حفظ التعديل محلياً وسيُزامن بعد تجديد الجلسة من الإعدادات';
+  return '';
 }
 
 export function useProposalActions({
@@ -114,7 +120,11 @@ export function useProposalActions({
       });
       const links: Array<{ title: string; htmlLink: string }> = [];
       const linkedCalendarIds: Record<string, string> = {};
-      let queuedOffline = false;
+      let queuedReason: 'offline' | 'auth' | null = null;
+      const markQueued = (reason?: 'offline' | 'auth') => {
+        const next = reason ?? (typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'auth');
+        if (queuedReason !== 'offline') queuedReason = next;
+      };
 
       const settingsDeps = {
         lifeProfile, currentSettingsSnapshot, onApplySettingsPatch, onApplyAppSettings, onApplyProfileUpdates,
@@ -135,7 +145,7 @@ export function useProposalActions({
         done.push('actions');
         checkAccount();
         recordUndo(msgId, account, actions.length, calendarSteps(actions, calRes.results));
-        if (calRes.queued) queuedOffline = true;
+        if (calRes.queued) markQueued(calRes.queueReason);
         calRes.results.forEach((r) => {
           if (r.htmlLink) links.push({ title: r.title, htmlLink: r.htmlLink });
           if (r.id) {
@@ -154,7 +164,7 @@ export function useProposalActions({
         done.push('taskActions');
         checkAccount();
         recordUndo(msgId, account, taskActions.length, taskSteps(taskRes.results, before));
-        if (taskRes.queued) queuedOffline = true;
+        if (taskRes.queued) markQueued(taskRes.queueReason);
       }
       if (medicationActions.length > 0) {
         const medRes = await onExecuteMedicationActions(medicationActions, linkedCalendarIds);
@@ -179,9 +189,7 @@ export function useProposalActions({
         await execute?.();
         checkAccount();
       }
-      const queuedNote = queuedOffline
-        ? '\n\nلا يوجد اتصال بالإنترنت — تم حفظ التعديل وسيُنفّذ في Google تلقائياً عند عودة الاتصال'
-        : '';
+      const queuedNote = formatQueuedProposalNote(queuedReason);
       onChangeMessages((prev) =>
         prev.map((m): PersistedChatMessage => {
           if (!isAiAccount(account) || m.id !== msgId) return m;

@@ -120,3 +120,57 @@ it('keeps both bubbles when the same text is simply sent again', async () => {
   await send('رتب يومي');
   expect(messages.filter((m) => m.role === 'user')).toHaveLength(2);
 });
+
+it('does not cut off an actively streaming reply past 45s', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout });
+  try {
+    fake.chat.mockImplementationOnce(
+      async (args: { signal: AbortSignal; onTextStarted?: () => void; streamId: string; onChangeMessages: (fn: (prev: PersistedChatMessage[]) => PersistedChatMessage[]) => void }) => {
+        for (const stepMs of [20_000, 20_000, 15_000, 5_000]) {
+          await new Promise<void>((resolve, reject) => {
+            if (args.signal.aborted) { reject(new DOMException('Aborted', 'AbortError')); return; }
+            const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+            args.signal.addEventListener('abort', onAbort, { once: true });
+            globalThis.setTimeout(() => {
+              args.signal.removeEventListener('abort', onAbort);
+              args.onTextStarted?.();
+              resolve();
+            }, stepMs);
+          });
+        }
+        expect(args.signal.aborted).toBe(false);
+        args.onChangeMessages((prev) => [...prev, { id: args.streamId, role: 'model', mode: 'chat', text: 'رد طويل مكتمل' } as PersistedChatMessage]);
+      }
+    );
+    const pending = send('اشرح خطة الأسبوع بالتفصيل');
+    await vi.advanceTimersByTimeAsync(60_000);
+    await pending;
+    expect(messages.at(-1)).toMatchObject({ role: 'model', text: 'رد طويل مكتمل' });
+    expect(messages.some((m) => m.error)).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('aborts cleanly when a stream stalls for 45s without chunks', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout });
+  try {
+    fake.chat.mockImplementationOnce(
+      async (args: { signal: AbortSignal }) => new Promise<void>((_, reject) => {
+        args.signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+      })
+    );
+    const pending = send('رتب يومي');
+    await vi.advanceTimersByTimeAsync(45_000);
+    await pending;
+    expect(messages.at(-1)).toMatchObject({
+      error: true,
+      retryPrompt: 'رتب يومي',
+    });
+    expect(messages.at(-1)?.text).toContain('استغرق وقتاً أطول من اللازم');
+  } finally {
+    vi.useRealTimers();
+  }
+});
