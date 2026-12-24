@@ -139,6 +139,7 @@ export const SettingsLayout: React.FC<{
       node: (
         <AccountSection
           calendarConnected={p.calendarConnected ?? false}
+          onSignIn={p.onGoogleSignIn}
           onSignOut={p.onGoogleSignOut && (() => onLeaveTo(() => void p.onGoogleSignOut?.()))}
           googleDriveSynced={p.googleDriveSynced ?? false}
           onSyncGoogleDriveNow={p.onSyncGoogleDriveNow}

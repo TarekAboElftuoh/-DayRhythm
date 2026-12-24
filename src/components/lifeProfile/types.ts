@@ -48,6 +48,7 @@ export interface LifeProfileModalProps {
   adhanOverrideSilent?: boolean;
   onToggleAdhanOverrideSilent?: () => void;
   calendarConnected?: boolean;
+  onGoogleSignIn?: () => Promise<void>;
   onGoogleSignOut?: () => Promise<void>;
   soundRepeats?: SoundRepeatMap;
   onUpdateSoundRepeat?: (category: TaskSoundCategory, setting: SoundRepeatSetting) => void;

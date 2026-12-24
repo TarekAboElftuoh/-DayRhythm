@@ -36,7 +36,12 @@ export const AccountSection: React.FC<{
     setSignInError(null);
     try {
       if (onSignIn) await onSignIn();
-      else await signInWithGoogleCalendar();
+      else {
+        const res = await signInWithGoogleCalendar();
+        if (res && typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('dayrhythm:google-token-refreshed'));
+        }
+      }
     } catch (err: unknown) {
       setSignInError(err instanceof Error ? err.message : 'تعذر تسجيل الدخول حالياً');
     } finally {

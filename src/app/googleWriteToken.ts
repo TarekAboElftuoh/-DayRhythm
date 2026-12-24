@@ -13,12 +13,15 @@ const isRealGoogleEventId = (id: string | undefined): boolean => Boolean(id) && 
 export async function calendarWriteToken(
   actions: CalendarActionProposal[],
   getToken: () => Promise<string | null>,
-  showToast: ShowToast
+  showToast: ShowToast,
+  options?: { signedIn?: boolean }
 ): Promise<string | null> {
   const token = await getToken();
-  if (token || !actions.some((a) => isRealGoogleEventId(a.eventId))) return token;
-  showToast(GOOGLE_SESSION_EXPIRED_AR, 'error');
-  throw Object.assign(new Error(GOOGLE_SESSION_EXPIRED_AR), { toastShown: true, status: 401 });
+  if (token) return token;
+  const signedIn = Boolean(options?.signedIn);
+  if (!signedIn && !actions.some((a) => isRealGoogleEventId(a.eventId))) return null;
+  if (!signedIn) showToast(GOOGLE_SESSION_EXPIRED_AR, 'error');
+  throw Object.assign(new Error(GOOGLE_SESSION_EXPIRED_AR), { toastShown: !signedIn, status: 401 });
 }
 
 /** Surfaces a failed write once: errors that already raised a toast are skipped. */

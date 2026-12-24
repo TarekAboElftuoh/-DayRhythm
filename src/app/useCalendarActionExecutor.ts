@@ -60,7 +60,16 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
       }
       // Resolved before the optimistic delete below, so a blocked write changes nothing.
       const notify = options?.silent ? () => {} : p.showToast;
-      const token = await calendarWriteToken(actions, getOrRefreshCalendarAccessToken, notify);
+      const signedIn = Boolean(p.firebaseUser);
+      let token: string | null;
+      try {
+        token = await calendarWriteToken(actions, getOrRefreshCalendarAccessToken, notify, { signedIn });
+      } catch (err) {
+        if (signedIn && (err as { status?: number } | null)?.status === 401) {
+          p.handleWorkspaceUnauthorized();
+        }
+        throw err;
+      }
       let results: CalendarExecutionResult[] = [];
       let googleSynced = false;
 

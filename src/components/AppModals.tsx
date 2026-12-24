@@ -28,6 +28,7 @@ export function AppModals(props: AppModalsProps) {
     handleDetectGpsLocation,
     handleDisableTravel,
     handleExportBackupJson,
+    handleGoogleSignIn,
     handleGoogleSignOut,
     handleImportBackupJson,
     handleLogWaterCup,
@@ -194,6 +195,7 @@ export function AppModals(props: AppModalsProps) {
             adhanOverrideSilent={adhanOverrideSilent}
             onToggleAdhanOverrideSilent={handleToggleAdhanOverrideSilent}
             calendarConnected={!needsAuth}
+            onGoogleSignIn={handleGoogleSignIn}
             onGoogleSignOut={handleGoogleSignOut}
             soundRepeats={lifeProfile.soundRepeats ?? DEFAULT_SOUND_REPEATS}
             onUpdateSoundRepeat={handleUpdateSoundRepeat}

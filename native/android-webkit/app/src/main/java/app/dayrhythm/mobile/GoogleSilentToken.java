@@ -1,12 +1,14 @@
 package app.dayrhythm.mobile;
 
 import android.accounts.Account;
+import android.util.Log;
 
 import com.google.android.gms.auth.api.identity.AuthorizationClient;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.Scope;
 
 import org.json.JSONException;
@@ -21,6 +23,7 @@ import java.util.List;
  * reported as "no token"; the consent screen it offers is never opened.
  */
 final class GoogleSilentToken {
+    private static final String TAG = "DayRhythmAuth";
     /** Same list as CALENDAR_SCOPES in googleOAuthStorage.ts. */
     private static final List<Scope> SCOPES = Arrays.asList(
             new Scope("https://www.googleapis.com/auth/calendar.events"),
@@ -33,6 +36,7 @@ final class GoogleSilentToken {
 
     static void request(MainActivity activity, String requestId, String email) {
         if (email == null || email.isEmpty()) {
+            Log.w(TAG, "silent_token_skip reason=empty_email");
             reply(activity, requestId, "");
             return;
         }
@@ -48,6 +52,7 @@ final class GoogleSilentToken {
             client.clearToken(ClearTokenRequest.builder().setToken(used).build())
                     .addOnCompleteListener(done -> authorize(client, activity, requestId, email));
         } catch (RuntimeException unavailable) {
+            Log.w(TAG, "silent_token_error stage=init type=" + unavailable.getClass().getSimpleName());
             reply(activity, requestId, "");
         }
     }
@@ -59,12 +64,44 @@ final class GoogleSilentToken {
                     .setAccount(new Account(email, "com.google"))
                     .build();
             client.authorize(request).addOnCompleteListener(task -> {
-                AuthorizationResult result = task.isSuccessful() ? task.getResult() : null;
-                String token = result == null || result.hasResolution() ? null : result.getAccessToken();
-                lastToken = token == null ? "" : token;
+                if (!task.isSuccessful()) {
+                    Exception err = task.getException();
+                    if (err instanceof ApiException) {
+                        Log.w(TAG, "silent_token_failed reason=api_exception statusCode="
+                                + ((ApiException) err).getStatusCode());
+                    } else {
+                        Log.w(TAG, "silent_token_failed reason=task_error type="
+                                + (err == null ? "null" : err.getClass().getSimpleName()));
+                    }
+                    lastToken = "";
+                    reply(activity, requestId, "");
+                    return;
+                }
+                AuthorizationResult result = task.getResult();
+                if (result == null) {
+                    Log.w(TAG, "silent_token_failed reason=null_result");
+                    lastToken = "";
+                    reply(activity, requestId, "");
+                    return;
+                }
+                if (result.hasResolution()) {
+                    Log.w(TAG, "silent_token_failed reason=resolution_required");
+                    lastToken = "";
+                    reply(activity, requestId, "");
+                    return;
+                }
+                String token = result.getAccessToken();
+                if (token == null || token.isEmpty()) {
+                    Log.w(TAG, "silent_token_failed reason=empty_token");
+                    lastToken = "";
+                    reply(activity, requestId, "");
+                    return;
+                }
+                lastToken = token;
                 reply(activity, requestId, lastToken);
             });
         } catch (RuntimeException unavailable) {
+            Log.w(TAG, "silent_token_error stage=authorize type=" + unavailable.getClass().getSimpleName());
             reply(activity, requestId, "");
         }
     }

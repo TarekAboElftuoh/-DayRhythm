@@ -131,26 +131,24 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
           setQueuedGoogleOpsCount(rest.length);
         } catch (err: unknown) {
           const status = getErrorHttpStatus(err);
-          // Preserve op & stop replay on offline, 401/auth, or 5xx; never silently drop.
-          if (isNetworkFailure(err) || isAuthFailure(err) || status === 401 || (status !== undefined && status >= 500)) {
+          // Preserve op & stop replay on offline, 401/auth, 429 rate-limit, or 5xx; never silently drop.
+          if (isNetworkFailure(err) || isAuthFailure(err) || status === 401 || status === 429 || (status !== undefined && status >= 500)) {
             break;
           }
-          if (status === 400 || status === 404 || status === 409) {
-            const rest = readGoogleOfflineQueue().filter((q) => q.id !== op.id);
-            writeGoogleOfflineQueue(rest);
-            setQueuedGoogleOpsCount(rest.length);
-            const failedEntry: FailedGoogleOp = {
-              ...op,
-              status,
-              errorMessage: err instanceof Error && err.message ? err.message : `خطأ ${status}`,
-              failedAtMs: Date.now(),
-            };
-            const nextFailed = [...readGoogleFailedEdits().filter((f) => f.id !== op.id), failedEntry];
-            writeGoogleFailedEdits(nextFailed);
-            setFailedGoogleOps(nextFailed);
-            continue;
-          }
-          break;
+          // Isolate permanent/rejected single-item failures (e.g. 400/403/404/409/410) so later healthy ops still sync.
+          const rest = readGoogleOfflineQueue().filter((q) => q.id !== op.id);
+          writeGoogleOfflineQueue(rest);
+          setQueuedGoogleOpsCount(rest.length);
+          const failedEntry: FailedGoogleOp = {
+            ...op,
+            status: status ?? 0,
+            errorMessage: err instanceof Error && err.message ? err.message : `خطأ ${status ?? 0}`,
+            failedAtMs: Date.now(),
+          };
+          const nextFailed = [...readGoogleFailedEdits().filter((f) => f.id !== op.id), failedEntry];
+          writeGoogleFailedEdits(nextFailed);
+          setFailedGoogleOps(nextFailed);
+          continue;
         }
       }
       if (done > 0) p.showToast(copy.synced(done), 'success');

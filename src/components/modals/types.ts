@@ -72,6 +72,7 @@ export interface AppModalsProps {
   handleDetectGpsLocation: () => Promise<void>;
   handleDisableTravel: () => void;
   handleExportBackupJson: () => void;
+  handleGoogleSignIn?: () => Promise<void>;
   handleGoogleSignOut: () => Promise<void>;
   handleImportBackupJson: (rawText: string) => Promise<{ ok: boolean; summaryAr: string }>;
   handleLogWaterCup: (opts?: { alertKey?: string; slotIndex?: number }) => void;

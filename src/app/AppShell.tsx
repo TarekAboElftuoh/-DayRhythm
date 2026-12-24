@@ -153,6 +153,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         handleDetectGpsLocation={handleDetectGpsLocation}
         handleDisableTravel={handleDisableTravel}
         handleExportBackupJson={handleExportBackupJson}
+        handleGoogleSignIn={needsAuth ? a.handleGoogleSignIn : a.handleRefreshWorkspaceToken}
         handleGoogleSignOut={handleGoogleSignOut}
         handleImportBackupJson={handleImportBackupJson}
         handleLogWaterCup={handleLogWaterCup}
