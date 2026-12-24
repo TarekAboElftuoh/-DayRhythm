@@ -51,7 +51,7 @@ const ReminderPin: React.FC<PinHandlers & {
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         style={{ ...anchorStyle, height: `${PIN_PX}px`, top: `-${PIN_PX / 2}px`, touchAction: dragging ? 'none' : 'pan-y' }}
-        className={`dr-press dr-press--chip pointer-events-auto absolute end-1 inline-flex min-w-11 ${nearCard ? 'max-w-[55%]' : 'max-w-[75%]'} select-none items-center gap-1 whitespace-nowrap rounded-full border border-hairline bg-[var(--dr-modal-surface)] px-2 dr-phone-meta text-[11px] leading-4 text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
+        className={`dr-press dr-press--chip pointer-events-auto absolute end-1 inline-flex min-w-11 ${nearCard ? 'max-w-[55%]' : 'max-w-[75%]'} select-none items-center gap-1 whitespace-nowrap rounded-full border border-hairline bg-[var(--dr-modal-surface)] px-2 dr-phone-micro text-[11px] leading-4 text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
           dragging ? 'opacity-30' : ''
         } after:absolute after:inset-x-0 after:top-1/2 after:-translate-y-1/2 after:h-11 after:content-['']`}
       >
@@ -72,7 +72,7 @@ const ReminderPin: React.FC<PinHandlers & {
           {group.items.map((i) => (
             <button
               key={i.id} type="button" onClick={() => { setOpen(false); onSelect?.(i); }}
-              className="dr-press min-h-11 min-w-11 px-3 text-start dr-phone-body text-xs text-ink hover:bg-[var(--border-locked)] cursor-pointer"
+              className="dr-press min-h-11 min-w-11 px-3 text-start text-xs text-ink hover:bg-[var(--border-locked)] cursor-pointer"
             >
               <FluentEmoji emoji={i.emoji} size={13} className="align-[-2px] me-1" /><bdi>{i.title}</bdi>
             </button>

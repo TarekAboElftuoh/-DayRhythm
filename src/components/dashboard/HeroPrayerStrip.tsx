@@ -48,7 +48,7 @@ export function HeroPrayerStrip({
                   {language === 'ar' ? p.nameAr : p.nameEn}
                 </div>
                 <div
-                  className={`mt-1 whitespace-nowrap font-mono-tabular dr-phone-meta text-xs sm:text-sm font-semibold ${
+                  className={`mt-1 whitespace-nowrap font-mono-tabular text-[12px] leading-5 sm:text-[13px] font-semibold max-sm:font-normal ${
                     showLivePrayer
                       ? isNextPrayer
                         ? 'text-[var(--dr-aqua)]'
@@ -59,7 +59,7 @@ export function HeroPrayerStrip({
                   <TimeText value={showLivePrayer ? formatMinutes12h(p.adhanMinutes, language) : '--:--'} />
                 </div>
                 {showLivePrayer && p.alarmMinutes !== p.adhanMinutes && (
-                  <div className="mt-1 dr-phone-meta text-[11px] leading-tight text-[var(--text-muted)]">
+                  <div className="mt-1 dr-phone-micro text-[11px] leading-tight text-[var(--text-muted)]">
                     <div className="truncate">{language === 'ar' ? 'تنبيه' : 'Alert'}</div>
                     <div className="whitespace-nowrap font-mono-tabular">
                       <TimeText value={formatMinutes12h(p.alarmMinutes, language)} />

@@ -104,11 +104,11 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         style={offsetPx ? { marginTop: `${offsetPx}px` } : undefined}
         className={`pointer-events-none flex min-w-0 ${stacked ? 'flex-col gap-0.5 pt-1.5' : 'items-center gap-2'} ${labelFits ? '' : 'invisible'}`}
       >
-        <span className={`dr-phone-meta truncate font-digits font-normal text-[var(--dr-aqua)]/85 ${stacked ? 'text-[13px] leading-5' : 'text-xs leading-4'}`}>
+        <span className={`truncate font-digits font-normal text-[var(--dr-aqua)]/85 ${stacked ? 'text-xs leading-5' : 'text-[11px] leading-4'}`}>
           {label}
         </span>
         {stacked && (
-          <span style={{ top: offsetPx + 28 }} className="absolute end-3 truncate font-mono-tabular font-digits dr-phone-meta dr-grid-time text-[11px] leading-4 text-[var(--text-muted)]"><TimeRange from={formatMinutes12h(displayStartMin, language)} to={formatMinutes12h(gap.endMin, language)} /></span>
+          <span style={{ top: offsetPx + 28 }} className="absolute end-3 truncate font-mono-tabular font-digits dr-phone-micro dr-grid-time text-[11px] leading-4 text-[var(--text-muted)]"><TimeRange from={formatMinutes12h(displayStartMin, language)} to={formatMinutes12h(gap.endMin, language)} /></span>
         )}
       </span>
       <span
@@ -116,7 +116,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         className={`pointer-events-none flex shrink-0 items-center gap-1.5 ${labelFits ? '' : 'invisible'} ${stacked ? 'pt-2' : ''}`}
       >
         {stacked && !expanded && systemCount > 0 && (
-          <span className="whitespace-nowrap font-digits dr-phone-meta text-[11px] font-medium text-[var(--text-muted)]">
+          <span className="whitespace-nowrap font-digits dr-phone-micro text-[11px] font-medium text-[var(--text-muted)]">
             {language === 'ar'
               ? systemCount === 1
                 ? '• موعد نظام'

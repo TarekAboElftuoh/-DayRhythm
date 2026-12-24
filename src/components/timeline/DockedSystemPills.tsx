@@ -41,13 +41,13 @@ export const DockedSystemPills: React.FC<{ pills?: DockedSystemView[]; language:
           // The name gets the whole pill; its time is in the sheet and on the ruler.
           <>
             <MedPillGlyph med={d.item.med} />
-            <bdi dir="auto" className="block min-w-0 max-w-full truncate dr-phone-meta text-xs font-medium text-ink">{d.item.title}</bdi>
+            <bdi dir="auto" className="block min-w-0 max-w-full truncate text-[11px] leading-4 font-medium text-ink">{d.item.title}</bdi>
             <MedPillButton blockId={d.item.id} label={d.item.title} />
           </>
         ) : (
           <>
             <FluentEmoji emoji={d.item.emoji} size={12} className="shrink-0" />
-            <span className="shrink-0 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-[11px] leading-4 text-[var(--text-muted)] whitespace-nowrap">
+            <span className="shrink-0 font-mono-tabular font-digits dr-phone-micro dr-grid-time text-[11px] leading-4 text-[var(--text-muted)] whitespace-nowrap">
               <TimeText value={formatMinutes12h(d.item.startMin, language)} />
             </span>
           </>

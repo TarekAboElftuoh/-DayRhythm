@@ -74,7 +74,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const eventEmoji = event && title !== event.emoji && (splitLeadingEmoji(item.emoji ?? '', '').emoji || event.emoji);
   // A second line needs 48px plus the details row, gap and borders.
   const denseTitle = sideBySide && heightPx >= 74 ? 'max-sm:whitespace-normal max-sm:line-clamp-2' : '';
-  const phoneTitle = isTiny || (!isCompact && heightPx < 46) ? 'dr-phone-meta' : 'dr-phone-body';
+  const titleSize = isTiny || heightPx < 46 ? 'text-[11px] leading-4' : 'text-xs leading-4';
   const surface = KIND_SURFACE[item.kind];
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
   const hasDocked = (dockedSystems?.length ?? 0) > 0;
@@ -158,7 +158,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <bdi
             dir="auto"
             aria-label={`${KIND_MARKS[item.kind].labelAr}: ${title}`}
-            className={`block max-w-full truncate whitespace-nowrap min-w-0 ${isMicro ? 'text-[11px] leading-4' : 'text-[13px]'} ${phoneTitle} ${denseTitle} font-semibold ${
+            className={`block max-w-full truncate whitespace-nowrap min-w-0 ${titleSize} ${denseTitle} font-semibold max-sm:font-medium ${
               item.completed ? 'line-through text-[var(--text-muted)]' : 'text-ink'
             }`}
           >

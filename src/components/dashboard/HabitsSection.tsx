@@ -141,12 +141,12 @@ export const HabitsSection = React.memo(function HabitsSection({
               {plannedHabits.map((ph) => {
                 const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[ph.anchor];
                 return (
-                  <div key={ph.id} className="py-2 flex items-center justify-between gap-2 dr-phone-meta text-[13px]">
+                  <div key={ph.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <div className="text-ink dr-phone-body font-medium leading-5 [overflow-wrap:anywhere]">
+                      <div className="text-ink text-[13px] font-medium leading-5 [overflow-wrap:anywhere]">
                         <bdi dir="auto"><EmojiText text={ph.title} size={14} /></bdi>
                       </div>
-                      <div className="dr-phone-meta text-[13px] text-[var(--text-muted)]">
+                      <div className="text-[11px] leading-4 text-[var(--text-muted)]">
                         {ph.magnet ? magnetLabelAr(ph.magnet) : anchorMeta.labelAr} · {ph.reminderOnly ? reminderLabelAr() : formatDurationAr(ph.durationMin)}
                       </div>
                     </div>

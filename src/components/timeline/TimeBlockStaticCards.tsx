@@ -79,17 +79,17 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
           ) : (
             <FluentEmoji emoji={block.emoji} size={12} className="shrink-0 @max-[300px]:hidden" />
           )}
-          <bdi dir="auto" className={`block min-w-0 max-w-full truncate text-xs font-medium leading-4 text-ink ${heightPx < 26 ? 'dr-phone-meta' : 'dr-phone-body'}`}>{title}</bdi>
+          <bdi dir="auto" className={`block min-w-0 max-w-full truncate font-medium leading-4 text-ink ${heightPx < 26 ? 'text-[11px]' : 'text-xs'}`}>{title}</bdi>
         </div>
 
         {!isLane && (
-          <span className="shrink-0 whitespace-nowrap font-mono-tabular font-digits dr-phone-meta dr-grid-time text-[11px] leading-4 text-[var(--text-muted)]">
+          <span className="shrink-0 whitespace-nowrap font-mono-tabular font-digits dr-phone-micro dr-grid-time text-[11px] leading-4 text-[var(--text-muted)]">
             {isUltraTiny ? <TimeText value={from} /> : <TimeRange from={from} to={to} />}
           </span>
         )}
 
         {!isUltraTiny && !isLane && (
-          <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-[11px] leading-4 text-ink">
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono-tabular font-digits dr-phone-micro dr-grid-time text-[11px] leading-4 text-ink">
             {!isSleep && <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[300px]:hidden" aria-hidden="true" />}
             {block.afterAdhanMin ? (
               <span>
@@ -107,7 +107,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       </div>
 
       {isTall && !isLane && block.subtitleAr && (
-        <span className="mt-0.5 truncate dr-phone-meta text-[11px] leading-tight text-[var(--text-muted)]">{block.subtitleAr}</span>
+        <span className="mt-0.5 truncate dr-phone-micro text-[11px] leading-tight text-[var(--text-muted)]">{block.subtitleAr}</span>
       )}
     </div>
   );
@@ -145,15 +145,15 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
           {item.med ? <MedPillGlyph med={item.med} /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[180px]:hidden" aria-hidden="true" />}
           <FluentEmoji emoji={item.emoji} size={12} className={`shrink-0 ${item.med ? '@max-[180px]:hidden' : '@max-[140px]:hidden'}`} />
           {item.title === 'الشمس الحمراء' ? (
-            <span className="truncate dr-phone-meta text-xs font-medium text-ink">
+            <span className="truncate text-xs font-medium leading-4 text-ink">
               <span className="@max-[150px]:hidden">{item.title}</span>
               <span className="hidden @max-[150px]:inline">شمس حمراء</span>
             </span>
-          ) : <bdi dir="auto" className="block min-w-0 max-w-full truncate dr-phone-meta text-xs font-medium text-ink">{item.title}</bdi>}
-          {item.med && item.med.doses.length > 1 && <span className="truncate dr-phone-meta text-xs text-amber-300 sun:text-amber-800 @max-[240px]:hidden">{DOSE_COLLISION_NOTE_AR}</span>}
+          ) : <bdi dir="auto" className="block min-w-0 max-w-full truncate text-xs font-medium leading-4 text-ink">{item.title}</bdi>}
+          {item.med && item.med.doses.length > 1 && <span className="truncate dr-phone-micro text-[11px] text-amber-300 sun:text-amber-800 @max-[240px]:hidden">{DOSE_COLLISION_NOTE_AR}</span>}
         </div>
         {/* A narrow lane gives the room to the medication name; the ruler and the sheet show the time. */}
-        <span className={`shrink-0 font-mono-tabular font-digits dr-phone-meta dr-grid-time text-xs text-[var(--text-muted)] ${item.med ? '@max-[180px]:hidden' : ''}`}>
+        <span className={`shrink-0 font-mono-tabular font-digits dr-phone-micro dr-grid-time text-[11px] leading-4 text-[var(--text-muted)] ${item.med ? '@max-[180px]:hidden' : ''}`}>
           <TimeText value={formatMinutes12h(item.startMin, language)} />
         </span>
       </div>
