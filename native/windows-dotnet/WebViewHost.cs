@@ -87,7 +87,9 @@ namespace DayRhythm
             _webView.CoreWebView2.PermissionRequested += (_, args) =>
             {
                 if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
-                    args.State = CoreWebView2PermissionState.Deny;
+                    args.State = IsAppMessageSource(args.Uri)
+                        ? CoreWebView2PermissionState.Allow
+                        : CoreWebView2PermissionState.Deny;
                 else if (IsAppMessageSource(args.Uri))
                     args.State = CoreWebView2PermissionState.Allow;
             };

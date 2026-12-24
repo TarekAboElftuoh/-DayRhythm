@@ -9,6 +9,12 @@ vi.mock('react', async (orig) => ({
     if (!(i in slots.values)) slots.values[i] = init;
     return [slots.values[i], (next: unknown) => { slots.values[i] = next; }];
   },
+  useRef: (init: unknown) => {
+    const i = slots.index++;
+    if (!(i in slots.values)) slots.values[i] = { current: init };
+    return slots.values[i];
+  },
+  useCallback: <T extends (...args: unknown[]) => unknown>(fn: T) => fn,
   useEffect: (fn: () => void) => { fn(); },
 }));
 
