@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SquareCheckBig, LoaderCircle, Sparkles, X } from 'lucide-react';
+import { SquareCheckBig, LoaderCircle, Mic, Sparkles, X } from 'lucide-react';
 import { EmojiText } from '../components/EmojiText';
 import { FluentEmoji } from '../components/FluentEmoji';
 import { GlassButton } from '../components/ui/GlassButton';
@@ -7,21 +7,22 @@ import { FormSection } from '../components/medications/form/FormSection';
 import { useSweep } from '../hooks/useSweep';
 import type { WidgetSnapshotV1 } from '../app/widgetSnapshotBuilder';
 import '../styles/widget-glass-shimmer.css';
-import { askTodayFromSnapshot } from './askToday';
 import {
+  canUseQuickVoice,
   dismissQuickOverlay,
+  openGeminiInApp,
   readQuickSnapshot,
+  requestQuickVoice,
   triggerQuickHaptic,
 } from './quickBridge';
 import { QuickCaptureChips } from './QuickCaptureChips';
 import { QuickHealthRow } from './QuickHealthRow';
 import { readOverlayPayload, submitQuickCapture, type QuickCaptureOptions } from './quickPayload';
+import { isBetweenDaily, isSnapshotToday, liveNowCard, nextDaily } from './quickToday';
+import { MAX_QUICK_INPUT, useQuickAsk } from './useQuickAsk';
 import { TimeText } from '../components/ui/TimeText';
 
-const DAY_MS = 86_400_000;
 const SUN_MODE_KEY = 'dayrhythm_sun_mode_v1';
-const floorMod = (a: number, b: number) => ((a % b) + b) % b;
-const nextDaily = (epoch: number, after: number) => after + DAY_MS - floorMod(after - epoch, DAY_MS);
 
 /** Resolves Sun theme parity with Android WidgetStore.isSun, falling back to localStorage. */
 export function resolveQuickOverlaySun(snapshot: WidgetSnapshotV1 | null, nowMs = Date.now()): boolean {
@@ -31,48 +32,48 @@ export function resolveQuickOverlaySun(snapshot: WidgetSnapshotV1 | null, nowMs 
     if (!snapshot.autoSun || sunrise <= 0 || maghrib <= sunrise) return pushed;
     const generated = snapshot.generatedAtMs || 0;
     const boundary = Math.min(nextDaily(sunrise, generated), nextDaily(maghrib, generated));
-    return nowMs < boundary ? pushed : floorMod(nowMs - sunrise, DAY_MS) < maghrib - sunrise;
+    return nowMs < boundary ? pushed : isBetweenDaily(nowMs, sunrise, maghrib);
   }
   if (typeof window === 'undefined') return false;
   try { return window.localStorage.getItem(SUN_MODE_KEY) === '1'; } catch { return false; }
 }
 
+const readHost = () => ({ snapshot: readQuickSnapshot(), payload: readOverlayPayload(), nowMs: Date.now() });
+
 export const QuickOverlayRoot: React.FC = () => {
-  const [snapshot] = useState<WidgetSnapshotV1 | null>(() => readQuickSnapshot());
-  const [payload] = useState(() => readOverlayPayload());
+  const [{ snapshot, payload, nowMs }, setHost] = useState(readHost);
+  const [voiceReady] = useState(canUseQuickVoice);
   const [capture, setCapture] = useState<QuickCaptureOptions>({});
-  const [input, setInput] = useState('');
-  const [statusMsg, setStatusMsg] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
-  const [answer, setAnswer] = useState<string>('');
-  const [asking, setAsking] = useState(false);
   const [docVisible, setDocVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState === 'visible',
   );
-  const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const { ref: cardRef, fireSweep } = useSweep<HTMLDivElement>(true);
+  const {
+    input, setInput, message, setMessage, answer, setAnswer, asking, askFirst, ask,
+  } = useQuickAsk(fireSweep);
 
   useEffect(() => {
-    const applyTheme = () => {
-      document.documentElement.classList.toggle('theme-sun', resolveQuickOverlaySun(snapshot));
-    };
-    applyTheme();
+    document.documentElement.classList.toggle('theme-sun', resolveQuickOverlaySun(snapshot, nowMs));
+  }, [snapshot, nowMs]);
+
+  useEffect(() => {
     document.documentElement.dir = 'rtl';
     inputRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') dismissQuickOverlay(); };
     const onVisibility = () => {
       const visible = document.visibilityState === 'visible';
       setDocVisible(visible);
-      if (visible) applyTheme();
+      // The host keeps this page alive behind other apps, so the day may have moved on.
+      if (visible) setHost(readHost());
     };
     window.addEventListener('keydown', onKeyDown);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('visibilitychange', onVisibility);
-      abortRef.current?.abort();
     };
-  }, [snapshot]);
+  }, []);
 
   const handleAddTask = () => {
     const text = input.trim();
@@ -84,32 +85,25 @@ export const QuickOverlayRoot: React.FC = () => {
       setInput('');
       setAnswer('');
       setCapture({});
-      setStatusMsg({ tone: 'ok', text: res.dropped ? 'حُفظت المهمة دون الأولوية والمدة (حدّث التطبيق)' : 'تمت إضافة المهمة إلى يومك' });
+      setMessage({ tone: 'ok', text: res.dropped ? 'حُفظت المهمة دون الأولوية والمدة (حدّث التطبيق)' : 'تمت إضافة المهمة إلى يومك' });
     } else {
-      setStatusMsg({ tone: 'err', text: 'تعذر حفظ المهمة، أعد المحاولة' });
+      setMessage({ tone: 'err', text: 'تعذر حفظ المهمة، أعد المحاولة' });
     }
   };
 
-  const handleAskToday = async (overrideQuestion?: string) => {
-    const question = (overrideQuestion ?? input).trim() || 'ما القادم في يومي الآن؟';
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
+  const handleSubmit = () => {
+    if (askFirst && input.trim()) void ask(input);
+    else handleAddTask();
+  };
+
+  const handleVoice = () => {
     triggerQuickHaptic('tick');
-    setAsking(true);
-    setStatusMsg(null);
-    const res = await askTodayFromSnapshot(question, snapshot, ctrl.signal);
-    if (ctrl.signal.aborted) return;
-    setAsking(false);
-    if (res.ok) {
-      fireSweep();
-      setAnswer(res.answer);
-    } else if (res.answer) {
-      setStatusMsg({ tone: 'err', text: res.answer });
-    }
+    if (!requestQuickVoice()) setMessage({ tone: 'err', text: 'الإدخال الصوتي غير متاح هنا' });
   };
 
-  const nowCard = snapshot?.nowCard ?? null;
+  const nowCard = liveNowCard(snapshot, nowMs);
+  // Yesterday's cups and dose must not be shown, or confirmed, as today's.
+  const todaySnapshot = snapshot && isSnapshotToday(snapshot, nowMs) ? snapshot : null;
 
   return (
     <div dir="rtl" className="min-h-dvh w-full flex items-end sm:items-center justify-center px-7 pt-[max(16px,env(safe-area-inset-top))] pb-[max(28px,env(safe-area-inset-bottom))] bg-transparent">
@@ -139,48 +133,57 @@ export const QuickOverlayRoot: React.FC = () => {
           </GlassButton>
         </div>
 
-        <form onSubmit={(e) => { e.preventDefault(); handleAddTask(); }} className="flex items-center gap-2">
+        <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="flex items-center gap-2">
           <input
             ref={inputRef}
             type="text"
             value={input}
-            maxLength={200}
-            onChange={(e) => { setInput(e.target.value); if (statusMsg) setStatusMsg(null); }}
-            placeholder="أضف مهمة أو اسأل عن يومك"
+            maxLength={MAX_QUICK_INPUT}
+            enterKeyHint={askFirst ? 'send' : 'done'}
+            onChange={(e) => { setInput(e.target.value); if (message) setMessage(null); }}
+            placeholder={askFirst ? 'اسأل Gemini عن يومك' : 'أضف مهمة أو اسأل عن يومك'}
             className="flex-1 min-w-0 min-h-[44px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] px-4 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] transition-[border-color,box-shadow] duration-150"
           />
+          {voiceReady && (
+            <GlassButton variant="default" size="icon" onClick={handleVoice} aria-label="إدخال صوتي">
+              <Mic strokeWidth={1.75} className="w-4 h-4" />
+            </GlassButton>
+          )}
         </form>
 
         <QuickCaptureChips payload={payload} value={capture} onChange={setCapture} />
 
         <div className="grid grid-cols-2 gap-2">
-          <GlassButton variant="primary" size="md" onClick={handleAddTask} disabled={!input.trim()}>
+          <GlassButton variant={askFirst ? 'pill' : 'primary'} size="md" onClick={handleAddTask} disabled={!input.trim()}>
             <SquareCheckBig strokeWidth={1.75} className="w-4 h-4 shrink-0" />
             <span>إضافة مهمة</span>
           </GlassButton>
-          <GlassButton variant="pill" size="md" onClick={() => void handleAskToday()} disabled={asking}>
-            {asking ? <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin shrink-0" /> : <Sparkles strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" />}
+          <GlassButton variant={askFirst ? 'primary' : 'pill'} size="md" onClick={() => void ask(input)} disabled={asking}>
+            {asking ? <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin shrink-0" /> : <Sparkles strokeWidth={1.75} className={`w-4 h-4 shrink-0 ${askFirst ? '' : 'text-[var(--dr-aqua)]'}`} />}
             <span>اسأل عن يومي</span>
           </GlassButton>
         </div>
 
-        <QuickHealthRow payload={payload} snapshot={snapshot} onStatus={setStatusMsg} onDone={fireSweep} />
+        <QuickHealthRow key={snapshot?.generatedAtMs ?? 0} payload={payload} snapshot={todaySnapshot} onStatus={setMessage} onDone={fireSweep} />
 
         <div className="-mt-3">
-          <FormSection show={statusMsg !== null} view={statusMsg?.tone}>
-            {statusMsg && (
+          <FormSection show={message !== null} view={message?.tone}>
+            {message && (
               <div className="pt-3">
                 <div
                   role="status"
                   aria-live="polite"
                   className={`rounded-2xl border px-3 py-2 text-xs flex items-center gap-2 ${
-                    statusMsg.tone === 'ok'
+                    message.tone === 'ok'
                       ? 'border-[var(--status-success)]/30 bg-[var(--status-success)]/10 text-[var(--status-success)]'
                       : 'border-[var(--status-danger)]/30 bg-[var(--status-danger)]/10 text-[var(--status-danger)]'
                   }`}
                 >
-                  <FluentEmoji emoji={statusMsg.tone === 'ok' ? '✅' : '⚠️'} size={14} className="shrink-0" />
-                  <span>{statusMsg.text}</span>
+                  <FluentEmoji emoji={message.tone === 'ok' ? '✅' : '⚠️'} size={14} className="shrink-0" />
+                  <span className="min-w-0 flex-1">{message.text}</span>
+                  {message.openGemini && (
+                    <GlassButton variant="pill" size="sm" onClick={openGeminiInApp} className="shrink-0">افتح التطبيق</GlassButton>
+                  )}
                 </div>
               </div>
             )}

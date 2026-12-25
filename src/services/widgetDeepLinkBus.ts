@@ -1,6 +1,6 @@
 import { getAndroidBridge } from './nativeBridgeTypes';
 
-export type AndroidWidgetKind = 'tasks' | 'habits' | 'timeline' | 'now_prayers';
+export type AndroidWidgetKind = 'tasks' | 'habits' | 'timeline' | 'now_prayers' | 'gemini';
 
 export type WidgetDeepLink =
   | { kind: 'add_task' }

@@ -9,7 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.widget.RemoteViews;
 
-/** In-app launcher pinning for all four home-screen widgets with live Dark/Sun preview. */
+/** In-app launcher pinning for all five home-screen widgets with live Dark/Sun preview. */
 final class WidgetPinHelper {
     private WidgetPinHelper() {
     }
@@ -40,6 +40,10 @@ final class WidgetPinHelper {
             case "now_prayers":
                 provider = new ComponentName(app, NowPrayersWidgetProvider.class);
                 preview = NowPrayersWidgetProvider.buildViews(app, false);
+                break;
+            case "gemini":
+                provider = new ComponentName(app, GeminiWidgetProvider.class);
+                preview = GeminiWidgetProvider.buildViews(app, false);
                 break;
             default:
                 return false;

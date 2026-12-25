@@ -12,6 +12,7 @@ const ANDROID_WIDGET_PILLS: ReadonlyArray<{ kind: AndroidWidgetKind; labelAr: st
   { kind: 'habits', labelAr: 'العادات اليومية' },
   { kind: 'timeline', labelAr: 'المتبقي من اليوم' },
   { kind: 'now_prayers', labelAr: 'الآن والصلوات' },
+  { kind: 'gemini', labelAr: 'اسأل Gemini' },
 ];
 
 /** Android-only home-screen widget pinning card. */
@@ -21,7 +22,7 @@ export const PhoneWidgetsCard: React.FC = () => (
       <p className="text-xs text-[var(--text-muted)]">
         ثبّت أي بطاقة مباشرة على الشاشة الرئيسية للهاتف بضغطة واحدة
       </p>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 [&>:last-child:nth-child(odd)]:col-span-2">
         {ANDROID_WIDGET_PILLS.map((item) => (
           <button
             key={item.kind}

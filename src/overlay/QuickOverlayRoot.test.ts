@@ -71,7 +71,8 @@ describe('QuickOverlayRoot Sun theme, edge guard & shimmer', () => {
   });
 
   it('renders 28px edge guard, Sun-safe tokens, <bdi> clock, and visibility-gated shimmer', () => {
-    const snap = makeSnapshot({ theme: 'sun' });
+    const base = makeSnapshot({ theme: 'sun' });
+    const snap = { ...base, nowCard: base.nowCard && { ...base.nowCard, targetEpochMs: Date.now() + 3_600_000 } };
     vi.stubGlobal('window', {
       DayRhythmQuick: { getSnapshotJson: () => JSON.stringify(snap) },
       localStorage: makeStorage(),
@@ -94,5 +95,28 @@ describe('QuickOverlayRoot Sun theme, edge guard & shimmer', () => {
     vi.stubGlobal('document', { visibilityState: 'hidden' });
     const htmlHidden = renderToStaticMarkup(React.createElement(QuickOverlayRoot));
     expect(htmlHidden).toContain('data-shimmer-paused="true"');
+  });
+
+  it("hides yesterday's water count and dose", () => {
+    const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(Date.now());
+    const render = (day: string) => {
+      const snap = makeSnapshot({
+        todayIso: day,
+        hydration: { count: 3, goal: 8, dateIso: day },
+        nextDose: {
+          medicationId: 'm1', name: 'x', doseTime24: '20:00', time12h: '08:00 م', occurrenceKey: 'k1',
+          earliestSafeDoseAtMs: null, remainingDoses: 1, taken: false, canUndo: false,
+        },
+      });
+      vi.stubGlobal('window', { DayRhythmQuick: { getSnapshotJson: () => JSON.stringify(snap) }, localStorage: makeStorage() });
+      vi.stubGlobal('document', { visibilityState: 'visible' });
+      return renderToStaticMarkup(React.createElement(QuickOverlayRoot));
+    };
+    expect(render(todayIso)).toContain('تناولت الجرعة');
+    expect(render(todayIso)).toContain('3/8');
+    const stale = render('2026-06-15');
+    expect(stale).not.toContain('تناولت الجرعة');
+    expect(stale).not.toContain('3/8');
+    expect(stale).toContain('كوب ماء');
   });
 });

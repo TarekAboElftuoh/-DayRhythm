@@ -72,7 +72,7 @@ final class QuickOverlayBridge {
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             if (route != null) intent.putExtra(MainActivity.EXTRA_WIDGET_ACTION, route);
             activity.startActivity(intent);
-            activity.dismiss();
+            activity.closeNow();
         });
     }
 

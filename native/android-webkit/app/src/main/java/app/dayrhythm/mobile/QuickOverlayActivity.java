@@ -3,7 +3,6 @@ package app.dayrhythm.mobile;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,23 +22,30 @@ import org.json.JSONObject;
 public class QuickOverlayActivity extends Activity implements QuickVoiceInput.Sink, QuickOverlayWeb.Host {
     static final String EXTRA_MODE = "quick_mode";
     private static final int READY_TRIES = 80;
+    private static final long STATUS_MS = 4_000L;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Runnable hideStatus = () -> voiceStatus("");
+    private FrameLayout stage;
     private FrameLayout sheet;
     private TextView status;
     private WebView webView;
     private QuickVoiceInput voice;
     private boolean loading;
     private boolean ready;
+    private boolean leaving;
+    private boolean restored;
+    private String pendingVoice;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        restored = savedInstanceState != null;
         WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(WidgetStore.snapshot(this)));
         FrameLayout root = new FrameLayout(this);
         root.setOnClickListener(v -> dismiss());
         // Everything that follows the Back gesture. Not clickable, so scrim taps reach the root.
-        FrameLayout stage = new FrameLayout(this);
+        stage = new FrameLayout(this);
 
         sheet = new FrameLayout(this);
         sheet.setBackgroundResource(theme.card());
@@ -65,24 +71,8 @@ public class QuickOverlayActivity extends Activity implements QuickVoiceInput.Si
         setContentView(root);
         voice = new QuickVoiceInput(this, this);
         QuickOverlayBack.register(this, stage, this::dismiss);
-        enter(theme.accent);
+        QuickOverlayMotion.enter(sheet, theme.accent);
         webView.loadUrl(QuickOverlayWeb.URL);
-    }
-
-    /** Slide + fade, then one horizon line crossing in reading direction (right to left). */
-    private void enter(int accent) {
-        sheet.setTranslationY(dp(48));
-        sheet.setAlpha(0f);
-        sheet.animate().translationY(0f).alpha(1f).setDuration(280).withLayer().start();
-        View line = new View(this);
-        line.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0, accent, 0}));
-        sheet.addView(line, new FrameLayout.LayoutParams(-1, dp(1), Gravity.TOP));
-        sheet.post(() -> {
-            line.setTranslationX(sheet.getWidth());
-            line.animate().translationX(-sheet.getWidth()).setDuration(560).withLayer()
-                    .withEndAction(() -> sheet.removeView(line)).start();
-        });
     }
 
     @Override
@@ -113,12 +103,21 @@ public class QuickOverlayActivity extends Activity implements QuickVoiceInput.Si
     }
 
     private void applyMode() {
-        if (webView == null) return;
-        String mode = getIntent().getStringExtra(EXTRA_MODE);
-        if ("voice".equals(mode)) {
+        if (webView == null || leaving) return;
+        String extra = getIntent().getStringExtra(EXTRA_MODE);
+        String mode = extra == null ? "type" : extra;
+        // Rebuilt by the system, maybe under the dictation dialog: do not ask or listen a second time.
+        boolean replay = restored && ("voice".equals(mode) || "today".equals(mode));
+        restored = false;
+        webView.evaluateJavascript(QuickOverlayWeb.launchMode(replay ? "ask" : mode), null);
+        if (pendingVoice != null) {
+            String words = pendingVoice;
+            pendingVoice = null;
+            voiceResult(words);
+        } else if (replay || "today".equals(mode)) {
+            return;
+        } else if ("voice".equals(mode)) {
             startVoice(null);
-        } else if ("today".equals(mode)) {
-            webView.evaluateJavascript(QuickOverlayWeb.ASK_TODAY, null);
         } else {
             webView.requestFocus();
             webView.evaluateJavascript(QuickOverlayWeb.FOCUS_INPUT, done -> {
@@ -132,6 +131,12 @@ public class QuickOverlayActivity extends Activity implements QuickVoiceInput.Si
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        restored = false;
+        pendingVoice = null;
+        if (leaving) {
+            leaving = false;
+            QuickOverlayMotion.restore(this, stage);
+        }
         if (ready) applyMode();
     }
 
@@ -143,23 +148,36 @@ public class QuickOverlayActivity extends Activity implements QuickVoiceInput.Si
     public void voiceStatus(String text) {
         status.setText(text);
         status.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        ui.removeCallbacks(hideStatus);
+        if (!text.isEmpty()) ui.postDelayed(hideStatus, STATUS_MS);
     }
 
     @Override
     public void voiceResult(String text) {
         voiceStatus("");
+        if (!ready) {
+            pendingVoice = text;
+            return;
+        }
         if (webView == null) return;
         webView.evaluateJavascript("window.__onQuickVoiceResult&&window.__onQuickVoiceResult("
                 + JSONObject.quote(text) + ")", null);
     }
 
-    void dismiss() { finishAndRemoveTask(); }
+    /** Slides out, then closes. A second call while leaving does nothing. */
+    void dismiss() {
+        if (leaving || isFinishing()) return;
+        leaving = true;
+        QuickOverlayMotion.exit(this, stage, this::closeNow);
+    }
+
+    void closeNow() { finishAndRemoveTask(); }
 
     /** The renderer is shared with the main WebView; a dead one must not be touched again. */
     @Override
     public void onRendererGone() {
         releaseWeb();
-        dismiss();
+        closeNow();
     }
 
     private void releaseWeb() {

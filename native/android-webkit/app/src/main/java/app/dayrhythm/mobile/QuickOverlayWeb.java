@@ -12,6 +12,8 @@ import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONObject;
+
 /** The overlay's transparent WebView on the app origin, so it shares localStorage (and the Gemini key). */
 final class QuickOverlayWeb {
     static final String URL = "https://" + MainActivity.APP_HOST + "/?surface=quick";
@@ -25,9 +27,15 @@ final class QuickOverlayWeb {
 
     static final String FOCUS_INPUT = "(function(){var i=document.querySelector('[role=dialog] input');"
             + "if(i){i.blur();i.focus();}})()";
-    // The page has no launch-mode hook, so "today" presses its own "ask about today" button.
-    static final String ASK_TODAY = "(function(){var b=[].find.call(document.querySelectorAll('[role=dialog] button'),"
+    // For a web bundle without the launch-mode hook: "today" presses its "ask about today" button.
+    private static final String ASK_TODAY = "(function(){var b=[].find.call(document.querySelectorAll('[role=dialog] button'),"
             + "function(x){return x.textContent.indexOf('اسأل عن يومي')>=0});if(b)b.click();})()";
+
+    /** Tells the page how it was opened (see QuickMode in src/overlay/quickBridge.ts). */
+    static String launchMode(String mode) {
+        String older = "today".equals(mode) ? ASK_TODAY : "0";
+        return "window.__onQuickMode?window.__onQuickMode(" + JSONObject.quote(mode) + "):" + older;
+    }
 
     interface Host {
         void onPageLoaded();

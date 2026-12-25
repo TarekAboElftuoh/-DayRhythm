@@ -50,6 +50,8 @@ final class QuickVoiceInput {
     }
 
     private void deliver(ArrayList<String> results) {
-        if (results != null && !results.isEmpty()) sink.voiceResult(results.get(0));
+        String text = results == null || results.isEmpty() ? null : results.get(0);
+        if (text == null || text.trim().isEmpty()) sink.voiceStatus("مسمعتش حاجة — جرّب تاني.");
+        else sink.voiceResult(text);
     }
 }

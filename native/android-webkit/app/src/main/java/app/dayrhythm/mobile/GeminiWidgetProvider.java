@@ -45,19 +45,22 @@ public class GeminiWidgetProvider extends AppWidgetProvider {
     }
 
     private static RemoteViews buildViews(Context context, AppWidgetManager manager, int widgetId) {
-        boolean narrow = WidgetThemeBinder.narrowerThan(manager, widgetId, 216);
+        return buildViews(context, WidgetThemeBinder.narrowerThan(manager, widgetId, 216));
+    }
+
+    static RemoteViews buildViews(Context context, boolean narrow) {
         WidgetThemeBinder theme = new WidgetThemeBinder(WidgetStore.isSun(WidgetStore.snapshot(context)));
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_gemini);
         theme.bindCardAndShimmer(views);
         WidgetThemeBinder.background(views, R.id.widget_gemini_input, theme.pill());
         WidgetThemeBinder.background(views, R.id.widget_gemini_mic, theme.primaryBtn());
-        views.setInt(R.id.widget_gemini_mic, "setColorFilter", theme.sun ? 0xFFFFFFFF : 0xFF000000);
+        views.setInt(R.id.widget_gemini_mic, "setColorFilter", theme.sun ? theme.text : 0xFF000000);
         views.setInt(R.id.widget_gemini_spark, "setColorFilter", theme.accent);
         views.setViewVisibility(R.id.widget_gemini_spark, narrow ? View.GONE : View.VISIBLE);
         views.setTextViewTextSize(R.id.widget_gemini_hint, TypedValue.COMPLEX_UNIT_SP, narrow ? 13 : 14);
         WidgetThemeBinder.text(views, R.id.widget_gemini_hint,
                 narrow ? "اسأل يومك…" : "اكتب لـ \u2066Gemini\u2069…", theme.muted);
-        views.setOnClickPendingIntent(R.id.widget_gemini_input, overlay(context, "type", 7101));
+        views.setOnClickPendingIntent(R.id.widget_gemini_input, overlay(context, "ask", 7101));
         views.setOnClickPendingIntent(R.id.widget_gemini_mic, overlay(context, "voice", 7102));
         views.setOnClickPendingIntent(R.id.widget_gemini_spark, overlay(context, "today", 7103));
         return views;
