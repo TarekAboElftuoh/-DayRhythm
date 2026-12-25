@@ -2,11 +2,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DriveReadResult } from '../services/googleDriveStorage';
 
-const h = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(async () => true), token: vi.fn() }));
+const h = vi.hoisted(() => ({
+  load: vi.fn(),
+  save: vi.fn(async (_t: string, _b: unknown, _canWrite?: () => boolean) => true),
+  cancel: vi.fn(),
+  token: vi.fn(),
+}));
 vi.mock('react', () => ({
   useCallback: (f: unknown) => f, useRef: (v: unknown) => ({ current: v }), useEffect: (fn: () => void) => { fn(); },
 }));
-vi.mock('../services/googleDriveStorage', () => ({ loadFromGoogleDriveAppData: h.load, saveToGoogleDriveAppData: h.save }));
+vi.mock('../services/googleDriveStorage', () => ({
+  loadFromGoogleDriveAppData: h.load, saveToGoogleDriveAppData: h.save, cancelPendingDriveUploads: h.cancel,
+}));
 vi.mock('../services/googleCalendarAuth', () => ({ getOrRefreshCalendarAccessToken: h.token }));
 
 import { AccountHydration } from './accountHydration';
@@ -30,6 +37,7 @@ beforeEach(() => {
   vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible' }));
   h.load.mockReset();
   h.save.mockClear();
+  h.cancel.mockClear();
   h.token.mockReset().mockResolvedValue('token');
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -143,4 +151,31 @@ it('a failed read is retried when the connection returns', async () => {
   expect(h.load).toHaveBeenCalledTimes(2);
   expect(await drive.pushFullCloudBackupImmediately()).toBe(true);
   expect(h.load).toHaveBeenCalledTimes(2);
+});
+
+it('revokes queued uploads and passes a live write-gate check when a later read fails', async () => {
+  h.load.mockResolvedValueOnce({ status: 'not_found' }).mockResolvedValueOnce(failed);
+  let releaseSave!: () => void;
+  let capturedCanWrite: (() => boolean) | undefined;
+  h.save.mockImplementationOnce(async (_t: string, _b: unknown, canWrite?: () => boolean) => {
+    capturedCanWrite = canWrite;
+    await new Promise<void>((resolve) => { releaseSave = resolve; });
+    return Boolean(canWrite?.());
+  });
+  const { drive, p } = mount();
+  expect(await drive.hydrateGoogleDriveOnce()).toBe(true);
+
+  const pendingPush = drive.pushFullCloudBackupImmediately();
+  await vi.advanceTimersByTimeAsync(0);
+  await vi.dynamicImportSettled();
+  expect(capturedCanWrite?.()).toBe(true);
+
+  expect(await drive.hydrateGoogleDriveOnce()).toBe(false);
+  expect(h.cancel).toHaveBeenCalledTimes(1);
+  expect(capturedCanWrite?.()).toBe(false);
+
+  releaseSave();
+  expect(await pendingPush).toBe(false);
+  expect(p.setGoogleDriveSynced).not.toHaveBeenCalled();
+  expect(p.showToast).not.toHaveBeenCalled();
 });

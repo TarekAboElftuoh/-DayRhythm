@@ -11,7 +11,8 @@ import { sanitizeDeviceSettings } from '../firebase/profileSanitizers';
 import { sanitizeMedicationItem } from '../firebase/medSanitizers';
 import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
 import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
-import { loadFromGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
+import * as driveStorage from '../services/googleDriveStorage';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { migrateAppState, SCHEMA_VERSION } from '../utils/schemaMigration';
 import { SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
 import { CAPSULE_PREFS_STORAGE_KEY, CHAT_STORAGE_KEY, CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY, MEMORIES_STORAGE_KEY, STORAGE_KEY } from '../utils/appHelpers/storage';
@@ -69,13 +70,10 @@ export interface HydrateDriveCtx {
 export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): Promise<'restored' | 'empty' | 'failed'> {
   const session = ctx.account?.current;
   if (ctx.account && !session) return 'failed';
-  const read = await loadFromGoogleDriveAppData(token);
+  const read = await driveStorage.loadFromGoogleDriveAppData(token);
   if (ctx.account && ctx.account.current !== session) return 'failed';
   ctx.hasHydratedGoogleDriveRef.current = read.status === 'not_found';
-  if (read.status === 'error') {
-    closeDriveWrites(session);
-    return 'failed';
-  }
+  if (read.status === 'error') { closeDriveWrites(session); driveStorage.cancelPendingDriveUploads?.(); return 'failed'; }
   if (read.status === 'not_found') {
     openDriveWrites(session);
     return 'empty';
