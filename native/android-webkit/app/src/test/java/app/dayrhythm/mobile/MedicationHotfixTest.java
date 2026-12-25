@@ -2,8 +2,15 @@ package app.dayrhythm.mobile;
 
 import static org.junit.Assert.*;
 
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.SharedPreferences;
+import java.lang.reflect.Proxy;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
 import org.junit.Test;
 
 public class MedicationHotfixTest {
@@ -27,6 +34,52 @@ public class MedicationHotfixTest {
         assertTrue(MedicationDose.requiresConfirmation(scheduled, safe));
         assertFalse(MedicationDose.requiresConfirmation(safe, safe));
         assertEquals(safe, new NativeMedRuleStore.Safety(360, safe).safeAt(scheduled, 0));
+    }
+
+    // alreadyFired is the gate onFire, the locked path and immediate delivery all return early on.
+    @Test public void earlyTakeSuppressesTheAlarmUntilUndone() {
+        Context phone = phone();
+        String key = "med_m_1_2026-01-02_480";
+        long tap = System.currentTimeMillis();
+
+        NativeMedRuleStore.taken(phone, "m_1", key, tap);
+        assertTrue(DirectBootAlarms.alreadyFired(phone, "medication", key, "med_2026-01-02_m_1_08:00"));
+
+        NativeMedRuleStore.unmarkTaken(phone, key);
+        assertFalse(DirectBootAlarms.alreadyFired(phone, "medication", key, "med_2026-01-02_m_1_08:00"));
+        assertTrue(DirectBootAlarms.alreadyFired(phone, "medication", key, "med_2026-01-02_m_1_08:00"));
+    }
+
+    /** In-memory preferences; enough of a Context for the delivery marker. */
+    private static Context phone() {
+        Map<String, Map<String, Object>> files = new HashMap<>();
+        return new ContextWrapper(null) {
+            @Override public boolean isDeviceProtectedStorage() {
+                return true;
+            }
+
+            @Override public SharedPreferences getSharedPreferences(String name, int mode) {
+                Map<String, Object> values = files.computeIfAbsent(name, n -> new HashMap<>());
+                Object[] editor = new Object[1];
+                editor[0] = proxy(SharedPreferences.Editor.class, (method, args) -> {
+                    if (method.startsWith("put")) values.put((String) args[0], args[1]);
+                    if ("remove".equals(method)) values.remove((String) args[0]);
+                    if ("commit".equals(method)) return true;
+                    return "apply".equals(method) ? null : editor[0];
+                });
+                return proxy(SharedPreferences.class, (method, args) -> switch (method) {
+                    case "edit" -> editor[0];
+                    case "getAll" -> new HashMap<>(values);
+                    case "contains" -> values.containsKey((String) args[0]);
+                    default -> values.getOrDefault((String) args[0], args[1]);
+                });
+            }
+        };
+    }
+
+    private static <T> T proxy(Class<T> type, BiFunction<String, Object[], Object> call) {
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type},
+                (self, method, args) -> call.apply(method.getName(), args)));
     }
 
     @Test public void eachConsumedLockedSlotRenewsEvenIfPlaybackFails() {
