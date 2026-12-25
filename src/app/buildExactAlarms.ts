@@ -9,6 +9,7 @@ import { buildMedAlarms, buildWaterAlarms } from './exactAlarms/medWaterAlarms';
 import { buildCalendarAndTaskAlarms, buildHabitAlarms } from './exactAlarms/calendarHabitAlarms';
 import { sourceLabelForAlarmId } from './exactAlarms/alarmLabels';
 import { buildNextDayAlarms, tonightLateIshaId } from './exactAlarms/nextDayAlarms';
+import { buildRenewalAlarm } from './exactAlarms/renewalAlarm';
 
 import { absoluteBedtime, morningSleepStart } from '../engines/rhythm/sleepHabitWindow';
 
@@ -18,16 +19,17 @@ const KIND_FAMILY: Record<ExactAlarmEntry['kind'], SoundFamily> = {
   prayer: 'prayer', water: 'water', medication: 'medication', event: 'meeting', task: 'general', habit: 'habit_done',
 };
 
-/** Android's batch limit. */
-const ALARM_CAP = 60;
+/** Mirrors ExactAlarmScheduler.MAX_BATCH_ITEMS (Android itself allows 500). */
+const ALARM_CAP = 120;
 
-/** Keep near-term alarms first, then spend the remaining slots on future coverage. */
+/** Doses of every day first, then near-term alarms, then future coverage. */
 const capRank = (a: ExactAlarmEntry, nextDayIds: ReadonlySet<string>, tomorrow?: string) => {
   const future = nextDayIds.has(a.id);
+  if (a.kind === 'medication') return 0;
   const wakeOrSuhoor = a.id.startsWith('wake_') || a.id.startsWith('suhoor_');
   if (wakeOrSuhoor && (!future || a.id.endsWith(`_${tomorrow}`))) return 0;
   if (future) return a.kind === 'water' ? 4 : 3;
-  return a.kind === 'prayer' || a.kind === 'medication' ? 1 : 2;
+  return a.kind === 'prayer' ? 1 : 2;
 };
 
 /** Resolved sound family (one of the 15 res/raw families) the native receiver plays for this alarm. */
@@ -135,8 +137,13 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
       if (alarm.occurrenceKey) seenKeys.add(alarm.occurrenceKey);
       return true;
     });
-  const kept = deduped
-    .slice(0, ALARM_CAP)
+  // One slot stays free for the renewal reminder.
+  const room = input.tomorrow ? ALARM_CAP - 1 : ALARM_CAP;
+  const dropped = deduped.slice(room)
+    .filter((a) => a.kind === 'medication' || (a.kind === 'prayer' && nextDayIds.has(a.id)))
+    .map((a) => a.triggerAtMs);
+  const renewal = buildRenewalAlarm(input, dropped.length ? Math.min(...dropped) : undefined, nowMs, snoozeMinutes);
+  const kept = [...deduped.slice(0, room), ...(renewal ? [renewal] : [])]
     .sort((a, b) => a.triggerAtMs - b.triggerAtMs);
   const decorated = kept.map((alarm) => ({
     ...alarm,

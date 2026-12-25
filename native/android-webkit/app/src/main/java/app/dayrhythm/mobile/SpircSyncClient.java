@@ -6,7 +6,6 @@ import android.net.Uri;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
-
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
 
@@ -144,7 +143,7 @@ final class SpircSyncClient {
         if (service.isDestroyed || wsClient == null) return;
         String wsUrl = resolveSyncWsUrl();
         if (wsUrl.isEmpty() || (!wsUrl.startsWith("ws://") && !wsUrl.startsWith("wss://"))) {
-            service.state.syncSubtitle = "مزامنة سحابية نشطة 24/7";
+            service.state.syncSubtitle = "المزامنة غير مفعّلة · سجّل الدخول";
             service.notifications.refresh();
             return;
         }

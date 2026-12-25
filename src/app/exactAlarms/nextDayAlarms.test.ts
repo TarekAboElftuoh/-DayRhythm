@@ -76,7 +76,7 @@ describe('next-day batch', () => {
   });
 
   it("queues every obligatory prayer of tomorrow at tomorrow's own time, and no solar alert", () => {
-    const next = buildExactAlarms(input()).filter((a) => a.id.includes('2026-01-02'));
+    const next = buildExactAlarms(input()).filter((a) => a.id.includes('2026-01-02') && !a.id.startsWith('renewal_'));
     expect(next.map((a) => a.id)).toEqual(obligatory.map((p) => `prayer_2026-01-02_${p}`));
     expect(next.map((a) => a.triggerAtMs)).toEqual([270, 720, 915, 1080, 1170].map((m) => at(2, m)));
   });
@@ -105,7 +105,7 @@ describe('seven-day alarm horizon', () => {
       location: { id: 'cairo', nameAr: 'القاهرة', nameEn: 'Cairo', lat: 30.04, lng: 31.24, tzOffsetHours: 2, timeZone: 'Africa/Cairo' },
     });
     const alarms = buildExactAlarms({ ...p, ...horizon });
-    expect(alarms.length).toBeLessThanOrEqual(60);
+    expect(alarms.length).toBeLessThanOrEqual(120);
     for (let date = 2; date <= 8; date++) {
       const iso = `2026-01-0${date}`;
       const ids = on(alarms.map((alarm) => alarm.id), iso);
@@ -141,28 +141,29 @@ describe('seven-day alarm horizon', () => {
   });
 });
 
-describe('the 60-alarm cap with a next-day batch', () => {
+describe('the 120-alarm cap with a next-day batch', () => {
   it("keeps every one of today's prayers, habits and tasks and trims only tomorrow's", () => {
-    const over = { dayTasks: tasks(45), habits: [habit], medications: [med] };
+    const over = { dayTasks: tasks(105), habits: [habit], medications: [med] };
     const today = idsOf({ ...over, tomorrow: undefined });
     const full = idsOf(over);
-    expect(today.length).toBeLessThan(60);
-    expect(full).toHaveLength(60);
+    expect(today.length).toBeLessThan(120);
+    expect(full).toHaveLength(120);
     expect(full).toEqual(expect.arrayContaining(today));
     expect(today.some((id) => id.startsWith('habit_'))).toBe(true);
     expect(on(full, '2026-01-02').length).toBeLessThan(on(idsOf({ ...over, dayTasks: [] }), '2026-01-02').length);
   });
 
-  it('drops the whole next-day batch, doses and prayers included, when today fills the cap', () => {
-    const ids = idsOf({ dayTasks: tasks(70), habits: [habit], medications: [med] });
-    expect(ids).toHaveLength(60);
-    expect(on(ids, '2026-01-02')).toEqual([]);
+  it("keeps tomorrow's dose and drops the rest of the next day when today fills the cap", () => {
+    const ids = idsOf({ dayTasks: tasks(130), habits: [habit], medications: [med] });
+    expect(ids).toHaveLength(120);
+    expect(on(ids, '2026-01-02').filter((id) => !id.startsWith('renewal_')))
+      .toEqual([expect.stringMatching(/^med_2026-01-02_m_/)]);
     expect(ids.filter((id) => id.startsWith('prayer_2026-01-01_'))).toHaveLength(5);
     expect(ids.some((id) => id.startsWith('habit_'))).toBe(true);
   });
 
   it("keeps tonight's post-midnight Isha at prayer rank", () => {
-    const ids = idsOf({ prayers: day(30), tomorrow: { iso: '2026-01-02', prayers: day(31), plan }, dayTasks: tasks(70) });
-    expect(on(ids, '2026-01-02')).toEqual(['prayer_2026-01-02_isha']);
+    const ids = idsOf({ prayers: day(30), tomorrow: { iso: '2026-01-02', prayers: day(31), plan }, dayTasks: tasks(130) });
+    expect(on(ids, '2026-01-02').filter((id) => !id.startsWith('renewal_'))).toEqual(['prayer_2026-01-02_isha']);
   });
 });

@@ -38,8 +38,9 @@ namespace DayRhythm
             CancelAndDispose(previous);
             if (connection is { } next)
                 _ = Task.Run(() => RunPersistentWebSocketLoopAsync(next.Endpoint, next.Uid, next.CanSendAlerts, next.AuthToken, token));
-            else if (string.IsNullOrEmpty(uid) && string.IsNullOrWhiteSpace(configuredUrl))
-                _onWsStatusChanged?.Invoke("متصل 24/7 (Firestore لحظي)");
+            else
+                _onWsStatusChanged?.Invoke(string.IsNullOrWhiteSpace(configuredUrl)
+                    ? "غير مفعّلة (لا يوجد حساب)" : "رابط المزامنة غير صالح");
         }
 
         private static (Uri Endpoint, string Uid, bool CanSendAlerts, string AuthToken)? ResolveSpircConnection(string configuredUrl, string uid)

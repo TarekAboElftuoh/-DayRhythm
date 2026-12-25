@@ -89,7 +89,7 @@ describe('two habits in one period', () => {
 describe('the 60-alarm batch limit', () => {
   it("keeps tomorrow's wake-up when earlier alarms fill the batch", () => {
     clock.now = at(1, 30);
-    const dayTasks = Array.from({ length: 70 }, (_, i) => ({
+    const dayTasks = Array.from({ length: 130 }, (_, i) => ({
       id: `t${i}`, title: 'مهمة', emoji: '☑️', startMin: 600 + i, completed: false,
     }));
     const alarms = buildExactAlarms(input({
@@ -97,8 +97,8 @@ describe('the 60-alarm batch limit', () => {
       dailyRhythmPlan: { ...plan, dayStartMin: 0 },
       dayTasks,
     }));
-    expect(alarms).toHaveLength(60);
-    expect(alarms.at(-1)?.id).toBe('wake_2026-01-02');
+    expect(alarms).toHaveLength(120);
+    expect(alarms.filter((a) => !a.id.startsWith('renewal_')).at(-1)?.id).toBe('wake_2026-01-02');
     expect(alarms.map((a) => a.triggerAtMs)).toEqual(alarms.map((a) => a.triggerAtMs).sort((x, y) => x - y));
   });
 });

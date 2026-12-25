@@ -114,6 +114,21 @@ final class ScheduleAdvancer {
                 && (name.isEmpty() || !name.equalsIgnoreCase(itemName(item.optString("title", ""))));
     }
 
+    /** The web layer's "open the app to renew" reminder: it rings, but is not a schedule item. */
+    private static boolean isRenewal(JSONObject item) {
+        return item.optString("id").startsWith("renewal_");
+    }
+
+    /**
+     * Card for a cache with no schedule item left: {kind, emoji, title, status}. Only a pending
+     * renewal reminder proves the cache is still current; otherwise it simply ran out.
+     */
+    static String[] idleCard(boolean renewalPending) {
+        return renewalPending
+                ? new String[] {"done", "✅", "أنجزت جدول اليوم", "يوم هادئ ومكتمل"}
+                : new String[] {"none", "🔄", "افتح التطبيق لتحديث تنبيهات اليوم", "انتهت التنبيهات المحفوظة"};
+    }
+
     private boolean updateFromCache(boolean statusPush) {
         LiveState state = service.state;
         try {
@@ -127,9 +142,12 @@ final class ScheduleAdvancer {
             JSONObject nextSchedItem = null;
             JSONObject afterSchedItem = null;
 
+            boolean renewalPending = false;
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject item = arr.optJSONObject(i);
-                if (item != null && triggerAt(item) > nowMs + 1_000L) upcoming.add(item);
+                if (item == null || triggerAt(item) <= nowMs + 1_000L) continue;
+                if (isRenewal(item)) renewalPending = true;
+                else upcoming.add(item);
             }
             upcoming.sort(Comparator.comparingLong(ScheduleAdvancer::triggerAt));
             JSONObject nextItem = upcoming.isEmpty() ? null : upcoming.get(0);
@@ -195,10 +213,11 @@ final class ScheduleAdvancer {
                 }
             } else if (!statusPush) {
                 state.liveTargetEpochMs = 0L;
-                state.liveTitle = "أنجزت جدول اليوم";
-                state.liveEmoji = "✅";
-                state.liveStatusLabel = "يوم هادئ ومكتمل";
-                state.liveKind = "done";
+                String[] idle = idleCard(renewalPending);
+                state.liveKind = idle[0];
+                state.liveEmoji = idle[1];
+                state.liveTitle = idle[2];
+                state.liveStatusLabel = idle[3];
                 state.liveDescription = "";
                 state.liveClockLabel = "";
                 state.liveNextUpSummary = "";

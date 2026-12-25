@@ -22,7 +22,7 @@ import java.util.function.Predicate;
 
 /** setAlarmClock scheduling: web batch, focus phase and reboot reschedule. */
 final class ExactAlarmScheduler {
-    private static final int MAX_BATCH_ITEMS = 60;
+    static final int MAX_BATCH_ITEMS = 120;
 
     private ExactAlarmScheduler() {
     }
