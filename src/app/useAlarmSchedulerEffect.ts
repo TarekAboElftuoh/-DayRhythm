@@ -9,6 +9,7 @@ import { removeQueuedAlerts } from './alertQueue';
 import { purgeStaleSlots } from './purgeStaleSlots';
 import { buildExactAlarmBatch, type BuildExactAlarmsInput } from './buildExactAlarms';
 import { buildAlarmHorizon } from './exactAlarms/nextDayAlarms';
+import { buildNativeMedRules } from './exactAlarms/nativeMedRules';
 import { buildPrayerSilenceWindows, buildSleepSilenceWindows } from './exactAlarms/prayerSilenceWindows';
 
 export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
@@ -27,6 +28,7 @@ export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
 export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void {
   const [resumeEpoch, setResumeEpoch] = useState(0);
   const previousHabitSlots = useRef<Omit<ReturnType<typeof buildExactAlarmBatch>, 'alarms'> | null>(null);
+  const lastMedRulesJsonRef = useRef('');
   const { lastScheduledAlarmsJsonRef } = p;
 
   // A synced PC batch may have replaced the phone's alarms while hidden: re-send on return.
@@ -36,6 +38,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     const onVisibilityChange = () => {
       if (document.visibilityState !== 'visible') return;
       lastScheduledAlarmsJsonRef.current = '';
+      lastMedRulesJsonRef.current = '';
       setResumeEpoch((n) => n + 1);
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -45,7 +48,8 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
   useEffect(() => {
     const androidBridge = getAndroidBridge();
 
-    const batch = buildExactAlarmBatch({ ...p, ...buildAlarmHorizon(p) });
+    const input = { ...p, ...buildAlarmHorizon(p) };
+    const batch = buildExactAlarmBatch(input);
     const { alarms, ...slotSchedule } = batch;
     const previous = previousHabitSlots.current;
     if (previous?.habitDate === batch.habitDate) {
@@ -72,6 +76,19 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
       sleepSilence: buildSleepSilenceWindows(p),
       quiet: { mode: p.quietMode, untilTs: p.quietUntilTs ?? 0 },
     });
+
+    // First, so Android knows which dates this batch covers. A failure here must never hold back the batch.
+    if (androidBridge?.syncMedicationRules) {
+      try {
+        const rules = buildNativeMedRules(input, alarms);
+        // Android wipes the rules on sign-out, so another account always sends its own again.
+        const sent = `${p.firebaseUser?.uid ?? ''}|${rules}`;
+        if (rules && sent !== lastMedRulesJsonRef.current) {
+          androidBridge.syncMedicationRules(rules);
+          lastMedRulesJsonRef.current = sent;
+        }
+      } catch { /* ignore */ }
+    }
 
     if (androidBridge?.scheduleExactAlarms && nativeBatchPayload !== p.lastScheduledAlarmsJsonRef.current) {
       try {

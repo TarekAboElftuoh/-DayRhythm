@@ -37,6 +37,10 @@ final class AccountDataWipe {
             }
             WidgetBoundaryScheduler.refreshAndRearm(app);
         });
+        // Left in place, these would keep renewing the old account's doses for ever.
+        step("medication rules", () -> {
+            synchronized (ExactAlarmScheduler.class) { NativeMedRuleStore.clear(app); }
+        });
         step("alerts", () -> ActiveAlertCloser.cancelAllActiveAlarms(app));
         // Snoozes keep their titles and return after a reboot. A snoozed prayer belongs to no account.
         step("snoozes", () -> SnoozeStore.cancelStaleSlots(app, id -> !id.startsWith("prayer_")));

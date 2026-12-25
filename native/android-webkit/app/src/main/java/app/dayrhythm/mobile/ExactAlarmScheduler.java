@@ -59,8 +59,21 @@ final class ExactAlarmScheduler {
         String cached = prefs.getString(KEY_CACHED_SCHEDULE, "");
         if (cached == null || cached.trim().isEmpty()) cached = prefs.getString("last_batch_raw", "");
         String restored = ScheduleZone.restore(prefs, cached, zoneChanged);
+        String renewed = NativeMedRuleStore.extend(context, restored, System.currentTimeMillis());
+        if (renewed != null) restored = renewed;
         if (restored != null && !restored.isEmpty()) scheduleBatchInternal(context, restored, true, null);
         restoredThisProcess = true;
+    }
+
+    /** Tops the cached schedule up to a week of doses from the stored rules. Usually a no-op after the first call of a day. */
+    static synchronized void renewMedications(Context context) {
+        try {
+            String cached = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE).getString(KEY_CACHED_SCHEDULE, "");
+            String renewed = NativeMedRuleStore.extend(context, cached, System.currentTimeMillis());
+            if (renewed != null) scheduleBatchInternal(context, renewed, true, null);
+        } catch (RuntimeException failure) {
+            android.util.Log.w("ExactAlarmScheduler", "Medication renewal failed", failure);
+        }
     }
 
     public static void scheduleBatchFromJson(Context context, String jsonArrayStr) {
@@ -116,6 +129,7 @@ final class ExactAlarmScheduler {
                 JSONArray merged = PcScheduleGate.mergePhonePrayers(context, arr, prevCached, nowMs, MAX_BATCH_ITEMS);
                 jsonArrayStr = wrapper == null ? merged.toString() : wrapper.put("alarms", merged).toString();
                 if (!rearm && jsonArrayStr.equals(prevBatch)) return;
+                NativeMedRuleStore.coverPcBatch(context, wrapper, merged);
                 SilencePolicy.reconcile(context, arr);
                 arr = merged;
             } else if (wrapper != null) {
@@ -204,32 +218,15 @@ final class ExactAlarmScheduler {
     }
 
     public static void scheduleSingleExactAlarm(
-            Context context,
-            int requestCode,
-            String alarmId,
-            String kind,
-            String title,
-            String body,
-            String medId,
-            String doseTime,
-            long triggerAtMs,
-            int snoozeMinutes
+            Context context, int requestCode, String alarmId, String kind, String title, String body,
+            String medId, String doseTime, long triggerAtMs, int snoozeMinutes
     ) {
         scheduleSingleExactAlarm(context, requestCode, alarmId, kind, title, body, medId, doseTime, triggerAtMs, snoozeMinutes, "");
     }
 
     public static void scheduleSingleExactAlarm(
-            Context context,
-            int requestCode,
-            String alarmId,
-            String kind,
-            String title,
-            String body,
-            String medId,
-            String doseTime,
-            long triggerAtMs,
-            int snoozeMinutes,
-            String fusionJson
+            Context context, int requestCode, String alarmId, String kind, String title, String body,
+            String medId, String doseTime, long triggerAtMs, int snoozeMinutes, String fusionJson
     ) {
         AlarmRegistration.register(context, requestCode, alarmId, kind, title, body, medId, doseTime,
                 triggerAtMs, snoozeMinutes, fusionJson);
