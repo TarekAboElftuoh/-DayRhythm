@@ -14,7 +14,27 @@ export type EntityRow = {
   server_seq: number | null;
 };
 
-export type ApplyResult = { accepted: true; serverSeq: number } | { accepted: false; winner: SpircFrame };
+/** A clock may run this far ahead of the server; anything later is treated as wrong. */
+export const MAX_CLOCK_SKEW_MS = 5 * 60_000;
+export const TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60_000;
+const PURGE_INTERVAL_MS = 60 * 60_000;
+/** lamport_seq holds plain ms (v1) or ms * 1000 + counter (v2 HLC). No real ms value gets near this. */
+const HLC_SCALE_MIN = 1e14;
+
+const lamportScale = (seq: number) => (seq >= HLC_SCALE_MIN ? 1000 : 1);
+/** Both scales on one axis, so a v1 write is comparable with a row that was stored on the v2 scale. */
+const lamportRank = (seq: number) => (seq >= HLC_SCALE_MIN ? seq : seq * 1000);
+const isFutureLamport = (seq: number, now: number) => seq >= (now + MAX_CLOCK_SKEW_MS + 1) * lamportScale(seq);
+
+/** A stamp from a clock running ahead becomes server time, so it cannot beat every later edit. */
+export function clampFutureStamps<T extends { lamportSeq: number; timestampMs: number }>(frame: T, now = Date.now()): T {
+  const lamportSeq = isFutureLamport(frame.lamportSeq, now) ? now * lamportScale(frame.lamportSeq) : frame.lamportSeq;
+  const timestampMs = frame.timestampMs > now + MAX_CLOCK_SKEW_MS ? now : frame.timestampMs;
+  if (lamportSeq === frame.lamportSeq && timestampMs === frame.timestampMs) return frame;
+  return { ...frame, lamportSeq, timestampMs };
+}
+
+export type ApplyResult = { accepted: true; serverSeq: number; frame: SpircFrame } | { accepted: false; winner: SpircFrame };
 
 export interface ImportEntityInput {
   entityId: string;
@@ -30,6 +50,7 @@ export interface ImportEntityInput {
 export class ClusterDoStorage {
   private ctx: DurableObjectState;
   private initialized = false;
+  private lastPurgeAt = 0;
 
   constructor(ctx: DurableObjectState) {
     this.ctx = ctx;
@@ -55,11 +76,14 @@ export class ClusterDoStorage {
       this.ctx.storage.sql.exec('UPDATE spirc_entities SET server_seq = rowid WHERE server_seq IS NULL');
     }
     this.ctx.storage.sql.exec('CREATE INDEX IF NOT EXISTS idx_spirc_server_seq ON spirc_entities(server_seq)');
+    this.ctx.storage.sql.exec(
+      'CREATE INDEX IF NOT EXISTS idx_spirc_tombstones ON spirc_entities(timestamp_ms) WHERE deleted = 1'
+    );
     this.initialized = true;
   }
 
   rowToFrame(r: EntityRow, opId: string, withSeq: boolean): SpircFrame {
-    return {
+    return clampFutureStamps({
       version: 1,
       action: r.deleted === 1 ? ACTION_DELETE_TOMBSTONE : ACTION_UPSERT,
       entityKind: r.entity_kind,
@@ -71,17 +95,36 @@ export class ClusterDoStorage {
       deleted: r.deleted === 1,
       payload: new Uint8Array(r.payload),
       ...(withSeq && r.server_seq ? { serverSeq: r.server_seq } : {}),
-    };
+    });
   }
 
-  applyFrame(frame: SpircFrame): ApplyResult {
-    if (!frame.entityId) return { accepted: true, serverSeq: 0 }; // Transient telemetry/dismiss without storage key
+  /**
+   * Drops deletions older than 90 days, at most once an hour. The newest row always stays: MAX(server_seq) is the
+   * sequence source, and reusing a number would hide a new row from every client that already passed it.
+   */
+  private purgeTombstones(now: number): void {
+    if (now - this.lastPurgeAt < PURGE_INTERVAL_MS) return;
+    this.lastPurgeAt = now;
+    this.ctx.storage.sql.exec(
+      `DELETE FROM spirc_entities WHERE deleted = 1 AND timestamp_ms < ?
+         AND server_seq < (SELECT MAX(server_seq) FROM spirc_entities)`,
+      now - TOMBSTONE_TTL_MS
+    );
+  }
+
+  /** Stores the frame if it wins. The returned frame carries the stamps that were stored: broadcast that one. */
+  applyFrame(incoming: SpircFrame): ApplyResult {
+    const now = Date.now();
+    const frame = clampFutureStamps(incoming, now);
+    if (!frame.entityId) return { accepted: true, serverSeq: 0, frame }; // Transient telemetry/dismiss without storage key
     const rows = [
       ...this.ctx.storage.sql.exec<EntityRow>(`SELECT * FROM spirc_entities WHERE entity_id = ?`, frame.entityId),
     ];
     if (rows.length > 0) {
       const existing = rows[0];
-      if (!lamportWins(existing.lamport_seq, existing.client_id, frame.lamportSeq, frame.clientId)) {
+      // A row stored before the clamp existed may sit in the future: it loses to any real edit.
+      const existingSeq = isFutureLamport(existing.lamport_seq, now) ? 0 : existing.lamport_seq;
+      if (!lamportWins(lamportRank(existingSeq), existing.client_id, lamportRank(frame.lamportSeq), frame.clientId)) {
         return { accepted: false, winner: this.rowToFrame(existing, frame.opId, true) };
       }
     }
@@ -108,7 +151,8 @@ export class ClusterDoStorage {
       frame.payload,
       next
     );
-    return { accepted: true, serverSeq: next };
+    this.purgeTombstones(now);
+    return { accepted: true, serverSeq: next, frame };
   }
 
   importEntities(entities: ImportEntityInput[]): number {
@@ -132,7 +176,12 @@ export class ClusterDoStorage {
     return imported;
   }
 
-  getCatchupRows(since: number): EntityRow[] {
+  getCatchupRows(cursor: number): EntityRow[] {
+    // A cursor above our newest row belongs to an earlier database: start over instead of sending nothing.
+    const [{ top }] = [
+      ...this.ctx.storage.sql.exec<{ top: number }>('SELECT COALESCE(MAX(server_seq), 0) AS top FROM spirc_entities'),
+    ];
+    const since = cursor > top ? 0 : cursor;
     return [
       ...this.ctx.storage.sql.exec<EntityRow>(
         `SELECT * FROM spirc_entities WHERE server_seq > ? ORDER BY server_seq ASC`,

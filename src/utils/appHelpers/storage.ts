@@ -79,7 +79,9 @@ const PERSONAL_KEYS = [
   'dayrhythm_firestore_updated_at_v1', // literal: useSunlightAndUiRefs imports this module
 ];
 
-const PERSONAL_KEY_PREFIXES = [OFFLINE_CAL_PREFIX, OFFLINE_TASKS_PREFIX, OFFLINE_GMAIL_PREFIX, 'dayrhythm_spirc_pending_ops_', AI_CONTEXT_PREFIX, AI_MODE_PREFIX];
+const PERSONAL_KEY_PREFIXES = [OFFLINE_CAL_PREFIX, OFFLINE_TASKS_PREFIX, OFFLINE_GMAIL_PREFIX, 'dayrhythm_spirc_pending_ops_',
+  'dayrhythm_spirc_last_server_seq_', // the rows behind the cursor are wiped, so the next sign-in must replay them
+  AI_CONTEXT_PREFIX, AI_MODE_PREFIX];
 /** Autosave of the core state; keeps `schemaVersion` and any field it doesn't own. */
 export function saveCoreStateSnapshot(snapshot: Record<string, unknown>): void {
   try {

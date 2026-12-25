@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { startNativeAccountAuth } from './useNativeAccountAuth';
+import { startNativeAccountAuth, startWindowsSpircToken } from './useNativeAccountAuth';
 
 type FakeUser = { uid: string; isAnonymous?: boolean; getIdToken: () => Promise<string> };
 const fake = vi.hoisted(() => ({
@@ -54,4 +54,16 @@ it('drops a token that arrives after the account left', async () => {
   leave();
   await settle();
   expect(calls).toEqual(['left']);
+});
+
+it('gives the Windows host each token of its own account only', async () => {
+  const sent: string[] = [];
+  fake.auth.currentUser = user('a');
+  const stop = startWindowsSpircToken((message) => void sent.push(message), 'a');
+  await settle();
+  expect(sent.map((m) => JSON.parse(m))).toEqual([{ type: 'sync-uid', uid: 'a', idToken: 'token-a' }]);
+  startWindowsSpircToken((message) => void sent.push(message), 'b');
+  await settle();
+  expect(sent).toHaveLength(1);
+  stop();
 });

@@ -3,7 +3,8 @@ import { handleWebSocketUpgrade, routeWebSocketMessage } from './doSessionRouter
 
 export interface Env {
   CLUSTER_DO: DurableObjectNamespace;
-  AUTH_TOKEN?: string;
+  /** Firebase project whose ID tokens are accepted (`[vars]` in wrangler.toml). */
+  FIREBASE_PROJECT_ID?: string;
 }
 
 export type { ApplyResult };
@@ -16,6 +17,7 @@ function selectWebSocketSubprotocol(request: Request): string | undefined {
   return undefined;
 }
 
+/** One account's room. Reached only through index.ts, which picks it from the verified token's uid. */
 export class ClusterDO implements DurableObject {
   private ctx: DurableObjectState;
   private storage: ClusterDoStorage;

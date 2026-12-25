@@ -2,6 +2,10 @@ name = "dayrhythm-spirc-broker"
 main = "src/index.ts"
 compatibility_date = "2025-04-01"
 
+# Public project id: ID tokens must be issued for it.
+[vars]
+FIREBASE_PROJECT_ID = "gen-lang-client-0625331922"
+
 [durable_objects]
 bindings = [
   { name = "CLUSTER_DO", class_name = "ClusterDO" }

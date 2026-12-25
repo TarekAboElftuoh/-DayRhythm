@@ -28,7 +28,7 @@ describe('sign-out', () => {
     const personal = [
       STORAGE_KEY, 'dayrhythm_google_offline_queue_v1', 'dr.dayTasks.v1', 'dr.dayTaskLists.v1', 'dr.dayTaskListsSeeded.v1',
       'dayrhythm_chat_offline_queue_v1', 'dayrhythm_medications_v1', 'dayrhythm_offline_tasks_v1_u1',
-      'dayrhythm_spirc_pending_ops_u1',
+      'dayrhythm_spirc_pending_ops_u1', 'dayrhythm_spirc_last_server_seq_v2_broker.test_u1',
     ];
     [...kept, ...personal].forEach((k) => store.set(k, 'x'));
     clearAllPersonalLocalStorage();

@@ -100,7 +100,7 @@ describe('entity ids + v2 codec', () => {
 
 describe('cluster v2: sendEntity / ACK / NACK / CATCHUP', () => {
   it('replays from zero for a new account projection even if a previous session consumed rows', () => {
-    mem.set('dayrhythm_spirc_last_server_seq_u1', '17');
+    mem.set('dayrhythm_spirc_last_server_seq_v2_x_u1', '17');
     const receive = vi.fn();
     const handle = connectSpircCluster('https://x', 'u1', 'cid-a', receive, true);
     last().open();
@@ -112,7 +112,7 @@ describe('cluster v2: sendEntity / ACK / NACK / CATCHUP', () => {
   });
 
   it('sends CATCHUP (not FULL_SYNC) with the persisted cursor and replays pending verbatim', () => {
-    mem.set('dayrhythm_spirc_last_server_seq_u1', '17');
+    mem.set('dayrhythm_spirc_last_server_seq_v2_x_u1', '17');
     const h = connectSpircCluster('https://x', 'u1', 'cid-a', () => {});
     expect(h.sendEntity('habit', 'h1', { id: 'h1', title: 'x' })).toBe(false); // offline → queued
     const ws = last();
@@ -196,19 +196,20 @@ describe('cluster v2: sendEntity / ACK / NACK / CATCHUP', () => {
     ws.receive({ entityId: 'habit:a', opId: 'catchup', lamportSeq: 11, serverSeq: 7, payload: json({ id: 'a' }) });
     ws.receive({ entityId: 'habit:b', opId: 'catchup', lamportSeq: 12, serverSeq: 8, payload: json({ id: 'b' }) });
     expect(got).toEqual(['water:2026-01-01', 'habit:a', 'habit:b']);
-    expect(mem.get('dayrhythm_spirc_last_server_seq_u1')).toBe('8');
+    expect(mem.get('dayrhythm_spirc_last_server_seq_v2_x_u1')).toBe('8');
     h.close();
   });
 
   it('own-client frames never reach the callback and cursor is scoped per uid', () => {
     const got: string[] = [];
+    mem.set('dayrhythm_spirc_last_server_seq_v2_x_u2', '1');
     const h = connectSpircCluster('https://x', 'u2', 'cid-a', (id) => got.push(id));
     const ws = last();
     ws.open();
     ws.receive({ entityId: 'habit:z', clientId: 'cid-a', opId: 'catchup', lamportSeq: 5, serverSeq: 3, payload: json({ id: 'z' }) });
     expect(got).toEqual([]);
-    expect(mem.get('dayrhythm_spirc_last_server_seq_u2')).toBe('3');
-    expect(mem.get('dayrhythm_spirc_last_server_seq_u1')).toBeUndefined();
+    expect(mem.get('dayrhythm_spirc_last_server_seq_v2_x_u2')).toBe('3');
+    expect(mem.get('dayrhythm_spirc_last_server_seq_v2_x_u1')).toBeUndefined();
     h.close();
   });
 

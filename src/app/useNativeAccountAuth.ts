@@ -54,14 +54,36 @@ export function startNativeAccountAuth(native: Pick<AndroidNativeBridge, 'setClo
   };
 }
 
+/** Gives the Windows host each new ID token for its background socket. The host keeps it in memory only. */
+export function startWindowsSpircToken(post: (message: string) => void, uid: string): () => void {
+  let closed = false;
+  const push = async () => {
+    const user = auth.currentUser;
+    if (user?.uid !== uid) return;
+    const idToken = await user.getIdToken().catch(() => '');
+    if (!closed && idToken && auth.currentUser?.uid === uid) post(JSON.stringify({ type: 'sync-uid', uid, idToken }));
+  };
+  void push();
+  const unsubscribe = auth.onIdTokenChanged(() => void push());
+  return () => {
+    closed = true;
+    unsubscribe();
+  };
+}
+
 export function useNativeAccountAuth(firebaseUser: User | null): void {
   const uid = firebaseUser && !firebaseUser.isAnonymous ? firebaseUser.uid : '';
   useEffect(() => {
-    try {
-      getWindowsWebView()?.postMessage?.(JSON.stringify({ type: 'sync-uid', uid }));
-    } catch {
-      // ignore WebView2 postMessage errors
-    }
+    const windowsHost = getWindowsWebView();
+    const postToWindows = (message: string) => {
+      try {
+        windowsHost?.postMessage?.(message);
+      } catch {
+        // ignore WebView2 postMessage errors
+      }
+    };
+    postToWindows(JSON.stringify({ type: 'sync-uid', uid }));
+    if (windowsHost && uid) return startWindowsSpircToken(postToWindows, uid);
     const native = getAndroidBridge();
     if (!native?.setCloudAuth || !uid) return;
     return startNativeAccountAuth(native, uid);

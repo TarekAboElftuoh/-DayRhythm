@@ -196,3 +196,6 @@ export function lamportWins(
   return incomingClientId > localClientId;
 }
 
+/** Signals that are delivered but never stored. */
+export const isTransient = (action: number, entityKind: number): boolean =>
+  action === SPIRC_ACTION.DISMISS_ALARM || action === SPIRC_ACTION.BATTERY_TELEMETRY || entityKind === SPIRC_ENTITY.ALARM;

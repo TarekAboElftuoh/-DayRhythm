@@ -22,7 +22,6 @@ namespace DayRhythm
         public int? CapsuleY { get; set; }
         public string FrameTheme { get; set; } = "amoled";
         public string SyncUid { get; set; } = "";
-        public string SpircAuthToken { get; set; } = "";
     }
 
     internal static class AppConfig
@@ -58,13 +57,6 @@ namespace DayRhythm
                 }
             }
             return "";
-        }
-
-        public static string GetSpircAuthToken(UserSettings settings)
-        {
-            string fromSettings = settings?.SpircAuthToken?.Trim() ?? "";
-            if (!string.IsNullOrEmpty(fromSettings)) return fromSettings;
-            return (Environment.GetEnvironmentVariable("SPIRC_AUTH_TOKEN") ?? "").Trim();
         }
 
         public static string GetDataDir()

@@ -1,7 +1,9 @@
+import { buildSpircWsProtocols, toWsUrl, type SpircAuthToken } from './wsAuth';
+
 export const SPIRC_PONG_TIMEOUT_MS = 5_000;
 export const SPIRC_MAX_BACKOFF_MS = 10_000;
-export const SPIRC_WS_SUBPROTOCOL = 'dayrhythm-spirc';
-export const SPIRC_AUTH_PROTOCOL_PREFIX = 'bearer.';
+/** A refused handshake forces a new token at most this often. */
+export const SPIRC_TOKEN_REFRESH_GAP_MS = 60 * 60_000;
 
 export interface SpircTransport {
   isOpen: () => boolean;
@@ -12,32 +14,10 @@ export interface SpircTransport {
 interface CreateSpircTransportOpts {
   workerBaseUrl: string;
   uid: string;
-  authToken?: string;
+  authToken?: SpircAuthToken;
   onOpen: () => void;
-  onBinary: (bytes: Uint8Array) => void;
-}
-
-export function buildSpircAuthHeaders(authToken?: string): Record<string, string> {
-  const token = (authToken ?? '').trim();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
-export function buildSpircWsProtocols(authToken?: string): string[] | undefined {
-  const token = (authToken ?? '').trim();
-  if (!token) return undefined;
-  return [SPIRC_WS_SUBPROTOCOL, `${SPIRC_AUTH_PROTOCOL_PREFIX}${encodeURIComponent(token)}`];
-}
-
-function toWsUrl(base: string, uid: string): string {
-  const clean = base.trim().replace(/\/+$/, '');
-  const wsProto = clean.startsWith('https://')
-    ? clean.replace(/^https:\/\//, 'wss://')
-    : clean.startsWith('http://')
-      ? clean.replace(/^http:\/\//, 'ws://')
-      : clean.startsWith('ws://') || clean.startsWith('wss://')
-        ? clean
-        : `wss://${clean}`;
-  return `${wsProto}/ws?uid=${encodeURIComponent(uid)}`;
+  /** `forwarded` = handed over by the native background socket, not received on this one. */
+  onBinary: (bytes: Uint8Array, forwarded?: boolean) => void;
 }
 
 /** Manages WebSocket connection, heartbeat ping/pong, exponential backoff, visibility/online resume, and native frame bridge. */
@@ -54,6 +34,9 @@ export function createSpircTransport({
   let retryTimer: number | null = null;
   let pingTimer: number | null = null;
   let pongTimeoutTimer: number | null = null;
+  let connectSeq = 0;
+  let refused = false;
+  let lastForcedRefreshAt = -Infinity;
 
   const clearHeartbeat = () => {
     if (pingTimer !== null) {
@@ -66,11 +49,41 @@ export function createSpircTransport({
     }
   };
 
+  const scheduleRetry = () => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (retryTimer !== null) window.clearTimeout(retryTimer);
+    const timer = window.setTimeout(() => {
+      if (retryTimer !== timer || ws !== null || closed) return;
+      retryTimer = null;
+      connect();
+    }, retryMs);
+    retryTimer = timer;
+    retryMs = Math.min(SPIRC_MAX_BACKOFF_MS, retryMs * 2);
+  };
+
   const connect = () => {
     if (closed || !workerBaseUrl || !uid) return;
+    if (typeof authToken !== 'function') {
+      openSocket(authToken);
+      return;
+    }
+    // Only the newest attempt may open a socket: a resume can overtake one still waiting for its token.
+    const attempt = ++connectSeq;
+    const force = refused && Date.now() - lastForcedRefreshAt >= SPIRC_TOKEN_REFRESH_GAP_MS;
+    if (force) lastForcedRefreshAt = Date.now();
+    void authToken(force).catch(() => null).then((token) => {
+      if (closed || attempt !== connectSeq || ws !== null) return;
+      if (token) openSocket(token);
+      else scheduleRetry();
+    });
+  };
+
+  const openSocket = (token?: string) => {
     try {
       const wsUrl = toWsUrl(workerBaseUrl, uid);
-      const protocols = buildSpircWsProtocols(authToken);
+      // A bearer token never travels over an unencrypted link.
+      const protocols = wsUrl.startsWith('wss://') ? buildSpircWsProtocols(token) : undefined;
+      let opened = false;
       const socket = protocols ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
       clearHeartbeat();
       ws = socket;
@@ -79,6 +92,8 @@ export function createSpircTransport({
       socket.onopen = () => {
         if (!isCurrent()) return;
         retryMs = 1500;
+        opened = true;
+        refused = false;
         clearHeartbeat();
         pingTimer = window.setInterval(() => {
           if (!isCurrent() || socket.readyState !== WebSocket.OPEN) return;
@@ -113,15 +128,9 @@ export function createSpircTransport({
         if (!isCurrent()) return;
         clearHeartbeat();
         ws = null;
-        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-          const timer = window.setTimeout(() => {
-            if (retryTimer !== timer || ws !== null || closed) return;
-            retryTimer = null;
-            connect();
-          }, retryMs);
-          retryTimer = timer;
-          retryMs = Math.min(SPIRC_MAX_BACKOFF_MS, retryMs * 2);
-        }
+        // The browser hides the 401: a close that never opened is the only sign of a refused token.
+        refused = !opened;
+        scheduleRetry();
       };
       socket.onerror = () => {
         if (!isCurrent()) return;
@@ -137,6 +146,7 @@ export function createSpircTransport({
   const resume = () => {
     if (closed) return;
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+    ws = null; // a socket stuck in CLOSING must not block the new one
     retryMs = 1500;
     if (retryTimer !== null) {
       window.clearTimeout(retryTimer);
@@ -164,7 +174,7 @@ export function createSpircTransport({
       const bin = atob(b64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      onBinary(bytes);
+      onBinary(bytes, true);
     } catch {
       // ignore malformed native frame
     }

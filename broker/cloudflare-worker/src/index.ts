@@ -1,21 +1,10 @@
 import { ClusterDO, Env } from './cluster_do';
+import { InvalidTokenError, verifyFirebaseIdToken } from './firebaseAuth';
 
 export { ClusterDO };
 
 const SPIRC_WS_SUBPROTOCOL = 'dayrhythm-spirc';
 const BEARER_PROTOCOL_PREFIX = 'bearer.';
-const encoder = new TextEncoder();
-
-export function timingSafeEqual(a: string, b: string): boolean {
-  const aBytes = encoder.encode(a);
-  const bBytes = encoder.encode(b);
-  const len = Math.max(aBytes.length, bBytes.length);
-  let diff = aBytes.length ^ bBytes.length;
-  for (let i = 0; i < len; i++) {
-    diff |= (aBytes[i] ?? 0) ^ (bBytes[i] ?? 0);
-  }
-  return diff === 0 && aBytes.length > 0;
-}
 
 export function extractBearerToken(request: Request): string {
   const auth = request.headers.get('Authorization')?.trim() ?? '';
@@ -39,14 +28,18 @@ export function extractBearerToken(request: Request): string {
   return '';
 }
 
-function resolveUid(url: URL): string | null {
-  const q = url.searchParams.get('uid');
-  if (q && q.trim()) return q.trim();
+/** Every uid the caller put in the URL. They select nothing: each must equal the verified one. */
+function claimedUids(url: URL): string[] {
+  const claimed = url.searchParams.getAll('uid').map((q) => q.trim()).filter(Boolean);
   const parts = url.pathname.split('/').filter(Boolean);
   if (parts.length >= 2 && (parts[0] === 'ws' || parts[0] === 'state')) {
-    return decodeURIComponent(parts[1]);
+    try {
+      claimed.push(decodeURIComponent(parts[1]));
+    } catch {
+      claimed.push(parts[1]);
+    }
   }
-  return null;
+  return claimed;
 }
 
 export default {
@@ -66,19 +59,20 @@ export default {
       return Response.json({ ok: true, service: 'dayrhythm-spirc-broker' });
     }
 
-    const expected = env.AUTH_TOKEN?.trim() ?? '';
-    if (!expected) {
-      return new Response('Broker auth not configured', { status: 403 });
-    }
+    const projectId = env.FIREBASE_PROJECT_ID?.trim() ?? '';
+    if (!projectId) return new Response('Broker auth not configured', { status: 500 });
 
-    const presented = extractBearerToken(request);
-    if (!presented || !timingSafeEqual(presented, expected)) {
-      return new Response('Unauthorized', { status: 401 });
+    let uid: string;
+    try {
+      uid = await verifyFirebaseIdToken(extractBearerToken(request), projectId);
+    } catch (err) {
+      // 503 lets clients retry; 401 tells them to wait for a new token.
+      return err instanceof InvalidTokenError
+        ? new Response('Unauthorized', { status: 401 })
+        : new Response('Token keys unavailable', { status: 503 });
     }
-
-    const uid = resolveUid(url);
-    if (!uid) {
-      return new Response('Missing uid query parameter', { status: 400 });
+    if (claimedUids(url).some((claimed) => claimed !== uid)) {
+      return new Response('Token does not match uid', { status: 403 });
     }
 
     const id = env.CLUSTER_DO.idFromName(uid);

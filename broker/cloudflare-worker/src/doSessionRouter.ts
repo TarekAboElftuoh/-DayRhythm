@@ -55,7 +55,7 @@ export function routeWebSocketMessage(
     frame.entityId === 'alarm_trigger' ||
     frame.action === ACTION_DISMISS_ALARM;
 
-  let liveServerSeq = 0;
+  let live = frame;
   if (!isTransientAlarm && (frame.action === ACTION_UPSERT || frame.action === ACTION_DELETE_TOMBSTONE)) {
     const result = storage.applyFrame(frame);
     if (!result.accepted) {
@@ -78,7 +78,7 @@ export function routeWebSocketMessage(
       }
       return;
     }
-    liveServerSeq = result.serverSeq;
+    live = { ...result.frame, serverSeq: result.serverSeq };
     if (frame.version >= 2) {
       ws.send(
         encodeSpircFrame({
@@ -106,7 +106,7 @@ export function routeWebSocketMessage(
     frame.action === ACTION_BATTERY_TELEMETRY
   ) {
     // Stored frames carry their server_seq so peers advance lastServerSeq live (no re-fetch on reconnect).
-    const out = liveServerSeq > 0 ? encodeSpircFrame({ ...frame, serverSeq: liveServerSeq }) : bytes;
+    const out = live.serverSeq && live !== frame ? encodeSpircFrame(live) : bytes;
     for (const peer of ctx.getWebSockets()) {
       if (peer !== ws) {
         try {

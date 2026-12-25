@@ -38,6 +38,7 @@ final class NetworkRecoveryWatcher {
             } catch (Exception e) {
                 Log.w(TAG, "cloud signal poll failed", e);
             }
+            if (!hasWs) service.spirc.retryAfterAuthStop();
             long nextDelay = hasWs ? 300_000L : (screenOn ? 30_000L : 120_000L);
             service.handler.postDelayed(this, nextDelay);
         }

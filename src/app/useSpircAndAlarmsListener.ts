@@ -21,6 +21,7 @@ import {
   SPIRC_ENTITY,
   type SpircClusterHandle,
 } from '../services/spircClient';
+import { getSpircAuthToken } from '../services/spircAuthToken';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { alertRef } from './nativeCard';
 import { addDismissedKeys, isOccurrenceDismissed } from './alarmOccurrenceGuard';
@@ -155,8 +156,8 @@ export function useSpircAndAlarmsListener(p: UseSpircAndAlarmsListenerParams): v
           if (isExtendedRemotePayload(patch)) p.applyOrDeferRef.current(patch);
         }, isCurrent);
       }
-    // A new cluster has no applied entity state. Resume from its in-memory cursor on reconnect.
-    }, true);
+    // Resume from the saved cursor. Until the account baseline is in, rows wait in memory, so the cursor is not saved.
+    }, false, (forceRefresh) => getSpircAuthToken(uid, workerUrl, forceRefresh), () => session.ready);
     p.spircClusterRef.current = handle;
     setActiveSpircHandle(handle);
     return () => {

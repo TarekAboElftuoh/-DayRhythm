@@ -97,6 +97,8 @@ namespace DayRhythm
                             else if (string.Equals(msgType, "sync-uid", StringComparison.OrdinalIgnoreCase))
                             {
                                 if (!TryReadSpircUid(doc.RootElement, out string uid)) return;
+                                if (doc.RootElement.TryGetProperty("idToken", out JsonElement tokenProp) && tokenProp.ValueKind == JsonValueKind.String)
+                                    _bgServices.SetSpircFirebaseToken(uid, tokenProp.GetString());
                                 if (!string.Equals(_settings.SyncUid, uid, StringComparison.Ordinal))
                                 {
                                     _settings.SyncUid = uid;

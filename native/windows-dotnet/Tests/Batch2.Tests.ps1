@@ -183,7 +183,6 @@ namespace DayRhythm
         internal static string GetDataDir() => DataDir;
         internal static string GetVersionString() => "1.0.0";
         internal static object LoadSettings() => null;
-        internal static string GetSpircAuthToken(object settings) => "";
     }
 
     internal static class SpircAlertFrames

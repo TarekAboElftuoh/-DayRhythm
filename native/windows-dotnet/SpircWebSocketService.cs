@@ -72,7 +72,7 @@ namespace DayRhythm
             return Math.Min(MaxBackoffMs, exp + jitter);
         }
 
-        private async Task RunPersistentWebSocketLoopAsync(Uri endpoint, string uid, bool canSendAlerts, string authToken, CancellationToken token)
+        private async Task RunPersistentWebSocketLoopAsync(Uri endpoint, string uid, bool canSendAlerts, string urlToken, CancellationToken token)
         {
             int attempt = 0;
             byte[] buffer = new byte[16384];
@@ -81,10 +81,9 @@ namespace DayRhythm
             while (!token.IsCancellationRequested)
             {
                 using var wakeup = LinkWakeup(token);
-                ClientWebSocket ws = new ClientWebSocket();
-                ws.Options.KeepAliveInterval = PingInterval;
-                if (!string.IsNullOrEmpty(authToken)) ws.Options.SetRequestHeader("Authorization", "Bearer " + authToken);
-
+                string authToken = NextSpircToken(endpoint, uid, urlToken);
+                if (authToken == null) { await WaitForSpircTokenAsync(wakeup.Token).ConfigureAwait(false); continue; }
+                ClientWebSocket ws = CreateSpircSocket(authToken);
                 lock (_recoveryLock)
                 {
                     if (_spircAccount == null || _spircAccount.Token != token || token.IsCancellationRequested) { ws.Dispose(); return; }
@@ -171,6 +170,7 @@ namespace DayRhythm
                 }
                 catch
                 {
+                    NoteSpircRefusal(ws, authToken);
                     if (!token.IsCancellationRequested) _onWsStatusChanged?.Invoke("جاري استعادة الاتصال...");
                 }
                 finally

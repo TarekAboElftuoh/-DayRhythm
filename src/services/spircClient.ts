@@ -8,4 +8,6 @@ export {
   buildSpircWsProtocols,
   SPIRC_AUTH_PROTOCOL_PREFIX,
   SPIRC_WS_SUBPROTOCOL,
-} from './spirc/wsTransport';
+  spircBrokerHost,
+  type SpircAuthToken,
+} from './spirc/wsAuth';

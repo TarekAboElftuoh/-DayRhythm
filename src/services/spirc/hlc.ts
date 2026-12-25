@@ -6,6 +6,10 @@
 
 export const HLC_LOGICAL_RANGE = 1000;
 export const OP_DEDUPE_CAPACITY = 500;
+/** A peer's clock may run this far ahead of ours; anything later is treated as a wrong clock. */
+export const MAX_CLOCK_SKEW_MS = 5 * 60_000;
+/** v1 frames carry plain ms, v2 carry a packed HLC. No real ms value gets near this. */
+const PACKED_HLC_MIN = 1e14;
 
 export function packHlc(wallMs: number, logical: number): number {
   return Math.floor(wallMs) * HLC_LOGICAL_RANGE + logical;
@@ -14,6 +18,20 @@ export function packHlc(wallMs: number, logical: number): number {
 export function unpackHlc(hlc: number): { wallMs: number; logical: number } {
   const wallMs = Math.floor(hlc / HLC_LOGICAL_RANGE);
   return { wallMs, logical: hlc - wallMs * HLC_LOGICAL_RANGE };
+}
+
+/**
+ * A remote stamp too far in the future becomes "now". The frame is still delivered, but it cannot drag our clock
+ * forward or outrank every later edit.
+ */
+export function clampFutureStamp(stamp: number, nowMs = Date.now()): number {
+  const scale = stamp >= PACKED_HLC_MIN ? HLC_LOGICAL_RANGE : 1;
+  return Math.floor(stamp / scale) > nowMs + MAX_CLOCK_SKEW_MS ? nowMs * scale : stamp;
+}
+
+/** Any stamp as plain ms, the v1 scale. Native frames can carry a packed HLC in a v1 field. */
+export function stampToMs(stamp: number): number {
+  return stamp >= PACKED_HLC_MIN ? Math.floor(stamp / HLC_LOGICAL_RANGE) : stamp;
 }
 
 /** LWW: true when incoming beats local. Ties on the HLC break by clientId (matches server lamportWins). */
@@ -50,7 +68,8 @@ export function createHlc(now: () => number = Date.now): HybridLogicalClock {
     },
     recv: (remoteHlc) => {
       const phys = now();
-      const r = unpackHlc(remoteHlc);
+      const remote = unpackHlc(remoteHlc);
+      const r = remote.wallMs > phys + MAX_CLOCK_SKEW_MS ? { wallMs: phys, logical: 0 } : remote;
       const maxWall = Math.max(wall, r.wallMs, phys);
       if (maxWall === wall && maxWall === r.wallMs) return advance(maxWall, Math.max(logical, r.logical) + 1);
       if (maxWall === wall) return advance(maxWall, logical + 1);

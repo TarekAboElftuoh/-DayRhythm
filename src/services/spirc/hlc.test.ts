@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   EntityVersionMap,
   HLC_LOGICAL_RANGE,
+  MAX_CLOCK_SKEW_MS,
   OpIdRing,
+  clampFutureStamp,
   createHlc,
   createOpId,
   hlcWins,
@@ -56,6 +58,32 @@ describe('HLC ordering', () => {
     const clock = createHlc(() => 9000);
     const local = clock.tick();
     expect(clock.recv(packHlc(10, 0))).toBeGreaterThan(local);
+  });
+});
+
+describe('future clock clamp', () => {
+  const now = 1_900_000_000_000;
+  const nextYear = now + 365 * 86_400_000;
+
+  it('keeps stamps up to 5 minutes ahead and pulls later ones back to now, on both scales', () => {
+    const edge = now + MAX_CLOCK_SKEW_MS;
+    expect(clampFutureStamp(edge, now)).toBe(edge);
+    expect(clampFutureStamp(edge + 1, now)).toBe(now);
+    expect(clampFutureStamp(packHlc(edge, 999), now)).toBe(packHlc(edge, 999));
+    expect(clampFutureStamp(packHlc(edge + 1, 0), now)).toBe(packHlc(now, 0));
+    expect(clampFutureStamp(packHlc(nextYear, 5), now)).toBe(packHlc(now, 0));
+  });
+
+  it('recv never adopts a clock set to next year', () => {
+    const clock = createHlc(() => now);
+    clock.recv(packHlc(nextYear, 0));
+    expect(unpackHlc(clock.tick()).wallMs).toBe(now);
+  });
+
+  it('a clamped frame loses to the next honest edit', () => {
+    const v = new EntityVersionMap();
+    v.accept('habit:1', clampFutureStamp(packHlc(nextYear, 0), now), 'bad');
+    expect(v.accept('habit:1', packHlc(now + 1, 0), 'good')).toBe(true);
   });
 });
 

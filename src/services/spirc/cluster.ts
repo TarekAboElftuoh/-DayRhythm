@@ -7,18 +7,16 @@ import {
   SPIRC_ENTITY_KIND_BY_NAME,
   buildEntityId,
   parseEntityId,
+  isTransient,
   textEncoder,
   textDecoder,
   type SpircEntityName,
 } from './codec';
 import { createApplyCursor } from './applyCursor';
-import { EntityVersionMap, OpIdRing, createHlc, createOpId } from './hlc';
+import { EntityVersionMap, OpIdRing, clampFutureStamp, createHlc, createOpId, stampToMs } from './hlc';
 import { createSpircQueueStore, type PendingEntityOp } from './pendingQueue';
-import {
-  createSpircTransport,
-  SPIRC_MAX_BACKOFF_MS,
-  SPIRC_PONG_TIMEOUT_MS,
-} from './wsTransport';
+import { spircBrokerHost, type SpircAuthToken } from './wsAuth';
+import { createSpircTransport, SPIRC_MAX_BACKOFF_MS, SPIRC_PONG_TIMEOUT_MS } from './wsTransport';
 
 export { SPIRC_MAX_BACKOFF_MS, SPIRC_PONG_TIMEOUT_MS, type PendingEntityOp };
 
@@ -33,26 +31,25 @@ export interface SpircClusterHandle {
   applyFailures: () => number;
 }
 
-/** Signals that are delivered but never stored. */
-const isTransient = (action: number, entityKind: number) =>
-  action === SPIRC_ACTION.DISMISS_ALARM || action === SPIRC_ACTION.BATTERY_TELEMETRY || entityKind === SPIRC_ENTITY.ALARM;
-
 export function connectSpircCluster(
   workerBaseUrl: string,
   uid: string,
   clientId: string,
   onRemoteState: (entityId: string, entityKind: number, payload: Record<string, unknown>, frame: SpircFrame) => void,
   replayFromStart = false,
-  authToken?: string,
+  authToken?: SpircAuthToken,
+  canSaveCursor?: () => boolean,
 ): SpircClusterHandle {
   let lamportSeq = Date.now();
   const hlc = createHlc();
   const versions = new EntityVersionMap();
   const opRing = new OpIdRing();
-  const store = createSpircQueueStore(uid, replayFromStart);
+  const store = createSpircQueueStore(uid, { brokerHost: spircBrokerHost(workerBaseUrl), replayFromStart, canSaveCursor });
+  /** Replaying from zero means this device has nothing yet, so its own earlier rows count too. */
+  const fromZero = store.getLastServerSeq() === 0;
   const cursor = createApplyCursor(store.advanceServerSeq);
   const isOwnEcho = (frame: SpircFrame) => frame.clientId === clientId &&
-    !(replayFromStart && (frame.opId === 'catchup' || frame.opId === 'sync_snapshot'));
+    !(fromZero && (frame.opId === 'catchup' || frame.opId === 'sync_snapshot'));
 
   const encodeOp = (op: PendingEntityOp): Uint8Array =>
     encodeSpircFrame({
@@ -91,7 +88,7 @@ export function connectSpircCluster(
   /** Non-entity frame: shared state (v1) or a transient signal. */
   const handleStateFrame = (frame: SpircFrame) => {
     if (isOwnEcho(frame)) return;
-    if (frame.lamportSeq > lamportSeq) lamportSeq = frame.lamportSeq;
+    lamportSeq = Math.max(lamportSeq, stampToMs(frame.lamportSeq));
     if (frame.payload.length > 0) {
       const parsed = JSON.parse(textDecoder.decode(frame.payload)) as Record<string, unknown>;
       if (!isTransient(frame.action, frame.entityKind)) {
@@ -115,9 +112,12 @@ export function connectSpircCluster(
   };
 
   /** Decode + dispatch one binary Spirc frame (own socket, or bytes forwarded by the native background service). */
-  const processBinary = (buf: Uint8Array) => {
+  const processBinary = (buf: Uint8Array, forwarded = false) => {
     try {
-      const frame = decodeSpircFrame(buf);
+      const raw = decodeSpircFrame(buf);
+      const frame = { ...raw, lamportSeq: clampFutureStamp(raw.lamportSeq) };
+      // The native socket can be ahead of ours: its rows apply, but only our own catch-up moves the cursor.
+      if (forwarded) frame.serverSeq = undefined;
       // v2 control frames go before the self-echo filter (ACK/NACK carry our own clientId).
       if (frame.action === SPIRC_ACTION.ACK) {
         store.ackOp(frame.entityId, frame.opId);
@@ -126,7 +126,7 @@ export function connectSpircCluster(
       if (frame.action === SPIRC_ACTION.NACK) {
         const winner = frame.payload.length > 0 ? decodeSpircFrame(frame.payload) : null;
         // Un-ACKed until the winner applies: the replayed op earns the NACK again.
-        if (!winner || applyGuarded(winner, () => handleEntityFrame({ ...winner, opId: 'nack' }, true))) {
+        if (!winner || applyGuarded(winner, () => handleEntityFrame({ ...winner, lamportSeq: clampFutureStamp(winner.lamportSeq), opId: 'nack' }, true))) {
           store.ackOp(frame.entityId, frame.opId);
         }
         return;

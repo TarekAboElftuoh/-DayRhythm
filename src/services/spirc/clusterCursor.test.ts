@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SPIRC_ACTION, encodeSpircFrame, textEncoder, type SpircFrame } from './codec';
+import { SPIRC_ACTION, SPIRC_ENTITY, decodeSpircFrame, encodeSpircFrame, textEncoder, type SpircFrame } from './codec';
 import { connectSpircCluster } from './cluster';
 import { MAX_APPLY_ATTEMPTS } from './applyCursor';
 
@@ -14,7 +14,7 @@ class MockWs {
   onmessage: ((ev: { data: ArrayBuffer }) => void) | null = null;
   onerror: unknown = null;
   constructor(public url: string) { MockWs.instances.push(this); }
-  send() {}
+  send(_data?: ArrayBuffer) {}
   close() { this.readyState = 3; this.onclose?.(); }
   receive(frame: Partial<SpircFrame>) {
     const bytes = encodeSpircFrame({
@@ -26,7 +26,7 @@ class MockWs {
 }
 
 const mem = new Map<string, string>();
-const cursor = () => Number(mem.get('dayrhythm_spirc_last_server_seq_uid') ?? 0);
+const cursor = () => Number(mem.get('dayrhythm_spirc_last_server_seq_v2_w.test_uid') ?? 0);
 const b = { entityId: 'habit:b', opId: 'op-b', lamportSeq: 2000 };
 
 beforeEach(() => {
@@ -55,6 +55,16 @@ function connect() {
   const handle = connectSpircCluster('https://w.test', 'uid', 'me', apply);
   return { apply, handle, ws: MockWs.instances[0] };
 }
+
+it('never writes shared state on the HLC scale after a native frame carried one', () => {
+  const { handle, ws } = connect();
+  const sent: Uint8Array[] = [];
+  ws.readyState = 1;
+  ws.send = (data?: ArrayBuffer) => { if (data) sent.push(new Uint8Array(data)); };
+  ws.receive({ version: 1, action: SPIRC_ACTION.BATTERY_TELEMETRY, entityId: 'phone_battery', lamportSeq: Date.now() * 1000 + 7 });
+  handle.sendJsonState('state_v3', SPIRC_ENTITY.STATE_V3, SPIRC_ACTION.UPSERT, { a: 1 });
+  expect(decodeSpircFrame(sent[0]).lamportSeq).toBeLessThan(1e14);
+});
 
 describe('spirc cursor advances only after apply', () => {
   it('advances on success', () => {

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Net.WebSockets;
 using System.Text.Json;
 using System.Threading;
@@ -18,6 +19,9 @@ namespace DayRhythm
         private ClientWebSocket _activeWs;
         private string _activeSpircUid;
         private bool _canSendSpircAlerts;
+        // Firebase ID token from the signed-in page. Kept in memory only: it opens the whole account.
+        private (string Uid, string Token) _firebaseToken;
+        private string _refusedToken;
         private long? _lastPhoneFrameAt;
 
         internal void SetSpircAccount(string configuredUrl, string uid)
@@ -43,6 +47,52 @@ namespace DayRhythm
                     ? "غير مفعّلة (لا يوجد حساب)" : "رابط المزامنة غير صالح");
         }
 
+        /** The page sends a token at sign-in and after every renewal. An open socket is left alone. */
+        internal void SetSpircFirebaseToken(string uid, string token)
+        {
+            if (_disposed || string.IsNullOrEmpty(uid) || string.IsNullOrWhiteSpace(token)) return;
+            lock (_recoveryLock)
+            {
+                if (_firebaseToken == (uid, token)) return;
+                _firebaseToken = (uid, token);
+                if (_activeWs?.State == WebSocketState.Open && _activeSpircUid == uid) return;
+            }
+            SignalWsWakeup();
+        }
+
+        private static bool IsOwnBroker(Uri endpoint) =>
+            endpoint.Scheme == "wss" && string.Equals(endpoint.Host, new Uri(DefaultSpircEndpoint).Host, StringComparison.OrdinalIgnoreCase);
+
+        /** Null = no usable token yet: wait for the page to send one instead of dialing. */
+        private string NextSpircToken(Uri endpoint, string uid, string urlToken)
+        {
+            if (!IsOwnBroker(endpoint)) return urlToken == _refusedToken ? null : urlToken;
+            lock (_recoveryLock)
+                return _firebaseToken.Uid == uid && _firebaseToken.Token != _refusedToken ? _firebaseToken.Token : null;
+        }
+
+        private static ClientWebSocket CreateSpircSocket(string authToken)
+        {
+            var ws = new ClientWebSocket();
+            ws.Options.KeepAliveInterval = PingInterval;
+            ws.Options.CollectHttpResponseDetails = true;
+            if (!string.IsNullOrEmpty(authToken)) ws.Options.SetRequestHeader("Authorization", "Bearer " + authToken);
+            return ws;
+        }
+
+        /** 401/403: the same token is not sent again. */
+        private void NoteSpircRefusal(ClientWebSocket ws, string authToken)
+        {
+            if (ws.HttpStatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) _refusedToken = authToken;
+        }
+
+        private async Task WaitForSpircTokenAsync(CancellationToken wakeup)
+        {
+            _onWsStatusChanged?.Invoke("المزامنة عبر السحابة");
+            try { await Task.Delay(Timeout.Infinite, wakeup).ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+        }
+
         private static (Uri Endpoint, string Uid, bool CanSendAlerts, string AuthToken)? ResolveSpircConnection(string configuredUrl, string uid)
         {
             bool hasAccount = !string.IsNullOrEmpty(uid);
@@ -64,9 +114,7 @@ namespace DayRhythm
                 uid = query["uid"];
                 if (!string.IsNullOrEmpty(tokenFromQuery)) builder.Query = query.ToString();
             }
-            string configuredToken = AppConfig.GetSpircAuthToken(AppConfig.LoadSettings());
-            string authToken = !string.IsNullOrEmpty(configuredToken) ? configuredToken : tokenFromQuery;
-            return (builder.Uri, uid, hasAccount && endpoint.Scheme == "wss", authToken);
+            return (builder.Uri, uid, hasAccount && endpoint.Scheme == "wss", tokenFromQuery);
         }
 
         private void ForwardSpircFrame(ClientWebSocket ws, string uid, Uri endpoint, MemoryStream frame)

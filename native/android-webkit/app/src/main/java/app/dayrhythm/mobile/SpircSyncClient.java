@@ -1,11 +1,10 @@
 package app.dayrhythm.mobile;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import java.io.IOException;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
 
@@ -16,66 +15,38 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import okio.ByteString;
 
-/** Background Spirc WebSocket: connection, heartbeat watchdog and exponential-backoff reconnect. */
+/**
+ * Background Spirc WebSocket: Firebase-token connect and exponential-backoff reconnect. OkHttp's protocol ping is
+ * the only heartbeat: a missing pong ends in onFailure.
+ */
 final class SpircSyncClient {
     private static final String TAG = DayRhythmSyncService.TAG;
-    private static final String DEFAULT_SPIRC_BROKER_WSS = "wss://dayrhythm-spirc-broker.tarek13us.workers.dev";
-    private static final String KEY_SPIRC_AUTH_TOKEN = "spirc_auth_token";
     private static final long BASE_BACKOFF_MS = 1500L;
     private static final long MAX_BACKOFF_MS = 45000L;
-    private static final long PING_INTERVAL_MS = 20000L;
-    private static final long PONG_TIMEOUT_MS = 10000L;
+    private static final long PING_INTERVAL_SECONDS = 30L;
 
     private final DayRhythmSyncService service;
     private final SpircFrameDispatcher dispatcher;
+    private final SpircAuthGate authGate = new SpircAuthGate();
     private final Random jitterRandom = new Random();
 
     private OkHttpClient wsClient;
     volatile WebSocket activeWebSocket;
     private volatile String connectedWsUrl = "";
     private int backoffAttempt = 0;
+    /** Bumped by every teardown, so a token that arrives late cannot open an outdated socket. */
+    private int connectAttempt = 0;
 
     private final Runnable wsReconnectRunnable = this::connect;
-
-    private final Runnable pongWatchdogRunnable;
-    private final Runnable heartbeatPingRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (service.isDestroyed) return;
-            WebSocket ws = activeWebSocket;
-            if (ws == null) return;
-            boolean sent = false;
-            try {
-                sent = ws.send("ping");
-            } catch (Exception e) {
-                Log.w(TAG, "ws ping failed", e);
-            }
-            if (!sent) {
-                teardown("ping_send_failed");
-                scheduleReconnect();
-                return;
-            }
-            service.handler.removeCallbacks(pongWatchdogRunnable);
-            service.handler.postDelayed(pongWatchdogRunnable, PONG_TIMEOUT_MS);
-            service.handler.postDelayed(this, PING_INTERVAL_MS);
-        }
-    };
 
     SpircSyncClient(DayRhythmSyncService service) {
         this.service = service;
         this.dispatcher = new SpircFrameDispatcher(service);
-        this.pongWatchdogRunnable = () -> {
-            if (service.isDestroyed) return;
-            teardown("pong_timeout");
-            service.state.syncSubtitle = "استعادة الاتصال التلقائي...";
-            service.notifications.refresh();
-            scheduleReconnect();
-        };
     }
 
     void initClient() {
         wsClient = new OkHttpClient.Builder()
-                .pingInterval(25, TimeUnit.SECONDS)
+                .pingInterval(PING_INTERVAL_SECONDS, TimeUnit.SECONDS)
                 .connectTimeout(10, TimeUnit.SECONDS)
                 .readTimeout(0, TimeUnit.MILLISECONDS)
                 .retryOnConnectionFailure(true)
@@ -83,7 +54,7 @@ final class SpircSyncClient {
     }
 
     void reconnectIfStale() {
-        String targetUrl = resolveSyncWsUrl();
+        String targetUrl = SpircEndpoint.resolve(service);
         if (activeWebSocket == null || !targetUrl.equals(connectedWsUrl)) {
             connect();
         }
@@ -96,15 +67,17 @@ final class SpircSyncClient {
         connect();
     }
 
+    /** The broker refused our token earlier: connect only if a different one is available by now. */
+    void retryAfterAuthStop() {
+        if (authGate.isStopped() && activeWebSocket == null) connect();
+    }
+
     void clearTimers() {
         service.handler.removeCallbacks(wsReconnectRunnable);
-        service.handler.removeCallbacks(heartbeatPingRunnable);
-        service.handler.removeCallbacks(pongWatchdogRunnable);
     }
 
     void teardown(String reason) {
-        service.handler.removeCallbacks(heartbeatPingRunnable);
-        service.handler.removeCallbacks(pongWatchdogRunnable);
+        connectAttempt++;
         connectedWsUrl = "";
         WebSocket ws = activeWebSocket;
         activeWebSocket = null;
@@ -122,53 +95,56 @@ final class SpircSyncClient {
         return Math.min(MAX_BACKOFF_MS, exp + jitter);
     }
 
-    private String resolveSyncWsUrl() {
-        SharedPreferences prefs = service.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
-        String saved = prefs.getString(MainActivity.KEY_REMOTE_WS_URL, BuildConfig.REMOTE_WS_URL);
-        String uid = CloudSignalClient.getSavedUid(service);
-        String base = saved != null ? saved.trim() : "";
-        if (base.isEmpty() || (!base.startsWith("ws://") && !base.startsWith("wss://"))) {
-            if (uid != null && !uid.isEmpty()) {
-                return DEFAULT_SPIRC_BROKER_WSS + "/ws?uid=" + Uri.encode(uid);
-            }
-            return "";
-        }
-        if (uid != null && !uid.isEmpty() && !base.contains("uid=")) {
-            return base + (base.contains("?") ? "&" : "?") + "uid=" + Uri.encode(uid);
-        }
-        return base;
-    }
-
     void connect() {
         if (service.isDestroyed || wsClient == null) return;
-        String wsUrl = resolveSyncWsUrl();
-        if (wsUrl.isEmpty() || (!wsUrl.startsWith("ws://") && !wsUrl.startsWith("wss://"))) {
+        String wsUrl = SpircEndpoint.resolve(service);
+        clearTimers();
+        teardown("replace_stale_socket");
+        if (wsUrl.isEmpty()) {
+            authGate.open();
             service.state.syncSubtitle = "المزامنة غير مفعّلة · سجّل الدخول";
             service.notifications.refresh();
             return;
         }
 
-        clearTimers();
-        teardown("replace_stale_socket");
-        connectedWsUrl = wsUrl;
-        String uid = Uri.parse(wsUrl).getQueryParameter("uid");
-        SharedPreferences prefs = service.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
-        String authToken = prefs.getString(KEY_SPIRC_AUTH_TOKEN, "");
-        Uri parsedUri = Uri.parse(wsUrl);
-        String queryToken = parsedUri.getQueryParameter("token");
-        if (queryToken != null && !queryToken.trim().isEmpty()) {
-            if (authToken == null || authToken.trim().isEmpty()) authToken = queryToken.trim();
-            Uri.Builder stripped = parsedUri.buildUpon().clearQuery();
-            for (String key : parsedUri.getQueryParameterNames()) {
-                if (!"token".equals(key)) stripped.appendQueryParameter(key, parsedUri.getQueryParameter(key));
+        if (!SpircEndpoint.isOwnBroker(wsUrl)) {
+            openSocket(wsUrl, SpircEndpoint.withoutToken(wsUrl), Uri.parse(wsUrl).getQueryParameter("token"));
+            return;
+        }
+
+        final int attempt = connectAttempt;
+        CloudSignalClient.EXEC.execute(() -> {
+            String token = null;
+            boolean networkError = false;
+            try {
+                token = SpircEndpoint.freshIdToken(service);
+            } catch (IOException e) {
+                networkError = true;
+            } catch (Exception e) {
+                Log.w(TAG, "no Firebase token for spirc: " + e.getMessage());
             }
-            wsUrl = stripped.build().toString();
-        }
-        final String finalWsUrl = wsUrl;
-        Request.Builder reqBuilder = new Request.Builder().url(finalWsUrl);
-        if (authToken != null && !authToken.trim().isEmpty()) {
-            reqBuilder.header("Authorization", "Bearer " + authToken.trim());
-        }
+            final String idToken = token;
+            final boolean retryLater = networkError;
+            service.handler.post(() -> {
+                if (service.isDestroyed || attempt != connectAttempt) return;
+                if (retryLater) {
+                    scheduleReconnect();
+                } else if (idToken == null) {
+                    authGate.refuse(wsUrl, null);
+                } else {
+                    openSocket(wsUrl, wsUrl, idToken);
+                }
+            });
+        });
+    }
+
+    /** `sourceUrl` is the configured address (for the staleness check), `wsUrl` the one to dial. */
+    private void openSocket(String sourceUrl, String wsUrl, String token) {
+        if (!authGate.allows(wsUrl, token)) return;
+        connectedWsUrl = sourceUrl;
+        String uid = Uri.parse(wsUrl).getQueryParameter("uid");
+        Request.Builder reqBuilder = new Request.Builder().url(wsUrl);
+        if (token != null && !token.trim().isEmpty()) reqBuilder.header("Authorization", "Bearer " + token.trim());
         Request request = reqBuilder.build();
         WebSocket ws = wsClient.newWebSocket(request, new WebSocketListener() {
             @Override
@@ -177,10 +153,9 @@ final class SpircSyncClient {
                     if (service.isDestroyed || activeWebSocket != webSocket) return;
                     boolean recoveredFromDrop = backoffAttempt > 0;
                     backoffAttempt = 0;
+                    authGate.open();
                     service.state.syncSubtitle = "متصل لحظياً مع الكمبيوتر";
                     service.notifications.refresh();
-                    service.handler.removeCallbacks(heartbeatPingRunnable);
-                    service.handler.postDelayed(heartbeatPingRunnable, PING_INTERVAL_MS);
                     if (recoveredFromDrop) service.network.broadcastNetworkRecovered();
                     service.battery.rebroadcastLastTelemetry();
                 });
@@ -190,11 +165,9 @@ final class SpircSyncClient {
             public void onMessage(@NonNull WebSocket webSocket, @NonNull ByteString bytes) {
                 byte[] raw = bytes.toByteArray();
                 SpircWireCodec.SpircFrame frame = SpircWireCodec.decodeFrame(raw);
-                final String effectiveWsUrl = finalWsUrl;
                 service.handler.post(() -> {
                     if (service.isDestroyed || activeWebSocket != webSocket) return;
-                    service.handler.removeCallbacks(pongWatchdogRunnable);
-                    dispatcher.onBinaryFrame(frame, raw, uid, effectiveWsUrl);
+                    dispatcher.onBinaryFrame(frame, raw, uid, wsUrl);
                 });
             }
 
@@ -202,7 +175,6 @@ final class SpircSyncClient {
             public void onMessage(@NonNull WebSocket webSocket, @NonNull String text) {
                 service.handler.post(() -> {
                     if (service.isDestroyed || activeWebSocket != webSocket) return;
-                    service.handler.removeCallbacks(pongWatchdogRunnable);
                     dispatcher.onTextMessage(text);
                 });
             }
@@ -218,9 +190,17 @@ final class SpircSyncClient {
 
             @Override
             public void onFailure(@NonNull WebSocket webSocket, @NonNull Throwable t, Response response) {
+                final boolean authFailure = response != null && SpircAuthGate.isAuthFailure(response.code());
                 service.handler.post(() -> {
                     if (service.isDestroyed || activeWebSocket != webSocket) return;
                     teardown("socket_failure");
+                    if (authFailure) {
+                        // Waiting does not fix a refused token. Firestore polling keeps the signals coming.
+                        authGate.refuse(wsUrl, token);
+                        service.state.syncSubtitle = "المزامنة عبر السحابة";
+                        service.notifications.refresh();
+                        return;
+                    }
                     service.state.syncSubtitle = "استعادة الاتصال تلقائياً...";
                     service.notifications.refresh();
                     scheduleReconnect();
