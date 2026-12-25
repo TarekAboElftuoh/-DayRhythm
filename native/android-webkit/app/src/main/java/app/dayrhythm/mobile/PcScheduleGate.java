@@ -57,27 +57,43 @@ final class PcScheduleGate {
         if (prefs(context).getLong(KEY_LOCAL, 0L) == 0L) return incoming;
 
         // A local batch without its device-owned slots is authoritative too.
+        return merge(new JSONArray(cachedJson), incoming, phoneOwnsHabits(context), nowMs, maxItems);
+    }
+
+    static JSONArray merge(JSONArray cached, JSONArray incoming, boolean habits, long nowMs, int maxItems) {
         Map<String, JSONObject> selected = new LinkedHashMap<>();
-        JSONArray cached = new JSONArray(cachedJson);
-        boolean habits = phoneOwnsHabits(context);
-        appendUpcoming(selected, cached, true, habits, nowMs, maxItems);
-        appendUpcoming(selected, incoming, false, habits, nowMs, maxItems);
+        for (int pass = 0; pass < PASSES; pass++) {
+            appendUpcoming(selected, cached, true, habits, pass, nowMs, maxItems);
+            appendUpcoming(selected, incoming, false, habits, pass, nowMs, maxItems);
+        }
         List<JSONObject> merged = new ArrayList<>(selected.values());
         merged.sort(Comparator.comparingLong(item -> item.optLong("triggerAtMs")));
         return new JSONArray(merged);
     }
 
+    static final int PASSES = 3;
+    static final int SKIP = -1;
+
+    /**
+     * Filling order under the alarm cap: the PC's doses, wake-ups and renewal reminder, then the phone's
+     * own slots, then the rest of the PC batch. SKIP: the other side owns this slot.
+     */
+    static int mergePass(String id, String kind, boolean fromPhone, boolean habits) {
+        boolean phoneOwnsSlot = "prayer".equals(kind)
+                || (habits && ("habit".equals(kind) || id.startsWith("sunlight_")));
+        if (fromPhone != phoneOwnsSlot) return SKIP;
+        if (fromPhone) return 1;
+        return "medication".equals(kind) || id.startsWith("wake_") || id.startsWith("suhoor_")
+                || id.startsWith("renewal_") ? 0 : 2;
+    }
+
     private static void appendUpcoming(Map<String, JSONObject> output, JSONArray alarms, boolean phone,
-            boolean habits, long nowMs, int maxItems) {
+            boolean habits, int pass, long nowMs, int maxItems) {
         for (int i = 0; i < alarms.length() && output.size() < maxItems; i++) {
             JSONObject item = alarms.optJSONObject(i);
             if (item == null || item.optLong("triggerAtMs") <= nowMs) continue;
-            String kind = item.optString("kind");
-            boolean phoneOwnsSlot = "prayer".equals(kind) || (habits
-                    && ("habit".equals(kind) || item.optString("id").startsWith("sunlight_")));
-            if (phone == phoneOwnsSlot) {
-                output.putIfAbsent(item.optString("id", "alarm_" + i), item);
-            }
+            String id = item.optString("id", "alarm_" + i);
+            if (mergePass(id, item.optString("kind"), phone, habits) == pass) output.putIfAbsent(id, item);
         }
     }
 
