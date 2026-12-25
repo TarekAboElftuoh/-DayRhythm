@@ -28,6 +28,8 @@ export interface ApplyRemoteCtx {
   persistentAlertRef: React.MutableRefObject<ActiveAlertRef | null>;
   seenSyncOpIdsRef: React.MutableRefObject<Set<string>>;
   localWriteLockUntilRef: React.MutableRefObject<number>;
+  /** Whose unsynced edits must survive this apply. */
+  accountUid?: string;
   appSettingsRef: React.MutableRefObject<AppSyncSettings>;
   phoneChargeLimitRef: React.MutableRefObject<number>;
   quietModeRef: React.MutableRefObject<QuietModeType>;
@@ -130,7 +132,11 @@ function applyRemoteDismiss(remote: SyncedRhythmPayload, ctx: ApplyRemoteCtx): v
 }
 
 function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: SyncedRhythmPayload, ctx: ApplyRemoteCtx): void {
-  if (remote.appSettings && Date.now() >= ctx.localWriteLockUntilRef.current) {
+  // An update with a time already carries this device's pending edits (keepPendingEdits). Skipping it would
+  // leave old values on screen for good, and the next edit would send them back.
+  const settingsLocked = Date.now() < ctx.localWriteLockUntilRef.current
+    && !(ctx.accountUid && (remote as { updatedAtMs?: number }).updatedAtMs);
+  if (remote.appSettings && !settingsLocked) {
     const a = sanitizeAppSyncSettings(remote.appSettings);
     if (a) {
       const merged: AppSyncSettings = { ...ctx.appSettingsRef.current, ...a };
@@ -213,7 +219,7 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
   }
   if (remote.lifeProfile) {
     const cleanProfile = sanitizeLifeProfile({ ...profileWaveOneFields(ctx.lifeProfileRef.current), ...migratedRemote.lifeProfile });
-    if (JSON.stringify(cleanProfile) !== JSON.stringify(ctx.lifeProfileRef.current) && Date.now() >= ctx.localWriteLockUntilRef.current) {
+    if (JSON.stringify(cleanProfile) !== JSON.stringify(ctx.lifeProfileRef.current) && !settingsLocked) {
       ctx.lifeProfileRef.current = cleanProfile;
       ctx.setLifeProfile(cleanProfile);
       try {

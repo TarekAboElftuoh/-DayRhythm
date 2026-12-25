@@ -25,7 +25,8 @@ import { useApplyRemoteAndLanSync, type UseApplyRemoteAndLanSyncParams } from '.
 import { useCloudSyncHandlers, type UseCloudSyncHandlersParams } from './useCloudSettingsWriter';
 import { useInitialCloudSettingsLoader, type UseInitialCloudSettingsLoaderParams } from './useInitialCloudSettingsLoader';
 import { sanitizeCreativeActivityItem } from '../firebase/creativeSanitizers';
-import { confirmSettingsWrite, markListsApplied, noteKnownSettings, overlaySettingsOutbox, rebaseOnCloud, recordSettingsEdit } from './settingsOutbox';
+import { confirmSettingsWrite, markListsApplied, noteKnownSettings, overlaySettingsOutbox, recordSettingsEdit } from './settingsOutbox';
+import { rebaseOnCloud } from './settingsRebase';
 
 const ref = <T,>(current: T) => ({ current });
 const memory = (id: string, ruleText = id): MemoryItem => ({ id, category: 'general', ruleText, source: 'user' });

@@ -1,6 +1,6 @@
 import { doc, FieldPath, runTransaction, serverTimestamp, setDoc, writeBatch, type SetOptions } from 'firebase/firestore';
 import { db } from '../../firebase/core';
-import { hasSharedLists, rebaseOnCloud } from '../../app/settingsOutbox';
+import { hasSharedFields, rebaseOnCloud } from '../../app/settingsRebase';
 import { toCloudPayload } from '../../utils/localOnlyPrefs';
 import { reportProfilePayloadSize } from './profileSizeTelemetry';
 import type { UserSettingsPayload } from './types';
@@ -66,8 +66,8 @@ export async function saveCloudUserSettings(
       }
     };
     const write = async (): Promise<void> => {
-      if (hasSharedLists(payload)) {
-        // Read and write as one step. It fails while unreachable, so the SDK never holds an old list to send later.
+      if (hasSharedFields(payload)) {
+        // Read and write as one step. It fails while unreachable, so the SDK never holds an old copy to send later.
         await runTransaction(db, async (transaction) => {
           const cloud = await transaction.get(ref);
           putAll(transaction, rebaseOnCloud(uid, payload, cloud.data() ?? {}));
