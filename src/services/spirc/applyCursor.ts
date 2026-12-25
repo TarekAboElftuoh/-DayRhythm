@@ -4,7 +4,8 @@
 export const MAX_APPLY_ATTEMPTS = 3;
 
 export function createApplyCursor(advance: (seq: number) => void) {
-  const held = new Map<string, { seq: number; attempts: number }>();
+  /** `seq` = oldest failed row (the floor), `last` = newest failed row. */
+  const held = new Map<string, { seq: number; last: number; attempts: number }>();
   let highestApplied = 0;
   let failures = 0;
 
@@ -30,13 +31,15 @@ export function createApplyCursor(advance: (seq: number) => void) {
       failures += 1;
       if (!seq) return false;
       const hold = held.get(entityId);
-      const attempts = hold?.seq === seq ? hold.attempts + 1 : 1;
+      // A row at or below `last` is a redelivery; a newer row keeps the count it inherits.
+      const attempts = !hold ? 1 : hold.attempts + (seq <= hold.last ? 1 : 0);
+      const last = Math.max(seq, hold?.last ?? 0);
       if (attempts >= MAX_APPLY_ATTEMPTS) {
         held.delete(entityId);
-        applied(entityId, seq);
+        applied(entityId, last);
         return true;
       }
-      if (!hold || seq <= hold.seq) held.set(entityId, { seq, attempts });
+      held.set(entityId, { seq: Math.min(seq, hold?.seq ?? seq), last, attempts });
       move();
       return false;
     },

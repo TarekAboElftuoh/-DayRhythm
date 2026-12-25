@@ -93,6 +93,14 @@ describe('spirc cursor advances only after apply', () => {
     expect(cursor()).toBe(9);
   });
 
+  it('releases the hold when a newer row for the same entity also keeps failing', () => {
+    const { apply, ws } = connect();
+    apply.mockImplementation(() => { throw new Error('apply'); });
+    ws.receive({ serverSeq: 5 });
+    for (let i = 0; i < MAX_APPLY_ATTEMPTS; i += 1) ws.receive({ serverSeq: 9, lamportSeq: 1001, opId: 'op-a2' });
+    expect(cursor()).toBe(9);
+  });
+
   it('gives up on a frame that keeps failing', () => {
     const { apply, handle, ws } = connect();
     apply.mockImplementation(() => { throw new Error('apply'); });
