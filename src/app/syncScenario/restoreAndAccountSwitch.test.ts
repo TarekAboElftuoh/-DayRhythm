@@ -15,7 +15,7 @@ import { PRE_RESTORE_SNAPSHOT_KEY } from '../../utils/appHelpers/storage';
 import { account } from './fakeAccount';
 import { cloud } from './fakeFirestore';
 import {
-  advance, endScenario, launchApp, memory, names, profilePath, rules, signIn, START, startScenario,
+  advance, endScenario, goOffline, goOnline, launchApp, memory, names, profilePath, rules, signIn, START, startScenario,
 } from './launchApp';
 
 beforeEach(startScenario);
@@ -85,6 +85,7 @@ describe('changing accounts', () => {
     memories: [memory(`${who}-m`, `${who} rule`)], creativeActivities: [{ id: `${who}-c`, name: `${who} activity` }],
     medications: [med(`${who}-med`, '08:00')], medicationsUpdatedAt: START - 60_000, updatedAtMs: START - 60_000,
   });
+  const onDisk = (text: string) => Object.keys(localStorage).filter((k) => localStorage.getItem(k)?.includes(text));
   const mentions = (value: unknown, who: string) => JSON.stringify(value).includes(who);
   function twoAccounts(a: string, b: string) {
     cloud.remoteWrite(profilePath(a), accountDoc(a));
@@ -172,5 +173,42 @@ describe('changing accounts', () => {
     await advance(5_000);
     expect(mentions(shown(app), 'adam')).toBe(false);
     expect(rules(cloud.get(profilePath('adam')).memories)).toEqual(['adam rule']);
+    expect(onDisk('adam rule')).toEqual([]);
+  });
+
+  it('signing out right after an edit uploads it first and leaves nothing on disk', async () => {
+    twoAccounts('amir', 'unused');
+    const app = launchApp();
+    await signIn('amir');
+    await advance(2_000);
+    await app.do((a) => a.handleAddMemory({ category: 'general', ruleText: 'amir last rule' }));
+    expect(rules(cloud.get(profilePath('amir')).memories)).toEqual(['amir rule']); // still waiting in the queue
+    await app.do((a) => a.handleGoogleSignOut());
+    expect(rules(cloud.get(profilePath('amir')).memories)).toEqual(['amir last rule', 'amir rule']);
+    expect(onDisk('amir last rule')).toEqual([]);
+    expect(onDisk('amir rule')).toEqual([]);
+  });
+
+  it('signing out offline keeps only the unsaved edit and uploads it at the next sign-in', async () => {
+    twoAccounts('asma', 'unused');
+    const app = launchApp();
+    await signIn('asma');
+    await advance(2_000);
+    await goOffline();
+    await app.do((a) => a.handleAddMemory({ category: 'general', ruleText: 'asma offline rule' }));
+    await app.do((a) => a.handleGoogleSignOut());
+    expect(onDisk('asma offline rule')).toEqual(['dayrhythm_settings_outbox_v1:asma']);
+    expect(onDisk('asma rule')).toEqual([]);
+    expect(app.now.toastMessage).toContain('لم تصل للسحابة');
+    app.close();
+
+    const again = launchApp();
+    await goOnline();
+    await signIn('asma');
+    await advance(5_000);
+    expect(rules(again.now.memories)).toEqual(['asma offline rule', 'asma rule']);
+    expect(rules(cloud.get(profilePath('asma')).memories)).toEqual(['asma offline rule', 'asma rule']);
+    await again.do((a) => a.handleGoogleSignOut());
+    expect(onDisk('asma')).toEqual(['dayrhythm_account_uid_v1']); // the id only: it stops prefs from seeding another account
   });
 });

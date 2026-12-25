@@ -1,5 +1,7 @@
 import { removeQueuedAlerts } from './alertQueue';
 import { isUpdateBusy } from './bridgePayloads';
+import type { AccountHydrationRef } from './accountHydration';
+import { clearSettingsOutboxes, uploadBeforeSignOut } from './signOutCleanup';
 import { runAppUpdateCheck } from './runAppUpdateCheck';
 import { useCallback, useEffect } from 'react';
 import type React from 'react';
@@ -32,6 +34,9 @@ import { buildInitialHydrationHistory } from '../utils/appHelpers/hydration';
 import { clearAllPersonalLocalStorage, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
 
 export interface UseUpdatesAndSignOutParams {
+  account: AccountHydrationRef;
+  /** Holds a write the burst limiter has not passed on yet. */
+  pendingBurstPatchRef: React.MutableRefObject<object | null>;
   activeTimeZone: string;
   hasHydratedRemoteRef: React.MutableRefObject<boolean>;
   hasHydratedCloudChatRef: React.MutableRefObject<boolean>;
@@ -130,8 +135,11 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
   }, [p.refreshWorkspace, p.setAuthUser, p.setIsLoggingIn, p.setNeedsAuth, p.setUseOfflineDemo, p.showToast]);
 
   const handleGoogleSignOut = useCallback(async () => {
+    const session = p.account.current;
+    const saved = !p.pendingBurstPatchRef.current && await uploadBeforeSignOut(session);
     await signOutGoogleCalendar();
     clearAllPersonalLocalStorage();
+    const editsKept = clearSettingsOutboxes(saved && session ? session.uid : null);
     p.hasHydratedRemoteRef.current = false;
     p.hasHydratedCloudChatRef.current = false;
     p.syncedChatTextByIdRef.current.clear();
@@ -163,7 +171,8 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
     p.setPersistentAlert(null);
     p.setStreaks({ dailyCommitmentDays: 0, dailyCommitmentDoneToday: false, waterTargetDays: 0, waterTargetDoneToday: false });
     p.setHydrationHistory(buildInitialHydrationHistory(10, p.activeTimeZone));
-    p.showToast('تم تسجيل الخروج ومسح بياناتك من هذا الجهاز ✓', 'success');
+    if (editsKept) p.showToast('تم تسجيل الخروج. بقيت على هذا الجهاز تعديلات لم تصل للسحابة، وستُرفع عند دخولك بالحساب نفسه.', 'warning');
+    else p.showToast('تم تسجيل الخروج ومسح بياناتك من هذا الجهاز ✓', 'success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.activeTimeZone, p.showToast]);
 

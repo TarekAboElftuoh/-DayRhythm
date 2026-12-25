@@ -78,6 +78,8 @@ export function useAppController() {
   } = ha;
 
   const { handleCheckAppUpdates, handleGoogleSignIn, handleGoogleSignOut } = useUpdatesAndSignOut({
+    account: b.account,
+    pendingBurstPatchRef: b.pendingBurstPatchRef,
     activeTimeZone,
     hasHydratedRemoteRef: b.hasHydratedRemoteRef,
     hasHydratedCloudChatRef: sw.hasHydratedCloudChatRef,
