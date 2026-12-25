@@ -2,6 +2,10 @@ import React, { useRef, useState } from 'react';
 import { TriangleAlert, Check, Cloud, Download, ExternalLink, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
 import { getDriveApiStatus } from '../../services/googleDriveStorage';
 import { SyncDiagnosticsButton } from './SyncDiagnosticsButton';
+import { RestoreConfirmCard, describeBackup } from './RestoreConfirmCard';
+import { SaveStatusLine } from './SaveStatusLine';
+import { checkBackupFile } from '../../hooks/backupExportHelper';
+import type { RestoreMode } from '../../hooks/backupRestoreMerge';
 
 export const CloudBackupSection: React.FC<{
   calendarConnected: boolean;
@@ -9,7 +13,7 @@ export const CloudBackupSection: React.FC<{
   onSyncGoogleDriveNow?: () => Promise<boolean>;
   isSyncingGoogleDrive: boolean;
   onExportBackupJson?: () => boolean | Promise<boolean> | void;
-  onImportBackupJson?: (rawText: string) => Promise<{ ok: boolean; summaryAr: string }>;
+  onImportBackupJson?: (rawText: string, mode?: RestoreMode) => Promise<{ ok: boolean; summaryAr: string }>;
 }> = ({
   calendarConnected,
   googleDriveSynced,
@@ -34,35 +38,22 @@ export const CloudBackupSection: React.FC<{
     const reader = new FileReader();
     reader.onload = () => {
       const rawText = typeof reader.result === 'string' ? reader.result : '';
-      try {
-        const parsed = JSON.parse(rawText) as Record<string, unknown>;
-        if (!parsed || typeof parsed !== 'object' || parsed.app !== 'DayRhythm') {
-          setBackupStatus({ tone: 'error', text: 'الملف غير صالح — اختر نسخة احتياطية من «إيقاع اليوم»' });
-          setPendingRestoreFile(null);
-          return;
-        }
-        const medsCount = Array.isArray(parsed.medications) ? parsed.medications.length : 0;
-        const memCount = Array.isArray(parsed.memories) ? parsed.memories.length : 0;
-        const actsCount = Array.isArray(parsed.creativeActivities) ? parsed.creativeActivities.length : 0;
-        const exportedAt = typeof parsed.exportedAtIso === 'string' ? parsed.exportedAtIso.slice(0, 10) : 'غير محدد';
-        setPendingRestoreFile({
-          fileName: file.name,
-          rawText,
-          previewSummary: `التاريخ: ${exportedAt} · ${medsCount} علاجات · ${memCount} ذاكرة · ${actsCount} نشاط + الإعدادات والماء`,
-        });
-      } catch {
-        setBackupStatus({ tone: 'error', text: 'تعذر قراءة ملف JSON — تحقق من سلامة النسخة الاحتياطية' });
+      const check = checkBackupFile(rawText);
+      if (!check.ok) {
+        setBackupStatus({ tone: 'error', text: check.reasonAr });
         setPendingRestoreFile(null);
+        return;
       }
+      setPendingRestoreFile({ fileName: file.name, rawText, previewSummary: describeBackup(check.payload) });
     };
     reader.readAsText(file);
   };
 
-  const handleConfirmRestoreBackup = async () => {
+  const handleConfirmRestoreBackup = async (mode: RestoreMode) => {
     if (!pendingRestoreFile || !onImportBackupJson) return;
     setIsRestoringBackup(true);
     try {
-      const res = await onImportBackupJson(pendingRestoreFile.rawText);
+      const res = await onImportBackupJson(pendingRestoreFile.rawText, mode);
       setBackupStatus({ tone: res.ok ? 'ok' : 'error', text: res.summaryAr.replace(/[✓.]+$/g, '').trim() });
       if (res.ok) setPendingRestoreFile(null);
     } finally {
@@ -122,6 +113,7 @@ export const CloudBackupSection: React.FC<{
             )}
           </div>
         </div>
+        <SaveStatusLine />
         {driveSyncNotice && (
           <div className="dr-phone-meta text-xs text-ink bg-[var(--bg-surface)] border border-[var(--dr-aqua)]/30 rounded-xl p-3 space-y-2">
             <p className="flex items-start gap-2"><TriangleAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-700" /><span>{driveSyncNotice}</span></p>
@@ -186,18 +178,14 @@ export const CloudBackupSection: React.FC<{
           </div>
 
           {pendingRestoreFile && (
-            <div className="rounded-xl border border-amber-400/45 bg-amber-500/10 p-3 space-y-2">
-              <div className="dr-phone-body text-xs font-semibold text-amber-200 sun:text-amber-800">
-                تأكيد استرجاع: <bdi dir="ltr">{pendingRestoreFile.fileName}</bdi>
-              </div>
-              <div className="dr-phone-meta text-xs text-ink leading-relaxed">{pendingRestoreFile.previewSummary}</div>
-              <div className="flex items-center justify-end gap-2">
-                <button type="button" onClick={() => setPendingRestoreFile(null)} className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-hairline dr-phone-meta text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer transition-colors">إلغاء</button>
-                <button type="button" disabled={isRestoringBackup} onClick={() => void handleConfirmRestoreBackup()} className="dr-press min-h-[44px] px-4 py-2 rounded-xl bg-amber-400 text-on-accent dr-phone-meta text-xs font-semibold hover:bg-amber-300 disabled:opacity-50 cursor-pointer transition-colors">
-                  {isRestoringBackup ? 'جارٍ الاسترجاع...' : 'تأكيد الاسترجاع والمزامنة'}
-                </button>
-              </div>
-            </div>
+            <RestoreConfirmCard
+              key={pendingRestoreFile.fileName}
+              fileName={pendingRestoreFile.fileName}
+              preview={pendingRestoreFile.previewSummary}
+              busy={isRestoringBackup}
+              onCancel={() => setPendingRestoreFile(null)}
+              onConfirm={(mode) => void handleConfirmRestoreBackup(mode)}
+            />
           )}
 
           {backupStatus && (

@@ -6,22 +6,20 @@ import type {
 } from '../types/dayrhythm';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
-import {
-  type OnePlusDeviceSettings, sanitizeCreativeActivityItem, sanitizeDeviceSettings,
-  sanitizeMemoryItem, sanitizeUiPrefs, type SyncedRhythmPayload,
-} from '../firebase';
-import { sanitizeLifeProfile } from '../app/sanitizers';
-import { recordMedicationRestore, restoreHabits, restoreMedications } from './backupRestoreMerge';
+import type { OnePlusDeviceSettings, SyncedRhythmPayload } from '../firebase';
+import { recordMedicationRestore, type RestoreMode } from './backupRestoreMerge';
+import { buildRestoreResult, restoreSummaryAr } from './backupRestoreResult';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
-import { CAPSULE_PREFS_STORAGE_KEY, rollOverHydrationHistoryIfNeeded } from '../utils/appHelpers';
+import { dayCupIds } from '../engines/hydration/hydrationDays';
+import { omitUndefined } from '../services/cloudState/saveCloudUserSettings';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
+import { CAPSULE_PREFS_STORAGE_KEY, PRE_RESTORE_SNAPSHOT_KEY } from '../utils/appHelpers/storage';
 
-import { bumpHabitsUpdatedAt } from '../utils/deletedHabits';
+import { addDeletedHabitIds, bumpHabitsUpdatedAt } from '../utils/deletedHabits';
 import { TRAVEL_STATE_STORAGE_KEY } from '../app/coreStorage';
 import { saveCompleted } from '../utils/completedStore';
 import {
-  downloadBackupJsonFile, importDayTasksFromBackup, readBackupJsonPayload,
-  sanitizeImportedCompletedOverrides, sanitizeImportedPomodoro,
-  sanitizeImportedStreaks, sanitizeImportedTravelState,
+  buildBackupJsonPayload, checkBackupFile, downloadBackupJsonFile, importDayTasksFromBackup,
 } from './backupExportHelper';
 
 export interface UseBackupActionsParams {
@@ -38,7 +36,10 @@ export interface UseBackupActionsParams {
   localWriteLockUntilRef: MutableRefObject<number>;
   medications: MedicationItem[];
   memories: MemoryItem[];
-  pushFullCloudBackupImmediately: () => Promise<boolean>;
+  pushFullCloudBackupImmediately: (
+    customToken?: string,
+    overrides?: Partial<FullDayRhythmCloudBackup> & { travelState?: TravelState },
+  ) => Promise<boolean>;
   pushToTasksVaultImmediately: (overrides?: Partial<SyncedRhythmPayload>) => Promise<void>;
   quietMode: QuietModeType;
   selectedLogoId: string;
@@ -66,13 +67,13 @@ export interface UseBackupActionsParams {
 
 export function useBackupActions(params: UseBackupActionsParams) {
   const {
-    activeTimeZone, adhanOverrideSilent, capsulePrefs, creativeActivities, habits = [],
-    deviceSettings, firebaseUser, firestoreSynced, hydrationHistory, lifeProfile,
+    activeTimeZone, capsulePrefs, creativeActivities, habits = [],
+    deviceSettings, hydrationHistory, lifeProfile,
     localWriteLockUntilRef, medications, memories, pushFullCloudBackupImmediately,
-    pushToTasksVaultImmediately, quietMode, selectedLogoId, setCapsulePrefs,
+    pushToTasksVaultImmediately, selectedLogoId, setCapsulePrefs,
     setCreativeActivities, setHabits, setDeviceSettings, setHydrationHistory,
     setLifeProfile, setMedications, setMemories, setSelectedLogoId, setStreaks,
-    showToast, streaks, surfaceTheme, targetCups, travelState, setTravelState,
+    showToast, streaks, targetCups, travelState, setTravelState,
     completedOverrides, setCompletedOverrides, pomodoro, setPomodoro,
   } = params;
 
@@ -97,136 +98,111 @@ export function useBackupActions(params: UseBackupActionsParams) {
   ]);
 
   const handleImportBackupJson = useCallback(
-    async (rawText: string): Promise<{ ok: boolean; summaryAr: string }> => {
+    async (rawText: string, mode: RestoreMode = 'merge'): Promise<{ ok: boolean; summaryAr: string }> => {
       try {
-        const parsed = readBackupJsonPayload(rawText);
-        if (!parsed) {
+        const file = checkBackupFile(rawText);
+        if (!file.ok) return { ok: false, summaryAr: file.reasonAr };
+        const parsed = file.payload;
+        const local = {
+          activeTimeZone, lifeProfile, deviceSettings, medications, memories, creativeActivities, habits,
+          hydrationHistory, streaks, travelState, completedOverrides, selectedLogoId, capsulePrefs,
+        };
+        const next = buildRestoreResult(parsed, local, mode);
+        try {
+          window.localStorage.setItem(PRE_RESTORE_SNAPSHOT_KEY, JSON.stringify(buildBackupJsonPayload({
+            ...local, todayIso: next.todayIso, pomodoro,
+          })));
+        } catch {
           return {
             ok: false,
-            summaryAr: 'الملف غير صالح — تأكد أنه ملف نسخة احتياطية مُصدّر من «إيقاع اليوم».',
+            summaryAr: 'لم يبدأ الاسترجاع: تعذر حفظ نسخة أمان من بياناتك الحالية (مساحة التخزين).',
           };
         }
-        const nextProfile = parsed.lifeProfile
-          ? {
-              ...sanitizeLifeProfile(parsed.lifeProfile as Partial<LifeProfile>),
-              currentTimeZone: lifeProfile.currentTimeZone || activeTimeZone,
-              currentLat: lifeProfile.currentLat,
-              currentLng: lifeProfile.currentLng,
-              currentCityName: lifeProfile.currentCityName,
-              locationSource: lifeProfile.locationSource,
-            }
-          : lifeProfile;
-        const nextDevice = parsed.deviceSettings
-          ? sanitizeDeviceSettings(parsed.deviceSettings as Partial<OnePlusDeviceSettings>)
-          : deviceSettings;
-        const restoreTz = nextProfile.currentTimeZone || activeTimeZone;
-        const restoreTodayIso = getDateIsoInTimeZone(restoreTz);
-        const nextMeds = restoreMedications(medications, parsed.medications, restoreTodayIso);
-        const nextMems = Array.isArray(parsed.memories)
-          ? parsed.memories
-              .filter((m): m is Partial<MemoryItem> => Boolean(m && typeof m === 'object'))
-              .map((m) => sanitizeMemoryItem(m))
-          : memories;
-        const nextCreative = Array.isArray(parsed.creativeActivities)
-          ? parsed.creativeActivities
-              .filter((a): a is Partial<CreativeActivityItem> => Boolean(a && typeof a === 'object'))
-              .map((a) => sanitizeCreativeActivityItem(a))
-          : creativeActivities;
-        const nextHabits = restoreHabits(habits, parsed.habits);
-        const nextUi: UiPrefs =
-          (parsed.uiPrefs ? sanitizeUiPrefs(parsed.uiPrefs as Partial<UiPrefs>) : undefined) ?? {
-            selectedLogoId,
-            capsuleOrientation: capsulePrefs.orientation,
-            capsuleSize: capsulePrefs.size,
-          };
-        const nextStreaks = sanitizeImportedStreaks(parsed.streaks, streaks);
-        const nextTravel = sanitizeImportedTravelState(parsed.travelState, travelState);
-        const nextCompleted = sanitizeImportedCompletedOverrides(parsed.completedOverrides, completedOverrides);
-        const rolledHydration = Array.isArray(parsed.hydrationHistory) && parsed.hydrationHistory.length === 7
-          ? rollOverHydrationHistoryIfNeeded(parsed.hydrationHistory as HydrationDayLog[], targetCups, restoreTz)
-          : hydrationHistory;
-        const nextHydration = rolledHydration.map((day) => {
-          const localDay = hydrationHistory.find((d) => d.dateKey === day.dateKey);
-          if (!localDay || day.dateKey !== restoreTodayIso) return day;
-          const slots = day.slots.map((v, i) => Boolean(v || localDay.slots[i]));
-          return { ...day, slots, cupsLogged: Math.max(day.cupsLogged, localDay.cupsLogged, slots.filter(Boolean).length) };
-        });
-        const nextPomodoro = sanitizeImportedPomodoro(parsed.pomodoro);
         localWriteLockUntilRef.current = Date.now() + 800;
-        if (nextPomodoro) setPomodoro?.(nextPomodoro);
-        setLifeProfile(nextProfile);
-        setDeviceSettings(nextDevice);
-        if (Array.isArray(parsed.medications)) recordMedicationRestore(nextMeds);
-        setMedications(nextMeds);
-        setMemories(nextMems);
-        importDayTasksFromBackup(parsed);
-        setCreativeActivities(nextCreative);
-        if (Array.isArray(parsed.habits)) bumpHabitsUpdatedAt();
-        setHabits?.(nextHabits);
-        setStreaks(nextStreaks);
-        if (parsed.travelState && nextTravel) setTravelState?.(nextTravel);
-        if (parsed.completedOverrides && nextCompleted) {
-          const saved = saveCompleted({ ...nextCompleted, ...(completedOverrides ?? {}) }, restoreTodayIso).map;
-          setCompletedOverrides?.(saved);
-        }
-        setHydrationHistory(nextHydration);
-        if (nextUi.selectedLogoId) setSelectedLogoId(nextUi.selectedLogoId);
-        const nextCapsule = {
-          orientation: nextUi.capsuleOrientation ?? capsulePrefs.orientation,
-          size: nextUi.capsuleSize ?? capsulePrefs.size,
-        };
-        setCapsulePrefs(nextCapsule);
 
+        if (next.pomodoro) setPomodoro?.(next.pomodoro);
+        if (next.lifeProfile) setLifeProfile(next.lifeProfile);
+        if (next.deviceSettings) setDeviceSettings(next.deviceSettings);
+        if (next.medications) {
+          recordMedicationRestore(next.medications, next.removedMedicationIds);
+          setMedications(next.medications);
+        }
+        if (next.memories) setMemories(next.memories);
+        importDayTasksFromBackup(mode === 'replace' ? parsed : { ...parsed, uiPrefs: undefined });
+        if (next.creativeActivities) setCreativeActivities(next.creativeActivities);
+        if (next.habits) {
+          addDeletedHabitIds(next.removedHabitIds);
+          bumpHabitsUpdatedAt();
+          setHabits?.(next.habits);
+        }
+        if (next.streaks) setStreaks(next.streaks);
+        if (next.travelState) setTravelState?.(next.travelState);
+        const nextCompleted = next.completedOverrides
+          && saveCompleted(next.completedOverrides, next.todayIso).map;
+        if (nextCompleted) setCompletedOverrides?.(nextCompleted);
+        if (next.hydrationHistory) setHydrationHistory(next.hydrationHistory);
+        const nextLogo = next.uiPrefs?.selectedLogoId;
+        if (nextLogo) setSelectedLogoId(nextLogo);
+        if (next.capsulePrefs) setCapsulePrefs(next.capsulePrefs);
         try {
-          if (nextUi.selectedLogoId) window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, nextUi.selectedLogoId);
-          window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(nextCapsule));
-          if (parsed.travelState && nextTravel) window.localStorage.setItem(TRAVEL_STATE_STORAGE_KEY, JSON.stringify(nextTravel));
+          if (nextLogo) window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, nextLogo);
+          if (next.capsulePrefs) window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(next.capsulePrefs));
+          if (next.travelState) window.localStorage.setItem(TRAVEL_STATE_STORAGE_KEY, JSON.stringify(next.travelState));
         } catch {
           // ignore storage errors
         }
-        const todayEntry = nextHydration[nextHydration.length - 1];
-        void pushToTasksVaultImmediately({
-          hydrationDateKey: restoreTodayIso,
-          cupsLogged: todayEntry?.cupsLogged ?? 0,
-          targetCups: todayEntry?.targetCups ?? targetCups,
-          hydrationWeeklyCounts: nextHydration.map((d) => d.cupsLogged),
-          dailyCommitmentDays: nextStreaks.dailyCommitmentDays,
-          dailyCommitmentDoneToday: nextStreaks.dailyCommitmentDoneToday,
-          quietMode,
-          adhanOverrideSilent,
-          surfaceTheme,
-          deviceSettings: nextDevice,
-          lifeProfile: nextProfile,
-          medications: nextMeds,
-          creativeActivities: nextCreative,
-          habits: nextHabits,
-          memories: nextMems,
-          uiPrefs: nextUi,
-          ...(parsed.travelState && nextTravel ? { travelState: nextTravel } : {}),
-          ...(parsed.completedOverrides && nextCompleted ? { completedOverrides: nextCompleted } : {}),
-        });
-        void pushFullCloudBackupImmediately();
 
-        const summaryAr = `تم استرجاع النسخة الاحتياطية ✓ (${nextMeds.length} علاج · ${nextMems.length} قاعدة ذاكرة · ${nextCreative.length} نشاط إبداعي)`;
+        const today = next.hydrationHistory?.[next.hydrationHistory.length - 1];
+        // Only restored sections are sent, so an untouched setting is never stamped as a new edit.
+        const restored = omitUndefined({
+          medications: next.medications,
+          memories: next.memories,
+          creativeActivities: next.creativeActivities,
+          habits: next.habits,
+          deviceSettings: next.deviceSettings,
+          lifeProfile: next.lifeProfile,
+          uiPrefs: next.uiPrefs,
+          travelState: next.travelState,
+        });
+        void pushToTasksVaultImmediately({
+          ...restored,
+          ...(nextCompleted && { completedOverrides: nextCompleted }),
+          ...(next.pomodoro && { pomodoro: next.pomodoro }),
+          ...(today && {
+            hydrationDateKey: today.dateKey,
+            cupsLogged: today.cupsLogged,
+            targetCups: today.targetCups ?? targetCups,
+            hydrationWeeklyCounts: next.hydrationHistory?.map((d) => d.cupsLogged),
+            hydrationSlotOpIds: dayCupIds(today),
+            hydrationRemovedOpIds: today.removedOpIds ?? [],
+            hydrationUpdatedAtMs: Date.now(),
+          }),
+          ...(next.streaks && {
+            dailyCommitmentDays: next.streaks.dailyCommitmentDays,
+            dailyCommitmentDoneToday: next.streaks.dailyCommitmentDoneToday,
+          }),
+        });
+        // Passed explicitly: this closure still holds the pre-restore state.
+        void pushFullCloudBackupImmediately(undefined, {
+          ...restored,
+          ...(next.hydrationHistory && { hydrationHistory: next.hydrationHistory }),
+          ...(nextLogo && { selectedLogoId: nextLogo }),
+        });
+
+        const summaryAr = restoreSummaryAr(next, local, Array.isArray(parsed.dayTasks) && parsed.dayTasks.length > 0);
         showToast(summaryAr);
         return { ok: true, summaryAr };
       } catch {
-        return {
-          ok: false,
-          summaryAr: 'تعذر قراءة ملف JSON — تأكد أن الملف سليم وغير تالف.',
-        };
+        return { ok: false, summaryAr: 'تعذر إكمال الاسترجاع — أعد المحاولة.' };
       }
     },
     [
-      activeTimeZone, adhanOverrideSilent, capsulePrefs.orientation, capsulePrefs.size,
-      completedOverrides, creativeActivities, habits, deviceSettings,
-      firebaseUser?.emailVerified, firebaseUser?.uid, firestoreSynced, hydrationHistory,
-      lifeProfile, localWriteLockUntilRef, medications, memories,
-      pushFullCloudBackupImmediately, pushToTasksVaultImmediately, quietMode,
-      selectedLogoId, setCapsulePrefs, setCompletedOverrides, setCreativeActivities,
-      setHabits, setDeviceSettings, setHydrationHistory, setLifeProfile, setMedications,
-      setMemories, setPomodoro, setSelectedLogoId, setStreaks, setTravelState, showToast, streaks,
-      surfaceTheme, targetCups, travelState,
+      activeTimeZone, capsulePrefs, completedOverrides, creativeActivities, habits, deviceSettings,
+      hydrationHistory, lifeProfile, localWriteLockUntilRef, medications, memories, pomodoro,
+      pushFullCloudBackupImmediately, pushToTasksVaultImmediately, selectedLogoId, setCapsulePrefs,
+      setCompletedOverrides, setCreativeActivities, setHabits, setDeviceSettings, setHydrationHistory,
+      setLifeProfile, setMedications, setMemories, setPomodoro, setSelectedLogoId, setStreaks,
+      setTravelState, showToast, streaks, targetCups, travelState,
     ]
   );
 

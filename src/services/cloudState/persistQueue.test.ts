@@ -121,4 +121,40 @@ describe('persistQueue', () => {
     q2.dispose();
     await expect(p2).resolves.toBe(false);
   });
+
+  it('stays silent through transient failures, then reports exhaustion once and the recovery', async () => {
+    let ok = false;
+    const onStatus = vi.fn();
+    const write = vi.fn(async () => ok);
+    const q = createPersistQueue<Record<string, unknown>>({ write, delayMs: 100, maxBackoffMs: 100, onStatus });
+    void q.enqueue({ a: 1 });
+    await vi.advanceTimersByTimeAsync(800); // eight failed writes
+    expect(write).toHaveBeenCalledTimes(8);
+    expect(onStatus).not.toHaveBeenCalled();
+    // New edits reset the backoff budget but not the failure count.
+    void q.enqueue({ b: 2 });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(onStatus).toHaveBeenCalledTimes(1);
+    expect(onStatus.mock.calls[0][0]).toMatchObject({ exhausted: true, lastConfirmedSavedAt: null });
+    ok = true;
+    await q.flush();
+    expect(onStatus).toHaveBeenCalledTimes(2);
+    expect(q.status()).toMatchObject({ exhausted: false, consecutiveFailures: 0 });
+    expect(q.status().lastConfirmedSavedAt).toBeGreaterThan(0);
+  });
+
+  it('retries a pending batch when the app becomes visible again', async () => {
+    const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    vi.stubGlobal('document', doc);
+    const write = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    const q = createPersistQueue<Record<string, unknown>>({ write, maxRetries: 0 });
+    void q.enqueue({ a: 1 });
+    await vi.advanceTimersByTimeAsync(500);
+    doc.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(q.hasPending()).toBe(false);
+    q.dispose();
+    vi.unstubAllGlobals();
+  });
 });

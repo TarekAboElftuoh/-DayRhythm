@@ -10,6 +10,7 @@ import {
 } from './autoSunThemeStore';
 import { useSolarPhase } from '../hooks/useSolarPhase';
 import { useAmbientGlassLight } from '../hooks/useAmbientGlassLight';
+import { getSaveStatus, subscribeSaveStatus } from '../services/cloudState/saveStatus';
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
@@ -146,6 +147,9 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     const id = window.setTimeout(() => setCloudPausedUntil(0), cloudPausedUntil - Date.now() + 500);
     return () => window.clearTimeout(id);
   }, [cloudPausedUntil, setCloudPausedUntil]);
+
+  // Only exhausted retries clear the synced flag; the first confirmed save sets it again.
+  useEffect(() => subscribeSaveStatus(() => setFirestoreSynced(!getSaveStatus().exhausted)), [setFirestoreSynced]);
 
   const lastSyncedCreativeSigRef = useRef('');
   const lastSyncedHabitsSigRef = useRef('');

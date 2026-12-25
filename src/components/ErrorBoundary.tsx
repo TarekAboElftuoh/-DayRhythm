@@ -1,7 +1,11 @@
 import React from 'react';
-import { TriangleAlert, ChevronDown, RefreshCw } from 'lucide-react';
+import { TriangleAlert, ChevronDown, Download, RefreshCw, ShieldCheck } from 'lucide-react';
 import { reportError } from '../services/errorTracking';
+import { exportRawAppData } from '../utils/rawDataExport';
+import { safeModeUrl } from '../utils/safeMode';
 import { GlassButton } from './ui/GlassButton';
+
+const RECOVERY_BUTTON = 'min-h-11 px-4 py-1.5 rounded-xl border border-[var(--dr-aqua)]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/10 inline-flex items-center gap-1.5 dr-press cursor-pointer';
 
 export interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -14,6 +18,7 @@ interface ErrorBoundaryState {
   hasError: boolean;
   errorMessage: string;
   errorDetails: string;
+  exportNote?: string;
 }
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -50,6 +55,11 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       errorDetails: '',
     });
     this.props.onReset?.();
+  };
+
+  private handleExport = async (): Promise<void> => {
+    const ok = await exportRawAppData();
+    this.setState({ exportNote: ok ? 'تم تصدير بياناتك' : 'تعذر التصدير على هذا الجهاز' });
   };
 
   render(): React.ReactNode {
@@ -98,7 +108,18 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
             <span>تحديث الصفحة</span>
           </button>
+          <button type="button" onClick={() => void this.handleExport()} className={RECOVERY_BUTTON}>
+            <Download strokeWidth={1.75} className="w-4 h-4" />
+            <span>تصدير بياناتي</span>
+          </button>
+          <button type="button" onClick={() => window.location.replace(safeModeUrl(window.location.href))} className={RECOVERY_BUTTON}>
+            <ShieldCheck strokeWidth={1.75} className="w-4 h-4" />
+            <span>فتح في الوضع الآمن</span>
+          </button>
         </div>
+        {this.state.exportNote && (
+          <p role="status" className="text-xs text-zinc-400">{this.state.exportNote}</p>
+        )}
 
         {(this.state.errorMessage || this.state.errorDetails) && (
           <details className="group rounded-xl border border-ink/7 bg-veil/35 px-3 py-2 text-xs">

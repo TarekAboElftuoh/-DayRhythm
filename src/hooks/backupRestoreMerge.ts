@@ -1,9 +1,14 @@
 import { sanitizeDynamicHabit, sanitizeMedicationItem } from '../firebase';
-import type { DynamicHabit, MedicationItem } from '../types/dayrhythm';
+import type { DynamicHabit, HydrationDayLog, MedicationItem } from '../types/dayrhythm';
 import { reissueDeletedHabitIds } from '../utils/deletedHabits';
 import { mergeHabit } from '../utils/habitMerge';
 import { mergeMedDoses } from './medications/doseMerge';
 import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY } from './medications/storage';
+
+export type RestoreMode = 'merge' | 'replace';
+
+const rowsWithId = <T,>(rows: unknown[]) => rows.filter((row): row is Partial<T> =>
+  Boolean(row && typeof row === 'object' && 'id' in row && typeof row.id === 'string' && row.id.trim()));
 
 function mergeById<T extends { id: string }>(
   local: T[], rows: unknown[], sanitize: (row: Partial<T>) => T,
@@ -12,9 +17,8 @@ function mergeById<T extends { id: string }>(
 ): T[] {
   const items = new Map(local.map(item => [item.id, item]));
   const additions = new Map<string, T>();
-  for (const row of rows) {
-    if (!row || typeof row !== 'object' || !('id' in row) || typeof row.id !== 'string' || !row.id.trim()) continue;
-    const incoming = sanitize(row as Partial<T>);
+  for (const row of rowsWithId<T>(rows)) {
+    const incoming = sanitize(row);
     const target = items.has(incoming.id) ? items : additions;
     const current = target.get(incoming.id);
     target.set(incoming.id, current ? merge(current, incoming) : incoming);
@@ -34,11 +38,72 @@ export function restoreHabits(local: DynamicHabit[], rows: unknown) {
   return mergeById(local, rows, sanitizeDynamicHabit, mergeHabit, reissueDeletedHabitIds);
 }
 
-export function recordMedicationRestore(restored: MedicationItem[]) {
+/** Merge mode for items without edit stamps: the device copy wins, unknown ids are added. */
+export function addMissingById<T extends { id: string }>(
+  local: T[], incoming: T[], combine: (mine: T, theirs: T) => T = (mine) => mine,
+): T[] {
+  const file = new Map(incoming.map((item) => [item.id, item]));
+  const known = new Set(local.map((item) => item.id));
+  return [
+    ...local.map((item) => { const other = file.get(item.id); return other ? combine(item, other) : item; }),
+    ...[...file.values()].filter((item) => !known.has(item.id)),
+  ];
+}
+
+/** A file list replaces the device list only when it is a real list (empty, or with readable rows). */
+const replaceableRows = <T,>(rows: unknown): Partial<T>[] | null => {
+  if (!Array.isArray(rows)) return null;
+  const valid = rowsWithId<T>(rows);
+  return rows.length > 0 && valid.length === 0 ? null : valid;
+};
+
+/** Past any stamp already on the device, so the restored definition is not reverted by the next sync. */
+const stampAfter = (previous: unknown, now: number) =>
+  Math.max(now, (typeof previous === 'number' ? previous : 0) + 1);
+
+/** Schedules and settings come from the file. Today's dose log is history, so it is still merged. */
+export function replaceMedications(local: MedicationItem[], rows: unknown, today: string, now = Date.now()) {
+  const valid = replaceableRows<MedicationItem>(rows);
+  if (!valid) return local;
+  return valid.map((row) => {
+    const file = sanitizeMedicationItem(row);
+    const mine = local.find((m) => m.id === file.id) as (MedicationItem & { editedAtMs?: number }) | undefined;
+    return { ...(mine ? mergeMedDoses(file, mine, today) : file), editedAtMs: stampAfter(mine?.editedAtMs, now) };
+  });
+}
+
+export function replaceHabits(local: DynamicHabit[], rows: unknown, now = Date.now()) {
+  const valid = replaceableRows<DynamicHabit>(rows);
+  if (!valid) return local;
+  return reissueDeletedHabitIds(valid.map((row) => sanitizeDynamicHabit(row))).map((file) => {
+    const mine = local.find((h) => h.id === file.id);
+    const stamped = { ...file, editedAtMs: stampAfter(mine?.editedAtMs, now) };
+    return mine ? mergeHabit(stamped, mine) : stamped;
+  });
+}
+
+/** Water is a log: in both modes a day never loses cups that either copy holds. */
+export function restoreHydration(local: HydrationDayLog[], rows: unknown): HydrationDayLog[] {
+  if (!Array.isArray(rows)) return local;
+  const file = new Map((rows as HydrationDayLog[])
+    .filter((d) => d && typeof d.dateKey === 'string' && Array.isArray(d.slots))
+    .map((d) => [d.dateKey, d]));
+  return local.map((day) => {
+    const other = file.get(day.dateKey);
+    if (!other) return day;
+    const slots = day.slots.map((v, i) => Boolean(v || other.slots[i]));
+    const cupsLogged = Math.max(day.cupsLogged, Number(other.cupsLogged) || 0, slots.filter(Boolean).length);
+    const same = cupsLogged === day.cupsLogged && slots.every((v, i) => v === Boolean(day.slots[i]));
+    return same ? day : { ...day, slots, cupsLogged };
+  });
+}
+
+/** Clears tombstones for restored ids and records them for ids a replace removed. */
+export function recordMedicationRestore(restored: MedicationItem[], removedIds: string[] = []) {
   const restoredIds = new Set(restored.map(m => m.id));
-  const remainingDeleted = loadDeletedMedicationIds().filter(id => !restoredIds.has(id));
+  const deleted = [...loadDeletedMedicationIds().filter(id => !restoredIds.has(id)), ...removedIds];
   try {
-    localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(remainingDeleted));
+    localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify([...new Set(deleted)].slice(-100)));
     localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(Date.now()));
   } catch { /* Storage unavailable. */ }
 }

@@ -8,7 +8,7 @@ import {
   BACKUP_SCHEMA_VERSION,
   buildBackupJsonPayload,
   importDayTasksFromBackup,
-  readBackupJsonPayload,
+  checkBackupFile,
   sanitizeImportedCompletedOverrides,
   sanitizeImportedPomodoro,
   sanitizeImportedTravelState,
@@ -28,6 +28,11 @@ const BASE_PARAMS: BackupJsonExportParams = {
   deviceSettings: {} as BackupJsonExportParams['deviceSettings'],
   selectedLogoId: 'default',
   capsulePrefs: { orientation: 'horizontal', size: 'md' },
+};
+
+const readBackupJsonPayload = (raw: string) => {
+  const file = checkBackupFile(raw);
+  return file.ok ? file.payload : undefined;
 };
 
 const SAMPLE_TASK: DayTaskDoc = {

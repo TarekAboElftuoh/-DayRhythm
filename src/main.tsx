@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { LazyMotion, MotionConfig, domMax } from 'framer-motion';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { initErrorTracking } from './services/errorTracking';
+import { applySafeModeIfRequested } from './utils/safeMode';
 // Fonts ship inside the app (work offline and don't block the first paint on a slow network).
 import '@fontsource/cairo/arabic-400.css';
 import '@fontsource/cairo/latin-400.css';
@@ -67,6 +68,7 @@ async function boot() {
   const rootEl = document.getElementById('root');
   if (!rootEl) return;
   installAppShellGuards();
+  applySafeModeIfRequested();
 
   if (resolveSurface(window.location.search) === 'quick') {
     const { QuickOverlayRoot } = await import('./overlay/QuickOverlayRoot.tsx');

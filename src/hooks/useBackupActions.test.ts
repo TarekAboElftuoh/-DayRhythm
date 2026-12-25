@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { registerDayTaskSink } from '../components/dashboard/dayTaskBus';
 import { mergeBackupTasks } from '../components/dashboard/dayTaskLww';
 import { migrateDayTask } from '../components/dashboard/dayTaskModel';
@@ -11,6 +11,17 @@ vi.mock('react', async (load) => ({
   ...await load<typeof import('react')>(),
   useCallback: (callback: unknown) => callback,
 }));
+
+beforeEach(() => {
+  const data = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => { data.set(k, v); },
+    removeItem: (k: string) => { data.delete(k); },
+  });
+  vi.stubGlobal('window', { localStorage });
+});
+afterEach(() => vi.unstubAllGlobals());
 
 it('merges older file data with device tasks, medication schedules, doses and habits', async () => {
   const today = getDateIsoInTimeZone('UTC');

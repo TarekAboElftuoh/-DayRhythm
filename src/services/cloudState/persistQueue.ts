@@ -5,9 +5,17 @@
  */
 
 export const PERSIST_FLUSH_DELAY_MS = 500;
-export const PERSIST_MAX_RETRIES = 5;
+export const PERSIST_MAX_RETRIES = 8;
 export const PERSIST_MAX_BACKOFF_MS = 30_000;
 export const PERSIST_WRITE_TIMEOUT_MS = 10_000;
+
+export interface PersistStatus {
+  lastConfirmedSavedAt: number | null;
+  /** Failed writes since the last confirmed one. New edits and reconnects do not reset it. */
+  consecutiveFailures: number;
+  /** True once the silent retries are used up; false again after a confirmed save. */
+  exhausted: boolean;
+}
 
 export interface PersistQueue<T extends object> {
   /** Merge a patch into the pending batch and restart the quiet-window timer. */
@@ -15,6 +23,7 @@ export interface PersistQueue<T extends object> {
   /** Flush now (visibility hidden, pagehide, uid change, urgent patches). Resolves true if nothing failed. */
   flush: () => Promise<boolean>;
   hasPending: () => boolean;
+  status: () => PersistStatus;
   /** Drop the timer; pending patch stays so a later flush can still send it. */
   dispose: () => void;
 }
@@ -27,6 +36,8 @@ export interface PersistQueueOptions<T extends object> {
   maxRetries?: number;
   maxBackoffMs?: number;
   writeTimeoutMs?: number;
+  /** Called only when `exhausted` flips; transient failures stay silent. */
+  onStatus?: (status: PersistStatus) => void;
 }
 
 export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T>): PersistQueue<T> {
@@ -40,8 +51,18 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
   let inFlight: Promise<boolean> | null = null;
   let cancelInFlight: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let attempts = 0; // backoff budget for the current round
   let consecutiveFailures = 0;
+  let lastConfirmedSavedAt: number | null = null;
+  let exhausted = false;
   let disposedCycle = 0;
+
+  const status = (): PersistStatus => ({ lastConfirmedSavedAt, consecutiveFailures, exhausted });
+  const report = () => {
+    if (consecutiveFailures > maxRetries === exhausted) return;
+    exhausted = !exhausted;
+    opts.onStatus?.(status());
+  };
 
   const clearTimer = () => {
     if (timer !== null) {
@@ -93,7 +114,10 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
     const ok = await inFlight;
     inFlight = null;
     if (ok) {
+      attempts = 0;
       consecutiveFailures = 0;
+      lastConfirmedSavedAt = Date.now();
+      report();
       settleAcknowledgements(batchAcknowledgements, true);
       return true;
     }
@@ -107,10 +131,12 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
       acknowledgements = [...batchAcknowledgements, ...acknowledgements];
       return false;
     }
+    attempts += 1;
     consecutiveFailures += 1;
-    if (consecutiveFailures <= maxRetries) {
+    report();
+    if (attempts <= maxRetries) {
       acknowledgements = [...batchAcknowledgements, ...acknowledgements];
-      const backoffMs = Math.min(maxBackoffMs, delayMs * 2 ** consecutiveFailures);
+      const backoffMs = Math.min(maxBackoffMs, delayMs * 2 ** attempts);
       if (timer === null) timer = setTimeout(() => void flush(), backoffMs);
     } else {
       const waiting = [...batchAcknowledgements, ...acknowledgements];
@@ -120,27 +146,32 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
     return false;
   };
 
-  const onOnline = () => {
+  // Reconnect or return to the app: try again with a fresh budget.
+  const onResume = () => {
     if (!pending) return;
-    consecutiveFailures = 0;
+    attempts = 0;
     void flush();
   };
-  if (typeof window !== 'undefined') window.addEventListener('online', onOnline);
+  const onVisible = () => { if (document.visibilityState === 'visible') onResume(); };
+  if (typeof window !== 'undefined') window.addEventListener('online', onResume);
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
 
   return {
     enqueue: (patch) => {
       pending = pending ? merge(pending, patch) : { ...patch };
-      consecutiveFailures = 0;
+      attempts = 0;
       clearTimer();
       timer = setTimeout(() => void flush(), delayMs);
       return new Promise((resolve) => acknowledgements.push(resolve));
     },
     flush,
     hasPending: () => pending !== null,
+    status,
     dispose: () => {
       disposedCycle += 1;
       clearTimer();
-      if (typeof window !== 'undefined') window.removeEventListener('online', onOnline);
+      if (typeof window !== 'undefined') window.removeEventListener('online', onResume);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
       cancelInFlight?.();
       const waiting = acknowledgements;
       acknowledgements = [];

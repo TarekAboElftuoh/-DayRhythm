@@ -44,6 +44,7 @@ export const OFFLINE_CAL_PREFIX = 'dayrhythm_offline_cal_v1_';
 export const OFFLINE_TASKS_PREFIX = 'dayrhythm_offline_tasks_v1_';
 export const OFFLINE_GMAIL_PREFIX = 'dayrhythm_offline_gmail_v1_';
 export const CAPSULE_PREFS_STORAGE_KEY = 'dayrhythm_capsule_prefs_v1';
+export const PRE_RESTORE_SNAPSHOT_KEY = 'dayrhythm_pre_restore_snapshot_v1';
 
 /**
  * Personal data cleared on sign-out and account switches. Theme, device id and Google auth keys are left alone
@@ -51,6 +52,7 @@ export const CAPSULE_PREFS_STORAGE_KEY = 'dayrhythm_capsule_prefs_v1';
  */
 const PERSONAL_KEYS = [
   'dr.deferredBlockStarts.v1',
+  PRE_RESTORE_SNAPSHOT_KEY, 'dayrhythm_quarantine_v1',
   STORAGE_KEY, MEDS_STORAGE_KEY, CREATIVE_STORAGE_KEY, HABITS_STORAGE_KEY,
   MEMORIES_STORAGE_KEY, CHAT_STORAGE_KEY, SILENT_NOTIFS_STORAGE_KEY, ACTIVE_UID_STORAGE_KEY,
   'dayrhythm_google_offline_queue_v1', // literal: googleActions imports this module
