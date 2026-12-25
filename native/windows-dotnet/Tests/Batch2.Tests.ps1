@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $nativeDir = Split-Path -Parent $PSScriptRoot
 $sourceFiles = @(
     'AlertPresenceCoordinator.cs', 'NativeAlertPayload.cs', 'OtaReleaseStore.cs',
-    'SpircWebSocketService.cs', 'SpircAlertTransport.cs', 'GitHubOtaUpdater.cs', 'UpdateSignatureVerifier.cs'
+    'SpircWebSocketService.cs', 'SpircAlertTransport.cs', 'SpircAlertFrames.cs', 'GitHubOtaUpdater.cs', 'UpdateSignatureVerifier.cs'
 )
 $imports = [System.Collections.Generic.HashSet[string]]::new()
 $sources = foreach ($file in $sourceFiles) {
@@ -33,10 +33,32 @@ namespace DayRhythm
             var webOnly = new ReleaseUpdateInfo { RequiresNativeUpdate = false };
             Check(!services.DownloadAndLaunchUpdateAsync(webOnly).GetAwaiter().GetResult(), "Web OTA must never enter native installation.");
             BackgroundServices.CheckOta();
+            CheckSpircFrames();
             return "Windows Batch 2: overdue queue, locked handoff, wakeup token swap, OTA validation, rollback, promotion and the installer guard passed.";
         }
 
         internal static void Assert(bool condition, string message) => Check(condition, message);
+
+        // Golden bytes printed by the removed C++ encoder (dr_spirc_encode) for the same inputs.
+        private static void CheckSpircFrames()
+        {
+            const ulong now = 1795560000000UL;
+            string Hex(byte[] bytes) => Convert.ToHexString(bytes).ToLowerInvariant();
+
+            byte[] small = System.Text.Encoding.UTF8.GetBytes("{\"a\":1}");
+            Check(Hex(SpircAlertFrames.EncodeFrame(1, "alarm_trigger", "win_native_test", "op1", now, small)) ==
+                "080110011805220d616c61726d5f747269676765722a0f77696e5f6e61746976655f7465737432036f7031" +
+                "388094ddfda034408094ddfda03452077b2261223a317d", "Upsert frame changed on the wire.");
+
+            string words = string.Concat(System.Linq.Enumerable.Repeat("\u062f\u0648\u0627\u0621", 40));
+            byte[] big = System.Text.Encoding.UTF8.GetBytes("{\"t\":\"" + words + "\"}");
+            Check(Hex(SpircAlertFrames.EncodeFrame(3, "alarm_dismiss", "win_native_test", "op2", now, big)) ==
+                "080110031805220d616c61726d5f6469736d6973732a0f77696e5f6e61746976655f7465737432036f7032" +
+                "388094ddfda034408094ddfda03452c802" + Hex(big), "Long Arabic dismiss frame changed on the wire.");
+
+            Check(Hex(SpircAlertFrames.EncodeFrame(0, "", "c", "", 0, Array.Empty<byte>())) == "080118052a0163",
+                "Zero and empty fields must stay off the wire.");
+        }
     }
 
     internal sealed partial class MainForm
@@ -183,13 +205,6 @@ namespace DayRhythm
         internal static string GetDataDir() => DataDir;
         internal static string GetVersionString() => "1.0.0";
         internal static object LoadSettings() => null;
-    }
-
-    internal static class SpircAlertFrames
-    {
-        internal static bool IsPhoneTelemetry(ReadOnlySpan<byte> frame) => false;
-        internal static byte[] Trigger(NativeAlertPayload payload, long now) => Array.Empty<byte>();
-        internal static byte[] Dismiss(NativeAlertPayload payload, long now) => Array.Empty<byte>();
     }
 }
 '@

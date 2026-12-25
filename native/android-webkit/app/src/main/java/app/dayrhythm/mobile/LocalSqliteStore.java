@@ -121,6 +121,22 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
         return "";
     }
 
+    /** Last writer wins: the higher unsigned seq, then the greater client id. A missing id counts as "". */
+    static boolean lamportWins(long localSeq, String localClient, long incomingSeq, String incomingClient) {
+        int bySeq = Long.compareUnsigned(incomingSeq, localSeq);
+        if (bySeq != 0) return bySeq > 0;
+        return compareClientIds(incomingClient == null ? "" : incomingClient, localClient == null ? "" : localClient) > 0;
+    }
+
+    /** Modified UTF-8 byte order: UTF-16 order, except that U+0000 sorts just above ASCII. */
+    private static int compareClientIds(String a, String b) {
+        for (int i = 0; i < Math.min(a.length(), b.length()); i++) {
+            char x = a.charAt(i), y = b.charAt(i);
+            if (x != y) return Integer.compare(x == 0 ? 255 : x * 2, y == 0 ? 255 : y * 2);
+        }
+        return Integer.compare(a.length(), b.length());
+    }
+
     private boolean upsertEntity(
             String entityId,
             int entityKind,
@@ -139,10 +155,7 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
             if (c.moveToFirst()) {
                 long localSeq = c.getLong(0);
                 String localClient = c.getString(1);
-                boolean wins = NativeCore.isLoaded()
-                        ? NativeCore.lamportWins(localSeq, localClient, lamportSeq, clientId)
-                        : (lamportSeq > localSeq || (lamportSeq == localSeq && String.valueOf(clientId).compareTo(String.valueOf(localClient)) > 0));
-                if (!wins) return false;
+                if (!lamportWins(localSeq, localClient, lamportSeq, clientId)) return false;
             }
         }
 

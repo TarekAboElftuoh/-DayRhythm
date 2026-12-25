@@ -27,34 +27,36 @@ namespace DayRhythm
                 alertId = alert.id, alert.occurrenceKey, timestampMs = now,
             });
 
-        private static byte[] Encode(uint action, string entityId, long now, object body)
-        {
-            string opId = Guid.NewGuid().ToString("N");
-            byte[] json = JsonSerializer.SerializeToUtf8Bytes(body);
-            byte[] native = NativeCore.EncodeSpircFrame(action, Alarm, entityId, ClientId, opId, (ulong)now, (ulong)now, false, json);
-            if (native != null) return native;
+        private static byte[] Encode(uint action, string entityId, long now, object body) =>
+            EncodeFrame(action, entityId, ClientId, Guid.NewGuid().ToString("N"), (ulong)now,
+                JsonSerializer.SerializeToUtf8Bytes(body));
 
+        // SpircFrame in proto/spirc.proto. Zero numbers and empty strings stay off the wire; deleted is always false.
+        internal static byte[] EncodeFrame(uint action, string entityId, string clientId, string opId, ulong now, byte[] payload)
+        {
             using var frame = new MemoryStream();
             WriteNumber(frame, 1, 1);
             WriteNumber(frame, 2, action);
             WriteNumber(frame, 3, Alarm);
             WriteBytes(frame, 4, Encoding.UTF8.GetBytes(entityId));
-            WriteBytes(frame, 5, Encoding.UTF8.GetBytes(ClientId));
+            WriteBytes(frame, 5, Encoding.UTF8.GetBytes(clientId));
             WriteBytes(frame, 6, Encoding.UTF8.GetBytes(opId));
-            WriteNumber(frame, 7, (ulong)now);
-            WriteNumber(frame, 8, (ulong)now);
-            WriteBytes(frame, 10, json);
+            WriteNumber(frame, 7, now);
+            WriteNumber(frame, 8, now);
+            WriteBytes(frame, 10, payload);
             return frame.ToArray();
         }
 
         private static void WriteNumber(Stream stream, uint field, ulong value)
         {
+            if (value == 0) return;
             WriteVarint(stream, field << 3);
             WriteVarint(stream, value);
         }
 
         private static void WriteBytes(Stream stream, uint field, byte[] bytes)
         {
+            if (bytes.Length == 0) return;
             WriteVarint(stream, (field << 3) | 2);
             WriteVarint(stream, (ulong)bytes.Length);
             stream.Write(bytes);
