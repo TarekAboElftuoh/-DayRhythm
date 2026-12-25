@@ -38,7 +38,7 @@ namespace DayRhythm
 
         private bool _isQuitting;
         private bool _isDownloadingUpdate;
-        private string _wsStatusText = "متصل 24/7 (Firestore لحظي)";
+        private string _wsStatusText = "لم تتصل بعد";
         private ReleaseUpdateInfo _pendingUpdate;
         private long _clockOffsetMs;
         private bool? _lastPublishedMaximized;

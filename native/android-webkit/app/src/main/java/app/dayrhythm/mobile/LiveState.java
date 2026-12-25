@@ -60,7 +60,7 @@ final class LiveState {
     long schedTargetEpochMs = 0L;
     String schedNextUpSummary = "";
     /** Connection status line; not persisted. */
-    String syncSubtitle = "مزامنة لحظية نشطة 24/7";
+    String syncSubtitle = "المزامنة لم تتصل بعد";
 
     LiveState(Context context) {
         this.context = context;
