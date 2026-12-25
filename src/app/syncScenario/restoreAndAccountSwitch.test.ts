@@ -10,7 +10,7 @@ vi.mock('../../services/googleCalendarAuth', async (original) =>
 vi.mock('../../services/googleDriveStorage', async (original) =>
   ({ ...await original<object>(), ...(await import('./fakeAccount')).driveStorage }));
 
-import { sanitizeDynamicHabit, sanitizeMedicationItem } from '../../firebase';
+import { sanitizeCreativeActivityItem, sanitizeDynamicHabit, sanitizeMedicationItem } from '../../firebase';
 import { PRE_RESTORE_SNAPSHOT_KEY } from '../../utils/appHelpers/storage';
 import { account } from './fakeAccount';
 import { cloud } from './fakeFirestore';
@@ -42,7 +42,7 @@ describe('restoring a backup file', () => {
       medications: [med('shared', '08:00'), med('device', '09:00')], medicationsUpdatedAt: START - 60_000,
       habits: [sanitizeDynamicHabit({ id: 'shared', title: 'Device' }), sanitizeDynamicHabit({ id: 'device', title: 'Device only' })],
       memories: [memory('shared', 'device text'), memory('device', 'device only')],
-      creativeActivities: [{ id: 'device', name: 'Device activity' }], updatedAtMs: START - 60_000,
+      creativeActivities: [sanitizeCreativeActivityItem({ id: 'device', name: 'Device activity' })], updatedAtMs: START - 60_000,
     });
     const app = launchApp();
     await signIn(uid);

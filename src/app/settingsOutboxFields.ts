@@ -70,6 +70,14 @@ export function writeEntries(f: OutboxField, current: object, wins: ReadonlyArra
   return { [f.name]: f.name === 'memories' ? [...added, ...kept] : [...kept, ...added] };
 }
 
+/** `list` in the order of `like` when both hold the same items; otherwise as it is. */
+export function inOrderOf(like: unknown, list: unknown): unknown {
+  if (!Array.isArray(like) || !Array.isArray(list) || like.length !== list.length) return list;
+  const byId = new Map(list.map((i: { id: string }) => [i.id, i]));
+  const ordered = like.map((i: { id: string }) => byId.get(i.id));
+  return ordered.includes(undefined) || byId.size !== list.length ? list : ordered;
+}
+
 const stable = (v: unknown): string => JSON.stringify(v, (_, x: unknown) =>
   x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x) ?? '';
 

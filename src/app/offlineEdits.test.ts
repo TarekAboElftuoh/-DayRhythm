@@ -25,7 +25,7 @@ import { useApplyRemoteAndLanSync, type UseApplyRemoteAndLanSyncParams } from '.
 import { useCloudSyncHandlers, type UseCloudSyncHandlersParams } from './useCloudSettingsWriter';
 import { useInitialCloudSettingsLoader, type UseInitialCloudSettingsLoaderParams } from './useInitialCloudSettingsLoader';
 import { sanitizeCreativeActivityItem } from '../firebase/creativeSanitizers';
-import { confirmSettingsWrite, markListsApplied, noteKnownSettings, overlaySettingsOutbox, recordSettingsEdit } from './settingsOutbox';
+import { confirmSettingsWrite, markListsApplied, noteKnownSettings, overlaySettingsOutbox, rebaseOnCloud, recordSettingsEdit } from './settingsOutbox';
 
 const ref = <T,>(current: T) => ({ current });
 const memory = (id: string, ruleText = id): MemoryItem => ({ id, category: 'general', ruleText, source: 'user' });
@@ -194,6 +194,9 @@ it('joins cups logged offline with the cups another device logged, and settles o
   const { data } = overlaySettingsOutbox('u1', pc);
   expect([...data.hydrationSlotOpIds].filter(Boolean).sort()).toEqual(['w_pc', 'w_phone']);
   expect(data.cupsLogged).toBe(2);
+  // A save that waited must carry both devices' cups, and leave its other fields alone.
+  const sent = rebaseOnCloud('u1', { ...day(['', 'w_phone'], 600_000), sunMode: true, fieldUpdatedAtMs: { cupsLogged: 600_000, sunMode: 5 } }, pc);
+  expect(sent).toMatchObject({ cupsLogged: 2, sunMode: true, fieldUpdatedAtMs: { cupsLogged: 1_000_000, sunMode: 5 } });
   confirmSettingsWrite('u1', data);
   expect(overlaySettingsOutbox('u1', pc).fields).toEqual([]);
 });

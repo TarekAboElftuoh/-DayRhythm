@@ -4,7 +4,7 @@
  */
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
-import { mergeWater, OUTBOX_FIELDS, readEntries, sameEntry, writeEntries, type Entries, type OutboxField } from './settingsOutboxFields';
+import { inOrderOf, mergeWater, OUTBOX_FIELDS, readEntries, sameEntry, writeEntries, type Entries, type OutboxField } from './settingsOutboxFields';
 
 /** `value: null` marks a deleted list item. */
 interface Edit { base: unknown; value: unknown; at: number }
@@ -63,6 +63,16 @@ export function seedKnownSettings(uid: string, cached: object): void {
   save(uid, box);
 }
 
+/** One list item arrived by live sync (null: removed), so a later local delete of it is recognised as one. */
+export function noteKnownListItem(uid: string, name: 'memories' | 'creativeActivities', id: string, item: unknown): void {
+  const box = load(uid);
+  const known = box.known[name];
+  if (!known) return;
+  if (item === null) delete known[id];
+  else known[id] = item;
+  save(uid, box);
+}
+
 /** `listsLoaded` false: local lists may still be defaults, so an item missing from them is not a delete. */
 export function recordSettingsEdit(
   uid: string, patch: Partial<UserSettingsPayload>, at = Date.now(), listsLoaded = true
@@ -82,7 +92,8 @@ export function recordSettingsEdit(
       if (value === undefined || DEVICE_KEYS.has(key)) continue;
       const prior = edits[key];
       const base = prior ? prior.base : known?.[key];
-      if (sameEntry(f, value, base)) delete edits[key];
+      // A list item changed back stays pending: the first version may already be on its way to the cloud.
+      if (sameEntry(f, value, base) && !(f.kind === 'list' && prior)) delete edits[key];
       else if (!prior || !sameEntry(f, value, prior.value)) edits[key] = { base, value, at };
     }
     box.edits[f.name] = edits;
@@ -166,6 +177,28 @@ export function withoutOutboxFields(
   return next as Partial<UserSettingsPayload>;
 }
 
+const isShared = (f: OutboxField): boolean => f.kind === 'list' || f.kind === 'water';
+/** Lists and water are stored whole, so writing them blindly would erase what another device just added. */
+export const hasSharedLists = (batch: object): boolean =>
+  OUTBOX_FIELDS.some((f) => isShared(f) && (batch as Entries)[f.name] !== undefined);
+
+/** A batch about to be written, with its lists and water replaced by the cloud's own plus the pending edits. */
+export function rebaseOnCloud<T extends object>(uid: string, batch: T, cloud: object): T {
+  const shared = OUTBOX_FIELDS.filter((f) => isShared(f) && (batch as Entries)[f.name] !== undefined && readEntries(f, cloud));
+  if (!shared.length) return batch;
+  const { data, fields } = overlay(uid, cloud as Entries, shared);
+  const next: Entries = { ...batch as Entries };
+  const versions: Record<string, number> = { ...(batch as CloudMeta).fieldUpdatedAtMs };
+  for (const key of shared.flatMap((f) => f.keys)) {
+    delete next[key];
+    delete versions[key];
+    if (!fields.includes(key)) continue;
+    next[key] = inOrderOf((batch as Entries)[key], data[key]);
+    versions[key] = (data as CloudMeta).fieldUpdatedAtMs?.[key] ?? 0;
+  }
+  return { ...next, fieldUpdatedAtMs: versions } as unknown as T;
+}
+
 /** Drops edits a server read shows are settled: already in the cloud, or beaten by a newer change. */
 export function pruneSettingsOutbox(uid: string, cloud: object): void {
   const box = load(uid);
@@ -182,16 +215,23 @@ export function pruneSettingsOutbox(uid: string, cloud: object): void {
 /** A confirmed cloud write: forget the edits it carried, unless a newer value replaced them. */
 export function confirmSettingsWrite(uid: string, written: object): void {
   const box = load(uid);
+  const rest: Entries = { ...written as Entries };
   for (const f of OUTBOX_FIELDS) {
     const entries = readEntries(f, written);
     if (!entries) continue;
+    // The cloud may hold more items than this batch did: only the confirmed ones change what is known.
+    const known = f.kind === 'list' ? box.known[f.name] : undefined;
+    if (known) delete rest[f.name];
     for (const [key, edit] of Object.entries(box.edits[f.name] ?? {})) {
       const settled = f.kind === 'water'
         ? !mergeWater(entries[key], edit.value)
         : sameEntry(f, entries[key], edit.value);
-      if (settled) delete box.edits[f.name]?.[key];
+      if (!settled) continue;
+      delete box.edits[f.name]?.[key];
+      if (known && edit.value === null) delete known[key];
+      else if (known) known[key] = edit.value;
     }
   }
   save(uid, box);
-  noteKnownSettings(uid, written);
+  noteKnownSettings(uid, rest);
 }

@@ -9,6 +9,15 @@ vi.mock('../../services/googleCalendarAuth', async (original) =>
   ({ ...await original<object>(), ...(await import('./fakeAccount')).calendarAuth }));
 vi.mock('../../services/googleDriveStorage', async (original) =>
   ({ ...await original<object>(), ...(await import('./fakeAccount')).driveStorage }));
+/** The real client, plus a way to hand the app a frame as if the socket had delivered it. */
+const live = vi.hoisted(() => ({ deliver: (() => {}) as (...frame: unknown[]) => void }));
+vi.mock('../../services/spircClient', async (original) => {
+  const real = await original<typeof import('../../services/spircClient')>();
+  return { ...real, connectSpircCluster: (...args: Parameters<typeof real.connectSpircCluster>) => {
+    live.deliver = args[3] as unknown as typeof live.deliver;
+    return real.connectSpircCluster(...args);
+  } };
+});
 
 import { cloud } from './fakeFirestore';
 import {
@@ -107,8 +116,9 @@ describe('two devices on one account', () => {
     expect(names(app.now.creativeActivities)).toEqual(['Cloud activity', 'Offline activity', 'PC activity']);
     await act(async () => { releaseWrites(); });
     await advance(5_000);
-    expect(rules(app.now.memories)).toContain('offline rule');
-    expect(rules(cloud.get(path).memories)).toContain('offline rule');
+    expect(rules(app.now.memories)).toEqual(['cloud rule', 'offline rule', 'pc rule']);
+    expect(rules(cloud.get(path).memories)).toEqual(['cloud rule', 'offline rule', 'pc rule']);
+    expect(names(cloud.get(path).creativeActivities)).toEqual(['Cloud activity', 'Offline activity', 'PC activity']);
   });
 
   it('takes the other device\'s edit and delete when this device changed nothing', async () => {
@@ -131,16 +141,49 @@ describe('two devices on one account', () => {
     return { app, path };
   }
 
-  it('shows both devices\' offline additions after a reconnect and uploads its own', async () => {
+  it('keeps both devices\' offline additions on screen and in the cloud after a reconnect', async () => {
     const { app, path } = await reconnectAfterBothAdded('two-3');
-    expect(rules(app.now.memories)).toEqual(['cloud rule', 'offline rule', 'pc rule']);
-    expect(rules(cloud.get(path).memories)).toContain('offline rule');
+    const all = ['cloud rule', 'offline rule', 'pc rule'];
+    expect(rules(app.now.memories)).toEqual(all);
+    expect(rules(cloud.get(path).memories)).toEqual(all);
+    const at = (cloud.get(path).fieldUpdatedAtMs as Record<string, number>).memories;
+    expect(at).toBeGreaterThan(START + 1_000); // newer than the other device's change, so it accepts the result
   });
 
-  // KNOWN BUG: the save queued while offline carries the whole list and goes out on `online` before the other
-  // device's version is read, so the cloud loses `pc rule`. When this starts passing, change it to a plain `it`.
-  it.fails('keeps the other device\'s addition in the cloud after a reconnect', async () => {
-    const { path } = await reconnectAfterBothAdded('two-4');
-    expect(rules(cloud.get(path).memories)).toContain('pc rule');
+  it('deletes offline without bringing the item back or dropping the other device\'s addition', async () => {
+    const { app, path } = await launchOnline('two-4');
+    await goOffline();
+    await app.do((a) => a.handleDeleteMemory('m1'));
+    cloud.remoteWrite(path, saved(Date.now() + 1_000, { memories: [memory('m1', 'cloud rule'), memory('pc', 'pc rule')] }));
+    await goOnline();
+    await advance(5_000);
+    expect(rules(app.now.memories)).toEqual(['pc rule']);
+    expect(rules(cloud.get(path).memories)).toEqual(['pc rule']);
+  });
+
+  it('an item added and deleted while its save is on the way stays deleted', async () => {
+    const { app, path } = await launchOnline('two-5');
+    const releaseWrites = cloud.holdWrites();
+    await app.do((a) => a.handleAddMemory({ category: 'general', ruleText: 'brief rule' }));
+    await advance(600);
+    const added = app.now.memories.find((m) => m.ruleText === 'brief rule')!;
+    await app.do((a) => a.handleDeleteMemory(added.id));
+    await act(async () => { releaseWrites(); });
+    await advance(5_000);
+    expect(rules(app.now.memories)).toEqual(['cloud rule']);
+    expect(rules(cloud.get(path).memories)).toEqual(['cloud rule']);
+  });
+
+  it('an item received by live sync can be deleted before Firestore reports it', async () => {
+    const { app, path } = await launchOnline('two-6');
+    await app.do(() => live.deliver('memory:pc', 'memory', memory('pc', 'pc rule'), { timestampMs: Date.now(), deleted: false }));
+    expect(rules(app.now.memories)).toEqual(['cloud rule', 'pc rule']);
+    const releaseWrites = cloud.holdWrites();
+    await app.do((a) => a.handleDeleteMemory('pc'));
+    cloud.setServer(path, saved(Date.now() - 1_000, { memories: [memory('m1', 'cloud rule'), memory('pc', 'pc rule')] }));
+    await act(async () => { releaseWrites(); });
+    await advance(5_000);
+    expect(rules(cloud.get(path).memories)).toEqual(['cloud rule']);
+    expect(rules(app.now.memories)).toEqual(['cloud rule']);
   });
 });

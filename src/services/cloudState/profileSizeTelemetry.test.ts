@@ -3,9 +3,11 @@ import { PROFILE_WARN_BYTES, reportProfilePayloadSize } from './profileSizeTelem
 import { saveCloudUserSettings } from './saveCloudUserSettings';
 
 const { setDoc } = vi.hoisted(() => ({ setDoc: vi.fn().mockResolvedValue(undefined) }));
+const transaction = { get: async () => ({ data: () => undefined }), set: setDoc };
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn(() => ({})), serverTimestamp: () => 'TS', setDoc,
   FieldPath: class {}, writeBatch: vi.fn(),
+  runTransaction: (_db: unknown, run: (tx: object) => Promise<void>) => run(transaction),
 }));
 vi.mock('../../firebase/core', () => ({ db: {} }));
 

@@ -1,5 +1,6 @@
-import { doc, FieldPath, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
+import { doc, FieldPath, runTransaction, serverTimestamp, setDoc, writeBatch, type SetOptions } from 'firebase/firestore';
 import { db } from '../../firebase/core';
+import { hasSharedLists, rebaseOnCloud } from '../../app/settingsOutbox';
 import { toCloudPayload } from '../../utils/localOnlyPrefs';
 import { reportProfilePayloadSize } from './profileSizeTelemetry';
 import type { UserSettingsPayload } from './types';
@@ -57,16 +58,27 @@ export async function saveCloudUserSettings(
     };
     const ref = doc(db, 'users', uid, 'settings', 'profile');
     const eventOverlap = payload.uiPrefs?.eventOverlap;
-    const writePromise = eventOverlap
-      ? (() => {
-          // Merge the other settings while replacing the overlap map, including removed keys.
-          const batch = writeBatch(db);
-          batch.set(ref, payload, { merge: true });
-          batch.set(ref, { uiPrefs: { eventOverlap } }, { mergeFields: [new FieldPath('uiPrefs', 'eventOverlap')] });
-          return batch.commit();
-        })()
-      : setDoc(ref, payload, { merge: true });
-    return await awaitBoundedWrite(writePromise, timeoutMs);
+    // Merge the other settings while replacing the overlap map, including removed keys.
+    const putAll = (writer: { set(target: typeof ref, data: object, options: SetOptions): unknown }, data: object) => {
+      writer.set(ref, data, { merge: true });
+      if (eventOverlap) {
+        writer.set(ref, { uiPrefs: { eventOverlap } }, { mergeFields: [new FieldPath('uiPrefs', 'eventOverlap')] });
+      }
+    };
+    const write = async (): Promise<void> => {
+      if (hasSharedLists(payload)) {
+        // Read and write as one step. It fails while unreachable, so the SDK never holds an old list to send later.
+        await runTransaction(db, async (transaction) => {
+          const cloud = await transaction.get(ref);
+          putAll(transaction, rebaseOnCloud(uid, payload, cloud.data() ?? {}));
+        });
+      } else if (eventOverlap) {
+        const batch = writeBatch(db);
+        putAll(batch, payload);
+        await batch.commit();
+      } else await setDoc(ref, payload, { merge: true });
+    };
+    return await awaitBoundedWrite(write(), timeoutMs);
   } catch (error) {
     console.error('[CloudSync] Failed saving user settings to cloud:', error);
     return false;

@@ -96,6 +96,8 @@ export const cloud = {
   get: (path: string): Doc => copy(server.get(path) ?? {}),
   /** Another device wrote this; open listeners hear about it. */
   remoteWrite(path: string, data: Doc): void { server.set(path, mergeInto(server.get(path) ?? {}, copy(data))); notify(path); },
+  /** The same, before its snapshot has reached this device. */
+  setServer(path: string, data: Doc): void { server.set(path, mergeInto(server.get(path) ?? {}, copy(data))); },
   /** Puts a document in this device's cache, as an earlier session would have. */
   seedCache(path: string, data: Doc): void { cache.set(path, copy(data)); },
   setOnline(next: boolean): void {
@@ -170,10 +172,22 @@ export function writeBatch() {
   };
 }
 export async function runTransaction<T>(_db: unknown, run: (tx: object) => Promise<T>): Promise<T> {
-  const batch = writeBatch();
-  const result = await run({ get: read, set: batch.set, delete: batch.delete });
-  await batch.commit();
-  return result;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await writeGate;
+    if (!online) throw asError('unavailable');
+    const seen = new Map<string, string>();
+    const writes: Write[] = [];
+    const now = (path: string) => JSON.stringify(server.get(path) ?? null);
+    const result = await run({
+      get: async (target: Ref) => { seen.set(target.path, now(target.path)); return snapFor(target); },
+      set: (target: Ref, data: Doc, options?: SetOptions) => { writes.push(toWrite(target, data, options)); },
+    });
+    // Like the real one: start over when somebody else changed what was read.
+    if ([...seen].some(([path, before]) => now(path) !== before)) continue;
+    await commit(writes);
+    return result;
+  }
+  throw asError('aborted');
 }
 export class FieldPath {
   readonly segments: string[];

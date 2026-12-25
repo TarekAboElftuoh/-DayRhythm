@@ -5,7 +5,7 @@ import { triggerFirestoreRecovery } from '../firebase/errorAndRecovery';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { applyRemotePayload, type ApplyRemoteFullCtx } from './applyRemote';
 import { applyEntityDelta } from './applyEntityDelta';
-import { markListsApplied } from './settingsOutbox';
+import { markListsApplied, noteKnownListItem, noteKnownSettings } from './settingsOutbox';
 import {
   isExtendedRemotePayload,
   isPlainRecord,
@@ -163,15 +163,23 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
   // v2 per-entity reducer: patches one entity instead of running the full applyRemotePayload.
   const applyEntityDeltaRef = useRef<(entityId: string, payload: Record<string, unknown>, deleted: boolean, timestampMs?: number) => boolean>(() => false);
   applyEntityDeltaRef.current = (entityId, payload, deleted, timestampMs) => {
-    return applyEntityDelta(entityId, payload, deleted, {
+    const uid = p.account.current?.uid;
+    const applied = applyEntityDelta(entityId, payload, deleted, {
       ...applyCtxRef.current,
       applySetting: (patch) => {
-        if (isExtendedRemotePayload(patch)) applyRemoteRef.current(patch);
+        if (!isExtendedRemotePayload(patch)) return;
+        applyRemoteRef.current(patch);
+        if (uid && (patch.memories || patch.creativeActivities)) noteKnownSettings(uid, patch);
       },
       onWorkspaceSignal: (signal) => {
         if (isRemoteSyncPayload(signal)) callRemoteSync(signal);
       },
     }, timestampMs);
+    if (uid && applied && entityId.startsWith('memory:')) {
+      const id = entityId.slice('memory:'.length);
+      noteKnownListItem(uid, 'memories', id, applyCtxRef.current.memoriesRef.current.find((m) => m.id === id) ?? null);
+    }
+    return applied;
   };
 
   return {
