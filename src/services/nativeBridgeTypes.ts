@@ -113,6 +113,8 @@ export interface AndroidNativeBridge {
   stopNativeAlarmSound?: () => void;
   dismissAlarm?: () => void;
   scheduleExactAlarms?: (alarmsJson: string) => void;
+  /** Repeating dose rules (`buildNativeMedRules`); missing on older APKs. */
+  syncMedicationRules?: (rulesJson: string) => void;
   scheduleFocusAlarm?: (triggerAtMs: string, title: string, body: string, snoozeMinutes: number) => void;
   cancelFocusAlarm?: () => void;
   consumePendingNativeActions?: () => string;

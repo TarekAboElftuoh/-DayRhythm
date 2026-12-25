@@ -85,8 +85,9 @@ final class DirectBootAlarms {
             if (isUnlocked(context)) return; // BOOT_COMPLETED uses the full cache once unlocked.
             Context device = deviceContext(context);
             if (device == null) return;
-            JSONArray slots = readSlots(prefs(device));
             long now = System.currentTimeMillis();
+            JSONArray slots = LockedDoseRenewal.extend(device, readSlots(prefs(device)), now);
+            prefs(device).edit().putString(SCHEDULE, slots.toString()).commit();
             for (int i = 0; i < slots.length(); i++) {
                 JSONObject slot = slots.optJSONObject(i);
                 if (slot == null) continue;

@@ -105,6 +105,11 @@ final class DayRhythmJsBridge {
         if (!SilencePolicy.settingsOnly(alarmsJson)) PcScheduleGate.markLocalBatch(activity);
         executor.execute(() -> ReminderAlarmReceiver.scheduleBatchFromJson(activity, alarmsJson));
     }
+    /** Repeating rules that let Android renew doses while the page stays closed. Send before the batch. */
+    @JavascriptInterface
+    public void syncMedicationRules(String rulesJson) {
+        executor.execute(() -> { synchronized (ExactAlarmScheduler.class) { NativeMedRuleStore.save(activity, rulesJson); } });
+    }
     @JavascriptInterface
     public void scheduleFocusAlarm(String triggerAtMs, String title, String body, int snoozeMinutes) {
         executor.execute(() -> {
@@ -180,17 +185,11 @@ final class DayRhythmJsBridge {
         activity.runOnUiThread(() -> permissions.requestEssentialPermissions());
     }
     @JavascriptInterface
-    public void openExactAlarmSettings() {
-        permissions.openExactAlarmSettings();
-    }
+    public void openExactAlarmSettings() { permissions.openExactAlarmSettings(); }
     @JavascriptInterface
-    public void openBatteryOptimizationSettings() {
-        permissions.openBatteryOptimizationSettings();
-    }
+    public void openBatteryOptimizationSettings() { permissions.openBatteryOptimizationSettings(); }
     @JavascriptInterface
-    public void openFullScreenIntentSettings() {
-        permissions.openFullScreenIntentSettings();
-    }
+    public void openFullScreenIntentSettings() { permissions.openFullScreenIntentSettings(); }
     @JavascriptInterface
     public void openDndSettings() {
         permissions.openDndSettings();

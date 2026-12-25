@@ -160,7 +160,13 @@ final class MedicationDose {
             }
         }
         SnoozeStore.cancelDose(context, key);
-        // Cancel only a still-owned batch code. The fire guard covers already queued broadcasts.
+        cancelBatchAlarm(context, key);
+        // A dose taken early cancels its own alarm, which may have been the last one due to renew the rest.
+        ExactAlarmScheduler.renewMedications(context);
+    }
+
+    /** Cancel only a still-owned batch code. The fire guard covers already queued broadcasts. */
+    private static void cancelBatchAlarm(Context context, String key) {
         SharedPreferences prefs = prefs(context);
         String cached = prefs.getString(ReminderAlarmReceiver.KEY_CACHED_SCHEDULE, "[]");
         AlarmManager am = context.getSystemService(AlarmManager.class);

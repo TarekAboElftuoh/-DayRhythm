@@ -136,6 +136,8 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                     AlarmFirePipeline.onFire(context, notifId, alarmId, kind, title, body, medId, doseTime,
                             snoozeMin, fusionJson, identity);
                 }
+                // After the ring, so a slow renewal never delays it.
+                ExactAlarmScheduler.renewMedications(context);
             }
         }
     }

@@ -143,11 +143,13 @@ final class ScheduleAdvancer {
             JSONObject afterSchedItem = null;
 
             boolean renewalPending = false;
+            boolean pageItemsLeft = false; // doses renewed natively say nothing about prayers or events
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject item = arr.optJSONObject(i);
                 if (item == null || triggerAt(item) <= nowMs + 1_000L) continue;
                 if (isRenewal(item)) renewalPending = true;
                 else upcoming.add(item);
+                pageItemsLeft |= !item.optBoolean(NativeMedRuleStore.RENEWED);
             }
             upcoming.sort(Comparator.comparingLong(ScheduleAdvancer::triggerAt));
             JSONObject nextItem = upcoming.isEmpty() ? null : upcoming.get(0);
@@ -184,7 +186,7 @@ final class ScheduleAdvancer {
                 state.schedTargetEpochMs = 0L;
                 state.schedEmoji = "📅";
                 state.schedTitle = "";
-                state.schedStatusLabel = upcoming.isEmpty() && !renewalPending
+                state.schedStatusLabel = !pageItemsLeft
                         ? idleCard(false)[2] : "لا مواعيد مجدولة متبقية";
                 state.schedDescription = "";
                 state.schedClockLabel = "";
