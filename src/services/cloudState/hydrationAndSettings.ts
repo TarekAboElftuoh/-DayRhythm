@@ -33,7 +33,7 @@ import {
 } from '../../types/dayrhythm';
 
 import { createPersistQueue, type PersistQueue } from './persistQueue';
-import { publishSaveStatus } from './saveStatus';
+import { publishSaveStatus, selectSaveStatusOwner } from './saveStatus';
 import type { UserSettingsPayload } from './types';
 import { mergeHydrationTodaySlots } from '../../engines/hydration/hydrationSlotMerge';
 import { omitUndefined, saveCloudUserSettings } from './saveCloudUserSettings';
@@ -202,7 +202,7 @@ function getSettingsQueue(uid: string): PersistQueue<Partial<UserSettingsPayload
     q = createPersistQueue<Partial<UserSettingsPayload>>({
       write: (merged) => saveCloudUserSettings(uid, merged),
       merge: (base, incoming) => mergeUserSettingsPayloads(base, incoming),
-      onStatus: publishSaveStatus,
+      onStatus: (status) => publishSaveStatus(uid, status),
     });
     settingsQueues.set(uid, q);
   }
@@ -216,6 +216,7 @@ export function enqueueCloudSettingsSave(
   immediate = false
 ): Promise<boolean> {
   const q = getSettingsQueue(uid);
+  selectSaveStatusOwner(uid, q.status());
   const saved = q.enqueue(omitUndefined(patch));
   if (immediate) void q.flush();
   return saved;

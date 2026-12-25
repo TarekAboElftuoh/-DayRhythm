@@ -128,7 +128,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
           setMedications(next.medications);
         }
         if (next.memories) setMemories(next.memories);
-        importDayTasksFromBackup(mode === 'replace' ? parsed : { ...parsed, uiPrefs: undefined });
+        const mergedTasks = importDayTasksFromBackup(mode === 'replace' ? parsed : { ...parsed, uiPrefs: undefined });
         if (next.creativeActivities) setCreativeActivities(next.creativeActivities);
         if (next.habits) {
           addDeletedHabitIds(next.removedHabitIds);
@@ -140,7 +140,10 @@ export function useBackupActions(params: UseBackupActionsParams) {
         const nextCompleted = next.completedOverrides
           && saveCompleted(next.completedOverrides, next.todayIso).map;
         if (nextCompleted) setCompletedOverrides?.(nextCompleted);
-        if (next.hydrationHistory) setHydrationHistory(next.hydrationHistory);
+        // Water is sent only when the file actually added cups.
+        const water = next.hydrationHistory?.some((day, i) => day !== hydrationHistory[i])
+          ? next.hydrationHistory : undefined;
+        if (water) setHydrationHistory(water);
         const nextLogo = next.uiPrefs?.selectedLogoId;
         if (nextLogo) setSelectedLogoId(nextLogo);
         if (next.capsulePrefs) setCapsulePrefs(next.capsulePrefs);
@@ -152,7 +155,7 @@ export function useBackupActions(params: UseBackupActionsParams) {
           // ignore storage errors
         }
 
-        const today = next.hydrationHistory?.[next.hydrationHistory.length - 1];
+        const today = water?.[water.length - 1];
         // Only restored sections are sent, so an untouched setting is never stamped as a new edit.
         const restored = omitUndefined({
           medications: next.medications,
@@ -172,10 +175,10 @@ export function useBackupActions(params: UseBackupActionsParams) {
             hydrationDateKey: today.dateKey,
             cupsLogged: today.cupsLogged,
             targetCups: today.targetCups ?? targetCups,
-            hydrationWeeklyCounts: next.hydrationHistory?.map((d) => d.cupsLogged),
+            hydrationWeeklyCounts: water?.map((d) => d.cupsLogged),
             hydrationSlotOpIds: dayCupIds(today),
             hydrationRemovedOpIds: today.removedOpIds ?? [],
-            hydrationUpdatedAtMs: Date.now(),
+            hydrationUpdatedAtMs: today.hydrationUpdatedAtMs ?? 0,
           }),
           ...(next.streaks && {
             dailyCommitmentDays: next.streaks.dailyCommitmentDays,
@@ -185,11 +188,12 @@ export function useBackupActions(params: UseBackupActionsParams) {
         // Passed explicitly: this closure still holds the pre-restore state.
         void pushFullCloudBackupImmediately(undefined, {
           ...restored,
-          ...(next.hydrationHistory && { hydrationHistory: next.hydrationHistory }),
+          ...(water && { hydrationHistory: water }),
           ...(nextLogo && { selectedLogoId: nextLogo }),
         });
 
-        const summaryAr = restoreSummaryAr(next, local, Array.isArray(parsed.dayTasks) && parsed.dayTasks.length > 0);
+        const fileTasks = Array.isArray(parsed.dayTasks) ? parsed.dayTasks.length : 0;
+        const summaryAr = restoreSummaryAr(next, local, fileTasks, mergedTasks);
         showToast(summaryAr);
         return { ok: true, summaryAr };
       } catch {

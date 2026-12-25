@@ -1,3 +1,4 @@
+import { selectSaveStatusOwner } from '../services/cloudState/saveStatus';
 import { useEffect, useRef } from 'react';
 import type {
   GmailDigestItem,
@@ -59,6 +60,7 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
         live.current.cloudChatIdsRef.current.clear();
         live.current.setFirestoreReady(false);
         live.current.setFirestoreSynced(false);
+        selectSaveStatusOwner(null);
         return;
       }
       live.current.setFirebaseUser(user);

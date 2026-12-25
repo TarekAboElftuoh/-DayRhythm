@@ -149,7 +149,11 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   }, [cloudPausedUntil, setCloudPausedUntil]);
 
   // Only exhausted retries clear the synced flag; the first confirmed save sets it again.
-  useEffect(() => subscribeSaveStatus(() => setFirestoreSynced(!getSaveStatus().exhausted)), [setFirestoreSynced]);
+  useEffect(() => subscribeSaveStatus(() => {
+    const { exhausted, lastConfirmedSavedAt } = getSaveStatus();
+    if (exhausted) setFirestoreSynced(false);
+    else if (lastConfirmedSavedAt !== null) setFirestoreSynced(true);
+  }), [setFirestoreSynced]);
 
   const lastSyncedCreativeSigRef = useRef('');
   const lastSyncedHabitsSigRef = useRef('');

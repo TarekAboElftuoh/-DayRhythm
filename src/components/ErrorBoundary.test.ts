@@ -43,16 +43,37 @@ describe('ErrorBoundary recovery', () => {
     });
   });
 
+  it('redacts credentials inside corrupt and nested strings', () => {
+    const out = JSON.stringify(collectRawAppData(memoryStorage({
+      dayrhythm_state_v3: '{"deviceSettings":{"brokerToken":"s3cret-one","vol',
+      dayrhythm_cloud_api_url: 'https://broker.test/?token=s3cret-two',
+      dayrhythm_quarantine_v1: JSON.stringify({ a: '{"apiKey":"s3cret-three"}', b: 'AIzaSyS3cretFourValue' }),
+    })));
+    expect(out).toContain('brokerToken');
+    expect(out).not.toMatch(/s3cret/i);
+  });
+
+  it('keeps preferences when their copy cannot be stored', () => {
+    const storage = memoryStorage({ dayrhythm_capsule_prefs_v1: 'mine' });
+    storage.setItem = () => { throw new Error('QuotaExceeded'); };
+    expect(quarantineOptionalCaches(storage)).toEqual([]);
+    expect(storage.getItem('dayrhythm_capsule_prefs_v1')).toBe('mine');
+  });
+
   it('safe mode moves caches aside and leaves user data alone', () => {
     const storage = memoryStorage({
-      dayrhythm_medications_v1: '[1]', dayrhythm_habits_v1: '[2]',
-      dayrhythm_gemini_cache_v2: '{bad', dr_ai_ctx_u1: 'x',
+      dayrhythm_medications_v1: '[1]', dayrhythm_habits_v1: '[2]', dayrhythm_gemini_chats_v1: '[3]',
+      dayrhythm_gemini_cache_v2: '{bad', dr_ai_ctx_u1: 'x', dayrhythm_capsule_prefs_v1: '{bad',
     });
-    expect(quarantineOptionalCaches(storage).sort()).toEqual(['dayrhythm_gemini_cache_v2', 'dr_ai_ctx_u1']);
+    expect(quarantineOptionalCaches(storage)).toHaveLength(3);
+    expect(storage.getItem('dayrhythm_gemini_chats_v1')).toBe('[3]');
     expect(storage.getItem('dayrhythm_medications_v1')).toBe('[1]');
     expect(storage.getItem('dayrhythm_habits_v1')).toBe('[2]');
     expect(storage.getItem('dayrhythm_gemini_cache_v2')).toBeNull();
     expect(storage.getItem(QUARANTINE_STORAGE_KEY)).toContain('{bad');
+    storage.setItem('dayrhythm_capsule_prefs_v1', 'second');
+    quarantineOptionalCaches(storage);
+    expect(storage.getItem(QUARANTINE_STORAGE_KEY)).not.toContain('second');
     expect(safeModeUrl('https://app.test/?surface=quick')).toBe('https://app.test/?surface=quick&safeMode=1');
   });
 });

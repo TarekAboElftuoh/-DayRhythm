@@ -4,6 +4,9 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { PRE_RESTORE_SNAPSHOT_KEY } from '../utils/appHelpers/storage';
 import { loadDeletedHabitIds } from '../utils/deletedHabits';
 import { checkBackupFile } from './backupExportHelper';
+import { dayCupIds } from '../engines/hydration/hydrationDays';
+import { unmatchedDosesToday } from './backupDoseHistory';
+import { replaceMedications, restoreHydration } from './backupRestoreMerge';
 import { loadDeletedMedicationIds } from './medications/storage';
 import { useBackupActions, type UseBackupActionsParams } from './useBackupActions';
 
@@ -99,12 +102,43 @@ describe('restore modes', () => {
     const meds = sets.setMedications.mock.calls[0][0];
     expect(meds).toMatchObject([{ id: 'm1', time24: '21:00' }]);
     expect(meds).toHaveLength(1);
-    expect(meds[0].doseStamps[`${today()}|08:00`]).toBe(500);
+    expect(meds[0].doseStamps[`${today()}|21:00`]).toBe(500);
+    expect(meds[0].doseLog[today()]).toEqual([expect.stringMatching(/^21:00/)]);
     expect(loadDeletedMedicationIds()).toContain('new');
     expect(sets.setHabits.mock.calls[0][0]).toMatchObject([{ id: 'keep', title: 'File' }]);
     expect(loadDeletedHabitIds()).toEqual(['extra']);
     expect(sets.setMemories.mock.calls[0][0].map((m: { id: string }) => m.id)).toEqual(['a', 'c']);
     expect(sets.setCompletedOverrides.mock.calls[0][0]).toEqual({ [`${today()}:mine`]: false, [`${today()}:theirs`]: true });
+  });
+
+  it('replace keeps history when a two-dose schedule moves, and says today needs a look', () => {
+    const ms = Date.now() - 60_000;
+    const taken = med('m2', '08:00', {
+      times24: ['08:00', '20:00'], doseLog: { [today()]: ['08:00'] }, doseStamps: { [`${today()}|08:00`]: ms },
+    });
+    const [next] = replaceMedications([taken], [med('m2', '09:00', { times24: ['09:00', '21:00'] })], today());
+    expect(next.times24).toEqual(['09:00', '21:00']);
+    expect(next.doseLog?.[today()]).toContain('08:00');
+    expect(unmatchedDosesToday([next], today())).toBe(1);
+  });
+
+  it('replace moves a single daily dose to the new time with its real tap time', () => {
+    const ms = Date.now() - 60_000;
+    const taken = med('m1', '08:00', {
+      doseLog: { [today()]: ['08:00'] },
+      doseLedger: { [`med_m1_${today()}_480`]: { dateKey: today(), doseKey: '08:00', takenAtMs: ms } },
+    });
+    const [next] = replaceMedications([taken], [med('m1', '21:00')], today());
+    expect(next.doseLog?.[today()]).toEqual([expect.stringMatching(/^21:00/)]);
+    expect(Object.values(next.doseLedger ?? {})).toContainEqual(expect.objectContaining({ doseKey: '21:00', takenAtMs: ms }));
+  });
+
+  it('water keeps every cup from both copies under ids sync will accept', () => {
+    const day = { dateKey: today(), labelAr: 'اليوم', targetCups: 4, cupsLogged: 1, slots: [true, false, false, false], removedOpIds: ['gone'] };
+    const [next] = restoreHydration([day], [{ ...day, cupsLogged: 2, slots: [false, true, false, false], slotOpIds: ['', 'gone'] }]);
+    expect(next.cupsLogged).toBe(2);
+    expect(dayCupIds(next).filter(Boolean)).toHaveLength(2);
+    expect(dayCupIds(next)).not.toContain('gone');
   });
 
   it('changes nothing when the safety snapshot cannot be saved', async () => {

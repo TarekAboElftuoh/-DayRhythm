@@ -2,6 +2,8 @@ import { sanitizeDynamicHabit, sanitizeMedicationItem } from '../firebase';
 import type { DynamicHabit, HydrationDayLog, MedicationItem } from '../types/dayrhythm';
 import { reissueDeletedHabitIds } from '../utils/deletedHabits';
 import { mergeHabit } from '../utils/habitMerge';
+import { dayCupIds, withCupIds } from '../engines/hydration/hydrationDays';
+import { keepDoseHistory } from './backupDoseHistory';
 import { mergeMedDoses } from './medications/doseMerge';
 import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY } from './medications/storage';
 
@@ -61,14 +63,15 @@ const replaceableRows = <T,>(rows: unknown): Partial<T>[] | null => {
 const stampAfter = (previous: unknown, now: number) =>
   Math.max(now, (typeof previous === 'number' ? previous : 0) + 1);
 
-/** Schedules and settings come from the file. Today's dose log is history, so it is still merged. */
+/** Schedules and settings come from the file. Dose history is not part of them, so none of it is dropped. */
 export function replaceMedications(local: MedicationItem[], rows: unknown, today: string, now = Date.now()) {
   const valid = replaceableRows<MedicationItem>(rows);
   if (!valid) return local;
   return valid.map((row) => {
     const file = sanitizeMedicationItem(row);
     const mine = local.find((m) => m.id === file.id) as (MedicationItem & { editedAtMs?: number }) | undefined;
-    return { ...(mine ? mergeMedDoses(file, mine, today) : file), editedAtMs: stampAfter(mine?.editedAtMs, now) };
+    const next = mine ? keepDoseHistory(file, mine, today) : file;
+    return { ...next, editedAtMs: stampAfter(mine?.editedAtMs, now) };
   });
 }
 
@@ -83,7 +86,7 @@ export function replaceHabits(local: DynamicHabit[], rows: unknown, now = Date.n
 }
 
 /** Water is a log: in both modes a day never loses cups that either copy holds. */
-export function restoreHydration(local: HydrationDayLog[], rows: unknown): HydrationDayLog[] {
+export function restoreHydration(local: HydrationDayLog[], rows: unknown, now = Date.now()): HydrationDayLog[] {
   if (!Array.isArray(rows)) return local;
   const file = new Map((rows as HydrationDayLog[])
     .filter((d) => d && typeof d.dateKey === 'string' && Array.isArray(d.slots))
@@ -91,10 +94,19 @@ export function restoreHydration(local: HydrationDayLog[], rows: unknown): Hydra
   return local.map((day) => {
     const other = file.get(day.dateKey);
     if (!other) return day;
-    const slots = day.slots.map((v, i) => Boolean(v || other.slots[i]));
-    const cupsLogged = Math.max(day.cupsLogged, Number(other.cupsLogged) || 0, slots.filter(Boolean).length);
-    const same = cupsLogged === day.cupsLogged && slots.every((v, i) => v === Boolean(day.slots[i]));
-    return same ? day : { ...day, slots, cupsLogged };
+    const mine = dayCupIds(day);
+    const theirs = dayCupIds(other);
+    const removed = new Set(day.removedOpIds ?? []);
+    // A cup removed here would be dropped again by sync, so a restored one needs a new id.
+    const fresh = (i: number) => `w_${now.toString(36)}_restore_${i}`;
+    const ids = Array.from({ length: Math.max(mine.length, theirs.length) }, (_, i) =>
+      mine[i] || (theirs[i] && (removed.has(theirs[i]) ? fresh(i) : theirs[i])) || '');
+    let missing = Math.max(day.cupsLogged, Number(other.cupsLogged) || 0) - ids.filter(Boolean).length;
+    for (let i = 0; i < ids.length && missing > 0; i += 1) {
+      if (!ids[i]) { ids[i] = fresh(i); missing -= 1; }
+    }
+    const next = withCupIds(day, ids);
+    return next.cupsLogged > day.cupsLogged ? { ...next, hydrationUpdatedAtMs: now } : day;
   });
 }
 

@@ -17,6 +17,7 @@ import {
   addMissingById, replaceHabits, replaceMedications, restoreHabits, restoreHydration,
   restoreMedications, type RestoreMode,
 } from './backupRestoreMerge';
+import { unmatchedDosesToday } from './backupDoseHistory';
 
 export interface RestoreLocalState {
   activeTimeZone: string;
@@ -106,7 +107,9 @@ export function buildRestoreResult(
 export type RestoreResult = ReturnType<typeof buildRestoreResult>;
 
 /** Says only what changed on this device; it never claims the cloud already has it. */
-export function restoreSummaryAr(result: RestoreResult, local: RestoreLocalState, hasDayTasks: boolean): string {
+export function restoreSummaryAr(
+  result: RestoreResult, local: RestoreLocalState, fileTasks: number, mergedTasks: number,
+): string {
   const added = (before: Array<{ id: string }>, after: Array<{ id: string }>) =>
     after.filter((a) => !before.some((b) => b.id === a.id)).length;
   const parts: string[] = [];
@@ -122,6 +125,9 @@ export function restoreSummaryAr(result: RestoreResult, local: RestoreLocalState
     parts.push(replace ? 'مواعيد الأدوية من الملف مع بقاء سجل الجرعات' : 'دُمج سجل الجرعات دون تغيير المواعيد الحالية');
   }
   if (result.lifeProfile || result.deviceSettings) parts.push('الإعدادات من الملف');
-  if (hasDayTasks) parts.push('المهام دُمجت');
+  if (fileTasks > 0) parts.push(mergedTasks > 0 ? `مهام مدمجة: ${mergedTasks}` : 'لم تُدمج مهام من الملف');
+  if (replace && unmatchedDosesToday(result.medications ?? [], result.todayIso) > 0) {
+    parts.push('أُخذت اليوم جرعة بموعد قديم — راجع أدوية اليوم قبل أخذ أي جرعة');
+  }
   return `${replace ? 'تم الاستبدال' : 'تم الدمج'} على هذا الجهاز — ${parts.join(' · ') || 'لا تغييرات'}`;
 }
