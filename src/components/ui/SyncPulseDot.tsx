@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSyncStatus } from '../../app/stores/syncStatusStore';
 
 interface SyncPulseDotProps {
-  /** Monotonically incremented on each completed cloud save/sync. */
-  pulseSeq: number;
   /** Adapts accent contrast for Sun light theme. */
   sunMode?: boolean;
 }
@@ -21,7 +20,9 @@ const LAYER_CENTER_STYLE: React.CSSProperties = {
  * Ultra-minimalist 6px concentric cloud-sync pulse indicator with trailing cooldown.
  * Even pixel dimensions + inset:0/margin:auto eliminate subpixel drift on DPR 3.0 / RTL.
  */
-export const SyncPulseDot: React.FC<SyncPulseDotProps> = ({ pulseSeq, sunMode = false }) => {
+export const SyncPulseDot: React.FC<SyncPulseDotProps> = ({ sunMode = false }) => {
+  /** Goes up on each completed cloud save/sync. */
+  const pulseSeq = useSyncStatus((s) => s.syncPulseSeq);
   const [active, setActive] = useState(false);
   const [breathing, setBreathing] = useState(false);
   const cooldownRef = useRef<number | null>(null);

@@ -7,12 +7,10 @@ import { AppDashboardTab } from './AppDashboardTab';
 import { Skeleton } from '../components/ui/Skeleton';
 import type { AppControllerModel } from './useAppController';
 import { UndoHost } from '../components/ui/UndoPill';
-import { useAiRuntimeActions } from './useAiRuntimeActions';
-import { isRolloverMode } from '../utils/rolloverMode';
+import { AppAssistantTab } from './AppAssistantTab';
 
 const MobilePreviewView = lazy(() => import('../components/MobilePreviewView').then((m) => ({ default: m.MobilePreviewView })));
 const OverlaySimulatorView = lazy(() => import('../components/OverlaySimulatorView').then((m) => ({ default: m.OverlaySimulatorView })));
-const GeminiAssistantView = lazy(() => import('../components/GeminiAssistantView').then((m) => ({ default: m.GeminiAssistantView })));
 
 // Only the current panel sets the scroll height. Exits share its origin.
 function TabPanel({ active, children, className = '' }: React.PropsWithChildren<{
@@ -54,9 +52,15 @@ function TabPanel({ active, children, className = '' }: React.PropsWithChildren<
 
 export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
   const {
-    activeTab, language, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, hydrationToday, medications, quietMode, quietRemainingSec, needsAuth, authUser, isLoggingIn, calendarEvents, dayTasks, loadingEvents, chatMessages, setChatMessages, handleGoogleSignIn, handleGoogleSignOut, refreshWorkspace, handleExecuteCalendarActions, handleExecuteTaskActions, batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, smartChargeAlertEnabled, handleToggleSmartChargeAlertEnabled, firestoreSynced, googleDriveSynced, lifeProfile, setIsLifeProfileModalOpen, memories, handleDetectGpsLocation, isDetectingGps, creativePlacements, habits, resolvedHabits, liveBlocks, alarmRinging, handleToggleBypassCharging, handleDismissTwoWay, handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery, deviceSettings, handleUpdateDeviceSettings, activeLocation, activeTimeZone, dailyRhythmPlan, nowTickMin, handleSetVibrateFamilies, handleCheckAppUpdates, isCheckingUpdates, availableUpdate, capsuleTimerState, stealthAudioOnly, setStealthAudioOnly, handleSimulateWindowsWake, capsulePrefs, handleUpdateCapsulePrefs, hasOpenedAssistantRef, assistantContextSummary, handleResetChatMode, handleExecuteMedicationActions, handleExecuteCreativeActions, handleExecuteHabitActions, handleUpdateLifeProfile, handleApplyAppSettings, handleApplySettingsPatch, currentSettingsSnapshot, handleExecuteMemoryActions, pendingAssistantPrompt, setPendingAssistantPrompt, handleAddMemory, handleUpdateMemory, handleDeleteMemory, handleSaveCloudApiUrl,
+    activeTab, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, hydrationToday, quietMode,
+    batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, smartChargeAlertEnabled,
+    handleToggleSmartChargeAlertEnabled, lifeProfile, handleDetectGpsLocation, isDetectingGps, liveBlocks,
+    alarmRinging, handleToggleBypassCharging, handleDismissTwoWay, handleTriggerRing, handleSimulateCharge90,
+    handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery, deviceSettings, handleUpdateDeviceSettings,
+    activeLocation, activeTimeZone, dailyRhythmPlan, handleSetVibrateFamilies, handleCheckAppUpdates,
+    isCheckingUpdates, availableUpdate, stealthAudioOnly, setStealthAudioOnly, handleSimulateWindowsWake,
+    capsulePrefs, handleUpdateCapsulePrefs, hasOpenedAssistantRef,
   } = a;
-  const ai = useAiRuntimeActions(a);
 
   return (
     <div className="relative min-w-0">
@@ -77,19 +81,8 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             onRefreshGps={handleDetectGpsLocation}
             gpsSyncing={isDetectingGps}
             phoneBattery={phoneBattery}
-            upcomingPreview={{
-              emoji: capsuleTimerState.emoji,
-              title: capsuleTimerState.title,
-              countdownText: capsuleTimerState.countdownText,
-              statusLabel: capsuleTimerState.statusLabel,
-              clockLabel: capsuleTimerState.upcomingQueue?.[0]?.clockLabel || '',
-              nextUpText: capsuleTimerState.upcomingQueue?.[1]
-                ? `${capsuleTimerState.upcomingQueue[1].emoji} ${capsuleTimerState.upcomingQueue[1].title} (${capsuleTimerState.upcomingQueue[1].clockLabel || capsuleTimerState.upcomingQueue[1].countdownText})`
-                : '',
-            }}
             hydrationToday={hydrationToday}
             quietMode={quietMode}
-            quietRemainingSec={quietRemainingSec}
             batteryGuard={batteryGuard}
             onSimulateCharge90={handleSimulateCharge90}
             onSimulatePowerDisconnect={handleSimulatePowerDisconnect}
@@ -111,11 +104,9 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             bedtimeMin={dailyRhythmPlan.bedtimeMin}
             wakeMin={dailyRhythmPlan.wakeMin}
             timeZone={activeTimeZone}
-            nowTickMin={nowTickMin}
             onCheckAppUpdates={handleCheckAppUpdates}
             isCheckingUpdates={isCheckingUpdates}
             availableUpdate={availableUpdate}
-            firestoreSynced={firestoreSynced || googleDriveSynced}
           /></Suspense></ErrorBoundary>
           </TabPanel>
         )}
@@ -152,11 +143,9 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             bedtimeMin={dailyRhythmPlan.bedtimeMin}
             wakeMin={dailyRhythmPlan.wakeMin}
             timeZone={activeTimeZone}
-            nowTickMin={nowTickMin}
             onCheckAppUpdates={handleCheckAppUpdates}
             isCheckingUpdates={isCheckingUpdates}
             availableUpdate={availableUpdate}
-            firestoreSynced={firestoreSynced || googleDriveSynced}
           /></Suspense></ErrorBoundary>
           </TabPanel>
         )}
@@ -168,66 +157,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
               <div data-gemini-active={activeTab === 'assistant' || undefined} data-keyboard-open="false">
                 <Skeleton className="mx-3 mt-4 h-48 sm:mx-6" lines={3} />
               </div>
-            }><GeminiAssistantView
-            isActive={activeTab === 'assistant'}
-            language={language}
-            activeLocation={activeLocation}
-            contextSummary={assistantContextSummary}
-            needsAuth={needsAuth}
-            authUser={authUser}
-            isLoggingIn={isLoggingIn}
-            calendarEvents={calendarEvents}
-            dayTasks={dayTasks.tasks}
-            medications={medications}
-            creativePlacements={creativePlacements}
-            habits={habits}
-            resolvedHabits={resolvedHabits}
-            loadingEvents={loadingEvents}
-            messages={chatMessages}
-            onChangeMessages={setChatMessages}
-            onResetChat={handleResetChatMode}
-            onGoogleSignIn={handleGoogleSignIn}
-            onGoogleSignOut={handleGoogleSignOut}
-            onRefreshWorkspace={() => refreshWorkspace()}
-            onExecuteCalendarActions={handleExecuteCalendarActions}
-            onExecuteTaskActions={handleExecuteTaskActions}
-            onExecuteMedicationActions={handleExecuteMedicationActions}
-            onExecuteCreativeActions={handleExecuteCreativeActions}
-            onExecuteHabitActions={handleExecuteHabitActions}
-            onApplyProfileUpdates={handleUpdateLifeProfile}
-            onApplyAppSettings={handleApplyAppSettings}
-            onApplySettingsPatch={async (patch) => {
-              await handleApplySettingsPatch(patch);
-              const { taskRolloverMode } = patch as { taskRolloverMode?: unknown };
-              if (isRolloverMode(taskRolloverMode)) dayTasks.setRolloverMode(taskRolloverMode);
-            }}
-            currentSettingsSnapshot={currentSettingsSnapshot}
-            runtimeActions={ai.runtimeActions}
-            dayState={{
-              runtime: ai.runtime,
-              dateIso: a.todayCairoIso, location: a.activeLocation, timeZone: a.activeTimeZone,
-              plan: a.dailyRhythmPlan, prayers: a.prayers, sunSessions: a.sunlightSessions,
-              sunlightSettings: a.sunlightSettings, blocks: a.liveBlocks, hydrationHistory: a.hydrationHistory,
-              weather: a.weatherInfo,
-              sync: {
-                status: a.googleLinkState,
-                lastSyncedAt: a.googleLastSyncedIso || null,
-                pendingQueueCount: a.queuedGoogleOpsCount,
-              },
-            }}
-            onExecuteMemoryActions={handleExecuteMemoryActions}
-            onOpenLifeProfile={() => setIsLifeProfileModalOpen(true)}
-            initialPrompt={pendingAssistantPrompt}
-            onConsumeInitialPrompt={() => setPendingAssistantPrompt(null)}
-            memoryCount={memories.length}
-            memories={memories}
-            lifeProfile={lifeProfile}
-            firestoreSynced={firestoreSynced || googleDriveSynced}
-            onAddMemory={handleAddMemory}
-            onUpdateMemory={handleUpdateMemory}
-            onDeleteMemory={handleDeleteMemory}
-            onSaveCloudApiUrl={handleSaveCloudApiUrl}
-          /></Suspense></ErrorBoundary></TabPanel>)}
+            }><AppAssistantTab a={a} isActive={activeTab === 'assistant'} /></Suspense></ErrorBoundary></TabPanel>)}
         </AnimatePresence>
     </div>
   );

@@ -9,6 +9,7 @@ import { keepOpenUnlessOverlayTap, useIsMobileViewport } from './travel/constant
 import { PomodoroDial } from './focus/PomodoroDial';
 import type { PomodoroState } from '../types/dayrhythm';
 import { usePomodoroRemainingSeconds } from '../app/pomodoroTickStore';
+import { getMinuteTick } from '../app/stores/clockStore';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 import type { FocusController } from '../app/useFocusActions';
 import { selectFocusPickerBlocks } from '../engines/focus/focusBlocks';
@@ -57,7 +58,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         : Math.max(1, Math.round(state.totalSeconds / 60));
 
     const conflict = checkFocusSanctuaryConflict({
-      startMin: focus.nowMin, plannedMinutes, dateKey: focus.dateKey,
+      startMin: getMinuteTick(), plannedMinutes, dateKey: focus.dateKey,
       prayers: focus.prayers, prayerProfile: focus.lifeProfile,
       bedtimeMin: focus.bedtimeMin, wakeMin: focus.wakeMin,
     });

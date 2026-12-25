@@ -33,6 +33,7 @@ import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { isDoneOn } from '../utils/completedStore';
 import { useBaseLiveBlocks } from './useBaseLiveBlocks';
 import { applyLocalMoves } from '../engines/rhythm/localMoves';
+import { useMinuteDerived } from './stores/clockStore';
 import { localBlockMovesSnapshot, subscribeLocalBlockMoves } from './localBlockMovesStore';
 
 export interface UseAppScheduleDerivedParams {
@@ -53,7 +54,6 @@ export interface UseAppScheduleDerivedParams {
   dailyRhythmPlan: DailyRhythmPlan;
   lowEnergyActive: boolean;
   creativeActivities: CreativeActivityItem[];
-  nowTickMin: number;
   habits: DynamicHabit[];
   timedDayTasks: TimedDayTask[];
 }
@@ -77,7 +77,6 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
     dailyRhythmPlan,
     lowEnergyActive,
     creativeActivities,
-    nowTickMin,
     habits,
     timedDayTasks,
   } = p;
@@ -127,13 +126,11 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
     [prayers, dailyRhythmPlan, lifeProfile, baseLiveBlocks]
   );
 
-  const creativePlacements: CreativeActivityPlacement[] = useMemo(
-    () =>
-      lowEnergyActive
-        ? []
-        : computeCreativePlacements(creativeActivities, freeSlotsToday, todayCairoIso, nowTickMin),
-    [lowEnergyActive, creativeActivities, freeSlotsToday, todayCairoIso, nowTickMin]
-  );
+  const creativePlacements: CreativeActivityPlacement[] = useMinuteDerived(useCallback(
+    (nowMin: number) =>
+      lowEnergyActive ? [] : computeCreativePlacements(creativeActivities, freeSlotsToday, todayCairoIso, nowMin),
+    [lowEnergyActive, creativeActivities, freeSlotsToday, todayCairoIso]
+  ));
 
   const resolvedHabits: ResolvedHabitPlacement[] = useMemo(
     () =>

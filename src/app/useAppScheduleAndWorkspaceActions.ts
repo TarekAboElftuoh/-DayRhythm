@@ -20,7 +20,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     setChangelog, travelState, setTravelState, needsAuth, setNeedsAuth, setAuthUser, firebaseUser, 
     setIsLoggingIn, setDeviceSettings, lifeProfile, setLifeProfile, lifeProfileRef, 
     setFastingOverride, setIsDetectingGps, locationResolutionState, setLocationResolutionState, 
-    setIsCheckingUpdates, setAvailableUpdate, nowTickMin, 
+    setIsCheckingUpdates, setAvailableUpdate,
     setSilentNotifications, setActiveAudioAlert, setPersistentAlert, clientIdRef, 
     setLastDeletedWorkspaceItem, hasHydratedRemoteRef, localWriteLockUntilRef, pushToTasksVaultRef, 
     updateLifeProfileLocal, setCalendarList, calendarEvents, setCalendarEvents, 
@@ -96,7 +96,6 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     dailyRhythmPlan,
     lowEnergyActive,
     creativeActivities,
-    nowTickMin,
     habits,
     timedDayTasks: b.timedDayTasks,
   });
@@ -104,9 +103,9 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
   usePrayerShiftAlert({ prayers, activeTimeZone, todayIso: todayCairoIso, resolvedHabits, showToast });
 
 
-  const { handleTriggerShakeUndo, focusController } = usePomodoroAndUndoEffects({
+  const { handleTriggerShakeUndo, focusController, focusAutoStart } = usePomodoroAndUndoEffects({
     shakeUndoSecondsLeft, lastDeletedBlock, pomodoro, quietMode, activeSanctuary,
-    todayIso: todayCairoIso, nowTickMin, prayers, dailyRhythmPlan, lifeProfile,
+    todayIso: todayCairoIso, prayers, dailyRhythmPlan, lifeProfile,
     liveBlocks, timedDayTasks: b.timedDayTasks, resolvedHabits,
     updateLifeProfileLocal, pushToTasksVaultImmediately,
     setShakeUndoSecondsLeft, setOfflineBlocks, setLastDeletedBlock, setPomodoro,
@@ -193,7 +192,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
   return {
     ...profileAndMemory,
     handleDetectGpsLocation, gpsFirstAttemptedRef,
-    freeSlotsToday, creativePlacements, resolvedHabits, liveBlocks, handleTriggerShakeUndo, focusController,
+    freeSlotsToday, creativePlacements, resolvedHabits, liveBlocks, handleTriggerShakeUndo, focusController, focusAutoStart,
     handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent, 
     handleApplyTravel, handleDisableTravel, handleCompletePeriodicRitual, handlePostponePeriodicRitual,
     handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, 

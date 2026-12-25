@@ -26,11 +26,9 @@ export interface OverlaySimulatorViewProps {
   capsulePrefs?: CapsulePrefs;
   onChangeCapsulePrefs?: (next: CapsulePrefs) => void;
   activeLocation?: GeoLocation;
-  firestoreSynced?: boolean;
   bedtimeMin?: number;
   wakeMin?: number;
   timeZone?: string;
-  nowTickMin?: number;
   onCheckAppUpdates?: () => void;
   isCheckingUpdates?: boolean;
   availableUpdate?: UpdateCheckResult | null;

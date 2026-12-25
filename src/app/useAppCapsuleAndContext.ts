@@ -1,4 +1,4 @@
-import { useMemo, type MutableRefObject } from 'react';
+import { useCallback, useMemo, type MutableRefObject } from 'react';
 import { fenceUntrusted } from '../ai/untrustedText';
 import type { User } from 'firebase/auth';
 import {
@@ -26,8 +26,8 @@ import { buildMedDayContext } from '../engines/rhythm/medDayContext';
 import { selectNextDoses } from '../engines/rhythm/medCardSelectors';
 import { buildLifeProfileGeminiSummary } from '../engines/lifeRhythmEngine';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
-import { buildCapsuleTimerState } from './buildCapsuleTimerState';
-import { useDismissedKeysVersion } from './useDismissedKeysVersion';
+import { useMinuteDerived } from './stores/clockStore';
+import type { CapsuleInput } from './useCapsuleTimerState';
 import type { TimedDayTask, UntimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import { habitPlacementsToBlocks } from './habitUpcoming';
 
@@ -37,7 +37,6 @@ export interface UseAppCapsuleAndContextParams {
   medications: MedicationItem[];
   todayCairoIso: string;
   dailyRhythmPlan: DailyRhythmPlan;
-  nowTickMin: number;
   needsAuth: boolean;
   useOfflineDemo: boolean;
   firebaseUser: User | null;
@@ -72,7 +71,6 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     medications,
     todayCairoIso,
     dailyRhythmPlan,
-    nowTickMin,
     needsAuth,
     useOfflineDemo,
     firebaseUser,
@@ -104,11 +102,11 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     [resolvedHabits, todayCairoIso]
   );
 
-  const nextMedicationQuick = useMemo(() => {
+  const nextMedicationQuick = useMinuteDerived(useCallback((nowMin: number) => {
     const medDay = buildMedDayContext({ dateIso: todayCairoIso, prayers, plan: dailyRhythmPlan, profile: lifeProfile });
-    const next = selectNextDoses(medications, medDay, nowTickMin, travelState)[0];
+    const next = selectNextDoses(medications, medDay, nowMin, travelState)[0];
     return next ? { id: next.id, name: next.name, doseTime24: next.doseTime24, timeLabel: next.timeLabel } : null;
-  }, [dailyRhythmPlan, lifeProfile, medications, nowTickMin, prayers, todayCairoIso, travelState]);
+  }, [dailyRhythmPlan, lifeProfile, medications, prayers, todayCairoIso, travelState]));
 
   const hasDailyWirdHabit = useMemo(() => {
     if (needsAuth || !firebaseUser?.uid || firebaseUser.isAnonymous) return false;
@@ -121,10 +119,10 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
     return false;
   }, [needsAuth, firebaseUser?.uid, firebaseUser?.isAnonymous, streaks.dailyCommitmentDays, streaks.dailyCommitmentDoneToday, calendarEvents, dayTasks, untimedDayTasks, creativeActivities, memories]);
 
-  const nextActiveBlock = useMemo(() => {
+  const nextActiveBlock = useMinuteDerived(useCallback((nowMin: number): ScheduleBlock | null => {
     if (needsAuth && !useOfflineDemo) return null;
     const isUpcoming = (b: ScheduleBlock) =>
-      !b.completed && !b.deleted && (b.isAllDay || b.startMin + Math.max(1, b.durationMin) > nowTickMin);
+      !b.completed && !b.deleted && (b.isAllDay || b.startMin + Math.max(1, b.durationMin) > nowMin);
     const nextLive = liveBlocks.find(isUpcoming) ?? null;
     if (nextLive?.isAllDay) return nextLive;
     const nextHabit = habitBlocks
@@ -132,17 +130,17 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
       .sort((a, b) => a.startMin - b.startMin)[0];
     if (nextHabit && (!nextLive || nextHabit.startMin < nextLive.startMin)) return nextHabit;
     return nextLive;
-  }, [needsAuth, useOfflineDemo, liveBlocks, habitBlocks, acknowledgedBlockIdsRef, nowTickMin]);
+  }, [needsAuth, useOfflineDemo, liveBlocks, habitBlocks, acknowledgedBlockIdsRef]));
 
-  const dismissedVersion = useDismissedKeysVersion();
-  const capsuleTimerState = useMemo(
-    () =>
-      buildCapsuleTimerState({
-        needsAuth, useOfflineDemo, activeTimeZone, capsuleNowMs: Date.now(), todayCairoIso, travelState,
-        liveBlocks, acknowledgedBlockIds: acknowledgedBlockIdsRef.current, sunlightSessions,
-        lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, dayTasks, untimedDayTasks, nextActiveBlock, habitBlocks,
-      }),
-    [habitBlocks, needsAuth, useOfflineDemo, activeTimeZone, liveBlocks, hydrationHistory, dailyRhythmPlan, medications, prayers, dayTasks, untimedDayTasks, todayCairoIso, nextActiveBlock, nowTickMin, travelState, sunlightSessions, lifeProfile, acknowledgedBlockIdsRef, dismissedVersion]
+  const capsuleInput = useMemo<CapsuleInput>(
+    () => ({
+      needsAuth, useOfflineDemo, activeTimeZone, todayCairoIso, travelState, liveBlocks, acknowledgedBlockIdsRef, sunlightSessions,
+      lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, dayTasks, untimedDayTasks, nextActiveBlock, habitBlocks,
+    }),
+    [
+      needsAuth, useOfflineDemo, activeTimeZone, todayCairoIso, travelState, liveBlocks, acknowledgedBlockIdsRef, sunlightSessions,
+      lifeProfile, hydrationHistory, dailyRhythmPlan, prayers, medications, dayTasks, untimedDayTasks, nextActiveBlock, habitBlocks,
+    ]
   );
 
   const assistantContextSummary = useMemo(() => {
@@ -172,7 +170,7 @@ ${lifeConstitution}
     hasDailyWirdHabit,
     nextActiveBlock,
     habitBlocks,
-    capsuleTimerState,
+    capsuleInput,
     assistantContextSummary,
   };
 }

@@ -26,7 +26,6 @@ interface TopBarProps {
   availableUpdate?: UpdateCheckResult | null;
   sunMode?: boolean;
   onToggleSunMode?: () => void;
-  syncPulseSeq?: number;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -41,7 +40,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   availableUpdate = null,
   sunMode = false,
   onToggleSunMode,
-  syncPulseSeq = 0,
 }) => {
   const isMobileEnv = resolveNavPlatform() === 'mobile';
   const navLabel = language === 'ar' ? 'التنقل الرئيسي' : 'Main navigation';
@@ -101,7 +99,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           {language === 'ar' ? <>إيقاع اليوم · <bdi dir="ltr">DayRhythm</bdi></> : <><bdi dir="ltr">DayRhythm</bdi> · إيقاع اليوم</>}
         </span>
       </button>
-      <SyncPulseDot pulseSeq={syncPulseSeq} sunMode={sunMode} />
+      <SyncPulseDot sunMode={sunMode} />
     </div>
   );
 

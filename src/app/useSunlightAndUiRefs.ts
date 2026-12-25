@@ -21,7 +21,7 @@ import { calendarHardBlocks } from '../engines/sunlight/calendarHardBlocks';
 import { gateSunSessions } from '../engines/rhythm/anchorMatrix';
 import { registerHabitYearEnv } from '../engines/rhythm/habitYearCheck';
 import { profileLocationOf } from '../engines/rhythm/dayContext';
-import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
+import type { SpecialFastDecisions } from '../utils/specialFastDecisions';
 import { isTravelActiveOn } from '../engines/schedule/travelPause';
 import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { DEFAULT_LOGO_ID, getLogoConceptById, SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
@@ -36,6 +36,7 @@ import {
   SUNLIGHT_SETTINGS_STORAGE_KEY,
 } from './sunlightHelpers';
 import { lockStartedSunlightSessions } from './sunlightKeys';
+import { useMinuteDerived } from './stores/clockStore';
 import { readStoredSunlight, SUNLIGHT_REMOTE_EVENT, writeStoredSunlight } from './sunlightStore';
 import { emitAccountChange } from '../utils/accountChange';
 import { persistedSetter, saveJson } from '../utils/persistedSetter';
@@ -50,7 +51,6 @@ export interface UseSunlightAndUiRefsParams {
   todayCairoIso: string;
   prayers: PrayerTimeEntry[];
   weatherInfo: WeatherHydrationInfo | null;
-  nowTickMin: number;
   surfaceTheme: SurfaceTheme;
   quietMode: QuietModeType;
   adhanOverrideSilent: boolean;
@@ -67,6 +67,7 @@ export interface UseSunlightAndUiRefsParams {
   dailyRhythmPlan: DailyRhythmPlan;
   calendarEvents: GoogleCalendarEventItem[];
   activeTimeZone: string;
+  specialFastDecisions: SpecialFastDecisions;
 }
 
 export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
@@ -96,48 +97,49 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     return () => window.removeEventListener(SUNLIGHT_REMOTE_EVENT, onRemote);
   }, []);
 
-  const sunlightSessions = useMemo<ComputedSunlightSession[]>(() => {
-    const weekday = new Date(`${p.todayCairoIso}T00:00:00Z`).getUTCDay();
-    const { bedtimeMin, wakeMin } = p.dailyRhythmPlan;
+  const { todayCairoIso, prayers, weatherInfo, travelState, lifeProfile, dailyRhythmPlan, calendarEvents, activeTimeZone } = p;
+  const sunlightSessions = useMinuteDerived<ComputedSunlightSession[]>(useCallback((nowMin: number) => {
+    const weekday = new Date(`${todayCairoIso}T00:00:00Z`).getUTCDay();
+    const { bedtimeMin, wakeMin } = dailyRhythmPlan;
     const sleep: MinuteBlock | null = bedtimeMin === wakeMin ? null : [bedtimeMin, wakeMin];
-    const eventBlocks = calendarHardBlocks(p.calendarEvents, p.todayCairoIso, p.activeTimeZone);
-    const recovery = recoverySleepBlocks(p.dailyRhythmPlan);
-    const hardBlocks = buildSunlightHardBlocks(p.prayers, p.lifeProfile, weekday, sleep, [...eventBlocks, ...recovery]);
+    const eventBlocks = calendarHardBlocks(calendarEvents, todayCairoIso, activeTimeZone);
+    const recovery = recoverySleepBlocks(dailyRhythmPlan);
+    const hardBlocks = buildSunlightHardBlocks(prayers, lifeProfile, weekday, sleep, [...eventBlocks, ...recovery]);
     const computed = computeSunlightSessionsWithCloud(
-      p.prayers,
-      p.weatherInfo,
+      prayers,
+      weatherInfo,
       sunlightSettings,
-      p.nowTickMin,
+      nowMin,
       NO_SNOOZE,
-      p.todayCairoIso,
+      todayCairoIso,
       hardBlocks,
       recovery,
-      isTravelActiveOn(p.travelState, p.todayCairoIso) ? p.travelState.location.lat : p.lifeProfile.currentLat
+      isTravelActiveOn(travelState, todayCairoIso) ? travelState.location.lat : lifeProfile.currentLat
     );
     const locked = lockStartedSunlightSessions(computed, {
-      dateIso: p.todayCairoIso,
-      nowMin: p.nowTickMin,
+      dateIso: todayCairoIso,
+      nowMin,
       offsets: {},
       settings: sunlightSettings,
-      anchors: p.prayers.filter((x) => x.id === 'sunrise' || x.id === 'dhuhr' || x.id === 'maghrib').map((x) => x.adhanMinutes),
-      canLock: Boolean(p.weatherInfo),
+      anchors: prayers.filter((x) => x.id === 'sunrise' || x.id === 'dhuhr' || x.id === 'maghrib').map((x) => x.adhanMinutes),
+      canLock: Boolean(weatherInfo),
     });
     // Sun-linked habits skip whatever the timeline hides.
     return gateSunSessions(locked, {
       enabled: sunlightSettings.enabled,
-      deferredByTravel: isTravelActiveOn(p.travelState, p.todayCairoIso) && Boolean(p.travelState.deferredCategories?.includes('sunlight')),
-      quietDay: p.lifeProfile.lowEnergyDateKey === p.todayCairoIso,
+      deferredByTravel: isTravelActiveOn(travelState, todayCairoIso) && Boolean(travelState.deferredCategories?.includes('sunlight')),
+      quietDay: lifeProfile.lowEnergyDateKey === todayCairoIso,
     });
-  }, [p.travelState, p.prayers, p.lifeProfile, p.dailyRhythmPlan, p.calendarEvents, p.activeTimeZone, p.weatherInfo, sunlightSettings, p.nowTickMin, p.todayCairoIso]);
+  }, [travelState, prayers, lifeProfile, dailyRhythmPlan, calendarEvents, activeTimeZone, weatherInfo, sunlightSettings, todayCairoIso]));
 
   // Every habit save path runs its 365-day check against the location and profile in use.
   useEffect(() => {
     registerHabitYearEnv({
       todayIso: p.todayCairoIso, timeZone: p.activeTimeZone, profile: p.lifeProfile, homeLocation: profileLocationOf(p.lifeProfile),
-      travelState: p.travelState, sunSettings: sunlightSettings, specialFastDecisions: loadSpecialFastDecisions(),
+      travelState: p.travelState, sunSettings: sunlightSettings, specialFastDecisions: p.specialFastDecisions,
       live: { prayers: p.prayers, plan: p.dailyRhythmPlan, sunSessions: sunlightSessions },
     });
-  }, [p.todayCairoIso, p.activeTimeZone, p.lifeProfile, p.travelState, sunlightSettings, p.prayers, p.dailyRhythmPlan, sunlightSessions]);
+  }, [p.todayCairoIso, p.activeTimeZone, p.lifeProfile, p.travelState, sunlightSettings, p.prayers, p.dailyRhythmPlan, p.specialFastDecisions, sunlightSessions]);
 
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'

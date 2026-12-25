@@ -12,18 +12,14 @@ export const AccountSection: React.FC<{
   calendarConnected: boolean;
   onSignIn?: () => Promise<void> | void;
   onSignOut?: () => void;
-  googleDriveSynced: boolean;
   onSyncGoogleDriveNow?: () => Promise<boolean>;
-  isSyncingGoogleDrive: boolean;
   onExportBackupJson?: () => boolean | Promise<boolean> | void;
   onImportBackupJson?: (rawText: string) => Promise<{ ok: boolean; summaryAr: string }>;
 }> = ({
   calendarConnected,
   onSignIn,
   onSignOut,
-  googleDriveSynced,
   onSyncGoogleDriveNow,
-  isSyncingGoogleDrive,
   onExportBackupJson,
   onImportBackupJson,
 }) => {
@@ -136,9 +132,7 @@ export const AccountSection: React.FC<{
 
       <CloudBackupSection
         calendarConnected={calendarConnected}
-        googleDriveSynced={googleDriveSynced}
         onSyncGoogleDriveNow={onSyncGoogleDriveNow}
-        isSyncingGoogleDrive={isSyncingGoogleDrive}
         onExportBackupJson={onExportBackupJson}
         onImportBackupJson={onImportBackupJson}
       />

@@ -2,13 +2,10 @@ import { useRef } from 'react';
 import { useAppCapsuleAndContext } from './useAppCapsuleAndContext';
 import { useAppMiscHandlers } from './useAppMiscHandlers';
 import { useBackupActions } from '../hooks/useBackupActions';
-import { useAlarmSchedulerEffect } from './useAlarmSchedulerEffect';
-import { useScreenShieldSyncEffect } from './useScreenShieldSyncEffect';
-import { useNativeLiveStatusEffect } from './useNativeLiveStatusEffect';
-import { useAndroidQuickActionsEffect } from './useAndroidQuickActionsEffect';
 import { useCreativeHandlers } from './useCreativeHandlers';
 import { useHabitHandlers } from './useHabitHandlers';
 import { useTodayDefer } from './useTodayDefer';
+import type { MinuteEffectsInput } from './AppMinuteEffects';
 import type { AppBaseState } from './useAppBaseState';
 import type { AppSyncWorkspace } from './useAppSyncWorkspace';
 import type { AppSyncCloud } from './useAppSyncCloud';
@@ -18,8 +15,8 @@ import type { AppHealthActions } from './useAppHealthActions';
 export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspace, p1: AppSyncCloud, p2: AppScheduleAndWorkspaceActions, p3: AppHealthActions) {
   const {
     setActiveTab, surfaceTheme, quietMode, quietUntilTs, adhanOverrideSilent, setAlarmRinging, 
-    travelState, needsAuth, authUser, firebaseUser, firestoreSynced, deviceSettings, 
-    setDeviceSettings, lifeProfile, setLifeProfile, nowTickMin, setActiveAudioAlert, 
+    travelState, needsAuth, authUser, firebaseUser, deviceSettings,
+    setDeviceSettings, lifeProfile, setLifeProfile, setActiveAudioAlert,
     setPersistentAlert, clientIdRef, localWriteLockUntilRef, lastScheduledAlarmsJsonRef, 
     lastSyncedCloudAlarmsJsonRef, calendarEvents, weatherInfo, includePrayerAnchors,
     useOfflineDemo, activeLocation, activeTimeZone, todayCairoIso, prayers, todayCalendarMeta, 
@@ -105,7 +102,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     hasDailyWirdHabit,
     nextActiveBlock,
     habitBlocks,
-    capsuleTimerState,
+    capsuleInput,
     assistantContextSummary,
   } = useAppCapsuleAndContext({
     activeTimeZone,
@@ -113,7 +110,6 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     medications,
     todayCairoIso,
     dailyRhythmPlan,
-    nowTickMin,
     needsAuth,
     useOfflineDemo,
     firebaseUser,
@@ -143,7 +139,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
   // Feature #4: One-Click Full JSON Backup Export & Restore (zero OAuth tokens or secrets!)
   const { handleExportBackupJson, handleImportBackupJson } = useBackupActions({
     activeTimeZone, adhanOverrideSilent, capsulePrefs, creativeActivities, habits,
-    deviceSettings, firebaseUser, firestoreSynced, hydrationHistory, lifeProfile,
+    deviceSettings, firebaseUser, hydrationHistory, lifeProfile,
     localWriteLockUntilRef, medications, memories, pushFullCloudBackupImmediately,
     pushToTasksVaultImmediately, quietMode, selectedLogoId, setCapsulePrefs,
     setCreativeActivities, setHabits, setDeviceSettings, setHydrationHistory,
@@ -154,7 +150,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
   });
 
   // Confirm hydration, medication, snooze & Android background quick actions (Windows Screen 2, Android Notifications, Desktop Capsule)
-  useAndroidQuickActionsEffect({
+  const quickActions: MinuteEffectsInput['quickActions'] = {
     activeTimeZone,
     firebaseUser,
     authUser,
@@ -172,16 +168,17 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     showToast, hydrationLoaded: hydrationHistory.length > 0,
     soundRepeats: lifeProfile.soundRepeats, ringPauseSeconds: lifeProfile.ringPauseSeconds,
     vibrateSoundFamilies: lifeProfile.vibrateSoundFamilies,
-  });
+  };
 
   const lastPushedLiveStatusRef = useRef<string>('');
-  useNativeLiveStatusEffect({
-    capsuleTimerState, deviceSettings, hydrationToday, targetCups, dailyRhythmPlan,
+  // Both run every minute in AppMinuteEffects.
+  const liveStatus: MinuteEffectsInput['liveStatus'] = {
+    deviceSettings, hydrationToday, targetCups, dailyRhythmPlan,
     medications, prayers, nextActiveBlock, activeTimeZone, liveBlocks, habitBlocks,
     sunlightSessions, lifeProfile, pomodoro: b.pomodoro, acknowledgedBlockIdsRef, lastPushedLiveStatusRef,
-  });
+  };
 
-  useAlarmSchedulerEffect({
+  const alarms: MinuteEffectsInput['alarms'] = {
     location: activeLocation,
     activeTimeZone,
     todayCairoIso,
@@ -213,17 +210,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     closeHabitAlert: p0.closeHabitAlert,
     lastScheduledAlarmsJsonRef,
     lastSyncedCloudAlarmsJsonRef,
-  });
-
-  useScreenShieldSyncEffect({
-    bedtimeMin: dailyRhythmPlan.bedtimeMin,
-    wakeMin: dailyRhythmPlan.wakeMin,
-    activeTimeZone,
-    nowTickMin,
-  });
-
-  // assistantContextSummary moved to useAppCapsuleAndContext
-
+  };
 
   return {
     handleAddCreativeActivity, handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, 
@@ -231,7 +218,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleExecuteHabitActions,
     handleToggleWaterReminders, handleRequestNotificationPermission, 
     handleDismissTwoWay, handleToggleDailyCommitmentStreak, nextMedicationQuick, hasDailyWirdHabit, 
-    capsuleTimerState, assistantContextSummary, handleExportBackupJson, handleImportBackupJson,
+    capsuleInput, quickActions, liveStatus, alarms, assistantContextSummary, handleExportBackupJson, handleImportBackupJson,
   };
 }
 

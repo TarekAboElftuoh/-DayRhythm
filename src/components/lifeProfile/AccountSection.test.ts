@@ -62,8 +62,6 @@ function renderAccount(onSignIn?: () => Promise<void>) {
     calendarConnected: true,
     onSignIn,
     onSignOut: vi.fn(),
-    googleDriveSynced: false,
-    isSyncingGoogleDrive: false,
   }) as unknown;
 }
 

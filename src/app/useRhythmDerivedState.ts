@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type {
   DayMode, GmailDigestItem, GoogleCalendarEventItem, GoogleCalendarInfo, LifeProfile,
@@ -19,6 +19,7 @@ import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../utils/
 import { loadCompleted, saveCompleted } from '../utils/completedStore';
 import { sanitizeLifeProfile } from './sanitizers';
 import { useActiveSanctuary } from './useActiveSanctuary';
+import { useMinuteDerived } from './stores/clockStore';
 import { useDayTasks } from '../components/dashboard/useDayTasks';
 import { useDayTaskViews } from './useDayTaskViews';
 import { weekdayOfIso } from '../engines/prayer/prayerWindows';
@@ -31,7 +32,6 @@ export interface UseRhythmDerivedStateParams {
   lifeProfile: LifeProfile;
   travelState: TravelState;
   needsAuth: boolean;
-  nowTickMin: number;
   fastingOverride: 'auto' | 'fasting' | 'normal';
   quietMode: QuietModeType;
   dayMode: DayMode;
@@ -88,8 +88,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     return activeLocation.timeZone || p.lifeProfile.currentTimeZone || browserTz || DEFAULT_TZ;
   }, [activeLocation.timeZone, p.lifeProfile.currentTimeZone]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const todayCairoIso = useMemo(() => getDateIsoInTimeZone(activeTimeZone, new Date(trueNowMs())), [activeTimeZone, p.nowTickMin]);
+  const todayCairoIso = useMinuteDerived(useCallback(() => getDateIsoInTimeZone(activeTimeZone, new Date(trueNowMs())), [activeTimeZone]));
 
   const weatherDayRef = useRef('');
   useEffect(() => {
@@ -133,8 +132,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   // Ramadan is automatic; Arafah/Ashura count only after the user answered "yes" for that date.
   const resolveSpecialFast = (iso: string) => {
     const d = getSpecialFastDay(iso, activeTimeZone);
-    if (!d) return null;
-    if (d.id === 'ramadan') return d;
+    if (!d || d.id === 'ramadan') return d;
     return specialFastDecisions[iso] === 'fasting' ? d : null;
   };
   const specialFastToday = useMemo(
@@ -203,7 +201,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs, sanctuaryOverrideUntilMsRef,
     activeSanctuary, handleCancelActiveSanctuaryEarly,
   } = useActiveSanctuary({
-    nowTickMin: p.nowTickMin, prayers, bedtimeMin: dailyRhythmPlan.bedtimeMin, wakeMin: dailyRhythmPlan.wakeMin,
+    prayers, bedtimeMin: dailyRhythmPlan.bedtimeMin, wakeMin: dailyRhythmPlan.wakeMin,
     todaySuhoorStartMin: dailyRhythmPlan.todaySuhoorStartMin, lifeProfile: p.lifeProfile,
     oneTimeSilenceMinutes: activeOneTimeSilenceMinutes, quietMode: p.quietMode, weekday: tomorrowInfo.todayW,
     lastScheduledAlarmsJsonRef: p.lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef: p.lastSyncedCloudAlarmsJsonRef,
@@ -236,6 +234,6 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     profileLocation, activeLocation, activeTimeZone, todayCairoIso,
     dayTasks, timedDayTasks, ringableDayTasks, untimedDayTasksToday, prayers, todayCalendarMeta, tomorrowInfo, dailyRhythmPlan, tomorrowAlert, lowEnergyActive,
     activeOneTimeSilenceMinutes, sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs,
-    sanctuaryOverrideUntilMsRef, activeSanctuary, handleCancelActiveSanctuaryEarly, effectiveDayMode,
+    sanctuaryOverrideUntilMsRef, activeSanctuary, handleCancelActiveSanctuaryEarly, effectiveDayMode, specialFastDecisions,
   };
 }

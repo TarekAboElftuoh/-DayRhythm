@@ -141,9 +141,7 @@ export const SettingsLayout: React.FC<{
           calendarConnected={p.calendarConnected ?? false}
           onSignIn={p.onGoogleSignIn}
           onSignOut={p.onGoogleSignOut && (() => onLeaveTo(() => void p.onGoogleSignOut?.()))}
-          googleDriveSynced={p.googleDriveSynced ?? false}
           onSyncGoogleDriveNow={p.onSyncGoogleDriveNow}
-          isSyncingGoogleDrive={p.isSyncingGoogleDrive ?? false}
           onExportBackupJson={p.onExportBackupJson}
           onImportBackupJson={p.onImportBackupJson}
         />

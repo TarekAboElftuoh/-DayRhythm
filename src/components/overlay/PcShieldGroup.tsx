@@ -1,4 +1,5 @@
 import React from 'react';
+import { useCurrentMinuteTick } from '../../app/stores/clockStore';
 import { useScreenShield } from '../../hooks/useScreenShield';
 import { haptic } from '../../services/hapticBridge';
 import { ShieldCapabilityStatus } from '../lifeProfile/ShieldCapabilityStatus';
@@ -9,7 +10,6 @@ interface PcShieldGroupProps {
   bedtimeMin: number;
   wakeMin: number;
   timeZone: string;
-  nowTickMin: number;
   isNativeWindowsExe: boolean;
 }
 
@@ -18,9 +18,9 @@ export const PcShieldGroup: React.FC<PcShieldGroupProps> = ({
   bedtimeMin,
   wakeMin,
   timeZone,
-  nowTickMin,
   isNativeWindowsExe,
 }) => {
+  const nowTickMin = useCurrentMinuteTick();
   const { prefs, payload, updatePrefs } = useScreenShield({
     bedtimeMin,
     wakeMin,

@@ -7,7 +7,7 @@ import { useAppHealthActions } from './useAppHealthActions';
 import { useAppDeviceAndCapsuleLayer } from './useAppDeviceAndCapsuleLayer';
 import { useUpdatesAndSignOut } from './useUpdatesAndSignOut';
 import { useBatteryGuardHandlers } from './useBatteryGuardHandlers';
-import { useWidgetBridgeEffect } from './useWidgetBridgeEffect';
+import type { MinuteEffectsInput } from './AppMinuteEffects';
 import { onWidgetDeepLinkNav } from '../services/widgetDeepLinkBus';
 import { useVibrateFamilies } from './useVibrateFamilies';
 
@@ -21,13 +21,13 @@ export function useAppController() {
 
   const {
     activeTab, hasOpenedAssistantRef, language, setLanguage, 
-    includeBiweeklyPcCleanup, surfaceTheme, quietMode, quietRemainingSec, stealthAudioOnly, 
+    includeBiweeklyPcCleanup, surfaceTheme, quietMode, stealthAudioOnly,
     setStealthAudioOnly, adhanOverrideSilent, syncTier, setSyncTier, periodicRituals, travelState, 
-    needsAuth, authUser, firestoreSynced, googleDriveSynced, isSyncingGoogleDrive, syncPulseSeq, isLoggingIn, 
+    needsAuth, authUser, isLoggingIn,
     deviceSettings, lifeProfile, fastingOverride, isLifeProfileModalOpen, 
-    setIsLifeProfileModalOpen, isDetectingGps, locationResolutionState, googleLinkState, googleLastSyncedIso, workspaceTokenExpired, 
+    setIsLifeProfileModalOpen, isDetectingGps, locationResolutionState, googleLinkState, workspaceTokenExpired,
     isCheckingUpdates, availableUpdate, setAvailableUpdate, silentNotifications, activeAudioAlert, 
-    persistentAlert, setPersistentAlert, wsConnected, lastDeletedWorkspaceItem, 
+    persistentAlert, setPersistentAlert, lastDeletedWorkspaceItem,
     setLastDeletedWorkspaceItem, calendarList, calendarEvents, loadingEvents,
     weatherInfo, gmailDigest, gmailScannedCount, loadingGmail,
     gmailNeedsReauth, gmailError, chatMessages, setChatMessages, includePrayerAnchors, 
@@ -147,16 +147,21 @@ export function useAppController() {
     handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleExecuteHabitActions,
     handleToggleWaterReminders, handleRequestNotificationPermission, 
     handleDismissTwoWay, handleToggleDailyCommitmentStreak, nextMedicationQuick, hasDailyWirdHabit, 
-    capsuleTimerState, assistantContextSummary, handleExportBackupJson, handleImportBackupJson,
+    capsuleInput, assistantContextSummary, handleExportBackupJson, handleImportBackupJson,
   } = dc;
 
-  useWidgetBridgeEffect({
+  // Not memoized on purpose: the effects take the newest handlers on every root render.
+  const widget: MinuteEffectsInput['widget'] = {
     sunMode, todayIso: todayCairoIso, timeZone: activeTimeZone, prayers, dailyRhythmPlan,
-    dayTasks, habits, resolvedHabits, liveBlocks, capsuleTimerState, handleToggleHabitToday,
-    nowTickMin: b.nowTickMin, hydrationToday, hydrationLoaded: hydrationHistory.length > 0,
+    dayTasks, habits, resolvedHabits, liveBlocks, handleToggleHabitToday,
+    hydrationToday, hydrationLoaded: hydrationHistory.length > 0,
     medications, lifeProfile, travelState, nextMedicationQuick,
     handleLogWaterCup, handleToggleMedication, onToggleQuiet: handleToggleQuiet, showToast,
-  });
+  };
+  const minuteEffects: MinuteEffectsInput = {
+    focusAutoStart: sa.focusAutoStart, reminders: ha.reminders, sunlight: ha.sunlight, battery: ha.battery,
+    capsule: capsuleInput, quickActions: dc.quickActions, liveStatus: dc.liveStatus, alarms: dc.alarms, widget,
+  };
 
   useEffect(() => onWidgetDeepLinkNav(() => handleSelectTab('dashboard')), [handleSelectTab]);
   const handleSetVibrateFamilies = useVibrateFamilies(b.updateLifeProfileLocal);
@@ -165,10 +170,10 @@ export function useAppController() {
     surfaceTheme, themeWaveDirection, activeTab, handleSelectTab, 
     language, setLanguage, activeBrandLogo, handleCheckAppUpdates, isCheckingUpdates,
     availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage, toastTone, showToast,
-    authUser, needsAuth, googleLinkState, googleLastSyncedIso, workspaceTokenExpired,
+    authUser, needsAuth, googleLinkState, workspaceTokenExpired,
     handleRefreshWorkspaceToken,
     queuedGoogleOpsCount, isFlushingGoogleOps, pendingQueueError, handleSyncPendingGoogleOps, failedGoogleOps, dismissFailedGoogleOp, retryFailedGoogleOp,
-    activeLocation, activeTimeZone, capsulePrefs, capsuleTimerState, googleDriveSynced, syncPulseSeq,
+    activeLocation, activeTimeZone, capsulePrefs, capsuleInput, minuteEffects,
     handleAcknowledgeAudioAlert, handleAddMemory, handleApplyTravel, 
     handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel, handleExecuteTaskActions,
     handleExportBackupJson, handleGoogleSignOut, handleImportBackupJson, handleLogWaterCup,
@@ -180,7 +185,7 @@ export function useAppController() {
     handleUpdatePhoneChargeLimit, handleUpdateSoundRepeat, handleUpdateSunlightSettings,
     includeBiweeklyPcCleanup, includePrayerAnchors, isDetectingGps,
     isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
-    isSyncingGoogleDrive, isTravelModalOpen, lifeProfile, liveBlocks, medications,
+    isTravelModalOpen, lifeProfile, liveBlocks, medications,
     memories, nextMedicationQuick, persistentAlert, phoneBattery, phoneChargeLimitPct,
     pomodoro, focusController, prayers, pushFullCloudBackupImmediately, pushToTasksVaultImmediately,
     quietMode, selectedLogoId, setIsLifeProfileModalOpen, setIsLogoPickerOpen,
@@ -197,7 +202,7 @@ export function useAppController() {
     loadingEvents, calendarList, calendarEvents,
     chatMessages, setChatMessages, handleGoogleSignIn, refreshWorkspace, handleExecuteCalendarActions,
     syncTier, setSyncTier, periodicRituals, handleCompletePeriodicRitual, handlePostponePeriodicRitual,
-    batteryGuard, phoneChargeAlertDismissed, setPhoneChargeAlertDismissed, firestoreSynced,
+    batteryGuard, phoneChargeAlertDismissed, setPhoneChargeAlertDismissed,
     dailyRhythmPlan, fastingOverride, handleChangeFastingOverride,
     handleQuickUpdateWeight, activeSanctuary, handleCancelActiveSanctuaryEarly, silentNotifications,
     handleClearSilentNotifications, activeAudioAlert, weatherInfo, gmailDigest, gmailScannedCount,
@@ -207,7 +212,7 @@ export function useAppController() {
     handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, waterRemindersEnabled,
     notificationPermission, handleToggleWaterReminders, handleRequestNotificationPermission,
     tomorrowAlert, lowEnergyActive, handleToggleLowEnergyToday, hasDailyWirdHabit,
-    lastDeletedWorkspaceItem, handleUndoWorkspaceDelete, setLastDeletedWorkspaceItem, wsConnected,
+    lastDeletedWorkspaceItem, handleUndoWorkspaceDelete, setLastDeletedWorkspaceItem,
     activeOneTimeSilenceMinutes, sunlightSessions, 
     habits, resolvedHabits, handleAddHabit, handleUpdateHabit, handleToggleHabitToday,
     handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleToggleBypassCharging, handleDismissTwoWay,
@@ -217,8 +222,8 @@ export function useAppController() {
     handleResetChatMode, handleExecuteMedicationActions, handleExecuteCreativeActions,
     handleExecuteHabitActions, handleApplyAppSettings, handleApplySettingsPatch,
     currentSettingsSnapshot, handleExecuteMemoryActions, pendingAssistantPrompt,
-    setPendingAssistantPrompt, handleSaveCloudApiUrl, quietRemainingSec,
-    alarmRinging: b.alarmRinging, hydrationHistoryRef: b.hydrationHistoryRef, isRefreshingWorkspaceToken: b.isRefreshingWorkspaceToken, nowTickMin: b.nowTickMin, handleSetVibrateFamilies,
+    setPendingAssistantPrompt, handleSaveCloudApiUrl,
+    alarmRinging: b.alarmRinging, hydrationHistoryRef: b.hydrationHistoryRef, isRefreshingWorkspaceToken: b.isRefreshingWorkspaceToken, handleSetVibrateFamilies,
     };
 }
 

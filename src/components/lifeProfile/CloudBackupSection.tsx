@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { TriangleAlert, Check, Cloud, Download, ExternalLink, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
+import { useSyncStatus } from '../../app/stores/syncStatusStore';
 import { getDriveApiStatus } from '../../services/googleDriveStorage';
 import { SyncDiagnosticsButton } from './SyncDiagnosticsButton';
 import { RestoreConfirmCard, describeBackup } from './RestoreConfirmCard';
@@ -9,19 +10,17 @@ import type { RestoreMode } from '../../hooks/backupRestoreMerge';
 
 export const CloudBackupSection: React.FC<{
   calendarConnected: boolean;
-  googleDriveSynced: boolean;
   onSyncGoogleDriveNow?: () => Promise<boolean>;
-  isSyncingGoogleDrive: boolean;
   onExportBackupJson?: () => boolean | Promise<boolean> | void;
   onImportBackupJson?: (rawText: string, mode?: RestoreMode) => Promise<{ ok: boolean; summaryAr: string }>;
 }> = ({
   calendarConnected,
-  googleDriveSynced,
   onSyncGoogleDriveNow,
-  isSyncingGoogleDrive,
   onExportBackupJson,
   onImportBackupJson,
 }) => {
+  const googleDriveSynced = useSyncStatus((s) => s.googleDriveSynced);
+  const isSyncingGoogleDrive = useSyncStatus((s) => s.isSyncingGoogleDrive);
   const [backupStatus, setBackupStatus] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [driveSyncNotice, setDriveSyncNotice] = useState<string | null>(null);
   const [driveEnableUrl, setDriveEnableUrl] = useState<string | null>(null);

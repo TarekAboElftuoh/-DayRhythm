@@ -28,7 +28,6 @@ export interface UsePomodoroAndUndoEffectsParams {
   quietMode: QuietModeType;
   activeSanctuary: ActiveSanctuaryState;
   todayIso: string;
-  nowTickMin: number;
   prayers: PrayerTimeItem[];
   dailyRhythmPlan: DailyRhythmPlan;
   lifeProfile: LifeProfile;
@@ -89,12 +88,11 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     return () => window.removeEventListener('devicemotion', onMotion);
   }, [shakeUndoActive]);
 
-  const { focusController, recordFocusWriteBack, syncPomodoro } = useFocusSessionEffects({
+  const { focusController, recordFocusWriteBack, syncPomodoro, focusAutoStart } = useFocusSessionEffects({
     pomodoro: p.pomodoro,
     setPomodoro: p.setPomodoro,
     activeSanctuary: p.activeSanctuary,
     todayIso: p.todayIso,
-    nowTickMin: p.nowTickMin,
     prayers: p.prayers,
     dailyRhythmPlan: p.dailyRhythmPlan,
     lifeProfile: p.lifeProfile,
@@ -174,5 +172,5 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     };
   }, [p.pomodoro.isRunning, p.pomodoro.phase, pomodoroEndsAtMs(p.pomodoro)]);
 
-  return { handleTriggerShakeUndo, focusController };
+  return { handleTriggerShakeUndo, focusController, focusAutoStart };
 }

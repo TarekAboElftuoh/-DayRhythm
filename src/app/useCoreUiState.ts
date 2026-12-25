@@ -14,6 +14,7 @@ import type { UpdateCheckResult } from '../services/updateCheckService';
 import { INITIAL_CHANGELOG, INITIAL_PERIODIC_RITUALS } from '../utils/appHelpers/misc';
 import { SURFACE_THEME_STORAGE_KEY } from './coreStorage';
 import { loadQuietState } from './quietModeState';
+import { seedQuietRemainingSec, setQuietRemainingSec } from './stores/clockStore';
 import { resolveNavPlatform } from '../services/platform';
 import { LANGUAGE_STORAGE_KEY } from '../utils/localOnlyPrefs';
 import { persistedSetter, saveFlag, writeStorage } from '../utils/persistedSetter';
@@ -59,7 +60,7 @@ export function useCoreUiState() {
   const [initialQuiet] = useState(() => loadQuietState());
   const [quietMode, setQuietMode] = useState<QuietModeType>(initialQuiet.mode);
   const [quietUntilTs, setQuietUntilTs] = useState<number | null>(initialQuiet.untilTs);
-  const [quietRemainingSec, setQuietRemainingSec] = useState<number>(initialQuiet.remainingSec);
+  useState(() => seedQuietRemainingSec(initialQuiet.remainingSec));
   const [stealthAudioOnly, setStealthAudioOnly] = useState<boolean>(() => {
     try { return localStorage.getItem('dayrhythm_stealth_audio_only_v1') === '1'; } catch { return false; }
   });
@@ -81,7 +82,7 @@ export function useCoreUiState() {
     activeTab, setActiveTab, hasOpenedAssistantRef, language, setLanguage, setLanguageLocal, dayMode,
     includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup,
     surfaceTheme, setSurfaceTheme, quietMode, setQuietMode, quietUntilTs, setQuietUntilTs,
-    quietRemainingSec, setQuietRemainingSec, stealthAudioOnly, setStealthAudioOnly,
+    setQuietRemainingSec, stealthAudioOnly, setStealthAudioOnly,
     adhanOverrideSilent, setAdhanOverrideSilent, syncTier, setSyncTier,
     periodicRituals, setPeriodicRituals, changelog, setChangelog,
     isCheckingUpdates, setIsCheckingUpdates, availableUpdate, setAvailableUpdate,

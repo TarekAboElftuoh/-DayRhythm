@@ -10,7 +10,6 @@ export interface UseDeviceSyncParams {
   authUser: User | null;
   clientIdRef: MutableRefObject<string>;
   firebaseUser: User | null;
-  firestoreSynced: boolean;
   pushToTasksVaultRef: MutableRefObject<(patch?: Partial<TasksVaultPayload>) => Promise<void>>;
   seenSyncOpIdsRef: MutableRefObject<Set<string>>;
   spircClusterRef: MutableRefObject<SpircClusterHandle | null>;
@@ -29,7 +28,6 @@ export function useDeviceSync(params: UseDeviceSyncParams): UseDeviceSyncResult 
     authUser,
     clientIdRef,
     firebaseUser,
-    firestoreSynced,
     pushToTasksVaultRef,
     seenSyncOpIdsRef,
     spircClusterRef,
@@ -171,7 +169,7 @@ export function useDeviceSync(params: UseDeviceSyncParams): UseDeviceSyncResult 
         },
       });
     },
-    [firebaseUser?.uid, firebaseUser?.emailVerified, firestoreSynced]
+    [authUser?.uid, firebaseUser?.uid, firebaseUser?.emailVerified]
   );
 
   return { emitCrossDeviceSync };

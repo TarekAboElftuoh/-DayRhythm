@@ -1,7 +1,7 @@
 import { selectBrokerAccount } from '../services/api/transport';
 import { transitionAccount, type AccountHydrationRef } from './accountHydration';
 import { setSpircHydrated } from '../services/spirc/entityBus';
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import type { DeletedWorkspaceSnapshot } from '../types/dayrhythm';
 import type { TasksVaultPayload } from '../types/appTypes';
@@ -11,30 +11,27 @@ import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { resolveMyDeviceId } from '../utils/deviceHelpers';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { deriveAuthStatus, readAuthHint } from '../services/authHint';
+import {
+  resetSyncStatus, setFirestoreSynced, setGoogleDriveSynced, setGoogleLastSyncedIso, setIsSyncingGoogleDrive, triggerSyncPulse,
+} from './stores/syncStatusStore';
 
-/** Auth, Firebase/Drive sync status, cloud-write bookkeeping and cross-device refs. */
+/** Auth, cloud-write bookkeeping and cross-device refs. Sync status lives in `syncStatusStore`; only its setters pass through here. */
 export function useCoreSyncState() {
   const [needsAuth, setNeedsAuth] = useState(() => !readAuthHint());
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [firestoreReady, setFirestoreReady] = useState(false);
-  const [firestoreSynced, setFirestoreSynced] = useState(false);
-  const [googleDriveSynced, setGoogleDriveSynced] = useState(false);
-  const [isSyncingGoogleDrive, setIsSyncingGoogleDrive] = useState(false);
-  const [syncPulseSeq, setSyncPulseSeq] = useState(0);
-  const triggerSyncPulse = useCallback(() => setSyncPulseSeq((n) => n + 1), []);
+  useState(resetSyncStatus);
   const hasHydratedGoogleDriveRef = useRef(false);
   const isSavingGoogleDriveRef = useRef(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [googleLinkState, setGoogleLinkState] = useState<GoogleLinkState>(() =>
     typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online'
   );
-  const [googleLastSyncedIso, setGoogleLastSyncedIso] = useState<string>('');
   const [isRefreshingWorkspaceToken, setIsRefreshingWorkspaceToken] = useState(false);
 
   const clientIdRef = useRef<string>(resolveMyDeviceId());
   const wsRef = useRef<WebSocket | null>(null);
-  const wsConnected = firestoreSynced;
   const seenSyncOpIdsRef = useRef<Set<string>>(new Set());
   const restoredOpIdsRef = useRef<Set<string>>(new Set());
   const wasInPrayerSanctuaryRef = useRef<boolean>(false);
@@ -95,13 +92,11 @@ export function useCoreSyncState() {
   return {
     account, setAccountUid,
     needsAuth, setNeedsAuth, authStatus: deriveAuthStatus(needsAuth, Boolean(authUser)), authUser, setAuthUser, firebaseUser, setFirebaseUser,
-    firestoreReady, setFirestoreReady, firestoreSynced, setFirestoreSynced,
-    googleDriveSynced, setGoogleDriveSynced, isSyncingGoogleDrive, setIsSyncingGoogleDrive,
-    syncPulseSeq, triggerSyncPulse,
+    firestoreReady, setFirestoreReady, setFirestoreSynced, setGoogleDriveSynced, setIsSyncingGoogleDrive, triggerSyncPulse,
     hasHydratedGoogleDriveRef, isSavingGoogleDriveRef, isLoggingIn, setIsLoggingIn,
-    googleLinkState, setGoogleLinkState, googleLastSyncedIso, setGoogleLastSyncedIso,
+    googleLinkState, setGoogleLinkState, setGoogleLastSyncedIso,
     workspaceTokenExpired: googleLinkState === 'revoked', isRefreshingWorkspaceToken, setIsRefreshingWorkspaceToken,
-    clientIdRef, wsRef, wsConnected, seenSyncOpIdsRef, restoredOpIdsRef, wasInPrayerSanctuaryRef,
+    clientIdRef, wsRef, seenSyncOpIdsRef, restoredOpIdsRef, wasInPrayerSanctuaryRef,
     lastDeletedWorkspaceItem, setLastDeletedWorkspaceItem, isLoadingSettings, setIsLoadingSettings,
     isLoadingSettingsRef, hasHydratedRemoteRef, localWriteLockUntilRef, lastServerFieldsRef,
     pendingRemoteRef, lastServerAppSettingsRef, cloudPausedUntil, setCloudPausedUntil,

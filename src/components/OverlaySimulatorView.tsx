@@ -4,6 +4,8 @@ import { BatteryCharging, Cloud } from 'lucide-react';
 import { getWindowsWebView } from '../services/nativeBridgeTypes';
 import type { CapsuleOrientation, CapsuleSize } from '../types/dayrhythm';
 import type { CapsulePrefs } from './FloatingPiPCapsule';
+import { useCurrentMinuteTick } from '../app/stores/clockStore';
+import { useSyncStatus } from '../app/stores/syncStatusStore';
 import { subscribeCapsuleVisibility } from './pip/capsuleVisibility';
 import { AlertsSyncCard } from './overlay/AlertsSyncCard';
 import { CapsuleSettingsCard } from './overlay/CapsuleSettingsCard';
@@ -21,11 +23,9 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
   phoneBattery,
   capsulePrefs = { orientation: 'horizontal', size: 'md' },
   onChangeCapsulePrefs,
-  firestoreSynced = false,
   bedtimeMin = 23 * 60,
   wakeMin = 7 * 60,
   timeZone = DEFAULT_TZ,
-  nowTickMin = 0,
   onCheckAppUpdates,
   isCheckingUpdates = false,
   availableUpdate = null,
@@ -36,6 +36,8 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
 
   useEffect(() => subscribeCapsuleVisibility((visible) => setCapsuleHidden(!visible)), []);
 
+  const isSynced = useSyncStatus((s) => s.isSynced);
+  useCurrentMinuteTick(); // An old battery reading hides itself as time passes.
   const batteryFresh = Boolean(
     phoneBattery && Date.now() - phoneBattery.updatedAtMs < 45 * 60_000,
   );
@@ -64,10 +66,10 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
           <span className="inline-flex items-center gap-2">
             <Cloud
               strokeWidth={1.75}
-              className={`h-4 w-4 ${firestoreSynced ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
+              className={`h-4 w-4 ${isSynced ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
               aria-hidden="true"
             />
-            <span>{firestoreSynced ? 'متزامن مع الهاتف' : 'غير متزامن'}</span>
+            <span>{isSynced ? 'متزامن مع الهاتف' : 'غير متزامن'}</span>
           </span>
           {batteryFresh && phoneBattery && (
             <span className="inline-flex items-center gap-2">
@@ -98,7 +100,6 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
             bedtimeMin={bedtimeMin}
             wakeMin={wakeMin}
             timeZone={timeZone}
-            nowTickMin={nowTickMin}
             isNativeWindowsExe={isNativeWindowsExe}
           />
         </div>
