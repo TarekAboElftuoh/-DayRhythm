@@ -1,21 +1,18 @@
 /**
- * Settings edited before the account loaded (offline launch), kept on disk per changed subkey until
- * the cloud confirms them. `known` is the last settings this device saw, so defaults are never "edits".
+ * Edits the cloud has not confirmed yet, kept on disk per changed entry (subkey, list item or value) so
+ * they survive retries and restarts. `known` is the last copy this device saw, so defaults are never "edits".
  */
 import type { UserSettingsPayload } from '../services/cloudState/types';
+import { STORAGE_KEY } from '../utils/appHelpers/storage';
+import { mergeWater, OUTBOX_FIELDS, readEntries, sameEntry, writeEntries, type Entries, type OutboxField } from './settingsOutboxFields';
 
-const FIELDS = ['lifeProfile', 'appSettings', 'deviceSettings'] as const;
-type Field = typeof FIELDS[number];
-type Group = Record<string, unknown>;
+/** `value: null` marks a deleted list item. */
 interface Edit { base: unknown; value: unknown; at: number }
-interface Box { known: Partial<Record<Field, Group>>; edits: Partial<Record<Field, Record<string, Edit>>> }
+interface Box { known: Partial<Record<string, Entries>>; edits: Partial<Record<string, Record<string, Edit>>> }
 
 /** Location follows the device, not the user's last edit. */
 const DEVICE_KEYS = new Set(['currentLat', 'currentLng', 'currentCityName', 'currentTimeZone']);
 const storageKey = (uid: string) => `dayrhythm_settings_outbox_v1:${uid}`;
-
-const stable = (v: unknown): string => JSON.stringify(v, (_, x: unknown) =>
-  x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x) ?? '';
 
 function load(uid: string): Box {
   try {
@@ -29,85 +26,154 @@ function save(uid: string, box: Box): void {
   try { localStorage.setItem(storageKey(uid), JSON.stringify(box)); } catch { /* ignore */ }
 }
 
-const groupOf = (source: object, field: Field): Group | undefined =>
-  (source as Partial<Record<Field, Group>>)[field];
+/**
+ * Whose lists this device holds. Only there does a missing item mean "deleted": after an account switch the
+ * lists are empty defaults. Kept in the state bundle because signing out or switching clears that bundle.
+ */
+function readBundle(): Entries {
+  try { return (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') ?? {}) as Entries; } catch { return {}; }
+}
+export const hasAppliedLists = (uid: string): boolean => readBundle().listsOwnerUid === uid;
+export function markListsApplied(uid: string): void {
+  if (hasAppliedLists(uid)) return;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readBundle(), listsOwnerUid: uid })); } catch { /* ignore */ }
+}
 
 export function noteKnownSettings(uid: string, fields: object): void {
-  if (!FIELDS.some((f) => groupOf(fields, f))) return;
   const box = load(uid);
-  for (const f of FIELDS) {
-    const group = groupOf(fields, f);
-    if (group) box.known[f] = { ...box.known[f], ...group };
+  let changed = false;
+  for (const f of OUTBOX_FIELDS) {
+    const entries = readEntries(f, fields);
+    if (!entries) continue;
+    // Lists and the pruned completion map arrive whole, so a removed entry must leave `known` too.
+    const whole = f.kind === 'list' || f.name === 'completedOverrides';
+    box.known[f.name] = whole ? entries : { ...box.known[f.name], ...entries };
+    changed = true;
   }
-  save(uid, box);
+  if (changed) save(uid, box);
 }
 
 /** A cached copy gives a starting point to a device that has not recorded one yet. */
 export function seedKnownSettings(uid: string, cached: object): void {
   const box = load(uid);
-  for (const f of FIELDS) {
-    const group = groupOf(cached, f);
-    if (group && !box.known[f]) box.known[f] = { ...group };
+  for (const f of OUTBOX_FIELDS) {
+    const entries = readEntries(f, cached);
+    if (entries && !box.known[f.name]) box.known[f.name] = { ...entries };
   }
   save(uid, box);
 }
 
-export function recordSettingsEdit(uid: string, patch: Partial<UserSettingsPayload>, at = Date.now()): void {
+/** `listsLoaded` false: local lists may still be defaults, so an item missing from them is not a delete. */
+export function recordSettingsEdit(
+  uid: string, patch: Partial<UserSettingsPayload>, at = Date.now(), listsLoaded = true
+): void {
   const box = load(uid);
-  for (const f of FIELDS) {
-    const group = groupOf(patch, f);
-    const known = box.known[f];
-    if (!group || !known) continue;
-    const edits = box.edits[f] ?? {};
-    for (const [key, value] of Object.entries(group)) {
+  let changed = false;
+  for (const f of OUTBOX_FIELDS) {
+    const next = readEntries(f, patch);
+    const known = box.known[f.name];
+    if (!next || (!known && f.kind === 'profile')) continue;
+    const edits = box.edits[f.name] ?? {};
+    const entries = Object.entries(next);
+    if (f.kind === 'list' && listsLoaded) {
+      for (const id of Object.keys({ ...known, ...edits })) if (!(id in next)) entries.push([id, null]);
+    }
+    for (const [key, value] of entries) {
       if (value === undefined || DEVICE_KEYS.has(key)) continue;
       const prior = edits[key];
-      const base = prior ? prior.base : known[key];
-      if (stable(value) === stable(base)) delete edits[key];
-      else if (!prior || stable(value) !== stable(prior.value)) edits[key] = { base, value, at };
+      const base = prior ? prior.base : known?.[key];
+      if (sameEntry(f, value, base)) delete edits[key];
+      else if (!prior || !sameEntry(f, value, prior.value)) edits[key] = { base, value, at };
     }
-    box.edits[f] = edits;
+    box.edits[f.name] = edits;
+    changed = true;
   }
-  save(uid, box);
+  if (changed) save(uid, box);
 }
 
+interface CloudMeta { updatedAtMs?: number; fieldUpdatedAtMs?: Record<string, number> }
+const cloudTime = (f: OutboxField, cloud: object): number => {
+  const meta = cloud as CloudMeta;
+  return meta.fieldUpdatedAtMs?.[f.name] ?? meta.updatedAtMs ?? 0;
+};
+
 /**
- * Cloud settings with the pending edits on top. An edit wins while the cloud still holds its starting
- * value, or when it is newer than the cloud's change. `fields` lists what must be written back.
+ * An edit wins while the cloud still holds its starting value, or when it is newer than the cloud's change.
+ * A list the cloud lacks entirely is seeded whole from this device instead (accountSeed).
  */
-export function overlaySettingsOutbox<T extends object>(uid: string, cloud: T): { data: T; fields: Field[] } {
+function winningEdits(box: Box, f: OutboxField, cloud: object): Array<[string, unknown]> {
+  const current = readEntries(f, cloud);
+  if (f.kind === 'list' && !current) return [];
+  const cloudAt = cloudTime(f, cloud);
+  return Object.entries(box.edits[f.name] ?? {}).flatMap(([key, edit]): Array<[string, unknown]> => {
+    const theirs = current?.[key];
+    if (f.kind === 'water') {
+      const merged = mergeWater(theirs, edit.value);
+      return merged ? [[key, merged]] : [];
+    }
+    if (sameEntry(f, theirs, edit.value)) return [];
+    const timed = f.kind !== 'profile' || edit.base !== undefined;
+    return sameEntry(f, theirs, edit.base) || (timed && edit.at > cloudAt) ? [[key, edit.value]] : [];
+  });
+}
+
+function overlay<T extends object>(uid: string, cloud: T, only: readonly OutboxField[]): { data: T; fields: string[] } {
   const box = load(uid);
-  const meta = cloud as { updatedAtMs?: number; fieldUpdatedAtMs?: Record<string, number> };
-  const data: Record<string, unknown> = { ...cloud as Record<string, unknown> };
-  const fields: Field[] = [];
+  const data: Entries = { ...cloud as Entries };
+  const fields: string[] = [];
   const versions: Record<string, number> = {};
-  for (const f of FIELDS) {
-    const current = groupOf(cloud, f);
-    const cloudAt = meta.fieldUpdatedAtMs?.[f] ?? meta.updatedAtMs ?? 0;
-    const wins = Object.entries(box.edits[f] ?? {}).filter(([key, edit]) => {
-      const theirs = current?.[key];
-      if (stable(theirs) === stable(edit.value)) return false;
-      return stable(theirs) === stable(edit.base) || (edit.base !== undefined && edit.at > cloudAt);
-    });
+  for (const f of only) {
+    const wins = winningEdits(box, f, cloud);
     if (!wins.length) continue;
-    data[f] = { ...current, ...Object.fromEntries(wins.map(([key, edit]) => [key, edit.value])) };
-    versions[f] = Math.max(cloudAt + 1, ...wins.map(([, edit]) => edit.at));
-    fields.push(f);
+    const written = writeEntries(f, cloud, wins);
+    Object.assign(data, written);
+    const version = Math.max(cloudTime(f, cloud) + 1, ...wins.map(([key]) => box.edits[f.name]?.[key]?.at ?? 0));
+    for (const key of Object.keys(written)) {
+      versions[key] = version;
+      fields.push(key);
+    }
   }
-  if (fields.length) data.fieldUpdatedAtMs = { ...meta.fieldUpdatedAtMs, ...versions };
+  if (fields.length) data.fieldUpdatedAtMs = { ...(cloud as CloudMeta).fieldUpdatedAtMs, ...versions };
   return { data: data as T, fields };
+}
+
+/** Cloud settings with the pending edits on top. `fields` lists the payload keys to write back. */
+export function overlaySettingsOutbox<T extends object>(uid: string, cloud: T): { data: T; fields: string[] } {
+  return overlay(uid, cloud, OUTBOX_FIELDS);
+}
+
+/** Keeps pending list items and today's fasting choice when another copy of those same fields is applied. */
+export function keepPendingEdits<T extends object>(uid: string | undefined, remote: T): T {
+  if (!uid) return remote;
+  const meta = remote as CloudMeta;
+  const present = OUTBOX_FIELDS.filter((f) => (remote as Entries)[f.name] !== undefined && (f.kind === 'list' ||
+    // A live single-setting message has no time: it is newer than what this device last saw.
+    (f.name === 'fastingOverride' && Boolean(meta.updatedAtMs ?? meta.fieldUpdatedAtMs?.[f.name]))));
+  if (!present.length) return remote;
+  const { data, fields } = overlay(uid, remote, present);
+  return fields.length ? data : remote;
+}
+
+/** Removes what the outbox already merged from a queued patch: resending it whole would undo other devices' edits. */
+export function withoutOutboxFields(
+  patch: Partial<UserSettingsPayload>, cloud: object, sent: readonly string[]
+): Partial<UserSettingsPayload> {
+  const next: Entries = { ...patch };
+  for (const f of OUTBOX_FIELDS) {
+    if (!readEntries(f, cloud) && !sent.includes(f.name)) continue;
+    for (const key of f.keys) delete next[key];
+  }
+  return next as Partial<UserSettingsPayload>;
 }
 
 /** Drops edits a server read shows are settled: already in the cloud, or beaten by a newer change. */
 export function pruneSettingsOutbox(uid: string, cloud: object): void {
-  const winners = overlaySettingsOutbox(uid, cloud);
   const box = load(uid);
-  for (const f of FIELDS) {
-    const current = groupOf(cloud, f);
-    for (const [key, edit] of Object.entries(box.edits[f] ?? {})) {
-      const stillWins = winners.fields.includes(f) && stable(groupOf(winners.data, f)?.[key]) === stable(edit.value)
-        && stable(current?.[key]) !== stable(edit.value);
-      if (!stillWins) delete box.edits[f]?.[key];
+  for (const f of OUTBOX_FIELDS) {
+    if (f.kind === 'list' && !readEntries(f, cloud)) continue;
+    const winners = new Set(winningEdits(box, f, cloud).map(([key]) => key));
+    for (const key of Object.keys(box.edits[f.name] ?? {})) {
+      if (!winners.has(key)) delete box.edits[f.name]?.[key];
     }
   }
   save(uid, box);
@@ -116,11 +182,14 @@ export function pruneSettingsOutbox(uid: string, cloud: object): void {
 /** A confirmed cloud write: forget the edits it carried, unless a newer value replaced them. */
 export function confirmSettingsWrite(uid: string, written: object): void {
   const box = load(uid);
-  for (const f of FIELDS) {
-    const group = groupOf(written, f);
-    if (!group) continue;
-    for (const [key, edit] of Object.entries(box.edits[f] ?? {})) {
-      if (stable(group[key]) === stable(edit.value)) delete box.edits[f]?.[key];
+  for (const f of OUTBOX_FIELDS) {
+    const entries = readEntries(f, written);
+    if (!entries) continue;
+    for (const [key, edit] of Object.entries(box.edits[f.name] ?? {})) {
+      const settled = f.kind === 'water'
+        ? !mergeWater(entries[key], edit.value)
+        : sameEntry(f, entries[key], edit.value);
+      if (settled) delete box.edits[f.name]?.[key];
     }
   }
   save(uid, box);

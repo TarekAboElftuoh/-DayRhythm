@@ -5,6 +5,7 @@ import { triggerFirestoreRecovery } from '../firebase/errorAndRecovery';
 import type { SyncedRhythmPayload } from '../firebase/typesAndDefaults';
 import { applyRemotePayload, type ApplyRemoteFullCtx } from './applyRemote';
 import { applyEntityDelta } from './applyEntityDelta';
+import { markListsApplied } from './settingsOutbox';
 import {
   isExtendedRemotePayload,
   isPlainRecord,
@@ -82,7 +83,9 @@ export function useApplyRemoteAndLanSync(p: UseApplyRemoteAndLanSyncParams) {
 
   const applyRemote = useCallback(
     (remote: ExtendedRemotePayload) => {
-      applyRemotePayload(remote, applyCtxRef.current);
+      const session = p.account.current;
+      applyRemotePayload(remote, { ...applyCtxRef.current, accountUid: session?.uid });
+      if (session && (remote.memories || remote.creativeActivities)) markListsApplied(session.uid);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [activeTimeZone]

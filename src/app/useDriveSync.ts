@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type {
   CreativeActivityItem,
@@ -20,6 +20,7 @@ import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import type { HydrateDriveCtx } from './hydrateDriveBackup';
+import { canWriteDrive, closeDriveWrites } from './driveWriteGate';
 import { dayTaskBackupFields } from '../components/dashboard/dayTaskBus';
 
 export interface UseDriveSyncParams extends HydrateDriveCtx {
@@ -49,31 +50,73 @@ export interface UseDriveSyncParams extends HydrateDriveCtx {
 export function useDriveSync(p: UseDriveSyncParams) {
   const { setIsSyncingGoogleDrive, hasHydratedGoogleDriveRef, setGoogleDriveSynced, showToast, onSyncPulse } = p;
 
-  const hydrateGoogleDriveOnce = useCallback(
-    async (customToken?: string): Promise<boolean> => {
+  const chatRef = useRef(p.chatMessages);
+  chatRef.current = p.chatMessages;
+
+  const attemptedRef = useRef<object | null>(null);
+  /** Reads Drive. Only a real answer opens writing. Every read after the session's first is silent. */
+  const readDrive = useCallback(
+    async (customToken?: string, retry = false): Promise<'restored' | 'empty' | 'failed'> => {
       const session = p.account?.current;
-      if (p.account && !session) return false;
+      if (p.account && !session) return 'failed';
+      const quiet = retry || (Boolean(session) && attemptedRef.current === session);
+      attemptedRef.current = session ?? null;
       const token = customToken || (await getOrRefreshCalendarAccessToken());
-      if (p.account && p.account.current !== session) return false;
-      if (!token) {
-        hasHydratedGoogleDriveRef.current = true;
-        return false;
-      }
-      setIsSyncingGoogleDrive(true);
+      if (!token || (p.account && p.account.current !== session)) return 'failed';
+      if (!quiet) setIsSyncingGoogleDrive(true);
       try {
         const { hydrateDriveBackup } = await import('./hydrateDriveBackup');
-        return await hydrateDriveBackup(token, p);
+        return await hydrateDriveBackup(token, quiet
+          // Longer than the welcome message: a conversation is already on screen.
+          ? { ...p, isRetry: true, keepChat: chatRef.current.length > 1, showToast: () => {} } : p);
       } catch (err) {
         console.warn('Failed hydrating Google Drive appData:', err);
-        hasHydratedGoogleDriveRef.current = true;
-        return false;
+        closeDriveWrites(session);
+        if (p.account?.current === session) hasHydratedGoogleDriveRef.current = false;
+        return 'failed';
       } finally {
-        setIsSyncingGoogleDrive(false);
+        if (!quiet) setIsSyncingGoogleDrive(false);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [showToast]
   );
+
+  const hydrateGoogleDriveOnce = useCallback(
+    async (customToken?: string): Promise<boolean> => (await readDrive(customToken)) !== 'failed',
+    [readDrive]
+  );
+
+  const retryingRef = useRef<object | null>(null);
+  /** Reads Drive again when this session never managed to; one attempt at a time. */
+  const retryDriveRead = useCallback(async (customToken?: string) => {
+    const session = p.account?.current;
+    if (!session?.ready || retryingRef.current === session) return 'failed';
+    retryingRef.current = session;
+    try {
+      return await readDrive(customToken, true);
+    } finally {
+      if (retryingRef.current === session) retryingRef.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readDrive]);
+
+  useEffect(() => {
+    const retry = () => {
+      if (document.visibilityState === 'hidden' || navigator.onLine === false) return;
+      const session = p.account?.current;
+      if (session?.ready && !canWriteDrive(session)) void retryDriveRead();
+    };
+    window.addEventListener('online', retry);
+    window.addEventListener('dayrhythm:network-recovered', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      window.removeEventListener('online', retry);
+      window.removeEventListener('dayrhythm:network-recovered', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [retryDriveRead]);
 
   const pushFullCloudBackupImmediately = useCallback(
     async (
@@ -84,6 +127,10 @@ export function useDriveSync(p: UseDriveSyncParams) {
       if (!session?.ready) return false;
       const token = customToken || (await getOrRefreshCalendarAccessToken());
       if (!token || p.account?.current !== session) return false;
+      if (!canWriteDrive(session)) {
+        // After a restore this closure still holds the older state: leave that write to the autosave.
+        if ((await retryDriveRead(token)) !== 'empty' || !canWriteDrive(session)) return false;
+      }
 
       const backup: FullDayRhythmCloudBackup & {
         schemaVersion: number;
@@ -153,7 +200,7 @@ export function useDriveSync(p: UseDriveSyncParams) {
       p.quietMode, p.quietUntilTs, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs,
       p.waterRemindersEnabled, p.phoneChargeLimitPct, p.smartChargeAlertEnabled, p.smartChargeKeepUntilUnplugged,
       p.capsulePrefs.soundKey, p.selectedLogoId, p.travelState, p.chatMessages,
-      hasHydratedGoogleDriveRef, setGoogleDriveSynced, setIsSyncingGoogleDrive, onSyncPulse,
+      hasHydratedGoogleDriveRef, setGoogleDriveSynced, setIsSyncingGoogleDrive, onSyncPulse, retryDriveRead,
     ]
   );
 

@@ -12,7 +12,7 @@ import type { UserSettingsPayload } from '../services/cloudState/types';
 import { ACCOUNT_UID_STORAGE_KEY, accountSeedPatch } from './accountSeed';
 import { filterQueuedPatches, getDeviceLocationFix, overlayDeviceLocation } from './hydrationMerge';
 import { setSpircHydrated } from '../services/spirc/entityBus';
-import { noteKnownSettings, overlaySettingsOutbox, pruneSettingsOutbox, seedKnownSettings } from './settingsOutbox';
+import { noteKnownSettings, overlaySettingsOutbox, pruneSettingsOutbox, seedKnownSettings, withoutOutboxFields } from './settingsOutbox';
 import { refreshQueuedMeds } from './useMergedMedsPush';
 import { awaitNetworkRecovery } from '../firebase/errorAndRecovery';
 import { noteAccount, noteHydrated, noteReadFailure } from '../services/cloudState/syncDiagnostics';
@@ -34,6 +34,9 @@ export interface UseInitialCloudSettingsLoaderParams {
   lifeProfileRef: React.MutableRefObject<LifeProfile>;
   setLifeProfile: React.Dispatch<React.SetStateAction<LifeProfile>>;
 }
+
+/** Sessions that already showed Firestore's cached copy: a retry must not put it back over newer edits. */
+const cacheApplied = new WeakSet<object>();
 
 export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderParams): void {
   useEffect(() => {
@@ -67,9 +70,12 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
           await awaitNetworkRecovery();
           if (!isCurrent()) return;
           cloudData = await fetchCloudUserSettings(session.uid, (cached) => {
+            if (!isCurrent() || cacheApplied.has(session)) return;
             seedKnownSettings(session.uid, cached);
             const { data } = overlaySettingsOutbox(session.uid, cached);
-            if (isCurrent() && isExtendedRemotePayload(data)) p.applyOrDeferRef.current(data);
+            if (!isExtendedRemotePayload(data)) return;
+            cacheApplied.add(session);
+            p.applyOrDeferRef.current(data);
           });
         } catch (err) {
           // Unknown cloud state: stay unhydrated (no seeding, patches stay queued) and try again.
@@ -115,18 +121,21 @@ export function useInitialCloudSettingsLoader(p: UseInitialCloudSettingsLoaderPa
 
         if (located) void p.saveCloudUserSettingsImmediately({ lifeProfile: located });
         if (p.pendingPatchesBeforeHydrationRef.current.length > 0) {
-          const queued = filterQueuedPatches(p.pendingPatchesBeforeHydrationRef.current, cloudData);
+          const queued = filterQueuedPatches(p.pendingPatchesBeforeHydrationRef.current, cloudData)
+            .map((patch) => (cloudData ? withoutOutboxFields(patch, cloudData, pending?.fields ?? []) : patch))
+            .filter((patch) => Object.keys(patch).length > 0);
           p.pendingPatchesBeforeHydrationRef.current = [];
           // Offline retries queue the same list again and again: send each distinct patch once.
           const unique = new Map(queued.map(refreshQueuedMeds).map((patch) => [JSON.stringify(patch), patch]));
           for (const patch of unique.values()) void p.saveCloudUserSettingsImmediately(patch);
         }
 
-        const fix = getDeviceLocationFix();
-        for (const field of pending?.fields ?? []) {
-          const value = pending?.data[field];
-          void p.saveCloudUserSettingsImmediately(
-            { [field]: field === 'lifeProfile' ? { ...value, ...fix } : value } as Partial<UserSettingsPayload>);
+        if (pending?.fields.length) {
+          // One patch: split writes would separate values that belong together (fasting choice and its date).
+          const patch: Partial<UserSettingsPayload> = Object.fromEntries(
+            Object.entries(pending.data).filter(([key]) => pending.fields.includes(key)));
+          if (patch.lifeProfile) patch.lifeProfile = { ...patch.lifeProfile, ...getDeviceLocationFix() };
+          void p.saveCloudUserSettingsImmediately(patch);
         }
 
         try {

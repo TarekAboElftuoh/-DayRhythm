@@ -8,6 +8,7 @@ import { sanitizeRhythmPayload, sanitizeTravelState } from './sanitizers';
 import { applyRemoteAlertsAndSettings, type ApplyRemoteCtx } from './applyRemoteAlertsAndSettings';
 import { applyRemoteListsAndHydration, type ApplyRemoteListsCtx } from './applyRemoteLists';
 import { applyRemoteAccountExtras } from './applyRemoteAccountExtras';
+import { keepPendingEdits } from './settingsOutbox';
 import { takeLocalOnlyOnce } from '../utils/localOnlyPrefs';
 import { mergeSyncedPomodoro } from '../utils/waveOneSyncFields';
 import { toPlainRecord } from './syncBoundaryGuards';
@@ -72,7 +73,8 @@ export function applyRemotePayload(
   },
   ctx: ApplyRemoteFullCtx
 ): void {
-  const remote = takeLocalOnlyOnce(incoming);
+  // Memories, activities and the fasting choice are merged with what this device has not synced yet.
+  const remote = keepPendingEdits(ctx.accountUid, takeLocalOnlyOnce(incoming));
   const migratedRemote: SyncedRhythmPayload = { ...remote, ...migrateAppState(remote) };
   const remoteTs = (remote as { updatedAtMs?: number }).updatedAtMs;
   if (typeof remoteTs === 'number' && remoteTs > ctx.lastFirestoreUpdatedAtRef.current) {

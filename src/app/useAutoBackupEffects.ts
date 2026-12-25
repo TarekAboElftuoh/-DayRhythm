@@ -27,6 +27,7 @@ import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { loadMedicationsUpdatedAt, medSyncFields } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
 import { readStoredQuiet } from './quietModeState';
+import { canWriteDrive } from './driveWriteGate';
 import { saveCoreStateSnapshot } from '../utils/appHelpers/storage';
 import { RHYTHM_FIELD_GROUPS, serializeRhythmFields } from '../utils/appHelpers/misc';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
@@ -76,12 +77,15 @@ export interface UseAutoBackupEffectsParams {
 
 export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
   useEffect(() => {
-    if (!p.hasHydratedGoogleDriveRef.current || !p.hasHydratedRemoteRef.current || p.isLoadingSettingsRef.current) return;
+    if (!p.hasHydratedRemoteRef.current || p.isLoadingSettingsRef.current) return;
     const session = p.account.current;
     if (!session?.ready) return;
     const timer = window.setTimeout(async () => {
+      // Checked when it fires: Drive may have been read, or have failed, since the change.
+      const canWrite = () => p.hasHydratedGoogleDriveRef.current && canWriteDrive(session) && p.account.current === session;
+      if (!canWrite()) return;
       const token = await getOrRefreshCalendarAccessToken();
-      if (!token || p.account.current !== session) return;
+      if (!token || !canWrite()) return;
       const backup: FullDayRhythmCloudBackup & {
         schemaVersion: number;
         quietUntilTs?: number | null;

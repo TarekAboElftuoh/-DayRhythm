@@ -27,6 +27,8 @@ import type {
 } from '../types/dayrhythm';
 
 export interface ApplyRemoteListsCtx {
+  /** Whose unsynced edits must survive this apply. */
+  accountUid?: string;
   activeTimeZone: string;
   localWriteLockUntilRef: React.MutableRefObject<number>;
   medicationsRef: React.MutableRefObject<MedicationItem[]>;

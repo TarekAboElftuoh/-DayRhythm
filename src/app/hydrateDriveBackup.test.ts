@@ -3,7 +3,7 @@ import { hydrateDriveBackup, type HydrateDriveCtx } from './hydrateDriveBackup';
 import type { HydrationDayLog } from '../types/dayrhythm';
 
 const drive = vi.hoisted(() => ({ backup: {} as Record<string, unknown> }));
-vi.mock('../services/googleDriveStorage', () => ({ loadFromGoogleDriveAppData: async () => drive.backup }));
+vi.mock('../services/googleDriveStorage', () => ({ loadFromGoogleDriveAppData: async () => ({ status: 'ok', data: drive.backup }) }));
 vi.mock('../firebase', () => ({}));
 vi.mock('../utils/appHelpers', () => ({ STORAGE_KEY: 'state' }));
 vi.mock('../components/logoRegistry', () => ({ SELECTED_LOGO_STORAGE_KEY: 'logo' }));

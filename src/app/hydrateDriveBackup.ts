@@ -27,9 +27,14 @@ import { normalizeSanctuaryOverrideUntilMs, writeSanctuaryOverrideUntilMs } from
 import { isLocalOnlyMigrated } from '../utils/localOnlyPrefs';
 import { mergeDayTasksFromBackup } from '../components/dashboard/dayTaskBus';
 import { MAX_TOMBSTONES } from '../utils/entityTombstones';
+import { closeDriveWrites, openDriveWrites } from './driveWriteGate';
+import { keepPendingEdits } from './settingsOutbox';
 
 export interface HydrateDriveCtx {
   account?: AccountHydrationRef;
+  /** Read in mid-session: the logo, capsule sound and open chat on screen are newer than the backup. */
+  isRetry?: boolean;
+  keepChat?: boolean;
   LAST_FIRESTORE_UPDATED_AT_KEY: string;
   TRAVEL_STATE_STORAGE_KEY: string;
   hasHydratedGoogleDriveRef: React.MutableRefObject<boolean>;
@@ -61,32 +66,42 @@ export interface HydrateDriveCtx {
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
-export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): Promise<boolean> {
+export async function hydrateDriveBackup(token: string, ctx: HydrateDriveCtx): Promise<'restored' | 'empty' | 'failed'> {
   const session = ctx.account?.current;
-  if (ctx.account && !session) return false;
-  const backup = await loadFromGoogleDriveAppData(token);
-  if (ctx.account && ctx.account.current !== session) return false;
-  if (!backup) {
-    ctx.hasHydratedGoogleDriveRef.current = true;
-    return true;
+  if (ctx.account && !session) return 'failed';
+  const read = await loadFromGoogleDriveAppData(token);
+  if (ctx.account && ctx.account.current !== session) return 'failed';
+  ctx.hasHydratedGoogleDriveRef.current = read.status === 'not_found';
+  if (read.status === 'error') {
+    closeDriveWrites(session);
+    return 'failed';
+  }
+  if (read.status === 'not_found') {
+    openDriveWrites(session);
+    return 'empty';
   }
 
   if (session) {
-    session.drive(backup, (filtered) => {
-      if (ctx.account?.current === session) applyDriveBackup(filtered, ctx);
+    session.drive(read.data, (filtered) => {
+      if (ctx.account?.current !== session) return;
+      applyDriveBackup(keepPendingEdits(session.uid, filtered), ctx);
+      openDriveWrites(session);
     });
-    return true;
-  }
-  return applyDriveBackup(backup, ctx);
+  } else applyDriveBackup(read.data, ctx);
+  return 'restored';
 }
 
-function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx): boolean {
+function store(key: string, value: string): void {
+  try { localStorage.setItem(key, value); } catch { /* ignore */ }
+}
+
+function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx): void {
   const migratedBackup = migrateAppState(backup);
   const remoteUpdatedAt = typeof backup.updatedAtMs === 'number' ? backup.updatedAtMs : 0;
 
   if (backup.lifeProfile && Date.now() >= ctx.localWriteLockUntilRef.current) {
     let localProfileUpdatedAt = 0;
-    try { localProfileUpdatedAt = Number(localStorage.getItem('dayrhythm_life_profile_updated_at_v1') || 0); } catch { localProfileUpdatedAt = 0; }
+    try { localProfileUpdatedAt = Number(localStorage.getItem('dayrhythm_life_profile_updated_at_v1') || 0); } catch { /* ignore */ }
     if (remoteUpdatedAt > localProfileUpdatedAt || localProfileUpdatedAt === 0) {
       const cleanProfile = sanitizeLifeProfile(migratedBackup.lifeProfile);
       ctx.lifeProfileRef.current = cleanProfile;
@@ -104,24 +119,20 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
     const bAny = backup as FullDayRhythmCloudBackup & { medicationsUpdatedAt?: number; deletedMedicationIds?: string[] };
     const remoteMedsUpdatedAt = typeof bAny.medicationsUpdatedAt === 'number' ? bAny.medicationsUpdatedAt : remoteUpdatedAt;
     const localMedsUpdatedAt = loadMedicationsUpdatedAt();
-    const mergedDeleted = Array.from(
-      new Set([...loadDeletedMedicationIds(), ...(Array.isArray(bAny.deletedMedicationIds) ? bAny.deletedMedicationIds : [])])
-    ).slice(-MAX_TOMBSTONES);
-    try { localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(mergedDeleted)); } catch { /* ignore */ }
+    const theirDeleted = Array.isArray(bAny.deletedMedicationIds) ? bAny.deletedMedicationIds : [];
+    const mergedDeleted = Array.from(new Set([...loadDeletedMedicationIds(), ...theirDeleted])).slice(-MAX_TOMBSTONES);
+    store(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(mergedDeleted));
     const deletedSet = new Set(mergedDeleted);
     const shouldApplyMeds =
-      (remoteMedsUpdatedAt === 0 &&
-        localMedsUpdatedAt === 0 &&
+      (remoteMedsUpdatedAt === 0 && localMedsUpdatedAt === 0 &&
         !(backup.medications.length === 0 && ctx.medicationsRef.current.length > 0)) ||
       (remoteMedsUpdatedAt > 0 && remoteMedsUpdatedAt >= localMedsUpdatedAt);
     if (shouldApplyMeds) {
       const cleanMeds = backup.medications.map((m) => sanitizeMedicationItem(m)).filter((m) => !deletedSet.has(m.id));
       ctx.medicationsRef.current = cleanMeds;
       ctx.setMedications(cleanMeds);
-      try {
-        localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify(cleanMeds));
-        localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(remoteMedsUpdatedAt || Date.now()));
-      } catch { /* ignore */ }
+      store(MEDS_STORAGE_KEY, JSON.stringify(cleanMeds));
+      store(MEDS_UPDATED_AT_STORAGE_KEY, String(remoteMedsUpdatedAt || Date.now()));
     } else if (mergedDeleted.length > 0) {
       ctx.setMedications((prev) => prev.filter((m) => !deletedSet.has(m.id)));
     }
@@ -135,7 +146,7 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
   if (Array.isArray(backup.creativeActivities)) {
     const cleanCreative = backup.creativeActivities.map((a) => sanitizeCreativeActivityItem(a));
     ctx.setCreativeActivities(cleanCreative);
-    try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(cleanCreative)); } catch { /* ignore */ }
+    store(CREATIVE_STORAGE_KEY, JSON.stringify(cleanCreative));
   }
   if (Array.isArray(backup.habits)) {
     const meta = backup as FullDayRhythmCloudBackup & { habitsUpdatedAt?: number; deletedHabitIds?: string[] };
@@ -155,39 +166,32 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
     try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(cleanMemories)); } catch { /* ignore */ }
   }
   mergeDayTasksFromBackup(backup.dayTasks, backup.dayTaskLists);
-  // Device-only settings: an automatic restore fills them once, it never overrides this device.
+  // Device-only: filled once, never overridden.
   if (backup.deviceSettings && !isLocalOnlyMigrated('deviceSettings') && Date.now() >= ctx.localWriteLockUntilRef.current) {
     const cleanDev = sanitizeDeviceSettings(backup.deviceSettings);
     ctx.setDeviceSettings(cleanDev);
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : {};
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, deviceSettings: cleanDev }));
     } catch { /* ignore */ }
   }
   const legacyCapsule = backup.capsulePrefs && !isLocalOnlyMigrated('capsule') ? backup.capsulePrefs : undefined;
-  const incomingSoundKey =
-    typeof backup.capsuleSoundKey === 'string' && backup.capsuleSoundKey.trim()
-      ? normalizeCapsuleSoundKey(backup.capsuleSoundKey)
-      : typeof backup.capsulePrefs?.soundKey === 'string' && backup.capsulePrefs.soundKey.trim()
-        ? normalizeCapsuleSoundKey(backup.capsulePrefs.soundKey)
-        : undefined;
+  const savedSoundKey = [backup.capsuleSoundKey, backup.capsulePrefs?.soundKey].find((k) => typeof k === 'string' && k.trim());
+  const incomingSoundKey = savedSoundKey && !ctx.isRetry ? normalizeCapsuleSoundKey(savedSoundKey) : undefined;
   if (legacyCapsule || incomingSoundKey) {
     ctx.setCapsulePrefs((prev) => {
       const next: CapsulePrefs = {
         orientation: legacyCapsule?.orientation === 'vertical' || legacyCapsule?.orientation === 'horizontal'
-          ? legacyCapsule.orientation
-          : prev.orientation,
+          ? legacyCapsule.orientation : prev.orientation,
         size: legacyCapsule?.size === 'sm' || legacyCapsule?.size === 'md' || legacyCapsule?.size === 'lg'
-          ? legacyCapsule.size
-          : prev.size,
+          ? legacyCapsule.size : prev.size,
         soundKey: incomingSoundKey ?? prev.soundKey,
       };
       try { window.localStorage.setItem(CAPSULE_PREFS_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
   }
-  if (backup.selectedLogoId) {
+  if (backup.selectedLogoId && !ctx.isRetry) {
     ctx.setSelectedLogoId(backup.selectedLogoId);
     try { window.localStorage.setItem(SELECTED_LOGO_STORAGE_KEY, backup.selectedLogoId); } catch { /* ignore */ }
   }
@@ -195,23 +199,21 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
   const incomingQuiet = readQuietSyncFields(backup);
   if (incomingQuiet && Date.now() >= ctx.localWriteLockUntilRef.current) {
     const stored = readStoredQuiet();
-    const { quietMode, quietUntilTs, quietModeUpdatedAt } = incomingQuiet;
-    const next = pickIncomingQuiet(
-      { mode: quietMode, untilTs: quietUntilTs, updatedAt: quietModeUpdatedAt },
-      { mode: ctx.quietModeRef.current, untilTs: stored.untilTs, updatedAt: stored.updatedAt }
-    );
+    const { quietModeUpdatedAt: at } = incomingQuiet;
+    const next = pickIncomingQuiet({ mode: incomingQuiet.quietMode, untilTs: incomingQuiet.quietUntilTs, updatedAt: at },
+      { mode: ctx.quietModeRef.current, untilTs: stored.untilTs, updatedAt: stored.updatedAt });
     if (next) {
       ctx.quietModeRef.current = next.mode;
       ctx.setQuietMode(next.mode);
       ctx.setQuietUntilTs(next.untilTs);
       ctx.setQuietRemainingSec(next.remainingSec);
-      writeStoredQuiet(next.mode, next.untilTs, quietModeUpdatedAt);
+      writeStoredQuiet(next.mode, next.untilTs, at);
     }
   }
   if (typeof backup.adhanOverrideSilent === 'boolean') ctx.setAdhanOverrideSilent(backup.adhanOverrideSilent);
-  const backupWithSanctuary = backup as FullDayRhythmCloudBackup & { sanctuaryOverrideUntilMs?: number };
-  if (typeof backupWithSanctuary.sanctuaryOverrideUntilMs === 'number' && Date.now() >= ctx.localWriteLockUntilRef.current) {
-    const effectiveUntil = normalizeSanctuaryOverrideUntilMs(backupWithSanctuary.sanctuaryOverrideUntilMs);
+  const { sanctuaryOverrideUntilMs: until, travelState: travel } = backup as FullDayRhythmCloudBackup & { sanctuaryOverrideUntilMs?: number; travelState?: TravelState };
+  if (typeof until === 'number' && Date.now() >= ctx.localWriteLockUntilRef.current) {
+    const effectiveUntil = normalizeSanctuaryOverrideUntilMs(until);
     if (effectiveUntil !== ctx.sanctuaryOverrideUntilMsRef.current) {
       ctx.sanctuaryOverrideUntilMsRef.current = effectiveUntil;
       ctx.setSanctuaryOverrideUntilMs(effectiveUntil);
@@ -219,8 +221,7 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
       writeSanctuaryOverrideUntilMs(effectiveUntil);
     }
   }
-  const backupWithTravel = backup as FullDayRhythmCloudBackup & { travelState?: TravelState };
-  if (backupWithTravel.travelState && Date.now() >= ctx.localWriteLockUntilRef.current) {
+  if (travel && Date.now() >= ctx.localWriteLockUntilRef.current) {
     const cleanDriveTravel = sanitizeTravelState(migratedBackup.travelState);
     const localTravelTs = ctx.travelStateRef.current.updatedAt ?? 0;
     if ((cleanDriveTravel.updatedAt ?? 0) > localTravelTs || localTravelTs === 0) {
@@ -229,12 +230,11 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
       try { localStorage.setItem(ctx.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(cleanDriveTravel)); } catch { /* ignore */ }
     }
   }
-  if (Array.isArray(backup.chatMessages) && backup.chatMessages.length > 0) {
+  if (!ctx.keepChat && Array.isArray(backup.chatMessages) && backup.chatMessages.length > 0) {
     ctx.setChatMessages(backup.chatMessages);
     try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(backup.chatMessages.slice(-100))); } catch { /* ignore */ }
   }
   ctx.setGoogleDriveSynced(true);
   ctx.showToast('✓ تمت استعادة إعداداتك ودستورك من Google', 'success');
   ctx.hasHydratedGoogleDriveRef.current = true;
-  return true;
 }

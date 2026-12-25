@@ -30,7 +30,7 @@ vi.mock('react', () => ({
   useEffect: () => {},
 }));
 vi.mock('../services/googleDriveStorage', () => ({
-  loadFromGoogleDriveAppData: async () => drive.backup,
+  loadFromGoogleDriveAppData: async () => ({ status: 'ok', data: drive.backup }),
 }));
 vi.mock('../services/spircClient', () => ({
   persistToNativeSqlite: spircMocks.persistToNativeSqlite,

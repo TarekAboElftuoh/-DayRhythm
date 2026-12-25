@@ -16,18 +16,36 @@ export {
   type DriveApiStatus,
 };
 
+export type DriveReadResult =
+  | { status: 'ok'; data: FullDayRhythmCloudBackup }
+  | { status: 'not_found' }
+  | { status: 'error'; reason: string };
+
+const FILES_URL = 'https://www.googleapis.com/drive/v3/files';
+const UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
+const REQUEST_TIMEOUT_MS = 60_000;
+const MAX_BACKUP_COPIES = 3;
+const BACKUP_PREFIX = GDRIVE_BACKUP_FILENAME.replace(/\.json$/, '');
+
+interface BackupCopy { id: string; name: string; modifiedTime: string }
+
+/** One copy per day: a save happens after almost every tap, so one per save would push out the good copies in minutes. */
+const copyNameFor = (now: Date): string => `${BACKUP_PREFIX}_${now.toISOString().slice(0, 10)}.json`;
+
 // One refresh budget per backup, shared by lookup, creation and transfer.
 // Re-entering the entire save on every 401 would reserialize the payload indefinitely.
 function driveClient(token: string) {
   let refreshed = false;
-  return async (url: string, method = 'GET', body?: string) => {
+  return async (url: string, method = 'GET', body?: string, contentType = 'application/json') => {
     const send = () => fetch(url, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(body === undefined ? {} : { 'Content-Type': contentType }),
       },
       body,
+      // Saves run one after another: a request that never ends would block every later backup.
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     const response = await send();
     if (response.status !== 401 || refreshed) return response;
@@ -52,121 +70,116 @@ async function reportForbidden(response: Response): Promise<void> {
   console.warn('[GoogleDriveStorage] Google Drive API 403:', getDriveApiStatus().status, errJson);
 }
 
-async function getOrFindAppDataFileId(request: DriveRequest, create: boolean): Promise<string | null> {
-  const knownId = getStoredFileId();
-  if (knownId) return knownId;
+type CopyList = { ok: true; copies: BackupCopy[] } | { ok: false; reason: string };
 
-  const query = encodeURIComponent(`name = '${GDRIVE_BACKUP_FILENAME}' and trashed = false`);
+/** Every backup copy, newest first, including the single undated file older versions wrote. */
+async function listBackupCopies(request: DriveRequest): Promise<CopyList> {
+  // For names, `contains` matches a prefix.
+  const query = encodeURIComponent(`name contains '${BACKUP_PREFIX}' and trashed = false`);
   const res = await request(
-    `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}&fields=files(id,name,modifiedTime)&pageSize=5`
+    `${FILES_URL}?spaces=appDataFolder&q=${query}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)&pageSize=100`
   );
   if (res.status === 403) await reportForbidden(res);
-  if (!res.ok) return null;
-
-  const data: { files?: Array<{ id?: string }> } = await res.json();
-  const found = data.files?.[0]?.id;
-  if (found) {
-    storeFileId(found);
-    return found;
-  }
-
-  if (!create) return null;
-  const createRes = await request('https://www.googleapis.com/drive/v3/files', 'POST', JSON.stringify({
-    name: GDRIVE_BACKUP_FILENAME,
-    parents: ['appDataFolder'],
-    description: 'DayRhythm Full Account Rhythm & Constitution Cloud Backup',
-  }));
-  if (!createRes.ok) {
-    console.warn('[GoogleDriveStorage] Failed to create appDataFolder file:', createRes.status);
-    return null;
-  }
-
-  const created: { id?: string } = await createRes.json();
-  if (!created.id) return null;
-  storeFileId(created.id);
-  return created.id;
+  if (!res.ok) return { ok: false, reason: `http_${res.status}` };
+  const data: { files?: Array<Partial<BackupCopy>> } = await res.json();
+  const copies = (data.files ?? []).flatMap((f) =>
+    f.id ? [{ id: f.id, name: f.name ?? '', modifiedTime: f.modifiedTime ?? '' }] : []);
+  return { ok: true, copies: copies.sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime)) };
 }
 
-export async function loadFromGoogleDriveAppData(token: string): Promise<FullDayRhythmCloudBackup | null> {
-  if (!token) return null;
+function parseBackup(raw: string): FullDayRhythmCloudBackup | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as FullDayRhythmCloudBackup : null;
+  } catch {
+    return null;
+  }
+}
 
+/** Reads the newest usable copy. `not_found` means Drive answered and holds no backup; every failure is `error`. */
+export async function loadFromGoogleDriveAppData(token: string): Promise<DriveReadResult> {
+  if (!token) return { status: 'error', reason: 'no_token' };
   try {
     const request = driveClient(token);
-    const fileId = await getOrFindAppDataFileId(request, false);
-    if (!fileId) return null;
+    const list = await listBackupCopies(request);
+    if (!list.ok) return { status: 'error', reason: list.reason };
 
-    const downloadRes = await request(
-      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`
-    );
-    if (downloadRes.status === 404) {
-      storeFileId(null);
-      return null;
+    let damaged = false;
+    for (const copy of list.copies) {
+      const res = await request(`${FILES_URL}/${encodeURIComponent(copy.id)}?alt=media`);
+      if (res.status === 404) continue;
+      if (res.status === 403) await reportForbidden(res);
+      if (!res.ok) {
+        console.warn('[GoogleDriveStorage] Failed to download backup media:', res.status);
+        return { status: 'error', reason: `http_${res.status}` };
+      }
+      const raw = await res.text();
+      if (!raw.trim()) continue; // created by an older version whose upload never finished
+      const data = parseBackup(raw);
+      if (data) return { status: 'ok', data };
+      damaged = true;
     }
-    if (downloadRes.status === 401) return null;
-    if (!downloadRes.ok) {
-      console.warn('[GoogleDriveStorage] Failed to download backup media:', downloadRes.status);
-      return null;
-    }
-
-    const rawText = await downloadRes.text();
-    if (!rawText || !rawText.trim()) return null;
-
-    const parsed: FullDayRhythmCloudBackup = JSON.parse(rawText);
-    if (!parsed || typeof parsed !== 'object') return null;
-
-    console.log(
-      `[GoogleDriveStorage] Successfully hydrated cloud account backup from Google Drive (updated: ${parsed.updatedAtIso || 'unknown'})`
-    );
-    return parsed;
+    return damaged ? { status: 'error', reason: 'invalid_json' } : { status: 'not_found' };
   } catch (err) {
     console.warn('[GoogleDriveStorage] Error loading cloud account backup:', err);
-    return null;
+    return { status: 'error', reason: err instanceof Error ? err.name : 'network' };
   }
 }
 
-/**
- * Saves the entire application rhythm state to Google Drive appDataFolder.
- * 100% free, private to the user, encrypted in transit and at rest by Google.
- */
-export async function saveToGoogleDriveAppData(
-  token: string,
-  backup: FullDayRhythmCloudBackup
-): Promise<boolean> {
-  if (!token) return false;
+/** Creates the file with its content in one request, so a failed upload never leaves an empty copy. */
+function createCopy(request: DriveRequest, name: string, content: string): Promise<Response> {
+  const boundary = `dayrhythm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
+  const metadata = JSON.stringify({ name, parents: ['appDataFolder'], description: 'DayRhythm account backup' });
+  const part = (body: string) => `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n`;
+  return request(`${UPLOAD_URL}?uploadType=multipart&fields=id`, 'POST',
+    `${part(metadata)}${part(content)}--${boundary}--`, `multipart/related; boundary=${boundary}`);
+}
 
+async function uploadBackup(token: string, backup: FullDayRhythmCloudBackup): Promise<boolean> {
   try {
     const request = driveClient(token);
-    let fileId = await getOrFindAppDataFileId(request, true);
-    if (!fileId) return false;
+    const list = await listBackupCopies(request);
+    if (!list.ok) return false;
 
-    const payloadStr = JSON.stringify(backup, null, 2);
-    const patch = (id: string) => request(
-      `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(id)}?uploadType=media`,
-      'PATCH',
-      payloadStr,
-    );
-
-    let patchRes = await patch(fileId);
-    if (patchRes.status === 404) {
-      storeFileId(null);
-      fileId = await getOrFindAppDataFileId(request, true);
-      if (!fileId) return false;
-      patchRes = await patch(fileId);
-    }
-    if (patchRes.status === 401) return false;
-    if (patchRes.status === 403) {
-      await reportForbidden(patchRes);
+    const name = copyNameFor(new Date());
+    const content = JSON.stringify(backup, null, 2);
+    // A file created seconds ago may not be listed yet: remember it instead of creating a twin.
+    const [storedName, storedId] = (getStoredFileId() ?? '').split(':');
+    const todayId = list.copies.find((copy) => copy.name === name)?.id ?? (storedName === name ? storedId : undefined);
+    let res = todayId
+      ? await request(`${UPLOAD_URL}/${encodeURIComponent(todayId)}?uploadType=media`, 'PATCH', content)
+      : await createCopy(request, name, content);
+    if (todayId && res.status === 404) res = await createCopy(request, name, content);
+    if (res.status === 403) await reportForbidden(res);
+    if (!res.ok) {
+      console.warn('[GoogleDriveStorage] Failed to save backup copy:', res.status);
       return false;
     }
+    const saved: { id?: string } = await res.json().catch(() => ({}));
+    const savedId = saved.id ?? todayId;
+    if (savedId) storeFileId(`${name}:${savedId}`);
 
-    if (!patchRes.ok) {
-      console.warn('[GoogleDriveStorage] Failed to patch appData file:', patchRes.status);
-      return false;
+    // Only after today's copy is safe. A failed delete is retried by the next save.
+    const older = list.copies.filter((copy) => copy.id !== savedId && copy.id !== todayId);
+    for (const copy of older.slice(MAX_BACKUP_COPIES - 1)) {
+      await request(`${FILES_URL}/${encodeURIComponent(copy.id)}`, 'DELETE').catch(() => undefined);
     }
-
     return true;
   } catch (err) {
     console.warn('[GoogleDriveStorage] Failed to save cloud account backup to Drive:', err);
     return false;
   }
+}
+
+let lastSave: Promise<unknown> = Promise.resolve();
+
+/**
+ * Saves the account state to today's copy in Drive's appDataFolder and keeps the newest three days.
+ * Saves run one at a time: two at once would each create a file for today.
+ */
+export function saveToGoogleDriveAppData(token: string, backup: FullDayRhythmCloudBackup): Promise<boolean> {
+  if (!token) return Promise.resolve(false);
+  const save = lastSave.then(() => uploadBackup(token, backup));
+  lastSave = save;
+  return save;
 }

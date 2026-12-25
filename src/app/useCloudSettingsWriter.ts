@@ -22,7 +22,7 @@ import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import { sanitizeUiPrefs } from '../firebase/habitSanitizers';
 import { persistCloudSettingsPatch } from './persistCloudSettingsPatch';
-import { recordSettingsEdit } from './settingsOutbox';
+import { hasAppliedLists, recordSettingsEdit } from './settingsOutbox';
 import { useMergedMedsPush } from './useMergedMedsPush';
 import { eventOverlapSnapshot } from '../engines/rhythm/eventOverlapPrefs';
 import type { UserSettingsPayload } from '../services/cloudState/types';
@@ -113,7 +113,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
       const session = p.account.current;
       if (!session || session.uid !== p.firebaseUser?.uid || p.firebaseUser.isAnonymous) return;
       const { uid } = session;
-      if (patch) recordSettingsEdit(uid, toCloudPayload(patch));
+      if (patch) recordSettingsEdit(uid, toCloudPayload(patch), Date.now(), session.ready || hasAppliedLists(uid));
       const urgent = patch !== undefined && ('syncSignal' in patch || 'dismissedKeys' in patch);
       if (!session.ready && !urgent) {
         console.warn('[CloudSync] Write queued: settings are currently unhydrated or loading from cloud.');
@@ -214,8 +214,7 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
 
       // Spirc (WebSocket) frame goes first: burst limiter only throttles Firestore writes.
       const nowBurstMs = Date.now();
-      const payloadRecord = isPlainRecord(payload) ? payload : {};
-      const mergedFullState = toCloudPayload({ ...p.lastSpircFullStateRef.current, ...payloadRecord });
+      const mergedFullState = toCloudPayload({ ...p.lastSpircFullStateRef.current, ...(isPlainRecord(payload) ? payload : {}) });
       const merged = mergedFullState as { habits?: DynamicHabit[] };
       if (merged.habits) merged.habits = filterDeletedHabits(merged.habits);
       if (session.ready) {
