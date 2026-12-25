@@ -128,8 +128,8 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
       if (p.isSavingGoogleDriveRef.current) return;
       p.isSavingGoogleDriveRef.current = true;
       try {
-        const ok = await drive.saveToGoogleDriveAppData(token, backup);
-        if (ok && p.account.current === session) p.setGoogleDriveSynced(true);
+        const ok = await drive.saveToGoogleDriveAppData(token, backup, canWrite);
+        if (ok && canWrite()) p.setGoogleDriveSynced(true);
       } finally {
         p.isSavingGoogleDriveRef.current = false;
       }

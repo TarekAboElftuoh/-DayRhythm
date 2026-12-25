@@ -34,7 +34,7 @@ const copyNameFor = (now: Date): string => `${BACKUP_PREFIX}_${now.toISOString()
 
 // One refresh budget per backup, shared by lookup, creation and transfer.
 // Re-entering the entire save on every 401 would reserialize the payload indefinitely.
-function driveClient(token: string) {
+function driveClient(token: string, isAllowed?: () => boolean) {
   let refreshed = false;
   return async (url: string, method = 'GET', body?: string, contentType = 'application/json') => {
     const send = () => fetch(url, {
@@ -51,7 +51,7 @@ function driveClient(token: string) {
     if (response.status !== 401 || refreshed) return response;
     refreshed = true;
     const fresh = await refreshGoogleCalendarTokenSilently();
-    if (!fresh || fresh === token) return response;
+    if (!fresh || fresh === token || (isAllowed && !isAllowed())) return response;
     token = fresh;
     return send();
   };
@@ -96,13 +96,24 @@ function parseBackup(raw: string): FullDayRhythmCloudBackup | null {
   }
 }
 
+let writeGeneration = 0;
+
+/** Cancels any queued or pre-write Drive upload so a failed read cannot be followed by an overwrite. */
+export function cancelPendingDriveUploads(): void {
+  writeGeneration += 1;
+}
+
 /** Reads the newest usable copy. `not_found` means Drive answered and holds no backup; every failure is `error`. */
 export async function loadFromGoogleDriveAppData(token: string): Promise<DriveReadResult> {
-  if (!token) return { status: 'error', reason: 'no_token' };
+  const fail = (reason: string): DriveReadResult => {
+    cancelPendingDriveUploads();
+    return { status: 'error', reason };
+  };
+  if (!token) return fail('no_token');
   try {
     const request = driveClient(token);
     const list = await listBackupCopies(request);
-    if (!list.ok) return { status: 'error', reason: list.reason };
+    if (!list.ok) return fail(list.reason);
 
     let damaged = false;
     for (const copy of list.copies) {
@@ -111,7 +122,7 @@ export async function loadFromGoogleDriveAppData(token: string): Promise<DriveRe
       if (res.status === 403) await reportForbidden(res);
       if (!res.ok) {
         console.warn('[GoogleDriveStorage] Failed to download backup media:', res.status);
-        return { status: 'error', reason: `http_${res.status}` };
+        return fail(`http_${res.status}`);
       }
       const raw = await res.text();
       if (!raw.trim()) continue; // created by an older version whose upload never finished
@@ -119,10 +130,10 @@ export async function loadFromGoogleDriveAppData(token: string): Promise<DriveRe
       if (data) return { status: 'ok', data };
       damaged = true;
     }
-    return damaged ? { status: 'error', reason: 'invalid_json' } : { status: 'not_found' };
+    return damaged ? fail('invalid_json') : { status: 'not_found' };
   } catch (err) {
     console.warn('[GoogleDriveStorage] Error loading cloud account backup:', err);
-    return { status: 'error', reason: err instanceof Error ? err.name : 'network' };
+    return fail(err instanceof Error ? err.name : 'network');
   }
 }
 
@@ -135,11 +146,12 @@ function createCopy(request: DriveRequest, name: string, content: string): Promi
     `${part(metadata)}${part(content)}--${boundary}--`, `multipart/related; boundary=${boundary}`);
 }
 
-async function uploadBackup(token: string, backup: FullDayRhythmCloudBackup): Promise<boolean> {
+async function uploadBackup(token: string, backup: FullDayRhythmCloudBackup, isAllowed: () => boolean): Promise<boolean> {
+  if (!isAllowed()) return false;
   try {
-    const request = driveClient(token);
+    const request = driveClient(token, isAllowed);
     const list = await listBackupCopies(request);
-    if (!list.ok) return false;
+    if (!list.ok || !isAllowed()) return false;
 
     const name = copyNameFor(new Date());
     const content = JSON.stringify(backup, null, 2);
@@ -149,7 +161,10 @@ async function uploadBackup(token: string, backup: FullDayRhythmCloudBackup): Pr
     let res = todayId
       ? await request(`${UPLOAD_URL}/${encodeURIComponent(todayId)}?uploadType=media`, 'PATCH', content)
       : await createCopy(request, name, content);
-    if (todayId && res.status === 404) res = await createCopy(request, name, content);
+    if (todayId && res.status === 404) {
+      if (!isAllowed()) return false;
+      res = await createCopy(request, name, content);
+    }
     if (res.status === 403) await reportForbidden(res);
     if (!res.ok) {
       console.warn('[GoogleDriveStorage] Failed to save backup copy:', res.status);
@@ -158,6 +173,7 @@ async function uploadBackup(token: string, backup: FullDayRhythmCloudBackup): Pr
     const saved: { id?: string } = await res.json().catch(() => ({}));
     const savedId = saved.id ?? todayId;
     if (savedId) storeFileId(`${name}:${savedId}`);
+    if (!isAllowed()) return true;
 
     // Only after today's copy is safe. A failed delete is retried by the next save.
     const older = list.copies.filter((copy) => copy.id !== savedId && copy.id !== todayId);
@@ -177,9 +193,15 @@ let lastSave: Promise<unknown> = Promise.resolve();
  * Saves the account state to today's copy in Drive's appDataFolder and keeps the newest three days.
  * Saves run one at a time: two at once would each create a file for today.
  */
-export function saveToGoogleDriveAppData(token: string, backup: FullDayRhythmCloudBackup): Promise<boolean> {
-  if (!token) return Promise.resolve(false);
-  const save = lastSave.then(() => uploadBackup(token, backup));
+export function saveToGoogleDriveAppData(
+  token: string,
+  backup: FullDayRhythmCloudBackup,
+  canWrite?: () => boolean,
+): Promise<boolean> {
+  const gen = writeGeneration;
+  const isAllowed = () => gen === writeGeneration && (!canWrite || canWrite());
+  if (!token || !isAllowed()) return Promise.resolve(false);
+  const save = lastSave.then(() => (isAllowed() ? uploadBackup(token, backup, isAllowed) : false));
   lastSave = save;
   return save;
 }

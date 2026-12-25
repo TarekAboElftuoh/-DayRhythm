@@ -181,9 +181,10 @@ export function useDriveSync(p: UseDriveSyncParams) {
       setIsSyncingGoogleDrive(true);
       try {
         const { saveToGoogleDriveAppData } = await import('../services/googleDriveStorage');
-        if (p.account?.current !== session || !canWriteDrive(session)) return false;
-        const ok = await saveToGoogleDriveAppData(token, backup);
-        if (ok && p.account?.current === session) {
+        const canWrite = () => p.account?.current === session && canWriteDrive(session);
+        if (!canWrite()) return false;
+        const ok = await saveToGoogleDriveAppData(token, backup, canWrite);
+        if (ok && canWrite()) {
           setGoogleDriveSynced(true);
           hasHydratedGoogleDriveRef.current = true;
           onSyncPulse?.();

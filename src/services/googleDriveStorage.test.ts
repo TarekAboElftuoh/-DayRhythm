@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
 import { refreshGoogleCalendarTokenSilently } from './googleCalendarAuth';
-import { loadFromGoogleDriveAppData, saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from './googleDriveStorage';
+import {
+  cancelPendingDriveUploads,
+  loadFromGoogleDriveAppData,
+  saveToGoogleDriveAppData,
+  type FullDayRhythmCloudBackup,
+} from './googleDriveStorage';
 import { storeFileId } from './googleDriveTypes';
 
 vi.mock('./googleCalendarAuth', () => ({ refreshGoogleCalendarTokenSilently: vi.fn() }));
@@ -140,5 +145,54 @@ describe('dated Drive copies', () => {
     );
     expect(await saveToGoogleDriveAppData('t', backup)).toBe(false);
     expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('aborts in-flight and queued uploads when a Drive read fails and closes the write gate', async () => {
+    const todayName = `dayrhythm_account_sync_${new Date().toISOString().slice(0, 10)}.json`;
+    let storedBody = JSON.stringify({ ...backup, updatedAtMs: 100 });
+    const writes: string[] = [];
+    let releaseList!: () => void;
+    let markFirstStarted!: () => void;
+    const listPaused = new Promise<void>((resolve) => { releaseList = resolve; });
+    const firstStarted = new Promise<void>((resolve) => { markFirstStarted = resolve; });
+    let listCalls = 0;
+
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      if (method === 'PATCH' || method === 'POST') {
+        writes.push(method);
+        storedBody = String(init?.body ?? '');
+        return Response.json({ id: 'today-1' });
+      }
+      if (url.includes('alt=media')) return new Response('{}', { status: 500 });
+      listCalls += 1;
+      if (listCalls === 1) {
+        markFirstStarted();
+        await listPaused;
+      }
+      return Response.json({ files: [{ id: 'today-1', name: todayName, modifiedTime: '2026-12-25T08:00:00Z' }] });
+    }));
+
+    let gateOpen = true;
+    const canWrite = () => gateOpen;
+    const first = saveToGoogleDriveAppData('t', { ...backup, updatedAtMs: 200 }, canWrite);
+    const queued = saveToGoogleDriveAppData('t', { ...backup, updatedAtMs: 300 }, canWrite);
+    await firstStarted;
+
+    const read = await loadFromGoogleDriveAppData('t');
+    expect(read).toEqual({ status: 'error', reason: 'http_500' });
+    gateOpen = false;
+    releaseList();
+
+    expect(await Promise.all([first, queued])).toEqual([false, false]);
+    expect(writes).toEqual([]);
+    expect(JSON.parse(storedBody).updatedAtMs).toBe(100);
+  });
+
+  it('allows a new upload after cancelPendingDriveUploads once the gate re-opens', async () => {
+    cancelPendingDriveUploads();
+    const names = fakeDrive();
+    expect(await saveToGoogleDriveAppData('t', backup, () => true)).toBe(true);
+    expect(names()).toHaveLength(1);
   });
 });
