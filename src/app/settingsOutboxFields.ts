@@ -42,6 +42,13 @@ export const OUTBOX_FIELDS: readonly OutboxField[] = [
 
 const isObject = (v: unknown): v is Entries => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
+/**
+ * Every save carries the whole object, so its keys must be told apart: settings, ticks and special-fast answers.
+ * Not uiPrefs: its overlap map is replaced separately (saveCloudUserSettings).
+ */
+export const isKeyed = (f: OutboxField): boolean =>
+  f.kind === 'profile' || (f.kind === 'map' && f.name !== 'uiPrefs');
+
 /** The field's entries in a payload; undefined when the payload does not carry the field. */
 export function readEntries(f: OutboxField, source: object): Entries | undefined {
   const raw = (source as Entries)[f.name];

@@ -1,15 +1,15 @@
 /** Turns a save that may have waited into one that keeps what other devices wrote meanwhile. */
 import { cloudTime, DEVICE_KEYS, load, overlay, winningEdits, type CloudMeta } from './settingsOutbox';
-import { inOrderOf, OUTBOX_FIELDS, readEntries, sameEntry, type Entries, type OutboxField } from './settingsOutboxFields';
+import { inOrderOf, isKeyed, OUTBOX_FIELDS, readEntries, sameEntry, type Entries, type OutboxField } from './settingsOutboxFields';
 
 /** Saved whole although only part of it changed, so writing it blindly would undo another device's change. */
-const isShared = (f: OutboxField): boolean => f.kind === 'list' || f.kind === 'water' || f.kind === 'profile';
+const isShared = (f: OutboxField): boolean => f.kind === 'list' || f.kind === 'water' || isKeyed(f);
 export const hasSharedFields = (batch: object): boolean =>
   OUTBOX_FIELDS.some((f) => isShared(f) && (batch as Entries)[f.name] !== undefined);
 
 /**
  * A batch about to be written over `cloud`. Lists and water become the cloud's own plus the pending edits.
- * Settings objects shrink to what this device changed: the write merges them key by key.
+ * Settings, ticks and special-fast answers shrink to what this device changed: the write merges them key by key.
  */
 export function rebaseOnCloud<T extends object>(uid: string, batch: T, cloud: object): T {
   const next: Entries = { ...batch as Entries };
@@ -18,8 +18,8 @@ export function rebaseOnCloud<T extends object>(uid: string, batch: T, cloud: ob
   for (const f of OUTBOX_FIELDS) {
     const theirs = readEntries(f, cloud);
     if (!isShared(f) || next[f.name] === undefined || !theirs) continue;
-    if (f.kind === 'profile') {
-      if (!box.known[f.name]) continue; // edits were not tracked yet: the whole object is all there is
+    if (isKeyed(f)) {
+      if (f.kind === 'profile' && !box.known[f.name]) continue; // edits were not tracked yet: the whole object is all there is
       const wins = Object.fromEntries(winningEdits(box, f, cloud));
       const changed = Object.entries(next[f.name] as Entries).flatMap(([key, value]) => {
         if (key in wins) return [[key, wins[key]]];
@@ -30,6 +30,10 @@ export function rebaseOnCloud<T extends object>(uid: string, batch: T, cloud: ob
       delete next[f.name];
       const stamp = Math.max(cloudTime(f, cloud) + 1, versions[f.name] ?? 0);
       delete versions[f.name];
+      if (f.name === 'completedOverrides') {
+        const dates = Object.entries((next.completedOverrideDates ?? {}) as Entries);
+        next.completedOverrideDates = Object.fromEntries(dates.filter(([key]) => changed.some(([sent]) => sent === key)));
+      }
       if (!changed.length) continue;
       next[f.name] = Object.fromEntries(changed);
       versions[f.name] = stamp;

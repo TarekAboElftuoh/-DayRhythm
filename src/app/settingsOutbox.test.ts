@@ -78,3 +78,22 @@ it('an old confirmation does not turn another device\'s setting into an edit of 
   expect(rebaseOnCloud('u1', profile(30, 400), cloudNow)).toMatchObject({ lifeProfile: { adhanLeadMinutes: 30 } });
   expect(rebaseOnCloud('u1', profile(30, 400), cloudNow)).not.toHaveProperty('lifeProfile.cupSizeMl');
 });
+
+it('a tick undone after its save reached the cloud is undone there, with only its own date', () => {
+  const day = '2026-12-25';
+  const ticked = (read: boolean) => ({
+    completedOverrides: { [`${day}:read`]: read, [`${day}:walk`]: true },
+    completedOverrideDates: { [`${day}:read`]: day, [`${day}:walk`]: day },
+  });
+  noteKnownSettings('u1', ticked(false));
+  for (const [at, read] of [[100, true], [200, false]] as const) {
+    recordSettingsEdit('u1', ticked(read), at);
+    noteKnownSettings('u1', ticked(read));
+  }
+  confirmSettingsWrite('u1', ticked(true));
+  const cloudNow = { completedOverrides: { [`${day}:read`]: true, [`${day}:walk`]: false }, updatedAtMs: 100 };
+  expect(rebaseOnCloud('u1', ticked(false), cloudNow)).toEqual({
+    completedOverrides: { [`${day}:read`]: false }, completedOverrideDates: { [`${day}:read`]: day },
+    fieldUpdatedAtMs: { completedOverrides: 101 },
+  });
+});

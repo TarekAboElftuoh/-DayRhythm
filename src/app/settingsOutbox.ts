@@ -4,7 +4,7 @@
  */
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
-import { mergeWater, OUTBOX_FIELDS, readEntries, sameEntry, writeEntries, type Entries, type OutboxField } from './settingsOutboxFields';
+import { isKeyed, mergeWater, OUTBOX_FIELDS, readEntries, sameEntry, writeEntries, type Entries, type OutboxField } from './settingsOutboxFields';
 
 /** `value: null` marks a deleted list item. */
 interface Edit { base: unknown; value: unknown; at: number }
@@ -94,7 +94,7 @@ export function recordSettingsEdit(
       const prior = edits[key];
       const base = prior ? prior.base : known?.[key];
       // Changed back: it stays pending, because the first version may already be on its way to the cloud.
-      if (sameEntry(f, value, base) && !((f.kind === 'list' || f.kind === 'profile') && prior)) delete edits[key];
+      if (sameEntry(f, value, base) && !((f.kind === 'list' || isKeyed(f)) && prior)) delete edits[key];
       else if (!prior || !sameEntry(f, value, prior.value)) edits[key] = { base, value, at };
     }
     box.edits[f.name] = edits;
@@ -154,13 +154,13 @@ export function overlaySettingsOutbox<T extends object>(uid: string, cloud: T): 
   return overlay(uid, cloud, OUTBOX_FIELDS);
 }
 
-/** Keeps pending list items, settings and today's fasting choice when another copy of those same fields is applied. */
+/** Keeps pending list items, settings, ticks and today's fasting choice when another copy of those same fields is applied. */
 export function keepPendingEdits<T extends object>(uid: string | undefined, remote: T): T {
   if (!uid) return remote;
   const meta = remote as CloudMeta;
   const present = OUTBOX_FIELDS.filter((f) => (remote as Entries)[f.name] !== undefined && (f.kind === 'list' ||
     // A live single-setting message has no time: it is newer than what this device last saw.
-    ((f.kind === 'profile' || f.name === 'fastingOverride') && Boolean(meta.updatedAtMs ?? meta.fieldUpdatedAtMs?.[f.name]))));
+    ((isKeyed(f) || f.name === 'fastingOverride') && Boolean(meta.updatedAtMs ?? meta.fieldUpdatedAtMs?.[f.name]))));
   if (!present.length) return remote;
   const { data, fields } = overlay(uid, remote, present);
   return fields.length ? data : remote;
@@ -199,7 +199,7 @@ export function confirmSettingsWrite(uid: string, written: object): void {
     const entries = readEntries(f, written);
     if (!entries) continue;
     // The cloud may hold more than this batch did: only the confirmed entries change what is known.
-    const known = f.kind === 'list' || f.kind === 'profile' ? box.known[f.name] : undefined;
+    const known = f.kind === 'list' || isKeyed(f) ? box.known[f.name] : undefined;
     if (known) delete rest[f.name];
     for (const [key, edit] of Object.entries(box.edits[f.name] ?? {})) {
       const settled = f.kind === 'water'
