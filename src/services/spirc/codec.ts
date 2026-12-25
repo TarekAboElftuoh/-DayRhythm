@@ -1,6 +1,6 @@
 /**
  * DayRhythm Spirc Binary Protobuf v3 Wire Client + Native SQLite Bridge.
- * Matches proto/spirc.proto, core/src/spirc_codec.cpp, and broker/cloudflare-worker/src/spirc_wire.ts.
+ * Matches proto/spirc.proto, native/windows-dotnet/SpircAlertFrames.cs, and broker/cloudflare-worker/src/spirc_wire.ts.
  */
 
 export const SPIRC_ACTION = {

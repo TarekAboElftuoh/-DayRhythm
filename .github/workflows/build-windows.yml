@@ -80,25 +80,10 @@ jobs:
           $csproj = $csproj.Replace("<Version>1.0.0</Version>", "<Version>$ver</Version>")
           Set-Content -Path $csprojPath -Value $csproj -NoNewline
 
-      - name: Build C++20 DayRhythmCore.dll
-        shell: pwsh
-        run: |
-          # MSVC on purpose: Ninja picked MinGW here, which names the file libDayRhythmCore.dll, so it never shipped.
-          cmake -S core -B core/build-win -A x64
-          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed with exit code $LASTEXITCODE" }
-          cmake --build core/build-win --config Release --parallel
-          if ($LASTEXITCODE -ne 0) { throw "CMake build failed with exit code $LASTEXITCODE" }
-          ctest --test-dir core/build-win -C Release --output-on-failure
-          if ($LASTEXITCODE -ne 0) { throw "Core tests failed with exit code $LASTEXITCODE" }
-          $dll = Get-ChildItem -Recurse core/build-win -Filter "DayRhythmCore.dll" | Select-Object -First 1
-          if (-not $dll) { throw "DayRhythmCore.dll not found" }
-          Copy-Item $dll.FullName "native/windows-dotnet/DayRhythmCore.dll" -Force
-          Write-Host "DayRhythmCore.dll copied successfully ($($dll.Length) bytes)"
-
       - name: Publish self-contained .NET 10 + WebView2 Windows app
         shell: pwsh
         run: |
-          $lsOut = (git -C "${{ github.workspace }}" ls-files -s native/windows-dotnet core) -join "`n"
+          $lsOut = (git -C "${{ github.workspace }}" ls-files -s native/windows-dotnet) -join "`n"
           if ($lsOut.Length -gt 0) { $lsOut += "`n" }
           $hashBytes = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($lsOut))
           $winNativeRev = ([System.BitConverter]::ToString($hashBytes) -replace '-', '').ToLowerInvariant().Substring(0, 16)

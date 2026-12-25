@@ -8,7 +8,20 @@ import {
 } from './spircClient';
 
 describe('spircClient binary Protobuf v3 codec', () => {
-  it('encodes and decodes SpircFrame identically to C++20 DayRhythmCore', () => {
+  // Golden bytes from the removed C++ encoder; Batch2.Tests.ps1 pins the Windows encoder to the same frames.
+  it('writes the same bytes as the native encoders', () => {
+    const frame = {
+      version: 1, action: SPIRC_ACTION.UPSERT, entityKind: SPIRC_ENTITY.ALARM, entityId: 'alarm_trigger',
+      clientId: 'win_native_test', opId: 'op1', lamportSeq: 1795560000000, timestampMs: 1795560000000,
+      deleted: false, payload: new TextEncoder().encode('{"a":1}'),
+    };
+    expect(Array.from(encodeSpircFrame(frame), (b) => b.toString(16).padStart(2, '0')).join('')).toBe(
+      '080110011805220d616c61726d5f747269676765722a0f77696e5f6e61746976655f7465737432036f7031' +
+      '388094ddfda034408094ddfda03452077b2261223a317d',
+    );
+  });
+
+  it('encodes and decodes a SpircFrame', () => {
     const payload = new TextEncoder().encode('{"cupsLogged":6}');
     const bytes = encodeSpircFrame({
       version: 1,
