@@ -9,6 +9,7 @@ import {
 import { hasUnseenDoses, mergeMedDoses } from '../hooks/medications/doseMerge';
 import { DEFAULT_TZ, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import type { MedicationItem } from '../types/dayrhythm';
+import { MAX_TOMBSTONES } from '../utils/entityTombstones';
 
 export const MEDS_MERGED_EVENT = 'dayrhythm:meds-merged';
 
@@ -44,7 +45,7 @@ export function applyRemoteMeds(remote: SyncedRhythmPayload, ctx: ApplyRemoteMed
   const localAt = loadMedicationsUpdatedAt();
   const deleted = Array.from(new Set([
     ...loadDeletedMedicationIds(), ...(Array.isArray(meta.deletedMedicationIds) ? meta.deletedMedicationIds : []),
-  ])).slice(-100);
+  ])).slice(-MAX_TOMBSTONES);
   try { localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(deleted)); } catch { /* ignore */ }
   const local = ctx.medicationsRef.current as MedWithStamp[];
   // Sanitized on its own: inheriting this device's ledger would hide what the sender has not seen.

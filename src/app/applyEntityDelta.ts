@@ -8,7 +8,7 @@ import { parseEntityId } from '../services/spirc/codec';
 import { addDeletedHabitIds, clearDeletedHabitIds, loadDeletedHabitIds, loadHabitsUpdatedAt } from '../utils/deletedHabits';
 import { hasUnseenHabit, mergeHabit } from '../utils/habitMerge';
 import { announceMergedHabits } from './applyRemoteHabits';
-import { evaluateEntityUpsert, finitePositiveMs, shouldApplyEntityDelete } from '../utils/entityTombstones';
+import { MAX_TOMBSTONES, evaluateEntityUpsert, finitePositiveMs, shouldApplyEntityDelete } from '../utils/entityTombstones';
 import { mergeSyncedPomodoro } from '../utils/waveOneSyncFields';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_STORAGE_KEY } from '../hooks/useMedications';
 import { hasUnseenDoses } from '../hooks/medications/doseMerge';
@@ -108,7 +108,7 @@ export function applyEntityDelta(
       const deletedMeds = loadDeletedMedicationIds();
       if (deleted) {
         if (!shouldApplyEntityDelete('med', id, frameTs)) return true;
-        store(MEDS_DELETED_IDS_STORAGE_KEY, Array.from(new Set([...deletedMeds, id])).slice(-100));
+        store(MEDS_DELETED_IDS_STORAGE_KEY, Array.from(new Set([...deletedMeds, id])).slice(-MAX_TOMBSTONES));
       } else {
         const verdict = evaluateEntityUpsert('med', id, frameTs, deletedMeds);
         if (verdict === 'blocked') return true;

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   loadDeletedMedicationIds, medSyncFields, MEDS_DELETED_AT_STORAGE_KEY, MEDS_DELETED_IDS_STORAGE_KEY,
 } from '../hooks/medications/storage';
+import { sanitizeRhythmPayload } from '../firebase/habitSanitizers';
 import { ENTITY_TOMBSTONES_STORAGE_KEY, getEntityTombstoneTs, recordEntityTombstone, TOMBSTONE_TTL_MS } from './entityTombstones';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -46,5 +47,11 @@ describe('deleted medication ids expire by age', () => {
     vi.setSystemTime(NOW + 91 * DAY);
     expect(medSyncFields(false).deletedMedicationIds).toEqual(['fresh']);
     expect(Object.keys(JSON.parse(mem.get(MEDS_DELETED_AT_STORAGE_KEY)!))).toEqual(['old', 'fresh']);
+  });
+});
+
+describe('deleted medication id writers', () => {
+  it('keep more than 100 ids through inbound payload sanitizing', () => {
+    expect(sanitizeRhythmPayload({ deletedMedicationIds: ids } as unknown as Parameters<typeof sanitizeRhythmPayload>[0]).deletedMedicationIds).toHaveLength(150);
   });
 });

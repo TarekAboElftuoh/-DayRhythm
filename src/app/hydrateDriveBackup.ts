@@ -26,6 +26,7 @@ import { pickIncomingQuiet, readQuietSyncFields, readStoredQuiet, writeStoredQui
 import { normalizeSanctuaryOverrideUntilMs, writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
 import { isLocalOnlyMigrated } from '../utils/localOnlyPrefs';
 import { mergeDayTasksFromBackup } from '../components/dashboard/dayTaskBus';
+import { MAX_TOMBSTONES } from '../utils/entityTombstones';
 
 export interface HydrateDriveCtx {
   account?: AccountHydrationRef;
@@ -105,7 +106,7 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
     const localMedsUpdatedAt = loadMedicationsUpdatedAt();
     const mergedDeleted = Array.from(
       new Set([...loadDeletedMedicationIds(), ...(Array.isArray(bAny.deletedMedicationIds) ? bAny.deletedMedicationIds : [])])
-    ).slice(-100);
+    ).slice(-MAX_TOMBSTONES);
     try { localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(mergedDeleted)); } catch { /* ignore */ }
     const deletedSet = new Set(mergedDeleted);
     const shouldApplyMeds =

@@ -71,6 +71,7 @@ import { sanitizeCreativeActivityId, sanitizeCreativeActivityItem } from './crea
 export { sanitizeCreativeActivityId, sanitizeCreativeActivityItem };
 
 import { sanitizeDynamicHabit, sanitizeHabitId } from './sanitizeHabit';
+import { MAX_TOMBSTONES } from '../utils/entityTombstones';
 export { sanitizeDynamicHabit, sanitizeHabitId };
 
 export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
@@ -163,7 +164,7 @@ export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhyth
       : undefined;
   const safeDeletedMedicationIds = Array.isArray(payload.deletedMedicationIds)
     ? payload.deletedMedicationIds
-        .slice(-100)
+        .slice(-MAX_TOMBSTONES)
         .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
         .map((s) => sanitizeMedicationId(s))
     : undefined;

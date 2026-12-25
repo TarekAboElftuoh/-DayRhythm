@@ -6,6 +6,7 @@ import { dayCupIds, withCupIds } from '../engines/hydration/hydrationDays';
 import { keepDoseHistory } from './backupDoseHistory';
 import { mergeMedDoses } from './medications/doseMerge';
 import { loadDeletedMedicationIds, MEDS_DELETED_IDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY } from './medications/storage';
+import { MAX_TOMBSTONES } from '../utils/entityTombstones';
 
 export type RestoreMode = 'merge' | 'replace';
 
@@ -115,7 +116,7 @@ export function recordMedicationRestore(restored: MedicationItem[], removedIds: 
   const restoredIds = new Set(restored.map(m => m.id));
   const deleted = [...loadDeletedMedicationIds().filter(id => !restoredIds.has(id)), ...removedIds];
   try {
-    localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify([...new Set(deleted)].slice(-100)));
+    localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify([...new Set(deleted)].slice(-MAX_TOMBSTONES)));
     localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(Date.now()));
   } catch { /* Storage unavailable. */ }
 }

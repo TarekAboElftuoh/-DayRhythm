@@ -25,8 +25,8 @@ import { useMedicationProposalExecutor } from './medications/proposalHandler';
 import { applyRefill } from './medications/doseMath';
 import type { MedDayContext } from '../engines/rhythm/medDayContext';
 import { sendEntityDiff } from '../services/spircClient';
+import { MAX_TOMBSTONES } from '../utils/entityTombstones';
 export { MEDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY, MEDS_DELETED_IDS_STORAGE_KEY, loadDeletedMedicationIds, loadMedicationsUpdatedAt, loadSavedMedications };
-
 export interface UseMedicationActionsOptions {
   medications: MedicationItem[];
   setMedications: Dispatch<SetStateAction<MedicationItem[]>>;
@@ -70,7 +70,7 @@ export function useMedicationActions({
       const nowMs = Date.now();
       const mergedDeletedIds = Array.from(
         new Set([...loadDeletedMedicationIds(), ...(newlyDeletedIds ?? [])])
-      ).slice(-100);
+      ).slice(-MAX_TOMBSTONES);
       let prevMeds: MedicationItem[] = [];
       try {
         const rawPrev = localStorage.getItem(MEDS_STORAGE_KEY);
