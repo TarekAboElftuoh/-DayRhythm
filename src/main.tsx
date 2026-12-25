@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { LazyMotion, MotionConfig, domMax } from 'framer-motion';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { applySafeModeIfRequested } from './utils/safeMode';
+import { guardDeveloperModeInput, isDeveloperMode, subscribeDeveloperMode } from './utils/developerMode';
 // Fonts ship inside the app (work offline and don't block the first paint on a slow network).
 import '@fontsource/cairo/arabic-400.css';
 import '@fontsource/cairo/latin-400.css';
@@ -42,9 +43,7 @@ let shellGuardsInstalled = false;
 function installAppShellGuards(): void {
   if (shellGuardsInstalled || typeof document === 'undefined') return;
   shellGuardsInstalled = true;
-  document.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-  });
+  document.addEventListener('contextmenu', guardDeveloperModeInput, true);
   document.addEventListener('selectstart', (e) => {
     if (!isEditableTarget(e.target)) e.preventDefault();
   });
@@ -53,14 +52,16 @@ function installAppShellGuards(): void {
       e.preventDefault();
     }
   });
-  window.addEventListener('keydown', (e) => {
-    if (e.isComposing) return;
-    if (e.key === 'Tab') {
-      if (e.target instanceof Element && e.target.closest('[aria-modal="true"]')) return;
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }, true);
+  window.addEventListener('keydown', guardDeveloperModeInput, true);
+
+  const webview = (window as Window & {
+    chrome?: { webview?: { postMessage: (message: { type: string; enabled: boolean }) => void } };
+  }).chrome?.webview;
+  if (webview) {
+    const syncDeveloperMode = (enabled: boolean) => webview.postMessage({ type: 'developer-mode', enabled });
+    subscribeDeveloperMode(syncDeveloperMode);
+    syncDeveloperMode(isDeveloperMode());
+  }
 }
 
 async function boot() {

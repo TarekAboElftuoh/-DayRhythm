@@ -30,7 +30,6 @@ namespace DayRhythm
                 DefaultBackgroundColor = Color.FromArgb(7, 10, 15),
                 TabStop = false,
             };
-            _webView.KeyDown += (_, e) => { if (e.KeyCode == Keys.Tab) { e.Handled = true; e.SuppressKeyPress = true; } };
             Controls.Add(_webView);
         }
 
@@ -46,6 +45,15 @@ namespace DayRhythm
             Activated += (_, _) => _bgServices.RequestAutomaticUpdateCheck();
             _ = RefreshClockOffsetLoopAsync(_bgServices.ShutdownToken);
             await RecoverWebViewAsync(reset: false);
+        }
+
+        private void ApplyDeveloperMode(CoreWebView2 core, bool enabled)
+        {
+            if (core != _webView?.CoreWebView2 || !IsAppMessageSource(core.Source) || core.Settings.AreDevToolsEnabled == enabled) return;
+            _webView.TabStop = enabled;
+            core.Settings.AreDevToolsEnabled = core.Settings.AreDefaultContextMenusEnabled = enabled;
+            // WebView2 applies these settings on the next top-level navigation.
+            core.Reload();
         }
 
         private async Task BindWebViewAsync()
@@ -64,26 +72,18 @@ namespace DayRhythm
 
             ApplyNativeColorScheme();
             _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
-            _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
-
+            view.CoreWebView2.Settings.AreDevToolsEnabled = view.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             var trial = BackgroundServices.BeginOtaBoot();
             string wwwDir = trial?.DirectoryPath ?? ResolveConfirmedWwwDirectory();
-            _webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                VirtualAppHost,
-                wwwDir,
-                CoreWebView2HostResourceAccessKind.Allow
-            );
-
+            view.CoreWebView2.SetVirtualHostNameToFolderMapping(VirtualAppHost, wwwDir, CoreWebView2HostResourceAccessKind.Allow);
             if (_capsuleForm != null)
             {
                 try { await _capsuleForm.AttachWebContentAsync(env, wwwDir, OnWebViewProcessFailed); }
                 catch { /* capsule is optional */ }
             }
-
             if (!CanDispatchUi || view != _webView) return;
             _webView.CoreWebView2.ProcessFailed += OnWebViewProcessFailed;
             _webView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
-
             _webView.CoreWebView2.PermissionRequested += (_, args) =>
             {
                 if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
@@ -93,7 +93,6 @@ namespace DayRhythm
                 else if (IsAppMessageSource(args.Uri))
                     args.State = CoreWebView2PermissionState.Allow;
             };
-
             _webView.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
             _webView.CoreWebView2.LaunchingExternalUriScheme += (_, args) => args.Cancel = true;
             ulong? appNavigationId = null;
@@ -118,7 +117,10 @@ namespace DayRhythm
                 PushScreenShieldStatusToWeb();
                 PublishWindowsInteractions();
             };
-            await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;window.addEventListener('keydown',function(e){if(!e.isComposing&&e.key==='Tab'){e.preventDefault();e.stopPropagation();}},true);");
+            await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
+                "window.__DAYRHYTHM_BORDERLESS__=true;window.addEventListener('keydown',e=>{" +
+                "if(e.key!=='Tab'&&e.key!=='F12')return;try{if(localStorage.getItem('dayrhythm_developer_mode')==='true')return;}catch{}" +
+                "e.preventDefault();e.stopPropagation();},true);");
             if (!CanDispatchUi || view != _webView) return;
             _webViewEnv = env;
             if (trial == null) view.CoreWebView2.Navigate(VirtualAppUrl);

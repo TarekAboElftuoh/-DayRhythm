@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { LogIn, LogOut, RefreshCw } from 'lucide-react';
 import { APP_VERSION } from '../../types/dayrhythm';
+import { recordVersionTap } from '../../utils/developerMode';
 import { getCalendarAccessToken, signInWithGoogleCalendar } from '../../services/googleCalendarAuth';
 import { readGoogleOfflineQueue } from '../../utils/appHelpers/googleActions';
 import { CloudBackupSection } from './CloudBackupSection';
@@ -140,6 +141,7 @@ export const AccountSection: React.FC<{
       <div className="pt-3 border-t border-hairline flex items-center justify-end">
         <bdi
           dir="ltr"
+          onClick={recordVersionTap}
           className="font-mono-tabular text-[var(--text-muted)] select-none px-2 py-1 rounded bg-[var(--bg-surface)] border border-hairline"
         >
           {APP_VERSION}

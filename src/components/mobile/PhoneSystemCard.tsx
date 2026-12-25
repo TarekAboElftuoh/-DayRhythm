@@ -1,6 +1,7 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { APP_VERSION } from '../../types/dayrhythm';
+import { recordVersionTap } from '../../utils/developerMode';
 import type { UpdateCheckResult } from '../../services/updateCheckService';
 import { GlassButton } from '../ui/GlassButton';
 import { SettingsGroup, SettingsRow } from '../ui/SettingsGroup';
@@ -23,7 +24,7 @@ export const PhoneSystemCard: React.FC<PhoneSystemCardProps> = ({
       hint={
         <span className="inline-flex items-center gap-1.5">
           <span>الإصدار الحالي</span>
-          <bdi dir="ltr" className="font-mono-tabular text-ink">
+          <bdi dir="ltr" className="font-mono-tabular text-ink" onClick={recordVersionTap}>
             {APP_VERSION}
           </bdi>
         </span>
