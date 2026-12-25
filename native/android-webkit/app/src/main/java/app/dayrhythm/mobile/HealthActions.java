@@ -203,7 +203,13 @@ final class HealthActions {
             } catch (JSONException e) {
                 return;
             }
-            MedicationDose.forget(c, key);
+            release(() -> MedicationDose.forget(c, key), () -> ExactAlarmScheduler.restore(c, false));
         }
+    }
+
+    /** Taking the dose cancelled its alarm: clear the markers first, then arm it again without the app. */
+    static void release(Runnable forget, Runnable rearm) {
+        forget.run();
+        rearm.run();
     }
 }

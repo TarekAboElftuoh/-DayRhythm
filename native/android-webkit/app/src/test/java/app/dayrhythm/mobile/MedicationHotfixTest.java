@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -48,6 +49,18 @@ public class MedicationHotfixTest {
         NativeMedRuleStore.unmarkTaken(phone, key);
         assertFalse(DirectBootAlarms.alreadyFired(phone, "medication", key, "med_2026-01-02_m_1_08:00"));
         assertTrue(DirectBootAlarms.alreadyFired(phone, "medication", key, "med_2026-01-02_m_1_08:00"));
+    }
+
+    @Test public void widgetUndoClearsTheMarkerBeforeRearming() {
+        Context phone = phone();
+        String key = "med_m_1_2026-01-02_480";
+        NativeMedRuleStore.taken(phone, "m_1", key, System.currentTimeMillis());
+
+        List<Boolean> suppressedAtRearm = new ArrayList<>();
+        HealthActions.release(() -> NativeMedRuleStore.unmarkTaken(phone, key),
+                () -> suppressedAtRearm.add(DirectBootAlarms.alreadyFired(phone, "medication", key, "")));
+
+        assertEquals(Collections.singletonList(false), suppressedAtRearm);
     }
 
     /** In-memory preferences; enough of a Context for the delivery marker. */
