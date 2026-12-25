@@ -11,6 +11,8 @@ vi.mock('../../services/googleDriveStorage', async (original) =>
   ({ ...await original<object>(), ...(await import('./fakeAccount')).driveStorage }));
 
 import { DEFAULT_LIFE_PROFILE } from '../../engines/lifeRhythmEngine';
+import { completedKey, todayStamp } from '../../utils/completedStore';
+import { saveSpecialFastDecision } from '../../utils/specialFastDecisions';
 import { sanitizeLifeProfile } from '../sanitizers';
 import { cloud } from './fakeFirestore';
 import { advance, endScenario, goOffline, goOnline, launchApp, profilePath, signIn, START, startScenario } from './launchApp';
@@ -102,4 +104,74 @@ it('app settings merge the same way, and this device\'s location is still sent',
   await advance(5_000);
   expect(cloud.get(path).appSettings).toMatchObject({ phoneChargeLimitPct: 90, waterRemindersEnabled: false });
   expect((cloud.get(path).lifeProfile as Profile).currentCityName).toBe('Alexandria');
+});
+
+const tick = (id: string) => completedKey(todayStamp(), id);
+const ticks = (ids: Record<string, boolean>) => Object.fromEntries(Object.entries(ids).map(([id, done]) => [tick(id), done]));
+async function launchWithTicks(uid: string) {
+  const path = profilePath(uid);
+  cloud.remoteWrite(path, { completedOverrides: ticks({ walk: true, read: false }), updatedAtMs: START - 60_000 });
+  const app = launchApp();
+  await signIn(uid);
+  await advance(2_000);
+  expect(app.now.completedOverrides).toEqual(ticks({ walk: true, read: false }));
+  const remote = (change: Record<string, boolean>) => {
+    const at = Date.now() + 1_000;
+    cloud.remoteWrite(path, { completedOverrides: ticks(change), updatedAtMs: at, fieldUpdatedAtMs: { completedOverrides: at } });
+  };
+  return { app, path, remote };
+}
+
+it('an item unticked on another device stays unticked after this one ticks something offline', async () => {
+  const { app, path, remote } = await launchWithTicks('tick-1');
+  await goOffline();
+  await app.do((a) => a.handleToggleComplete('read'));
+  remote({ walk: false });
+  await goOnline();
+  await advance(5_000);
+  expect(cloud.get(path).completedOverrides).toEqual(ticks({ walk: false, read: true }));
+  expect(app.now.completedOverrides).toEqual(ticks({ walk: false, read: true }));
+});
+
+it('a pending tick stays on screen while another device\'s update arrives, and both are saved', async () => {
+  const { app, path, remote } = await launchWithTicks('tick-2');
+  const release = cloud.holdWrites();
+  await app.do((a) => a.handleToggleComplete('read'));
+  await advance(600);
+  remote({ walk: false, pray: true });
+  await advance();
+  const all = ticks({ walk: false, read: true, pray: true });
+  expect(app.now.completedOverrides).toEqual(all);
+  await act(async () => { release(); });
+  await advance(5_000);
+  expect(cloud.get(path).completedOverrides).toEqual(all);
+});
+
+it('ticking and unticking while the save is on the way ends unticked', async () => {
+  const { app, path } = await launchWithTicks('tick-3');
+  const release = cloud.holdWrites();
+  await app.do((a) => a.handleToggleComplete('read'));
+  await advance(600);
+  await app.do((a) => a.handleToggleComplete('read'));
+  await act(async () => { release(); });
+  await advance(5_000);
+  expect(cloud.get(path).completedOverrides).toEqual(ticks({ walk: true, read: false }));
+  expect(app.now.completedOverrides).toEqual(ticks({ walk: true, read: false }));
+});
+
+it('special-fast answers for different days from both devices are kept', async () => {
+  const path = profilePath('fast-1');
+  cloud.remoteWrite(path, { specialFastDecisions: { '2027-05-15': 'fasting' }, updatedAtMs: START - 60_000 });
+  const app = launchApp();
+  await signIn('fast-1');
+  await advance(2_000);
+  await goOffline();
+  await app.do(() => saveSpecialFastDecision('2027-06-15', 'fasting'));
+  const at = Date.now() + 1_000;
+  cloud.remoteWrite(path, { specialFastDecisions: { '2027-05-15': 'normal' }, updatedAtMs: at, fieldUpdatedAtMs: { specialFastDecisions: at } });
+  await goOnline();
+  await advance(5_000);
+  const both = { '2027-05-15': 'normal', '2027-06-15': 'fasting' };
+  expect(cloud.get(path).specialFastDecisions).toEqual(both);
+  expect(app.now.specialFastDecisions).toEqual(both);
 });

@@ -2,11 +2,13 @@
 import { useRef } from 'react';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
+import { TRAVEL_STATE_STORAGE_KEY } from '../coreStorage';
 import { useAppBaseState } from '../useAppBaseState';
 import { useAppSyncCloud } from '../useAppSyncCloud';
 import { useAppSyncWorkspace } from '../useAppSyncWorkspace';
 import { useCreativeHandlers } from '../useCreativeHandlers';
 import { useMemoryAndSleepHandlers } from '../useMemoryAndSleepHandlers';
+import { useScheduleAndTravelHandlers } from '../useScheduleAndTravelHandlers';
 import { useUpdatesAndSignOut } from '../useUpdatesAndSignOut';
 import { useBackupActions } from '../../hooks/useBackupActions';
 import { account } from './fakeAccount';
@@ -23,9 +25,13 @@ function useSyncedApp() {
   });
   const { handleAddMemory, handleDeleteMemory } = useMemoryAndSleepHandlers({ ...wired, handleSelectTab: () => {} });
   const { handleImportBackupJson } = useBackupActions(wired);
+  const { handleToggleComplete } = useScheduleAndTravelHandlers({ 
+    ...wired, liveBlocks: [], TRAVEL_STATE_STORAGE_KEY, rebuildOfflineSchedule: () => {},
+  });
   const gpsFirstAttemptedRef = useRef(false);
   const { handleGoogleSignOut } = useUpdatesAndSignOut({ ...wired, gpsFirstAttemptedRef });
-  return { ...wired, handleAddCreativeActivity, handleAddMemory, handleDeleteMemory, handleImportBackupJson, handleGoogleSignOut };
+  return { ...wired, handleAddCreativeActivity, handleAddMemory, handleDeleteMemory,
+    handleToggleComplete, handleImportBackupJson, handleGoogleSignOut };
 }
 
 /** Never opens: live sync stays out of these scenarios, so Firestore has to carry the data. */
