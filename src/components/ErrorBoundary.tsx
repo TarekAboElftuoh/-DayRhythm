@@ -1,6 +1,5 @@
 import React from 'react';
 import { TriangleAlert, ChevronDown, Download, RefreshCw, ShieldCheck } from 'lucide-react';
-import { reportError } from '../services/errorTracking';
 import { exportRawAppData } from '../utils/rawDataExport';
 import { safeModeUrl } from '../utils/safeMode';
 import { GlassButton } from './ui/GlassButton';
@@ -45,7 +44,6 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       this.setState({ errorDetails: details });
     }
     console.error('[ErrorBoundary]', this.props.sectionTitle || 'root', error, errorInfo);
-    reportError(error, { section: this.props.sectionTitle || 'root' });
   }
 
   private handleReset = (): void => {

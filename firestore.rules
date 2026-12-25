@@ -10,12 +10,27 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // Shape guard for creates and updates. request.resource.data is the whole document after the
+    // write, so the limits sit far above real use: a tight one would lock an existing account out.
+    // Total size is left to Firestore's own 1 MiB document limit.
+    function isReasonableDoc() {
+      let data = request.resource.data;
+      return data.keys().size() <= 200
+        && (!('syncSignal' in data) || (data.syncSignal is map && data.syncSignal.size() <= 30))
+        && (!('alarmsJson' in data) || data.alarmsJson is string)
+        && (!('habitScheduleJson' in data) || data.habitScheduleJson is string);
+    }
+
     // User root document and all subcollections (settings, active_alarms, medications, creativeActivities, memories, etc.)
+    // Both blocks need the same guard: {subcollection=**} also matches the root document in
+    // rules version 2, and any one allow is enough.
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isReasonableDoc();
 
       match /{subcollection=**} {
-        allow read, write: if isOwner(userId);
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isReasonableDoc();
       }
     }
 

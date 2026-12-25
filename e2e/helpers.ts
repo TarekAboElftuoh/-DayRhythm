@@ -4,7 +4,7 @@ const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost']);
 
 /**
  * Keeps E2E smoke runs deterministic and offline-safe by fulfilling
- * external API requests (weather, Google, Firebase, Sentry) locally.
+ * external API requests (weather, Google, Firebase) locally.
  */
 export async function stubExternalNetwork(page: Page): Promise<void> {
   await page.route('**/*', (route) => {

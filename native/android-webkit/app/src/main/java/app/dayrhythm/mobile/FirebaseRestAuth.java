@@ -1,6 +1,8 @@
 package app.dayrhythm.mobile;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Log;
 
 import org.json.JSONObject;
 
@@ -12,10 +14,10 @@ import okhttp3.Response;
 /**
  * Firebase REST auth for {@link CloudSignalClient}: the web app hands over the Firebase refresh token
  * (DayRhythmNative.setCloudAuth); an ID token is minted from it via securetoken.googleapis.com.
+ * {@link AuthSeal} keeps both tokens encrypted on disk.
  */
 final class FirebaseRestAuth {
     private static final String PREFS = "dayrhythm_cloud_auth_prefs";
-    private static final String KEY_AUTH = "auth_json";
 
     private static volatile String idToken;
     private static volatile long idTokenExpiresAtMs;
@@ -35,7 +37,8 @@ final class FirebaseRestAuth {
                 idToken = null;
                 idTokenExpiresAtMs = 0;
             }
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AUTH, json).apply();
+            // Never fall back to plaintext; only make sure the previous account does not stay behind.
+            if (!store(context, o) && accountLeft) AuthSeal.clear(prefs(context));
             String directId = o.optString("idToken", "");
             if (!directId.isEmpty()) {
                 idToken = directId;
@@ -45,16 +48,25 @@ final class FirebaseRestAuth {
         if (accountLeft) AccountDataWipe.run(context);
     }
 
-    static JSONObject readAuth(Context context) {
+    /** Synchronized: a read may rewrite an old plaintext entry and must not undo a concurrent sign-out. */
+    static synchronized JSONObject readAuth(Context context) {
         try {
-            String raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_AUTH, null);
-            if (raw == null) return null;
-            JSONObject o = new JSONObject(raw);
-            if (o.optString("uid").isEmpty()) return null;
+            JSONObject o = AuthSeal.read(prefs(context));
+            if (o == null || o.optString("uid").isEmpty()) return null;
             return o;
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static boolean store(Context context, JSONObject auth) {
+        boolean stored = AuthSeal.write(prefs(context), auth);
+        if (!stored) Log.w("FirebaseRestAuth", "Keystore encryption failed; tokens not saved");
+        return stored;
     }
 
     static String getIdToken(Context context, JSONObject auth) throws Exception {
@@ -95,7 +107,7 @@ final class FirebaseRestAuth {
                 String newRefresh = j.optString("refresh_token", "");
                 if (!newRefresh.isEmpty() && !newRefresh.equals(auth.optString("refreshToken"))) {
                     auth.put("refreshToken", newRefresh);
-                    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_AUTH, auth.toString()).apply();
+                    store(context, auth);
                 }
                 return idToken;
             }
