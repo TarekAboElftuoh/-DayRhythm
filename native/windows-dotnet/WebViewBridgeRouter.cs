@@ -43,6 +43,11 @@ namespace DayRhythm
                         if (doc.RootElement.TryGetProperty("type", out JsonElement typeEl))
                         {
                             string msgType = typeEl.GetString() ?? "";
+                            if (msgType == "developer-mode" && sender is CoreWebView2 core)
+                            {
+                                ApplyDeveloperMode(core, doc.RootElement.TryGetProperty("enabled", out var enabled) && enabled.ValueKind == JsonValueKind.True);
+                                return;
+                            }
                             if (TryRouteWindowCommand(msgType)) return;
                             if (TryRouteScreenShield(msgType, doc.RootElement)) return;
                             if (TryRouteWindowsPref(msgType, doc.RootElement)) return;
