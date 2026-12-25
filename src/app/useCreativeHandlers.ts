@@ -13,6 +13,7 @@ import type { TasksVaultPayload } from '../types/appTypes';
 import { sanitizeCreativeActivityId, sanitizeCreativeActivityItem } from '../firebase/habitSanitizers';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers/storage';
+import { applyThenRun, writeStorage } from '../utils/persistedSetter';
 
 export interface UseCreativeHandlersParams {
   activeTimeZone: string;
@@ -26,6 +27,17 @@ export interface UseCreativeHandlersParams {
 }
 
 export function useCreativeHandlers(p: UseCreativeHandlersParams) {
+  /** `reduce` stays pure; storage and sync run once, outside the state updater. */
+  const commitActivities = useCallback(
+    (reduce: (prev: CreativeActivityItem[]) => CreativeActivityItem[]) =>
+      applyThenRun(p.setCreativeActivities, reduce, (next) => {
+        writeStorage(CREATIVE_STORAGE_KEY, JSON.stringify(next));
+        void p.pushToTasksVaultImmediately({ creativeActivities: next });
+        void p.pushFullCloudBackupImmediately();
+      }),
+    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities]
+  );
+
   const handleAddCreativeActivity = useCallback(
     (input: {
       name: string;
@@ -53,31 +65,19 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
         calendarEventId: '',
         expiresOnDate: input.expiresOnDate ?? '',
       });
-      p.setCreativeActivities((prev) => {
-        const next = [...prev, act];
-        void p.pushToTasksVaultImmediately({ creativeActivities: next });
-        void p.pushFullCloudBackupImmediately();
-        try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-        return next;
-      });
+      void commitActivities((prev) => [...prev, act]);
       p.showToast(`أُضيف نشاط «${act.name}» وسيُجدول تلقائيًا في وقت متاح`, 'success');
       return act;
     },
-    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities, p.showToast]
+    [commitActivities, p.showToast]
   );
 
   const handleDeleteCreativeActivity = useCallback(
     (id: string) => {
-      p.setCreativeActivities((prev) => {
-        const next = prev.filter((a) => a.id !== id);
-        void p.pushToTasksVaultImmediately({ creativeActivities: next });
-        void p.pushFullCloudBackupImmediately();
-        try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-        return next;
-      });
+      void commitActivities((prev) => prev.filter((a) => a.id !== id));
       p.showToast('تم حذف النشاط الإبداعي', 'success');
     },
-    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities, p.showToast]
+    [commitActivities, p.showToast]
   );
 
   const handleScheduleCreativeInCalendar = useCallback(
@@ -97,22 +97,18 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
       };
       const res = await p.handleExecuteCalendarActions([action]);
       const createdId = res.results[0]?.id ?? '';
-      p.setCreativeActivities((prev) => {
-        const next = prev.map((a) => {
+      await commitActivities((prev) =>
+        prev.map((a) => {
           if (a.id !== placement.activity.id) return a;
           return {
             ...a,
             scheduledTime24: placement.suggestedSlot!.time24,
             calendarEventId: createdId || a.calendarEventId,
           };
-        });
-        void p.pushToTasksVaultImmediately({ creativeActivities: next });
-        void p.pushFullCloudBackupImmediately();
-        try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-        return next;
-      });
+        })
+      );
     },
-    [p.activeTimeZone, p.handleExecuteCalendarActions, p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities, p.showToast]
+    [commitActivities, p.activeTimeZone, p.handleExecuteCalendarActions, p.showToast]
   );
 
   const handleExecuteCreativeActions = useCallback(
@@ -121,11 +117,15 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
       linkedCalendarIds?: Record<string, string>
     ): Promise<CreativeExecutionResult[]> => {
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-      const results: CreativeExecutionResult[] = [];
+      // Ids are made here so a re-run reducer is stable.
+      const newIds = creativeActions.map((act) =>
+        sanitizeCreativeActivityId(act.activityId || `cr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`));
+      let results: CreativeExecutionResult[] = [];
 
-      p.setCreativeActivities((prev) => {
+      await commitActivities((prev) => {
+        results = [];
         let next = [...prev];
-        for (const act of creativeActions) {
+        for (const [index, act] of creativeActions.entries()) {
           const op = act.operation;
           if (op === 'remove') {
             const target = next.find((a) => (act.activityId && a.id === act.activityId) || a.name.trim() === act.name.trim());
@@ -164,7 +164,7 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
               const nextCadence: CreativeCadence = act.cadence ?? 'weekly';
               const nextGoal = act.goalCount ?? act.weeklyGoalSessions ?? (nextCadence === 'daily' ? 1 : nextCadence === 'monthly' ? 8 : 3);
               const created = sanitizeCreativeActivityItem({
-                id: sanitizeCreativeActivityId(act.activityId || `cr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`),
+                id: newIds[index],
                 name: act.name,
                 emoji: act.emoji ?? '🎨',
                 cadence: nextCadence,
@@ -181,14 +181,11 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
             }
           }
         }
-        void p.pushToTasksVaultImmediately({ creativeActivities: next });
-        void p.pushFullCloudBackupImmediately();
-        try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
       return results;
     },
-    [p.activeTimeZone, p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities]
+    [commitActivities, p.activeTimeZone]
   );
 
   return {

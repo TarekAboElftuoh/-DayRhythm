@@ -22,6 +22,7 @@ import { sanitizeLifeProfile } from './sanitizers';
 import { sendEntityDiff } from '../services/spircClient';
 import { applyMemoryActions, mirrorMemoryRules, newMemoryRuleId } from './memoryRuleActions';
 import { getCloudMemories, removeAiMemory, saveAiMemory } from '../ai/memoryStore';
+import { applyThenRun, writeStorage } from '../utils/persistedSetter';
 
 export interface UseMemoryAndSleepHandlersParams {
   activeTimeZone: string;
@@ -94,6 +95,20 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
     [p.handleSelectTab, p.setPendingAssistantPrompt]
   );
 
+  /** `reduce` stays pure; mirror, sync and storage run once, outside the state updater. */
+  const commitMemories = useCallback(
+    (reduce: (prev: MemoryItem[]) => MemoryItem[]) => {
+      void applyThenRun(p.setMemories, reduce, (next, prev) => {
+        mirrorMemoryRules(prev, next);
+        sendEntityDiff('memory', prev, next, (m) => m.id);
+        writeStorage(MEMORIES_STORAGE_KEY, JSON.stringify(next));
+        void p.pushToTasksVaultImmediately({ memories: next });
+        void p.pushFullCloudBackupImmediately();
+      });
+    },
+    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories]
+  );
+
   const handleAddMemory = useCallback(
     (input: { category: MemoryCategory; ruleText: string; source?: MemoryItem['source'] }) => {
       const trimmed = input.ruleText.trim();
@@ -104,34 +119,18 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         ruleText: trimmed,
         source: input.source ?? 'user',
       });
-      p.setMemories((prev) => {
-        const next = [item, ...prev];
-        mirrorMemoryRules(prev, next);
-        sendEntityDiff('memory', prev, next, (m) => m.id);
-        void p.pushToTasksVaultImmediately({ memories: next });
-        void p.pushFullCloudBackupImmediately();
-        try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-        return next;
-      });
+      commitMemories((prev) => [item, ...prev]);
       p.showToast('🧠 تم حفظ القاعدة في ذاكرة Gemini ✓', 'success');
     },
-    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories, p.showToast]
+    [commitMemories, p.showToast]
   );
 
   const handleDeleteMemory = useCallback(
     (id: string) => {
-      p.setMemories((prev) => {
-        const next = prev.filter((m) => m.id !== id);
-        mirrorMemoryRules(prev, next);
-        sendEntityDiff('memory', prev, next, (m) => m.id);
-        void p.pushToTasksVaultImmediately({ memories: next });
-        void p.pushFullCloudBackupImmediately();
-        try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-        return next;
-      });
+      commitMemories((prev) => prev.filter((m) => m.id !== id));
       p.showToast('تم حذف القاعدة من ذاكرة Gemini', 'success');
     },
-    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories, p.showToast]
+    [commitMemories, p.showToast]
   );
 
   const handleUpdateMemory = useCallback(
@@ -141,18 +140,10 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
       const existing = p.memories.find((m) => m.id === id);
       if (!existing) return;
       const updatedItem = sanitizeMemoryItem({ ...existing, category: patch.category, ruleText: trimmed });
-      p.setMemories((prev) => {
-        const next = prev.map((m) => (m.id === id ? updatedItem : m));
-        mirrorMemoryRules(prev, next);
-        sendEntityDiff('memory', prev, next, (m) => m.id);
-        void p.pushToTasksVaultImmediately({ memories: next });
-        void p.pushFullCloudBackupImmediately();
-        try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-        return next;
-      });
+      commitMemories((prev) => prev.map((m) => (m.id === id ? updatedItem : m)));
       p.showToast('✏️ تم تعديل القاعدة ✓', 'success');
     },
-    [p.memories, p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories, p.showToast]
+    [commitMemories, p.memories, p.showToast]
   );
 
   const handleResetChatMode = useCallback(
@@ -175,17 +166,9 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         if (row && act.operation === 'remove') removeAiMemory(row.id);
         else if (row && act.operation === 'update') saveAiMemory({ ...row, text: act.ruleText });
       }
-      p.setMemories((prev) => {
-        const next = applyMemoryActions(prev, memoryActions, addIds);
-        mirrorMemoryRules(prev, next);
-        sendEntityDiff('memory', prev, next, (m) => m.id);
-        void p.pushToTasksVaultImmediately({ memories: next });
-        void p.pushFullCloudBackupImmediately();
-        try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
-        return next;
-      });
+      commitMemories((prev) => applyMemoryActions(prev, memoryActions, addIds));
     },
-    [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories]
+    [commitMemories]
   );
 
   return {

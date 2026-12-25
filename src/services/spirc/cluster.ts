@@ -11,6 +11,7 @@ import {
   textDecoder,
   type SpircEntityName,
 } from './codec';
+import { createApplyCursor } from './applyCursor';
 import { EntityVersionMap, OpIdRing, createHlc, createOpId } from './hlc';
 import { createSpircQueueStore, type PendingEntityOp } from './pendingQueue';
 import {
@@ -28,7 +29,13 @@ export interface SpircClusterHandle {
   sendJsonState: (entityId: string, entityKind: number, action: number, payloadObj: unknown) => boolean;
   sendDismissAlarm: (alertId?: string, action?: string, extra?: Record<string, unknown>) => boolean;
   close: () => void;
+  /** Inbound frames that failed to decode or apply. */
+  applyFailures: () => number;
 }
+
+/** Signals that are delivered but never stored. */
+const isTransient = (action: number, entityKind: number) =>
+  action === SPIRC_ACTION.DISMISS_ALARM || action === SPIRC_ACTION.BATTERY_TELEMETRY || entityKind === SPIRC_ENTITY.ALARM;
 
 export function connectSpircCluster(
   workerBaseUrl: string,
@@ -43,6 +50,7 @@ export function connectSpircCluster(
   const versions = new EntityVersionMap();
   const opRing = new OpIdRing();
   const store = createSpircQueueStore(uid, replayFromStart);
+  const cursor = createApplyCursor(store.advanceServerSeq);
   const isOwnEcho = (frame: SpircFrame) => frame.clientId === clientId &&
     !(replayFromStart && (frame.opId === 'catchup' || frame.opId === 'sync_snapshot'));
 
@@ -62,17 +70,48 @@ export function connectSpircCluster(
 
   /** Inbound v2 entity frame (live, CATCHUP row, or NACK winner): HLC merge, stale reject, then deliver. */
   const handleEntityFrame = (frame: SpircFrame, skipDedupe = false) => {
-    if (!skipDedupe && frame.opId && frame.opId !== 'catchup' && frame.opId !== 'sync_snapshot' && opRing.check(frame.opId)) return;
+    const opId = skipDedupe || frame.opId === 'catchup' || frame.opId === 'sync_snapshot' ? '' : frame.opId;
+    if (opId && opRing.has(opId)) return;
     hlc.recv(frame.lamportSeq);
-    if (!versions.accept(frame.entityId, frame.lamportSeq, frame.clientId)) return;
-    if (isOwnEcho(frame)) return;
-    const deleted = frame.deleted || frame.action === SPIRC_ACTION.DELETE_TOMBSTONE;
-    let parsed: Record<string, unknown> = {};
-    if (!deleted && frame.payload.length > 0) {
-      parsed = JSON.parse(textDecoder.decode(frame.payload)) as Record<string, unknown>;
+    if (versions.isStale(frame.entityId, frame.lamportSeq, frame.clientId)) return;
+    if (!isOwnEcho(frame)) {
+      const deleted = frame.deleted || frame.action === SPIRC_ACTION.DELETE_TOMBSTONE;
+      let parsed: Record<string, unknown> = {};
+      if (!deleted && frame.payload.length > 0) {
+        parsed = JSON.parse(textDecoder.decode(frame.payload)) as Record<string, unknown>;
+      }
+      store.persistSqlite(frame.entityId, frame.entityKind, frame.lamportSeq, frame.clientId, frame.timestampMs, deleted, parsed);
+      onRemoteState(frame.entityId, frame.entityKind, parsed, { ...frame, deleted });
     }
-    store.persistSqlite(frame.entityId, frame.entityKind, frame.lamportSeq, frame.clientId, frame.timestampMs, deleted, parsed);
-    onRemoteState(frame.entityId, frame.entityKind, parsed, { ...frame, deleted });
+    // Recorded only after a successful apply, so a redelivery of a failed frame is not dropped.
+    versions.accept(frame.entityId, frame.lamportSeq, frame.clientId);
+    opRing.check(opId);
+  };
+
+  /** Non-entity frame: shared state (v1) or a transient signal. */
+  const handleStateFrame = (frame: SpircFrame) => {
+    if (isOwnEcho(frame)) return;
+    if (frame.lamportSeq > lamportSeq) lamportSeq = frame.lamportSeq;
+    if (frame.payload.length > 0) {
+      const parsed = JSON.parse(textDecoder.decode(frame.payload)) as Record<string, unknown>;
+      if (!isTransient(frame.action, frame.entityKind)) {
+        store.persistSqlite(frame.entityId, frame.entityKind, frame.lamportSeq, frame.clientId, frame.timestampMs, frame.deleted, parsed);
+      }
+      onRemoteState(frame.entityId, frame.entityKind, parsed, frame);
+    } else if (frame.action === SPIRC_ACTION.DISMISS_ALARM) {
+      onRemoteState(frame.entityId || 'alarm_dismiss', frame.entityKind || SPIRC_ENTITY.ALARM, {}, frame);
+    }
+  };
+
+  /** Applies one frame; the cursor moves only on success. False = keep it for a redelivery. */
+  const applyGuarded = (frame: SpircFrame, apply: () => void): boolean => {
+    try {
+      apply();
+    } catch {
+      return cursor.failed(frame.entityId, frame.serverSeq);
+    }
+    cursor.applied(frame.entityId, frame.serverSeq);
+    return true;
   };
 
   /** Decode + dispatch one binary Spirc frame (own socket, or bytes forwarded by the native background service). */
@@ -85,44 +124,16 @@ export function connectSpircCluster(
         return;
       }
       if (frame.action === SPIRC_ACTION.NACK) {
-        store.ackOp(frame.entityId, frame.opId);
-        if (frame.payload.length > 0) {
-          const winner = decodeSpircFrame(frame.payload);
-          if (winner.serverSeq) store.advanceServerSeq(winner.serverSeq);
-          handleEntityFrame({ ...winner, opId: 'nack' }, true);
+        const winner = frame.payload.length > 0 ? decodeSpircFrame(frame.payload) : null;
+        // Un-ACKed until the winner applies: the replayed op earns the NACK again.
+        if (!winner || applyGuarded(winner, () => handleEntityFrame({ ...winner, opId: 'nack' }, true))) {
+          store.ackOp(frame.entityId, frame.opId);
         }
         return;
       }
-      if (frame.serverSeq) store.advanceServerSeq(frame.serverSeq);
-      if (parseEntityId(frame.entityId)) {
-        handleEntityFrame(frame);
-        return;
-      }
-      if (isOwnEcho(frame)) return;
-      if (frame.lamportSeq > lamportSeq) lamportSeq = frame.lamportSeq;
-      const isTransientSignal =
-        frame.action === SPIRC_ACTION.DISMISS_ALARM ||
-        frame.action === SPIRC_ACTION.BATTERY_TELEMETRY ||
-        frame.entityKind === SPIRC_ENTITY.ALARM;
-      if (frame.payload.length > 0) {
-        const parsed = JSON.parse(textDecoder.decode(frame.payload)) as Record<string, unknown>;
-        if (!isTransientSignal) {
-          store.persistSqlite(
-            frame.entityId,
-            frame.entityKind,
-            frame.lamportSeq,
-            frame.clientId,
-            frame.timestampMs,
-            frame.deleted,
-            parsed
-          );
-        }
-        onRemoteState(frame.entityId, frame.entityKind, parsed, frame);
-      } else if (frame.action === SPIRC_ACTION.DISMISS_ALARM) {
-        onRemoteState(frame.entityId || 'alarm_dismiss', frame.entityKind || SPIRC_ENTITY.ALARM, {}, frame);
-      }
+      applyGuarded(frame, () => (parseEntityId(frame.entityId) ? handleEntityFrame(frame) : handleStateFrame(frame)));
     } catch {
-      // ignore malformed wire frame
+      cursor.failed(''); // malformed wire frame: no serverSeq to hold, only counted
     }
   };
 
@@ -156,11 +167,7 @@ export function connectSpircCluster(
     sendJsonState: (entityId, entityKind, action, payloadObj) => {
       lamportSeq = Math.max(lamportSeq + 1, Date.now());
       const jsonBytes = textEncoder.encode(JSON.stringify(payloadObj ?? {}));
-      const isTransientSignal =
-        action === SPIRC_ACTION.DISMISS_ALARM ||
-        action === SPIRC_ACTION.BATTERY_TELEMETRY ||
-        entityKind === SPIRC_ENTITY.ALARM;
-      if (!isTransientSignal) {
+      if (!isTransient(action, entityKind)) {
         store.persistSqlite(entityId, entityKind, lamportSeq, clientId, Date.now(), false, payloadObj);
       }
       if (!transport.isOpen()) return false;
@@ -225,5 +232,6 @@ export function connectSpircCluster(
       return transport.sendBytes(bytes);
     },
     close: transport.close,
+    applyFailures: cursor.failureCount,
   };
 }

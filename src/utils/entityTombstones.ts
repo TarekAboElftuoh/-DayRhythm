@@ -7,7 +7,10 @@
 export type EntityTombstoneKind = 'habit' | 'med' | 'memory';
 
 export const ENTITY_TOMBSTONES_STORAGE_KEY = 'dayrhythm_entity_tombstones_v1';
-const MAX_PER_KIND = 100;
+/** Deletes are remembered by age, so a device back from a long break cannot revive them. */
+export const TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+/** Ceiling against runaway growth only. */
+export const MAX_TOMBSTONES = 2000;
 
 type TombstoneStore = Record<EntityTombstoneKind, Record<string, number>>;
 
@@ -24,12 +27,13 @@ function readStore(): TombstoneStore {
   try {
     const raw = JSON.parse(localStorage.getItem(ENTITY_TOMBSTONES_STORAGE_KEY) || '{}') as Record<string, unknown>;
     const out = emptyStore();
+    const cutoff = Date.now() - TOMBSTONE_TTL_MS;
     for (const kind of ['habit', 'med', 'memory'] as const) {
       const bucket = raw?.[kind];
       if (!bucket || typeof bucket !== 'object' || Array.isArray(bucket)) continue;
       for (const [id, ts] of Object.entries(bucket as Record<string, unknown>)) {
         const cleanTs = finitePositiveMs(ts);
-        if (id && cleanTs !== undefined) out[kind][id] = cleanTs;
+        if (id && cleanTs !== undefined && cleanTs >= cutoff) out[kind][id] = cleanTs;
       }
     }
     return out;
@@ -40,10 +44,12 @@ function readStore(): TombstoneStore {
 
 function writeStore(store: TombstoneStore): void {
   const trimmed = emptyStore();
+  const cutoff = Date.now() - TOMBSTONE_TTL_MS;
   for (const kind of ['habit', 'med', 'memory'] as const) {
     const entries = Object.entries(store[kind])
+      .filter(([, ts]) => ts >= cutoff)
       .sort((a, b) => a[1] - b[1])
-      .slice(-MAX_PER_KIND);
+      .slice(-MAX_TOMBSTONES);
     for (const [id, ts] of entries) trimmed[kind][id] = ts;
   }
   try {

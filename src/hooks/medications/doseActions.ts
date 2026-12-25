@@ -39,8 +39,7 @@ export interface ToggleMedicationOptions {
 
 function changeDose(target: MedicationItem, input: Parameters<typeof applyDose>[1]) {
   const earliestSafeAtMs = input.action === 'take' ? computeEarliestSafeDoseAtMs({ med: target }) : undefined;
-  const updated = applyDose(target, input);
-  return { updated, earliestSafeAtMs };
+  return { updated: applyDose(target, input), earliestSafeAtMs };
 }
 
 export function useMedicationDoseActions(params: {
@@ -72,12 +71,10 @@ export function useMedicationDoseActions(params: {
   }, []);
   const commit = useCallback(
     (id: string, change: (med: MedicationItem) => MedicationItem) => {
-      medsRef.current = medsRef.current.map((m) => (m.id === id ? change(m) : m));
-      setMedications((prev) => {
-        const next = prev.map((m) => (m.id === id ? change(m) : m));
-        persistAndSyncMedications(next);
-        return next;
-      });
+      const apply = (list: MedicationItem[]) => list.map((m) => (m.id === id ? change(m) : m));
+      medsRef.current = apply(medsRef.current);
+      persistAndSyncMedications(medsRef.current); // first: it diffs storage, which the setter also writes
+      setMedications(apply);
     },
     [persistAndSyncMedications, setMedications]
   );

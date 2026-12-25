@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { applyEntityDelta, removeById, upsertById, type EntityDeltaCtx } from './applyEntityDelta';
 import { resetEntityUpsertClock } from '../utils/entityTombstones';
 import type { FocusSession } from '../types/dayrhythm';
@@ -34,7 +34,12 @@ function makeCtx(over: Partial<Record<string, unknown>> = {}) {
   return ctx as typeof ctx & EntityDeltaCtx;
 }
 
+afterEach(() => { vi.useRealTimers(); });
+
 beforeEach(() => {
+  // Fixture timestamps are tiny: keep the clock near them so tombstones do not expire.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(1_000);
   resetEntityUpsertClock();
   const mem = new Map<string, string>();
   vi.stubGlobal('localStorage', {
