@@ -27,7 +27,7 @@ final class VoiceTestAudio {
         for (double[] part : parts) {
             int length = (int) (part[0] * tempo * 16);
             for (int i = 0; i < length; i++, at++) {
-                phase += 2 * Math.PI * pitch / VoiceFeatures.SAMPLE_RATE;
+                phase += 2 * Math.PI * pitch / VoiceRing.SAMPLE_RATE;
                 double sample = 0;
                 if (part[3] > 0 && part[1] > 0) {
                     for (int h = 1; h * pitch < 4000; h++) {
@@ -36,7 +36,7 @@ final class VoiceTestAudio {
                     }
                     sample *= 3500;
                 } else if (part[3] > 0) {
-                    sample = Math.sin(2 * Math.PI * part[2] * at / VoiceFeatures.SAMPLE_RATE)
+                    sample = Math.sin(2 * Math.PI * part[2] * at / VoiceRing.SAMPLE_RATE)
                             * random.nextGaussian() * 6000;
                 }
                 double edge = Math.min(1, Math.min(i, length - 1 - i) / 160.0);

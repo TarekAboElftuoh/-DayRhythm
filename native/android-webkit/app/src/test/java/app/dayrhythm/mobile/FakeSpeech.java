@@ -3,7 +3,6 @@ package app.dayrhythm.mobile;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
-import java.util.Map;
 
 /** A recognizer that says what the test tells it to. */
 class FakeSpeech implements AlarmSpeech {
@@ -38,13 +37,4 @@ class FakeSpeech implements AlarmSpeech {
     @Override public Event poll() { return events.poll(); }
     @Override public void close() {}
 
-    /** Always gives this cosine for the owner check. */
-    static AlarmVoiceEngine voice(float cosine) {
-        return new AlarmVoiceEngine() {
-            public String modelId() { return "test"; }
-            public byte[] enroll(Map<Command, List<short[]>> samples) { throw new AssertionError(); }
-            public float speaker(short[] pcm, byte[] print, Command command) { return cosine; }
-            public void close() {}
-        };
-    }
 }

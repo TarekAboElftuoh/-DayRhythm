@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
 
 /**
  * Finds تم / إلغاء / تأجيل in recognized text. The whole utterance must be the command: a command word inside
@@ -17,7 +16,7 @@ import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
  */
 final class ArabicCommandParser {
     /** command is null for NONE and CONFLICT. */
-    record Verdict(Command command, boolean conflict) {}
+    record Verdict(VoiceCommand command, boolean conflict) {}
 
     static final Verdict NONE = new Verdict(null, false), CONFLICT = new Verdict(null, true);
 
@@ -26,10 +25,10 @@ final class ArabicCommandParser {
     private static final int MAX_WORDS = 4;
 
     /** Written the way normalize() leaves them. */
-    private static final Map<Command, Set<String>> WORDS = Map.of(
-            Command.DONE, Set.of("تم", "تمت", "خلصت", "خلاص"),
-            Command.DISMISS, Set.of("الغاء", "الغي", "الغا", "كنسل"),
-            Command.SNOOZE, Set.of("تاجيل", "اجل", "اجلها", "استني"));
+    private static final Map<VoiceCommand, Set<String>> WORDS = Map.of(
+            VoiceCommand.DONE, Set.of("تم", "تمت", "خلصت", "خلاص"),
+            VoiceCommand.DISMISS, Set.of("الغاء", "الغي", "الغا", "كنسل"),
+            VoiceCommand.SNOOZE, Set.of("تاجيل", "اجل", "اجلها", "استني"));
     /** Said around a command without changing it. No «من»: «من أجل» is not a snooze. */
     private static final Set<String> FILLER = Set.of("يا", "اه", "ايوه", "طيب", "بقي", "كده", "المنبه", "التنبيه");
 
@@ -57,7 +56,7 @@ final class ArabicCommandParser {
         if (texts.isEmpty()) return NONE;
         String best = texts.get(0);
         if (one(best).equals(NONE) && (best.contains(" ") || startsLikeCommand(best))) return NONE;
-        EnumSet<Command> found = EnumSet.noneOf(Command.class);
+        EnumSet<VoiceCommand> found = EnumSet.noneOf(VoiceCommand.class);
         for (String text : texts) {
             Verdict verdict = one(text);
             if (verdict.conflict()) return CONFLICT;
@@ -68,11 +67,11 @@ final class ArabicCommandParser {
     }
 
     private static Verdict one(String clean) {
-        EnumSet<Command> found = EnumSet.noneOf(Command.class);
+        EnumSet<VoiceCommand> found = EnumSet.noneOf(VoiceCommand.class);
         boolean other = false;
         String[] words = clean.split(" ");
         for (String word : words) {
-            Command command = command(word);
+            VoiceCommand command = command(word);
             if (command != null) found.add(command);
             else other |= !FILLER.contains(word);
         }
@@ -85,8 +84,8 @@ final class ArabicCommandParser {
         return WORDS.values().stream().flatMap(Set::stream).anyMatch(word::startsWith);
     }
 
-    private static Command command(String word) {
-        for (Map.Entry<Command, Set<String>> family : WORDS.entrySet()) {
+    private static VoiceCommand command(String word) {
+        for (Map.Entry<VoiceCommand, Set<String>> family : WORDS.entrySet()) {
             if (family.getValue().contains(word)) return family.getKey();
         }
         return null;

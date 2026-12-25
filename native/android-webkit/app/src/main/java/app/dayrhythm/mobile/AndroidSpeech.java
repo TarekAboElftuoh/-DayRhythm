@@ -132,7 +132,7 @@ final class AndroidSpeech implements AlarmSpeech {
                 intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe.open())
                         .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
                         .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, VoiceFeatures.SAMPLE_RATE);
+                        .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, VoiceRing.SAMPLE_RATE);
             }
         }
         return intent;

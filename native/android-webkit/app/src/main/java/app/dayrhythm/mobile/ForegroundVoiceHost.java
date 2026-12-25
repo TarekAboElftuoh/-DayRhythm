@@ -148,7 +148,6 @@ final class ForegroundVoiceHost {
         }
 
         @Override public AlarmVoiceSession start(Alert a, Consumer<String> status) {
-            if (VoiceEnrollment.running) return AlarmVoiceHub.refuse(VoiceExit.ENROLLING, status);
             return AlarmVoiceHub.start(app, a.intent(), new AtomicBoolean(), status);
         }
 

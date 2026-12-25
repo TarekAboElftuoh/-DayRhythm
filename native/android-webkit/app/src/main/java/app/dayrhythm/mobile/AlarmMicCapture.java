@@ -21,7 +21,7 @@ final class AlarmMicCapture implements AlarmMicSource {
     }
 
     /**
-     * Enrollment and alarms both record here. Not VOICE_COMMUNICATION: call processing reshapes a voice, and echo
+     * Not VOICE_COMMUNICATION: call processing reshapes a voice, and echo
      * cancelling does nothing for an alarm sound outside a call.
      */
     static final int SOURCE = MediaRecorder.AudioSource.VOICE_RECOGNITION;
@@ -97,7 +97,7 @@ final class AlarmMicCapture implements AlarmMicSource {
     }
 
     private static final class VoiceRecorder implements Recorder {
-        private static final int RATE = VoiceFeatures.SAMPLE_RATE;
+        private static final int RATE = VoiceRing.SAMPLE_RATE;
         private final AudioRecord record;
 
         // Callers check RECORD_AUDIO first. Without it Android leaves the recorder uninitialized.

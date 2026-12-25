@@ -6,7 +6,6 @@ import org.junit.Test;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
 import static org.junit.Assert.*;
 
 public class AlarmVoiceSessionTest {
@@ -18,8 +17,7 @@ public class AlarmVoiceSessionTest {
     private final Mic mic = new Mic();
 
     private final class Mic implements AlarmMicSource {
-        boolean opened, closed, call;
-        int frames;
+        boolean opened, closed, call; int frames;
         public boolean start() { opened = true; return true; }
         public boolean silenced() { return call; }
         public void close() { closed = true; }
@@ -43,8 +41,8 @@ public class AlarmVoiceSessionTest {
                 command -> allowed(command) ? null : VoiceExit.KIND, text -> line = text, () -> {});
     }
 
-    private Command listen(AlarmVoiceSession session, FakeSpeech speech, float cosine) throws Exception {
-        return session.listen(speech, new AlarmVoiceJudge(FakeSpeech.voice(cosine), new byte[]{1}, () -> now,
+    private VoiceCommand listen(AlarmVoiceSession session, FakeSpeech speech) throws Exception {
+        return session.listen(speech, new AlarmVoiceJudge(() -> now,
                 session::active, session.report, text -> line = text), low -> {});
     }
 
@@ -53,8 +51,8 @@ public class AlarmVoiceSessionTest {
     @Test public void waterDoneClosesBeforeDispatch() throws Exception {
         AlarmVoiceSession session = session();
         assertTrue(session.open(mic));
-        Command result = listen(session, FakeSpeech.partial("تم"), 0.8f);
-        assertEquals(Command.DONE, result);
+        VoiceCommand result = listen(session, FakeSpeech.partial("تم"));
+        assertEquals(VoiceCommand.DONE, result);
         session.commit(result, false, c -> {
             assertTrue(mic.closed);
             AlarmVoiceHub.Request request = AlarmVoiceHub.request(c, 36L, 5);
@@ -68,65 +66,75 @@ public class AlarmVoiceSessionTest {
     }
 
     @Test public void snoozeAndDismissUseButtonPayloads() {
-        AlarmVoiceHub.Request snooze = AlarmVoiceHub.request(Command.SNOOZE, now, 15);
+        AlarmVoiceHub.Request snooze = AlarmVoiceHub.request(VoiceCommand.SNOOZE, now, 15);
         assertEquals(ReminderAlarmReceiver.ACTION_SNOOZE, snooze.action());
         assertEquals(Integer.valueOf(15), snooze.snoozeMinutes());
         assertNull(snooze.waterOpId());
-        AlarmVoiceHub.Request dismiss = AlarmVoiceHub.request(Command.DISMISS, now, 15);
+        AlarmVoiceHub.Request dismiss = AlarmVoiceHub.request(VoiceCommand.DISMISS, now, 15);
         assertEquals(ReminderAlarmReceiver.ACTION_DISMISS, dismiss.action());
-        assertNull(dismiss.snoozeMinutes());
-        assertNull(dismiss.waterOpId());
+        assertNull(dismiss.snoozeMinutes()); assertNull(dismiss.waterOpId());
     }
 
     @Test public void sectionFivePreviewLeavesManualActions() {
         assertTrue(AlarmVoiceHub.TEST_MODE);
         AlarmVoiceSession session = session();
         assertTrue(session.open(mic));
-        session.commit(Command.DISMISS, AlarmVoiceHub.TEST_MODE, c -> fail());
+        session.commit(VoiceCommand.DISMISS, AlarmVoiceHub.TEST_MODE, c -> fail());
         assertTrue(mic.closed);
         assertTrue(line.contains("إلغاء"));
         assertFalse(action.get());
     }
 
-    @Test public void aRejectedVoiceSaysWhyAndKeepsListening() throws Exception {
+    @Test public void otherWordsSayWhyAndKeepListening() throws Exception {
         AlarmVoiceSession session = session();
         java.util.List<String> logged = new java.util.ArrayList<>();
         session.report = logged::add;
         assertTrue(session.open(mic));
-        assertNull(listen(session, FakeSpeech.partial("تم"), 0.3f));
-        assertEquals("لم يُقبل · الصوت مش مطابق لبصمتك", line);
+        assertNull(listen(session, new FakeSpeech().say(AlarmSpeech.Kind.FINAL, "صباح الخير")));
+        assertEquals("لم يُقبل · كلام مش من الأوامر", line);
         assertTrue(session.active());
         assertFalse(action.get());
         assertEquals(1, logged.size());
-        assertTrue(logged.get(0), logged.get(0).contains("decision=REJECT reason=SPEAKER"));
+        assertTrue(logged.get(0), logged.get(0).contains("decision=REJECT reason=WORD"));
     }
 
-    @Test public void aRecognizerWithItsOwnMicrophoneNeverGivesACommand() throws Exception {
-        for (AlarmSpeech.Path then : new AlarmSpeech.Path[]{AlarmSpeech.Path.DIRECT, AlarmSpeech.Path.OUT}) {
-            now = 1000;
-            AlarmVoiceSession session = session();
-            java.util.List<String> logged = new java.util.ArrayList<>();
-            session.report = logged::add;
-            FakeSpeech speech = new FakeSpeech();
-            speech.refuseAfter = 640;
-            speech.then = then;
-            speech.problem = "err=13";
-            Mic own = new Mic();
-            assertNull(session.hear(() -> own, speech, FakeSpeech.voice(0.9f), new byte[]{1}, low -> {}, ms -> {
-                assertTrue("released before the recognizer opens its own", own.closed);
-                if (now == 3000) speech.say(AlarmSpeech.Kind.FINAL, "تم");
-                if (now == 3020) assertEquals("اختبار · تم · البصمة ما اتفحصتش", line);
-                now += ms;
-            }));
-            assertEquals("extraAudioSourceFallback=true path=" + then + " speakerCheck=BYPASSED", logged.get(0));
-            boolean direct = then == AlarmSpeech.Path.DIRECT;
-            assertEquals(direct ? 1 : 0, speech.direct);
-            assertEquals(direct ? VoiceExit.UNVERIFIED : VoiceExit.RECOGNIZER, session.exit());
-            if (!direct) assertEquals(VoiceExit.RECOGNIZER.line() + " · err=13", line);
-            assertTrue("short, because it can pause the ring", now <= 1000 + AlarmVoiceSession.LOW_RING_MS + 100);
-            session.commit(Command.DONE, false, c -> fail());
-            assertFalse(action.get());
-        }
+    private VoiceCommand hearDirect(AlarmVoiceSession session, FakeSpeech speech, Mic own) throws Exception {
+        speech.refuseAfter = 640;
+        return session.hear(() -> own, speech, low -> {}, ms -> {
+            assertTrue("released before the recognizer opens its own", own.closed);
+            if (now == 3000) speech.say(AlarmSpeech.Kind.FINAL, "تم");
+            now += ms;
+        });
+    }
+
+    @Test public void aRecognizerWithItsOwnMicrophoneStillGivesACommand() throws Exception {
+        AlarmVoiceSession session = session();
+        FakeSpeech speech = new FakeSpeech();
+        VoiceCommand heard = hearDirect(session, speech, new Mic());
+        assertEquals(VoiceCommand.DONE, heard);
+        assertEquals(1, speech.direct);
+        session.commit(heard, false, c -> dispatched++);
+        assertEquals(1, dispatched);
+    }
+
+    @Test public void theCommitGateStillBlocksADirectCommand() throws Exception {
+        AlarmVoiceSession session = session();
+        VoiceCommand heard = hearDirect(session, new FakeSpeech(), new Mic());
+        title = "جرعة الدواء";
+        session.commit(heard, false, c -> fail());
+        assertFalse(action.get());
+        assertEquals(VoiceExit.KIND, session.exit());
+    }
+
+    @Test public void noRecognizerSaysWhy() throws Exception {
+        AlarmVoiceSession session = session();
+        FakeSpeech speech = new FakeSpeech();
+        speech.then = AlarmSpeech.Path.OUT;
+        speech.problem = "err=13";
+        assertNull(hearDirect(session, speech, new Mic()));
+        assertEquals(0, speech.direct);
+        assertEquals(VoiceExit.RECOGNIZER, session.exit());
+        assertEquals(VoiceExit.RECOGNIZER.line() + " · err=13", line);
     }
 
     @Test public void medicineNeverStartsTheRecognizer() throws Exception {
@@ -134,7 +142,7 @@ public class AlarmVoiceSessionTest {
             title = drug;
             FakeSpeech speech = FakeSpeech.partial("تم");
             Mic other = new Mic();
-            assertNull(session().hear(() -> other, speech, FakeSpeech.voice(0.9f), new byte[]{1}, low -> fail(), ms -> {}));
+            assertNull(session().hear(() -> other, speech, low -> fail(), ms -> {}));
             assertFalse(other.opened);
             assertEquals(0, speech.piped + speech.direct);
             assertEquals(1, speech.events.size());
@@ -145,7 +153,7 @@ public class AlarmVoiceSessionTest {
         FakeSpeech speech = new FakeSpeech();
         speech.refuseAfter = 640;
         AlarmVoiceSession session = session();
-        assertNull(session.hear(Mic::new, speech, FakeSpeech.voice(0.9f), new byte[]{1}, low -> {}, ms -> {
+        assertNull(session.hear(Mic::new, speech, low -> {}, ms -> {
             now += ms;
             title = "جرعة الدواء";
         }));
@@ -164,18 +172,16 @@ public class AlarmVoiceSessionTest {
             }
         });
         tap.start();
-        session.commit(Command.SNOOZE, false, c -> wins.incrementAndGet());
+        session.commit(VoiceCommand.SNOOZE, false, c -> wins.incrementAndGet());
         tap.join();
         assertEquals(1, wins.get());
         assertTrue(mic.closed);
     }
 
     @Test public void medicationUnknownAndQuietFailBeforeCaptureAndAtDispatch() {
-        for (Command command : Command.values()) {
+        for (VoiceCommand command : VoiceCommand.values()) {
             for (String blocked : new String[]{"medication", "general", "unknown", "title", "mute", "vibrate"}) {
-                kind = "water";
-                title = "مياه";
-                silent = vibrate = false;
+                kind = "water"; title = "مياه"; silent = vibrate = false;
                 AlarmVoiceSession original = session();
                 assertTrue(original.open(new Mic()));
                 switch (blocked) {
@@ -201,14 +207,12 @@ public class AlarmVoiceSessionTest {
         assertTrue(first.open(mic));
         AlarmVoiceHub.replace(second);
         assertTrue(mic.closed);
-        first.commit(Command.DONE, false, c -> fail());
+        first.commit(VoiceCommand.DONE, false, c -> fail());
         Mic other = new Mic();
         assertTrue(second.open(other));
-        AlarmVoiceHub.stop(8);
-        assertFalse(other.closed);
-        AlarmVoiceHub.stop(9);
-        assertTrue(other.closed);
-        second.commit(Command.DONE, false, c -> fail());
+        AlarmVoiceHub.stop(8); assertFalse(other.closed);
+        AlarmVoiceHub.stop(9); assertTrue(other.closed);
+        second.commit(VoiceCommand.DONE, false, c -> fail());
     }
 
     @Test public void deadlineFromFireNotLaunch() {
@@ -217,7 +221,7 @@ public class AlarmVoiceSessionTest {
         assertTrue(session.open(mic));
         now++;
         assertFalse(session.active());
-        session.commit(Command.DONE, false, c -> fail());
+        session.commit(VoiceCommand.DONE, false, c -> fail());
         assertFalse(session().open(new Mic()));
     }
 
@@ -228,7 +232,7 @@ public class AlarmVoiceSessionTest {
         FakeSpeech speech = FakeSpeech.partial("تم");
         assertNull(session.listen(speech, null, low -> fail()));
         assertEquals("nothing was read or judged", 1, speech.events.size());
-        session.commit(Command.SNOOZE, false, c -> fail());
+        session.commit(VoiceCommand.SNOOZE, false, c -> fail());
         session.stop();
         assertTrue(mic.closed);
     }

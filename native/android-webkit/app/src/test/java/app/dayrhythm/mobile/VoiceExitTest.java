@@ -9,7 +9,6 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
 import static org.junit.Assert.*;
 
 /** Every refusal has a code, and only a failed microphone is tried again. */
@@ -23,7 +22,7 @@ public class VoiceExitTest {
     private int released;
     private Runnable onWait = () -> {};
 
-    private static final class Mic implements AlarmMicSource {
+    private static class Mic implements AlarmMicSource {
         final boolean starts, silenced;
         boolean opened, closed;
         Mic(boolean starts, boolean silenced) { this.starts = starts; this.silenced = silenced; }
@@ -37,11 +36,11 @@ public class VoiceExitTest {
             command -> rule, lines::add, () -> released++);
 
     /** goodAt is the first attempt that opens. Its first read then breaks, which is a microphone failure too. */
-    private Command hear(int goodAt, boolean silenced) throws Exception {
+    private VoiceCommand hear(int goodAt, boolean silenced) throws Exception {
         return session.hear(() -> {
             made.add(new Mic(silenced || made.size() + 1 >= goodAt, silenced));
             return made.getLast();
-        }, new FakeSpeech(), null, null, low -> {}, ms -> { waits.add(ms); now += ms; onWait.run(); });
+        }, new FakeSpeech(), low -> {}, ms -> { waits.add(ms); now += ms; onWait.run(); });
     }
 
     private void assertAllClosed() {
@@ -86,7 +85,7 @@ public class VoiceExitTest {
 
     @Test public void frozenClockStillGivesUp() throws Exception {
         assertNull(session.hear(() -> { made.add(new Mic(false, false)); return made.getLast(); },
-                new FakeSpeech(), null, null, low -> {}, ms -> {}));
+                new FakeSpeech(), low -> {}, ms -> {}));
         assertEquals(8, made.size());
         assertAllClosed();
     }
@@ -123,35 +122,19 @@ public class VoiceExitTest {
         assertAllClosed();
     }
 
-    @Test public void brokenEngineIsNamedAndLaterStopsKeepIt() {
-        AlarmVoiceEngine broken = new AlarmVoiceEngine() {
-            public String modelId() { return "test"; }
-            public byte[] enroll(java.util.Map<Command, List<short[]>> samples) { throw new AssertionError(); }
-            public float speaker(short[] pcm, byte[] print, Command command) { throw new IllegalStateException("broken"); }
-            public void close() {}
+    @Test public void brokenRecognizerIsNamedAndLaterStopsKeepIt() {
+        FakeSpeech speech = new FakeSpeech() {
+            @Override public Event poll() { throw new IllegalStateException("broken"); }
         };
-        boolean[] closed = new boolean[1];
-        AlarmMicSource word = new AlarmMicSource() {
-            int frames;
-            public boolean start() { return true; }
-            public boolean silenced() { return false; }
-            public void close() { closed[0] = true; }
-            public int read(short[] frame) {
-                for (int i = 0; i < frame.length; i++)
-                    frame[i] = (short) (frames < 16 ? (i / 40 % 2 == 0 ? 1600 : -1600) : 0);
-                return frames++ > 60 ? -1 : frame.length;
-            }
+        Mic mic = new Mic(true, false) {
+            @Override public int read(short[] out) { return out.length; }
         };
-        FakeSpeech speech = new FakeSpeech();
-        for (int i = 0; i < 18; i++) speech.say(AlarmSpeech.Kind.FINAL); // the word is over by then
-        speech.say(AlarmSpeech.Kind.FINAL, "تم");
-        assertThrows(IllegalStateException.class,
-                () -> session.hear(() -> word, speech, broken, new byte[]{1}, low -> {}, ms -> {}));
+        assertThrows(IllegalStateException.class, () -> session.hear(() -> mic, speech, low -> {}, ms -> {}));
         session.stop();
         session.fail(VoiceExit.CLOSED);
         assertEquals(VoiceExit.ERROR, session.exit());
         assertEquals(VoiceExit.ERROR.line(), lines.get(lines.size() - 1));
-        assertTrue(closed[0]);
+        assertTrue(mic.closed);
         assertEquals(1, released);
     }
 

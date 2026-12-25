@@ -9,7 +9,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 
-import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -96,7 +95,7 @@ final class AlarmVoiceHub {
                 });
         session.report = VoiceExit::trace;
         replace(session);
-        // Deadline and call checks must keep running even during a slow score.
+        // Deadline and call checks keep running while the listening thread is busy.
         Runnable guard = new Runnable() {
             public void run() {
                 VoiceExit phone = session.active() ? unavailable(app) : null;
@@ -109,54 +108,39 @@ final class AlarmVoiceHub {
             }
         };
         new Thread(() -> {
-            byte[] print = null;
             try {
                 if (!session.active()) return;
                 VoiceExit phone = unavailable(app);
                 if (phone != null) { session.fail(phone); return; }
-                if (AlarmVoiceEngines.modelState(app) != AlarmVoiceEngines.ModelState.READY) {
-                    session.fail(VoiceExit.MODEL);
+                AlarmVoiceAudio.beginSession(id);
+                focus.set(true);
+                if (!session.active()) {
+                    if (focus.getAndSet(false)) AlarmVoiceAudio.endSession(id);
                     return;
                 }
-                VoiceprintStore store = new VoiceprintStore(app);
-                if (store.status(null) == VoiceprintStore.Status.EMPTY) { session.fail(VoiceExit.VOICEPRINT); return; }
-                try (AlarmVoiceEngine engine = AlarmVoiceEngines.openOrNull(app)) {
-                    if (engine == null) session.fail(VoiceExit.ENGINE);
-                    if (!session.active()) return;
-                    print = store.load(engine.modelId());
-                    if (print == null) session.fail(VoiceExit.VOICEPRINT_OLD);
-                    if (!session.active()) return;
-                    AlarmVoiceAudio.beginSession(id);
-                    focus.set(true);
-                    if (!session.active()) {
-                        if (focus.getAndSet(false)) AlarmVoiceAudio.endSession(id);
-                        return;
+                main.post(guard);
+                try (AlarmSpeech speech = new AndroidSpeech(app, session.report)) {
+                    VoiceCommand command = session.hear(AlarmMicCapture::new, speech,
+                            low -> {
+                                if (low) AlarmVoiceAudio.duck(id,
+                                        SystemClock.elapsedRealtime() + AlarmVoiceAudio.MAX_DUCK_MS);
+                                else AlarmVoiceAudio.restore(id);
+                            }, Thread::sleep);
+                    if (command == null || !session.active()) return;
+                    synchronized (ExactAlarmScheduler.class) {
+                        session.commit(command, TEST_MODE, accepted -> dispatch(app, snapshot, fired, accepted));
                     }
-                    main.post(guard);
-                    try (AlarmSpeech speech = new AndroidSpeech(app, session.report)) {
-                        AlarmVoiceEngine.Command command = session.hear(AlarmVoiceEngines::newMic, speech, engine, print,
-                                low -> {
-                                    if (low) AlarmVoiceAudio.duck(id,
-                                            SystemClock.elapsedRealtime() + AlarmVoiceAudio.MAX_DUCK_MS);
-                                    else AlarmVoiceAudio.restore(id);
-                                }, Thread::sleep);
-                        if (command == null || !session.active()) return;
-                        synchronized (ExactAlarmScheduler.class) {
-                            session.commit(command, TEST_MODE, accepted -> dispatch(app, snapshot, fired, accepted));
-                        }
-                    } finally {
-                        session.stop();
-                    }
+                } finally {
+                    session.stop();
                 }
             } catch (Exception | LinkageError broken) {
-                // No engine or capture failure leaves the manual alarm running.
+                // A capture or recognizer failure leaves the manual alarm running.
                 session.fail(VoiceExit.ERROR);
             } finally {
                 session.stop();
                 session.exit().log("session");
                 main.removeCallbacks(guard);
                 live.compareAndSet(session, null);
-                if (print != null) Arrays.fill(print, (byte) 0);
             }
         }, "AlarmVoice").start();
         return session;
@@ -164,7 +148,7 @@ final class AlarmVoiceHub {
 
     record Request(String action, String waterOpId, Integer snoozeMinutes) {}
 
-    static Request request(AlarmVoiceEngine.Command command, long now, int snooze) {
+    static Request request(VoiceCommand command, long now, int snooze) {
         return switch (command) {
             case DONE -> new Request(ACTION_MARK_DONE, "w_nat_" + Long.toString(now, 36), null);
             case SNOOZE -> new Request(ACTION_SNOOZE, null, snooze);
@@ -172,7 +156,7 @@ final class AlarmVoiceHub {
         };
     }
 
-    private static void dispatch(Context app, Intent snapshot, long fired, AlarmVoiceEngine.Command command) {
+    private static void dispatch(Context app, Intent snapshot, long fired, VoiceCommand command) {
         Request data = request(command, System.currentTimeMillis(), snapshot.getIntExtra(EXTRA_SNOOZE_MIN, 5));
         Intent request = new Intent(snapshot).setAction(data.action());
         if (data.waterOpId() != null) request.putExtra(EXTRA_WATER_OP_ID, data.waterOpId());

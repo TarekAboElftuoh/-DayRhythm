@@ -14,16 +14,10 @@ enum VoiceExit {
     NO_ACTIVITY("افتح التنبيه الأول"),
     PERMISSION("إذن الميكروفون مقفول"),
     IN_CALL("الميكروفون مشغول بمكالمة"),
-    ENROLLING("تسجيل صوتك شغال دلوقتي"),
     ACCOUNT("سجّل الدخول الأول"),
-    MODEL("ملف الصوت مش متحمّل"),
-    ENGINE("محرك الصوت ما اشتغلش"),
-    VOICEPRINT("سجّل صوتك من الإعدادات"),
-    VOICEPRINT_OLD("سجّل صوتك من جديد في الإعدادات"),
     BRIDGE(""),
     // Speech recognition
     RECOGNIZER("التعرف على الكلام مش متاح"),
-    UNVERIFIED("مش قادر أتأكد إن ده صوتك"),
     // Microphone
     MIC_START("الميكروفون ما فتحش"),
     MIC_SILENCED("أندرويد كاتم الميكروفون"),
@@ -49,7 +43,7 @@ enum VoiceExit {
         return this == MIC_START || this == MIC_SILENCED || this == MIC_READ;
     }
 
-    /** Calibration numbers and recognized words, test mode only. Never a title, body, alert id or audio. */
+    /** Session notes and recognized words, test mode only. Never a title, body, alert id or audio. */
     static void trace(String numbers) {
         if (AlarmVoiceHub.TEST_MODE) android.util.Log.i("DayRhythmVoice", numbers);
     }

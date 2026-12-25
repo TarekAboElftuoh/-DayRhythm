@@ -21,7 +21,7 @@ final class SpeechPipe {
     /** Frames waiting for a reader. Pure Java. */
     static final class Backlog {
         /** 2 s of PCM16, on top of the 2 s that the system's own pipe holds. */
-        static final int MAX_BYTES = 2 * VoiceFeatures.SAMPLE_RATE * Short.BYTES;
+        static final int MAX_BYTES = 2 * VoiceRing.SAMPLE_RATE * Short.BYTES;
         private final ArrayDeque<byte[]> waiting = new ArrayDeque<>();
         private int bytes;
 
@@ -105,7 +105,7 @@ final class SpeechPipe {
 
     /** True when at least half a second went in and every byte still lies there: nobody reads this pipe. */
     synchronized boolean untouched() {
-        if (read == null || accepted < VoiceFeatures.SAMPLE_RATE) return false;
+        if (read == null || accepted < VoiceRing.SAMPLE_RATE) return false;
         try {
             // Only asks how much is waiting. The stream does not own the descriptor, so it is not closed.
             return new FileInputStream(read.getFileDescriptor()).available() >= accepted;

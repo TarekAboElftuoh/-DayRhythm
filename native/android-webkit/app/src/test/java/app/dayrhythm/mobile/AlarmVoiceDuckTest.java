@@ -43,12 +43,12 @@ public class AlarmVoiceDuckTest {
             @Override public Event poll() {
                 for (long at : spoken) if (now - FIRED == at) {
                     lowWhileSpeaking.add(low);
-                    return new Event(Kind.FINAL, List.of("تم"));
+                    return new Event(Kind.FINAL, List.of("صباح الخير")); // heard, but not a command
                 }
                 return null;
             }
         };
-        AlarmVoiceJudge judge = new AlarmVoiceJudge(FakeSpeech.voice(0f), new byte[]{1}, () -> now, session::active,
+        AlarmVoiceJudge judge = new AlarmVoiceJudge(() -> now, session::active,
                 text -> {}, text -> {});
         assertNull(session.listen(speech, judge, lower -> {
             low = lower;

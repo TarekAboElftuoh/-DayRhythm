@@ -62,6 +62,7 @@ final class MainWebViewFactory {
         NativeBridgeGate.install(webView, bridge);
         activity.documents.install(webView);
         VoiceAlarmBridge.attach(activity, webView);
+        LegacyVoiceprintCleanup.purgeInBackground(activity);
         webView.setWebViewClient(new AppWebViewClient(activity, assetLoader, battery));
         webView.setWebChromeClient(new AppWebChromeClient(activity, assetLoader, permissions));
         root.addView(webView, new FrameLayout.LayoutParams(

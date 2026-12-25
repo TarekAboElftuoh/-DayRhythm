@@ -8,8 +8,6 @@ import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
-import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
-
 /** One fire, one owner. Closing never waits for inference. */
 final class AlarmVoiceSession {
     /**
@@ -105,9 +103,9 @@ final class AlarmVoiceSession {
     }
 
     /** Listens until a command, a rule or the deadline. Microphone failures in the first seconds are retried. */
-    Command hear(Supplier<AlarmMicSource> mics, AlarmSpeech speech, AlarmVoiceEngine engine, byte[] print,
-            Consumer<Boolean> lowerRing, Pause pause) throws Exception {
-        AlarmVoiceJudge judge = new AlarmVoiceJudge(engine, print, clock, this::active, report, status);
+    VoiceCommand hear(Supplier<AlarmMicSource> mics, AlarmSpeech speech, Consumer<Boolean> lowerRing, Pause pause)
+            throws Exception {
+        AlarmVoiceJudge judge = new AlarmVoiceJudge(clock, this::active, report, status);
         try {
             return hearUntilDone(mics, speech, judge, lowerRing, pause);
         } catch (Exception | LinkageError broken) {
@@ -118,14 +116,14 @@ final class AlarmVoiceSession {
         }
     }
 
-    private Command hearUntilDone(Supplier<AlarmMicSource> mics, AlarmSpeech speech, AlarmVoiceJudge judge,
+    private VoiceCommand hearUntilDone(Supplier<AlarmMicSource> mics, AlarmSpeech speech, AlarmVoiceJudge judge,
             Consumer<Boolean> lowerRing, Pause pause) throws Exception {
         long until = clock.getAsLong() + MIC_RETRY_MS, wait = FIRST_WAIT_MS;
         boolean streamed = false;
         for (int attempt = 1; active(); attempt++) {
             if (open(mics.get())) {
                 streamed = true;
-                Command heard = listen(speech, judge, lowerRing);
+                VoiceCommand heard = listen(speech, judge, lowerRing);
                 if (heard != null) return heard;
                 closeMic(mic);
                 if (active() && speech.path() != AlarmSpeech.Path.PIPE) return withoutPipe(speech, judge, pause);
@@ -145,7 +143,7 @@ final class AlarmVoiceSession {
         return null;
     }
 
-    Command listen(AlarmSpeech speech, AlarmVoiceJudge judge, Consumer<Boolean> lowerRing) throws Exception {
+    VoiceCommand listen(AlarmSpeech speech, AlarmVoiceJudge judge, Consumer<Boolean> lowerRing) throws Exception {
         short[] frame = new short[320];
         long nextCheck = 0, lowUntil = clock.getAsLong() + LOW_RING_MS;
         boolean low = false;
@@ -171,7 +169,7 @@ final class AlarmVoiceSession {
                     judge.hear(frame, n);
                     speech.feed(frame, n);
                 }
-                Command heard = judge.next(speech);
+                VoiceCommand heard = judge.next(speech);
                 if (heard != null) return heard;
                 if (n == 0) Thread.sleep(10);
             }
@@ -183,17 +181,17 @@ final class AlarmVoiceSession {
     }
 
     /**
-     * The recognizer cannot use our audio. Its own microphone gives words but no voice to check, so this only shows
-     * the words, in test mode, and never returns a command. It is short because it can pause the ring.
+     * The recognizer cannot use our audio, so it listens with its own microphone. It is short because it can pause
+     * the ring. commit() still re-checks every rule for the command heard here.
      */
-    private Command withoutPipe(AlarmSpeech speech, AlarmVoiceJudge judge, Pause pause) throws Exception {
+    private VoiceCommand withoutPipe(AlarmSpeech speech, AlarmVoiceJudge judge, Pause pause) throws Exception {
         closeMic(mic);
         judge.wipe(); // sound from before the switch belongs to no later word
-        report.accept("extraAudioSourceFallback=true path=" + speech.path() + " speakerCheck=BYPASSED");
+        report.accept("extraAudioSourceFallback=true path=" + speech.path());
         VoiceExit refused = gate.apply(null);
         if (refused != null) fail(refused);
-        if (active() && speech.path() != AlarmSpeech.Path.OUT && AlarmVoiceHub.TEST_MODE) {
-            status.accept("سامعك · من غير فحص البصمة");
+        if (active() && speech.path() != AlarmSpeech.Path.OUT) {
+            status.accept("سامعك");
             speech.start(true);
             long until = clock.getAsLong() + LOW_RING_MS, nextCheck = clock.getAsLong() + 500;
             while (active() && clock.getAsLong() < until) {
@@ -206,19 +204,21 @@ final class AlarmVoiceSession {
                     nextCheck = clock.getAsLong() + 500;
                 }
                 if (speech.path() == AlarmSpeech.Path.OUT) break;
-                judge.next(speech);
+                VoiceCommand heard = judge.next(speech);
+                if (heard != null) return heard;
                 pause.sleep(20);
             }
         }
-        VoiceExit why = speech.path() == AlarmSpeech.Path.OUT ? VoiceExit.RECOGNIZER : VoiceExit.UNVERIFIED;
-        String line = why.line(), problem = speech.problem(); // line is empty outside test mode
-        if (active()) end(why, line.isEmpty() || problem.isEmpty() ? line : line + " · " + problem);
+        if (speech.path() == AlarmSpeech.Path.OUT && active()) {
+            String line = VoiceExit.RECOGNIZER.line(), problem = speech.problem(); // line is empty outside test mode
+            end(VoiceExit.RECOGNIZER, line.isEmpty() || problem.isEmpty() ? line : line + " · " + problem);
+        }
         stop();
         return null;
     }
 
     /** Called under the receiver's scheduler lock. A preview never consumes the buttons' action. */
-    void commit(Command command, boolean testMode, Consumer<Command> dispatch) {
+    void commit(VoiceCommand command, boolean testMode, Consumer<VoiceCommand> dispatch) {
         if (command == null || !active() || mic == null) return;
         VoiceExit refused = mic.silenced() ? VoiceExit.MIC_SILENCED : gate.apply(command.name().toLowerCase(Locale.ROOT));
         if (refused != null) fail(refused);

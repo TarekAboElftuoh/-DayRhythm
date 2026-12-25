@@ -17,13 +17,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
         with:
           gradle-version: '8.13'
-      # build.gradle checks the SHA-256 of both files on every build, cached or not.
-      - name: Cache sherpa-onnx voice library
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: native/android-webkit/app/build/tmp/fetchVoiceRuntime
-          key: sherpa-onnx-${{ hashFiles('native/android-webkit/app/build.gradle') }}
-          restore-keys: sherpa-onnx-
       - name: Copy DayRhythm icons into Android resources
         run: |
           mkdir -p native/android-webkit/app/src/main/res/mipmap-xxxhdpi

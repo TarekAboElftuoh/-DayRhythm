@@ -2,7 +2,7 @@ package app.dayrhythm.mobile;
 
 import java.util.List;
 
-/** Live Arabic speech to text. It knows nothing about commands, alerts or who is speaking. */
+/** Live Arabic speech to text. It knows nothing about commands or alerts. */
 interface AlarmSpeech extends AutoCloseable {
     enum Kind { PARTIAL, FINAL, END_OF_SPEECH }
 
@@ -10,8 +10,8 @@ interface AlarmSpeech extends AutoCloseable {
     record Event(Kind kind, List<String> texts) {}
 
     /**
-     * PIPE listens to our own microphone, so the same sound can be checked against the owner's voice. DIRECT needs
-     * the recognizer's own microphone, so nobody can be verified. OUT means no recognizer works.
+     * PIPE listens to our own microphone. DIRECT needs the recognizer's own microphone. OUT means no recognizer
+     * works.
      */
     enum Path { PIPE, DIRECT, OUT }
 

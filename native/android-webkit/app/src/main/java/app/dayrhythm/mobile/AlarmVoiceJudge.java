@@ -1,37 +1,26 @@
 package app.dayrhythm.mobile;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
-import app.dayrhythm.mobile.AlarmVoiceDecision.Reason;
-import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
-
-/** Joins what was said with who said it, for one listening session. Runs on the listening thread only. */
+/** Turns recognizer text into one command, for one listening session. Runs on the listening thread only. */
 final class AlarmVoiceJudge {
     /** «تم» can still grow into «تمام», so an unfinished text must stand still this long. */
     static final long SETTLE_MS = 300;
-    /** Longest wait for the end of the word itself, whose sound is needed for the voice check. */
+    /** Longest wait while the word itself may still be going on. */
     static final long OPEN_WORD_MS = 900;
 
-    private final AlarmVoiceEngine engine;
-    private final byte[] print;
     private final LongSupplier clock;
     private final BooleanSupplier active;
     private final Consumer<String> report, status;
     private final VoiceRing ring = new VoiceRing();
-    /** The sound as it was when the recognizer noticed the end of speech. Its final text can come much later. */
-    private short[] held;
     private List<String> pending, judged;
     private long since;
 
-    AlarmVoiceJudge(AlarmVoiceEngine engine, byte[] print, LongSupplier clock, BooleanSupplier active,
-            Consumer<String> report, Consumer<String> status) {
-        this.engine = engine;
-        this.print = print;
+    AlarmVoiceJudge(LongSupplier clock, BooleanSupplier active, Consumer<String> report, Consumer<String> status) {
         this.clock = clock;
         this.active = active;
         this.report = report;
@@ -42,12 +31,12 @@ final class AlarmVoiceJudge {
         ring.add(frame, n);
     }
 
-    /** Takes at most one event. Returns a command only when its words and the owner's voice both passed. */
-    Command next(AlarmSpeech speech) throws Exception {
+    /** Takes at most one event. Returns a command only when the words name exactly one. */
+    VoiceCommand next(AlarmSpeech speech) {
         AlarmSpeech.Event event = speech.poll();
         boolean last = false;
         if (event != null) switch (event.kind()) {
-            case END_OF_SPEECH -> hold(ring.word());
+            case END_OF_SPEECH -> {}
             case PARTIAL -> {
                 if (!event.texts().equals(pending) && !event.texts().equals(judged)) {
                     pending = event.texts();
@@ -59,53 +48,35 @@ final class AlarmVoiceJudge {
                 if (!event.texts().isEmpty()) pending = event.texts();
             }
         }
-        if (last || pending != null && settled()) {
-            Command heard = pending == null ? null : judge(pending, last, speech);
+        boolean pipe = speech.path() == AlarmSpeech.Path.PIPE;
+        if (last || pending != null && settled(pipe)) {
+            VoiceCommand heard = pending == null ? null : judge(pending, speech.mode(), pipe);
             judged = last ? null : pending;
             pending = null;
-            if (last) hold(null);
             return heard;
         }
         return null;
     }
 
-    private boolean settled() {
+    /** With the recognizer's own microphone there is no sound to watch, so the full wait applies. */
+    private boolean settled(boolean pipe) {
         long waited = clock.getAsLong() - since;
         return waited >= SETTLE_MS && ArabicCommandParser.parse(pending).command() != null
-                && (waited >= OPEN_WORD_MS || !ring.open());
+                && (waited >= OPEN_WORD_MS || pipe && !ring.open());
     }
 
-    private Command judge(List<String> texts, boolean last, AlarmSpeech speech) throws Exception {
+    private VoiceCommand judge(List<String> texts, String mode, boolean pipe) {
+        if (!active.getAsBoolean()) return null; // answered meanwhile, so there is nothing left to say
         ArabicCommandParser.Verdict verdict = ArabicCommandParser.parse(texts);
-        Command command = verdict.command();
-        boolean pipe = speech.path() == AlarmSpeech.Path.PIPE;
-        short[] word = null;
-        float cosine = Float.NaN;
-        Reason reason;
-        try {
-            if (command == null) {
-                reason = verdict.conflict() ? Reason.CONFLICT : Reason.WORD;
-            } else if (!pipe) {
-                reason = Reason.UNVERIFIED;
-            } else {
-                word = last && held != null ? held.clone() : ring.word();
-                if (word != null) cosine = engine.speaker(word, print, command);
-                reason = AlarmVoiceDecision.voice(command, cosine);
-            }
-            if (!active.getAsBoolean()) return null; // answered meanwhile, so there is nothing left to say
-            report.accept(line(texts, command, cosine, speech.mode(), pipe, reason, word));
-        } finally {
-            if (word != null) Arrays.fill(word, (short) 0);
+        VoiceCommand command = verdict.command();
+        report.accept(line(texts, command, mode, pipe, verdict.conflict()));
+        if (command == null && AlarmVoiceHub.TEST_MODE) {
+            status.accept("لم يُقبل · " + (verdict.conflict() ? "أمرين مختلفين مع بعض" : "كلام مش من الأوامر"));
         }
-        if (reason == Reason.MATCH) return command;
-        if (AlarmVoiceHub.TEST_MODE) {
-            status.accept(reason == Reason.UNVERIFIED ? "اختبار · " + name(command) + " · " + reason.cue()
-                    : "لم يُقبل · " + reason.cue());
-        }
-        return null;
+        return command;
     }
 
-    static String name(Command command) {
+    static String name(VoiceCommand command) {
         return switch (command) {
             case DONE -> "تم";
             case SNOOZE -> "تأجيل";
@@ -113,26 +84,15 @@ final class AlarmVoiceJudge {
         };
     }
 
-    /** One logcat line, test mode only. A dash means the check did not run. */
-    private static String line(List<String> texts, Command command, float cosine, String mode, boolean pipe,
-            Reason reason, short[] word) {
+    /** One logcat line, test mode only. */
+    private static String line(List<String> texts, VoiceCommand command, String mode, boolean pipe, boolean conflict) {
         String heard = String.join("|", texts).replaceAll("[\"\\p{Cntrl}]", " ");
-        return String.format(Locale.ROOT, "heard=\"%s\" command=%s speakerCosine=%s mode=%s pipe=%b decision=%s"
-                        + " reason=%s wordMs=%s wordRms=%s", heard,
-                command == null ? "NONE" : command == Command.DISMISS ? "CANCEL" : command.name(),
-                Float.isFinite(cosine) ? String.format(Locale.ROOT, "%.3f", cosine) : "-", mode, pipe,
-                reason == Reason.MATCH ? "ACCEPT" : "REJECT", reason.name(),
-                word == null ? "-" : word.length / 16,
-                word == null ? "-" : Math.round(VoiceFeatures.rms(word, 0, word.length)));
-    }
-
-    private void hold(short[] word) {
-        if (held != null) Arrays.fill(held, (short) 0);
-        held = word;
+        return String.format(Locale.ROOT, "heard=\"%s\" command=%s mode=%s pipe=%b decision=%s reason=%s", heard,
+                command == null ? "NONE" : command == VoiceCommand.DISMISS ? "CANCEL" : command.name(), mode, pipe,
+                command != null ? "ACCEPT" : "REJECT", command != null ? "MATCH" : conflict ? "CONFLICT" : "WORD");
     }
 
     void wipe() {
-        hold(null);
         ring.wipe();
     }
 }

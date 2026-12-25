@@ -53,7 +53,7 @@ describe('Android account data', () => {
     expect(auth).toContain('if (accountLeft) AccountDataWipe.run(context);');
     const wipe = read(`${JAVA}AccountDataWipe.java`);
     for (const call of ['queueWipe()', 'KEY_PENDING_ACTIONS', 'WidgetStore.prefs(app)', 'cancelAllActiveAlarms(app)',
-      'SnoozeStore.cancelStaleSlots(app', 'VoiceprintStore.purge(app)']) expect(wipe).toContain(call);
+      'SnoozeStore.cancelStaleSlots(app', 'LegacyVoiceprintCleanup.purge(app)']) expect(wipe).toContain(call);
     expect(read(`${JAVA}LocalSqliteStore.java`)).toMatch(/void queueWipe\(\)[\s\S]*?close\(\);\s*SQLiteDatabase\.deleteDatabase\(/);
   });
 

@@ -41,7 +41,7 @@ final class AccountDataWipe {
         // Snoozes keep their titles and return after a reboot. A snoozed prayer belongs to no account.
         step("snoozes", () -> SnoozeStore.cancelStaleSlots(app, id -> !id.startsWith("prayer_")));
         step("voiceprint", () -> {
-            if (!VoiceprintStore.purge(app)) throw new IllegalStateException("incomplete");
+            if (!LegacyVoiceprintCleanup.purge(app)) throw new IllegalStateException("incomplete");
         });
     }
 

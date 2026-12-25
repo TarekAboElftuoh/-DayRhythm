@@ -60,7 +60,7 @@ final class SpeechRetry {
         strikes++;
         boolean language = code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED
                 || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE;
-        // Dropping our audio, and the speaker check with it, cannot repair any of these.
+        // Dropping our audio cannot repair any of these.
         boolean unrelated = language || code == SpeechRecognizer.ERROR_NETWORK
                 || code == SpeechRecognizer.ERROR_NETWORK_TIMEOUT || code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
                 || code == SpeechRecognizer.ERROR_TOO_MANY_REQUESTS;

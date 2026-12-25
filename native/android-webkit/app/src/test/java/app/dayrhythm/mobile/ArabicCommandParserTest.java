@@ -5,7 +5,6 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.List;
 
-import app.dayrhythm.mobile.AlarmVoiceEngine.Command;
 import static org.junit.Assert.*;
 
 public class ArabicCommandParserTest {
@@ -13,7 +12,7 @@ public class ArabicCommandParserTest {
         return ArabicCommandParser.parse(Arrays.asList(texts));
     }
 
-    private static void assertAll(Command command, String... texts) {
+    private static void assertAll(VoiceCommand command, String... texts) {
         for (String text : texts) assertEquals(text, new ArabicCommandParser.Verdict(command, false), parse(text));
     }
 
@@ -27,15 +26,15 @@ public class ArabicCommandParserTest {
     }
 
     @Test public void hearsEveryIntendedWord() {
-        assertAll(Command.DONE, "تم", "تمّ", "تَمَّ.", "تمت", "خلصت", "خلاص");
-        assertAll(Command.DISMISS, "إلغاء", "الغاء", "ألغي", "إلغى", "إلغا", "الغا", "كنسل");
-        assertAll(Command.SNOOZE, "تأجيل", "تاجيل", "أجّل", "اجل", "أجّلها", "استنى", "استني");
+        assertAll(VoiceCommand.DONE, "تم", "تمّ", "تَمَّ.", "تمت", "خلصت", "خلاص");
+        assertAll(VoiceCommand.DISMISS, "إلغاء", "الغاء", "ألغي", "إلغى", "إلغا", "الغا", "كنسل");
+        assertAll(VoiceCommand.SNOOZE, "تأجيل", "تاجيل", "أجّل", "اجل", "أجّلها", "استنى", "استني");
     }
 
     @Test public void allowsRepeatsAndSmallTalkAround() {
-        assertAll(Command.DONE, "تم تم", "خلاص تم", "طيب خلاص");
-        assertAll(Command.DISMISS, "ألغي المنبه", "ايوه إلغاء");
-        assertAll(Command.SNOOZE, "استنى كده");
+        assertAll(VoiceCommand.DONE, "تم تم", "خلاص تم", "طيب خلاص");
+        assertAll(VoiceCommand.DISMISS, "ألغي المنبه", "ايوه إلغاء");
+        assertAll(VoiceCommand.SNOOZE, "استنى كده");
     }
 
     @Test public void rejectsOtherSpeech() {
@@ -56,10 +55,10 @@ public class ArabicCommandParserTest {
     }
 
     @Test public void aMisheardSingleWordMayUseTheOtherAlternatives() {
-        assertEquals(Command.DONE, parse("ثم", "تم", "طعم").command());
+        assertEquals(VoiceCommand.DONE, parse("ثم", "تم", "طعم").command());
         assertEquals(ArabicCommandParser.NONE, parse("تمام", "تم"));
         assertEquals(ArabicCommandParser.NONE, parse("اجلس", "اجل"));
         assertEquals("a sentence may not", ArabicCommandParser.NONE, parse("ما تم", "تم"));
-        assertEquals(Command.DONE, parse(" ", "تم").command());
+        assertEquals(VoiceCommand.DONE, parse(" ", "تم").command());
     }
 }
