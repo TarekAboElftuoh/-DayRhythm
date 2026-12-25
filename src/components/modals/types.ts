@@ -21,6 +21,7 @@ import { PersistentAlertOverlay } from '../PersistentAlertOverlay';
 import type { SyncedRhythmPayload } from '../../firebase';
 import type { UpdateCheckResult } from '../../services/updateCheckService';
 import type { FocusController } from '../../app/useFocusActions';
+import type { CapsuleInput } from '../../app/useCapsuleTimerState';
 
 export const FloatingPiPCapsule = lazy(() =>
   import('../FloatingPiPCapsule').then((m) => ({ default: m.FloatingPiPCapsule }))
@@ -47,22 +48,7 @@ export interface AppModalsProps {
   activeLocation: GeoLocation;
   activeTimeZone: string;
   capsulePrefs: CapsulePrefs;
-  capsuleTimerState: {
-    emoji: string;
-    title: string;
-    statusLabel: string;
-    sourceKind: FloatingPiPProps['sourceKind'];
-    countdownText: string;
-    isNow: boolean;
-    isUrgent: boolean;
-    progressRatio: number;
-    targetEpochMs: number;
-    durationSeconds: number;
-    calendarTrack: FloatingPiPProps['calendarTrack'];
-    taskTrack: FloatingPiPProps['taskTrack'];
-    upcomingQueue: FloatingPiPProps['upcomingQueue'];
-  };
-  googleDriveSynced: boolean;
+  capsuleInput: CapsuleInput;
   handleAcknowledgeAudioAlert: (opts?: { occurrenceKey?: string; completeLocal?: () => void }) => void;
   handleToggleComplete: (id: string, forceDone?: boolean) => void;
   handleAddMemory: LifeProfileProps['onAddMemory'];
@@ -104,7 +90,6 @@ export interface AppModalsProps {
   isLifeProfileModalOpen: boolean;
   isLogoPickerOpen: boolean;
   isPomodoroModalOpen: boolean;
-  isSyncingGoogleDrive: boolean;
   isTravelModalOpen: boolean;
   language: AppLanguage;
   lifeProfile: LifeProfile;

@@ -12,7 +12,6 @@ import type { UpdateCheckResult } from '../../services/updateCheckService';
 export interface MobilePreviewViewProps {
   hydrationToday: HydrationDayLog;
   quietMode: QuietModeType;
-  quietRemainingSec: number;
   batteryGuard: BatteryGuardState;
   onSimulateCharge90: () => void;
   onSimulatePowerDisconnect: () => void;
@@ -27,7 +26,6 @@ export interface MobilePreviewViewProps {
   onUpdateDeviceSettings: (patch: Partial<OnePlusDeviceSettings>) => void;
   vibrateSoundFamilies?: readonly AlarmFamily[];
   onChangeVibrateFamilies?: (next: AlarmFamily[]) => void;
-  firestoreSynced: boolean;
   activeLocation?: GeoLocation;
   onRefreshGps?: () => void;
   gpsSyncing?: boolean;
@@ -39,16 +37,7 @@ export interface MobilePreviewViewProps {
   bedtimeMin?: number;
   wakeMin?: number;
   timeZone?: string;
-  nowTickMin?: number;
   onCheckAppUpdates?: () => void;
   isCheckingUpdates?: boolean;
   availableUpdate?: UpdateCheckResult | null;
-  upcomingPreview?: {
-    emoji: string;
-    title: string;
-    countdownText: string;
-    statusLabel?: string;
-    clockLabel?: string;
-    nextUpText?: string;
-  } | null;
 }

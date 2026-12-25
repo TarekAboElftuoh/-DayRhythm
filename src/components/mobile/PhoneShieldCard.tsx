@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Copy, X } from 'lucide-react';
+import { useCurrentMinuteTick } from '../../app/stores/clockStore';
 import { useScreenShield } from '../../hooks/useScreenShield';
 import { getAndroidBridge } from '../../services/nativeBridgeTypes';
 import { methodLabel, readAndroidShieldReport, stageLabel } from '../lifeProfile/shieldCapability';
@@ -47,7 +48,6 @@ interface PhoneShieldCardProps {
   bedtimeMin: number;
   wakeMin: number;
   timeZone: string;
-  nowTickMin: number;
 }
 
 /** Android-only compact Screen Shield status, capability disclosure, and read-only ADB command. */
@@ -55,8 +55,8 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
   bedtimeMin,
   wakeMin,
   timeZone,
-  nowTickMin,
 }) => {
+  const nowTickMin = useCurrentMinuteTick();
   useScreenShield({ bedtimeMin, wakeMin, timeZone, nowTickMin });
   const [nativeStatus] = useState(() => readNativeScreenShieldStatus());
   const [androidReport] = useState(() => readAndroidShieldReport(getAndroidBridge()));

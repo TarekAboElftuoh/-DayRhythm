@@ -32,7 +32,6 @@ export interface UseBackupActionsParams {
   habits?: DynamicHabit[];
   deviceSettings: OnePlusDeviceSettings;
   firebaseUser: User | null;
-  firestoreSynced: boolean;
   hydrationHistory: HydrationDayLog[];
   lifeProfile: LifeProfile;
   localWriteLockUntilRef: MutableRefObject<number>;

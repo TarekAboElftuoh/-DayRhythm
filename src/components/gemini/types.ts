@@ -89,7 +89,6 @@ export interface GeminiAssistantViewProps {
   memoryCount: number;
   memories: MemoryItem[];
   lifeProfile: LifeProfile;
-  firestoreSynced: boolean;
   onAddMemory: (input: {
     category: MemoryCategory;
     ruleText: string;

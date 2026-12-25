@@ -7,6 +7,7 @@ import { DEFAULT_TZ, getDateIsoInTimeZone, getNowMinutesInTimeZone, setActiveTim
 import { trueNowMs } from '../engines/trueClock';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile, sanitizeTravelState } from './sanitizers';
+import { seedMinuteTick, setMinuteTick, useMinuteDerived } from './stores/clockStore';
 import { readMigratedStorageBundle, TRAVEL_STATE_STORAGE_KEY } from './coreStorage';
 
 export type FastingOverride = 'auto' | 'fasting' | 'normal';
@@ -55,23 +56,20 @@ export function useCoreProfileState() {
   }, []);
   const activeZone = (travelState.active && travelState.location.timeZone) || lifeProfile.currentTimeZone || DEFAULT_TZ;
   setActiveTimeZone(activeZone);
-  // nowTickMin re-renders each minute, so the override drops at midnight while the app is open.
-  const fastingOverride = resolveFastingOverride(
-    fasting.value,
-    fasting.dateKey,
-    getDateIsoInTimeZone(activeZone, new Date(trueNowMs()))
-  );
+  useState(() => seedMinuteTick(getNowMinutesInTimeZone(activeZone, new Date(trueNowMs()))));
+  // Re-renders when the date changes, so the override drops at midnight while the app is open.
+  const todayIso = useMinuteDerived(useCallback(() => getDateIsoInTimeZone(activeZone, new Date(trueNowMs())), [activeZone]));
+  const fastingOverride = resolveFastingOverride(fasting.value, fasting.dateKey, todayIso);
   const [isLifeProfileModalOpen, setIsLifeProfileModalOpen] = useState(false);
   const [isDetectingGps, setIsDetectingGps] = useState(false);
   const [locationResolutionState, setLocationResolutionState] = useState<
     'idle' | 'resolving_gps' | 'gps_locked' | 'timezone_fallback'
   >('idle');
-  const [nowTickMin, setNowTickMin] = useState<number>(() => getNowMinutesInTimeZone(activeZone, new Date(trueNowMs())));
 
   return {
     travelState, setTravelState, deviceSettings, setDeviceSettings, lifeProfile, setLifeProfile,
     lifeProfileRef, fastingOverride, setFastingOverride, isLifeProfileModalOpen, setIsLifeProfileModalOpen,
     isDetectingGps, setIsDetectingGps, locationResolutionState, setLocationResolutionState,
-    nowTickMin, setNowTickMin,
+    setNowTickMin: setMinuteTick,
   };
 }

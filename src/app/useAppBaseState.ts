@@ -10,7 +10,6 @@ export function useAppBaseState() {
     lifeProfile: core.lifeProfile,
     travelState: core.travelState,
     needsAuth: core.needsAuth,
-    nowTickMin: core.nowTickMin,
     fastingOverride: core.fastingOverride,
     quietMode: core.quietMode,
     dayMode: core.dayMode,
@@ -40,7 +39,6 @@ export function useAppBaseState() {
     todayCairoIso: rhythm.todayCairoIso,
     prayers: rhythm.prayers,
     weatherInfo: rhythm.weatherInfo,
-    nowTickMin: core.nowTickMin,
     surfaceTheme: core.surfaceTheme,
     quietMode: core.quietMode,
     adhanOverrideSilent: core.adhanOverrideSilent,
@@ -57,6 +55,7 @@ export function useAppBaseState() {
     dailyRhythmPlan: rhythm.dailyRhythmPlan,
     calendarEvents: rhythm.calendarEvents,
     activeTimeZone: rhythm.activeTimeZone,
+    specialFastDecisions: rhythm.specialFastDecisions,
   });
 
   const clock = useClockAndNativeAuthEffects({

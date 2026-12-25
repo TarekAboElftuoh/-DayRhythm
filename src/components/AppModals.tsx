@@ -9,9 +9,8 @@ import { isWindowsWebView } from '../app/alertMatch';
 import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT } from '../app/completeAlertItem';
 import { useNativeCardDone } from '../app/nativeCard';
 import { useExitLinger } from '../hooks/useExitLinger';
-import { getPomodoroTickRemaining } from '../app/pomodoroTickStore';
-import { liveFocusSessionSnapshot } from '../engines/focus/focusNativeActions';
-import { FloatingPiPCapsule, LifeProfileModal, type AppModalsProps } from './modals/types';
+import { LiveCapsule } from './modals/LiveCapsule';
+import { LifeProfileModal, type AppModalsProps } from './modals/types';
 import { SecondaryModals } from './modals/SecondaryModals';
 export type { AppModalsProps };
 
@@ -20,8 +19,7 @@ export function AppModals(props: AppModalsProps) {
     activeBrandLogo,
     activeTimeZone,
     capsulePrefs,
-    capsuleTimerState,
-    googleDriveSynced,
+    capsuleInput,
     handleAcknowledgeAudioAlert,
     handleAddMemory,
     handleApplyTravel,
@@ -58,7 +56,6 @@ export function AppModals(props: AppModalsProps) {
     isLifeProfileModalOpen,
     isLogoPickerOpen,
     isPomodoroModalOpen,
-    isSyncingGoogleDrive,
     isTravelModalOpen,
     language,
     lifeProfile,
@@ -116,21 +113,9 @@ export function AppModals(props: AppModalsProps) {
     <>
       {!isAndroidNativeApp() && (
         <Suspense fallback={null}>
-          <FloatingPiPCapsule
-            nextEmoji={capsuleTimerState.emoji}
-            nextTitle={capsuleTimerState.title}
-            statusLabel={capsuleTimerState.statusLabel}
-            sourceKind={capsuleTimerState.sourceKind}
-            countdownText={capsuleTimerState.countdownText}
-            isNow={capsuleTimerState.isNow}
-            isUrgent={capsuleTimerState.isUrgent}
-            progressRatio={capsuleTimerState.progressRatio}
-            targetEpochMs={capsuleTimerState.targetEpochMs}
-            durationSeconds={capsuleTimerState.durationSeconds}
-            calendarTrack={capsuleTimerState.calendarTrack}
-            taskTrack={capsuleTimerState.taskTrack}
-            upcomingQueue={capsuleTimerState.upcomingQueue}
-            focusSession={liveFocusSessionSnapshot(pomodoro, pomodoro.isRunning ? getPomodoroTickRemaining(pomodoro.remainingSeconds) : pomodoro.remainingSeconds)}
+          <LiveCapsule
+            capsuleInput={capsuleInput}
+            pomodoro={pomodoro}
             phoneBattery={phoneBattery}
             capsulePrefs={capsulePrefs}
             onChangeCapsulePrefs={handleUpdateCapsulePrefs}
@@ -210,9 +195,7 @@ export function AppModals(props: AppModalsProps) {
               isDefault: activeBrandLogo.id === DEFAULT_LOGO_ID,
             }}
             onOpenLogoPicker={() => setIsLogoPickerOpen(true)}
-            googleDriveSynced={googleDriveSynced}
             onSyncGoogleDriveNow={pushFullCloudBackupImmediately}
-            isSyncingGoogleDrive={isSyncingGoogleDrive}
             onExportBackupJson={handleExportBackupJson}
             onImportBackupJson={handleImportBackupJson}
             sunlightSettings={sunlightSettings}

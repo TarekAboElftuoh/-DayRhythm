@@ -27,7 +27,6 @@ import type { FocusIdleReturnPromptState } from '../engines/focus/focusIdlePrese
 
 export interface FocusController {
   blocks: FocusBlockOption[];
-  nowMin: number;
   dateKey: string;
   prayers: PrayerTimeItem[];
   lifeProfile: LifeProfile;
@@ -49,7 +48,6 @@ export interface FocusController {
 
 export interface UseFocusActionsParams {
   blocks: FocusBlockOption[];
-  nowMin: number;
   dateKey: string;
   prayers: PrayerTimeItem[];
   lifeProfile: LifeProfile;
@@ -171,12 +169,12 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
 
   return useMemo(
     () => ({
-      blocks: p.blocks, nowMin: p.nowMin, dateKey: p.dateKey, prayers: p.prayers,
+      blocks: p.blocks, dateKey: p.dateKey, prayers: p.prayers,
       lifeProfile: p.lifeProfile, bedtimeMin: p.bedtimeMin, wakeMin: p.wakeMin,
       activeSanctuary: p.activeSanctuary, startFocus, toggleRun, extend5,
       completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart,
       idleReturnPrompt: p.idleReturnPrompt, resumeFromIdle: p.resumeFromIdle, keepPausedFromIdle: p.keepPausedFromIdle,
     }),
-    [p.blocks, p.nowMin, p.dateKey, p.prayers, p.lifeProfile, p.bedtimeMin, p.wakeMin, p.activeSanctuary, startFocus, toggleRun, extend5, completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart, p.idleReturnPrompt, p.resumeFromIdle, p.keepPausedFromIdle]
+    [p.blocks, p.dateKey, p.prayers, p.lifeProfile, p.bedtimeMin, p.wakeMin, p.activeSanctuary, startFocus, toggleRun, extend5, completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart, p.idleReturnPrompt, p.resumeFromIdle, p.keepPausedFromIdle]
   );
 }

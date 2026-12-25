@@ -24,7 +24,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     language, setLanguage, activeBrandLogo, handleCheckAppUpdates, isCheckingUpdates,
     availableUpdate, setAvailableUpdate, sunMode, handleToggleSunMode, toastMessage, toastTone, showToast,
     needsAuth,
-    activeLocation, activeTimeZone, capsulePrefs, capsuleTimerState, googleDriveSynced, syncPulseSeq,
+    activeLocation, activeTimeZone, capsulePrefs, capsuleInput,
     handleAcknowledgeAudioAlert, handleAddMemory, handleApplyTravel, 
     handleDeleteMemory, handleDetectGpsLocation, handleDisableTravel,
     handleExportBackupJson, handleGoogleSignOut, handleImportBackupJson, handleLogWaterCup,
@@ -37,7 +37,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     includeBiweeklyPcCleanup, includePrayerAnchors, isDetectingGps,
     waterRemindersEnabled, notificationPermission, handleToggleWaterReminders, handleRequestNotificationPermission,
     isLifeProfileModalOpen, isLogoPickerOpen, isPomodoroModalOpen,
-    isSyncingGoogleDrive, isTravelModalOpen, lifeProfile, liveBlocks, medications, habits,
+    isTravelModalOpen, lifeProfile, liveBlocks, medications, habits,
     memories, nextMedicationQuick, persistentAlert, phoneBattery,
     pomodoro, focusController, prayers, pushFullCloudBackupImmediately, pushToTasksVaultImmediately,
     quietMode, selectedLogoId, setIsLifeProfileModalOpen, setIsLogoPickerOpen,
@@ -124,7 +124,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         availableUpdate={availableUpdate}
         sunMode={sunMode}
         onToggleSunMode={handleToggleSunMode}
-        syncPulseSeq={syncPulseSeq}
       />
 
       <DashboardPullIndicator active={activeTab === 'dashboard'} onRefresh={() => a.refreshWorkspace()} />
@@ -143,8 +142,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         activeLocation={activeLocation}
         activeTimeZone={activeTimeZone}
         capsulePrefs={capsulePrefs}
-        capsuleTimerState={capsuleTimerState}
-        googleDriveSynced={googleDriveSynced}
+        capsuleInput={capsuleInput}
         handleAcknowledgeAudioAlert={handleAcknowledgeAudioAlert}
         handleAddMemory={handleAddMemory}
         handleApplyTravel={handleApplyTravel}
@@ -196,7 +194,6 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
         isLifeProfileModalOpen={isLifeProfileModalOpen}
         isLogoPickerOpen={isLogoPickerOpen}
         isPomodoroModalOpen={isPomodoroModalOpen}
-        isSyncingGoogleDrive={isSyncingGoogleDrive}
         isTravelModalOpen={isTravelModalOpen}
         language={language}
         lifeProfile={lifeProfile}

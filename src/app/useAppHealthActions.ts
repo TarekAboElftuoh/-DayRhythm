@@ -8,10 +8,7 @@ import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { useWorkspaceActions } from './useWorkspaceActions';
 import { useHydrationHandlers } from './useHydrationHandlers';
 import { useSettingsPatchWiring } from './useSettingsPatchWiring';
-import { useRemindersEffect } from './useRemindersEffect';
-import { useBatteryTelemetryEffect } from './useBatteryTelemetryEffect';
 import { useSmartChargeAlertEffect } from './useSmartChargeAlertEffect';
-import { useSunlightEffects } from './useSunlightEffects';
 import { useBatteryGuardHandlers } from './useBatteryGuardHandlers';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { isActiveMedicationAlert } from './alertMatch';
@@ -21,6 +18,7 @@ import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { removeQueuedAlerts } from './alertQueue';
 import { cancelSnoozeTimersForTarget } from './alertSnoozeTimers';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
+import type { MinuteEffectsInput } from './AppMinuteEffects';
 import type { AppBaseState } from './useAppBaseState';
 import type { AppSyncWorkspace } from './useAppSyncWorkspace';
 import type { AppSyncCloud } from './useAppSyncCloud';
@@ -29,9 +27,9 @@ import type { AppScheduleAndWorkspaceActions } from './useAppScheduleAndWorkspac
 export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: AppSyncCloud, p2: AppScheduleAndWorkspaceActions) {
   const {
     language, setLanguage, quietMode, adhanOverrideSilent, setAdhanOverrideSilent, setAlarmRinging, 
-    travelState, needsAuth, authUser, firebaseUser, firestoreSynced, deviceSettings, lifeProfile, 
-    setLifeProfile, lifeProfileRef, fastingOverride, googleLinkState, nowTickMin, 
-    setActiveAudioAlert, setPersistentAlert, persistentAlertRef, clientIdRef, wsConnected, restoredOpIdsRef, 
+    travelState, needsAuth, authUser, firebaseUser, deviceSettings, lifeProfile,
+    setLifeProfile, lifeProfileRef, fastingOverride, googleLinkState,
+    setActiveAudioAlert, setPersistentAlert, persistentAlertRef, clientIdRef, restoredOpIdsRef,
     lastDeletedWorkspaceItem, setLastDeletedWorkspaceItem, localWriteLockUntilRef, 
     lastServerFieldsRef, spircClusterRef, lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef, 
     handleToggleMedicationRef, handleLogWaterCupRef, calendarEvents, setCalendarEvents, 
@@ -104,10 +102,9 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
   // Handle PWA Home Screen App Shortcuts (/?action=water | meeting)
   // URL shortcut & open-assistant effects moved to useAppMiscHandlers
 
-  // Active Water Cup & Multi-Dose Medication Reminder Engine (fires every 5s/30s tick, respects Fasting & Silence Sanctuaries)
-  useRemindersEffect({
+  // Water, medication, prayer and habit reminders. Run every minute in AppMinuteEffects.
+  const reminders: MinuteEffectsInput['reminders'] = {
     activeTimeZone,
-    nowTickMin,
     waterRemindersEnabled,
     dailyRhythmPlan,
     hydrationToday,
@@ -133,11 +130,10 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     triggerTaskAlert,
     handleLogWaterCup,
     handleAcknowledgeAudioAlert,
-  });
+  };
 
-  useSunlightEffects({
+  const sunlight: MinuteEffectsInput['sunlight'] = {
     activeTimeZone,
-    nowTickMin,
     sunlightSettings,
     sunlightSessions,
     lowEnergyActive,
@@ -146,18 +142,12 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     quietMode,
     firedReminderKeysRef,
     triggerTaskAlert,
-  });
+  };
 
   // Real-time Phone Battery Sync (Mobile publishes local battery; PC receives & displays)
-  useBatteryTelemetryEffect({
-    firebaseUser,
-    firestoreSynced,
-    wsConnected,
-    phoneChargeLimitRef,
-    spircClusterRef,
-    setPhoneBattery,
-    setBatteryGuard,
-  });
+  const battery: MinuteEffectsInput['battery'] = {
+    firebaseUser, phoneChargeLimitRef, spircClusterRef, setPhoneBattery, setBatteryGuard,
+  };
 
   // Smart charge handlers extracted to useBatteryGuardHandlers above
 
@@ -231,7 +221,7 @@ export function useAppHealthActions(b: AppBaseState, p0: AppSyncWorkspace, p1: A
     handleToggleMedication, handleToggleMedicationDate, handleRefillMedication, 
     handleAddMedication, handleDeleteMedication, handleExecuteMedicationActions, 
     handleApplyAppSettings, currentSettingsSnapshot, handleApplySettingsPatch, hydrationToday, 
-    settingsAlarmEpoch,
+    settingsAlarmEpoch, reminders, sunlight, battery,
   };
 }
 

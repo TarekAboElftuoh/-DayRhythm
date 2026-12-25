@@ -11,7 +11,6 @@ import { clampBatteryLevel, clampChargeEtaMin, readNativeBatterySnapshot } from 
 export interface UseBatteryTelemetryEffectParams {
   firebaseUser: User | null;
   firestoreSynced: boolean;
-  wsConnected: boolean;
   phoneChargeLimitRef: React.MutableRefObject<number>;
   spircClusterRef: React.MutableRefObject<SpircClusterHandle | null>;
   setPhoneBattery: React.Dispatch<React.SetStateAction<PhoneBatteryTelemetry | null>>;
@@ -167,11 +166,7 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
           Boolean(detail.charging),
           detail.deviceLabel || 'OnePlus 12R',
           typeof detail.chargeTimeRemainingMin === 'number' ? detail.chargeTimeRemainingMin : -1,
-          {
-            temperatureC: detail.temperatureC,
-            fastCharging: detail.fastCharging,
-            thermalGuard: detail.thermalGuard,
-          }
+          { temperatureC: detail.temperatureC, fastCharging: detail.fastCharging, thermalGuard: detail.thermalGuard }
         );
       }
     };
@@ -180,11 +175,9 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
     const pullNativeBatterySnapshot = () => {
       const snapshot = readNativeBatterySnapshot();
       if (!snapshot) return false;
-      pushPhoneBattery(snapshot.levelPct, snapshot.charging, snapshot.deviceLabel, snapshot.chargeTimeRemainingMin, {
-        temperatureC: snapshot.temperatureC,
-        fastCharging: snapshot.fastCharging,
-        thermalGuard: snapshot.thermalGuard,
-      });
+      const { temperatureC, fastCharging, thermalGuard } = snapshot;
+      pushPhoneBattery(snapshot.levelPct, snapshot.charging, snapshot.deviceLabel, snapshot.chargeTimeRemainingMin,
+        { temperatureC, fastCharging, thermalGuard });
       return true;
     };
 
@@ -241,5 +234,5 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
       if (pollTimer !== null) window.clearInterval(pollTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.firebaseUser?.uid, p.firebaseUser?.emailVerified, p.firestoreSynced, p.wsConnected]);
+  }, [p.firebaseUser?.uid, p.firebaseUser?.emailVerified, p.firestoreSynced]);
 }

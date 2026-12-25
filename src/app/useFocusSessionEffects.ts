@@ -16,9 +16,9 @@ import type { SyncedRhythmPayload } from '../firebase';
 import { sendEntity } from '../services/spircClient';
 import { getWindowsWebView } from '../services/nativeBridgeTypes';
 import { getPomodoroTickRemaining, setPomodoroTickState } from './pomodoroTickStore';
-import { collectTodayFocusBlocks, findAutoStartCandidate, focusResultKey, selectFocusPickerBlocks } from '../engines/focus/focusBlocks';
-import { checkFocusSanctuaryConflict, isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
-import { pauseFocusPomodoro, startFocusPomodoro } from '../engines/focus/focusSession';
+import { collectTodayFocusBlocks } from '../engines/focus/focusBlocks';
+import { isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
+import { pauseFocusPomodoro } from '../engines/focus/focusSession';
 import {
   applyFocusBlockWriteBack,
   applyNativeFocusAction,
@@ -27,6 +27,7 @@ import {
 } from '../engines/focus/focusNativeActions';
 import { useFocusActions, type FocusController } from './useFocusActions';
 import { useFocusIdlePresence } from './useFocusIdlePresence';
+import type { UseFocusAutoStartParams } from './useFocusAutoStart';
 
 export type { FocusController };
 
@@ -35,7 +36,6 @@ export interface UseFocusSessionEffectsParams {
   setPomodoro: React.Dispatch<React.SetStateAction<PomodoroState>>;
   activeSanctuary: ActiveSanctuaryState;
   todayIso: string;
-  nowTickMin: number;
   prayers: PrayerTimeItem[];
   dailyRhythmPlan: DailyRhythmPlan;
   lifeProfile: LifeProfile;
@@ -51,13 +51,13 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
   focusController: FocusController;
   recordFocusWriteBack: (block: FocusBlockRef, result: FocusBlockResult) => void;
   syncPomodoro: (next: PomodoroState) => void;
+  focusAutoStart: Omit<UseFocusAutoStartParams, 'nowTickMin'>;
 } {
   const pomodoroRef = useRef(p.pomodoro);
   pomodoroRef.current = p.pomodoro;
   const sanctuaryRef = useRef(p.activeSanctuary);
   sanctuaryRef.current = p.activeSanctuary;
   const handledActionIdsRef = useRef<Set<string>>(new Set());
-  const autoStartedKeysRef = useRef<Set<string>>(new Set());
 
   const syncPomodoro = useCallback((next: PomodoroState) => {
     setPomodoroTickState(next);
@@ -105,39 +105,6 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
     p.showToast(`تم إيقاف التركيز مؤقتاً احتراماً لـ ${p.activeSanctuary.labelAr}`, 'info');
   }, [p.activeSanctuary.type, p.activeSanctuary.labelAr, p.setPomodoro, syncPomodoro, p.showToast]);
 
-  // Per-block optional auto-start at scheduled start when eligible (never during prayer/sleep sanctuary).
-  useEffect(() => {
-    const candidate = findAutoStartCandidate({
-      blocks: selectFocusPickerBlocks(blocks),
-      nowMin: p.nowTickMin,
-      activeSanctuaryType: p.activeSanctuary.type,
-      isRunning: pomodoroRef.current.isRunning,
-      alreadyTriggeredKeys: autoStartedKeysRef.current,
-    });
-    if (!candidate) return;
-    const conflict = checkFocusSanctuaryConflict({
-      startMin: p.nowTickMin,
-      plannedMinutes: candidate.durationMin,
-      dateKey: p.todayIso,
-      prayers: p.prayers,
-      prayerProfile: p.lifeProfile,
-      bedtimeMin: p.dailyRhythmPlan.bedtimeMin,
-      wakeMin: p.dailyRhythmPlan.wakeMin,
-    });
-    if (conflict && !conflict.canShortenToFit) return;
-    autoStartedKeysRef.current.add(focusResultKey(candidate.dateKey, candidate.blockId));
-    const next = startFocusPomodoro(pomodoroRef.current, {
-      title: candidate.title,
-      plannedMinutes: conflict ? conflict.shortenedMinutes : candidate.durationMin,
-      block: { blockId: candidate.blockId, dateKey: candidate.dateKey },
-      nowMs: Date.now(),
-    });
-    idlePresence.markPcSessionStarted(next.focusSession?.id);
-    p.setPomodoro(next);
-    syncPomodoro(next);
-    p.showToast(`بدأ التركيز تلقائياً: ${candidate.title}`, 'info');
-  }, [blocks, p.nowTickMin, p.activeSanctuary.type, p.todayIso, p.prayers, p.lifeProfile, p.dailyRhythmPlan.bedtimeMin, p.dailyRhythmPlan.wakeMin, idlePresence.markPcSessionStarted, p.setPomodoro, syncPomodoro, p.showToast]);
-
   // Inbound focus quick actions from Android Live Alert (1B1) and Windows Desktop Capsule (1C1).
   useEffect(() => {
     const handleRawAction = (raw: unknown) => {
@@ -183,7 +150,7 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
   }, [p.setPomodoro, syncPomodoro, recordFocusWriteBack, p.showToast]);
 
   const focusController = useFocusActions({
-    blocks, nowMin: p.nowTickMin, dateKey: p.todayIso, prayers: p.prayers,
+    blocks, dateKey: p.todayIso, prayers: p.prayers,
     lifeProfile: p.lifeProfile, bedtimeMin: p.dailyRhythmPlan.bedtimeMin,
     wakeMin: p.dailyRhythmPlan.wakeMin, activeSanctuary: p.activeSanctuary,
     pomodoroRef, sanctuaryRef, setPomodoro: p.setPomodoro, syncPomodoro,
@@ -195,5 +162,12 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
     keepPausedFromIdle: idlePresence.keepPausedFromIdle,
   });
 
-  return { focusController, recordFocusWriteBack, syncPomodoro };
+  // Runs every minute in AppMinuteEffects.
+  const focusAutoStart = {
+    blocks, activeSanctuaryType: p.activeSanctuary.type, todayIso: p.todayIso, prayers: p.prayers, lifeProfile: p.lifeProfile,
+    bedtimeMin: p.dailyRhythmPlan.bedtimeMin, wakeMin: p.dailyRhythmPlan.wakeMin, pomodoroRef,
+    markPcSessionStarted: idlePresence.markPcSessionStarted, setPomodoro: p.setPomodoro, syncPomodoro, showToast: p.showToast,
+  };
+
+  return { focusController, recordFocusWriteBack, syncPomodoro, focusAutoStart };
 }

@@ -16,10 +16,10 @@ import type { AppBaseState } from './useAppBaseState';
 
 export function useAppSyncWorkspace(b: AppBaseState) {
   const {
-    quietMode, setQuietMode, quietUntilTs, setQuietUntilTs, quietRemainingSec, 
+    quietMode, setQuietMode, quietUntilTs, setQuietUntilTs,
     setQuietRemainingSec, adhanOverrideSilent, setAdhanOverrideSilent, alarmRinging, 
     setAlarmRinging, travelState, setTravelState, needsAuth, setNeedsAuth, authUser, setAuthUser, 
-    firebaseUser, setFirebaseUser, setFirestoreReady, firestoreSynced, setFirestoreSynced, 
+    firebaseUser, setFirebaseUser, setFirestoreReady, setFirestoreSynced,
     setGoogleDriveSynced, setIsSyncingGoogleDrive, triggerSyncPulse, hasHydratedGoogleDriveRef, deviceSettings, 
     setDeviceSettings, lifeProfile, setLifeProfile, lifeProfileRef, googleLinkState, 
     setGoogleLinkState, setGoogleLastSyncedIso, setIsRefreshingWorkspaceToken, snoozeTimersRef, 
@@ -45,7 +45,6 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     authUser,
     clientIdRef,
     firebaseUser,
-    firestoreSynced,
     pushToTasksVaultRef,
     seenSyncOpIdsRef,
     spircClusterRef,
@@ -74,7 +73,6 @@ export function useAppSyncWorkspace(b: AppBaseState) {
 
   const { handleSetQuietMode, handleCycleQuietMode, handleToggleQuiet } = useQuietSanctuary({
     quietMode,
-    quietRemainingSec,
     quietUntilTs,
     quietModeRef,
     localWriteLockUntilRef,

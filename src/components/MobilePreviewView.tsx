@@ -9,6 +9,7 @@ import {
   getAndroidPermissionsStatus,
   isAndroidNative,
 } from '../services/androidPermissions';
+import { useSyncStatus } from '../app/stores/syncStatusStore';
 import type { MobilePreviewViewProps } from './mobile/types';
 import { LiveAlertsSection } from './mobile/LiveAlertsSection';
 import { PhoneAlertSliderCard } from './mobile/PhoneAlertSliderCard';
@@ -53,7 +54,6 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   onUpdateDeviceSettings,
   vibrateSoundFamilies,
   onChangeVibrateFamilies,
-  firestoreSynced,
   activeLocation,
   onRefreshGps,
   gpsSyncing = false,
@@ -65,12 +65,12 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   bedtimeMin = 23 * 60,
   wakeMin = 7 * 60,
   timeZone = DEFAULT_TZ,
-  nowTickMin = 0,
   onCheckAppUpdates,
   isCheckingUpdates = false,
   availableUpdate = null,
 }) => {
   const isAndroid = isAndroidNative();
+  const isSynced = useSyncStatus((s) => s.isSynced);
   const [androidPerms, setAndroidPerms] = useState<AndroidPermissionsStatus | null>(() =>
     getAndroidPermissionsStatus(),
   );
@@ -118,10 +118,10 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
           <Cloud
             strokeWidth={1.75}
-            className={`w-4 h-4 ${firestoreSynced ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
+            className={`w-4 h-4 ${isSynced ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
             aria-hidden="true"
           />
-          <span>{firestoreSynced ? 'متزامن مع الكمبيوتر' : 'غير متصل'}</span>
+          <span>{isSynced ? 'متزامن مع الكمبيوتر' : 'غير متصل'}</span>
         </div>
       </header>
 
@@ -195,7 +195,6 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
           bedtimeMin={bedtimeMin}
           wakeMin={wakeMin}
           timeZone={timeZone}
-          nowTickMin={nowTickMin}
         />
       )}
 

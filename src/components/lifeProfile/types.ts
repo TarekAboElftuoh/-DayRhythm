@@ -59,9 +59,7 @@ export interface LifeProfileModalProps {
   ) => void;
   activeBrandLogo?: { titleAr: string; src: string; isDefault?: boolean } | null;
   onOpenLogoPicker?: () => void;
-  googleDriveSynced?: boolean;
   onSyncGoogleDriveNow?: () => Promise<boolean>;
-  isSyncingGoogleDrive?: boolean;
   onExportBackupJson?: () => void;
   onImportBackupJson?: (rawText: string) => Promise<{
     ok: boolean;

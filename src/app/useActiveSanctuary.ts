@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type React from 'react';
 import type { ActiveSanctuaryState, LifeProfile, PrayerTimeItem, QuietModeType } from '../types/dayrhythm';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { evaluateAudioSanctuary } from '../engines/audioEngine';
 import { readSanctuaryOverrideUntilMs, writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
+import { getMinuteTick, useMinuteDerived } from './stores/clockStore';
 
 /** Ending prayer/sleep silence early falls back to a running meeting, not to normal. */
 export function resolveActiveSanctuary(
@@ -27,7 +28,6 @@ export function resolveActiveSanctuary(
 }
 
 export interface UseActiveSanctuaryParams {
-  nowTickMin: number;
   prayers: PrayerTimeItem[];
   bedtimeMin: number;
   wakeMin: number;
@@ -42,51 +42,53 @@ export interface UseActiveSanctuaryParams {
 }
 
 export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
+  const {
+    prayers, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, oneTimeSilenceMinutes, quietMode, weekday,
+    lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef, saveCloudUserSettingsRef,
+  } = p;
   const [sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs] = useState<number>(() =>
     readSanctuaryOverrideUntilMs()
   );
   const sanctuaryOverrideUntilMsRef = useRef<number>(sanctuaryOverrideUntilMs);
   sanctuaryOverrideUntilMsRef.current = sanctuaryOverrideUntilMs;
 
-  const rawActiveSanctuary: ActiveSanctuaryState = useMemo(
-    () =>
+  const evaluateRaw = useCallback(
+    (nowMin: number): ActiveSanctuaryState =>
       evaluateAudioSanctuary({
-        nowMin: p.nowTickMin,
-        prayers: p.prayers,
-        bedtimeMin: p.bedtimeMin,
-        wakeMin: p.wakeMin,
-        todaySuhoorStartMin: p.todaySuhoorStartMin,
-        prayerProfile: p.lifeProfile,
-        oneTimeSilenceMinutes: p.oneTimeSilenceMinutes,
-        meetingActive: p.quietMode !== 'normal',
-        meetingMuteFully: p.quietMode === 'mute_audio' || p.quietMode === 'silent_all',
-        weekday: p.weekday,
+        nowMin,
+        prayers,
+        bedtimeMin,
+        wakeMin,
+        todaySuhoorStartMin,
+        prayerProfile: lifeProfile,
+        oneTimeSilenceMinutes,
+        meetingActive: quietMode !== 'normal',
+        meetingMuteFully: quietMode === 'mute_audio' || quietMode === 'silent_all',
+        weekday,
       }),
-    [
-      p.nowTickMin, p.prayers, p.bedtimeMin, p.wakeMin, p.todaySuhoorStartMin, p.lifeProfile, p.weekday,
-      p.oneTimeSilenceMinutes, p.quietMode,
-    ]
+    [prayers, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, weekday, oneTimeSilenceMinutes, quietMode]
   );
 
-  const activeSanctuary: ActiveSanctuaryState = useMemo(
-    () => resolveActiveSanctuary(rawActiveSanctuary, sanctuaryOverrideUntilMs, p.quietMode),
-    [rawActiveSanctuary, sanctuaryOverrideUntilMs, p.quietMode]
-  );
+  // The override expiry is a clock read too, so it is checked again every minute along with the windows.
+  const activeSanctuary: ActiveSanctuaryState = useMinuteDerived(useCallback(
+    (nowMin: number) => resolveActiveSanctuary(evaluateRaw(nowMin), sanctuaryOverrideUntilMs, quietMode),
+    [evaluateRaw, sanctuaryOverrideUntilMs, quietMode]
+  ));
 
   const handleCancelActiveSanctuaryEarly = useCallback(() => {
-    const endsAtMin = rawActiveSanctuary.endsAtMin;
+    const nowMin = getMinuteTick();
+    const { endsAtMin } = evaluateRaw(nowMin);
     const deltaMin =
       endsAtMin !== undefined
-        ? endsAtMin >= p.nowTickMin ? endsAtMin - p.nowTickMin : 1440 - p.nowTickMin + endsAtMin
+        ? endsAtMin >= nowMin ? endsAtMin - nowMin : 1440 - nowMin + endsAtMin
         : 60;
     const untilMs = writeSanctuaryOverrideUntilMs(Date.now() + Math.max(1, deltaMin) * 60_000);
     sanctuaryOverrideUntilMsRef.current = untilMs;
     setSanctuaryOverrideUntilMs(untilMs);
-    p.lastScheduledAlarmsJsonRef.current = '';
-    p.lastSyncedCloudAlarmsJsonRef.current = '';
-    void p.saveCloudUserSettingsRef.current({ sanctuaryOverrideUntilMs: untilMs });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rawActiveSanctuary.endsAtMin, p.nowTickMin]);
+    lastScheduledAlarmsJsonRef.current = '';
+    lastSyncedCloudAlarmsJsonRef.current = '';
+    void saveCloudUserSettingsRef.current({ sanctuaryOverrideUntilMs: untilMs });
+  }, [evaluateRaw, lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef, saveCloudUserSettingsRef]);
 
   return {
     sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs, sanctuaryOverrideUntilMsRef,

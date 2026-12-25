@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import type React from 'react';
 import type { QuietModeType, SharedChangelogEntry } from '../types/dayrhythm';
 import type { UserSettingsPayload } from '../services/cloudState/types';
-import { getAndroidBridge } from '../services/nativeBridgeTypes';
-import { STORAGE_KEY } from '../utils/appHelpers/storage';
 import { resolveQuiet, writeStoredQuiet, type QuietSyncFields } from './quietModeState';
-import { toPlainRecord } from './syncBoundaryGuards';
 
 export const QUIET_TOGGLE_EVENT = 'dayrhythm:quiet-toggle' as const;
 
@@ -33,7 +30,6 @@ export function resolveQuietToggleTransition(
 
 export interface UseQuietSanctuaryParams {
   quietMode: QuietModeType;
-  quietRemainingSec: number;
   quietUntilTs: number | null;
   quietModeRef: React.MutableRefObject<QuietModeType>;
   localWriteLockUntilRef: React.MutableRefObject<number>;
@@ -61,8 +57,6 @@ export function useQuietSanctuary({
   appendChangelog,
   showToast,
 }: UseQuietSanctuaryParams) {
-  const sliderPreferenceRef = useRef<{ raw: string | null; linked: boolean } | null>(null);
-
   useEffect(() => {
     // No end time = "until I cancel it". Keyed on the end time, not the ticking remainder,
     // so a resume that finds 0 seconds left cannot cancel the revert.
@@ -99,23 +93,6 @@ export function useQuietSanctuary({
       window.removeEventListener('focus', onVisibilityOrFocus);
     };
   }, [quietMode, quietModeRef, quietUntilTs, setQuietMode, setQuietRemainingSec, setQuietUntilTs, showToast]);
-
-  useEffect(() => {
-    const bridge = getAndroidBridge();
-    if (!bridge?.scheduleExactAlarms) return;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const previous = sliderPreferenceRef.current;
-      if (previous?.raw === raw) return;
-      const settings = toPlainRecord(raw ? JSON.parse(raw) : null);
-      const linked = toPlainRecord(settings.deviceSettings).alertSliderEnabled !== false;
-      if (previous?.linked !== linked) {
-        // A settings-only wrapper leaves the cached alarm schedule intact.
-        bridge.scheduleExactAlarms(JSON.stringify({ alertSliderLinked: linked }));
-      }
-      sliderPreferenceRef.current = { raw, linked };
-    } catch { /* ignore */ }
-  });
 
   const handleSetQuietMode = useCallback(
     (mode: QuietModeType, durationMinutes: number) => {
