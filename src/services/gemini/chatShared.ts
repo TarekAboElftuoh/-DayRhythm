@@ -65,13 +65,13 @@ export function mergeUsageMetadata(
 
 export function postChatRound(request: ChatRoundRequest, signal: AbortSignal, stream: boolean, thinking: boolean) {
   const { model, apiKey, body, route } = request;
-  const method = stream ? 'streamGenerateContent?alt=sse&' : 'generateContent?';
+  const method = stream ? 'streamGenerateContent?alt=sse' : 'generateContent';
   const budgets = [request.budget, request.turnBudget].flatMap((b) => (b ? [b] : []));
   if (budgets.some((b) => b.remaining <= 0)) throw new GeminiTimeoutError();
   for (const b of budgets) b.remaining--;
-  return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}key=${encodeURIComponent(apiKey)}`, {
+  return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify(withModelConfig(body, model, route, thinking)),
     signal,
   });

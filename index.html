@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <!-- connect-src stays open to https/wss because the sync server address is user-set. The hash is the boot-fallback reload button. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; script-src-attr 'unsafe-hashes' 'sha256-4TpZ3Tx5SLybDXPQaSHGuP1RU4D+pzck+02JLVY61BY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https: wss:; frame-src 'self' https://gen-lang-client-0625331922.web.app https://gen-lang-client-0625331922.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>إيقاع اليوم | DayRhythm</title>
     <meta name="description" content="منظومة شخصية متكاملة لإدارة الإيقاع اليومي، مواقيت الصلاة الفلكية، الترطيب، التركيز، وضع السفر الذكي، وتدارك اليوم دون تعارض." />

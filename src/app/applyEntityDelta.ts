@@ -25,7 +25,7 @@ export type EntityDeltaCtx = Pick<
   | 'pomodoroRef' | 'travelStateRef' | 'localWriteLockUntilRef'
   | 'lastSpircFullStateRef' | 'lastServerFieldsRef'
   | 'setHabits' | 'setMedications' | 'setMemories' | 'setHydrationHistory' | 'setCompletedOverrides'
-  | 'setTravelState' | 'setPomodoro'
+  | 'setTravelState' | 'setPomodoro' | 'activeTimeZone'
   | 'HABITS_STORAGE_KEY' | 'MEMORIES_STORAGE_KEY' | 'TRAVEL_STATE_STORAGE_KEY'
 > & {
   /** Single-field settings patch (`setting:<key>`), routed through the existing full applier. */
@@ -125,7 +125,7 @@ export function applyEntityDelta(
       const both = Boolean(incoming && current && localAt > 0);
       if (both && incoming && current) {
         const [base, other] = stale ? [current, incoming] : [incoming, current];
-        merged = mergeKeepingLocal(base, other, current);
+        merged = mergeKeepingLocal(base, other, current, ctx.activeTimeZone);
       }
       const next = merged
         ? upsertById(ctx.medicationsRef.current, merged, (m) => m.id)

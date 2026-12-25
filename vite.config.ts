@@ -10,6 +10,12 @@ export default defineConfig(() => {
 
   return {
     plugins: [
+      // The dev server injects an inline React-refresh script; built pages keep the strict policy.
+      {
+        name: 'dev-csp',
+        apply: 'serve' as const,
+        transformIndexHtml: (html: string) => html.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'"),
+      },
       react(),
       tailwindcss(),
       ...(!isNativeBundle

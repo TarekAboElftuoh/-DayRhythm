@@ -82,7 +82,7 @@ describe('Gemini chat function responses', () => {
     vi.stubGlobal('fetch', fetchMock);
     const callbacks = handlers();
     await apiStreamGeminiChatClient(request, callbacks);
-    expect(fetchMock.mock.calls[1][0]).toContain(':generateContent?');
+    expect(fetchMock.mock.calls[1][0]).toContain(':generateContent');
     expect(callbacks.onDone).toHaveBeenCalledWith(expect.objectContaining({ text: 'Enabled.' }));
   });
 

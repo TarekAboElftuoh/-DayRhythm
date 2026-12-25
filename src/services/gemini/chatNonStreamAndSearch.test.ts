@@ -68,7 +68,7 @@ describe('Gemini Search grounding', () => {
 
     const { onDone } = await runSearch(fetchMock);
 
-    expect(fetchMock.mock.calls[1][0]).toContain(':generateContent?');
+    expect(fetchMock.mock.calls[1][0]).toContain(':generateContent');
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).tools).toEqual([{ googleSearch: {} }]);
     expect(onDone).toHaveBeenCalledWith(expect.objectContaining({
       text: answer,

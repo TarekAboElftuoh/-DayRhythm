@@ -58,7 +58,7 @@ afterEach(() => {
 it('recovers a broken stream with one silent JSON reply that replaces the partial', async () => {
   send.mockImplementationOnce(broken).mockImplementationOnce(json({ text: 'نص كامل' }));
   expect(await run()).toBe(true);
-  expect(url(1)).toContain(':generateContent?');
+  expect(url(1)).toContain(':generateContent');
   expect(model(1)).toBe(model(0));
   expect(onDelta.mock.calls).toEqual([['نص']]);
   expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ text: 'نص كامل' }));
@@ -75,7 +75,7 @@ it('still recovers silently when the server error follows visible text', async (
   send.mockImplementationOnce(async () => new Response(chunk([{ text: 'نص' }]) + serverError))
     .mockImplementationOnce(json({ text: 'نص كامل' }));
   expect(await run()).toBe(true);
-  expect(url(1)).toContain(':generateContent?');
+  expect(url(1)).toContain(':generateContent');
   expect(model(1)).toBe(model(0));
   expect(onDelta.mock.calls).toEqual([['نص']]);
 });

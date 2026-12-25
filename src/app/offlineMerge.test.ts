@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountHydration } from './accountHydration';
+import { applyEntityDelta } from './applyEntityDelta';
 import { applyRemoteMeds, MEDS_MERGED_EVENT } from './applyRemoteMeds';
 import { confirmSettingsWrite, noteKnownSettings, overlaySettingsOutbox, pruneSettingsOutbox, recordSettingsEdit } from './settingsOutbox';
 import { applyDose } from '../hooks/medications/doseMath';
@@ -46,7 +47,7 @@ describe('phone and PC log doses offline', () => {
   });
 
   it.each([T + 3000, T + 500])('writes back a dose the PC lacks, even with no ledger there (PC at %s)', (pcAt) => {
-    const state = { medicationsRef: { current: [phone] }, setMedications: vi.fn() };
+    const state = { medicationsRef: { current: [phone] }, setMedications: vi.fn(), activeTimeZone: DEFAULT_TZ };
     localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(T + 2000));
     const pushed = vi.fn();
     window.addEventListener(MEDS_MERGED_EVENT, pushed);
@@ -58,7 +59,7 @@ describe('phone and PC log doses offline', () => {
 
   it('puts the merged list into a patch queued before the merge, keeping one-sided medications', () => {
     const added = sanitizeMedicationItem({ id: 'm2', name: 'B' });
-    const state = { medicationsRef: { current: [phone, added] }, setMedications: vi.fn() };
+    const state = { medicationsRef: { current: [phone, added] }, setMedications: vi.fn(), activeTimeZone: DEFAULT_TZ };
     localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(T + 2000));
     applyRemoteMeds({ medications: [pc], medicationsUpdatedAt: T + 1000 } as never, state);
     const queued = refreshQueuedMeds({ medications: [phone] } as never) as { medications: MedicationItem[] };
@@ -67,7 +68,7 @@ describe('phone and PC log doses offline', () => {
   });
 
   it('does not look newer after offline retries, so a later PC edit survives', () => {
-    const state = { medicationsRef: { current: [phone] }, setMedications: vi.fn((list) => list) };
+    const state = { medicationsRef: { current: [phone] }, setMedications: vi.fn((list) => list), activeTimeZone: DEFAULT_TZ };
     localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(T + 2000));
     const cached = { medications: [fresh], medicationsUpdatedAt: T + 1000 } as never;
     applyRemoteMeds(cached, state);
@@ -79,7 +80,7 @@ describe('phone and PC log doses offline', () => {
   });
 
   it('merges the older cloud list after reconnect and asks to write the result back', () => {
-    const state = { medicationsRef: { current: [phone] }, setMedications: vi.fn() };
+    const state = { medicationsRef: { current: [phone] }, setMedications: vi.fn(), activeTimeZone: DEFAULT_TZ };
     localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify([phone]));
     localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(T + 2000));
     const pushed = vi.fn();
@@ -147,5 +148,29 @@ describe('settings changed after an offline launch', () => {
     noteKnownSettings('u1', synced);
     recordSettingsEdit('u1', { lifeProfile: { ...synced.lifeProfile, currentCityName: 'Giza' } } as never, 2000);
     expect(overlaySettingsOutbox('u1', cloud).fields).toEqual([]);
+  });
+});
+
+describe('a traveller merges doses on the local date, not the Cairo date', () => {
+  // 23:00 UTC on 9 March is already 10 March in Cairo and still 9 March in Los Angeles.
+  const NOW = Date.parse('2026-03-09T23:00:00Z');
+  const LA = 'America/Los_Angeles';
+  const localDay = '2026-03-09';
+  const med = sanitizeMedicationItem({ id: 'm1', name: 'A', times24: ['08:00'], remainingDoses: 10, totalDoses: 10 });
+  const logged = applyDose(med, { dateIso: localDay, todayIso: localDay, doseKey: '08:00', action: 'take', takenAtMs: NOW - 5000 });
+
+  beforeEach(() => { vi.useFakeTimers({ now: NOW }); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each(['list', 'delta'])('marks the other device\'s dose as today\'s through the %s merge', (path) => {
+    localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(NOW - 1000));
+    const state = {
+      medicationsRef: { current: [med] }, setMedications: vi.fn(), activeTimeZone: LA,
+      lastSpircFullStateRef: { current: {} }, lastServerFieldsRef: { current: {} }, localWriteLockUntilRef: { current: 0 },
+    };
+    if (path === 'list') applyRemoteMeds({ medications: [logged], medicationsUpdatedAt: NOW - 2000 } as never, state);
+    else applyEntityDelta('med:m1', { ...logged }, false, state as never, NOW - 2000);
+    expect(state.medicationsRef.current[0].takenDateKey).toBe(localDay);
+    expect(state.medicationsRef.current[0].takenDosesToday).toEqual(['08:00']);
   });
 });

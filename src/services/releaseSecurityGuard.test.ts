@@ -28,8 +28,24 @@ describe('release security', () => {
 
   it('publishes one run at a time and marks only the highest version as latest', () => {
     expect(workflow).toContain('group: publish-release');
-    expect(workflow).toMatch(/release edit "\$TAG" .*--draft=false --latest=false/);
-    expect(workflow).toMatch(/release edit "\$NEWEST" .*--latest$/m);
+    const publish = read('scripts/publish-release.sh');
+    expect(publish).toMatch(/release edit "\$TAG" .*--draft=false --latest=false/);
+    expect(publish).toMatch(/release edit "\$NEWEST" .*--latest$/m);
+  });
+
+  it('signs only files whose hashes the build jobs reported', () => {
+    const publish = read('scripts/publish-release.sh');
+    expect(publish.indexOf('sha256sum --strict --check')).toBeGreaterThan(0);
+    expect(publish.indexOf('sha256sum --strict --check')).toBeLessThan(publish.indexOf('sign-update-manifest.mjs'));
+    expect(workflow).not.toContain('release download');
+  });
+
+  it('keeps a script policy that still allows the boot-fallback reload button', async () => {
+    const { createHash } = await import('node:crypto');
+    const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(read('index.html'))?.[1] ?? '';
+    expect(/script-src ([^;]+)/.exec(csp)?.[1]).toBe("'self' https://apis.google.com");
+    const handler = /onclick="([^"]+)"/.exec(read('src/main.tsx'))?.[1] ?? '';
+    expect(csp).toContain(`'sha256-${createHash('sha256').update(handler).digest('base64')}'`);
   });
 
   it('trusts only the certificate CI signs with', () => {

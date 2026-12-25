@@ -22,13 +22,14 @@ export function announceMergedMeds(remoteUpdatedAt: number): void {
 }
 
 /** Merges two copies, then refills safety fields the winner's app version did not send. */
-export function mergeKeepingLocal(base: MedicationItem, other: MedicationItem, local?: MedicationItem): MedicationItem {
-  const merged = mergeMedDoses(base, other, getDateIsoInTimeZone(DEFAULT_TZ));
+export function mergeKeepingLocal(base: MedicationItem, other: MedicationItem, local: MedicationItem | undefined, timeZone: string): MedicationItem {
+  const merged = mergeMedDoses(base, other, getDateIsoInTimeZone(timeZone || DEFAULT_TZ));
   // An emptied ledger must stay empty, or the refill would bring an undone dose back.
   return sanitizeMedicationItem(local?.doseLedger && !merged.doseLedger ? { ...merged, doseLedger: {} } : merged, local);
 }
 
 export interface ApplyRemoteMedsCtx {
+  activeTimeZone: string;
   medicationsRef: React.MutableRefObject<MedicationItem[]>;
   setMedications: React.Dispatch<React.SetStateAction<MedicationItem[]>>;
 }
@@ -64,8 +65,8 @@ export function applyRemoteMeds(remote: SyncedRhythmPayload, ctx: ApplyRemoteMed
       const other = secondary.find((o) => o.id === med.id);
       if (both && other && other !== med) {
         return (other.editedAtMs ?? 0) > (med.editedAtMs ?? 0)
-          ? mergeKeepingLocal(other, med, mine)
-          : mergeKeepingLocal(med, other, mine);
+          ? mergeKeepingLocal(other, med, mine, ctx.activeTimeZone)
+          : mergeKeepingLocal(med, other, mine, ctx.activeTimeZone);
       }
       return sanitizeMedicationItem(med, mine);
     }) as MedWithStamp[];

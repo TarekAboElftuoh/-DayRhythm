@@ -4,24 +4,30 @@ on:
     inputs:
       remote_ws_url:
         type: string
+    outputs:
+      sha256:
+        description: 'sha256sum lines for the Windows release files'
+        value: ${{ jobs.build-windows-exe.outputs.sha256 }}
 jobs:
   build-windows-exe:
     name: Build & Upload Windows EXE
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      sha256: ${{ steps.hashes.outputs.sha256 }}
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Download native web bundle
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: dayrhythm-native-web
           path: dist/
 
       - name: Set up Node.js 24 for icon generation
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
 
@@ -33,12 +39,12 @@ jobs:
           node scripts/png-to-ico.mjs public/pwa-512x512.png native/windows-dotnet/app.ico
 
       - name: Set up .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           dotnet-version: '10.0.x'
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.nuget/packages
           key: ${{ runner.os }}-${{ runner.arch }}-nuget-net10-${{ hashFiles('native/windows-dotnet/**/*.csproj') }}
@@ -111,15 +117,28 @@ jobs:
 
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
-            choco install innosetup -y --no-progress
+            choco install innosetup --version=6.7.1 -y --no-progress
           }
           & $iscc "/DAppVersion=$ver" "native/windows-dotnet/installer.iss"
           Copy-Item "native/windows-dotnet/installer-out/DayRhythm-Setup.exe" "release-windows/DayRhythm-Setup.exe" -Force
           @{ nativeVersion = $ver; nativeRev = $env:WIN_NATIVE_REV } | ConvertTo-Json -Compress | Set-Content -Path "release-windows/windows-native.json" -Encoding utf8 -NoNewline
 
-      - name: Upload Windows EXE & Portable directly to GitHub Release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Record Windows file hashes
+        id: hashes
+        shell: bash
+        working-directory: release-windows
         run: |
-          gh release upload "v2.0.${{ github.run_number }}" "release-windows/DayRhythm-Setup.exe" "release-windows/DayRhythm-Portable.zip" "release-windows/windows-native.json" --repo "${{ github.repository }}" --clobber
+          {
+            echo 'sha256<<HASHES'
+            sha256sum DayRhythm-Setup.exe DayRhythm-Portable.zip windows-native.json
+            echo HASHES
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload Windows release files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dayrhythm-windows-release
+          path: release-windows/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true

@@ -74,45 +74,12 @@ jobs:
           retention-days: 1
           overwrite: true
 
-  create-draft-release:
-    name: Sign Web OTA Bundle & Create Draft GitHub Release
-    needs: [check-inputs, android-safety-tests, build-web-bundle]
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - name: Set up Node.js 24
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '24'
-      - name: Download native web bundle
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: dayrhythm-native-web
-          path: dist/
-      - name: Package lightweight Web OTA bundle (dayrhythm-web-ota.zip)
-        run: |
-          mkdir -p release-ota
-          (cd dist && zip -qr ../release-ota/dayrhythm-web-ota.zip .)
-      - name: Sign initial Web OTA release manifest
-        env:
-          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
-        run: |
-          TAG="v2.0.${{ github.run_number }}"
-          node scripts/sign-update-manifest.mjs --tag "$TAG" --out release-ota release-ota/dayrhythm-web-ota.zip
-      - name: Create GitHub Release with Web OTA bundle
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/create-draft-release.sh
-
   build-android-apk:
     name: Build & Upload Android APK
-    permissions:
-      contents: write
-    needs: [create-draft-release]
+    needs: [check-inputs, android-safety-tests, build-web-bundle]
     runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -197,23 +164,33 @@ jobs:
             printf '%s\n' "$CERTS" >&2
             exit 1
           fi
-      - name: Upload Android APK to draft release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Package Android release files
+        id: package
         run: |
-          TAG="v2.0.${{ github.run_number }}"
           mkdir -p release-android
           cp native/android-webkit/app/build/outputs/apk/release/app-release.apk release-android/DayRhythm-OnePlus12R.apk
           printf '{"nativeRev":"%s","versionCode":%s}\n' "$NATIVE_REV" "$NEXT_VC" > release-android/android-native.json
-          gh release upload "$TAG" release-android/DayRhythm-OnePlus12R.apk release-android/android-native.json --repo "${{ github.repository }}" --clobber
+          {
+            echo 'sha256<<HASHES'
+            (cd release-android && sha256sum DayRhythm-OnePlus12R.apk android-native.json)
+            echo HASHES
+          } >> "$GITHUB_OUTPUT"
+      - name: Upload Android release files
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dayrhythm-android-release
+          path: release-android/
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
       - name: Clean up decoded Android keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/dayrhythm-release-v2.p12"
 
   build-windows-exe:
     permissions:
-      contents: write
-    needs: [create-draft-release]
+      contents: read
+    needs: [check-inputs, android-safety-tests, build-web-bundle]
     uses: ./.github/workflows/build-windows.yml
     with:
       remote_ws_url: ${{ inputs.remote_ws_url || '' }}
@@ -222,8 +199,8 @@ jobs:
     name: Sign Full Update Manifest & Publish Release
     permissions:
       contents: write
-    needs: [create-draft-release, build-android-apk, build-windows-exe]
-    if: ${{ !cancelled() && needs.create-draft-release.result == 'success' }}
+    # No `if:` on purpose: nothing is released unless every build and its tests succeeded.
+    needs: [build-web-bundle, build-android-apk, build-windows-exe]
     # One publish at a time. queue: max keeps every waiting run; the default drops the older one.
     concurrency:
       group: publish-release
@@ -237,23 +214,25 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
-      - name: Download release assets, sign manifest, and publish
+      - name: Download native web bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dayrhythm-native-web
+          path: dist/
+      - name: Download Android release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dayrhythm-android-release
+          path: release-assets/
+      - name: Download Windows release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dayrhythm-windows-release
+          path: release-assets/
+      - name: Verify, sign and publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
-        run: |
-          if [ -z "$OTA_SIGNING_PRIVATE_KEY" ]; then
-            echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
-            exit 1
-          fi
-          TAG="v2.0.${{ github.run_number }}"
-          mkdir -p release-assets release-manifest
-          gh release download "$TAG" --repo "${{ github.repository }}" --dir release-assets --skip-existing
-          rm -f release-assets/update-manifest.json release-assets/update-manifest.json.sig
-          node scripts/sign-update-manifest.mjs --tag "$TAG" --dir release-assets --out release-manifest
-          gh release upload "$TAG" release-manifest/update-manifest.json release-manifest/update-manifest.json.sig --repo "${{ github.repository }}" --clobber
-          gh release edit "$TAG" --repo "${{ github.repository }}" --draft=false --latest=false
-          # Runs can finish out of order, so "latest" always goes to the highest published run number.
-          PUBLISHED=$(gh release list --repo "${{ github.repository }}" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName')
-          NEWEST=$(printf '%s\n' "$PUBLISHED" "$TAG" | grep -E '^v2\.0\.[0-9]+$' | sort -V | tail -n 1)
-          gh release edit "$NEWEST" --repo "${{ github.repository }}" --latest
+          ANDROID_SHA256: ${{ needs.build-android-apk.outputs.sha256 }}
+          WINDOWS_SHA256: ${{ needs.build-windows-exe.outputs.sha256 }}
+        run: bash scripts/publish-release.sh

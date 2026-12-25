@@ -65,7 +65,9 @@ it('keeps the personal key, separates cooldowns and restores the configured defa
   setGeminiApiKey('other-key');
   send.mockResolvedValueOnce(new Response('', { status: 401 }));
   await expect(run()).rejects.toThrow(/مفتاح/);
-  expect(send.mock.calls[3][0]).toContain('gemini-3.6-flash:streamGenerateContent?alt=sse&key=other-key');
+  expect(send.mock.calls[3][0]).toContain('gemini-3.6-flash:streamGenerateContent?alt=sse');
+  expect(send.mock.calls[3][0]).not.toContain('key=');
+  expect(new Headers(send.mock.calls[3][1]?.headers).get('x-goog-api-key')).toBe('other-key');
   expect(send).toHaveBeenCalledTimes(4);
   expect(resetGeminiApiKey()).toBe(DEFAULT_GEMINI_API_KEY);
   expect(getGeminiApiKey()).toBe(DEFAULT_GEMINI_API_KEY);

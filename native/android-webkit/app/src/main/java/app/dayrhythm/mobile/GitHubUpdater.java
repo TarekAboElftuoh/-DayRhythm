@@ -156,7 +156,9 @@ public class GitHubUpdater {
 
             String localVer = getEffectiveLocalVersion(context);
             boolean newer = isVersionNewer(tag, "v" + localVer);
-            boolean apkNeeded = !apkUrl.isEmpty() && isApkNewer(tag, nativeJsonUrl);
+            boolean apkNeeded = isApkNewer(tag, nativeJsonUrl);
+            // Native change (or no android-native.json to rule one out) with no APK: hold the web update too.
+            if (apkNeeded && apkUrl.isEmpty()) return new UpdateInfo(false, tag, "", "", false);
             return new UpdateInfo(newer, tag, apkUrl, webZipUrl, apkNeeded);
         } catch (Exception ignored) {
             return null;

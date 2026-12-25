@@ -70,8 +70,9 @@ export async function checkGeminiStatus(forceProbe = false): Promise<GeminiConne
   const timeoutId = setTimeout(() => controller.abort(), 6_000);
 
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models`, {
       method: 'GET',
+      headers: { 'x-goog-api-key': apiKey },
       signal: controller.signal,
       cache: 'no-store',
     });
