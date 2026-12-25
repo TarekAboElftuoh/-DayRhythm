@@ -1,5 +1,6 @@
 import type { MedicationItem } from '../../types/dayrhythm';
-import { formatMinutes12h, formatMinutes24h } from '../../engines/prayerEngine';
+import { formatMinutes24h } from '../../engines/prayerEngine';
+import { computeEarliestSafeDoseAtMs } from '../../engines/rhythm/medicationSafety';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { buildMedDayContext, realCourseEnd } from '../../engines/rhythm/medDayContext';
 import { buildMedicationAlarmEntries } from '../../engines/rhythm/nativeAlarms';
@@ -95,6 +96,8 @@ export function buildNativeMedRules(input: BuildExactAlarmsInput, alarms: ExactA
       return {
         id: med.id,
         name: med.name,
+        minimumDoseIntervalMinutes: med.minimumDoseIntervalMinutes,
+        earliestSafeDoseAtMs: computeEarliestSafeDoseAtMs({ med }),
         title: sanitizeEmojis(`💊 موعد الجرعة: ${med.name}`, 2),
         active: !paused || Boolean(returnDate),
         days: med.daysOfWeek ?? [],

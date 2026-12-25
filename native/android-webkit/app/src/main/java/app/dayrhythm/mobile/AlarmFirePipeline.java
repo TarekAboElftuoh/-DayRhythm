@@ -113,6 +113,7 @@ final class AlarmFirePipeline {
             boolean testing = testRing || TestRing.claim(key, title);
             String ref = !key.isEmpty() ? key : alarmIdIn;
             if (!testing && isDuplicateFire(ref, title)) return;
+            if (!testing && DirectBootAlarms.alreadyFired(context, kind, key, alarmIdIn)) return;
             try {
                 int notifId = AlarmIds.liveCode(context, ref, kind, medId, doseTime);
                 String alarmId = alarmIdIn != null && !alarmIdIn.isEmpty() ? alarmIdIn
@@ -175,8 +176,7 @@ final class AlarmFirePipeline {
                     .put("occurrenceKey", occurrenceKey != null ? occurrenceKey : "")
                     .put("soundFamily", soundFamily != null ? soundFamily : "")
                     .put("muted", muted));
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
         String id = alertId != null && !alertId.isEmpty() ? alertId : occurrenceKey;
         fireImmediate(context, title, body, kind, true, snoozeMinutes, id, "", "", fusionJson, testRing);
     }
@@ -187,6 +187,7 @@ final class AlarmFirePipeline {
         boolean snoozed = SnoozeStore.isSnoozeCode(notifId);
         if (snoozed) SnoozeStore.fired(context, notifId);
         if (MedicationDose.taken(context, kind, identity.occurrenceKey)) return;
+        if (!snoozed && DirectBootAlarms.alreadyFired(context, kind, identity.occurrenceKey, alarmId)) return;
         String dedupeTitle = title != null && !title.trim().isEmpty() ? title : alarmId + ":" + kind;
         boolean duplicate = isDuplicateFire(identity.ref(), dedupeTitle);
         if (duplicate && !(snoozed && isSunlightAlert(identity.occurrenceKey, kind,

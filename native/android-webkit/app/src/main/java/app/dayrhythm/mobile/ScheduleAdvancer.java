@@ -116,17 +116,13 @@ final class ScheduleAdvancer {
 
     /** The web layer's "open the app to renew" reminder: it rings, but is not a schedule item. */
     private static boolean isRenewal(JSONObject item) {
-        return item.optString("id").startsWith("renewal_");
+        return item.optBoolean("renewalMarker") || item.optString("id").startsWith("renewal_");
     }
 
-    /**
-     * Card for a cache with no schedule item left: {kind, emoji, title, status}. Only a pending
-     * renewal reminder proves the cache is still current; otherwise it simply ran out.
-     */
+    /** A cache cannot prove completion, even while its refresh reminder is pending. */
     static String[] idleCard(boolean renewalPending) {
-        return renewalPending
-                ? new String[] {"done", "✅", "أنجزت جدول اليوم", "يوم هادئ ومكتمل"}
-                : new String[] {"none", "🔄", "افتح التطبيق لتحديث تنبيهات اليوم", "انتهت التنبيهات المحفوظة"};
+        return new String[] {"none", "🔄", "افتح التطبيق لتحديث تنبيهات اليوم",
+                renewalPending ? "حان وقت تجديد التنبيهات" : "انتهت التنبيهات المحفوظة"};
     }
 
     private boolean updateFromCache(boolean statusPush) {
@@ -143,12 +139,17 @@ final class ScheduleAdvancer {
             JSONObject afterSchedItem = null;
 
             boolean renewalPending = false;
+            boolean truncated = false;
             boolean pageItemsLeft = false; // doses renewed natively say nothing about prayers or events
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject item = arr.optJSONObject(i);
+                truncated |= item != null && item.optBoolean("batchTruncated");
                 if (item == null || triggerAt(item) <= nowMs + 1_000L) continue;
-                if (isRenewal(item)) renewalPending = true;
-                else upcoming.add(item);
+                if (isRenewal(item)) {
+                    renewalPending = true;
+                    continue;
+                }
+                upcoming.add(item);
                 pageItemsLeft |= !item.optBoolean(NativeMedRuleStore.RENEWED);
             }
             upcoming.sort(Comparator.comparingLong(ScheduleAdvancer::triggerAt));
@@ -182,12 +183,11 @@ final class ScheduleAdvancer {
                 } else {
                     state.schedNextUpSummary = "";
                 }
-            } else if (!statusPush) {
+            } else if (!statusPush || (!pageItemsLeft && state.schedTargetEpochMs <= nowMs)) {
                 state.schedTargetEpochMs = 0L;
                 state.schedEmoji = "📅";
                 state.schedTitle = "";
-                state.schedStatusLabel = !pageItemsLeft
-                        ? idleCard(false)[2] : "لا مواعيد مجدولة متبقية";
+                state.schedStatusLabel = !pageItemsLeft || truncated ? idleCard(renewalPending)[2] : "لا مواعيد مجدولة متبقية";
                 state.schedDescription = "";
                 state.schedClockLabel = "";
                 state.schedNextUpSummary = "";
@@ -214,7 +214,7 @@ final class ScheduleAdvancer {
                 } else {
                     state.liveNextUpSummary = "";
                 }
-            } else if (!statusPush) {
+            } else if (!statusPush || (nextItem == null && state.liveTargetEpochMs <= nowMs)) {
                 state.liveTargetEpochMs = 0L;
                 String[] idle = idleCard(renewalPending);
                 state.liveKind = idle[0];

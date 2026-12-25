@@ -36,10 +36,10 @@ export interface NativeMedicationAlarmEntry extends NativeMedicationSafetyFields
   muted?: boolean;
 }
 
-/** Phone and PC share this key; doses that collide on one minute each get their own. */
+/** The recurring slot stays fixed when prayer, fasting or a collision moves the trigger. */
 export function medOccurrenceKey(medId: string, dose: ResolvedMedicationDose, dateIso: string): string {
-  const id = dose.collides ? `med_${medId}_${dose.originalTime24.replace(':', '')}` : `med_${medId}`;
-  return buildOccurrenceKey(id, dateIso, dose.effectiveMin);
+  const [hour, minute] = dose.originalTime24.split(':').map(Number);
+  return buildOccurrenceKey(`med_${medId}`, dateIso, hour * 60 + minute);
 }
 
 /**

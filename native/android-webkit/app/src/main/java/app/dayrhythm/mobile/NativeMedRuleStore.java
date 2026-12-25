@@ -15,6 +15,8 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
@@ -33,13 +35,46 @@ final class NativeMedRuleStore {
 
     private NativeMedRuleStore() {}
 
-    private static SharedPreferences prefs(Context context) {
+    static SharedPreferences prefs(Context context) {
         Context device = Build.VERSION.SDK_INT < Build.VERSION_CODES.N || context.isDeviceProtectedStorage()
                 ? context : context.createDeviceProtectedStorageContext();
         return device.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    record Rules(List<MedRulePlan.Rule> meds, Set<LocalDate> fasting, ZoneId zone, LocalDate covered, int snooze) {}
+    record Safety(int minutes, long earliest) {
+        long safeAt(long scheduled, long lastTaken) {
+            long local = lastTaken > 0 && minutes > 0 ? lastTaken + minutes * 60_000L : 0;
+            return Math.max(scheduled, Math.max(earliest, local));
+        }
+    }
+    record Rules(List<MedRulePlan.Rule> meds, Set<LocalDate> fasting, ZoneId zone, LocalDate covered,
+                 int snooze, Map<String, Safety> safety) {}
+
+    // Only the unlocked activity records taps. Keep the actual timestamp in credential storage.
+    private static SharedPreferences taps(Context context) {
+        return context.getSharedPreferences(PREFS + "_taps", Context.MODE_PRIVATE);
+    }
+
+    static void taken(Context context, String medId, String occurrence, long at) {
+        DirectBootAlarms.alreadyFired(context, "medication", occurrence, "");
+        if (medId == null || medId.isEmpty()) return;
+        SharedPreferences store = taps(context);
+        String key = "taken:" + medId;
+        if (at > store.getLong(key, 0)) store.edit().putLong(key, at).apply();
+    }
+
+    // A late tap can change the safe time after the next alarm has already been registered.
+    static long safeTime(Context context, String medId, long payload) {
+        SharedPreferences store = prefs(context);
+        try {
+            String raw = store.getString(RULES, "");
+            if (raw.isEmpty()) return payload;
+            Safety safety = parse(raw).safety().get(medId);
+            return safety == null ? payload : safety.safeAt(payload, taps(context).getLong("taken:" + medId, 0));
+        } catch (JSONException | RuntimeException invalid) {
+            return payload;
+        }
+    }
 
     /** Replaces the stored rules. An unreadable payload keeps the previous ones: old doses beat no doses. */
     static boolean save(Context context, String json) {
@@ -54,6 +89,7 @@ final class NativeMedRuleStore {
     }
 
     static void clear(Context context) {
+        taps(context).edit().clear().apply();
         if (!prefs(context).edit().clear().commit()) throw new IllegalStateException("rules not cleared");
     }
 
@@ -86,6 +122,8 @@ final class NativeMedRuleStore {
             String stored = prefs.getString(RULES, "");
             if (stored.isEmpty()) return null;
             Rules rules = parse(stored);
+            if (DirectBootAlarms.isUnlocked(context)) rules.safety().replaceAll((id, value) ->
+                    new Safety(value.minutes(), value.safeAt(0, taps(context).getLong("taken:" + id, 0))));
             LocalDate covered = date(prefs.getString(COVERED, ""));
             ZoneId phone = ZoneId.systemDefault();
             String synced = prefs.getString(PHONE_ZONE, "");
@@ -101,10 +139,12 @@ final class NativeMedRuleStore {
         JSONArray alarms = alarms(cached);
         List<JSONObject> items = new ArrayList<>();
         List<MedRulePlan.Slot> slots = new ArrayList<>();
+        Set<String> scheduled = new HashSet<>();
         for (int i = 0; i < alarms.length(); i++) {
             JSONObject item = alarms.optJSONObject(i);
             if (item == null) continue;
             items.add(item);
+            if ("medication".equals(item.opt("kind"))) scheduled.add(item.optString("occurrenceKey"));
             slots.add(slot(item));
         }
         List<MedRulePlan.Planned> planned = MedRulePlan.plan(rules.meds(), rules.fasting(), covered, zone, nowMs);
@@ -113,12 +153,14 @@ final class NativeMedRuleStore {
         for (MedRulePlan.Planned dose : planned) ahead.add(dose.medId());
         planned.addAll(MedRulePlan.afterGap(rules.meds(), rules.fasting(), covered, zone, nowMs, ahead));
         List<MedRulePlan.Planned> added = MedRulePlan.missing(slots, planned);
-        if (added.isEmpty()) return null;
+        int before = items.size();
         for (MedRulePlan.Planned dose : added) {
-            JSONObject item = item(dose, rules.snooze());
+            if (!scheduled.add(dose.key())) continue;
+            JSONObject item = item(dose, rules.snooze(), rules.safety().get(dose.medId()));
             items.add(item);
             slots.add(slot(item));
         }
+        if (items.size() == before) return null;
         Set<Integer> kept = MedRulePlan.keep(slots, nowMs, ExactAlarmScheduler.MAX_BATCH_ITEMS);
         JSONArray out = new JSONArray();
         for (int i = 0; i < items.size(); i++) if (kept.contains(i)) out.put(items.get(i));
@@ -139,21 +181,26 @@ final class NativeMedRuleStore {
     }
 
     /** Every medication marker the voice gate looks for is always set, so a renewed dose stays buttons only. */
-    private static JSONObject item(MedRulePlan.Planned dose, int snooze) throws JSONException {
+    private static JSONObject item(MedRulePlan.Planned dose, int snooze, Safety safety) throws JSONException {
         JSONObject item = new JSONObject().put("id", dose.id()).put("occurrenceKey", dose.key())
                 .put("kind", "medication").put("soundFamily", "medication").put("medicationId", dose.medId())
                 .put("title", dose.title()).put("body", dose.body()).put("doseTime24", dose.doseTime24())
                 .put("triggerAtMs", dose.at()).put("snoozeMinutes", snooze).put(RENEWED, true);
+        if (safety.minutes() > 0) item.put("minimumDoseIntervalMinutes", safety.minutes());
+        item.put(MedicationDose.SAFE, safety.safeAt(dose.at(), 0));
         return dose.muted() ? item.put("muted", true) : item;
     }
 
     static Rules parse(String json) throws JSONException {
         JSONObject root = new JSONObject(json);
         List<MedRulePlan.Rule> meds = new ArrayList<>();
+        Map<String, Safety> safety = new HashMap<>();
         JSONArray list = root.getJSONArray("meds");
         for (int i = 0; i < list.length(); i++) {
             JSONObject med = list.getJSONObject(i);
             if (!MedicationDose.validId(med.opt("id"))) throw new JSONException("medication id");
+            safety.put(med.getString("id"), new Safety(med.optInt("minimumDoseIntervalMinutes"),
+                    med.optLong(MedicationDose.SAFE)));
             Set<Integer> days = new HashSet<>();
             JSONArray rawDays = med.getJSONArray("days");
             for (int d = 0; d < rawDays.length(); d++) days.add(rawDays.getInt(d));
@@ -165,7 +212,7 @@ final class NativeMedRuleStore {
         JSONArray dates = root.getJSONArray("fastingDates");
         for (int i = 0; i < dates.length(); i++) fasting.add(LocalDate.parse(dates.getString(i)));
         return new Rules(meds, fasting, ZoneId.of(root.getString("timeZone")),
-                LocalDate.parse(root.getString("coveredThrough")), root.optInt("snoozeMinutes", 5));
+                LocalDate.parse(root.getString("coveredThrough")), root.optInt("snoozeMinutes", 5), safety);
     }
 
     private static List<MedRulePlan.Dose> doses(JSONArray raw) throws JSONException {

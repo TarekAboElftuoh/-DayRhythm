@@ -44,6 +44,10 @@ describe('buildExactAlarms — medication reserve and renewal reminder', () => {
   it('keeps every dose of today and seven future days in a full batch', () => {
     const alarms = buildExactAlarms(week());
     expect(alarms).toHaveLength(120);
+    expect(alarms.find((a) => a.id.startsWith('renewal_'))).toMatchObject({
+      renewalMarker: true, batchTruncated: true,
+    });
+    expect(alarms.find((a) => a.kind === 'medication')).not.toHaveProperty('renewalMarker');
     const doses = alarms.filter((a) => a.kind === 'medication');
     expect(doses).toHaveLength(48);
     for (let day = 1; day <= 8; day++) {
@@ -64,6 +68,7 @@ describe('buildExactAlarms — medication reserve and renewal reminder', () => {
     expect(rest).toEqual([]);
     expect(renewal).toMatchObject({
       id: 'renewal_2026-01-08',
+      renewalMarker: true,
       title: 'افتح DayRhythm لتجديد التنبيهات',
       triggerAtMs: Date.UTC(2026, 0, 8, 6, 0),
     });
@@ -84,6 +89,9 @@ describe('buildExactAlarms — medication reserve and renewal reminder', () => {
   it('warns before the first dose the cap had to drop', () => {
     const many = Array.from({ length: 3 }, (_, i) => ({ ...med, id: `m${i}` }));
     const alarms = buildExactAlarms(week({ medications: many }));
+    expect(alarms.filter((a) => a.id.startsWith('renewal_'))).toMatchObject([
+      { renewalMarker: true, batchTruncated: true },
+    ]);
     // 144 doses into 119 slots: the earliest time with fewer than three alarms is the first one dropped.
     const times = days.flatMap((d) => doseTimes.map((t) => Date.parse(`${d.iso}T${t}:00Z`)));
     const kept = alarms.filter((a) => a.kind === 'medication');
