@@ -34,7 +34,16 @@ jobs:
   build-web-bundle:
     name: Build Web Bundle
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
+      # v3.0.0 is run number 1094; each later run adds one patch.
+      - name: Compute release version
+        id: version
+        run: |
+          PATCH=$(( GITHUB_RUN_NUMBER - 1094 ))
+          [ "$PATCH" -ge 0 ] || { echo "::error::Run number is below the 3.0.0 base."; exit 1; }
+          echo "version=3.0.$PATCH" >> "$GITHUB_OUTPUT"
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -46,7 +55,7 @@ jobs:
       - name: Install dependencies cleanly, test, and build web bundle
         # Public bundle: Vite writes every VITE_* value into the JS, so never pass a secret here.
         env:
-          VITE_APP_VERSION: v2.0.${{ github.run_number }}
+          VITE_APP_VERSION: v${{ steps.version.outputs.version }}
           VITE_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
         run: |
           pnpm install --frozen-lockfile
@@ -128,7 +137,7 @@ jobs:
             -PGITHUB_REPO="${{ github.repository }}" \
             -PREMOTE_WS_URL="$REMOTE_WS_URL" \
             -PVERSION_CODE="$NEXT_VC" \
-            -PVERSION_NAME="2.0.${{ github.run_number }}" \
+            -PVERSION_NAME="${{ needs.build-web-bundle.outputs.version }}" \
             -PNATIVE_REV="$NATIVE_REV"
       - name: Check Android APK growth
         run: python3 native/android-webkit/check-apk.py native/android-webkit/app/build/outputs/apk/release/app-release.apk
@@ -176,6 +185,7 @@ jobs:
     uses: ./.github/workflows/build-windows.yml
     with:
       remote_ws_url: ${{ inputs.remote_ws_url || '' }}
+      version: ${{ needs.build-web-bundle.outputs.version }}
 
   sign-and-publish-release:
     name: Sign Full Update Manifest & Publish Release
@@ -217,4 +227,5 @@ jobs:
           OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
           ANDROID_SHA256: ${{ needs.build-android-apk.outputs.sha256 }}
           WINDOWS_SHA256: ${{ needs.build-windows-exe.outputs.sha256 }}
+          APP_VERSION: ${{ needs.build-web-bundle.outputs.version }}
         run: bash scripts/publish-release.sh

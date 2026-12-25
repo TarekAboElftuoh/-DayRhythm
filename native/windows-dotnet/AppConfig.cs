@@ -44,7 +44,7 @@ namespace DayRhythm
             {
                 return AppVersion.Trim();
             }
-            return "2.0.126";
+            return "3.0.0";
         }
 
         public static string GetNativeRev()

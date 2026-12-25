@@ -6,7 +6,7 @@ if [ -z "${OTA_SIGNING_PRIVATE_KEY:-}" ]; then
   echo "::error::Missing required secret OTA_SIGNING_PRIVATE_KEY for signed OTA release."
   exit 1
 fi
-TAG="v2.0.${GITHUB_RUN_NUMBER}"
+TAG="v${APP_VERSION:?}"
 
 SUMS=$(printf '%s\n%s\n' "$ANDROID_SHA256" "$WINDOWS_SHA256" | tr -d '\r' | sed '/^$/d')
 NAMES=$(printf '%s\n' "$SUMS" | sed -E 's/^[0-9a-f]{64} [ *]//' | LC_ALL=C sort)
@@ -25,7 +25,7 @@ mv release-assets/dayrhythm-web-ota.zip release-ota/
 bash scripts/create-draft-release.sh
 gh release upload "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
 gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
-# Runs can finish out of order, so "latest" always goes to the highest published run number.
+# Runs can finish out of order, so "latest" always goes to the highest published version.
 PUBLISHED=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName')
-NEWEST=$(printf '%s\n' "$PUBLISHED" "$TAG" | grep -E '^v2\.0\.[0-9]+$' | sort -V | tail -n 1)
+NEWEST=$(printf '%s\n' "$PUBLISHED" "$TAG" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
 gh release edit "$NEWEST" --repo "$GITHUB_REPOSITORY" --latest

@@ -4,6 +4,9 @@ on:
     inputs:
       remote_ws_url:
         type: string
+      version:
+        type: string
+        required: true
     outputs:
       sha256:
         description: 'sha256sum lines for the Windows release files'
@@ -64,7 +67,7 @@ jobs:
           $parts = $repoFull.Split("/")
           $repoOwner = $parts[0]
           $repoName = $parts[1]
-          $ver = "2.0.${{ github.run_number }}"
+          $ver = "${{ inputs.version }}"
           $wsUrl = ([string]$env:REMOTE_WS_URL).Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n')
 
           $cfgPath = "native/windows-dotnet/AppConfig.cs"
@@ -77,7 +80,7 @@ jobs:
 
           $csprojPath = "native/windows-dotnet/DayRhythm.csproj"
           $csproj = Get-Content $csprojPath -Raw
-          $csproj = $csproj.Replace("<Version>1.0.0</Version>", "<Version>$ver</Version>")
+          $csproj = $csproj.Replace("<Version>3.0.0</Version>", "<Version>$ver</Version>")
           Set-Content -Path $csprojPath -Value $csproj -NoNewline
 
       - name: Publish self-contained .NET 10 + WebView2 Windows app
@@ -93,14 +96,14 @@ jobs:
             -c Release `
             -r win-x64 `
             --self-contained true `
-            -p:Version=2.0.${{ github.run_number }} `
+            -p:Version=${{ inputs.version }} `
             -p:NativeRev=$winNativeRev `
             -o native/windows-dotnet/publish-out
 
       - name: Build DayRhythm-Setup.exe (Inno Setup) and DayRhythm-Portable.zip
         shell: pwsh
         run: |
-          $ver = "2.0.${{ github.run_number }}"
+          $ver = "${{ inputs.version }}"
           New-Item -ItemType Directory -Force -Path "release-windows" | Out-Null
 
           Compress-Archive -Path "native/windows-dotnet/publish-out\*" -DestinationPath "release-windows/DayRhythm-Portable.zip" -Force

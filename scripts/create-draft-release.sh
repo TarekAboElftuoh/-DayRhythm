@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-TAG="v2.0.${GITHUB_RUN_NUMBER}"
+TAG="v${APP_VERSION:?}"
 cat <<'EOF' > release-notes.md
 ## إيقاع اليوم | DayRhythm — تحديثات فورية (OTA) + تطبيقات أصلية خفيفة
 
