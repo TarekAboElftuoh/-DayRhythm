@@ -60,7 +60,7 @@ export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
         stacked
         label={
           <div className="flex items-center justify-between gap-2">
-            <span>صوت الكبسولة</span>
+            <span>اختبار الصوت</span>
             <GlassButton
               size="sm"
               aria-label="معاينة الصوت"
@@ -75,7 +75,7 @@ export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
       >
         <PillGroup
           layoutId="overlay-capsule-sound"
-          label="صوت الكبسولة"
+          label="اختبار الصوت"
           options={CAPSULE_SOUND_OPTIONS.map((o) => ({ id: o.key, label: o.label }))}
           value={soundKey}
           onChange={applySoundKey}
