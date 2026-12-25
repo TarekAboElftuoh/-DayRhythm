@@ -25,7 +25,7 @@ function useSyncedApp() {
   });
   const { handleAddMemory, handleDeleteMemory } = useMemoryAndSleepHandlers({ ...wired, handleSelectTab: () => {} });
   const { handleImportBackupJson } = useBackupActions(wired);
-  const { handleToggleComplete } = useScheduleAndTravelHandlers({ 
+  const { handleToggleComplete } = useScheduleAndTravelHandlers({
     ...wired, liveBlocks: [], TRAVEL_STATE_STORAGE_KEY, rebuildOfflineSchedule: () => {},
   });
   const gpsFirstAttemptedRef = useRef(false);
