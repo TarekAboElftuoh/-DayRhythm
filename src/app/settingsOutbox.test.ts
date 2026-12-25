@@ -1,7 +1,8 @@
 /** Deletes must survive a save that merges with the cloud's own list (rebaseOnCloud). */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { MemoryItem } from '../types/dayrhythm';
-import { confirmSettingsWrite, noteKnownSettings, rebaseOnCloud, recordSettingsEdit } from './settingsOutbox';
+import { confirmSettingsWrite, noteKnownSettings, recordSettingsEdit } from './settingsOutbox';
+import { rebaseOnCloud } from './settingsRebase';
 
 const memory = (id: string): MemoryItem => ({ id, category: 'general', ruleText: id, source: 'user' });
 const list = (...ids: string[]) => ({ memories: ids.map(memory) });
@@ -40,4 +41,40 @@ it('still sees a delete of another device\'s item after an older save is confirm
 it('sends no list when nothing here is pending, and the whole list when the cloud has none', () => {
   expect(rebaseOnCloud('u1', list('a'), cloud(100, 'a', 'pc'))).not.toHaveProperty('memories');
   expect(sentIds(rebaseOnCloud('u1', list('a'), {}))).toEqual(['a']);
+});
+
+const profile = (adhanLeadMinutes: number, cupSizeMl: number) => ({ lifeProfile: { adhanLeadMinutes, cupSizeMl } }) as never;
+const change = (at: number, adhan: number, cup: number) => {
+  recordSettingsEdit('u1', profile(adhan, cup), at);
+  noteKnownSettings('u1', profile(adhan, cup));
+};
+
+it('a setting changed back after its first save reached the cloud is written back', () => {
+  noteKnownSettings('u1', profile(10, 250));
+  change(100, 20, 250);
+  change(200, 10, 250);
+  confirmSettingsWrite('u1', profile(20, 250));
+  const cloudNow = { ...(profile(20, 250) as object), updatedAtMs: 100 };
+  expect(rebaseOnCloud('u1', profile(10, 250), cloudNow)).toMatchObject({ lifeProfile: { adhanLeadMinutes: 10 } });
+});
+
+it('sends only the changed setting, stamped newer than the cloud, or nothing when nothing changed', () => {
+  noteKnownSettings('u1', profile(10, 250));
+  const cloudNow = { ...(profile(10, 400) as object), updatedAtMs: 500 };
+  expect(rebaseOnCloud('u1', profile(10, 250), cloudNow)).not.toHaveProperty('lifeProfile');
+  change(100, 20, 250);
+  expect(rebaseOnCloud('u1', profile(20, 250), cloudNow)).toEqual({
+    lifeProfile: { adhanLeadMinutes: 20 }, fieldUpdatedAtMs: { lifeProfile: 501 },
+  });
+});
+
+it('an old confirmation does not turn another device\'s setting into an edit of this one', () => {
+  noteKnownSettings('u1', profile(10, 250));
+  change(100, 20, 250);
+  noteKnownSettings('u1', profile(20, 400));
+  confirmSettingsWrite('u1', profile(20, 250));
+  change(200, 30, 400);
+  const cloudNow = { ...(profile(20, 500) as object), updatedAtMs: 150 };
+  expect(rebaseOnCloud('u1', profile(30, 400), cloudNow)).toMatchObject({ lifeProfile: { adhanLeadMinutes: 30 } });
+  expect(rebaseOnCloud('u1', profile(30, 400), cloudNow)).not.toHaveProperty('lifeProfile.cupSizeMl');
 });

@@ -4,18 +4,18 @@
  */
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
-import { inOrderOf, mergeWater, OUTBOX_FIELDS, readEntries, sameEntry, writeEntries, type Entries, type OutboxField } from './settingsOutboxFields';
+import { mergeWater, OUTBOX_FIELDS, readEntries, sameEntry, writeEntries, type Entries, type OutboxField } from './settingsOutboxFields';
 
 /** `value: null` marks a deleted list item. */
 interface Edit { base: unknown; value: unknown; at: number }
-interface Box { known: Partial<Record<string, Entries>>; edits: Partial<Record<string, Record<string, Edit>>> }
+export interface Box { known: Partial<Record<string, Entries>>; edits: Partial<Record<string, Record<string, Edit>>> }
 
 /** Location follows the device, not the user's last edit. */
-const DEVICE_KEYS = new Set(['currentLat', 'currentLng', 'currentCityName', 'currentTimeZone']);
+export const DEVICE_KEYS = new Set(['currentLat', 'currentLng', 'currentCityName', 'currentTimeZone']);
 export const OUTBOX_KEY_PREFIX = 'dayrhythm_settings_outbox_v1:';
 const storageKey = (uid: string) => OUTBOX_KEY_PREFIX + uid;
 
-function load(uid: string): Box {
+export function load(uid: string): Box {
   try {
     const raw = JSON.parse(localStorage.getItem(storageKey(uid)) ?? 'null') as Box | null;
     if (raw?.known && raw.edits) return raw;
@@ -93,8 +93,8 @@ export function recordSettingsEdit(
       if (value === undefined || DEVICE_KEYS.has(key)) continue;
       const prior = edits[key];
       const base = prior ? prior.base : known?.[key];
-      // A list item changed back stays pending: the first version may already be on its way to the cloud.
-      if (sameEntry(f, value, base) && !(f.kind === 'list' && prior)) delete edits[key];
+      // Changed back: it stays pending, because the first version may already be on its way to the cloud.
+      if (sameEntry(f, value, base) && !((f.kind === 'list' || f.kind === 'profile') && prior)) delete edits[key];
       else if (!prior || !sameEntry(f, value, prior.value)) edits[key] = { base, value, at };
     }
     box.edits[f.name] = edits;
@@ -103,8 +103,8 @@ export function recordSettingsEdit(
   if (changed) save(uid, box);
 }
 
-interface CloudMeta { updatedAtMs?: number; fieldUpdatedAtMs?: Record<string, number> }
-const cloudTime = (f: OutboxField, cloud: object): number => {
+export interface CloudMeta { updatedAtMs?: number; fieldUpdatedAtMs?: Record<string, number> }
+export const cloudTime = (f: OutboxField, cloud: object): number => {
   const meta = cloud as CloudMeta;
   return meta.fieldUpdatedAtMs?.[f.name] ?? meta.updatedAtMs ?? 0;
 };
@@ -113,7 +113,7 @@ const cloudTime = (f: OutboxField, cloud: object): number => {
  * An edit wins while the cloud still holds its starting value, or when it is newer than the cloud's change.
  * A list the cloud lacks entirely is seeded whole from this device instead (accountSeed).
  */
-function winningEdits(box: Box, f: OutboxField, cloud: object): Array<[string, unknown]> {
+export function winningEdits(box: Box, f: OutboxField, cloud: object): Array<[string, unknown]> {
   const current = readEntries(f, cloud);
   if (f.kind === 'list' && !current) return [];
   const cloudAt = cloudTime(f, cloud);
@@ -129,7 +129,7 @@ function winningEdits(box: Box, f: OutboxField, cloud: object): Array<[string, u
   });
 }
 
-function overlay<T extends object>(uid: string, cloud: T, only: readonly OutboxField[]): { data: T; fields: string[] } {
+export function overlay<T extends object>(uid: string, cloud: T, only: readonly OutboxField[]): { data: T; fields: string[] } {
   const box = load(uid);
   const data: Entries = { ...cloud as Entries };
   const fields: string[] = [];
@@ -154,13 +154,13 @@ export function overlaySettingsOutbox<T extends object>(uid: string, cloud: T): 
   return overlay(uid, cloud, OUTBOX_FIELDS);
 }
 
-/** Keeps pending list items and today's fasting choice when another copy of those same fields is applied. */
+/** Keeps pending list items, settings and today's fasting choice when another copy of those same fields is applied. */
 export function keepPendingEdits<T extends object>(uid: string | undefined, remote: T): T {
   if (!uid) return remote;
   const meta = remote as CloudMeta;
   const present = OUTBOX_FIELDS.filter((f) => (remote as Entries)[f.name] !== undefined && (f.kind === 'list' ||
     // A live single-setting message has no time: it is newer than what this device last saw.
-    (f.name === 'fastingOverride' && Boolean(meta.updatedAtMs ?? meta.fieldUpdatedAtMs?.[f.name]))));
+    ((f.kind === 'profile' || f.name === 'fastingOverride') && Boolean(meta.updatedAtMs ?? meta.fieldUpdatedAtMs?.[f.name]))));
   if (!present.length) return remote;
   const { data, fields } = overlay(uid, remote, present);
   return fields.length ? data : remote;
@@ -176,28 +176,6 @@ export function withoutOutboxFields(
     for (const key of f.keys) delete next[key];
   }
   return next as Partial<UserSettingsPayload>;
-}
-
-const isShared = (f: OutboxField): boolean => f.kind === 'list' || f.kind === 'water';
-/** Lists and water are stored whole, so writing them blindly would erase what another device just added. */
-export const hasSharedLists = (batch: object): boolean =>
-  OUTBOX_FIELDS.some((f) => isShared(f) && (batch as Entries)[f.name] !== undefined);
-
-/** A batch about to be written, with its lists and water replaced by the cloud's own plus the pending edits. */
-export function rebaseOnCloud<T extends object>(uid: string, batch: T, cloud: object): T {
-  const shared = OUTBOX_FIELDS.filter((f) => isShared(f) && (batch as Entries)[f.name] !== undefined && readEntries(f, cloud));
-  if (!shared.length) return batch;
-  const { data, fields } = overlay(uid, cloud as Entries, shared);
-  const next: Entries = { ...batch as Entries };
-  const versions: Record<string, number> = { ...(batch as CloudMeta).fieldUpdatedAtMs };
-  for (const key of shared.flatMap((f) => f.keys)) {
-    delete next[key];
-    delete versions[key];
-    if (!fields.includes(key)) continue;
-    next[key] = inOrderOf((batch as Entries)[key], data[key]);
-    versions[key] = (data as CloudMeta).fieldUpdatedAtMs?.[key] ?? 0;
-  }
-  return { ...next, fieldUpdatedAtMs: versions } as unknown as T;
 }
 
 /** Drops edits a server read shows are settled: already in the cloud, or beaten by a newer change. */
@@ -220,8 +198,8 @@ export function confirmSettingsWrite(uid: string, written: object): void {
   for (const f of OUTBOX_FIELDS) {
     const entries = readEntries(f, written);
     if (!entries) continue;
-    // The cloud may hold more items than this batch did: only the confirmed ones change what is known.
-    const known = f.kind === 'list' ? box.known[f.name] : undefined;
+    // The cloud may hold more than this batch did: only the confirmed entries change what is known.
+    const known = f.kind === 'list' || f.kind === 'profile' ? box.known[f.name] : undefined;
     if (known) delete rest[f.name];
     for (const [key, edit] of Object.entries(box.edits[f.name] ?? {})) {
       const settled = f.kind === 'water'
@@ -229,7 +207,7 @@ export function confirmSettingsWrite(uid: string, written: object): void {
         : sameEntry(f, entries[key], edit.value);
       if (!settled) continue;
       delete box.edits[f.name]?.[key];
-      if (known && edit.value === null) delete known[key];
+      if (known && f.kind === 'list' && edit.value === null) delete known[key];
       else if (known) known[key] = edit.value;
     }
   }
