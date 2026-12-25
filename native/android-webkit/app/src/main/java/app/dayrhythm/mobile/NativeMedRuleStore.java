@@ -63,6 +63,9 @@ final class NativeMedRuleStore {
         if (at > store.getLong(key, 0)) store.edit().putLong(key, at).apply();
     }
 
+    static void unmarkTaken(Context context, String occurrence) {
+        prefs(context).edit().remove("fired:key:" + occurrence).commit();
+    }
     // A late tap can change the safe time after the next alarm has already been registered.
     static long safeTime(Context context, String medId, long payload) {
         SharedPreferences store = prefs(context);

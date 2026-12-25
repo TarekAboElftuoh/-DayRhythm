@@ -149,6 +149,7 @@ final class MedicationDose {
 
     /** An undone widget tap: the occurrence may alert again. */
     static void forget(Context context, String key) {
+        NativeMedRuleStore.unmarkTaken(context, key); // before any re-arm, or the alarm is dropped
         JSONObject taken = recent(context);
         if (taken.remove(key) != null) prefs(context).edit().putString(TAKEN, taken.toString()).commit();
     }
