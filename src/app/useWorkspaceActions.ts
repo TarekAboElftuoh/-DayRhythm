@@ -16,7 +16,7 @@ import { workspaceActionCopy as copy } from './workspaceActionCopy';
 import { toastWriteError } from './googleWriteToken';
 import { useDayTaskActionExecutor } from './useDayTaskActionExecutor';
 import { useGoogleQueueFlush } from './useGoogleQueueFlush';
-import { withClientEventIds } from './calendarWriteTransport';
+import { withClientEventIds } from './calendarClientIds';
 import { coalesceCalendarQueue, hasQueuedCalendarTarget, resolveLegacyQueuedTarget } from './coalesceCalendarQueue';
 import { getCalendarAccessToken } from '../services/googleCalendarAuth';
 import {

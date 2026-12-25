@@ -1,6 +1,6 @@
 import type { CalendarActionProposal } from '../types/dayrhythm';
 import type { QueuedGoogleOp } from '../utils/appHelpers/googleActions';
-import { withClientEventIds } from './calendarWriteTransport';
+import { withClientEventIds } from './calendarClientIds';
 
 export interface CalendarQueueOp extends QueuedGoogleOp {
   kind: 'calendar';

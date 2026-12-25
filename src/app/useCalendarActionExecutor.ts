@@ -15,7 +15,7 @@ import { calendarWriteToken } from './googleWriteToken';
 import { computeEventRangeInTimeZone, getDateIsoInTimeZone, parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
 import { completedKey } from '../utils/completedStore';
 import { resolveCalendarActionTargets } from '../utils/appHelpers/googleActions';
-import { sendCalendarWrites, withClientEventIds } from './calendarWriteTransport';
+import { withClientEventIds } from './calendarClientIds';
 import { applyWrittenActions, mergeCreatedEvents, refreshCalendarAfterWrite, withPendingCalendarEdits } from './calendarWriteRefresh';
 import { calendarEventKey } from './coalesceCalendarQueue';
 import { applyOfflineActionsToBlocks } from './applyOfflineActionsHelper';
@@ -112,6 +112,8 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
 
       if (token) {
         try {
+          // Loaded on the first write; a failed load takes the same path as a failed write.
+          const { sendCalendarWrites } = await import('./calendarWriteTransport');
           results = await sendCalendarWrites({
             actions, token, timeZone: p.activeTimeZone, user: p.firebaseUser, clientId: p.clientIdRef.current,
             silent: options?.silent, undoSnapshot: undoSnap, onUnauthorized: p.handleWorkspaceUnauthorized, canWrite: options?.canWrite,

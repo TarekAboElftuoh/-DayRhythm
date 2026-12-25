@@ -15,7 +15,7 @@ import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { normalizeCapsuleSoundKey } from '../components/pip/types';
 import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
-import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt } from '../hooks/medications/storage';
 import { filterDeletedHabits, habitSyncFields } from '../utils/deletedHabits';
@@ -180,6 +180,8 @@ export function useDriveSync(p: UseDriveSyncParams) {
 
       setIsSyncingGoogleDrive(true);
       try {
+        const { saveToGoogleDriveAppData } = await import('../services/googleDriveStorage');
+        if (p.account?.current !== session) return false;
         const ok = await saveToGoogleDriveAppData(token, backup);
         if (ok && p.account?.current === session) {
           setGoogleDriveSynced(true);

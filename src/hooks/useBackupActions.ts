@@ -7,8 +7,7 @@ import type {
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
 import type { OnePlusDeviceSettings, SyncedRhythmPayload } from '../firebase';
-import { recordMedicationRestore, type RestoreMode } from './backupRestoreMerge';
-import { buildRestoreResult, restoreSummaryAr } from './backupRestoreResult';
+import type { RestoreMode } from './backupRestoreMerge';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { dayCupIds } from '../engines/hydration/hydrationDays';
 import { omitUndefined } from '../services/cloudState/saveCloudUserSettings';
@@ -18,9 +17,12 @@ import { CAPSULE_PREFS_STORAGE_KEY, PRE_RESTORE_SNAPSHOT_KEY } from '../utils/ap
 import { addDeletedHabitIds, bumpHabitsUpdatedAt } from '../utils/deletedHabits';
 import { TRAVEL_STATE_STORAGE_KEY } from '../app/coreStorage';
 import { saveCompleted } from '../utils/completedStore';
-import {
-  buildBackupJsonPayload, checkBackupFile, downloadBackupJsonFile, importDayTasksFromBackup,
-} from './backupExportHelper';
+
+// Backup code loads on the first export or restore.
+const loadExportHelper = () => import('./backupExportHelper');
+const loadRestore = () => Promise.all([
+  loadExportHelper(), import('./backupRestoreResult'), import('./backupRestoreMerge'),
+]);
 
 export interface UseBackupActionsParams {
   activeTimeZone: string;
@@ -79,11 +81,13 @@ export function useBackupActions(params: UseBackupActionsParams) {
 
   const handleExportBackupJson = useCallback(async (): Promise<boolean> => {
     const todayIso = getDateIsoInTimeZone(activeTimeZone);
-    const ok = await downloadBackupJsonFile({
-      todayIso, lifeProfile, medications, memories, creativeActivities, habits,
-      hydrationHistory, streaks, deviceSettings, selectedLogoId, capsulePrefs,
-      travelState, completedOverrides, pomodoro,
-    });
+    const ok = await loadExportHelper()
+      .then(({ downloadBackupJsonFile }) => downloadBackupJsonFile({
+        todayIso, lifeProfile, medications, memories, creativeActivities, habits,
+        hydrationHistory, streaks, deviceSettings, selectedLogoId, capsulePrefs,
+        travelState, completedOverrides, pomodoro,
+      }))
+      .catch(() => false);
     showToast(
       ok
         ? `💾 تم تنزيل النسخة الاحتياطية ✓`
@@ -100,6 +104,11 @@ export function useBackupActions(params: UseBackupActionsParams) {
   const handleImportBackupJson = useCallback(
     async (rawText: string, mode: RestoreMode = 'merge'): Promise<{ ok: boolean; summaryAr: string }> => {
       try {
+        const [
+          { buildBackupJsonPayload, checkBackupFile, importDayTasksFromBackup },
+          { buildRestoreResult, restoreSummaryAr },
+          { recordMedicationRestore },
+        ] = await loadRestore();
         const file = checkBackupFile(rawText);
         if (!file.ok) return { ok: false, summaryAr: file.reasonAr };
         const parsed = file.payload;

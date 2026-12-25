@@ -37,6 +37,9 @@ jobs:
       - name: TypeScript type check
         run: pnpm exec tsc --noEmit
 
+      - name: Server and broker type check
+        run: pnpm run typecheck:all
+
       - name: ESLint
         run: pnpm run lint:eslint
 

@@ -17,16 +17,6 @@ interface CalendarWriteRequest {
   onWriteAttempt?: () => void;
 }
 
-/**
- * Gives every create its Google id before the first attempt. A retry after a lost reply then hits the same
- * event (409) instead of adding a second one. Dashless hex is valid base32hex, as events.insert requires.
- */
-export function withClientEventIds(actions: CalendarActionProposal[]): CalendarActionProposal[] {
-  return actions.map((a) => a.operation === 'create' && !a.clientEventId
-    ? { ...a, clientEventId: crypto.randomUUID().replace(/-/g, '') }
-    : a);
-}
-
 async function sendViaBackend(req: CalendarWriteRequest): Promise<CalendarExecutionResult[] | null> {
   try {
     const firebaseIdToken = await getFirebaseIdToken();

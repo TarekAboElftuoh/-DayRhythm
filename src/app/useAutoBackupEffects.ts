@@ -21,7 +21,7 @@ import type { AppSyncSettings, OnePlusDeviceSettings, SyncedRhythmPayload } from
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import type { TasksVaultPayload } from '../types/appTypes';
 import { getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
-import { saveToGoogleDriveAppData, type FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 import { getSavedCloudApiUrl } from '../services/api/transport';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { loadMedicationsUpdatedAt, medSyncFields } from '../hooks/medications/storage';
@@ -86,6 +86,9 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
       if (!canWrite()) return;
       const token = await getOrRefreshCalendarAccessToken();
       if (!token || !canWrite()) return;
+      // The next change retries if the chunk cannot load.
+      const drive = await import('../services/googleDriveStorage').catch(() => null);
+      if (!drive || !canWrite()) return;
       const backup: FullDayRhythmCloudBackup & {
         schemaVersion: number;
         quietUntilTs?: number | null;
@@ -125,7 +128,7 @@ export function useAutoBackupEffects(p: UseAutoBackupEffectsParams): void {
       if (p.isSavingGoogleDriveRef.current) return;
       p.isSavingGoogleDriveRef.current = true;
       try {
-        const ok = await saveToGoogleDriveAppData(token, backup);
+        const ok = await drive.saveToGoogleDriveAppData(token, backup);
         if (ok && p.account.current === session) p.setGoogleDriveSynced(true);
       } finally {
         p.isSavingGoogleDriveRef.current = false;

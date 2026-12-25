@@ -1,6 +1,7 @@
 import { doc, FieldPath, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../../firebase/core';
 import { toCloudPayload } from '../../utils/localOnlyPrefs';
+import { reportProfilePayloadSize } from './profileSizeTelemetry';
 import type { UserSettingsPayload } from './types';
 
 export const CLOUD_WRITE_TIMEOUT_MS = 10_000;
@@ -48,9 +49,10 @@ export async function saveCloudUserSettings(
 ): Promise<boolean> {
   if (!uid || isBrowserOffline()) return false;
   try {
+    const fields = { ...toCloudPayload(omitUndefined(patch)), updatedAtMs: Date.now() };
+    reportProfilePayloadSize(fields);
     const payload = {
-      ...toCloudPayload(omitUndefined(patch)),
-      updatedAtMs: Date.now(),
+      ...fields,
       updatedAt: serverTimestamp(),
     };
     const ref = doc(db, 'users', uid, 'settings', 'profile');

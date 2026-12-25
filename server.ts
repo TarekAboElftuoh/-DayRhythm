@@ -1,7 +1,6 @@
 import express from 'express';
 import http from 'http';
 import path from 'path';
-import { createServer as createViteServer } from 'vite';
 import { PORT, corsMiddleware } from './server/config';
 import { attachWebSocketServer, syncRooms } from './server/socketHandler';
 import { registerGeminiRoutes } from './server/geminiRoutes';
@@ -39,6 +38,8 @@ async function startServer() {
   attachWebSocketServer(httpServer, chatBridge);
 
   if (process.env.NODE_ENV !== 'production') {
+    // Dev only: vite is a devDependency, so production must not load it.
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
