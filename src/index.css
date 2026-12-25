@@ -113,9 +113,9 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Dialog titles, notes and details are content; controls and drag surfaces keep the body's none. */
-  input, textarea, [contenteditable="true"],
-  [aria-modal="true"] :is(h2, p):not(:is(button, [role="button"], label) *) {
+  input,
+  textarea,
+  [contenteditable="true"] {
     user-select: text;
     -webkit-user-select: text;
     -webkit-touch-callout: default;

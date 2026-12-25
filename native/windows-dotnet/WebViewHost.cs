@@ -28,7 +28,9 @@ namespace DayRhythm
             {
                 Dock = DockStyle.Fill,
                 DefaultBackgroundColor = Color.FromArgb(7, 10, 15),
+                TabStop = false,
             };
+            _webView.KeyDown += (_, e) => { if (e.KeyCode == Keys.Tab) { e.Handled = true; e.SuppressKeyPress = true; } };
             Controls.Add(_webView);
         }
 
@@ -116,7 +118,7 @@ namespace DayRhythm
                 PushScreenShieldStatusToWeb();
                 PublishWindowsInteractions();
             };
-            await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;");
+            await _webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.__DAYRHYTHM_BORDERLESS__ = true;window.addEventListener('keydown',function(e){if(!e.isComposing&&e.key==='Tab'){e.preventDefault();e.stopPropagation();}},true);");
             if (!CanDispatchUi || view != _webView) return;
             _webViewEnv = env;
             if (trial == null) view.CoreWebView2.Navigate(VirtualAppUrl);

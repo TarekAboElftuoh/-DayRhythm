@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, LoaderCircle, RefreshCw, X } from 'lucide-react';
+import React, { useLayoutEffect } from 'react';
+import { ExternalLink, LoaderCircle, RefreshCw } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import type {
   AppLanguage,
@@ -27,32 +27,6 @@ const StreamedText: React.FC<{ onGrow: () => void }> = ({ onGrow }) => {
   const text = useStreamedText();
   useLayoutEffect(onGrow, [text, onGrow]);
   return cleanDisplayMessageText(text);
-};
-
-const COPY_STATES = { idle: [Copy, ''], copied: [Check, 'تم النسخ'], failed: [X, 'تعذر النسخ'] } as const;
-
-/** Mounted but hidden while the reply streams, so finishing never moves the text. */
-export const CopyReplyButton: React.FC<{ text: string; streaming: boolean }> = ({ text, streaming }) => {
-  const [status, setStatus] = useState<keyof typeof COPY_STATES>('idle');
-  const [Icon, note] = COPY_STATES[status];
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(cleanDisplayMessageText(text));
-      setStatus('copied');
-    } catch {
-      setStatus('failed');
-    }
-    setTimeout(() => setStatus('idle'), 2000);
-  };
-  return (
-    <button
-      type="button" aria-label="نسخ الرد" disabled={streaming} onClick={() => void copy()}
-      className="dr-press -my-2 -me-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:cursor-default disabled:opacity-0"
-    >
-      <Icon strokeWidth={1.75} className={`size-4 ${status === 'copied' ? 'text-[var(--dr-success)]' : ''}`} aria-hidden="true" />
-      <span role="status" className="sr-only">{note}</span>
-    </button>
-  );
 };
 
 export const ChatMessageList: React.FC<ChatEmptyStateProps & {
@@ -125,17 +99,16 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
                 )}
               </span>
               {m.createdAtIso && (
-                <span className="font-mono-tabular ms-auto">
+                <span className="font-mono-tabular">
                   <TimeText value={formatIsoTo12h(m.createdAtIso, language, {
                       includeDate: false,
                       timeZone: activeLocation.timeZone || lifeProfile.currentTimeZone || DEFAULT_TZ,
                     })} />
                 </span>
               )}
-              {m.role === 'model' && !m.error && m.id !== 'welcome-1' && <CopyReplyButton text={m.text} streaming={isStreamingThis} />}
             </div>
 
-            <div className="select-text whitespace-pre-wrap break-words">
+            <div className="whitespace-pre-wrap break-words">
               {isLive && isStreamingThis ? <StreamedText onGrow={onStreamGrow} /> : cleanDisplayMessageText(m.text)}
               {isStreamingThis && (
                 <span className="inline-block w-1.5 h-3.5 align-middle me-1 bg-[var(--dr-aqua)] animate-pulse" aria-hidden="true" />
