@@ -107,8 +107,12 @@ final class NativeMedRuleStore {
             items.add(item);
             slots.add(slot(item));
         }
-        List<MedRulePlan.Planned> added = MedRulePlan.missing(slots,
-                MedRulePlan.plan(rules.meds(), rules.fasting(), covered, zone, nowMs));
+        List<MedRulePlan.Planned> planned = MedRulePlan.plan(rules.meds(), rules.fasting(), covered, zone, nowMs);
+        Set<String> ahead = new HashSet<>();
+        for (MedRulePlan.Slot slot : slots) if (slot.at() > nowMs) ahead.add(slot.medId());
+        for (MedRulePlan.Planned dose : planned) ahead.add(dose.medId());
+        planned.addAll(MedRulePlan.afterGap(rules.meds(), rules.fasting(), covered, zone, nowMs, ahead));
+        List<MedRulePlan.Planned> added = MedRulePlan.missing(slots, planned);
         if (added.isEmpty()) return null;
         for (MedRulePlan.Planned dose : added) {
             JSONObject item = item(dose, rules.snooze());

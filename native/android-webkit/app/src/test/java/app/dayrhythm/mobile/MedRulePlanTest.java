@@ -78,6 +78,28 @@ public class MedRulePlanTest {
         assertEquals(3, plan(rule(true, Set.of(), null, null, WED.plusDays(5), nine), LONG_AGO, now).size());
     }
 
+    private static List<MedRulePlan.Planned> gap(MedRulePlan.Rule rule, Set<LocalDate> fasting, Set<String> ahead) {
+        return MedRulePlan.afterGap(List.of(rule), fasting, WED.plusDays(7), CAIRO, at(WED, "08:00", CAIRO), ahead);
+    }
+
+    @Test
+    public void aGapLongerThanAWeekStillArmsTheNextDueDate() {
+        MedRulePlan.Dose nine = dose("09:00", 540);
+        MedRulePlan.Rule paused = rule(true, Set.of(), null, null, WED.plusDays(20), nine, dose("21:00", 1260));
+        List<MedRulePlan.Planned> next = gap(paused, Set.of(), Set.of());
+        assertEquals(2, next.size());
+        assertEquals("med_" + WED.plusDays(20) + "_m_09:00", next.get(0).id());
+        assertTrue(gap(paused, Set.of(), Set.of("m")).isEmpty());
+
+        Set<LocalDate> ramadan = new java.util.HashSet<>();
+        for (int day = 0; day < 29; day++) ramadan.add(WED.plusDays(day));
+        MedRulePlan.Rule skipped = new MedRulePlan.Rule("m", "", "", true, Set.of(), null, null, null, List.of(nine), List.of());
+        assertEquals(at(WED.plusDays(29), "09:00", CAIRO), gap(skipped, ramadan, Set.of()).get(0).at());
+
+        assertTrue(gap(rule(true, Set.of(), null, WED.plusDays(3), null, nine), Set.of(), Set.of()).isEmpty());
+        assertTrue(gap(rule(true, Set.of(), WED.plusDays(90), null, null, nine), Set.of(), Set.of()).isEmpty());
+    }
+
     @Test
     public void fastingDatesUseTheShiftedDoses() {
         List<MedRulePlan.Planned> doses = MedRulePlan.plan(List.of(rule(true, Set.of(), null, null, null, dose("12:00", 720))),
@@ -116,9 +138,12 @@ public class MedRulePlanTest {
                 new MedRulePlan.Slot("water_1", "", false, now + 1),
                 new MedRulePlan.Slot("med_next", "m", true, now + 9_000_000),
                 new MedRulePlan.Slot("med_fired", "m", true, now - 60_000),
-                new MedRulePlan.Slot("med_old", "m", true, now - 3L * 86_400_000));
+                new MedRulePlan.Slot("med_old", "m", true, now - 3L * 86_400_000),
+                new MedRulePlan.Slot("water_ringing", "", false, now - 30_000),
+                new MedRulePlan.Slot("water_done", "", false, now - 9_000_000));
         assertEquals(Set.of(1, 2), MedRulePlan.keep(slots, now, 2));
-        assertEquals(Set.of(0, 1, 2), MedRulePlan.keep(slots, now, 120));
+        assertEquals(Set.of(1, 2, 4), MedRulePlan.keep(slots, now, 3));
+        assertEquals(Set.of(0, 1, 2, 4, 5), MedRulePlan.keep(slots, now, 120));
     }
 
     @Test

@@ -14,6 +14,10 @@ import java.util.Set;
 final class MedRulePlan {
     static final int HORIZON_DAYS = 7;
     static final String DATE = "{date}";
+    /** Matches the fasting dates the page names ahead. */
+    private static final int LOOK_AHEAD_DAYS = 60;
+    /** An alert may still be ringing or snoozed this long after it fired. */
+    private static final long RINGING_MS = 60L * 60_000;
     private static final long LATE_MS = 1_000L;
     /** Fired doses stay long enough that a sibling dose never looks superseded while they still ring. */
     private static final long KEEP_FIRED_MS = 48L * 60 * 60_000;
@@ -43,18 +47,45 @@ final class MedRulePlan {
     static List<Planned> plan(List<Rule> rules, Set<LocalDate> fasting, LocalDate coveredThrough, ZoneId zone, long nowMs) {
         List<Planned> out = new ArrayList<>();
         LocalDate today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate();
-        LocalDate first = coveredThrough.isBefore(today) ? today : coveredThrough.plusDays(1);
-        for (LocalDate date = first; !date.isAfter(today.plusDays(HORIZON_DAYS)); date = date.plusDays(1)) {
-            for (Rule rule : rules) {
-                if (!rule.dueOn(date)) continue;
-                for (Dose dose : fasting.contains(date) ? rule.fastDoses() : rule.doses()) {
-                    long at = date.atTime(dose.time()).atZone(zone).toInstant().toEpochMilli();
-                    if (at <= nowMs + LATE_MS) continue;
-                    out.add(new Planned(dose.idTemplate().replace(DATE, date.toString()),
-                            dose.keyTemplate().replace(DATE, date.toString()), rule.medId(), rule.title(),
-                            dose.body(), dose.doseTime24(), dose.muted(), at));
-                }
+        for (LocalDate date = first(coveredThrough, today); !date.isAfter(today.plusDays(HORIZON_DAYS)); date = date.plusDays(1)) {
+            for (Rule rule : rules) out.addAll(dosesOn(rule, fasting, date, zone, nowMs));
+        }
+        return out;
+    }
+
+    /**
+     * The next due date of every medicine with nothing ahead (paused, not started, or skipped through a long
+     * fast). Only a fired alarm renews the rest, so a gap longer than a week would otherwise end the chain.
+     */
+    static List<Planned> afterGap(List<Rule> rules, Set<LocalDate> fasting, LocalDate coveredThrough, ZoneId zone,
+            long nowMs, Set<String> medsAhead) {
+        List<Planned> out = new ArrayList<>();
+        LocalDate today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate();
+        for (Rule rule : rules) {
+            if (medsAhead.contains(rule.medId())) continue;
+            List<Planned> next = List.of();
+            for (LocalDate date = first(coveredThrough, today); next.isEmpty()
+                    && !date.isAfter(today.plusDays(LOOK_AHEAD_DAYS)); date = date.plusDays(1)) {
+                next = dosesOn(rule, fasting, date, zone, nowMs);
             }
+            out.addAll(next);
+        }
+        return out;
+    }
+
+    private static LocalDate first(LocalDate coveredThrough, LocalDate today) {
+        return coveredThrough.isBefore(today) ? today : coveredThrough.plusDays(1);
+    }
+
+    private static List<Planned> dosesOn(Rule rule, Set<LocalDate> fasting, LocalDate date, ZoneId zone, long nowMs) {
+        List<Planned> out = new ArrayList<>();
+        if (!rule.dueOn(date)) return out;
+        for (Dose dose : fasting.contains(date) ? rule.fastDoses() : rule.doses()) {
+            long at = date.atTime(dose.time()).atZone(zone).toInstant().toEpochMilli();
+            if (at <= nowMs + LATE_MS) continue;
+            out.add(new Planned(dose.idTemplate().replace(DATE, date.toString()),
+                    dose.keyTemplate().replace(DATE, date.toString()), rule.medId(), rule.title(),
+                    dose.body(), dose.doseTime24(), dose.muted(), at));
         }
         return out;
     }
@@ -91,6 +122,8 @@ final class MedRulePlan {
         boolean ahead = slot.at() > nowMs;
         if (slot.medication()) return ahead ? 0 : 1;
         if (slot.id().startsWith("renewal_") && ahead) return 1;
+        // Dropping a fired alarm from the schedule closes its alert.
+        if (!ahead && slot.at() > nowMs - RINGING_MS) return 1;
         return ahead ? 2 : 3;
     }
 
