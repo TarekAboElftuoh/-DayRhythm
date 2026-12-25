@@ -12,7 +12,8 @@ interface Box { known: Partial<Record<string, Entries>>; edits: Partial<Record<s
 
 /** Location follows the device, not the user's last edit. */
 const DEVICE_KEYS = new Set(['currentLat', 'currentLng', 'currentCityName', 'currentTimeZone']);
-const storageKey = (uid: string) => `dayrhythm_settings_outbox_v1:${uid}`;
+export const OUTBOX_KEY_PREFIX = 'dayrhythm_settings_outbox_v1:';
+const storageKey = (uid: string) => OUTBOX_KEY_PREFIX + uid;
 
 function load(uid: string): Box {
   try {

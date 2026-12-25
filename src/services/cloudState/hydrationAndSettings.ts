@@ -222,9 +222,9 @@ export function enqueueCloudSettingsSave(
   return saved;
 }
 
-/** Flush every pending settings batch (tab hidden / pagehide / uid change). */
-function flushAllCloudSettingsSaves(): Promise<unknown> {
-  return Promise.all([...settingsQueues.values()].map((q) => q.flush()));
+/** Flush every pending settings batch (tab hidden / pagehide / sign-out). False when something is still unsaved. */
+export async function flushAllCloudSettingsSaves(): Promise<boolean> {
+  return (await Promise.all([...settingsQueues.values()].map((q) => q.flush()))).every(Boolean);
 }
 
 if (typeof window !== 'undefined') {
