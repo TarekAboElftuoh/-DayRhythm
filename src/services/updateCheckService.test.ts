@@ -12,6 +12,8 @@ describe('updateCheckService', () => {
     expect(compareSemver('2.0.126', 'v2.0.126')).toBe(0);
     expect(compareSemver('v2.0.125', 'v2.0.126')).toBe(-1);
     expect(compareSemver('v2.1.0', 'v2.0.999')).toBe(1);
+    expect(compareSemver('v3.0.0', 'v2.0.1092')).toBe(1);
+    expect(compareSemver('v3.0.1', 'v3.0.0')).toBe(1);
     expect(isNewerVersion('v2.0.127', 'v2.0.126')).toBe(true);
     expect(isNewerVersion('v2.0.126', 'v2.0.126')).toBe(false);
   });

@@ -182,7 +182,7 @@ export interface SettingsSnapshotContext {
 export const APP_VERSION =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_APP_VERSION)
     ? String(import.meta.env.VITE_APP_VERSION)
-    : 'v2.0.126';
+    : 'v3.0.0';
 
 
 
