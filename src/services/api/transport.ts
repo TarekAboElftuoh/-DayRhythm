@@ -68,10 +68,28 @@ export function selectBrokerAccount(uid: string | null): void {
 }
 export const DEFAULT_SPIRC_BROKER_URL = 'https://dayrhythm-spirc-broker.tarek13us.workers.dev';
 
+/** Only the DayRhythm account's own workers. A bare `*.workers.dev` is open to anyone, so it is not trusted. */
+const TRUSTED_BROKER_HOST_SUFFIX = '.tarek13us.workers.dev';
+const LOCAL_DEV_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+export function isTrustedCloudApiUrl(raw: string): boolean {
+  try {
+    const url = new URL(raw);
+    if (url.username || url.password) return false;
+    if (import.meta.env.DEV && LOCAL_DEV_HOSTS.includes(url.hostname)) {
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    }
+    return url.protocol === 'https:' && url.hostname.endsWith(TRUSTED_BROKER_HOST_SUFFIX);
+  } catch {
+    return false;
+  }
+}
+
+/** Device-only. Checked on every read, so a URL stored by an older sync is ignored too. */
 export function getSavedCloudApiUrl(): string {
   try {
-    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(brokerKey()) : null;
-    if (saved && saved.trim()) return saved.trim();
+    const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(brokerKey())?.trim() : '';
+    if (saved && isTrustedCloudApiUrl(saved)) return saved.replace(/\/+$/, '');
   } catch {
     // ignore storage errors
   }
@@ -85,19 +103,6 @@ export function subscribeBrokerUrl(onChange: () => void): () => void {
     window.removeEventListener('dayrhythm:broker-url', onChange);
     window.removeEventListener('storage', onChange);
   };
-}
-
-export function syncSavedCloudApiUrlFromRemote(remoteUrl?: string): void {
-  if (!remoteUrl || !remoteUrl.trim()) return;
-  try {
-    const url = remoteUrl.trim().replace(/\/+$/, '');
-    if (typeof localStorage !== 'undefined' && getSavedCloudApiUrl() !== url) {
-      localStorage.setItem(brokerKey(), url);
-      window.dispatchEvent(new Event('dayrhythm:broker-url'));
-    }
-  } catch {
-    // ignore
-  }
 }
 
 export interface ApiJsonResult<T = Record<string, unknown>> {

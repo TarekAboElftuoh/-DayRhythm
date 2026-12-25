@@ -63,8 +63,6 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
   useEffect(() => {
     if (!p.authUser || p.needsAuth) return;
     const handleOnlineReconnect = () => {
-      p.gmailRetryAttemptRef.current = 0;
-      p.clearGmailRetryTimers();
       if (!getCalendarAccessToken() && !canRenewSilently(p.authUser?.uid)) return;
       void p.refreshWorkspace(undefined, { forceGmail: false });
     };
@@ -73,5 +71,5 @@ export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
       window.removeEventListener('online', handleOnlineReconnect);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.authUser, p.needsAuth, p.googleLinkState, p.refreshWorkspace, p.clearGmailRetryTimers]);
+  }, [p.authUser, p.needsAuth, p.googleLinkState, p.refreshWorkspace]);
 }

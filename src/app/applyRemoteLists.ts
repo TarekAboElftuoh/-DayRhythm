@@ -7,7 +7,6 @@ import { applyRemoteMeds } from './applyRemoteMeds';
 import { DEFAULT_TZ, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { applyRemoteHabits } from './applyRemoteHabits';
 import { applyRemoteHydration } from '../engines/hydration/hydrationRemoteDays';
-import { syncSavedCloudApiUrlFromRemote } from '../services/api/transport';
 import { getLast7DayLabels } from '../utils/appHelpers/hydration';
 import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
 import { normalizeCapsuleSoundKey } from '../components/pip/types';
@@ -114,9 +113,6 @@ export function applyRemoteListsAndHydration(
       ) {
         ctx.capsulePrefsRef.current = nextCaps;
         ctx.setCapsulePrefs(nextCaps);
-      }
-      if (cleanUi.cloudApiUrl) {
-        syncSavedCloudApiUrlFromRemote(cleanUi.cloudApiUrl);
       }
       const timelinePatch: TimelinePrefsPatch = {};
       if (cleanUi.timelineView) {

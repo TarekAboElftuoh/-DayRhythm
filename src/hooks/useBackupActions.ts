@@ -103,6 +103,8 @@ export function useBackupActions(params: UseBackupActionsParams) {
         const file = checkBackupFile(rawText);
         if (!file.ok) return { ok: false, summaryAr: file.reasonAr };
         const parsed = file.payload;
+        // A backup file must never choose where this device syncs.
+        if (parsed.uiPrefs) delete (parsed.uiPrefs as Partial<UiPrefs>).cloudApiUrl;
         const local = {
           activeTimeZone, lifeProfile, deviceSettings, medications, memories, creativeActivities, habits,
           hydrationHistory, streaks, travelState, completedOverrides, selectedLogoId, capsulePrefs,

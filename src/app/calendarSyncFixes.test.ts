@@ -115,11 +115,11 @@ describe('calendar sync verified fixes', () => {
     mocks.getToken.mockReturnValue('fresh-tok');
     const fetchEvents = vi.fn(async () => {});
     const { handleRefreshWorkspaceToken } = useWorkspaceRefresh({
-      authUser: fakeUser, needsAuth: false, gmailNeedsReauthRef: { current: false }, lastGmailAutoScanMsRef: { current: 0 },
+      authUser: fakeUser, needsAuth: false,
       setGmailError: vi.fn(), setGmailNeedsReauth: vi.fn(), setAuthUser: vi.fn(), setNeedsAuth: vi.fn(),
       setGoogleLinkState: (n) => { linkState = (typeof n === 'function' ? n(linkState) : n) as 'online' | 'unlinked'; },
       onWorkspaceOnline: () => { linkState = 'online'; }, setIsRefreshingWorkspaceToken: vi.fn(),
-      fetchCalendarEvents: fetchEvents, fetchGmailDigest: vi.fn(async () => {}), showToast,
+      fetchCalendarEvents: fetchEvents, showToast,
     });
 
     await handleRefreshWorkspaceToken();

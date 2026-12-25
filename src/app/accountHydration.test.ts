@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AccountHydration, transitionAccount, type AccountHydrationRef } from './accountHydration';
-import { getSavedCloudApiUrl, subscribeBrokerUrl, syncSavedCloudApiUrlFromRemote } from '../services/api/transport';
+import { getSavedCloudApiUrl, subscribeBrokerUrl } from '../services/api/transport';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -91,9 +91,10 @@ describe('account hydration', () => {
       const next = getSavedCloudApiUrl();
       if (next !== url) connect(url = next);
     });
-    syncSavedCloudApiUrlFromRemote('https://custom.example/');
+    localStorage.setItem('dayrhythm_cloud_api_url', 'https://custom.tarek13us.workers.dev/');
+    window.dispatchEvent(new Event('dayrhythm:broker-url'));
     expect(connect).toHaveBeenCalledTimes(2);
-    expect(connect).toHaveBeenLastCalledWith('https://custom.example');
+    expect(connect).toHaveBeenLastCalledWith('https://custom.tarek13us.workers.dev');
     session.applyBaseline({}, apply);
     expect(apply).not.toHaveBeenCalled();
     unsubscribe();

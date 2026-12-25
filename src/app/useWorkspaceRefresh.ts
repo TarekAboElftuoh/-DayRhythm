@@ -8,8 +8,6 @@ import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
 export interface UseWorkspaceRefreshParams {
   authUser: User | null;
   needsAuth: boolean;
-  gmailNeedsReauthRef: React.MutableRefObject<boolean>;
-  lastGmailAutoScanMsRef: React.MutableRefObject<number>;
   setGmailError: React.Dispatch<React.SetStateAction<string>>;
   setGmailNeedsReauth: React.Dispatch<React.SetStateAction<boolean>>;
   setAuthUser: React.Dispatch<React.SetStateAction<User | null>>;
@@ -18,14 +16,13 @@ export interface UseWorkspaceRefreshParams {
   onWorkspaceOnline: (syncedAtIso?: string) => void;
   setIsRefreshingWorkspaceToken: React.Dispatch<React.SetStateAction<boolean>>;
   fetchCalendarEvents: (tokenOverride?: string) => Promise<void>;
-  fetchGmailDigest: (tokenOverride?: string, options?: { silent?: boolean }) => Promise<void>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
 export function useWorkspaceRefresh({
-  authUser, needsAuth, gmailNeedsReauthRef, lastGmailAutoScanMsRef, setGmailError, setGmailNeedsReauth,
+  authUser, needsAuth, setGmailError, setGmailNeedsReauth,
   setAuthUser, setNeedsAuth, setGoogleLinkState, onWorkspaceOnline, setIsRefreshingWorkspaceToken,
-  fetchCalendarEvents, fetchGmailDigest, showToast,
+  fetchCalendarEvents, showToast,
 }: UseWorkspaceRefreshParams) {
   const refreshWorkspace = useCallback(
     async (tokenOverride?: string, options?: { forceGmail?: boolean }) => {

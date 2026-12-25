@@ -119,7 +119,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       .slice(0, 35)
       .map((e) => ({
         id: e.id, calendarId: e.calendarId, calendarTitle: e.calendarTitle,
-        summary: e.summary, description: e.description, location: e.location, start: e.start, end: e.end,
+        summary: e.summary, location: e.location, start: e.start, end: e.end,
       })),
     tasks: wireTasks,
     medications: medications.map((m) => ({
@@ -127,7 +127,7 @@ export async function sendChatTurn(args: SendChatTurnArgs): Promise<void> {
       fastingPolicy: m.fastingPolicy, doseNote: m.doseNote, takenToday: m.takenDateKey === todayLocalIso,
       takenDosesToday: m.takenDateKey === todayLocalIso ? m.takenDosesToday ?? [] : [],
       courseEndDate: realCourseEnd(m), remainingDoses: m.remainingDoses, totalDoses: m.totalDoses,
-      refillAlertDays: m.refillAlertDays ?? 3, takenDates: m.takenDates ?? [],
+      refillAlertDays: m.refillAlertDays ?? 3,
     })),
     settingsSnapshot: currentSettingsSnapshot ?? {
       lifeProfile,

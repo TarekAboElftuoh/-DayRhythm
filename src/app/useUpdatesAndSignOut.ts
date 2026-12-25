@@ -37,9 +37,7 @@ export interface UseUpdatesAndSignOutParams {
   hasHydratedCloudChatRef: React.MutableRefObject<boolean>;
   syncedChatTextByIdRef: React.MutableRefObject<Map<string, string>>;
   cloudChatIdsRef: React.MutableRefObject<Set<string>>;
-  lastGmailAutoScanMsRef: React.MutableRefObject<number>;
   gpsFirstAttemptedRef: React.MutableRefObject<boolean>;
-  gmailRetryAttemptRef: React.MutableRefObject<number>;
   setIsCheckingUpdates: React.Dispatch<React.SetStateAction<boolean>>;
   setAvailableUpdate: React.Dispatch<React.SetStateAction<UpdateCheckResult | null>>;
   setIsLoggingIn: React.Dispatch<React.SetStateAction<boolean>>;
@@ -53,7 +51,6 @@ export interface UseUpdatesAndSignOutParams {
   setCalendarEvents: React.Dispatch<React.SetStateAction<GoogleCalendarEventItem[]>>;
   setGmailDigest: React.Dispatch<React.SetStateAction<GmailDigestItem[]>>;
   setGmailScannedCount: React.Dispatch<React.SetStateAction<number>>;
-  setGmailLastSyncedIso: React.Dispatch<React.SetStateAction<string>>;
   setGmailError: React.Dispatch<React.SetStateAction<string>>;
   setGmailNeedsReauth: React.Dispatch<React.SetStateAction<boolean>>;
   setMedications: React.Dispatch<React.SetStateAction<MedicationItem[]>>;
@@ -71,7 +68,6 @@ export interface UseUpdatesAndSignOutParams {
   setStreaks: React.Dispatch<React.SetStateAction<DualStreaks>>;
   setHydrationHistory: React.Dispatch<React.SetStateAction<HydrationDayLog[]>>;
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
-  clearGmailRetryTimers: () => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
@@ -140,20 +136,16 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
     p.hasHydratedCloudChatRef.current = false;
     p.syncedChatTextByIdRef.current.clear();
     p.cloudChatIdsRef.current.clear();
-    p.lastGmailAutoScanMsRef.current = 0;
     p.gpsFirstAttemptedRef.current = false;
     p.setLocationResolutionState('idle');
     p.setAuthUser(null);
     p.setNeedsAuth(true);
     p.setGoogleLinkState('online');
     p.setGoogleLastSyncedIso('');
-    p.clearGmailRetryTimers();
-    p.gmailRetryAttemptRef.current = 0;
     p.setCalendarList([]);
     p.setCalendarEvents([]);
     p.setGmailDigest([]);
     p.setGmailScannedCount(0);
-    p.setGmailLastSyncedIso('');
     p.setGmailError('');
     p.setGmailNeedsReauth(false);
     p.setMedications(DEFAULT_MEDICATIONS);
@@ -173,7 +165,7 @@ export function useUpdatesAndSignOut(p: UseUpdatesAndSignOutParams) {
     p.setHydrationHistory(buildInitialHydrationHistory(10, p.activeTimeZone));
     p.showToast('تم تسجيل الخروج ومسح بياناتك من هذا الجهاز ✓', 'success');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.activeTimeZone, p.showToast, p.clearGmailRetryTimers]);
+  }, [p.activeTimeZone, p.showToast]);
 
   return { handleCheckAppUpdates, handleGoogleSignIn, handleGoogleSignOut };
 }

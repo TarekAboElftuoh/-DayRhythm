@@ -26,8 +26,6 @@ export interface UseAuthAndWorkspaceInitParams {
   googleLinkState: GoogleLinkState;
   gmailNeedsReauth: boolean;
   hasHydratedGoogleDriveRef: React.MutableRefObject<boolean>;
-  gmailRetryAttemptRef: React.MutableRefObject<number>;
-  lastGmailAutoScanMsRef: React.MutableRefObject<number>;
   hasHydratedRemoteRef: React.MutableRefObject<boolean>;
   hasHydratedCloudChatRef: React.MutableRefObject<boolean>;
   syncedChatTextByIdRef: React.MutableRefObject<Map<string, string>>;
@@ -43,7 +41,6 @@ export interface UseAuthAndWorkspaceInitParams {
   setCalendarEvents: React.Dispatch<React.SetStateAction<GoogleCalendarEventItem[]>>;
   setGmailDigest: React.Dispatch<React.SetStateAction<GmailDigestItem[]>>;
   setGmailScannedCount: React.Dispatch<React.SetStateAction<number>>;
-  setGmailLastSyncedIso: React.Dispatch<React.SetStateAction<string>>;
   setFirebaseUser: React.Dispatch<React.SetStateAction<User | null>>;
   setFirestoreReady: React.Dispatch<React.SetStateAction<boolean>>;
   setFirestoreSynced: React.Dispatch<React.SetStateAction<boolean>>;
@@ -58,8 +55,6 @@ export interface UseAuthAndWorkspaceInitParams {
   setSilentNotifications: React.Dispatch<React.SetStateAction<SilentNotificationItem[]>>;
   hydrateGoogleDriveOnce: (token?: string) => Promise<boolean>;
   refreshWorkspace: (tokenOverride?: string, options?: { forceGmail?: boolean }) => Promise<void>;
-  fetchGmailDigest: (tokenOverride?: string, options?: { silent?: boolean }) => Promise<void>;
-  clearGmailRetryTimers: () => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 

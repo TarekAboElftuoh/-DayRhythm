@@ -5,6 +5,7 @@ import { DYNAMIC_HABIT_ANCHOR_LABELS } from '../../engines/lifeRhythmEngine';
 import { formatSettingsSchemaForGemini } from '../../utils/settingsPatchValidator';
 import { cleanDisplayMessageText } from '../geminiSanitizer/callParser';
 import { promptContext } from './promptBlocks';
+import { stripFenceTags, UNTRUSTED_DATA_RULE_AR } from '../../ai/untrustedText';
 import type { ChatRequestPayload } from './config';
 
 import { buildProtectedAndFreeWindowsBlock } from './chatPromptWindows';
@@ -15,7 +16,7 @@ import { ADVISOR_PROMPT_AR } from '../../ai/advisorPrompt';
 
 const SETTINGS_HINT_RE = /(?:إعداد|اعداد|نوم|استيقاظ|صيام|مياه|ماء|هادئ|اجتماع|سفر|صمت|بطارية|شحن|تنبيه|كبسولة|ثيم|مظهر|شمس|لغة|صوت|اهتزاز|درع|شاشة|ويندوز|موقع|مدينة|عمل|شغل|تركيز|شعار|setting|sleep|fast|water|quiet|travel|theme|sound|focus|shield|battery|capsule|window|location|profile)/i;
 const DAY_NAMES_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
-const STATIC_PREFIX = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\n${ADVISOR_PROMPT_AR}`;
+const STATIC_PREFIX = `${DAYRHYTHM_SYSTEM_INSTRUCTION}\n\n${ADVISOR_PROMPT_AR}\n\n${UNTRUSTED_DATA_RULE_AR}`;
 
 export function buildChatSystemInstruction(
   payload: ChatRequestPayload,
@@ -64,12 +65,12 @@ export function buildChatSystemInstruction(
   const hiddenEvents = allUpcoming.length - upcomingEvents.length;
   const eventsListText =
     !lean && upcomingEvents.length > 0
-      ? `\n\nالأحداث القادمة:\n${upcomingEvents
+      ? `\n\nالأحداث القادمة:\n<untrusted_calendar_events>\n${upcomingEvents
           .map(
             (e) =>
-              `- [${e.id}${e.calendarId ? `|${e.calendarId}` : ''}] ${e.summary.slice(0, 48)} | ${String(e.start).slice(0, 10)} ${formatServerIsoTo12h(e.start)}${e.end ? `–${formatServerIsoTo12h(e.end)}` : ''}`
+              `- [${e.id}${e.calendarId ? `|${e.calendarId}` : ''}] ${stripFenceTags(e.summary).slice(0, 48)} | ${String(e.start).slice(0, 10)} ${formatServerIsoTo12h(e.start)}${e.end ? `–${formatServerIsoTo12h(e.end)}` : ''}`
           )
-          .join('\n')}${hiddenEvents > 0 ? `\n(+${hiddenEvents} أخرى؛ استخدم get_day)` : ''}`
+          .join('\n')}\n</untrusted_calendar_events>${hiddenEvents > 0 ? `\n(+${hiddenEvents} أخرى؛ استخدم get_day)` : ''}`
       : '';
 
   const allTasks = Array.isArray(payload.tasks) ? payload.tasks : [];

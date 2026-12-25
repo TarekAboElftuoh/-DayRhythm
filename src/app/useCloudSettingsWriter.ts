@@ -29,7 +29,6 @@ import type { UserSettingsPayload } from '../services/cloudState/types';
 import { stopContinuousAlert, stopSmartChargeCompleteAlert } from '../engines/audioEngine';
 import { DEFAULT_TZ, getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { trueNowMs } from '../engines/trueClock';
-import { getSavedCloudApiUrl } from '../services/api/transport';
 import { persistToNativeSqlite, SPIRC_ACTION, SPIRC_ENTITY, type SpircClusterHandle } from '../services/spircClient';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, medSyncFields } from '../hooks/medications/storage';
@@ -190,7 +189,6 @@ export function useCloudSyncHandlers(p: UseCloudSyncHandlersParams) {
             eventOverlap: eventOverlapSnapshot(),
             selectedLogoId: p.selectedLogoId,
             capsuleSoundKey: p.capsulePrefs.soundKey,
-            cloudApiUrl: getSavedCloudApiUrl() || undefined,
           }),
           updatedAtMs: Date.now(),
           schemaVersion: SCHEMA_VERSION,

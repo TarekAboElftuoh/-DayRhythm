@@ -211,7 +211,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
               weather: a.weatherInfo,
               sync: {
                 status: a.googleLinkState,
-                lastSyncedAt: [a.googleLastSyncedIso, a.gmailLastSyncedIso].sort().pop() || null,
+                lastSyncedAt: a.googleLastSyncedIso || null,
                 pendingQueueCount: a.queuedGoogleOpsCount,
               },
             }}

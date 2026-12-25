@@ -74,6 +74,7 @@ import { sanitizeDynamicHabit, sanitizeHabitId } from './sanitizeHabit';
 import { MAX_TOMBSTONES } from '../utils/entityTombstones';
 export { sanitizeDynamicHabit, sanitizeHabitId };
 
+/** `cloudApiUrl` is device-only: never read from synced or imported preferences. */
 export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const obj = raw as Record<string, unknown>;
@@ -81,10 +82,6 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
   const { capsuleOrientation: o, capsuleSize: z } = obj;
   const capsuleOrientation = o === 'vertical' || o === 'horizontal' ? o : undefined;
   const capsuleSize = z === 'sm' || z === 'md' || z === 'lg' ? z : undefined;
-  const rawCloudApiUrl =
-    typeof obj.cloudApiUrl === 'string' ? obj.cloudApiUrl.trim().replace(/\/+$/, '').slice(0, 240) : '';
-  const cloudApiUrl =
-    rawCloudApiUrl && /^https?:\/\//i.test(rawCloudApiUrl) ? rawCloudApiUrl : undefined;
   const capsuleSoundKey =
     typeof obj.capsuleSoundKey === 'string' && obj.capsuleSoundKey.trim()
       ? obj.capsuleSoundKey.trim().slice(0, 24)
@@ -94,7 +91,7 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
   const eventOverlap = sanitizeEventOverlap(obj.eventOverlap);
   if (
     !eventOverlap && !selectedLogoId && !capsuleOrientation && !capsuleSize &&
-    !capsuleSoundKey && !timelineView && showSystemEvents === undefined && !cloudApiUrl
+    !capsuleSoundKey && !timelineView && showSystemEvents === undefined
   ) {
     return undefined;
   }
@@ -105,7 +102,6 @@ export function sanitizeUiPrefs(raw: unknown): UiPrefs | undefined {
     ...(capsuleSoundKey ? { capsuleSoundKey } : {}),
     ...(timelineView ? { timelineView } : {}),
     ...(showSystemEvents !== undefined ? { showSystemEvents } : {}),
-    ...(cloudApiUrl ? { cloudApiUrl } : {}),
     ...(eventOverlap && { eventOverlap }),
   };
 }

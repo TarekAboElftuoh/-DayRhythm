@@ -49,7 +49,6 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
         live.current.setSilentNotifications([]);
         live.current.setGmailDigest([]);
         live.current.setGmailScannedCount(0);
-        live.current.setGmailLastSyncedIso('');
       }
       live.current.setAccountUid(uid || null);
       if (!user || user.isAnonymous) {

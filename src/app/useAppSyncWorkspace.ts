@@ -7,7 +7,7 @@ import { useDeviceSync } from '../hooks/useDeviceSync';
 import { useAudioAlerts } from './useAudioAlerts';
 import { useQuietSanctuary } from './useQuietSanctuary';
 import { useCalendarFetcher } from './useCalendarFetcher';
-import { useGmailAndWorkspace } from './useGmailFetcher';
+import { useWorkspaceRefresh } from './useWorkspaceRefresh';
 import { useDriveSync } from './useDriveSync';
 import { TRAVEL_STATE_STORAGE_KEY } from './useCoreStates';
 import { useAuthAndWorkspaceInit } from './useAuthAndWorkspaceInit';
@@ -29,7 +29,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
     pushToTasksVaultRef, spircClusterRef, lastScheduledAlarmsJsonRef, saveCloudUserSettingsRef, 
     setCalendarList, setCalendarEvents, recentlyCreatedEventIdsRef, setLoadingEvents, 
     setGmailDigest,
-    setGmailScannedCount, setLoadingGmail, gmailNeedsReauth, setGmailNeedsReauth, setGmailError, 
+    setGmailScannedCount, gmailNeedsReauth, setGmailNeedsReauth, setGmailError,
     chatMessages, setChatMessages, includePrayerAnchors, setUseOfflineDemo, setCompletedOverrides, 
     activeTimeZone, sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs, 
     sanctuaryOverrideUntilMsRef, activeSanctuary, phoneChargeLimitPct, smartChargeAlertEnabled, 
@@ -139,14 +139,9 @@ export function useAppSyncWorkspace(b: AppBaseState) {
   const cloudChatIdsRef = useRef<Set<string>>(new Set());
   const hasHydratedCloudChatRef = useRef<boolean>(false);
 
-  const {
-    lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso, setGmailLastSyncedIso,
-    clearGmailRetryTimers, fetchGmailDigest, refreshWorkspace, handleRefreshWorkspaceToken,
-  } = useGmailAndWorkspace({
-    activeTimeZone, gmailNeedsReauth, authUser, needsAuth, setLoadingGmail, setGmailError,
-    setGmailNeedsReauth, setGmailScannedCount, setGmailDigest, setAuthUser, setNeedsAuth,
-    setGoogleLinkState, onWorkspaceOnline, setIsRefreshingWorkspaceToken, handleWorkspaceUnauthorized,
-    fetchCalendarEvents, showToast,
+  const { refreshWorkspace, handleRefreshWorkspaceToken } = useWorkspaceRefresh({
+    authUser, needsAuth, setGmailError, setGmailNeedsReauth, setAuthUser, setNeedsAuth,
+    setGoogleLinkState, onWorkspaceOnline, setIsRefreshingWorkspaceToken, fetchCalendarEvents, showToast,
   });
   refreshWorkspaceRef.current = refreshWorkspace;
 
@@ -176,22 +171,21 @@ export function useAppSyncWorkspace(b: AppBaseState) {
   });
   useAuthAndWorkspaceInit({
     setAccountUid: b.setAccountUid, authUser, needsAuth, googleLinkState, gmailNeedsReauth,
-    hasHydratedGoogleDriveRef, gmailRetryAttemptRef, lastGmailAutoScanMsRef, hasHydratedRemoteRef,
+    hasHydratedGoogleDriveRef, hasHydratedRemoteRef,
     hasHydratedCloudChatRef, syncedChatTextByIdRef, cloudChatIdsRef,
     setGoogleLinkState, onWorkspaceOnline, setGoogleLastSyncedIso, setGmailNeedsReauth, setAuthUser,
     setNeedsAuth, setUseOfflineDemo, setCalendarList, setCalendarEvents,
-    setGmailDigest, setGmailScannedCount, setGmailLastSyncedIso, setFirebaseUser,
+    setGmailDigest, setGmailScannedCount, setFirebaseUser,
     setFirestoreReady, setFirestoreSynced, setMedications, setCreativeActivities, setHabits,
     setMemories, setLifeProfile, setDeviceSettings, setChatMessages, hydrateGoogleDriveOnce,
     activeTimeZone, setHydrationHistory, setSilentNotifications,
-    refreshWorkspace, fetchGmailDigest, clearGmailRetryTimers, showToast,
+    refreshWorkspace, showToast,
   });
 
 
   return {
     emitCrossDeviceSync, handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, closeHabitAlert,
-    handleSetQuietMode, handleToggleQuiet, lastGmailAutoScanMsRef, gmailRetryAttemptRef, gmailLastSyncedIso,
-    setGmailLastSyncedIso, clearGmailRetryTimers, fetchGmailDigest,
+    handleSetQuietMode, handleToggleQuiet,
     refreshWorkspace, handleRefreshWorkspaceToken, onWorkspaceOnline, handleToggleSunMode, lastSyncedCreativeSigRef,
     lastSyncedHabitsSigRef, lastSyncedMemoriesSigRef, 
     lastSyncedQuietSigRef, pushFullCloudBackupImmediately, handleWorkspaceUnauthorized, 

@@ -3,13 +3,12 @@ import { usePrayerShiftAlert } from './prayerShiftAlert';
 import { useAppScheduleDerived } from './useAppScheduleDerived';
 import { useCalendarTaskExecutors } from './useCalendarTaskExecutors';
 import { useGpsLocationSync } from './useGpsLocationSync';
-import { SURFACE_THEME_STORAGE_KEY, TRAVEL_STATE_STORAGE_KEY } from './useCoreStates';
+import { TRAVEL_STATE_STORAGE_KEY } from './useCoreStates';
 import { sendEntity } from '../services/spircClient';
-import { useMemoryAndSleepHandlers } from './useMemoryAndSleepHandlers';
 import { useUpdatesAndSignOut } from './useUpdatesAndSignOut';
 import { usePomodoroAndUndoEffects } from './usePomodoroAndUndoEffects';
 import { useScheduleAndTravelHandlers } from './useScheduleAndTravelHandlers';
-import { useUiAndProfileHandlers } from './useUiAndProfileHandlers';
+import { useProfileAndMemoryActions } from './useProfileAndMemoryActions';
 import type { AppBaseState } from './useAppBaseState';
 import type { AppSyncWorkspace } from './useAppSyncWorkspace';
 import type { AppSyncCloud } from './useAppSyncCloud';
@@ -41,8 +40,8 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     appendChangelog,
   } = b;
   const {
-    emitCrossDeviceSync, lastGmailAutoScanMsRef, gmailRetryAttemptRef, setGmailLastSyncedIso, 
-    clearGmailRetryTimers, refreshWorkspace, pushFullCloudBackupImmediately, 
+    emitCrossDeviceSync,
+    refreshWorkspace, pushFullCloudBackupImmediately,
     handleWorkspaceUnauthorized, fetchCalendarEvents, syncedChatTextByIdRef,
     cloudChatIdsRef, hasHydratedCloudChatRef,
   } = p0;
@@ -50,64 +49,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
     saveCloudUserSettingsImmediately, pushToTasksVaultImmediately,
   } = p1;
 
-  const {
-    syncUiPrefsCloud,
-    handleSaveCloudApiUrl,
-    handleUpdateCapsulePrefs,
-    handleSelectBrandLogo,
-    handleResetBrandLogo,
-    handleChangeFastingOverride,
-    handleToggleSurfaceTheme,
-    handleUpdateDeviceSettings,
-    handleUpdateLifeProfile,
-    handleQuickUpdateWeight,
-    handleToggleLowEnergyToday,
-  } = useUiAndProfileHandlers({
-    activeTimeZone,
-    lifeProfile,
-    SURFACE_THEME_STORAGE_KEY,
-    selectedLogoIdRef,
-    capsulePrefsRef,
-    surfaceThemeRef,
-    deviceSettingsRef,
-    lifeProfileRef,
-    localWriteLockUntilRef,
-    setCapsulePrefs,
-    setSelectedLogoId,
-    setFastingOverride,
-    setSurfaceTheme,
-    setDeviceSettings,
-    setLifeProfile,
-    updateLifeProfileLocal,
-    pushToTasksVaultImmediately,
-    pushFullCloudBackupImmediately,
-    saveCloudUserSettingsImmediately,
-    showToast,
-  });
-
-  const {
-    handleUpdateSoundRepeat,
-    handleLogSleepQuality,
-    handleOpenAssistantWithPrompt,
-    handleAddMemory,
-    handleDeleteMemory,
-    handleUpdateMemory,
-    handleResetChatMode,
-    handleExecuteMemoryActions,
-  } = useMemoryAndSleepHandlers({
-    activeTimeZone,
-    lifeProfile,
-    dailyRhythmPlan,
-    memories,
-    updateLifeProfileLocal,
-    setPendingAssistantPrompt,
-    handleSelectTab,
-    setMemories,
-    setChatMessages,
-    pushToTasksVaultImmediately,
-    pushFullCloudBackupImmediately,
-    showToast,
-  });
+  const profileAndMemory = useProfileAndMemoryActions(b, p0, p1);
 
   const { lastCoordsRef, handleDetectGpsLocation, gpsFirstAttemptedRef } = useGpsLocationSync({
     lifeProfile,
@@ -249,11 +191,7 @@ export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWo
 
 
   return {
-    handleSaveCloudApiUrl, handleUpdateCapsulePrefs, handleSelectBrandLogo, handleResetBrandLogo, 
-    handleChangeFastingOverride, handleToggleSurfaceTheme, handleUpdateDeviceSettings, 
-    handleUpdateLifeProfile, handleQuickUpdateWeight, handleToggleLowEnergyToday, 
-    handleUpdateSoundRepeat, handleLogSleepQuality, handleOpenAssistantWithPrompt, handleAddMemory, 
-    handleDeleteMemory, handleUpdateMemory, handleResetChatMode, handleExecuteMemoryActions, 
+    ...profileAndMemory,
     handleDetectGpsLocation, gpsFirstAttemptedRef,
     freeSlotsToday, creativePlacements, resolvedHabits, liveBlocks, handleTriggerShakeUndo, focusController,
     handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent, 

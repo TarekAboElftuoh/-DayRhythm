@@ -15,6 +15,7 @@ import { loadSpecialFastDecisions } from '../utils/specialFastDecisions';
 import { DEFAULT_SUNLIGHT_SETTINGS } from '../types/dayrhythm';
 import type { ChatRequestPayload } from '../services/gemini/config';
 import { currentWater } from './localReadState';
+import { fenceUntrusted, stripFenceTags } from './untrustedText';
 
 export function dateOf(value: unknown): Date | undefined {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
@@ -48,7 +49,9 @@ function eventsOn(payload: ChatRequestPayload, dateIso: string, timeZone: string
     const lastDate = endMs > startMs ? getDateIsoInTimeZone(timeZone, new Date(endMs - 1)) : firstDate;
     return firstDate <= dateIso && dateIso <= lastDate;
   }).map(({ id, summary, start, end, location, description }) => ({
-    id, title: summary, start, end, allDay: Boolean(dateOf(start)), location, description,
+    id, title: stripFenceTags(summary), start, end, allDay: Boolean(dateOf(start)),
+    location: fenceUntrusted('event_location', location, 120),
+    description: fenceUntrusted('event_description', description, 500),
   }));
 }
 

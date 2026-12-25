@@ -7,7 +7,7 @@ import type { AppControllerModel } from './useAppController';
 const render = (over: Record<string, unknown>) => renderToStaticMarkup(createElement(AppShellBanners, {
   a: {
     activeTimeZone: 'Africa/Cairo', authUser: { uid: 'u1' }, needsAuth: false, googleLinkState: 'online', googleLastSyncedIso: '',
-    gmailLastSyncedIso: '', queuedGoogleOpsCount: 0, failedGoogleOps: [], dismissFailedGoogleOp: vi.fn(), retryFailedGoogleOp: vi.fn(), ...over,
+    queuedGoogleOpsCount: 0, failedGoogleOps: [], dismissFailedGoogleOp: vi.fn(), retryFailedGoogleOp: vi.fn(), ...over,
   } as unknown as AppControllerModel,
 }));
 

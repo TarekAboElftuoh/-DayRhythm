@@ -48,7 +48,7 @@ export function useAppController() {
   } = b;
   const {
     handleAcknowledgeAudioAlert, triggerTaskAlert, handleSnoozeAlert, handleSetQuietMode, handleToggleQuiet,
-    gmailLastSyncedIso, fetchGmailDigest, refreshWorkspace,
+    refreshWorkspace,
     handleRefreshWorkspaceToken, handleToggleSunMode, pushFullCloudBackupImmediately, 
   } = sw;
   const {
@@ -83,9 +83,7 @@ export function useAppController() {
     hasHydratedCloudChatRef: sw.hasHydratedCloudChatRef,
     syncedChatTextByIdRef: sw.syncedChatTextByIdRef,
     cloudChatIdsRef: sw.cloudChatIdsRef,
-    lastGmailAutoScanMsRef: sw.lastGmailAutoScanMsRef,
     gpsFirstAttemptedRef: sa.gpsFirstAttemptedRef,
-    gmailRetryAttemptRef: sw.gmailRetryAttemptRef,
     setIsCheckingUpdates: b.setIsCheckingUpdates,
     setAvailableUpdate: b.setAvailableUpdate,
     setIsLoggingIn: b.setIsLoggingIn,
@@ -99,7 +97,6 @@ export function useAppController() {
     setCalendarEvents: b.setCalendarEvents,
     setGmailDigest: b.setGmailDigest,
     setGmailScannedCount: b.setGmailScannedCount,
-    setGmailLastSyncedIso: sw.setGmailLastSyncedIso,
     setGmailError: b.setGmailError,
     setGmailNeedsReauth: b.setGmailNeedsReauth,
     setMedications: b.setMedications,
@@ -117,7 +114,6 @@ export function useAppController() {
     setStreaks: b.setStreaks,
     setHydrationHistory: b.setHydrationHistory,
     refreshWorkspace,
-    clearGmailRetryTimers: sw.clearGmailRetryTimers,
     showToast: b.showToast,
   });
 
@@ -205,8 +201,8 @@ export function useAppController() {
     dailyRhythmPlan, fastingOverride, handleChangeFastingOverride,
     handleQuickUpdateWeight, activeSanctuary, handleCancelActiveSanctuaryEarly, silentNotifications,
     handleClearSilentNotifications, activeAudioAlert, weatherInfo, gmailDigest, gmailScannedCount,
-    loadingGmail, gmailNeedsReauth, gmailError, gmailLastSyncedIso,
-    fetchGmailDigest, handleLogSleepQuality, handleOpenAssistantWithPrompt, todayCalendarMeta,
+    loadingGmail, gmailNeedsReauth, gmailError,
+    handleLogSleepQuality, handleOpenAssistantWithPrompt, todayCalendarMeta,
     creativePlacements, freeSlotsToday, handleAddCreativeActivity, handleToggleCreativeToday,
     handleDeleteCreativeActivity, handleScheduleCreativeInCalendar, waterRemindersEnabled,
     notificationPermission, handleToggleWaterReminders, handleRequestNotificationPermission,
