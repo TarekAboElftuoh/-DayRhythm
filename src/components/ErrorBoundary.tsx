@@ -1,5 +1,5 @@
 import React from 'react';
-import { TriangleAlert, ChevronDown, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, ClipboardCopy, RefreshCw, TriangleAlert } from 'lucide-react';
 import { reportError } from '../services/errorTracking';
 import { GlassButton } from './ui/GlassButton';
 
@@ -14,7 +14,10 @@ interface ErrorBoundaryState {
   hasError: boolean;
   errorMessage: string;
   errorDetails: string;
+  copyStatus: 'idle' | 'copied' | 'failed';
 }
+
+const COPY_LABELS = { idle: 'نسخ تفاصيل الخطأ', copied: 'تم النسخ', failed: 'تعذر النسخ' } as const;
 
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
@@ -23,6 +26,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       hasError: false,
       errorMessage: '',
       errorDetails: '',
+      copyStatus: 'idle',
     };
   }
 
@@ -48,8 +52,19 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       hasError: false,
       errorMessage: '',
       errorDetails: '',
+      copyStatus: 'idle',
     });
     this.props.onReset?.();
+  };
+
+  private handleCopy = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(this.state.errorDetails || this.state.errorMessage);
+      this.setState({ copyStatus: 'copied' });
+    } catch {
+      this.setState({ copyStatus: 'failed' });
+    }
+    setTimeout(() => this.setState({ copyStatus: 'idle' }), 2000);
   };
 
   render(): React.ReactNode {
@@ -58,6 +73,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     }
 
     const { sectionTitle, compact = false } = this.props;
+    const { copyStatus } = this.state;
+    const CopyIcon = copyStatus === 'copied' ? Check : ClipboardCopy;
     const card = (
       <div
         dir="rtl"
@@ -98,6 +115,16 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
             <span>تحديث الصفحة</span>
           </button>
+          {(this.state.errorMessage || this.state.errorDetails) && (
+            <button
+              type="button"
+              onClick={() => void this.handleCopy()}
+              className="min-h-11 px-4 py-1.5 rounded-xl border border-ink/7 text-zinc-300 text-xs font-bold hover:text-zinc-100 inline-flex items-center gap-1.5 dr-press cursor-pointer"
+            >
+              <CopyIcon strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+              <span role="status">{COPY_LABELS[copyStatus]}</span>
+            </button>
+          )}
         </div>
 
         {(this.state.errorMessage || this.state.errorDetails) && (
@@ -108,7 +135,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </summary>
             <pre
               dir="ltr"
-              className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono-tabular text-xs leading-relaxed text-zinc-400"
+              className="select-text mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono-tabular text-xs leading-relaxed text-zinc-400"
             >
               {this.state.errorDetails || this.state.errorMessage}
             </pre>
