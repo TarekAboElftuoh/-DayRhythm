@@ -1,4 +1,5 @@
 import { useMemo, type MutableRefObject } from 'react';
+import { fenceUntrusted } from '../ai/untrustedText';
 import type { User } from 'firebase/auth';
 import {
   ActiveSanctuaryState,
@@ -158,7 +159,7 @@ ${lifeConstitution}
 حالة حماية الصوت الآن: ${activeSanctuary.type === 'none' ? 'عادي' : activeSanctuary.labelAr}
 مواقيت الصلاة اليوم (${activeLocation.nameAr}): ${prayerLines}
 الترطيب المسجل اليوم: ${hydrationToday.cupsLogged}/${hydrationToday.targetCups} كوب (${hydrationToday.cupsLogged * lifeProfile.cupSizeMl} / ${dailyRhythmPlan.activeTargetMl} مل)
-الحدث القادم: ${nextActiveBlock ? `${nextActiveBlock.emojiPair} ${nextActiveBlock.categoryAr} (${formatMinutes12h(nextActiveBlock.startMin, 'ar')})` : 'لا يوجد'}
+الحدث القادم: ${nextActiveBlock ? `${nextActiveBlock.emojiPair} ${fenceUntrusted('event_title', nextActiveBlock.categoryAr, 80)} (${formatMinutes12h(nextActiveBlock.startMin, 'ar')})` : 'لا يوجد'}
 `.trim();
   }, [
     activeLocation.nameAr, activeSanctuary, creativePlacements, dailyRhythmPlan, freeSlotsToday,

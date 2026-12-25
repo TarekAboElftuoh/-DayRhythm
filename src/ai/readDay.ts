@@ -49,7 +49,7 @@ function eventsOn(payload: ChatRequestPayload, dateIso: string, timeZone: string
     const lastDate = endMs > startMs ? getDateIsoInTimeZone(timeZone, new Date(endMs - 1)) : firstDate;
     return firstDate <= dateIso && dateIso <= lastDate;
   }).map(({ id, summary, start, end, location, description }) => ({
-    id, title: stripFenceTags(summary), start, end, allDay: Boolean(dateOf(start)),
+    id, title: stripFenceTags(summary ?? ''), start, end, allDay: Boolean(dateOf(start)),
     location: fenceUntrusted('event_location', location, 120),
     description: fenceUntrusted('event_description', description, 500),
   }));
@@ -98,7 +98,7 @@ export function getDay(payload: ChatRequestPayload, dateIso: string, date: Date,
     !block.deleted && block.source !== 'prayer' && (block.dateIso ? block.dateIso === dateIso : today));
   const eventIds = new Set(events.map((event) => event.id));
   const localEvents = blocks.filter((block) => !block.googleEventId || !eventIds.has(block.googleEventId)).map((block) => ({
-    id: block.id, title: block.categoryEn || block.categoryAr, start: block.startIso ?? formatMinutes24h(block.startMin),
+    id: block.id, title: stripFenceTags(block.categoryEn || block.categoryAr), start: block.startIso ?? formatMinutes24h(block.startMin),
     end: block.endIso ?? formatMinutes24h(block.startMin + block.durationMin), allDay: Boolean(block.isAllDay),
   }));
   const rolloverMode = loadRolloverMode();

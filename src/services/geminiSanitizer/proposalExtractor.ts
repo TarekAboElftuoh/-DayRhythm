@@ -38,6 +38,7 @@ import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchVali
 import type { GeminiFunctionCall } from './callParser';
 import { collectProposalFragments, hasRegisteredCall } from '../../ai/registry';
 import { hasProposalPayload } from './proposalPayload';
+import { stripFenceTags } from '../../ai/untrustedText';
 
 export function extractPendingProposalFromFunctionCalls(
   fnCalls?: GeminiFunctionCall[],
@@ -128,6 +129,13 @@ export function extractPendingProposalFromFunctionCalls(
     status: 'pending',
     fromTextFallback: isFromFallback || undefined,
   };
+
+  // Calendar text reaches the model fenced; the fence must not be written back to Google.
+  rawProposal.actions = rawProposal.actions.map((a) => ({
+    ...a,
+    ...(a.title && { title: stripFenceTags(a.title) }),
+    ...(a.description && { description: stripFenceTags(a.description) }),
+  }));
 
   if (!hasProposalPayload(rawProposal)) return undefined;
 

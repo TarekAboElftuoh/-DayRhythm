@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ChatRequestPayload } from '../services/gemini/config';
 import { buildChatSystemInstruction } from '../services/gemini/chatPromptBuilder';
 import { getDay } from './readDay';
+import { extractPendingProposalFromFunctionCalls } from '../services/geminiSanitizer/proposalExtractor';
 import { fenceUntrusted, stripFenceTags, UNTRUSTED_DATA_RULE_AR } from './untrustedText';
 
 
@@ -17,6 +18,18 @@ describe('untrusted calendar text', () => {
     expect(fenceUntrusted('event_description', attack, 500)?.match(/<\/untrusted_/g)).toHaveLength(1);
     expect(stripFenceTags('<<untrusted_x>/untrusted_x>')).not.toContain('untrusted_');
     expect(fenceUntrusted('event_description', '', 500)).toBeUndefined();
+  });
+
+  it('marks cut text and never writes fence tags back to a calendar proposal', () => {
+    expect(fenceUntrusted('event_description', 'abcdef', 3)).toContain('abc … [مقتطع]');
+    const proposal = extractPendingProposalFromFunctionCalls([{
+      name: 'propose_calendar_actions',
+      args: { summaryAr: 'x', actions: [{
+        operation: 'update', eventId: 'e1', title: 'Gym',
+        description: fenceUntrusted('event_description', 'Bring towel', 500),
+      }] },
+    }], { skipScheduleGuard: true });
+    expect(proposal?.actions[0]?.description).toBe('Bring towel');
   });
 
   it('wraps descriptions and locations returned by get_day', () => {
