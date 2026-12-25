@@ -184,7 +184,8 @@ final class ScheduleAdvancer {
                 state.schedTargetEpochMs = 0L;
                 state.schedEmoji = "📅";
                 state.schedTitle = "";
-                state.schedStatusLabel = "لا مواعيد مجدولة متبقية";
+                state.schedStatusLabel = upcoming.isEmpty() && !renewalPending
+                        ? idleCard(false)[2] : "لا مواعيد مجدولة متبقية";
                 state.schedDescription = "";
                 state.schedClockLabel = "";
                 state.schedNextUpSummary = "";

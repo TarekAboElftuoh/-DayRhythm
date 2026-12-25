@@ -16,7 +16,8 @@ const waterPlan = {
   ...plan,
   hydrationSlots: Array.from({ length: 8 }, (_, i) => ({ cupIndex: i + 1, timeMinutes: 480 + i * 90 })),
 } as unknown as DailyRhythmPlan;
-const days = Array.from({ length: 7 }, (_, i) => ({ iso: `2026-01-0${i + 2}`, prayers, plan: waterPlan }));
+const obligatory = prayers.map((p) => ({ ...p, isObligatory: p.id !== 'sunrise' }) as PrayerTimeItem);
+const days = Array.from({ length: 7 }, (_, i) => ({ iso: `2026-01-0${i + 2}`, prayers: obligatory, plan: waterPlan }));
 const tasks = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: `t${i}`, title: `مهمة ${i}`, emoji: '☑️', startMin: 600 + i, completed: false }));
 const habits = Array.from({ length: 6 }, (_, i) => ({
@@ -25,7 +26,7 @@ const habits = Array.from({ length: 6 }, (_, i) => ({
 
 const week = (over: Partial<BuildExactAlarmsInput> = {}) => input({
   includePrayerAnchors: true,
-  prayers: prayers.map((p) => ({ ...p, isObligatory: p.id !== 'sunrise' }) as PrayerTimeItem),
+  prayers: obligatory,
   medications: [med],
   dailyRhythmPlan: waterPlan,
   waterRemindersEnabled: true,
@@ -48,10 +49,18 @@ describe('buildExactAlarms — medication reserve and renewal reminder', () => {
     for (let day = 1; day <= 8; day++) {
       expect(doses.filter((a) => a.id.includes(`2026-01-0${day}`))).toHaveLength(6);
     }
+    // Future prayers compete for the remaining slots and lose first.
+    expect(alarms.filter((a) => a.id.startsWith('prayer_2026-01-08'))).toEqual([]);
+  });
+
+  it('moves a warning that would ring during sleep to the previous evening', () => {
+    // Today's tasks fill the batch, so tomorrow's 04:30 Fajr is the first thing dropped.
+    const [renewal] = renewalOf({ medications: [], waterRemindersEnabled: false, habits: [], dayTasks: tasks(130) });
+    expect(renewal.triggerAtMs).toBe(Date.UTC(2026, 0, 1, 22, 30));
   });
 
   it('schedules one renewal reminder on the last covered day', () => {
-    const [renewal, ...rest] = renewalOf();
+    const [renewal, ...rest] = renewalOf({ includePrayerAnchors: false, prayers: [], dayTasks: tasks(3) });
     expect(rest).toEqual([]);
     expect(renewal).toMatchObject({
       id: 'renewal_2026-01-08',
@@ -75,10 +84,14 @@ describe('buildExactAlarms — medication reserve and renewal reminder', () => {
   it('warns before the first dose the cap had to drop', () => {
     const many = Array.from({ length: 3 }, (_, i) => ({ ...med, id: `m${i}` }));
     const alarms = buildExactAlarms(week({ medications: many }));
-    const lastDose = Math.max(...alarms.filter((a) => a.kind === 'medication').map((a) => a.triggerAtMs));
+    // 144 doses into 119 slots: the earliest time with fewer than three alarms is the first one dropped.
+    const times = days.flatMap((d) => doseTimes.map((t) => Date.parse(`${d.iso}T${t}:00Z`)));
+    const kept = alarms.filter((a) => a.kind === 'medication');
+    expect(kept).toHaveLength(119);
+    const firstDropped = times.find((at) => kept.filter((a) => a.triggerAtMs === at).length < many.length)!;
+    expect(firstDropped).toBeGreaterThan(clock.now);
     const renewal = alarms.find((a) => a.id.startsWith('renewal_'))!;
-    expect(alarms).toHaveLength(120);
-    expect(renewal.triggerAtMs).toBeLessThan(lastDose);
+    expect(renewal.triggerAtMs).toBeLessThan(firstDropped);
   });
 
   it('adds no renewal when nothing beyond today is scheduled', () => {

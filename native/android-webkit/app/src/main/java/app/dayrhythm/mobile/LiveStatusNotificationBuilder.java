@@ -197,7 +197,8 @@ final class LiveStatusNotificationBuilder {
             }
         } else {
             String idleTitle = sanitizeEmojis("📅 جدول اليوم", 1);
-            String idleBody = "لا مواعيد مجدولة متبقية";
+            // With no target, the advancer's label says whether the day is clear or the schedule expired.
+            String idleBody = s.schedTargetEpochMs == 0L ? s.schedStatusLabel : "لا مواعيد مجدولة متبقية";
 
             builder.setContentTitle(idleTitle)
                     .setContentText(idleBody)
