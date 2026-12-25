@@ -181,7 +181,7 @@ export function useDriveSync(p: UseDriveSyncParams) {
       setIsSyncingGoogleDrive(true);
       try {
         const { saveToGoogleDriveAppData } = await import('../services/googleDriveStorage');
-        if (p.account?.current !== session) return false;
+        if (p.account?.current !== session || !canWriteDrive(session)) return false;
         const ok = await saveToGoogleDriveAppData(token, backup);
         if (ok && p.account?.current === session) {
           setGoogleDriveSynced(true);
