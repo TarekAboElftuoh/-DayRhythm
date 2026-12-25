@@ -147,6 +147,7 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
     .sort((a, b) => a.triggerAtMs - b.triggerAtMs);
   const decorated = kept.map((alarm) => ({
     ...alarm,
+    ...(alarm === renewal ? { renewalMarker: true, batchTruncated: deduped.length > room } : {}),
     ...(sourceLabelForAlarmId(alarm.id) ? { sourceLabel: sourceLabelForAlarmId(alarm.id) } : {}),
     ...(isVibrateOnlyAt(alarm) ? { muted: true } : {}),
     // Full mute never drops alarms: Android applies the silence policy at trigger time. 0 = until cancelled.

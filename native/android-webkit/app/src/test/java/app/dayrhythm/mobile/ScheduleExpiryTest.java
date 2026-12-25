@@ -16,8 +16,10 @@ public class ScheduleExpiryTest {
     }
 
     @Test
-    public void pendingRenewalMeansTodayIsDone() {
-        assertEquals("أنجزت جدول اليوم", ScheduleAdvancer.idleCard(true)[2]);
+    public void pendingRenewalRequiresRefreshEvenWhenNoOtherItemsRemain() {
+        String[] card = ScheduleAdvancer.idleCard(true);
+        assertEquals("none", card[0]);
+        assertEquals("افتح التطبيق لتحديث تنبيهات اليوم", card[2]);
     }
 
     @Test

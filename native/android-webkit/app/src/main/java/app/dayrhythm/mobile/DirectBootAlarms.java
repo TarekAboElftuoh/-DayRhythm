@@ -48,6 +48,7 @@ final class DirectBootAlarms {
                 .put("muted", item.optBoolean("muted"));
         if (item.has("meetingUntilMs")) audio.put("meetingUntilMs", item.optLong("meetingUntilMs"));
         return new JSONObject().put("code", code).put("id", id).put("kind", kind)
+                .put("occurrenceKey", "medication".equals(kind) ? item.optString("occurrenceKey") : null)
                 .put("at", at).put("audio", audio);
     }
 
@@ -138,12 +139,53 @@ final class DirectBootAlarms {
                         || !id.equals(slot.optString("id"))) continue;
                 slots.remove(i);
                 storage.edit().putString(SCHEDULE, slots.toString()).apply();
-                deliver(device, code, id, slot.optString("kind", "general"), slot.optString("audio", "{}"));
+                String kind = slot.optString("kind", "general");
+                consume(() -> {
+                    if (!alreadyFired(device, kind, slot.optString("occurrenceKey"), id)) {
+                        deliver(device, code, id, kind, slot.optString("audio", "{}"));
+                    }
+                }, () -> restore(device));
                 return;
             }
         } catch (RuntimeException failure) {
             Log.w(TAG, "Locked alarm delivery failed", failure);
         }
+    }
+
+    static void consume(Runnable delivery, Runnable renew) {
+        try {
+            delivery.run();
+        } finally {
+            renew.run();
+        }
+    }
+
+    // Shared with unlocked delivery. The anchored id also covers older locked snapshots.
+    static synchronized boolean alreadyFired(Context context, String kind, String key, String id) {
+        if (!"medication".equals(kind)) return false;
+        SharedPreferences store = NativeMedRuleStore.prefs(context);
+        long now = System.currentTimeMillis();
+        SharedPreferences.Editor edit = store.edit();
+        for (var entry : store.getAll().entrySet()) {
+            if (entry.getKey().startsWith("fired:") && entry.getValue() instanceof Long at
+                    && now - at > 3 * 86_400_000L) edit.remove(entry.getKey());
+        }
+        boolean duplicate = false;
+        for (String slot : doseKeys(key, id)) {
+            if (store.contains(slot)) duplicate = true;
+            else edit.putLong(slot, now);
+        }
+        if (!edit.commit()) Log.w(TAG, "Could not persist dose delivery");
+        return duplicate;
+    }
+
+    static java.util.List<String> doseKeys(String key, String id) {
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        if (key != null && key.startsWith("med_")) keys.add("fired:key:" + key);
+        if (id != null && id.startsWith("med_") && (keys.isEmpty() || id.contains("_anchor_"))) {
+            keys.add("fired:id:" + id);
+        }
+        return keys;
     }
 
     private static void deliver(Context device, int code, String id, String kind, String audio) {

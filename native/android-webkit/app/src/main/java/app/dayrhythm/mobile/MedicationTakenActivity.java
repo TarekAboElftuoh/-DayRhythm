@@ -42,7 +42,7 @@ public final class MedicationTakenActivity extends Activity {
             unavailable(context);
             return;
         }
-        long safe = MedicationDose.safeTime(fusion);
+        long safe = NativeMedRuleStore.safeTime(context, id.medicationId, MedicationDose.safeTime(fusion));
         Runnable record = () -> {
             synchronized (ExactAlarmScheduler.class) {
                 if (!current(context, code, id, tap)
@@ -50,6 +50,7 @@ public final class MedicationTakenActivity extends Activity {
                     unavailable(context);
                     return;
                 }
+                NativeMedRuleStore.taken(context, id.medicationId, id.occurrenceKey, tap);
             }
             if (host != null) host.finish();
         };
@@ -86,10 +87,15 @@ public final class MedicationTakenActivity extends Activity {
             unavailable(this);
             return;
         }
-        long safe = Math.max(dose.optLong(MedicationDose.SAFE), getIntent().getLongExtra(HealthActions.EXTRA_SAFE, 0));
+        String medId = dose.optString("medicationId", dose.optString("medId"));
+        long safe = NativeMedRuleStore.safeTime(this, medId,
+                Math.max(dose.optLong(MedicationDose.SAFE), getIntent().getLongExtra(HealthActions.EXTRA_SAFE, 0)));
         Runnable record = () -> {
             if (!HealthActions.record(this, dose, tap)) unavailable(this);
-            else finish();
+            else {
+                NativeMedRuleStore.taken(this, medId, dose.optString("occurrenceKey"), tap);
+                finish();
+            }
         };
         if (MedicationDose.requiresConfirmation(tap, safe)) confirmEarly(this, safe, record);
         else record.run();
