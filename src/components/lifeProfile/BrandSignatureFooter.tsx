@@ -13,7 +13,7 @@ export const BrandSignatureFooter: React.FC = () => (
         <path fillOpacity="0.45" d="M1 1h3v14H1zM12 1h3v14h-3z" />
         <path d="M1 1h14l-3 3h-2v11H6V4H4z" />
       </svg>
-      <span dir="ltr">Tarek AboEfltouh</span>
+      <span dir="ltr">Tarek AboElftouh</span>
     </a>
   </footer>
 );
