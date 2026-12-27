@@ -1,0 +1,65 @@
+node_modules/
+build/
+dist/
+dev-dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+package-lock.json
+
+# .NET build output
+native/windows-dotnet/bin/
+native/windows-dotnet/obj/
+native/windows-dotnet/publish-out/
+
+# Android WebKit native build outputs & local properties
+native/android-webkit/local.properties
+native/android-webkit/app/src/main/res/mipmap-xxxhdpi/
+native/android-webkit/app/src/main/res/mipmap-xhdpi/
+native/android-webkit/.gradle/
+native/android-webkit/app/build/
+native/android-webkit/build/
+native/android-webkit/app/.cxx/
+native/android-webkit/app/src/main/assets/www/
+
+# Packaged releases & servers
+release/
+release-win/
+dist-server/
+electron/
+
+native/windows-dotnet/www/
+
+# Migration tool build output & secrets
+tools/migration/bin/
+tools/migration/obj/
+tools/migration/*.json
+tools/migration/*.sha256
+firebase_auth_tokens.json
+extracted_user_root.json
+extracted_subcollections.json
+*.db
+
+# Graphify generated graph viewer & cache
+graphify-out/
+
+# Service account / admin credentials (never commit)
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+
+# Local multi-agent shared memory (never commit)
+.handoff/
+
+# Playwright E2E test outputs
+playwright-report/
+test-results/
+
+# Local UI screenshot scratch
+.tmp-ui-shots/
+
+# Android release signing keystores (never commit)
+*.p12
+*.jks
+*.keystore

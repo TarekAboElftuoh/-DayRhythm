@@ -1,0 +1,59 @@
+@layer components {
+  /* Frosted toggle switch: GPU-only transform thumb + 44px mobile touch hit area */
+  .glass-switch {
+    --switch-shift: 20px;
+    --switch-x: 0px;
+    --switch-squash: 1;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 24px;
+    padding: 2px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+    transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .glass-switch::after { content: ""; position: absolute; inset: -11px -4px; }
+  .glass-switch--sm { --switch-shift: 16px; width: 36px; height: 20px; }
+  .glass-switch--sm::after { inset: -13px -5px; }
+
+  .glass-switch__thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 999px;
+    background: #a1a1aa;
+    transform: translate3d(var(--switch-x), 0, 0) scaleX(var(--switch-squash));
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+  }
+
+  .glass-switch--sm .glass-switch__thumb { width: 14px; height: 14px; }
+
+  .glass-switch[aria-checked="true"] {
+    background: rgba(127, 255, 212, 0.2);
+    border-color: rgba(127, 255, 212, 0.6);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
+  }
+
+  .glass-switch[aria-checked="true"] { --switch-x: var(--switch-shift); }
+  .glass-switch[aria-checked="true"] .glass-switch__thumb { background: #7fffd4; }
+  [dir="rtl"] .glass-switch[aria-checked="true"] { --switch-x: calc(var(--switch-shift) * -1); }
+  /* Tactile thumb: squashes while held, composed with the slide in one transform. */
+  .glass-switch:active:not(:disabled) { --switch-squash: 1.12; }
+
+  @supports selector(:dir(rtl)) {
+    .glass-switch:dir(rtl)[aria-checked="true"] { --switch-x: calc(var(--switch-shift) * -1); }
+    .glass-switch:dir(ltr)[aria-checked="true"] { --switch-x: var(--switch-shift); }
+  }
+
+  .glass-switch:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-switch__thumb { transition: none; }
+}

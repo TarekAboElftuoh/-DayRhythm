@@ -1,0 +1,163 @@
+import {
+  CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
+  DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
+  GoogleCalendarEventItem, HydrationScheduleSlot, LifeProfile,
+  MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
+  ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
+  SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
+} from '../../types/dayrhythm';
+import {
+  calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
+  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
+} from '../prayerEngine';
+import { durationForward, wrap1440 } from './constants';
+import { resolveScheduledMedAnchorMinutes, type MedAnchorContext } from './medAnchorEdge';
+
+export function computeMedicationDaysLeft(
+  remainingDoses: number,
+  dosesPerDay: number,
+  daysOfWeek?: number[]
+): number {
+  const safeDosesPerDay = Math.max(1, dosesPerDay);
+  const daysPerWeek = daysOfWeek && daysOfWeek.length > 0 ? daysOfWeek.length : 7;
+  const dailyRate = Math.max(0.14, (safeDosesPerDay * daysPerWeek) / 7);
+  return remainingDoses / dailyRate;
+}
+
+export interface ResolveMedicationDosesOptions {
+  dateIso?: string;
+  isFastingToday: boolean;
+  fajrMin: number;
+  maghribMin: number;
+  /** From buildMedDayContext; without them the plain Fajr-15 / Maghrib+15 times apply. */
+  suhoorMin?: number;
+  iftarMin?: number;
+  anchorCtx?: MedAnchorContext;
+}
+
+export interface ResolvedMedicationDose {
+  /** The saved clock string is the stable dose key. */
+  originalTime24: string;
+  effectiveTime24: string;
+  effectiveMin: number;
+  wasShifted: boolean;
+  shiftTarget: 'before-fajr' | 'after-maghrib' | null;
+  /** Another dose of this medication lands on the same minute. */
+  collides: boolean;
+}
+
+export const DOSE_COLLISION_NOTE_AR = 'أكثر من جرعة في نفس الوقت';
+
+export interface ResolvedMedicationDaySchedule {
+  med: MedicationItem;
+  policy: MedicationFastingPolicy;
+  doses: ResolvedMedicationDose[];
+  skippedCount: number;
+  /** Count of doses skipped specifically by fasting policy (excludes manual skips). */
+  fastingSkippedCount: number;
+}
+
+/** True when a daytime dose would have been deferred to after-Maghrib or skipped while fasting. */
+export function wasDoseDeferredByFasting(
+  med: MedicationItem,
+  doseMin: number,
+  fajrMin: number,
+  maghribMin: number
+): boolean {
+  if (doseMin < fajrMin || doseMin >= maghribMin) return false;
+  const policy: MedicationFastingPolicy = med.fastingPolicy ?? 'auto-nearest';
+  if (policy === 'skip' || policy === 'after-maghrib') return true;
+  if (policy === 'auto-nearest') return doseMin - fajrMin >= maghribMin - doseMin;
+  return false;
+}
+
+/**
+ * Resolves today's effective medication doses without mutating the saved MedicationItem.
+ * On fasting days, doses strictly inside [fajrMin, maghribMin) follow med.fastingPolicy (default 'auto-nearest').
+ */
+export function resolveMedicationDosesForDay(
+  med: MedicationItem,
+  options: ResolveMedicationDosesOptions
+): ResolvedMedicationDaySchedule {
+  const rawTimes =
+    med.times24 && med.times24.length > 0
+      ? med.times24
+      : med.time24
+        ? [med.time24]
+        : [];
+  const policy: MedicationFastingPolicy = med.fastingPolicy ?? 'auto-nearest';
+  const suhoorShiftMin = options.suhoorMin ?? wrap1440(options.fajrMin - 15);
+  const iftarShiftMin = options.iftarMin ?? wrap1440(options.maghribMin + 15);
+
+  const doses: Array<Omit<ResolvedMedicationDose, 'collides'>> = [];
+  let fastingSkippedCount = 0;
+
+  for (const doseKey of rawTimes) {
+    const m = doseKey.match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) continue;
+    const anchor = med.doseAnchors?.[doseKey];
+    const anchorMin = anchor && options.anchorCtx ? resolveScheduledMedAnchorMinutes(anchor, options.anchorCtx) : null;
+    const scheduledMin = anchorMin ?? (Number(m[1]) * 60 + Number(m[2]));
+    const inFastingWindow =
+      options.isFastingToday && scheduledMin >= options.fajrMin && scheduledMin < options.maghribMin;
+
+    if (!inFastingWindow || policy === 'unchanged') {
+      doses.push({
+        originalTime24: doseKey,
+        effectiveTime24: anchorMin === null ? doseKey : formatMinutes24h(scheduledMin),
+        effectiveMin: scheduledMin,
+        wasShifted: false,
+        shiftTarget: null,
+      });
+      continue;
+    }
+
+    if (policy === 'skip') {
+      fastingSkippedCount += 1;
+      continue;
+    }
+
+    let targetMin: number;
+    let shiftTarget: 'before-fajr' | 'after-maghrib';
+    if (policy === 'before-fajr') {
+      targetMin = suhoorShiftMin;
+      shiftTarget = 'before-fajr';
+    } else if (policy === 'after-maghrib') {
+      targetMin = iftarShiftMin;
+      shiftTarget = 'after-maghrib';
+    } else {
+      // 'auto-nearest'
+      const distFajr = scheduledMin - options.fajrMin;
+      const distMaghrib = options.maghribMin - scheduledMin;
+      if (distFajr < distMaghrib) {
+        targetMin = suhoorShiftMin;
+        shiftTarget = 'before-fajr';
+      } else {
+        targetMin = iftarShiftMin;
+        shiftTarget = 'after-maghrib';
+      }
+    }
+
+    doses.push({
+      originalTime24: doseKey,
+      effectiveTime24: formatMinutes24h(targetMin),
+      effectiveMin: targetMin,
+      wasShifted: true,
+      shiftTarget,
+    });
+  }
+
+  const perMinute = new Map<number, number>();
+  for (const d of doses) perMinute.set(d.effectiveMin, (perMinute.get(d.effectiveMin) ?? 0) + 1);
+  // Count collisions before removing manual skips so sibling alarm identities stay stable.
+  const skipped = options.dateIso ? med.skippedDoseLog?.[options.dateIso] : undefined;
+  const pending = doses.filter((d) => !skipped?.includes(d.originalTime24));
+  return {
+    med,
+    policy,
+    doses: pending.map((d) => ({ ...d, collides: (perMinute.get(d.effectiveMin) ?? 0) > 1 })),
+    skippedCount: fastingSkippedCount + doses.length - pending.length,
+    fastingSkippedCount,
+  };
+}
+

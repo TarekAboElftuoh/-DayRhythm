@@ -1,0 +1,141 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ErrorBoundary } from '../ErrorBoundary';
+import { formatMinutes12h } from '../../engines/prayerEngine';
+import type { AppLanguage, DailyRhythmPlan, HydrationDayLog, WeatherHydrationInfo } from '../../types/dayrhythm';
+import { Celebrate } from '../ui/Celebrate';
+import { HydrationHeader } from './hydration/HydrationHeader';
+import { HydrationCupGrid } from './hydration/HydrationCupGrid';
+import type { CupRules, NextCup } from './hydration/cupState';
+import { WeekBars } from './hydration/WeekBars';
+import { TimeText } from '../ui/TimeText';
+
+type HydrationSlotItem = DailyRhythmPlan['hydrationSlots'][number];
+
+export interface HydrationCardProps extends CupRules {
+  language: AppLanguage;
+  hydrationToday: HydrationDayLog;
+  hydrationHistory: HydrationDayLog[];
+  onToggleWaterSlot: (index: number) => void;
+  isFastingToday: boolean;
+  weatherInfo: WeatherHydrationInfo | null;
+  /** Millilitres the day's free time could not hold (plan.hydrationCapDeficitCups x cup size). */
+  capDeficitMl?: number;
+  cardSurface: string;
+  scheduledHydrationSlots: HydrationSlotItem[];
+  scheduledTargetCups: number;
+  displayedCupsLogged: number;
+  totalMl: number;
+  targetMl: number;
+  waterPct: number;
+  nextCup: NextCup;
+}
+
+export const HydrationCard = React.memo(function HydrationCard(props: HydrationCardProps) {
+  const {
+    language, hydrationToday, hydrationHistory, onToggleWaterSlot, isFastingToday,
+    weatherInfo, capDeficitMl = 0, cardSurface, scheduledHydrationSlots,
+    scheduledTargetCups, displayedCupsLogged, totalMl, targetMl, waterPct, nextCup,
+    nowMinutes, lowEnergyActive, waterPaused,
+  } = props;
+  // Burst only when this view sees the goal reached from below (not when cloud sync lands at 100%).
+  const hasCups = scheduledHydrationSlots.length > 0 || hydrationToday.slots.some(Boolean);
+  // Keep the last shortfall text while the line collapses (React's adjust-state-in-render pattern).
+  const [shownDeficitMl, setShownDeficitMl] = useState(capDeficitMl);
+  if (capDeficitMl > 0 && capDeficitMl !== shownDeficitMl) setShownDeficitMl(capDeficitMl);
+  const prevWaterPctRef = useRef(waterPct);
+  const [celebrateWater, setCelebrateWater] = useState(false);
+  useEffect(() => {
+    const prev = prevWaterPctRef.current;
+    prevWaterPctRef.current = waterPct;
+    setCelebrateWater(prev > 0 && prev < 100 && waterPct >= 100);
+  }, [waterPct]);
+  const next = nextCup.kind === 'next' ? nextCup.slot : null;
+  const isWakeNext = next?.kind === 'wake_electrolyte';
+  return (
+    <ErrorBoundary sectionTitle="الماء والترطيب" compact>
+      <section className={`relative rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
+        <Celebrate active={celebrateWater} />
+        <HydrationHeader
+          language={language}
+          isFastingToday={isFastingToday}
+          cupsLogged={displayedCupsLogged}
+          targetCups={scheduledTargetCups}
+          totalMl={totalMl}
+          targetMl={targetMl}
+        />
+
+        {hasCups && (
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 text-[13px] font-mono-tabular text-ink">
+            <div className="min-w-0">
+              {next ? (
+                <>
+                  <div className="truncate">
+                    التالي:{' '}
+                    {isWakeNext ? (
+                      <span>{next.silent ? 'كوب الإفطار' : 'كوب الاستيقاظ'} · أملاح</span>
+                    ) : (
+                      <span>كوب <bdi dir="ltr">{next.cupIndex}</bdi></span>
+                    )}{' '}
+                    · <strong className="text-[var(--dr-aqua)]"><TimeText value={formatMinutes12h(next.timeMinutes, language)} /></strong>
+                  </div>
+                  {isWakeNext && next.noteAr ? <div className="truncate text-[11px] text-[var(--text-muted)] mt-1">{next.noteAr}</div> : null}
+                </>
+              ) : nextCup.kind === 'remaining' ? (
+                <span className="text-[var(--text-muted)]">أكواب غير مسجلة <bdi dir="ltr">{nextCup.count}</bdi></span>
+              ) : (
+                <span className="text-[var(--dr-success)] font-semibold">حققت هدف اليوم</span>
+              )}
+            </div>
+            {(waterPaused || displayedCupsLogged > scheduledTargetCups) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {waterPaused && (
+                  <span className="px-2 py-0.5 rounded-full border border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[11px] text-[var(--text-muted)]">
+                    مؤجل · سفر
+                  </span>
+                )}
+                {displayedCupsLogged > scheduledTargetCups && (
+                  <span className="px-2 py-0.5 rounded-full border border-dashed border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 text-[11px] text-[var(--dr-ink-on-wash)]">
+                    <bdi dir="ltr">+{displayedCupsLogged - scheduledTargetCups}</bdi> فوق الهدف
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {weatherInfo && weatherInfo.heatBonusMl > 0 && (
+          <div className="text-[13px] font-mono-tabular text-[var(--text-muted)]">
+            <bdi dir="ltr">+{weatherInfo.heatBonusMl}</bdi> مل إضافية بسبب الحرارة (<bdi dir="ltr">{weatherInfo.maxTempC}°C</bdi>)
+          </div>
+        )}
+
+        <div>
+          {/* Named grid-row reveal (glass-forms.css), reduced-motion safe; inside this block so space-y adds no gap. */}
+          <div className="glass-accordion__body" data-open={capDeficitMl > 0} inert={capDeficitMl <= 0}>
+            <div className="min-h-0 overflow-hidden">
+              <p className="pb-3 text-[13px] font-mono-tabular text-[var(--text-muted)]">
+                {isFastingToday ? 'وقت الإفطار قصير الليلة' : 'وقت اليوم قصير'} · <bdi dir="ltr">-{shownDeficitMl}</bdi> مل عن الهدف الكامل
+              </p>
+            </div>
+          </div>
+          <HydrationCupGrid
+            language={language}
+            slots={hydrationToday.slots}
+            scheduledSlots={scheduledHydrationSlots}
+            onToggleWaterSlot={onToggleWaterSlot}
+            nextIndex={next ? next.cupIndex - 1 : undefined}
+            nowMinutes={nowMinutes}
+            lowEnergyActive={lowEnergyActive}
+            waterPaused={waterPaused}
+            isFastingToday={isFastingToday}
+          />
+        </div>
+
+        <WeekBars
+          history={hydrationHistory}
+          cupSizeMl={scheduledTargetCups > 0 && targetMl > 0 ? Math.round(targetMl / scheduledTargetCups) : 250}
+        />
+      </section>
+    </ErrorBoundary>
+  );
+});

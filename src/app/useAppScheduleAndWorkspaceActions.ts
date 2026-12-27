@@ -1,0 +1,205 @@
+import { useRef } from 'react';
+import { usePrayerShiftAlert } from './prayerShiftAlert';
+import { useAppScheduleDerived } from './useAppScheduleDerived';
+import { useCalendarTaskExecutors } from './useCalendarTaskExecutors';
+import { useGpsLocationSync } from './useGpsLocationSync';
+import { TRAVEL_STATE_STORAGE_KEY } from './useCoreStates';
+import { sendEntity } from '../services/spircClient';
+import { useUpdatesAndSignOut } from './useUpdatesAndSignOut';
+import { usePomodoroAndUndoEffects } from './usePomodoroAndUndoEffects';
+import { useScheduleAndTravelHandlers } from './useScheduleAndTravelHandlers';
+import { useProfileAndMemoryActions } from './useProfileAndMemoryActions';
+import type { AppBaseState } from './useAppBaseState';
+import type { AppSyncWorkspace } from './useAppSyncWorkspace';
+import type { AppSyncCloud } from './useAppSyncCloud';
+
+export function useAppScheduleAndWorkspaceActions(b: AppBaseState, p0: AppSyncWorkspace, p1: AppSyncCloud) {
+  const {
+    includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup, 
+    setSurfaceTheme, quietMode, setAdhanOverrideSilent, setAlarmRinging, setPeriodicRituals, 
+    setChangelog, travelState, setTravelState, needsAuth, setNeedsAuth, setAuthUser, firebaseUser, 
+    setIsLoggingIn, setDeviceSettings, lifeProfile, setLifeProfile, lifeProfileRef, 
+    setFastingOverride, setIsDetectingGps, locationResolutionState, setLocationResolutionState, 
+    setIsCheckingUpdates, setAvailableUpdate, nowTickMin, 
+    setSilentNotifications, setActiveAudioAlert, setPersistentAlert, clientIdRef, 
+    setLastDeletedWorkspaceItem, hasHydratedRemoteRef, localWriteLockUntilRef, pushToTasksVaultRef, 
+    updateLifeProfileLocal, setCalendarList, calendarEvents, setCalendarEvents, 
+    recentlyCreatedEventIdsRef,
+    setGmailDigest, setGmailScannedCount, setGmailNeedsReauth,
+    setGmailError, setChatMessages, includePrayerAnchors, useOfflineDemo,
+    completedOverrides, setCompletedOverrides, 
+    profileLocation, activeTimeZone, todayCairoIso, prayers, 
+    dailyRhythmPlan, lowEnergyActive, activeSanctuary, effectiveDayMode, offlineBlocks, 
+    setOfflineBlocks, lastDeletedBlock, setLastDeletedBlock, shakeUndoSecondsLeft, 
+    setShakeUndoSecondsLeft, tombstones, setTombstones, setPhoneBattery, handleSelectTab, 
+    setHydrationHistory, setMedications, creativeActivities, setCreativeActivities, habits, 
+    setHabits, sunlightSettings, sunlightSessions, acknowledgedBlockIdsRef, memories, setMemories, 
+    setPendingAssistantPrompt, setStreaks, pomodoro, setPomodoro, setSelectedLogoId, 
+    setCapsulePrefs, surfaceThemeRef, adhanOverrideSilentRef, deviceSettingsRef, selectedLogoIdRef, 
+    capsulePrefsRef, includeBiweeklyPcCleanupRef, travelStateRef, showToast, 
+    appendChangelog,
+  } = b;
+  const {
+    emitCrossDeviceSync,
+    refreshWorkspace, pushFullCloudBackupImmediately,
+    handleWorkspaceUnauthorized, fetchCalendarEvents, syncedChatTextByIdRef,
+    cloudChatIdsRef, hasHydratedCloudChatRef,
+  } = p0;
+  const {
+    saveCloudUserSettingsImmediately, pushToTasksVaultImmediately,
+  } = p1;
+
+  const profileAndMemory = useProfileAndMemoryActions(b, p0, p1);
+
+  const { lastCoordsRef, handleDetectGpsLocation, gpsFirstAttemptedRef } = useGpsLocationSync({
+    lifeProfile,
+    needsAuth,
+    setIsDetectingGps,
+    setLocationResolutionState,
+    updateLifeProfileLocal,
+    travelStateRef,
+    onTravelLocationChange: (next) => {
+      travelStateRef.current = next;
+      setTravelState(next);
+      try { localStorage.setItem(TRAVEL_STATE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      sendEntity('travel', '', next);
+      void saveCloudUserSettingsImmediately({ travelState: next });
+    },
+    showToast,
+  });
+
+  const prayersReady =
+    locationResolutionState === 'gps_locked' || locationResolutionState === 'timezone_fallback';
+
+  const {
+    rebuildOfflineSchedule,
+    baseLiveBlocks,
+    freeSlotsToday,
+    creativePlacements,
+    resolvedHabits,
+    liveBlocks,
+  } = useAppScheduleDerived({
+    lifeProfile,
+    setOfflineBlocks,
+    includePrayerAnchors,
+    prayers,
+    todayCairoIso,
+    needsAuth,
+    calendarEvents,
+    completedOverrides,
+    useOfflineDemo,
+    offlineBlocks,
+    activeTimeZone,
+    sunlightSettings,
+    sunlightSessions,
+    travelState,
+    dailyRhythmPlan,
+    lowEnergyActive,
+    creativeActivities,
+    nowTickMin,
+    habits,
+    timedDayTasks: b.timedDayTasks,
+  });
+
+  usePrayerShiftAlert({ prayers, activeTimeZone, todayIso: todayCairoIso, resolvedHabits, showToast });
+
+
+  const { handleTriggerShakeUndo, focusController } = usePomodoroAndUndoEffects({
+    shakeUndoSecondsLeft, lastDeletedBlock, pomodoro, quietMode, activeSanctuary,
+    todayIso: todayCairoIso, nowTickMin, prayers, dailyRhythmPlan, lifeProfile,
+    liveBlocks, timedDayTasks: b.timedDayTasks, resolvedHabits,
+    updateLifeProfileLocal, pushToTasksVaultImmediately,
+    setShakeUndoSecondsLeft, setOfflineBlocks, setLastDeletedBlock, setPomodoro,
+    triggerTaskAlert: p0.triggerTaskAlert, showToast,
+  });
+
+  const executeCalendarRef = useRef<((actions: import('../types/dayrhythm').CalendarActionProposal[]) => Promise<unknown>) | null>(null);
+
+  const {
+    handleToggleBiweeklyPcCleanup,
+    handleToggleAdhanOverrideSilent,
+    handleApplyTravel,
+    handleDisableTravel,
+    handleCompletePeriodicRitual, handlePostponePeriodicRitual,
+    handleToggleCreativeToday,
+    handleToggleComplete,
+    handleDeleteBlock,
+    handleRestoreBlock,
+    handleRestoreAllDeleted,
+    handleSweepOldTombstones,
+  } = useScheduleAndTravelHandlers({
+    activeTimeZone,
+    todayCairoIso,
+    effectiveDayMode,
+    travelState,
+    profileLocation,
+    includeBiweeklyPcCleanup,
+    liveBlocks,
+    tombstones,
+    TRAVEL_STATE_STORAGE_KEY,
+    includeBiweeklyPcCleanupRef,
+    adhanOverrideSilentRef,
+    localWriteLockUntilRef,
+    travelStateRef,
+    setIncludeBiweeklyPcCleanup,
+    setAdhanOverrideSilent,
+    setTravelState,
+    setOfflineBlocks,
+    setPeriodicRituals,
+    setCreativeActivities,
+    setActiveAudioAlert,
+    setPersistentAlert,
+    setAlarmRinging,
+    setCompletedOverrides,
+    setLastDeletedBlock,
+    setShakeUndoSecondsLeft,
+    setTombstones,
+    acknowledgedBlockIdsRef: b.acknowledgedBlockIdsRef,
+    persistentAlertRef: b.persistentAlertRef,
+    onDeleteLinkedCalendarEvent: (eventId, calendarId, title) => {
+      void executeCalendarRef.current?.([{ operation: 'delete', eventId, calendarId: calendarId || 'primary', title: title || 'حدث' }]);
+    },
+    rebuildOfflineSchedule,
+    pushToTasksVaultImmediately,
+    pushToTasksVaultRef,
+    saveCloudUserSettingsImmediately,
+    pushFullCloudBackupImmediately,
+    emitCrossDeviceSync,
+    appendChangelog,
+    showToast,
+  });
+
+  const { handleApplyOfflineActions, executeCalendarActionsNow } =
+    useCalendarTaskExecutors({
+      activeTimeZone,
+      calendarEvents,
+      firebaseUser,
+      clientIdRef,
+      recentlyCreatedEventIdsRef,
+      acknowledgedBlockIdsRef,
+      setOfflineBlocks,
+      setCalendarEvents,
+      setCompletedOverrides,
+      setLastDeletedWorkspaceItem,
+      handleWorkspaceUnauthorized,
+      fetchCalendarEvents,
+      emitCrossDeviceSync,
+      appendChangelog,
+      showToast,
+    });
+  executeCalendarRef.current = executeCalendarActionsNow;
+
+
+  return {
+    ...profileAndMemory,
+    handleDetectGpsLocation, gpsFirstAttemptedRef,
+    freeSlotsToday, creativePlacements, resolvedHabits, liveBlocks, handleTriggerShakeUndo, focusController,
+    handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent, 
+    handleApplyTravel, handleDisableTravel, handleCompletePeriodicRitual, handlePostponePeriodicRitual,
+    handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock, 
+    handleRestoreAllDeleted, handleSweepOldTombstones, 
+    executeCalendarActionsNow, prayersReady,
+  };
+}
+
+export type AppScheduleAndWorkspaceActions = ReturnType<typeof useAppScheduleAndWorkspaceActions>;

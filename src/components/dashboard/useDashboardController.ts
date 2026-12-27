@@ -1,0 +1,231 @@
+import { busySpans } from '../tasks/taskScrub';
+import { isBackgroundTimelineItem } from '../timeline/types';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type {
+  CreativeActivityPlacement,
+  GmailDigestItem,
+  GoogleCalendarEventItem,
+  MedicationActionProposal,
+  TaskSoundCategory,
+} from '../../types/dayrhythm';
+import { DEFAULT_TZ, getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
+import { isMedActiveOn } from '../../engines/rhythm/medDayContext';
+import { filterTravelPausedHabits } from '../../engines/schedule/travelPause';
+import type { DashboardViewProps } from './types';
+import { useDayTaskTimelineFeed } from './useDayTaskTimelineFeed';
+import { useMedicationsSummary } from './useMedicationsSummary';
+import { useTimelineModel } from './useTimelineModel';
+import { useTimelineMoves } from './useTimelineMoves';
+import { useHeroAndWater } from './useHeroAndWater';
+import { habitPlacementsToBlocks } from '../../app/habitUpcoming';
+import { useHabitFormState } from './useHabitFormState';
+import { useNewEventFormState } from './useNewEventFormState';
+import { useMedicationFormState } from './useMedicationFormState';
+import { applyTime24To12hPicker } from './applyTime24To12hPicker';
+import { localBlockMovesSnapshot, setAutoPlacedBlockDurations, setAutoPlacedBlockStarts, subscribeLocalBlockMoves } from '../../app/localBlockMovesStore';
+import { buildCreateEventAction } from '../eventSheet/buildCreateEventAction';
+
+export function useDashboardController(props: DashboardViewProps) {
+  const activeTimeZone = props.activeTimeZone ?? DEFAULT_TZ;
+  const todayCairoIso = getDateIsoInTimeZone(activeTimeZone);
+
+  const [showTrash, setShowTrash] = useState(false);
+  const { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, details: localEventDetails } = useSyncExternalStore(subscribeLocalBlockMoves, localBlockMovesSnapshot);
+  const [unplacedLocalBlockIds, setUnplacedLocalBlockIds] = useState<Record<string, boolean>>({});
+  const [isSyncingAutoPlace, setIsSyncingAutoPlace] = useState(false);
+  const [showSilentInbox, setShowSilentInbox] = useState(false);
+  const [confirmCancelSanctuary, setConfirmCancelSanctuary] = useState(false);
+  const [showGmailDrawer, setShowGmailDrawer] = useState(false);
+  const [showTaskScheduleRow, setShowTaskScheduleRow] = useState(false);
+  const [creatingTaskNow, setCreatingTaskNow] = useState(false);
+  const [showAllCreative, setShowAllCreative] = useState(false);
+  const [showPlannedHabits, setShowPlannedHabits] = useState(false);
+  const [showSleepCheckinEdit, setShowSleepCheckinEdit] = useState(false);
+  const [scheduleCardMode, setScheduleCardMode] = useState<'schedule' | 'tasks'>('schedule');
+  const [confirmHeroCompleteId, setConfirmHeroCompleteId] = useState<string | null>(null);
+  const [syncLoading, setSyncLoading] = useState(false);
+  const [confirmDeleteGoogleEv, setConfirmDeleteGoogleEv] = useState<GoogleCalendarEventItem | null>(null);
+  const [pendingGmailEventConfirm, setPendingGmailEventConfirm] = useState<GmailDigestItem | null>(null);
+  const [pendingCreativeCalendarConfirm, setPendingCreativeCalendarConfirm] = useState<CreativeActivityPlacement | null>(null);
+  const [addedGmailIds, setAddedGmailIds] = useState<Record<string, boolean>>({});
+
+  const medSummary = useMedicationsSummary({
+    medications: props.medications, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
+    todayCairoIso, activeTimeZone, lifeProfile: props.lifeProfile, travelState: props.travelState,
+  });
+
+  const dayTasks = props.dayTasks;
+  const { tasks: allDayTasks, rolloverMode } = dayTasks;
+  const { gridTimed, gridUntimed, taskAnchors, ringable } = useDayTaskTimelineFeed({
+    allDayTasks, rolloverMode, todayCairoIso,
+    prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan, lifeProfile: props.lifeProfile,
+  });
+
+  const scheduledHabits = useMemo(
+    () => filterTravelPausedHabits(props.habits ?? [], props.travelState, todayCairoIso),
+    [props.habits, props.travelState, todayCairoIso]
+  );
+
+  const scheduledMeds = useMemo(
+    () => (props.medications ?? []).filter((m) => isMedActiveOn(m, todayCairoIso, props.travelState)),
+    [props.medications, props.travelState, todayCairoIso]
+  );
+
+  const timelineModelData = useTimelineModel({
+    dayTasks: gridTimed, untimedDayTasks: gridUntimed,
+    blocks: props.blocks, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
+    lifeProfile: props.lifeProfile, habits: scheduledHabits, medications: scheduledMeds,
+    calendarEvents: props.calendarEvents, todayCairoIso,
+    todayWeekday: weekdayOfIso(todayCairoIso) ?? medSummary.last7CairoDays[medSummary.last7CairoDays.length - 1]?.weekdayNum,
+    activeTimeZone, language: props.language, calendarConnected: props.calendarConnected, localEventDetails, autoPlacedBlockStarts, autoPlacedBlockDurations, unplacedLocalBlockIds,
+    sunSessions: props.sunlightSessions,
+  });
+
+  const taskBusy = useMemo(
+    () => busySpans(timelineModelData.todayPlaced.filter((p) => !isBackgroundTimelineItem(p))),
+    [timelineModelData.todayPlaced]
+  );
+
+  const moveDeps = {
+    calendarConnected: props.calendarConnected, setIsSyncingAutoPlace,
+    setAutoPlacedBlockStarts, setAutoPlacedBlockDurations, setUnplacedLocalBlockIds, onUpdateHabit: props.onUpdateHabit,
+    onExecuteCalendarActions: props.onExecuteCalendarActions, onPatchDayTask: dayTasks.patch, showToast: props.showToast,
+    getDayTaskDurationMin: (id: string) => allDayTasks.find((t) => t.id === id)?.durationMin,
+  };
+  const timelineMoves = useTimelineMoves({ ...moveDeps, targetDate: todayCairoIso });
+  const tomorrowMoves = useTimelineMoves({ ...moveDeps, targetDate: timelineModelData.tomorrowCairoIso });
+
+  const habitBlocks = useMemo(
+    () => habitPlacementsToBlocks(props.resolvedHabits, todayCairoIso),
+    [props.resolvedHabits, todayCairoIso]
+  );
+
+  const heroAndWater = useHeroAndWater({
+    remainingTodayBlocks: timelineModelData.remainingTodayBlocks,
+    finishedTodayBlocks: timelineModelData.finishedTodayBlocks,
+    prayers: props.prayers, prayersReady: props.prayersReady, calendarConnected: props.calendarConnected,
+    nowMinutes: timelineModelData.nowMinutes,
+    dailyRhythmPlan: props.dailyRhythmPlan, hydrationToday: props.hydrationToday,
+    habitBlocks,
+    upNext: {
+      todayCairoIso, activeTimeZone, lifeProfile: props.lifeProfile, travelState: props.travelState,
+      medications: scheduledMeds, dayTasks: ringable, sunlightSessions: props.sunlightSessions,
+    },
+  });
+
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const onToggleWaterSlot = useCallback((idx: number) => propsRef.current.onToggleWaterSlot(idx), []);
+  const onTriggerTaskAlert = useCallback(
+    (emoji: string, category: TaskSoundCategory, opts?: { bypassSanctuary?: boolean; privacyEmoji?: string }) =>
+      propsRef.current.onTriggerTaskAlert(emoji, category, opts),
+    []
+  );
+  const onToggleHabitToday = useCallback((id: string) => propsRef.current.onToggleHabitToday?.(id), []);
+  const onToggleHabitStatus = useCallback((id: string) => propsRef.current.onToggleHabitStatus?.(id), []);
+  const onToggleHabitLockMerge = useCallback((id: string) => propsRef.current.onToggleHabitLockMerge?.(id), []);
+  const onToggleMedication = useCallback((id: string, doseTime24?: string) => propsRef.current.onToggleMedication(id, doseTime24), []);
+  const onToggleMedicationDate = useCallback((id: string, dateIso: string) => propsRef.current.onToggleMedicationDate(id, dateIso), []);
+  const onRefillMedication = useCallback(
+    (id: string, newDoses: number, refillAlertDays?: number, mode?: 'set' | 'add') => propsRef.current.onRefillMedication(id, newDoses, refillAlertDays, mode),
+    []
+  );
+  const onAddMedication = useCallback(
+    (input: Parameters<DashboardViewProps['onAddMedication']>[0]) => propsRef.current.onAddMedication(input), []
+  );
+  // The edit form's unsourced date is only a guess from the stock: never saved as a course end.
+  const onUpdateMedication = useCallback((p: MedicationActionProposal) =>
+    propsRef.current.onUpdateMedication?.(p.courseEndSource ? p : { ...p, courseEndDate: undefined }), []);
+  const onOpenAssistantWithPrompt = useCallback((prompt: string) => propsRef.current.onOpenAssistantWithPrompt(prompt), []);
+  const onOpenPomodoro = useCallback(() => propsRef.current.onOpenPomodoro(), []);
+  const onOpenAssistant = useCallback(() => propsRef.current.onOpenAssistant(), []);
+
+  const habitForm = useHabitFormState({
+    todayCairoIso, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan,
+    lifeProfile: props.lifeProfile, sunlightSessions: props.sunlightSessions, activeBlocks: timelineModelData.activeBlocks,
+    habits: scheduledHabits,
+  });
+  const futureScheduleInput = useMemo(() => ({
+    timeZone: activeTimeZone, profile: props.lifeProfile, habits: props.habits, medications: props.medications,
+    calendarEvents: props.calendarEvents, dayTasks: allDayTasks, rolloverMode, sunSettings: props.sunlightSettings, travelState: props.travelState,
+    localMoves: { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, details: localEventDetails, unplaced: unplacedLocalBlockIds },
+  }), [activeTimeZone, props.lifeProfile, props.habits, props.medications, props.calendarEvents, allDayTasks, rolloverMode, props.sunlightSettings, props.travelState, autoPlacedBlockStarts, autoPlacedBlockDurations, localEventDetails, unplacedLocalBlockIds]);
+  const newEventForm = useNewEventFormState({
+    activeTimeZone, todayCairoIso, prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan, lifeProfile: props.lifeProfile,
+    activeBlocks: timelineModelData.activeBlocks, todayPlaced: timelineModelData.todayPlaced, todayLocked: timelineModelData.todayLocked, futureScheduleInput,
+  });
+  const medForm = useMedicationFormState({
+    prayers: props.prayers, dailyRhythmPlan: props.dailyRhythmPlan, lifeProfile: props.lifeProfile,
+    activeBlocks: timelineModelData.activeBlocks,
+  });
+
+  const handleConfirmCreateGoogleEvent = async (titleOverride?: string) => {
+    const action = buildCreateEventAction({
+      title: typeof titleOverride === 'string' ? titleOverride : newEventForm.newEvTitle,
+      dateIso: newEventForm.newEvDate, startTime24: newEventForm.newEventTime24,
+      durationMinutes: newEventForm.newEvDuration, description: newEventForm.newEvDescription, allowOverlap: newEventForm.newEvAllowOverlap,
+    });
+    if (!action) return;
+    setSyncLoading(true);
+    try {
+      await props.onExecuteCalendarActions([action]);
+      newEventForm.setNewEventModalOpen(false); newEventForm.setNewEvConfirmStep(false); newEventForm.setNewEvTitle(''); newEventForm.setNewEvDescription(''); newEventForm.setNewEvAllowOverlap(false); newEventForm.setNewEvDuration(5);
+    } finally { setSyncLoading(false); }
+  };
+
+  const handleConfirmDeleteGoogleEvent = async () => {
+    if (!confirmDeleteGoogleEv) return;
+    setSyncLoading(true);
+    try {
+      await props.onExecuteCalendarActions([{ operation: 'delete', eventId: confirmDeleteGoogleEv.id, calendarId: confirmDeleteGoogleEv.calendarId ?? 'primary', title: confirmDeleteGoogleEv.summary }]);
+      setConfirmDeleteGoogleEv(null);
+    } finally { setSyncLoading(false); }
+  };
+
+  const handleConfirmAddGmailEvent = async () => {
+    if (!pendingGmailEventConfirm) return;
+    setSyncLoading(true);
+    try {
+      await props.onExecuteCalendarActions([pendingGmailEventConfirm.suggestedAction]);
+      setAddedGmailIds((prev) => ({ ...prev, [pendingGmailEventConfirm.id]: true }));
+      setPendingGmailEventConfirm(null);
+    } finally { setSyncLoading(false); }
+  };
+
+  const handleConfirmScheduleCreative = async () => {
+    if (!pendingCreativeCalendarConfirm) return;
+    setSyncLoading(true);
+    try { await props.onScheduleCreativeInCalendar(pendingCreativeCalendarConfirm); setPendingCreativeCalendarConfirm(null); } finally { setSyncLoading(false); }
+  };
+
+  const cardSurface = 'glass-card transition-colors duration-200 focus-within:border-[var(--border-active)]';
+
+  return {
+    ...props,
+    onToggleWaterSlot, onTriggerTaskAlert,
+    onToggleHabitToday, onToggleHabitStatus, onToggleHabitLockMerge,
+    onToggleMedication, onToggleMedicationDate, onRefillMedication, onAddMedication, onUpdateMedication, onOpenAssistantWithPrompt,
+    onOpenPomodoro, onOpenAssistant,
+    activeTimeZone, todayCairoIso, cardSurface,
+    showTrash, setShowTrash, autoPlacedBlockStarts, setAutoPlacedBlockStarts, unplacedLocalBlockIds, setUnplacedLocalBlockIds,
+    autoPlacedBlockDurations, localEventDetails, tomorrowMoves,
+    isSyncingAutoPlace, setIsSyncingAutoPlace, showSilentInbox, setShowSilentInbox, confirmCancelSanctuary, setConfirmCancelSanctuary,
+    showGmailDrawer, setShowGmailDrawer, showTaskScheduleRow, setShowTaskScheduleRow, creatingTaskNow, setCreatingTaskNow,
+    showAllCreative, setShowAllCreative, showPlannedHabits, setShowPlannedHabits,
+    showSleepCheckinEdit, setShowSleepCheckinEdit, scheduleCardMode, setScheduleCardMode,
+    confirmHeroCompleteId, setConfirmHeroCompleteId, futureScheduleInput, moveDeps,
+    syncLoading, setSyncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv,
+    pendingGmailEventConfirm, setPendingGmailEventConfirm, pendingCreativeCalendarConfirm, setPendingCreativeCalendarConfirm,
+    addedGmailIds, setAddedGmailIds,
+    applyTime24To12hPicker,
+    ...habitForm, ...newEventForm, ...medForm,
+    handleConfirmCreateGoogleEvent, handleConfirmDeleteGoogleEvent,
+    handleConfirmAddGmailEvent, handleConfirmScheduleCreative,
+    ...medSummary, ...timelineModelData, ...timelineMoves, ...heroAndWater,
+    // DayTasks own the المهام tab: live state and cue read from dayTasks.tasks.
+    dayTasks, taskAnchors, taskBusy, onDeleteDayTask: dayTasks.remove,
+  };
+}
+
+export type DashboardController = ReturnType<typeof useDashboardController>;

@@ -1,0 +1,231 @@
+import { useCallback, useEffect } from 'react';
+import type React from 'react';
+import type {
+  CalendarTombstone, CreativeActivityItem, DayMode,
+  PeriodicRitualStatus, ScheduleBlock, SharedChangelogEntry, TaskSoundCategory, TravelState,
+} from '../types/dayrhythm';
+import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
+import type { EmitCrossDeviceSync, TasksVaultPayload } from '../types/appTypes';
+import type { UserSettingsPayload } from '../services/cloudState/types';
+import { triggerHapticWaveform } from '../engines/hapticsEngine';
+import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { addDaysIso } from '../engines/hydration/hydrationDays';
+import { completedKey } from '../utils/completedStore';
+import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers/storage';
+import { dismissBlockAlert } from './dismissBlockAlert';
+import { buildTravelReset } from '../engines/schedule/travelPause';
+import type { ActiveAlertRef } from './alertMatch';
+import { sendEntity } from '../services/spircClient';
+
+export interface UseScheduleAndTravelHandlersParams {
+  activeTimeZone: string;
+  todayCairoIso: string;
+  effectiveDayMode: DayMode;
+  travelState: TravelState;
+  profileLocation: TravelState['location'];
+  includeBiweeklyPcCleanup: boolean;
+  liveBlocks: ScheduleBlock[];
+  tombstones: CalendarTombstone[];
+  TRAVEL_STATE_STORAGE_KEY: string;
+  includeBiweeklyPcCleanupRef: React.MutableRefObject<boolean>;
+  adhanOverrideSilentRef: React.MutableRefObject<boolean>;
+  localWriteLockUntilRef: React.MutableRefObject<number>;
+  travelStateRef: React.MutableRefObject<TravelState>;
+  setIncludeBiweeklyPcCleanup: React.Dispatch<React.SetStateAction<boolean>>;
+  setAdhanOverrideSilent: React.Dispatch<React.SetStateAction<boolean>>;
+  setTravelState: React.Dispatch<React.SetStateAction<TravelState>>;
+  setOfflineBlocks: React.Dispatch<React.SetStateAction<ScheduleBlock[]>>;
+  setPeriodicRituals: React.Dispatch<React.SetStateAction<PeriodicRitualStatus[]>>;
+  setCreativeActivities: React.Dispatch<React.SetStateAction<CreativeActivityItem[]>>;
+  setActiveAudioAlert: React.Dispatch<React.SetStateAction<{ id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null>>;
+  setPersistentAlert: React.Dispatch<React.SetStateAction<PersistentAlertItem | null>>;
+  setAlarmRinging: React.Dispatch<React.SetStateAction<boolean>>;
+  setCompletedOverrides: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  setLastDeletedBlock: React.Dispatch<React.SetStateAction<ScheduleBlock | null>>;
+  setShakeUndoSecondsLeft: React.Dispatch<React.SetStateAction<number>>;
+  setTombstones: React.Dispatch<React.SetStateAction<CalendarTombstone[]>>;
+  acknowledgedBlockIdsRef: React.MutableRefObject<Set<string>>;
+  persistentAlertRef: React.MutableRefObject<ActiveAlertRef | null>;
+  onDeleteLinkedCalendarEvent?: (eventId: string, calendarId?: string, title?: string) => void;
+  rebuildOfflineSchedule: (mode: DayMode, travel: TravelState, biweeklyPc: boolean) => void;
+  pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
+  pushToTasksVaultRef: React.MutableRefObject<(patch?: Partial<TasksVaultPayload>) => Promise<void>>;
+  saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
+  pushFullCloudBackupImmediately: () => Promise<boolean>;
+  emitCrossDeviceSync: EmitCrossDeviceSync;
+  appendChangelog: (device: SharedChangelogEntry['device'], noteAr: string, noteEn: string) => void;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
+}
+
+export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersParams) {
+  const handleToggleBiweeklyPcCleanup = (v: boolean) => {
+    p.includeBiweeklyPcCleanupRef.current = v;
+    p.setIncludeBiweeklyPcCleanup(v);
+    p.rebuildOfflineSchedule(p.effectiveDayMode, p.travelState, v);
+    sendEntity('setting', 'includeBiweeklyPcCleanup', { value: v });
+    void p.pushToTasksVaultImmediately({ includeBiweeklyPcCleanup: v });
+  };
+
+  const handleToggleAdhanOverrideSilent = useCallback((value?: boolean) => {
+    p.setAdhanOverrideSilent((prev) => {
+      const next = typeof value === 'boolean' ? value : !prev;
+      if (next === prev) return prev;
+      p.adhanOverrideSilentRef.current = next;
+      sendEntity('setting', 'adhanOverrideSilent', { value: next });
+      void p.pushToTasksVaultRef.current({ adhanOverrideSilent: next });
+      return next;
+    });
+  }, [p.adhanOverrideSilentRef, p.pushToTasksVaultRef, p.setAdhanOverrideSilent]);
+
+  const handleApplyTravel = (nextTravel: TravelState) => {
+    const stamped: TravelState = { ...nextTravel, updatedAt: Date.now() };
+    p.travelStateRef.current = stamped;
+    p.setTravelState(stamped);
+    try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(stamped)); } catch { /* ignore */ }
+    p.rebuildOfflineSchedule(p.effectiveDayMode, stamped, p.includeBiweeklyPcCleanup);
+    p.appendChangelog('Web/PC', `تفعيل وضع السفر (${stamped.location.nameAr})`, `Activated Travel Mode`);
+    p.showToast('تم تفعيل وضع السفر وتحديث التنبيهات.');
+    sendEntity('travel', '', stamped);
+    void p.saveCloudUserSettingsImmediately({ travelState: stamped });
+  };
+
+  const handleDisableTravel = () => {
+    const resetTravel = buildTravelReset(p.travelState, p.profileLocation);
+    p.travelStateRef.current = resetTravel;
+    p.setTravelState(resetTravel);
+    try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(resetTravel)); } catch { /* ignore */ }
+    p.rebuildOfflineSchedule(p.effectiveDayMode, resetTravel, p.includeBiweeklyPcCleanup);
+    p.showToast('انتهى وضع السفر وعادت التنبيهات ✓', 'success');
+    sendEntity('travel', '', resetTravel);
+    void p.saveCloudUserSettingsImmediately({ travelState: resetTravel });
+  };
+
+  useEffect(() => {
+    if (!p.travelState.active || !p.travelState.returnDate) return;
+    if (p.todayCairoIso >= p.travelState.returnDate) {
+      const expiredTravel = buildTravelReset(p.travelState, p.profileLocation);
+      p.travelStateRef.current = expiredTravel;
+      p.setTravelState(expiredTravel);
+      try { localStorage.setItem(p.TRAVEL_STATE_STORAGE_KEY, JSON.stringify(expiredTravel)); } catch { /* ignore */ }
+      sendEntity('travel', '', expiredTravel);
+      void p.saveCloudUserSettingsImmediately({ travelState: expiredTravel });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.todayCairoIso, p.travelState, p.profileLocation, p.saveCloudUserSettingsImmediately]);
+
+  const handleCompletePeriodicRitual = useCallback(
+    (id: PeriodicRitualStatus['id']) => {
+      const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
+      p.setPeriodicRituals((prev) => {
+        const next = prev.map((r) => {
+          if (r.id !== id) return r;
+          const { postponedUntilIso: _cleared, ...rest } = r;
+          return { ...rest, daysSinceLast: 0, lastCompletedIso: todayIso };
+        });
+        sendEntity('setting', 'periodicRituals', { value: next });
+        void p.pushToTasksVaultImmediately({ periodicRituals: next });
+        return next;
+      });
+      p.appendChangelog('Web/PC', `تسجيل إتمام المهمة الدورية (${id})`, `Completed periodic ritual ${id}`);
+      p.showToast('تم إنجاز المهمة الدورية ✓', 'success');
+    },
+    [p.activeTimeZone, p.appendChangelog, p.pushToTasksVaultImmediately, p.setPeriodicRituals, p.showToast]
+  );
+
+  const handlePostponePeriodicRitual = useCallback(
+    (id: PeriodicRitualStatus['id'], days: number) => {
+      const postponedUntilIso = addDaysIso(getDateIsoInTimeZone(p.activeTimeZone), days);
+      p.setPeriodicRituals((prev) => {
+        const next = prev.map((r) => (r.id === id ? { ...r, postponedUntilIso } : r));
+        sendEntity('setting', 'periodicRituals', { value: next });
+        void p.pushToTasksVaultImmediately({ periodicRituals: next });
+        return next;
+      });
+      p.showToast('تم تأجيل المهمة الدورية', 'success');
+    },
+    [p.activeTimeZone, p.pushToTasksVaultImmediately, p.setPeriodicRituals, p.showToast]
+  );
+
+  const handleToggleCreativeToday = useCallback(
+    (activityId: string) => {
+      const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
+      p.setCreativeActivities((prev) => {
+        const next = prev.map((act) => {
+          if (act.id !== activityId) return act;
+          const exists = act.loggedDates.includes(todayIso);
+          const nextDates = exists ? act.loggedDates.filter((d) => d !== todayIso) : [...act.loggedDates, todayIso].slice(-30);
+          p.showToast(exists ? `تم إلغاء تسجيل جلسة «${act.name}» اليوم` : `${act.emoji} أحسنت! تم تسجيل جلسة «${act.name}» اليوم ✓`);
+          return { ...act, loggedDates: nextDates };
+        });
+        void p.pushToTasksVaultImmediately({ creativeActivities: next });
+        void p.pushFullCloudBackupImmediately();
+        try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+        return next;
+      });
+      triggerHapticWaveform('water_cup');
+    },
+    [p.activeTimeZone, p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities, p.showToast]
+  );
+
+  const handleToggleComplete = useCallback(
+    (id: string, forceDone?: boolean) => {
+      if (id.startsWith('creative_')) {
+        handleToggleCreativeToday(id.slice('creative_'.length));
+        return;
+      }
+      dismissBlockAlert(p, id, 'block_completed');
+      const dateIso = getDateIsoInTimeZone(p.activeTimeZone);
+      const key = completedKey(dateIso, id);
+      p.setCompletedOverrides((prev) => {
+        // forceDone = explicit "mark complete" (hero CTA): never toggles back to open.
+        const nextDone = forceDone ?? !prev[key];
+        if (nextDone) p.acknowledgedBlockIdsRef.current.add(id);
+        else p.acknowledgedBlockIdsRef.current.delete(id);
+        const next = { ...prev, [key]: nextDone };
+        sendEntity('completion', key, { done: nextDone, blockId: id });
+        void p.pushToTasksVaultImmediately({ completedOverrides: next });
+        return next;
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [handleToggleCreativeToday, p.activeTimeZone, p.pushToTasksVaultImmediately]
+  );
+
+  const handleDeleteBlock = (id: string) => {
+    const target = p.liveBlocks.find((b) => b.id === id) ?? null;
+    p.setOfflineBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, deleted: true } : b)));
+    p.acknowledgedBlockIdsRef.current.add(id);
+    dismissBlockAlert(p, id, 'block_deleted');
+    if (target?.googleEventId) {
+      p.onDeleteLinkedCalendarEvent?.(target.googleEventId, target.googleCalendarId, target.categoryAr);
+    }
+    if (target) {
+      p.setLastDeletedBlock(target);
+      p.setShakeUndoSecondsLeft(8);
+      p.setTombstones((prev) => [
+        { id: `tomb-${Date.now()}`, blockId: target.id, emojiPair: target.emojiPair, categoryAr: target.categoryAr, deletedAtIso: getDateIsoInTimeZone(p.activeTimeZone), ageDays: 0 },
+        ...prev,
+      ]);
+    }
+  };
+
+  const handleRestoreBlock = (id: string) => {
+    // Delete marked the id acknowledged (alerts suppressed); a restored block must alert again.
+    p.acknowledgedBlockIdsRef.current.delete(id);
+    p.setOfflineBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, deleted: false } : b)));
+  };
+  const handleRestoreAllDeleted = () => p.setOfflineBlocks((prev) => prev.map((b) => ({ ...b, deleted: false })));
+  const handleSweepOldTombstones = () => {
+    const expired = p.tombstones.filter((t) => t.ageDays > 14).length;
+    p.setTombstones((prev) => prev.filter((t) => t.ageDays <= 14));
+    if (expired > 0) p.appendChangelog('Web/PC', `تنظيف ${expired} سجل Tombstones > 14 يوماً`, `Purged ${expired} tombstones > 14d`);
+    return expired;
+  };
+
+  return {
+    handleToggleBiweeklyPcCleanup, handleToggleAdhanOverrideSilent,
+    handleApplyTravel, handleDisableTravel, handleCompletePeriodicRitual, handlePostponePeriodicRitual,
+    handleToggleCreativeToday, handleToggleComplete, handleDeleteBlock, handleRestoreBlock,
+    handleRestoreAllDeleted, handleSweepOldTombstones,
+  };
+}

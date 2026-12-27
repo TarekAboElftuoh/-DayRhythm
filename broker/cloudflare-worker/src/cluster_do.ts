@@ -1,0 +1,49 @@
+import { ClusterDoStorage, type ApplyResult } from './doStorage';
+import { handleWebSocketUpgrade, routeWebSocketMessage } from './doSessionRouter';
+
+export interface Env {
+  CLUSTER_DO: DurableObjectNamespace;
+  /** Firebase project whose ID tokens are accepted (`[vars]` in wrangler.toml). */
+  FIREBASE_PROJECT_ID?: string;
+}
+
+export type { ApplyResult };
+
+function selectWebSocketSubprotocol(request: Request): string | undefined {
+  const raw = request.headers.get('Sec-WebSocket-Protocol') ?? '';
+  for (const part of raw.split(',')) {
+    if (part.trim() === 'dayrhythm-spirc') return 'dayrhythm-spirc';
+  }
+  return undefined;
+}
+
+/** One account's room. Reached only through index.ts, which picks it from the verified token's uid. */
+export class ClusterDO implements DurableObject {
+  private ctx: DurableObjectState;
+  private storage: ClusterDoStorage;
+
+  constructor(ctx: DurableObjectState) {
+    this.ctx = ctx;
+    this.storage = new ClusterDoStorage(ctx);
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    this.storage.ensureSchema();
+    const url = new URL(request.url);
+
+    if (request.headers.get('Upgrade') === 'websocket') {
+      return handleWebSocketUpgrade(this.ctx, selectWebSocketSubprotocol(request));
+    }
+
+    if (url.pathname.endsWith('/state')) {
+      return Response.json(this.storage.exportState());
+    }
+
+    return new Response('DayRhythm ClusterDO Ready', { status: 200 });
+  }
+
+  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    this.storage.ensureSchema();
+    routeWebSocketMessage(this.ctx, this.storage, ws, message);
+  }
+}

@@ -1,0 +1,130 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   🌅 Smooth Sunrise / Sunset Day-Night Theme Sweep (550ms curtain)
+   ─────────────────────────────────────────────────────────────────────────── */
+html.theme-sweeping *,
+html.theme-sweeping *::before,
+html.theme-sweeping *::after {
+  transition-property: none !important;
+}
+
+/* Fade the page background during the CSS fallback. */
+html.theme-anim,
+html.theme-anim body {
+  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.theme-sweeping::view-transition-new(root) {
+  will-change: clip-path;
+}
+
+html.theme-sweep-to-sun::view-transition-new(root) {
+  z-index: 9999;
+  animation: dayrhythm-sunrise-sweep 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.theme-sweep-to-sun::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.theme-sweep-to-night::view-transition-new(root) {
+  z-index: 9999;
+  animation: dayrhythm-sunset-sweep 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.theme-sweep-to-night::view-transition-old(root) {
+  z-index: 1;
+}
+
+@keyframes dayrhythm-sunrise-sweep {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes dayrhythm-sunset-sweep {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes dayrhythm-wave-down {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes dayrhythm-wave-up {
+  0% {
+    transform: translateY(100%);
+    opacity: 0.95;
+  }
+  55% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+.theme-wave-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+}
+
+html.theme-sweeping .theme-wave-overlay {
+  will-change: transform, opacity;
+}
+
+.theme-wave-overlay--sun {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 243, 196, 0) 0%,
+    rgba(251, 191, 36, 0.28) 45%,
+    rgba(255, 255, 255, 0.44) 55%,
+    rgba(255, 243, 196, 0) 100%
+  );
+  animation: dayrhythm-wave-down 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.theme-wave-overlay--night {
+  background: linear-gradient(
+    0deg,
+    rgba(15, 23, 42, 0) 0%,
+    rgba(127, 255, 212, 0.16) 45%,
+    rgba(7, 10, 15, 0.55) 55%,
+    rgba(15, 23, 42, 0) 100%
+  );
+  animation: dayrhythm-wave-up 550ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-sweep-to-sun::view-transition-new(root),
+  html.theme-sweep-to-night::view-transition-new(root),
+  .theme-wave-overlay--sun,
+  .theme-wave-overlay--night {
+    animation-duration: 1ms !important;
+  }
+}

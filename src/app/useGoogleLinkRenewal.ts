@@ -1,0 +1,75 @@
+import { useEffect } from 'react';
+import {
+  getCalendarAccessToken,
+  isCalendarTokenExpiringSoon,
+  refreshGoogleCalendarTokenSilently,
+} from '../services/googleCalendarAuth';
+import { canRenewSilently } from '../services/nativeGoogleToken';
+import { linkStateAfterFailure } from '../services/googleOfflineRefresh';
+import type { UseAuthAndWorkspaceInitParams } from './useAuthAndWorkspaceInit';
+
+export function useGoogleLinkRenewal(p: UseAuthAndWorkspaceInitParams): void {
+  useEffect(() => {
+    if (!p.authUser || p.needsAuth) return;
+    let cancelled = false;
+    const renewIfNeeded = async (force: boolean) => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        p.setGoogleLinkState('offline');
+        return;
+      }
+      if (!canRenewSilently(p.authUser!.uid)) {
+        if (force || !getCalendarAccessToken()) {
+          p.setGoogleLinkState((prev) => (getCalendarAccessToken() ? 'online' : prev === 'revoked' ? prev : 'unlinked'));
+        }
+        return;
+      }
+      if (!force && !isCalendarTokenExpiringSoon(5 * 60_000)) return;
+      const hadToken = Boolean(getCalendarAccessToken());
+      const token = await refreshGoogleCalendarTokenSilently();
+      if (cancelled) return;
+      if (token) {
+        p.onWorkspaceOnline();
+        p.setGmailNeedsReauth(false);
+        if (force || !hadToken) void p.refreshWorkspace(token);
+        if (!p.hasHydratedGoogleDriveRef.current) void p.hydrateGoogleDriveOnce(token);
+      } else {
+        p.setGoogleLinkState(linkStateAfterFailure());
+      }
+    };
+    if (p.googleLinkState === 'revoked' && canRenewSilently(p.authUser.uid) && navigator.onLine !== false) {
+      void renewIfNeeded(true);
+    }
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+    const id = isMobile && canRenewSilently(p.authUser.uid) ? window.setInterval(() => void renewIfNeeded(false), 60_000) : undefined;
+    const onVisible = () => { if (document.visibilityState === 'visible') void renewIfNeeded(false); };
+    const onOffline = () => p.setGoogleLinkState('offline');
+    const onOnline = () => {
+      if (getCalendarAccessToken()) p.onWorkspaceOnline();
+      else void renewIfNeeded(true);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.authUser, p.needsAuth, p.googleLinkState, p.refreshWorkspace]);
+
+  useEffect(() => {
+    if (!p.authUser || p.needsAuth) return;
+    const handleOnlineReconnect = () => {
+      if (!getCalendarAccessToken() && !canRenewSilently(p.authUser?.uid)) return;
+      void p.refreshWorkspace(undefined, { forceGmail: false });
+    };
+    window.addEventListener('online', handleOnlineReconnect);
+    return () => {
+      window.removeEventListener('online', handleOnlineReconnect);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.authUser, p.needsAuth, p.googleLinkState, p.refreshWorkspace]);
+}

@@ -1,0 +1,211 @@
+import {
+  CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
+  DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
+  GoogleCalendarEventItem, HydrationScheduleSlot, LifeProfile,
+  MedicationFastingPolicy, MedicationItem, MemoryCategory, MemoryItem, PrayerTimeItem,
+  ResolvedHabitPlacement, ScheduleBlock, SeasonalSleepGuidance, SeasonalSleepMode,
+  SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, TravelState, WeatherHydrationInfo,
+} from '../../types/dayrhythm';
+import {
+  calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
+  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
+} from '../prayerEngine';
+import { buildOccurrenceKey } from './occurrenceKey';
+import type { NativeMedicationSafetyFields } from '../../services/nativeBridgeTypes';
+import { MEDICATION_FOLLOW_UP_MINUTES } from '../../types/rhythm/waveOne';
+import { wrap1440 } from './constants';
+import { addDaysIso } from '../schedule/travelPause';
+import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
+import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from './medicationSafety';
+import {
+  DOSE_COLLISION_NOTE_AR, resolveMedicationDosesForDay, wasDoseDeferredByFasting,
+  type ResolvedMedicationDose, type ResolveMedicationDosesOptions,
+} from './medicationSchedule';
+
+export interface NativeMedicationAlarmEntry extends NativeMedicationSafetyFields {
+  id: string;
+  kind: 'medication';
+  title: string;
+  body: string;
+  triggerAtMs: number;
+  snoozeMinutes: number;
+  medicationId: string;
+  doseTime24: string;
+  occurrenceKey: string;
+  /** Dose inside sleep: vibrate only. */
+  muted?: boolean;
+}
+
+/** Phone and PC share this key; doses that collide on one minute each get their own. */
+export function medOccurrenceKey(medId: string, dose: ResolvedMedicationDose, dateIso: string): string {
+  const id = dose.collides ? `med_${medId}_${dose.originalTime24.replace(':', '')}` : `med_${medId}`;
+  return buildOccurrenceKey(id, dateIso, dose.effectiveMin);
+}
+
+/**
+ * Builds today's Android AlarmManager medication payloads using shifted fasting-day times
+ * while keeping original recurring times untouched. A dose during sleep is muted, never dropped.
+ */
+export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOptions & {
+  medications: MedicationItem[];
+  todayIso: string;
+  nowMs: number;
+  snoozeMinutes: number;
+  travelState?: TravelState;
+  /** True when today was an auto-fasting day switched to normal mid-day. */
+  fastingBrokenToday?: boolean;
+  /** Optional guard so a mid-day fast-break catch-up alarm fires at most once. */
+  isOccurrenceSuppressed?: (occurrenceKey: string) => boolean;
+  msForMinuteToday: (targetMin: number) => number;
+  isSilencedAt: (minOfDay: number, triggerAtMs: number) => boolean;
+}): NativeMedicationAlarmEntry[] {
+  const alarms: NativeMedicationAlarmEntry[] = [];
+
+  for (const med of params.medications) {
+    if (!isMedActiveOn(med, params.todayIso, params.travelState)) continue;
+    const isMulti = medDoseKeys(med).length > 1;
+
+    for (const dose of resolveMedicationDosesForDay(med, { ...params, dateIso: params.todayIso }).doses) {
+      if (isDoseTakenOn(med, params.todayIso, dose.originalTime24)) continue;
+      const occurrenceKey = medOccurrenceKey(med.id, dose, params.todayIso);
+      const scheduledAtMs = params.msForMinuteToday(dose.effectiveMin);
+      const needsCatchUp =
+        scheduledAtMs <= params.nowMs + 1_000 &&
+        !params.isFastingToday &&
+        Boolean(params.fastingBrokenToday) &&
+        wasDoseDeferredByFasting(med, dose.effectiveMin, params.fajrMin, params.maghribMin) &&
+        !(params.isOccurrenceSuppressed?.(occurrenceKey) ?? false);
+      if (scheduledAtMs <= params.nowMs + 1_000 && !needsCatchUp) continue;
+      const triggerAtMs = needsCatchUp ? params.nowMs + 5_000 : scheduledAtMs;
+      const stockLine =
+        typeof med.remainingDoses === 'number' && med.remainingDoses >= 0
+          ? `\n💊 الرصيد المتبقي: ${med.remainingDoses} جرعة`
+          : '';
+      const fastingSuffix = dose.wasShifted ? ' · (معدّل للصيام)' : '';
+      const collisionSuffix = dose.collides ? ` · ${DOSE_COLLISION_NOTE_AR}` : '';
+      const alarmDoseId = med.doseAnchors?.[dose.originalTime24]
+        ? `anchor_${dose.originalTime24}`
+        : `${dose.effectiveTime24}${dose.collides ? `_${dose.originalTime24}` : ''}`;
+      const followUpAxisMin = dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES;
+      const followUpMin = wrap1440(followUpAxisMin);
+      const followUpDateIso = followUpAxisMin >= 1440 ? addDaysIso(params.todayIso, 1) : params.todayIso;
+      const doseFollowUp = planMedicationDoseFollowUp({
+        med,
+        occurrenceKey,
+        scheduledAtMs: triggerAtMs,
+        dateIso: params.todayIso,
+        doseKey: dose.originalTime24,
+        isSanctuaryAt: (dueAtMs) =>
+          params.isSilencedAt(followUpAxisMin, dueAtMs) ||
+          isMinuteInSanctuary({
+            minOfDay: followUpMin,
+            prayers: params.anchorCtx?.prayers,
+            profile: params.anchorCtx?.profile,
+            dateIso: followUpDateIso,
+          }),
+      });
+      const safety = buildNativeMedicationSafetyFields({ med, scheduledAtMs: triggerAtMs, doseFollowUp });
+      alarms.push({
+        id: `med_${params.todayIso}_${med.id}_${alarmDoseId}`,
+        occurrenceKey,
+        kind: 'medication',
+        title: `💊 موعد الجرعة: ${med.name}`,
+        body: `${med.doseNote ? `${med.doseNote} · ` : ''}${formatMinutes12h(dose.effectiveMin, 'ar')}${fastingSuffix}${collisionSuffix}${stockLine}`,
+        triggerAtMs,
+        snoozeMinutes: params.snoozeMinutes,
+        medicationId: med.id,
+        doseTime24: isMulti ? dose.originalTime24 : '',
+        ...safety,
+        ...(params.isSilencedAt(dose.effectiveMin, triggerAtMs) ? { muted: true } : {}),
+      });
+    }
+  }
+
+  return alarms;
+}
+
+export interface NativeSleepAlarmEntry {
+  id: string;
+  kind: 'sleep_bedtime' | 'sleep_wake' | 'sleep_post_fajr_wake' | 'sleep_nap_wake';
+  title: string;
+  body: string;
+  triggerAtMs: number;
+  snoozeMinutes: number;
+  occurrenceKey: string;
+}
+
+/**
+ * Builds Android AlarmManager payloads from the resolved DailyRhythmPlan
+ * (bedtime wind-down, wake/Suhoor alarm, optional Post-Fajr recovery wake, and optional Post-Dhuhr nap wake).
+ */
+export function buildSleepAlarmEntries(params: {
+  plan: DailyRhythmPlan;
+  todayIso: string;
+  nowMs: number;
+  snoozeMinutes: number;
+  msForMinuteToday: (targetMin: number) => number;
+}): NativeSleepAlarmEntry[] {
+  const { plan, todayIso, nowMs, snoozeMinutes, msForMinuteToday } = params;
+  const alarms: NativeSleepAlarmEntry[] = [];
+
+  const pushIfFuture = (
+    id: string,
+    kind: NativeSleepAlarmEntry['kind'],
+    title: string,
+    body: string,
+    minuteOfDay: number
+  ) => {
+    const triggerAtMs = msForMinuteToday(minuteOfDay);
+    if (triggerAtMs > nowMs + 1_000) {
+      const occurrenceKey = buildOccurrenceKey(id.slice(0, id.lastIndexOf('_')), todayIso, minuteOfDay);
+      alarms.push({ id, kind, title, body, triggerAtMs, snoozeMinutes, occurrenceKey });
+    }
+  };
+
+  pushIfFuture(
+    `sleep_wake_${todayIso}`,
+    'sleep_wake',
+    plan.suhoorStartMin !== null ? '🌙 استيقاظ السحور' : '⏰ استيقاظ الفجر',
+    plan.suhoorStartMin !== null
+      ? `وقت السحور (${formatMinutes12h(plan.wakeMin, 'ar')})`
+      : `موعد الاستيقاظ قبل الفجر (${formatMinutes12h(plan.wakeMin, 'ar')})`,
+    plan.wakeMin
+  );
+
+  pushIfFuture(
+    `sleep_bed_${todayIso}`,
+    'sleep_bedtime',
+    '😴 موعد النوم',
+    `بداية النوم الليلي (${formatMinutes12h(plan.bedtimeMin, 'ar')})`,
+    plan.bedtimeMin
+  );
+
+  if (
+    typeof plan.postFajrStartMin === 'number' &&
+    typeof plan.postFajrEndMin === 'number' &&
+    typeof plan.postFajrDurationMin === 'number' &&
+    plan.postFajrDurationMin > 0
+  ) {
+    pushIfFuture(
+      `sleep_post_fajr_wake_${todayIso}`,
+      'sleep_post_fajr_wake',
+      '🌅 نهاية تعويض الفجر',
+      `انتهاء تعويض ما بعد الفجر قبل الشروق (${formatMinutes12h(plan.postFajrEndMin, 'ar')})`,
+      plan.postFajrEndMin
+    );
+  }
+
+  if (plan.qailulahStartMin !== null && plan.qailulahDurationMin > 0) {
+    const napEndMin = wrap1440(plan.qailulahStartMin + plan.qailulahDurationMin);
+    pushIfFuture(
+      `sleep_nap_wake_${todayIso}`,
+      'sleep_nap_wake',
+      '🔋 نهاية القيلولة',
+      `انتهاء قيلولة الظهر (${plan.qailulahDurationMin} د · ${formatMinutes12h(napEndMin, 'ar')})`,
+      napEndMin
+    );
+  }
+
+  return alarms;
+}
+

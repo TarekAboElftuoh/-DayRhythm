@@ -1,0 +1,86 @@
+import { doc, FieldPath, runTransaction, serverTimestamp, setDoc, writeBatch, type SetOptions } from 'firebase/firestore';
+import { db } from '../../firebase/core';
+import { hasSharedLists, rebaseOnCloud } from '../../app/settingsOutbox';
+import { toCloudPayload } from '../../utils/localOnlyPrefs';
+import { reportProfilePayloadSize } from './profileSizeTelemetry';
+import type { UserSettingsPayload } from './types';
+
+export const CLOUD_WRITE_TIMEOUT_MS = 10_000;
+
+export function omitUndefined<T extends object>(input: T): T {
+  const output = { ...input };
+  for (const key of Object.keys(output)) {
+    if (Object.getOwnPropertyDescriptor(output, key)?.value === undefined) Reflect.deleteProperty(output, key);
+  }
+  return output;
+}
+
+function isBrowserOffline(): boolean {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+function awaitBoundedWrite(writePromise: Promise<unknown>, timeoutMs: number): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const timer = setTimeout(() => {
+      console.warn('[CloudSync] Timed out saving user settings to cloud');
+      finish(false);
+    }, Math.max(1, timeoutMs));
+    writePromise.then(
+      () => finish(true),
+      (error) => {
+        if (!settled) console.error('[CloudSync] Failed saving user settings to cloud:', error);
+        finish(false);
+      }
+    );
+  });
+}
+
+/** Writes the account's canonical settings/profile document. */
+export async function saveCloudUserSettings(
+  uid: string,
+  patch: Partial<UserSettingsPayload>,
+  timeoutMs = CLOUD_WRITE_TIMEOUT_MS
+): Promise<boolean> {
+  if (!uid || isBrowserOffline()) return false;
+  try {
+    const fields = { ...toCloudPayload(omitUndefined(patch)), updatedAtMs: Date.now() };
+    reportProfilePayloadSize(fields);
+    const payload = {
+      ...fields,
+      updatedAt: serverTimestamp(),
+    };
+    const ref = doc(db, 'users', uid, 'settings', 'profile');
+    const eventOverlap = payload.uiPrefs?.eventOverlap;
+    // Merge the other settings while replacing the overlap map, including removed keys.
+    const putAll = (writer: { set(target: typeof ref, data: object, options: SetOptions): unknown }, data: object) => {
+      writer.set(ref, data, { merge: true });
+      if (eventOverlap) {
+        writer.set(ref, { uiPrefs: { eventOverlap } }, { mergeFields: [new FieldPath('uiPrefs', 'eventOverlap')] });
+      }
+    };
+    const write = async (): Promise<void> => {
+      if (hasSharedLists(payload)) {
+        // Read and write as one step. It fails while unreachable, so the SDK never holds an old list to send later.
+        await runTransaction(db, async (transaction) => {
+          const cloud = await transaction.get(ref);
+          putAll(transaction, rebaseOnCloud(uid, payload, cloud.data() ?? {}));
+        });
+      } else if (eventOverlap) {
+        const batch = writeBatch(db);
+        putAll(batch, payload);
+        await batch.commit();
+      } else await setDoc(ref, payload, { merge: true });
+    };
+    return await awaitBoundedWrite(write(), timeoutMs);
+  } catch (error) {
+    console.error('[CloudSync] Failed saving user settings to cloud:', error);
+    return false;
+  }
+}

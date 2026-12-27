@@ -1,0 +1,23 @@
+@layer base {
+  :where(button, [role="button"], [role="tab"], [role="switch"], summary) {
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  /* Keep trigger bounds stable while a popover measures its anchor. */
+  .dr-press {
+    transition-property: background-color, border-color, color, opacity;
+    transition-duration: 170ms;
+    transition-timing-function: cubic-bezier(.22,1,.36,1);
+  }
+
+  .dr-press:active:not(:disabled, [aria-disabled="true"], :has(:is(button, [role="button"]):active)) {
+    opacity: .96;
+    border-color: var(--border-active);
+    transition-duration: 45ms;
+    transition-timing-function: cubic-bezier(.2,0,0,1);
+  }
+
+  .dr-press > svg { pointer-events: none; }
+}

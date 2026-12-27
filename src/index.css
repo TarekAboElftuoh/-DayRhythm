@@ -1,0 +1,239 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/glass.css";
+@import "./styles/glass-buttons.css";
+@import "./styles/glass-switch.css";
+@import "./styles/glass-forms.css";
+@import "./styles/horizon.css";
+@import "./styles/horizon-sweep.css";
+@import "./styles/theme-sun.css";
+@import "./styles/theme-sun-controls.css";
+@import "./styles/theme-sweep.css";
+@import "./styles/theme-sun-tokens.css";
+@import "./styles/motion.css";
+@import "./styles/press.css";
+@import "./styles/phone-type.css";
+
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { @slot; }
+  }
+}
+@custom-variant sun (html.theme-sun &);
+@custom-variant dark (&:where(.dark, .dark *));
+@layer utilities {
+  .no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  /* Keep 11-step tap-target utilities at 44px even when html font-size is 15px on phones. */
+  @media (max-width: 639px) {
+    .min-h-11 { min-height: 44px; }
+    .h-11 { height: 44px; }
+    .min-w-11 { min-width: 44px; }
+    .w-11 { width: 44px; }
+    .size-11 { width: 44px; height: 44px; }
+  }
+}
+
+@layer base {
+  /* Room phone bottom sheets leave for a live alert (--dr-alert-h is set by useAlertSpace). */
+  @media (max-width: 767px) {
+    :root { --dr-alert-space: var(--dr-alert-h, 0px); }
+  }
+
+  /* Phone perspective step-back (~6%): rem type/spacing scale; px minimums (44px targets, 11px captions) stay. */
+  @media (max-width: 639px) {
+    html { font-size: 15px; }
+  }
+
+  :root {
+    --font-ar: "Cairo", system-ui, sans-serif;
+    --font-en: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+    /* Smoked-aquamarine AMOLED: #000 canvas, smoked glass cards, aqua hairlines, cool text */
+    --bg-canvas: #000000;
+    --chrome-bg: #000000;
+    --chrome-line: rgba(255, 255, 255, 0.06);
+    --bg-surface: rgba(0, 0, 0, 0.75);
+    --bg-card: rgba(5, 20, 20, 0.65);
+    --bg-card-elevated: rgba(5, 20, 20, 0.82);
+    --bg-locked: rgba(5, 20, 20, 0.5);
+    --border-subtle: rgba(127, 255, 212, 0.18);
+    --border-active: rgba(127, 255, 212, 0.38);
+    --border-locked: rgba(127, 255, 212, 0.1);
+    --text-primary: #ffffff;
+    --text-muted: #94b8b2;
+    --accent-primary: #7fffd4;
+    --accent-secondary: #2dd4bf;
+    --status-success: #4ade80;
+    --status-warning: #fbbf24;
+    --status-danger: #fb7185;
+    /* cool-tinted neutrals replace Tailwind's gray zinc ramp */
+    --color-zinc-50: #f4fbfa;
+    --color-zinc-100: #eaf6f4;
+    --color-zinc-200: #d3e6e3;
+    --color-zinc-300: #b4cfcb;
+    --color-zinc-400: #8fb0ab;
+    --color-zinc-500: #6b8a86;
+    --color-zinc-600: #3f5552;
+    --color-zinc-700: #243634;
+    --color-zinc-800: #12201f;
+    --color-zinc-900: #071110;
+    --color-zinc-950: #020605;
+    /* Timeline block surfaces */
+    --dr-kind-bg: #060E0C;
+    --dr-kind-border: rgba(127, 255, 212, 0.30);
+  }
+
+  html {
+    overflow-x: clip;
+    scrollbar-gutter: stable;
+    max-width: 100%;
+    overscroll-behavior-y: contain;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html.win-borderless {
+    scrollbar-gutter: auto;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: var(--font-ar);
+    font-size: 14px;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-x: clip;
+    max-width: 100%;
+    min-height: 100dvh;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  @media (min-width: 768px) {
+    body {
+      font-size: 15px;
+    }
+  }
+
+  *:focus-visible {
+    outline: 2px solid rgba(127, 255, 212, 0.65);
+    outline-offset: 2px;
+  }
+
+  /* Subtle dark scrollbars */
+  /* No scrollbar-width/scrollbar-color: they override ::-webkit-scrollbar in Chromium 121+ */
+  *::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  *::-webkit-scrollbar-track,
+  *::-webkit-scrollbar-corner { background: transparent; }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(127, 255, 212, 0.45);
+  }
+
+  html.theme-sun *::-webkit-scrollbar-thumb {
+    background-color: var(--dr-hairline-strong);
+  }
+
+  html.theme-sun *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(11, 110, 88, 0.45);
+  }
+
+  /* Borderless Windows: hidden at rest, aqua thumb only while scrolling/hovering */
+  html.win-borderless *::-webkit-scrollbar-thumb { background-color: transparent; }
+  html.win-borderless .is-scrolling::-webkit-scrollbar-thumb { background-color: rgba(127, 255, 212, 0.30); }
+  html.win-borderless *::-webkit-scrollbar-thumb:hover { background-color: rgba(127, 255, 212, 0.55); }
+  html.win-borderless.theme-sun .is-scrolling::-webkit-scrollbar-thumb { background-color: rgba(11, 110, 88, 0.28); }
+  html.win-borderless.theme-sun *::-webkit-scrollbar-thumb:hover { background-color: rgba(11, 110, 88, 0.50); }
+
+  /* Keep scroll chaining inside lists/panels so a long drag can't pull the whole page */
+  [class*="overflow-y-auto"],
+  [class*="overflow-auto"] {
+    overscroll-behavior: contain;
+  }
+
+  @media (max-width: 640px) {
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+  time,
+  [data-clock],
+  [data-countdown],
+  [data-metric] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* JetBrains Mono only for big clocks and countdowns */
+  [data-clock],
+  [data-countdown] {
+    font-family: var(--font-mono);
+  }
+}
+
+@layer components {
+  .font-mono-tabular,
+  .font-digits {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .font-mono-tabular { font-family: var(--font-ar); }
+
+  .font-digits {
+    unicode-bidi: plaintext;
+    white-space: nowrap;
+  }
+
+  .font-en { font-family: var(--font-en); }
+}
+
+@supports (position-anchor: --dr) and (top: anchor(bottom)) and (position-try-fallbacks: flip-block) {
+  @layer components {
+    /* The 28px margin participates in overflow checks. Keep an 8px trigger gap. */
+    .dr-anchored-popover {
+      margin: 28px;
+      right: max(0px, anchor(right) - 28px);
+      top: max(0px, anchor(bottom) + 8px - 28px);
+      position-try-fallbacks: flip-block, --dr-align-left, --dr-align-left flip-block, --dr-fit;
+    }
+  }
+
+  @position-try --dr-align-left {
+    right: auto;
+    left: 0;
+  }
+
+  @position-try --dr-fit {
+    top: 0;
+    right: 0;
+  }
+}

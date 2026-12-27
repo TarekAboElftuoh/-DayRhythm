@@ -1,0 +1,9 @@
+[
+  {
+    "file": "aosp_NFCSuccess.wav",
+    "title": "NFCSuccess",
+    "page": "https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/sounds/",
+    "author": "Android Open Source Project",
+    "license": "Apache-2.0 (unverified)"
+  }
+]

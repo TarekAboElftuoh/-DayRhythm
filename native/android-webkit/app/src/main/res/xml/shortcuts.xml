@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Routes are NATIVE_LAUNCH_ROUTES (nativeBridgeTypes.ts). -->
+    <shortcut
+        android:shortcutId="add_task"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add_task"
+        android:shortcutShortLabel="@string/shortcut_add_task">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.dayrhythm.mobile"
+            android:targetClass="app.dayrhythm.mobile.MainActivity">
+            <extra android:name="dayrhythm_widget_action" android:value="add_task" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="water"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_water"
+        android:shortcutShortLabel="@string/shortcut_water">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.dayrhythm.mobile"
+            android:targetClass="app.dayrhythm.mobile.MainActivity">
+            <extra android:name="dayrhythm_widget_action" android:value="water" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="focus"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_focus"
+        android:shortcutShortLabel="@string/shortcut_focus">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.dayrhythm.mobile"
+            android:targetClass="app.dayrhythm.mobile.MainActivity">
+            <extra android:name="dayrhythm_widget_action" android:value="focus" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="next_dose"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_dose"
+        android:shortcutShortLabel="@string/shortcut_dose">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.dayrhythm.mobile"
+            android:targetClass="app.dayrhythm.mobile.MainActivity">
+            <extra android:name="dayrhythm_widget_action" android:value="next_dose" />
+        </intent>
+    </shortcut>
+</shortcuts>

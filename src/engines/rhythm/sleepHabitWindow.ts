@@ -1,0 +1,64 @@
+import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { prayerPreBuffer } from '../prayer/prayerGuard';
+import { resolvePrayerWindows } from '../prayer/prayerWindows';
+import type { LockedInterval } from './timelineTypes';
+
+const DAY = 1440;
+type Night = Pick<DailyRhythmPlan, 'bedtimeMin' | 'wakeMin' | 'bedtimeAbsMin' | 'previousBedtimeAbsMin'>;
+
+export const absoluteBedtime = (p: Night): number =>
+  p.bedtimeAbsMin ?? (p.bedtimeMin < DAY && p.bedtimeMin <= p.wakeMin ? DAY + p.bedtimeMin : p.bedtimeMin);
+
+export const morningSleepStart = (p: Night): number =>
+  Math.max(0, (p.previousBedtimeAbsMin ?? absoluteBedtime(p)) - DAY);
+
+export function civilMinute(iso: string, minute: number) {
+  const days = Math.floor(minute / DAY);
+  const date = new Date(Date.parse(iso + 'T12:00:00Z') + days * 86_400_000);
+  const occurrenceIso = days && Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : iso;
+  return { occurrenceIso, minute: minute - days * DAY };
+}
+
+/** Half-open interval on the evening axis, with each occupied civil-date slice. */
+export function sleepHabitWindow(iso: string, bedAbs: number, gap: number, duration: number) {
+  const endMin = bedAbs - gap;
+  const startMin = endMin - duration;
+  const start = civilMinute(iso, startMin);
+  const slices = [];
+  let cursor = startMin;
+  do {
+    const civil = civilMinute(iso, cursor);
+    const length = Math.min(endMin - cursor, DAY - civil.minute);
+    slices.push({ dateIso: civil.occurrenceIso, startMin: civil.minute, endMin: civil.minute + length });
+    cursor += length;
+  } while (cursor < endMin);
+  return { startMin, endMin, ...start, slices };
+}
+
+/** Extend today's walls onto the evening axis. Tonight's late Isha stays on its actual date. */
+export function overnightWalls(plan: DailyRhythmPlan, prayers: PrayerTimeItem[], profile: LifeProfile,
+  weekday: number | undefined, today: LockedInterval[]): LockedInterval[] {
+  const bed = absoluteBedtime(plan);
+  if (bed < DAY) return today;
+  const walls = [...today];
+  const guard = prayerPreBuffer(profile);
+  const appendPrayers = (items: PrayerTimeItem[], w: number | undefined, shift: number) => {
+    for (const win of resolvePrayerWindows(items, profile, w)) {
+      const startMin = Math.max(DAY, win.startMin - guard + shift);
+      const endMin = win.endMin + shift;
+      if (endMin > startMin && startMin <= bed) walls.push({
+        kind: 'prayer', startMin, endMin, labelAr: win.prayer.nameAr, reasonAr: `يتعارض مع صلاة ${win.prayer.nameAr}`,
+      });
+    }
+  };
+  appendPrayers(prayers, weekday, 0);
+  const next = plan.tomorrowPrayers ?? prayers;
+  appendPrayers(next, weekday === undefined ? undefined : (weekday + 1) % 7, DAY);
+  const wake = DAY + plan.wakeMin;
+  if (wake > bed) walls.push({ kind: 'sleep', startMin: bed, endMin: wake, reasonAr: 'يتعارض مع النوم الليلي' });
+  const fajr = next.find((p) => p.id === 'fajr');
+  if (plan.isFastingTomorrow && fajr && plan.wakeMin < fajr.adhanMinutes) walls.push({
+    kind: 'suhoor', startMin: wake, endMin: DAY + fajr.adhanMinutes, reasonAr: 'يتعارض مع وقت السحور',
+  });
+  return walls;
+}

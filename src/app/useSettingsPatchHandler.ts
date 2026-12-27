@@ -1,0 +1,214 @@
+import { useCallback, useMemo } from 'react';
+import type React from 'react';
+import type {
+  AppLanguage, AppSettingsPatch, LifeProfile, MedicationActionProposal,
+  MedicationExecutionResult, QuietModeType, SettingsSnapshotContext, SoundRepeatSetting,
+  TaskSoundCategory, TravelState, UnifiedSettingsPatch,
+} from '../types/dayrhythm';
+import type { CapsulePrefs } from '../components/FloatingPiPCapsule';
+import type { AppSyncSettings, OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
+import type { UserSettingsPayload } from '../services/cloudState/types';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
+import { stopSmartChargeCompleteAlert } from '../engines/audioEngine';
+import { STORAGE_KEY } from '../utils/appHelpers/storage';
+import { sanitizeLifeProfile } from './sanitizers';
+import { applyAppSettingsPatch } from './applyAppSettingsHelper';
+import { buildTravelFromPatch } from './buildTravelFromPatch';
+import { writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
+import type { SunlightSettings } from '../types/dayrhythm';
+import { buildSettingsSnapshot, type BuildSettingsSnapshotParams } from './buildSettingsSnapshot';
+
+export interface UseSettingsPatchHandlerParams extends BuildSettingsSnapshotParams {
+  lifeProfileRef: React.MutableRefObject<LifeProfile>;
+  appSettingsRef: React.MutableRefObject<AppSyncSettings>;
+  localWriteLockUntilRef: React.MutableRefObject<number>;
+  adhanOverrideSilentRef: React.MutableRefObject<boolean>;
+  sanctuaryOverrideUntilMsRef: React.MutableRefObject<number>;
+  travelStateRef: React.MutableRefObject<TravelState>;
+  lastScheduledAlarmsJsonRef: React.MutableRefObject<string>;
+  lastSyncedCloudAlarmsJsonRef: React.MutableRefObject<string>;
+  setLifeProfile: React.Dispatch<React.SetStateAction<LifeProfile>>;
+  setSmartChargeAudioActive: React.Dispatch<React.SetStateAction<boolean>>;
+  setAdhanOverrideSilent: React.Dispatch<React.SetStateAction<boolean>>;
+  setLanguage: React.Dispatch<React.SetStateAction<AppLanguage>>;
+  setSanctuaryOverrideUntilMs: React.Dispatch<React.SetStateAction<number>>;
+  setSettingsAlarmEpoch: React.Dispatch<React.SetStateAction<number>>;
+  updateAppSettings: (patch: Partial<AppSyncSettings>) => void;
+  handleSetQuietMode: (mode: QuietModeType, durationMinutes: number) => void;
+  handleToggleAdhanOverrideSilent: () => void;
+  handleUpdateCapsulePrefs: (next: CapsulePrefs) => void;
+  handleUpdateDeviceSettings: (patch: Partial<OnePlusDeviceSettings>) => void;
+  handleUpdateSoundRepeat: (cat: TaskSoundCategory, setting: SoundRepeatSetting) => void;
+  handleChangeFastingOverride: (val: 'auto' | 'fasting' | 'normal') => void;
+  handleCancelActiveSanctuaryEarly: () => void;
+  handleDisableTravel: () => void;
+  handleApplyTravel: (next: TravelState) => void;
+  handleExecuteMedicationActions: (actions: MedicationActionProposal[]) => Promise<MedicationExecutionResult[]>;
+  saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
+  pushFullCloudBackupImmediately: (customToken?: string, overrides?: Partial<FullDayRhythmCloudBackup> & { travelState?: TravelState }) => Promise<boolean>;
+  showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
+  handleUpdateSunlightSettings: (next: SunlightSettings) => void;
+}
+
+export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
+  const handleApplyAppSettings = useCallback(
+    (patch: AppSettingsPatch) => {
+      applyAppSettingsPatch(patch, p);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [p.capsulePrefs.orientation, p.capsulePrefs.size, p.handleSetQuietMode, p.handleToggleAdhanOverrideSilent, p.handleUpdateCapsulePrefs, p.handleUpdateDeviceSettings, p.handleUpdateSoundRepeat, p.showToast, p.updateAppSettings]
+  );
+
+  const currentSettingsSnapshot: SettingsSnapshotContext = useMemo(
+    () => buildSettingsSnapshot(p),
+    [
+      p.adhanOverrideSilent, p.capsulePrefs.orientation, p.capsulePrefs.size, p.dailyRhythmPlan.sleepMode,
+      p.deviceSettings.liveAlertsAlwaysOn, p.deviceSettings.liveAlertsEnabled, p.deviceSettings.liveAlertsLeadMinutes,
+      p.deviceSettings.liveAlertsShowCharging, p.deviceSettings.persistentCountdownNotif, p.fastingOverride,
+      p.freeSlotsToday, p.includePrayerAnchors, p.language, p.lifeProfile, p.medications,
+      p.phoneChargeLimitPct, p.quietMode, p.sanctuaryOverrideUntilMs, p.smartChargeAlertEnabled,
+      p.smartChargeKeepUntilUnplugged, p.sunMode, p.sunlightSettings, p.travelState, p.waterRemindersEnabled,
+    ]
+  );
+
+  const handleApplySettingsPatch = useCallback(
+    async (rawPatch: UnifiedSettingsPatch) => {
+      const [{ validateAndNormalizeSettingsPatch }, { applySettingsExtras }] = await Promise.all([
+        import('../utils/settingsPatchValidator'),
+        import('./applySettingsExtras'),
+      ]);
+      const validated = validateAndNormalizeSettingsPatch(p.lifeProfileRef.current, rawPatch, currentSettingsSnapshot);
+      if (!validated.hasChanges) {
+        if (validated.errors.length > 0) p.showToast(`⛔ ${validated.errors[0]}`, 'error');
+        return;
+      }
+
+      const cloudPatch: Partial<UserSettingsPayload> = {};
+      const driveOverrides: Partial<FullDayRhythmCloudBackup> & { travelState?: TravelState } = {};
+
+      if (Object.keys(validated.profilePatch).length > 0) {
+        const nextProfile = sanitizeLifeProfile({ ...p.lifeProfileRef.current, ...validated.profilePatch });
+        p.lifeProfileRef.current = nextProfile;
+        p.setLifeProfile(nextProfile);
+        try {
+          const currentRaw = localStorage.getItem(STORAGE_KEY);
+          const current = currentRaw ? JSON.parse(currentRaw) : {};
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, lifeProfile: nextProfile }));
+        } catch { /* ignore */ }
+        cloudPatch.lifeProfile = nextProfile;
+        driveOverrides.lifeProfile = nextProfile;
+      }
+
+      const appP = validated.appSettingsPatch;
+      if (Object.keys(appP).length > 0) {
+        const nextAppSettings: AppSyncSettings = {
+          ...p.appSettingsRef.current,
+          ...(typeof appP.phoneChargeLimitPct === 'number' ? { phoneChargeLimitPct: appP.phoneChargeLimitPct } : {}),
+          ...(typeof appP.chargeAlertEnabled === 'boolean' ? { smartChargeAlertEnabled: appP.chargeAlertEnabled } : {}),
+          ...(typeof appP.chargeAlertKeepUntilUnplugged === 'boolean' ? { smartChargeKeepUntilUnplugged: appP.chargeAlertKeepUntilUnplugged } : {}),
+          ...(typeof appP.waterRemindersEnabled === 'boolean' ? { waterRemindersEnabled: appP.waterRemindersEnabled } : {}),
+          ...(typeof appP.sunMode === 'boolean' ? { sunMode: appP.sunMode } : {}),
+          ...(typeof appP.includePrayerAnchors === 'boolean' ? { includePrayerAnchors: appP.includePrayerAnchors } : {}),
+        };
+        p.updateAppSettings({
+          phoneChargeLimitPct: nextAppSettings.phoneChargeLimitPct, smartChargeAlertEnabled: nextAppSettings.smartChargeAlertEnabled,
+          smartChargeKeepUntilUnplugged: nextAppSettings.smartChargeKeepUntilUnplugged, waterRemindersEnabled: nextAppSettings.waterRemindersEnabled,
+          sunMode: nextAppSettings.sunMode, includePrayerAnchors: nextAppSettings.includePrayerAnchors,
+        });
+        if (appP.chargeAlertEnabled === false) { stopSmartChargeCompleteAlert(); p.setSmartChargeAudioActive(false); }
+        cloudPatch.appSettings = nextAppSettings;
+        Object.assign(driveOverrides, {
+          phoneChargeLimitPct: nextAppSettings.phoneChargeLimitPct, smartChargeAlertEnabled: nextAppSettings.smartChargeAlertEnabled,
+          smartChargeKeepUntilUnplugged: nextAppSettings.smartChargeKeepUntilUnplugged, waterRemindersEnabled: nextAppSettings.waterRemindersEnabled,
+        });
+
+        if (appP.quietMode) {
+          p.handleSetQuietMode(appP.quietMode, appP.quietMode === 'normal' ? 0 : Math.max(0, appP.quietModeMinutes ?? 0));
+          cloudPatch.quietMode = appP.quietMode; driveOverrides.quietMode = appP.quietMode;
+        }
+        if (typeof appP.adhanSoundInSilent === 'boolean') {
+          p.adhanOverrideSilentRef.current = appP.adhanSoundInSilent; p.setAdhanOverrideSilent(appP.adhanSoundInSilent);
+          cloudPatch.adhanOverrideSilent = appP.adhanSoundInSilent; driveOverrides.adhanOverrideSilent = appP.adhanSoundInSilent;
+        }
+        if (appP.language === 'ar' || appP.language === 'en') p.setLanguage(appP.language);
+        if (appP.capsuleOrientation || appP.capsuleSize) {
+          const nextCaps = { ...p.capsulePrefs, orientation: appP.capsuleOrientation ?? p.capsulePrefs.orientation, size: appP.capsuleSize ?? p.capsulePrefs.size };
+          p.handleUpdateCapsulePrefs(nextCaps); driveOverrides.capsulePrefs = nextCaps;
+        }
+        const devPatch: Partial<OnePlusDeviceSettings> = {
+          ...(typeof appP.liveAlertsEnabled === 'boolean' ? { liveAlertsEnabled: appP.liveAlertsEnabled } : {}),
+          ...(appP.liveAlertsLeadMinutes ? { liveAlertsLeadMinutes: appP.liveAlertsLeadMinutes } : {}),
+          ...(typeof appP.liveAlertsAlwaysOn === 'boolean' ? { liveAlertsAlwaysOn: appP.liveAlertsAlwaysOn } : {}),
+          ...(typeof appP.liveAlertsShowCharging === 'boolean' ? { liveAlertsShowCharging: appP.liveAlertsShowCharging } : {}),
+          ...(typeof appP.persistentCountdownNotif === 'boolean' ? { persistentCountdownNotif: appP.persistentCountdownNotif } : {}),
+        };
+        if (Object.keys(devPatch).length > 0) p.handleUpdateDeviceSettings(devPatch);
+        if (appP.soundRepeats) {
+          for (const [category, value] of Object.entries(appP.soundRepeats)) {
+            if (value === undefined) continue;
+            const setting: SoundRepeatSetting =
+              value === 'continuous' ? 'continuous' : (Math.max(1, Math.min(10, Math.round(Number(value)))) as SoundRepeatSetting);
+            p.handleUpdateSoundRepeat(category as TaskSoundCategory, setting);
+          }
+        }
+      }
+
+      if (validated.fastingOverride !== undefined) {
+        p.handleChangeFastingOverride(validated.fastingOverride);
+        cloudPatch.fastingOverride = validated.fastingOverride;
+      }
+
+      if (validated.cancelActiveSanctuaryEarly) {
+        p.handleCancelActiveSanctuaryEarly();
+      } else if (validated.sanctuaryOverrideUntilMs !== undefined) {
+        const untilMs = writeSanctuaryOverrideUntilMs(validated.sanctuaryOverrideUntilMs);
+        p.sanctuaryOverrideUntilMsRef.current = untilMs;
+        p.setSanctuaryOverrideUntilMs(untilMs);
+        cloudPatch.sanctuaryOverrideUntilMs = untilMs;
+      }
+
+      let travelRejected = false;
+      if (validated.travelStatePatch) {
+        const tp = validated.travelStatePatch;
+        if (tp.active === false) {
+          p.handleDisableTravel();
+        } else {
+          const nextTravel = buildTravelFromPatch(p.travelStateRef.current, tp, p.lifeProfile);
+          if (nextTravel) {
+            p.handleApplyTravel(nextTravel);
+            cloudPatch.travelState = nextTravel;
+            driveOverrides.travelState = nextTravel;
+          } else {
+            travelRejected = true;
+          }
+        }
+      }
+
+      if (validated.medicationFastingPolicies.length > 0) {
+        await p.handleExecuteMedicationActions(validated.medicationFastingPolicies.map((m) => ({
+          operation: 'update', medicationId: m.medicationId, name: m.name, fastingPolicy: m.fastingPolicy,
+        })));
+      }
+      applySettingsExtras(validated, p);
+      if (validated.affectsAlarms) {
+        p.lastScheduledAlarmsJsonRef.current = ''; p.lastSyncedCloudAlarmsJsonRef.current = '';
+        p.setSettingsAlarmEpoch((n) => n + 1);
+      }
+
+      if (Object.keys(cloudPatch).length > 0) void p.saveCloudUserSettingsImmediately(cloudPatch);
+      void p.pushFullCloudBackupImmediately(undefined, driveOverrides);
+      if (travelRejected) p.showToast(`⚠️ لم يُفعَّل وضع السفر: تعذر تحديد «${validated.travelStatePatch?.cityName ?? ''}» — فعّله من شاشة السفر`, 'warning');
+      else p.showToast('⚙️ تم حفظ التغييرات ✓', 'success');
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      p.capsulePrefs.orientation, p.capsulePrefs.size, currentSettingsSnapshot,
+      p.handleApplyTravel, p.handleCancelActiveSanctuaryEarly, p.handleChangeFastingOverride,
+      p.handleDisableTravel, p.handleExecuteMedicationActions, p.handleSetQuietMode,
+      p.handleUpdateCapsulePrefs, p.handleUpdateDeviceSettings, p.handleUpdateSoundRepeat,
+      p.pushFullCloudBackupImmediately, p.saveCloudUserSettingsImmediately, p.showToast, p.updateAppSettings,
+    ]
+  );
+
+  return { handleApplyAppSettings, currentSettingsSnapshot, handleApplySettingsPatch };
+}

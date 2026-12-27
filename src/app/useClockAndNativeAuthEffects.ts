@@ -1,0 +1,207 @@
+import { useCallback, useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import type { User } from 'firebase/auth';
+import { getAndroidBridge } from '../services/nativeBridgeTypes';
+import {
+  AppLanguage,
+  BatteryGuardState,
+  PersistedChatMessage,
+  PhoneBatteryTelemetry,
+  SharedChangelogEntry,
+  SilentNotificationItem,
+} from '../types/dayrhythm';
+import { sanitizePersistedChats } from '../services/api/chatMessages';
+import type { AppSyncSettings } from '../firebase/typesAndDefaults';
+import {
+  formatNow12hInTimeZone,
+  getDateIsoInTimeZone,
+  getNowMinutesInTimeZone,
+} from '../engines/prayerEngine';
+import { trueNowMs } from '../engines/trueClock';
+import { CHAT_STORAGE_KEY, WELCOME_MESSAGE } from '../utils/appHelpers/storage';
+import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
+import { useNativeAccountAuth } from './useNativeAccountAuth';
+
+export interface UseClockAndNativeAuthEffectsParams {
+  activeBrandLogo: { src: string };
+  setToastMessage: Dispatch<SetStateAction<string>>;
+  setToastTone: Dispatch<SetStateAction<'success' | 'error' | 'warning' | 'info'>>;
+  phoneChargeNotifiedCycleRef: MutableRefObject<boolean>;
+  setPhoneChargeAlertDismissed: Dispatch<SetStateAction<boolean>>;
+  updateAppSettings: (patch: Partial<AppSyncSettings>) => void;
+  setBatteryGuard: Dispatch<SetStateAction<BatteryGuardState>>;
+  setPhoneBattery: Dispatch<SetStateAction<PhoneBatteryTelemetry | null>>;
+  firebaseUser: User | null;
+  activeTimeZone: string;
+  setChangelog: Dispatch<SetStateAction<SharedChangelogEntry[]>>;
+  language: AppLanguage;
+  setChatMessages: Dispatch<SetStateAction<PersistedChatMessage[]>>;
+  setSilentNotifications: Dispatch<SetStateAction<SilentNotificationItem[]>>;
+  setNowTickMin: Dispatch<SetStateAction<number>>;
+  phoneChargeLimitPct: number;
+  smartChargeAlertEnabled: boolean;
+}
+
+export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsParams) {
+  const {
+    activeBrandLogo,
+    setToastMessage,
+    setToastTone,
+    phoneChargeNotifiedCycleRef,
+    setPhoneChargeAlertDismissed,
+    updateAppSettings,
+    setBatteryGuard,
+    setPhoneBattery,
+    firebaseUser,
+    activeTimeZone,
+    setChangelog,
+    language,
+    setChatMessages,
+    setSilentNotifications,
+    setNowTickMin,
+    phoneChargeLimitPct,
+    smartChargeAlertEnabled,
+  } = p;
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (link) link.href = activeBrandLogo.src;
+  }, [activeBrandLogo]);
+
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const showToast = useCallback(
+    (msg: string, tone: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      setToastTone(tone);
+      setToastMessage(msg);
+      toastTimerRef.current = window.setTimeout(() => {
+        toastTimerRef.current = null;
+        setToastMessage((prev) => (prev === msg ? '' : prev));
+      }, 4000);
+    },
+    [setToastMessage, setToastTone]
+  );
+
+  const handleUpdatePhoneChargeLimit = useCallback(
+    (nextLimit: number) => {
+      const clamped = Math.max(50, Math.min(100, Math.round(nextLimit)));
+      phoneChargeNotifiedCycleRef.current = false;
+      setPhoneChargeAlertDismissed(false);
+      updateAppSettings({ phoneChargeLimitPct: clamped });
+      setBatteryGuard((prev) => ({
+        ...prev,
+        bypassChargingLimitPct: prev.bypassChargingLimitPct === null ? null : clamped <= 80 ? 80 : 90,
+      }));
+      try {
+        const savedBypass = localStorage.getItem('dayrhythm_bypass_limit_v1');
+        if (savedBypass !== 'off' && savedBypass !== 'null') {
+          localStorage.setItem('dayrhythm_bypass_limit_v1', String(clamped));
+        }
+      } catch {
+        // ignore storage errors
+      }
+      setPhoneBattery((prev) => prev ? { ...prev, chargeLimitPct: clamped } : prev);
+    },
+    [phoneChargeNotifiedCycleRef, setBatteryGuard, setPhoneBattery, setPhoneChargeAlertDismissed, updateAppSettings]
+  );
+
+  const appendChangelog = useCallback(
+    (device: SharedChangelogEntry['device'], noteAr: string, noteEn: string) => {
+      const ts = `${getDateIsoInTimeZone(activeTimeZone)} · ${formatNow12hInTimeZone(activeTimeZone, 'ar')}`;
+      setChangelog((prev) => [
+        { id: `cl-${Date.now()}`, version: (prev[0]?.version ?? 13) + 1, timestampStr: ts, device, noteAr, noteEn },
+        ...prev,
+      ]);
+    },
+    [activeTimeZone, setChangelog]
+  );
+
+  useEffect(() => {
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key !== CHAT_STORAGE_KEY || !ev.newValue) return;
+      try {
+        setChatMessages(sanitizePersistedChats(JSON.parse(ev.newValue), WELCOME_MESSAGE));
+      } catch {
+        // ignore invalid external payload
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [setChatMessages]);
+
+  useEffect(() => {
+    const syncClockNow = () => {
+      setNowTickMin(getNowMinutesInTimeZone(activeTimeZone, new Date(trueNowMs())));
+    };
+    syncClockNow();
+    let boundaryTimer = 0;
+    const scheduleNextBoundary = () => {
+      const msToNextMinute = 60_000 - (trueNowMs() % 60_000) + 25;
+      boundaryTimer = window.setTimeout(() => {
+        syncClockNow();
+        scheduleNextBoundary();
+      }, msToNextMinute);
+    };
+    scheduleNextBoundary();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncClockNow();
+    };
+    window.addEventListener('focus', syncClockNow);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(boundaryTimer);
+      window.removeEventListener('focus', syncClockNow);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [activeTimeZone, setNowTickMin]);
+
+  const handleClearSilentNotifications = useCallback(() => {
+    setSilentNotifications([]);
+    showToast('تم مسح الإشعارات الصامتة المحفوظة ✓', 'success');
+  }, [setSilentNotifications, showToast]);
+
+  useNativeAccountAuth(firebaseUser);
+
+  useEffect(() => {
+    try {
+      getAndroidBridge()?.setChargeLimit?.(phoneChargeLimitPct, smartChargeAlertEnabled);
+    } catch {
+      // older APK without this bridge method
+    }
+  }, [phoneChargeLimitPct, smartChargeAlertEnabled]);
+
+  useEffect(() => {
+    setPhoneBattery((prev) =>
+      prev && prev.chargeLimitPct !== phoneChargeLimitPct
+        ? { ...prev, chargeLimitPct: phoneChargeLimitPct }
+        : prev
+    );
+  }, [phoneChargeLimitPct, setPhoneBattery]);
+
+  const isPhoneClient = useMemo(() => detectIsMobileDeviceClient(), []);
+
+  return {
+    showToast,
+    handleUpdatePhoneChargeLimit,
+    appendChangelog,
+    handleClearSilentNotifications,
+    isPhoneClient,
+  };
+}

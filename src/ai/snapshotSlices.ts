@@ -1,0 +1,96 @@
+/** Core live-snapshot slices built from the chat payload. Feature modules may add more via registerSnapshotSlice. */
+import { DEFAULT_TZ, calculateEgyptianPrayerTimes, getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { registerSnapshotSlice, type SnapshotContext } from './liveSnapshot';
+import { currentWater } from './localReadState';
+import { pendingMedDoses } from './snapshotMeds';
+
+const hhmm = (min: number) =>
+  `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min) % 60).padStart(2, '0')}`;
+
+const tzOf = (c: SnapshotContext) => c.payload.settingsSnapshot?.lifeProfile?.currentTimeZone || DEFAULT_TZ;
+
+function localParts(date: Date, tz: string): { hm: string; weekday: number } {
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short' });
+  const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]));
+  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(String(p.weekday));
+  return { hm: `${p.hour}:${p.minute}`, weekday: wd < 0 ? date.getDay() : wd };
+}
+
+function hmToMin(hm: string): number {
+  const [h, m] = hm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+registerSnapshotSlice('time', (c) => ({ date: c.todayIso, now: localParts(c.now, tzOf(c)).hm, tz: tzOf(c) }), 0);
+
+registerSnapshotSlice('location', (c) => {
+  const lp = c.payload.settingsSnapshot?.lifeProfile;
+  return lp ? { city: lp.currentCityName, lat: lp.currentLat, lng: lp.currentLng } : undefined;
+}, 1);
+
+registerSnapshotSlice('prayers', (c) => {
+  const lp = c.payload.settingsSnapshot?.lifeProfile;
+  if (!lp) return undefined;
+  const loc = { id: 'active', nameAr: lp.currentCityName, nameEn: lp.currentCityName, lat: lp.currentLat, lng: lp.currentLng, tzOffsetHours: 2, timeZone: tzOf(c) };
+  const nowMin = hmToMin(localParts(c.now, tzOf(c)).hm);
+  const list = calculateEgyptianPrayerTimes(loc, c.now, lp.adhanLeadMinutes);
+  const next = list.find((p) => p.id !== 'sunrise' && p.adhanMinutes > nowMin);
+  return { adhan: Object.fromEntries(list.map((p) => [p.id, hhmm(p.adhanMinutes)])), next: next?.id };
+}, 2);
+
+registerSnapshotSlice('fasting', (c) => {
+  const days = c.payload.settingsSnapshot?.lifeProfile?.fastingDays;
+  if (!Array.isArray(days)) return undefined;
+  const wd = localParts(c.now, tzOf(c)).weekday;
+  return { today: days.includes(wd), tomorrow: days.includes((wd + 1) % 7) };
+}, 3);
+
+registerSnapshotSlice('meds', (c) => {
+  const { weekday, hm } = localParts(c.now, tzOf(c));
+  return pendingMedDoses(c, weekday, hmToMin(hm));
+}, 4);
+
+registerSnapshotSlice('sun', (c) =>
+  (c.payload.habits ?? [])
+    .filter((h) => h.status === 'active' && String(h.anchor).toLowerCase().includes('sun'))
+    .map((h) => ({ id: h.id, t: h.title.slice(0, 24), at: h.resolvedTimeLabel, done: Boolean(h.completedToday) }))
+, 5);
+
+// Avoid duplicating full habits/events/tasks arrays already summarized in the prompt or available via read tools.
+registerSnapshotSlice('counts', (c) => {
+  const from = c.now.getTime();
+  const upcomingEvents = (c.payload.calendarEvents ?? []).filter((e) => {
+    const en = new Date(e.end || e.start).getTime();
+    return Number.isNaN(en) || en >= from;
+  }).length;
+  const openTasks = (c.payload.tasks ?? []).filter((t) => t.status !== 'completed').length;
+  const activeHabits = (c.payload.habits ?? []).filter((h) => h.status === 'active').length;
+  return upcomingEvents || openTasks || activeHabits ? { upcomingEvents, openTasks, activeHabits } : undefined;
+}, 6);
+
+registerSnapshotSlice('weather', ({ payload, now }) => {
+  const day = payload.localReadState?.day;
+  const weather = day?.weather;
+  if (!day || !weather) return undefined;
+  const hour = Math.floor(getNowMinutesInTimeZone(day.timeZone, now) / 60);
+  const point = weather.hourly?.find((item) => item.hour === hour);
+  return { tempC: weather.currentTempC, uvIndex: point?.uvIndex ?? null, cloudCover: point?.cloudCover ?? null };
+}, 5);
+
+registerSnapshotSlice('water', ({ payload, now }) => {
+  const day = payload.localReadState?.day;
+  return day && currentWater(day, now);
+}, 5);
+
+registerSnapshotSlice('sync', ({ payload }) => {
+  const sync = payload.localReadState?.day?.sync;
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  return {
+    status: sync?.status === 'revoked' ? 'revoked' : offline ? 'offline' : sync?.status ?? 'online',
+    lastSyncedAt: sync?.lastSyncedAt ?? null,
+    pendingQueueCount: sync?.pendingQueueCount ?? 0,
+  };
+}, 5);
+
+// Runtime tools need these keys even on turns that carry no read tools.
+registerSnapshotSlice('activeAlert', ({ payload }) => payload.localReadState?.day?.runtime?.activeAlert, 1);

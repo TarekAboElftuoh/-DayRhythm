@@ -1,0 +1,187 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DailyRhythmPlan, DynamicHabit, ScheduleBlock } from '../types/dayrhythm';
+import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
+import { buildHabitMovePatch } from '../engines/rhythm/habitMovePatch';
+import { resolveHabitsForDay } from '../engines/rhythm/resolveHabits';
+import { trueNowMs } from '../engines/trueClock';
+
+vi.mock('../engines/trueClock', () => ({ trueNowMs: vi.fn(() => Date.UTC(2026, 0, 1, 0, 0, 0)) }));
+vi.mock('../services/apiClient', () => ({ cleanCalendarText: (t: string) => t }));
+
+import { buildExactAlarmBatch, buildExactAlarms, type BuildExactAlarmsInput } from './buildExactAlarms';
+import { EMOJI_TO_SOUND_FAMILY } from '../engines/audio/soundRegistry';
+
+import { habit, input, plan, prayers, session, sunBlock } from './exactAlarmTestFixtures';
+
+describe('buildExactAlarms — sun habits and habit ids', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('replaces the old habit occurrence after a timeline drag, even at its delivery time', () => {
+    const date = '2026-01-01';
+    const original: DynamicHabit = { ...habit, fixedTime24: '09:00' };
+    const oldTime = Date.UTC(2026, 0, 1, 9);
+    const slotKey = `habit_${date}_${habit.id}`;
+    const oldId = `${slotKey}_540`;
+    const newId = `${slotKey}_555`;
+    const batchFor = (selected: DynamicHabit) => {
+      const habits = [selected];
+      const resolvedHabits = resolveHabitsForDay({ habits, prayers, plan, todayIso: date, timeZone: 'UTC' });
+      return buildExactAlarmBatch(input({ habits, resolvedHabits }));
+    };
+    const moveTo = (startMin: number): DynamicHabit => ({
+      ...original,
+      ...buildHabitMovePatch(original, 'today', {
+        startMin, durationMin: 15, suggestedAnchor: 'duha', mode: 'move',
+      }, date, oldTime),
+    });
+    expect(batchFor(original).alarms.filter((alarm) => alarm.kind === 'habit')).toMatchObject([
+      { id: oldId, triggerAtMs: oldTime },
+    ]);
+
+    vi.mocked(trueNowMs).mockReturnValueOnce(oldTime);
+    const due = batchFor(original);
+    expect(due.alarms.some((alarm) => alarm.id === oldId)).toBe(false);
+    expect(due.habitSlots).toEqual({ [slotKey]: oldId });
+
+    vi.mocked(trueNowMs).mockReturnValueOnce(oldTime);
+    const moved = batchFor(moveTo(555));
+    expect(moved.alarms.filter((alarm) => alarm.kind === 'habit')).toMatchObject([
+      { id: newId, triggerAtMs: oldTime + 15 * 60_000 },
+    ]);
+    expect(moved.habitSlots).toEqual({ [slotKey]: newId });
+
+    vi.mocked(trueNowMs).mockReturnValueOnce(oldTime);
+    const movedIntoPast = batchFor(moveTo(525));
+    expect(movedIntoPast.alarms.filter((alarm) => alarm.kind === 'habit')).toEqual([]);
+    expect(movedIntoPast.habitSlots).toEqual({ [slotKey]: `${slotKey}_525` });
+  });
+
+  it.each([0, 5])('keeps the sun start and end alarms and their sounds (lead %i) beside the habit alarm', (lead) => {
+    const alarms = buildExactAlarms(input({ sunlightSessions: [session(lead)] }));
+    expect(alarms.find((a) => a.id === 'sunlight_start_2026-01-01_morning')).toMatchObject({ soundFamily: 'sunrise' });
+    expect(alarms.find((a) => a.id === 'sunlight_end_2026-01-01_morning')).toMatchObject({ soundFamily: 'sunlight_end' });
+    expect(alarms.filter((a) => a.id.startsWith('habit_'))).toMatchObject([{ kind: 'habit', habitId: 'h1' }]);
+    expect(alarms.some((a) => a.id.startsWith('event_') && a.id.includes('sunlight_morning'))).toBe(false);
+  });
+
+  it('adds no standalone red-sun or sunset alarm while the Red Sun session is on', () => {
+    const ids = (enabled: boolean) => buildExactAlarms(input({
+      includePrayerAnchors: true,
+      prayers: prayers.map((p) => ({ ...p, isObligatory: p.id === 'maghrib' })),
+      sunlightSessions: [{ ...session(0), id: 'evening', enabled, startMinutes: 1050, endMinutes: 1070 }],
+    })).map((a) => a.id).filter((id) => id.startsWith('solar_'));
+    expect(ids(true)).toEqual([]);
+    expect(ids(false)).toHaveLength(2);
+  });
+
+  it('sends habitId with every habit alarm and none of the old fused-card fields', () => {
+    const habits = [
+      habit,
+      { ...habit, id: 'h2', title: '🌅 ضوء الشروق', anchor: 'sunrise-light' },
+      { ...habit, id: 'h3', title: '☀️ ضحى', anchor: 'duha', fixedTime24: '09:00' },
+    ] as DynamicHabit[];
+    const alarms = buildExactAlarms(input({ habits })).filter((a) => a.id.startsWith('habit_'));
+    expect(alarms.map((a) => a.habitId).sort()).toEqual(['h1', 'h2', 'h3']);
+    for (const a of alarms) {
+      expect(a).not.toHaveProperty('secondaryEmoji');
+      expect(a).not.toHaveProperty('fusedDescriptionAr');
+    }
+  });
+});
+
+describe('item slots', () => {
+  it('keeps stable item keys even after their old occurrence has become due', () => {
+    const block = { ...sunBlock, id: 'gcal_event_id', categoryAr: 'Event', startMin: 0, isAnchor: false };
+    const task = { id: 'my_task', title: 'Task', startMin: 0, completed: false };
+    const batch = (startMin: number) => buildExactAlarmBatch(input({
+      liveBlocks: [{ ...block, startMin }], dayTasks: [{ ...task, startMin }],
+    }));
+    const past = batch(0);
+    expect(past.itemSlots).toEqual({
+      event_gcal_event_id: 'event_2026-01-01_gcal_event_id_0', daytask_my_task: 'daytask_2026-01-01_my_task_0',
+    });
+    expect(past.alarms.some((alarm) => Object.values(past.itemSlots).includes(alarm.id))).toBe(false);
+    const moved = batch(600);
+    expect(moved.itemSlots).toEqual({
+      event_gcal_event_id: 'event_2026-01-01_gcal_event_id_600', daytask_my_task: 'daytask_2026-01-01_my_task_600',
+    });
+    expect(moved.alarms.map((alarm) => alarm.id)).toEqual(expect.arrayContaining(Object.values(moved.itemSlots)));
+  });
+});
+
+describe('buildExactAlarms — timed DayTasks', () => {
+  const [emoji] = Object.keys(EMOJI_TO_SOUND_FAMILY);
+  const dt = (id: string, startMin: number, completed = false) => ({ id, title: 'مهمة', emoji, startMin, completed });
+  const dayAlarms = (over: Partial<BuildExactAlarmsInput>) =>
+    buildExactAlarms(input({ habits: [], liveBlocks: [], sunlightSessions: [], ...over })).filter((a) => a.id.startsWith('daytask_'));
+
+  it('emits a daytask_ alarm with the emoji sound family and no Google taskId', () => {
+    const [a] = dayAlarms({ dayTasks: [dt('t_1', 600)] });
+    expect(a.id).toBe('daytask_2026-01-01_t_1_600');
+    expect(a.kind).toBe('task');
+    expect(a.soundFamily).toBe(EMOJI_TO_SOUND_FAMILY[emoji]);
+    expect(a).not.toHaveProperty('taskId');
+  });
+
+  it('excludes completed and past tasks', () => {
+    // fixed clock = 00:00 UTC, so startMin 0 is not in the future
+    expect(dayAlarms({ dayTasks: [dt('done', 600, true), dt('past', 0)] })).toEqual([]);
+  });
+
+  it('respects low-energy day', () => {
+    expect(dayAlarms({ dayTasks: [dt('t_1', 600)], lowEnergyActive: true })).toEqual([]);
+  });
+});
+
+describe('buildExactAlarms — sleep and suhoor', () => {
+  it('queues the bedtime alarm even with the wake alarm off, with the sleep sound', () => {
+    const sleep = buildExactAlarms(input()).find((a) => a.id.startsWith('sleep_'));
+    expect(sleep).toMatchObject({ id: 'sleep_2026-01-01', soundFamily: 'sleep', muted: true });
+  });
+
+  it('queues suhoor at Fajr minus the lead on fasting days only', () => {
+    expect(buildExactAlarms(input()).some((a) => a.id.startsWith('suhoor_'))).toBe(false);
+    const fasting = buildExactAlarms(input({ dailyRhythmPlan: { ...plan, isFastingToday: true } }));
+    expect(fasting.find((a) => a.id === 'suhoor_2026-01-01')).toMatchObject({ soundFamily: 'wake' });
+  });
+});
+
+describe('buildExactAlarms — unified wake and suhoor', () => {
+  const withWake = (planOver: Partial<DailyRhythmPlan>, lead = 90) =>
+    buildExactAlarms(input({
+      lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: true, suhoorLeadMinutes: lead },
+      dailyRhythmPlan: { ...plan, ...planOver },
+    })).filter((a) => a.id.startsWith('wake_') || a.id.startsWith('suhoor_'));
+
+  it.each([75, 90])('emits one combined alarm at Fajr - %i', (lead) => {
+    const start = 270 - lead;
+    const alarms = withWake({ isFastingToday: true, dayStartMin: start, todaySuhoorStartMin: start }, lead);
+    expect(alarms).toHaveLength(1);
+    expect(alarms[0]).toMatchObject({ id: 'wake_2026-01-01', triggerAtMs: Date.UTC(2026, 0, 1, 0, start), soundFamily: 'wake' });
+    expect(alarms[0].title).toContain('الاستيقاظ والسحور');
+  });
+
+  it('rings once when a user wake block sits on the fasting wake minute', () => {
+    const wake = { ...sunBlock, id: 'w', categoryAr: 'استيقاظ الصباح', startMin: 180 };
+    const alarms = buildExactAlarms(input({
+      lifeProfile: { ...DEFAULT_LIFE_PROFILE, enableWakeAlarm: true, suhoorLeadMinutes: 90 },
+      dailyRhythmPlan: { ...plan, isFastingToday: true, dayStartMin: 180, todaySuhoorStartMin: 180 },
+      liveBlocks: [wake], habits: [], sunlightSessions: [],
+    }));
+    const onMinute = alarms.filter((a) => a.triggerAtMs === Date.UTC(2026, 0, 1, 3, 0));
+    expect(onMinute.map((a) => a.id)).toEqual(['wake_2026-01-01']);
+  });
+
+  it("rolls a passed wake to tomorrow's own Suhoor minute and title", () => {
+    const [a, ...rest] = withWake({ dayStartMin: 0, wakeMin: 180, suhoorStartMin: 180 });
+    expect(rest).toEqual([]);
+    expect(a).toMatchObject({ id: 'wake_2026-01-02', triggerAtMs: Date.UTC(2026, 0, 2, 3, 0) });
+    expect(a.title).toContain('الاستيقاظ والسحور');
+  });
+
+  it('rolls to a plain wake when tomorrow is not a fast', () => {
+    const [a] = withWake({ isFastingToday: true, dayStartMin: 0, todaySuhoorStartMin: 0, wakeMin: 255, suhoorStartMin: null });
+    expect(a.triggerAtMs).toBe(Date.UTC(2026, 0, 2, 4, 15));
+    expect(a.title).not.toContain('السحور');
+  });
+});

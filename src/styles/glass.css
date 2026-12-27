@@ -1,0 +1,193 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Option B — Crystal Depth: pure-CSS Liquid Glass materials (AMOLED dark).
+   Layered inside @layer components so utility classes and Sun overrides win.
+   Static gradients and inset bevels only; zero blur, zero extra transforms.
+   ─────────────────────────────────────────────────────────────────────────── */
+@layer components {
+  .glass-card,
+  .glass-elevated {
+    background:
+      linear-gradient(
+        90deg,
+        transparent 3%,
+        rgb(127 255 212 / 12%) 22%,
+        var(--dr-rim) 58%,
+        var(--glass-peak) 76%,
+        transparent 98%
+      ) top / 100% 1px no-repeat,
+      var(--glass-base);
+    border: 1px solid rgb(255 255 255 / 8%);
+  }
+
+  /* The gradient line is the only top highlight */
+  .glass-card {
+    --glass-base: #000000;
+    --glass-peak: rgb(224 255 246 / 68%);
+    background-size: 67% 1px, auto;
+    box-shadow:
+      inset 0 -1px 0 rgb(255 255 255 / 4%),
+      inset 1px 0 0 rgb(255 255 255 / 3%);
+  }
+
+  /* Page cards are one pane of smoked glass over .dr-sky. Portaled sheets, popovers and
+     the capsule/alert windows sit outside this scope and stay opaque. */
+  :where(html:not(.theme-sun) .app-root > main) .glass-card:where(:not([aria-modal="true"])) {
+    --glass-base: rgb(0 0 0 / 74%);
+    box-shadow:
+      inset 0 -1px 0 rgb(255 255 255 / 4%),
+      inset 1px 0 0 rgb(255 255 255 / 3%),
+      0 6px 12px -6px rgb(0 0 0 / 70%);
+  }
+
+  /* Inside a sheet, cards stay black wells like their .settings-card neighbours */
+  [aria-modal="true"] .glass-card { --glass-base: #000000; }
+
+  /* Modal sheets drop the gradient line, so the inset stays as their one lit edge */
+  .glass-card[aria-modal="true"],
+  :is([aria-modal="true"], [data-sweep-scope="modal"]) > .glass-card {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 11%),
+      inset 0 -1px 0 rgb(255 255 255 / 4%),
+      inset 1px 0 0 rgb(255 255 255 / 3%);
+  }
+
+  .glass-elevated {
+    --glass-base: #09090B;
+    --glass-peak: rgb(235 255 249 / 78%);
+    border-top-color: rgb(127 255 212 / 32%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 13%),
+      inset 0 -1px 0 rgb(255 255 255 / 5%),
+      inset 1px 0 0 rgb(255 255 255 / 3%),
+      0 16px 36px -20px rgb(0 0 0 / 80%);
+  }
+
+  /* Top/bottom navigation bars: pure AMOLED black + illuminated 1px edge */
+  .glass-bar,
+  .glass-elevated.glass-bar {
+    --bar-edge: bottom;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 5%,
+        rgb(127 255 212 / 12%) 22%,
+        var(--dr-rim) 58%,
+        rgb(224 255 246 / 58%) 76%,
+        transparent 96%
+      ) var(--bar-edge) / 100% 1px no-repeat,
+      #000000;
+    border-color: rgb(255 255 255 / 8%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+  }
+
+  .glass-bar--bottom,
+  .glass-elevated.glass-bar--bottom {
+    --bar-edge: top;
+  }
+
+  /* Event and Task sheets: opaque neutral glass, layered so Sun overrides win */
+  .aqua-sheet {
+    --dr-tick: color-mix(in srgb, var(--accent-primary) 32%, transparent);
+    background:
+      linear-gradient(
+        90deg,
+        transparent 3%,
+        rgb(127 255 212 / 14%) 22%,
+        var(--dr-rim) 58%,
+        rgb(235 255 249 / 78%) 76%,
+        transparent 98%
+      ) top / 100% 1px no-repeat,
+      #09090B;
+    border-color: var(--border-subtle);
+    border-top-color: var(--border-active);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 13%),
+      inset 0 -1px 0 rgb(255 255 255 / 5%),
+      0 -8px 32px -16px rgb(0 0 0 / 75%);
+  }
+
+  .aqua-sheet :where(.glass-switch[aria-checked="false"]) {
+    background: rgba(127, 255, 212, 0.08);
+    border-color: rgba(127, 255, 212, 0.18);
+  }
+
+  .aqua-sheet :where(.glass-switch[aria-checked="false"]) .glass-switch__thumb {
+    background: #94b8b2;
+  }
+
+  /* Nested glass: recessed neutral well instead of flat surface collapse */
+  :is(.glass-card, .glass-elevated, .settings-card) :is(.glass-card, .glass-elevated) {
+    background: #000000;
+    border-color: rgb(255 255 255 / 8%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 5%),
+      inset 0 -1px 0 rgb(255 255 255 / 3%);
+  }
+
+  /* Task rows/cards: neutral dark surface + opacity-only press/hover veil */
+  .glass-task {
+    --glass-task-veil: rgb(255 255 255 / 5%);
+    position: relative;
+    overflow-x: clip;
+    background: #070708;
+    border: 1px solid rgb(255 255 255 / 9%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 7%),
+      inset 0 -1px 0 rgb(255 255 255 / 3%);
+  }
+
+  .glass-task::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--glass-task-veil);
+    opacity: 0;
+    transition: opacity 140ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .glass-task:hover::before {
+      opacity: 0.5;
+      transition: opacity 160ms ease-out;
+    }
+  }
+
+  .glass-task:active:not(:disabled, [aria-disabled="true"])::before {
+    opacity: 1;
+    transition: opacity 80ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glass-task::before,
+    .glass-task:hover::before,
+    .glass-task:active:not(:disabled, [aria-disabled="true"])::before {
+      transition-duration: 0ms;
+    }
+  }
+
+  /* Pointer spotlight: --mx/--my set from onPointerMove, paint-only */
+  .glass-spotlight {
+    position: relative;
+  }
+
+  .glass-spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      380px circle at var(--mx, 50%) var(--my, 0%),
+      rgba(127, 255, 212, 0.09),
+      transparent 65%
+    );
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .glass-spotlight::after {
+      display: none;
+    }
+  }
+}

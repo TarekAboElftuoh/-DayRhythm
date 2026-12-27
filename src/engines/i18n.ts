@@ -1,0 +1,78 @@
+import { AppLanguage, QuietModeType } from '../types/dayrhythm';
+
+export const UI_STRINGS = {
+  ar: {
+    brand: 'إيقاع اليوم · DayRhythm',
+    navDashboard: 'لوحة اليوم',
+    navMobile: 'الهاتف والأدوات',
+    navOverlay: 'منبه الشاشة',
+    navAssistant: 'المساعد',
+    nextAlarmHeader: 'المنبه القادم',
+    rhythmTag: 'إيقاع اليوم',
+    dualStreaksTitle: 'سلاسل الالتزام الثنائية',
+    hydrationTitle: 'الترطيب اليومي',
+    logCupBtn: '+1 كوب ماء',
+    timelineTitle: 'الجدول الزمني للإيقاع اليومي',
+    timelineSubtitle: 'عناوين بأزواج الإيموجي · مراسي الجمعة · المزامنة الرباعية · مكنسة الـ 14 يوماً',
+    quietModesTitle: 'أوضاع الهدوء المؤقتة (متزامنة بين الهاتف والكمبيوتر)',
+    periodicTitle: 'المهام الدورية الخاصة المجدولة',
+    sharedTruthTitle: 'بروتوكول الذاكرة المشتركة (Google Drive Shared Changelog)',
+    langSwitchLabel: 'EN',
+    themeSwitchDark: 'الوضع الليلي',
+    themeSwitchLight: 'الوضع النهاري',
+  },
+  en: {
+    brand: 'DayRhythm · إيقاع اليوم',
+    navDashboard: 'Today Dashboard',
+    navMobile: 'Mobile & Widgets',
+    navOverlay: 'PC Overlay',
+    navAssistant: 'Assistant',
+    nextAlarmHeader: 'Next Alarm',
+    rhythmTag: 'Daily Rhythm',
+    dualStreaksTitle: 'Dual Commitment Streaks',
+    hydrationTitle: 'Daily Hydration Engine',
+    logCupBtn: '+1 Water Cup',
+    timelineTitle: 'Daily Rhythm Schedule Timeline',
+    timelineSubtitle: 'Emoji-Pair Titles · Friday Anchors · 4-Tier Free Sync · 14-Day Tombstones',
+    quietModesTitle: 'Smart Timed Quiet Modes (Phone PC Sync)',
+    periodicTitle: 'Scheduled Periodic Rituals',
+    sharedTruthTitle: 'Shared Truth Protocol (Google Drive Changelog)',
+    langSwitchLabel: 'عربي',
+    themeSwitchDark: 'Dark mode',
+    themeSwitchLight: 'Day mode',
+  },
+} as const;
+
+export const QUIET_MODE_LABELS: Record<
+  QuietModeType,
+  { ar: string; en: string; descAr: string; descEn: string }
+> = {
+  normal: {
+    ar: 'عادي (كامل)',
+    en: 'Normal (Full)',
+    descAr: 'صوت واهتزاز ونوافذ منبثقة وكبسولة',
+    descEn: 'Audio + Haptics + Overlays',
+  },
+  mute_audio: {
+    ar: 'كتم الصوت فقط',
+    en: 'Mute Audio Only',
+    descAr: 'كتم الصوت مع استمرار الاهتزاز والتنبيهات المرئية',
+    descEn: 'Muted sound, keeps haptics & visual capsule',
+  },
+  vibrate_only: {
+    ar: 'اهتزاز فقط',
+    en: 'Vibrate Only',
+    descAr: 'اهتزاز على الهاتف وصمت تام على الحاسوب',
+    descEn: 'Phone vibration only, silent on PC',
+  },
+  silent_all: {
+    ar: 'صمت تام',
+    en: 'Silent All',
+    descAr: 'كتم الصوت والاهتزاز والنوافذ المنبثقة (عدا نداء الصلاة المحمي)',
+    descEn: 'No audio, haptics, or popups (except protected Adhan)',
+  },
+};
+
+export function t(lang: AppLanguage, key: keyof typeof UI_STRINGS.ar): string {
+  return UI_STRINGS[lang][key];
+}

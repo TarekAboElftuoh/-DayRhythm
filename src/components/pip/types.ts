@@ -1,0 +1,142 @@
+import type {
+  CapsuleOrientation,
+  CapsuleSize,
+  FocusSession,
+  PhoneBatteryTelemetry,
+} from '../../types/dayrhythm';
+
+export interface DocumentPictureInPictureApi {
+  requestWindow: (options?: { width?: number; height?: number }) => Promise<Window>;
+}
+
+export interface WebView2Bridge {
+  postMessage?: (message: string) => void;
+}
+
+export type { CapsuleOrientation, CapsuleSize };
+
+/** Capsule sound is only "automatic" ('default') or "silent" ('none'); the Windows capsule reads 'none'. */
+export type CapsuleSoundKey = 'default' | 'none';
+
+/** Legacy / synced family keys collapse to automatic, so one device never overrides every alert sound. */
+export function normalizeCapsuleSoundKey(value: unknown): CapsuleSoundKey {
+  return value === 'none' ? 'none' : 'default';
+}
+
+export interface CapsulePrefs {
+  orientation: CapsuleOrientation;
+  size: CapsuleSize;
+  soundKey?: string;
+}
+
+export const CAPSULE_SOUND_OPTIONS: readonly { key: CapsuleSoundKey; label: string }[] = [
+  { key: 'default', label: 'تلقائي حسب الحدث' },
+  { key: 'none', label: 'صامت' },
+];
+
+/** Border radius (px) sent to the native Windows capsule. */
+export const CAPSULE_RADIUS = 12;
+
+export const CAPSULE_PREFS_KEY = 'dayrhythm_capsule_prefs_v1';
+/** Window event fired by the settings card so a mounted capsule reloads its prefs. */
+export const CAPSULE_PREFS_EVENT = 'dayrhythm:capsule-prefs';
+
+export function loadCapsulePrefs(): CapsulePrefs {
+  const defaults: CapsulePrefs = {
+    orientation: 'horizontal',
+    size: 'md',
+    soundKey: 'default',
+  };
+  if (typeof window === 'undefined') return defaults;
+  try {
+    const raw = window.localStorage.getItem(CAPSULE_PREFS_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<CapsulePrefs>;
+    const orientation: CapsuleOrientation =
+      parsed.orientation === 'vertical' ? 'vertical' : 'horizontal';
+    const size: CapsuleSize =
+      parsed.size === 'sm' || parsed.size === 'lg' ? parsed.size : 'md';
+    return { orientation, size, soundKey: normalizeCapsuleSoundKey(parsed.soundKey) };
+  } catch {
+    return defaults;
+  }
+}
+
+export interface CapsuleTrackInfo {
+  emoji: string;
+  title: string;
+  statusLabel: string;
+  clockLabel?: string;
+  countdownText: string;
+  isNow: boolean;
+  isUrgent: boolean;
+  targetEpochMs: number;
+  durationSeconds: number;
+}
+
+export interface FloatingPiPCapsuleProps {
+  nextEmoji: string;
+  nextTitle: string;
+  statusLabel: string;
+  sourceKind: 'calendar' | 'task' | 'water' | 'medication' | 'habit' | 'none';
+  countdownText: string;
+  isNow: boolean;
+  isUrgent: boolean;
+  progressRatio: number;
+  targetEpochMs: number;
+  durationSeconds: number;
+  calendarTrack?: CapsuleTrackInfo | null;
+  taskTrack?: CapsuleTrackInfo | null;
+  upcomingQueue?: CapsuleTrackInfo[];
+  focusSession?: FocusSession | null;
+  phoneBattery?: PhoneBatteryTelemetry | null;
+  capsulePrefs?: CapsulePrefs;
+  onChangeCapsulePrefs?: (next: CapsulePrefs) => void;
+  onQuickLogWater?: () => void;
+  nextMedicationQuick?: { id: string; name: string; doseTime24?: string; timeLabel?: string } | null;
+  onQuickTakeMedication?: (id: string, doseTime24?: string) => void;
+  onOpenDashboard: () => void;
+}
+
+function formatDigitalCountdown(remainingMs: number): string {
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) return '00:00';
+  const totalSec = Math.ceil(remainingMs / 1000);
+  if (totalSec <= 0) return '00:00';
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) {
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export function resolveDigitalClock(
+  targetEpochMs: number,
+  countdownText: string | undefined,
+  nowMs: number
+): string {
+  if (targetEpochMs > 0) {
+    return formatDigitalCountdown(Math.max(0, targetEpochMs - nowMs));
+  }
+  const trimmed = (countdownText ?? '').trim();
+  if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(trimmed)) return trimmed;
+  if (!trimmed || trimmed === 'الآن') return '00:00';
+
+  const hMatch = trimmed.match(/(\d+)\s*(?:ساعة|س|h)/i);
+  const mMatch = trimmed.match(/(\d+)\s*(?:دقيقة|دقائق|د|m)/i);
+  const sMatch = trimmed.match(/(\d+)\s*(?:ثانية|ث|s)/i);
+  const h = hMatch ? Number(hMatch[1]) : 0;
+  const m = mMatch ? Number(mMatch[1]) : 0;
+  const s = sMatch ? Number(sMatch[1]) : 0;
+  const totalMs = (h * 3600 + m * 60 + s) * 1000;
+  return totalMs > 0 ? formatDigitalCountdown(totalMs) : '00:00';
+}
+
+export function formatChargeEtaShort(etaMin?: number): string {
+  if (typeof etaMin !== 'number' || !Number.isFinite(etaMin) || etaMin <= 0) return '';
+  const totalMin = Math.round(etaMin);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}

@@ -1,0 +1,109 @@
+plugins {
+    id 'com.android.application'
+}
+
+def githubRepo = 'TarekAboElftuoh/-DayRhythm'
+def resolvedRemoteWsUrl = (project.findProperty('REMOTE_WS_URL') ?: '').toString()
+def resolvedVersionCode = (project.findProperty('VERSION_CODE') ?: '1').toString().toInteger()
+def resolvedVersionName = (project.findProperty('VERSION_NAME') ?: '1.0.1').toString()
+def resolvedNativeRev = (project.findProperty('NATIVE_REV') ?: 'dev').toString()
+
+android {
+    namespace 'app.dayrhythm.mobile'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'app.dayrhythm.mobile'
+        minSdk 26
+        targetSdk 34
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
+
+        buildConfigField 'String', 'GITHUB_REPO', "\"${githubRepo}\""
+        buildConfigField 'String', 'REMOTE_WS_URL', "\"${resolvedRemoteWsUrl}\""
+        buildConfigField 'String', 'NATIVE_REV', "\"${resolvedNativeRev}\""
+
+        resValue 'string', 'app_name', 'إيقاع اليوم'
+        resValue 'string', 'file_provider_authority', 'app.dayrhythm.mobile.fileprovider'
+        resValue 'string', 'widget_gemini_description', 'اكتب أو كلّم Gemini من الشاشة الرئيسية'
+        resValue 'string', 'widget_tasks_description', 'مهام اليوم أو مهمة معيّنة، وعلّم عليها من الشاشة الرئيسية'
+        resValue 'string', 'widget_habits_description', 'عاداتك اليومية وتعلّم عليها بلمسة من الشاشة الرئيسية'
+        resValue 'string', 'widget_remaining_description', 'الباقي من جدول يومك حتى وقت النوم'
+        resValue 'string', 'widget_now_prayers_description', 'اللي دلوقتي، اللي جاي، ومواقيت الصلاة'
+
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags '-std=c++20'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file('CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    def ksPath = (System.getenv('ANDROID_KEYSTORE_PATH') ?: project.findProperty('KEYSTORE_PATH') ?: '').toString().trim()
+    def ksStorePass = (System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: project.findProperty('KEYSTORE_PASSWORD') ?: '').toString()
+    def ksKeyAlias = (System.getenv('ANDROID_KEY_ALIAS') ?: project.findProperty('KEY_ALIAS') ?: '').toString()
+    def ksKeyPass = (System.getenv('ANDROID_KEY_PASSWORD') ?: project.findProperty('KEY_PASSWORD') ?: '').toString()
+    def hasAnySigning = (ksPath || ksStorePass || ksKeyAlias || ksKeyPass) as boolean
+    def hasReleaseSigning = (ksPath && ksStorePass && ksKeyAlias && ksKeyPass && file(ksPath).exists()) as boolean
+    if (hasAnySigning && !hasReleaseSigning) {
+        throw new org.gradle.api.GradleException('Incomplete Android release signing env/properties or missing keystore file.')
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(ksPath)
+                storeType ksPath.toLowerCase(java.util.Locale.ROOT).endsWith('.p12') ? 'PKCS12' : 'JKS'
+                storePassword ksStorePass
+                keyAlias ksKeyAlias
+                keyPassword ksKeyPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    implementation 'androidx.core:core:1.17.0'
+    implementation 'androidx.activity:activity:1.12.2'
+    implementation 'androidx.webkit:webkit:1.18.0'
+    implementation 'androidx.work:work-runtime:2.12.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.google.android.gms:play-services-auth:21.5.0'
+}
+
+// AGP 8.13.2 caps at compileSdk 36; core/core-ktx >=1.18 need newer AGP/compileSdk,
+// and activity 1.13+ needs core 1.18+ (PictureInPictureProvider), so activity stays 1.12.x.
+configurations.configureEach {
+    resolutionStrategy {
+        force 'androidx.core:core:1.17.0', 'androidx.core:core-ktx:1.17.0'
+    }
+}

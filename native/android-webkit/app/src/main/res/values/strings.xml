@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_focus">تركيز</string>
+    <string name="tile_water">+1 ماء</string>
+    <string name="tile_quiet">هدوء</string>
+    <string name="capture_label">مهمة جديدة</string>
+    <string name="shortcut_add_task">مهمة جديدة</string>
+    <string name="shortcut_water">+1 ماء</string>
+    <string name="shortcut_focus">تركيز</string>
+    <string name="shortcut_dose">الجرعة الجاية</string>
+</resources>

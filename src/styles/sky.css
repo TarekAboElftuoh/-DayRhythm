@@ -1,0 +1,87 @@
+@layer components {
+  .dr-sky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background: #000000;
+  }
+
+  html.theme-sun .dr-sky { display: none; }
+
+  /* A centered square wider than the diagonal covers every rotation angle. */
+  .dr-sky__stars {
+    --sky-d: calc(142vmax + 8px);
+    --orbit: 180s;
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: var(--sky-d);
+    height: var(--sky-d);
+    margin: calc(var(--sky-d) / -2);
+    background-position: center;
+    animation:
+      dr-sky-turn var(--orbit) linear infinite,
+      dr-sky-pulse var(--period) ease-in-out var(--phase) infinite;
+  }
+
+  @supports (width: hypot(1px, 1px)) {
+    .dr-sky__stars { --sky-d: calc(hypot(100vw, 100vh) + 8px); }
+  }
+
+  /* Intrinsic tile sizes differ to keep repeated patterns out of alignment. */
+  .dr-sky__stars--far {
+    --orbit: 260s;
+    --period: 17s;
+    --phase: -9.7s;
+    background-image: url("../assets/sky/stars-far.svg");
+  }
+
+  .dr-sky__stars--near {
+    --period: 11s;
+    --phase: -1.6s;
+    background-image: url("../assets/sky/stars-near.svg");
+  }
+
+  .dr-sky__stars--bright {
+    --period: 7s;
+    --phase: -4.9s;
+    background-image: url("../assets/sky/stars-bright.svg");
+  }
+
+  /* Even a white anchor behind the Arabic date is capped at #0d0d0d. */
+  .dr-sky__veil {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(144px + env(safe-area-inset-top));
+    background: rgb(0 0 0 / 95%);
+  }
+
+  /* Same dimming on the header itself, so banners can push it below the veil. */
+  html:not(.theme-sun) .dr-sky-backing {
+    background: rgb(0 0 0 / 95%);
+    box-shadow: 0 0 0 8px rgb(0 0 0 / 95%);
+  }
+
+  @media (min-width: 768px) {
+    .dr-sky__veil { height: calc(172px + env(safe-area-inset-top)); }
+  }
+
+  @keyframes dr-sky-turn {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes dr-sky-pulse {
+    0%, 100% { opacity: 0.74; }
+    14% { opacity: 0.98; }
+    37% { opacity: 0.61; }
+    53% { opacity: 0.84; }
+    64% { opacity: 0.7; }
+    82% { opacity: 0.94; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dr-sky__stars { animation-play-state: paused; }
+  }
+}
