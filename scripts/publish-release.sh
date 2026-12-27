@@ -29,3 +29,5 @@ gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
 PUBLISHED=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName')
 NEWEST=$(printf '%s\n' "$PUBLISHED" "$TAG" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
 gh release edit "$NEWEST" --repo "$GITHUB_REPOSITORY" --latest
+# Housekeeping only: a failure here must not fail a release that is already out.
+node scripts/prune-releases.mjs "$TAG" "$NEWEST" || echo "::warning::Release pruning failed."
