@@ -13,6 +13,7 @@ import { LocationSection } from './LocationSection';
 import { GeminiMemorySection } from './GeminiMemorySection';
 import { AccountSection } from './AccountSection';
 import { SettingsPanes, type SettingsPane } from './SettingsPanes';
+import { BrandSignatureFooter } from './BrandSignatureFooter';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
 import { TopBarUpdateBanner } from '../TopBarUpdateBanner';
 import { resolveNavPlatform } from '../../services/platform';
@@ -169,6 +170,7 @@ export const SettingsLayout: React.FC<{
         />
       )}
       <SettingsPanes sections={sections} twoPane={twoPane} />
+      <BrandSignatureFooter />
     </>
   );
 };
