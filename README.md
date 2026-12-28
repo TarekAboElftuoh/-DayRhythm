@@ -7,30 +7,23 @@
 DayRhythm builds each day from prayer times, daylight and sleep, then fits your tasks around them.<br>
 One React 19 and TypeScript core runs inside two purpose-built shells: Java on Android, C# on Windows. No Electron.
 
-[![Latest release](https://img.shields.io/github/v/release/TarekAboElftuoh/-DayRhythm?style=flat-square&label=release&color=0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0B6E58?style=flat-square)](LICENSE)
-![Android: Java WebView](https://img.shields.io/badge/Android-Java%20WebView-0B6E58?style=flat-square)
-![Windows: C# WebView2](https://img.shields.io/badge/Windows-C%23%20WebView2-0B6E58?style=flat-square)
-![Stack: React 19, TypeScript, Tailwind](https://img.shields.io/badge/stack-React%2019%20%C2%B7%20TypeScript%20%C2%B7%20Tailwind-0B6E58?style=flat-square)
+<a href="https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest/download/DayRhythm-OnePlus12R.apk"><img src="https://img.shields.io/badge/Download_for_Android-0B6E58?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android" height="36"></a>
+&nbsp;
+<a href="https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest/download/DayRhythm-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-0B6E58?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41MDBIMnpNMTIuNTAwIDJIMjJ2OS41MDBoLTkuNTAwek0yIDEyLjUwMGg5LjUwMFYyMkgyek0xMi41MDAgMTIuNTAwSDIyVjIyaC05LjUwMHoiLz48L3N2Zz4%3D" alt="Download for Windows" height="36"></a>
 
-**[Download for Android (APK)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)** &nbsp;·&nbsp; **[Download for Windows (installer)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)**
+<sub>Android 8 or newer, or Windows with WebView2. The interface is Arabic, right to left.</sub>
 
-<sub>Android 8 or newer. The interface is Arabic, right to left.</sub>
+[![Latest release](https://img.shields.io/github/v/release/TarekAboElftuoh/-DayRhythm?style=flat-square&label=release&labelColor=051414&color=0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0B6E58?style=flat-square&labelColor=051414)](LICENSE)
 
 </div>
 
----
-
-<table align="center">
-  <tr>
-    <td align="center" width="72%"><img src="./docs/assets/preview-desktop.webp" alt="Desktop layout: prayer strip, current activity, habits and schedule"></td>
-    <td align="center" width="28%"><img src="./docs/assets/preview-mobile.webp" alt="Mobile layout: current activity, prayer strip and schedule"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Desktop layout</b> · runs in the Windows WebView2 shell</sub></td>
-    <td align="center"><sub><b>Mobile layout</b> · RTL glass at 421×926, sized for the OnePlus 12R</sub></td>
-  </tr>
-</table>
+<p align="center">
+<img src="./docs/assets/preview-desktop.webp" alt="Desktop layout: prayer strip, current activity, habits and schedule" width="76%">
+<img src="./docs/assets/preview-mobile.webp" alt="Mobile layout: current activity, prayer strip and schedule" width="21.6%">
+<br>
+<sub>The same day in the <b>desktop layout</b> and the <b>mobile layout</b>, in true-black AMOLED.</sub>
+</p>
 
 ## What makes it different
 
@@ -41,72 +34,84 @@ your bedtime are in place before you add a single task.
 <tr>
 <td width="50%" valign="top">
 
-### 🕌 The sun sets the schedule
+### The sun sets the schedule
 
 - Prayer times are **calculated on the device** from your location and the sun's position.
-- A **sleep solver** plans the night around Fajr, then looks for a nap or a morning rest when the
-  night runs short.
+- A **sleep solver** plans the night around Fajr, then looks for a nap when the night runs short.
 - **Active Sanctuary** quiets other alerts during prayer, sleep and meetings.
-- The **Living Horizon** light on the interface shifts through dawn, day, dusk and night.
+
+<br>
 
 </td>
 <td width="50%" valign="top">
 
-### 📱 A real Android app underneath
+### One timeline for the whole day
 
-- **Exact alarms** come back after a reboot, even before the phone is unlocked.
-- Silence rules follow the **Alert Slider**, with separate vibration settings per alert type.
-- A **live notification** counts down to what's next. Five widgets and three quick tiles cover the rest.
-- **SQLite** on the device, Predictive Back, and an alarm screen that dims itself in a dark room.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### 🖥️ A real Windows app too
-
-- The **desktop capsule** floats above your work and remembers which monitor you put it on.
-- Alerts can fill the **second screen** and leave the main one alone.
-- **Screen Shield** warms and dims the display in stages before bedtime.
-- Hidden in the tray, the app tells WebView2 to use less memory while **alert timers keep running**.
-
-</td>
-<td width="50%" valign="top">
-
-### 🗓️ One timeline for the whole day
-
-- Drag blocks around. When you fall behind, **Cascade Replan** moves what's left past prayers, sleep
-  and fixed events. You see a preview first, and one tap undoes it.
+- Fall behind, and **Cascade Replan** moves what's left past prayers, sleep and fixed events. Preview first, undo in one tap.
 - **Habits** can be postponed, or paused for travel, illness, fasting or rest.
-- **Water** targets rise on hot days. **Medication** tracks doses and warns when stock runs low.
-- Focus sessions, plus an optional **Gemini** assistant that asks before riskier changes.
+- **Water** targets rise on hot days. **Medication** warns when stock runs low.
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### 💎 Glass, minus the GPU bill
-
-- The glass is drawn with gradients and hairlines: **no `backdrop-filter`, no WebGL**.
-- On Android, the app **asks for a 120 Hz display** while you drag.
-- Arabic comes first. Western digits sit in `<bdi>`, so times and counts never flip.
-- Two themes: true-black AMOLED, and Sun for daylight.
-
-</td>
-<td width="50%" valign="top">
-
-### 🔒 Your day stays yours
-
-- Changes **save on the device first**, so planning works offline.
-- Back up to **a file or your own Google Drive**.
-- Sign in, and settings and alarms sync through Firestore.
-- Records merge one by one: **the newest edit wins**, and deleted items stay deleted.
+<br>
 
 </td>
 </tr>
 </table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### A real Android app underneath
+
+- **Exact alarms** come back after a reboot, even before the phone is unlocked.
+- Silence rules follow the **Alert Slider**, with separate vibration per alert type.
+- A **live notification** counts down to what's next, beside five widgets and three quick tiles.
+
+<br>
+
+</td>
+<td width="50%" valign="top">
+
+### A real Windows app too
+
+- The **desktop capsule** floats above your work and remembers its monitor.
+- Alerts can fill the **second screen** and leave the main one alone.
+- **Screen Shield** warms and dims the display in stages before bedtime.
+
+<br>
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### Glass, minus the GPU bill
+
+- Drawn with gradients and hairlines: **no `backdrop-filter`, no WebGL**.
+- The **Living Horizon** light shifts through dawn, day, dusk and night.
+- Two themes: true-black **AMOLED**, and **Sun** for daylight.
+
+<br>
+
+</td>
+<td width="50%" valign="top">
+
+### Your day stays yours
+
+- Changes **save on the device first**, so planning works offline.
+- Back up to **a file or your own Google Drive**.
+- Sign in to sync settings and alarms. **The newest edit wins**, and deleted items stay deleted.
+
+<br>
+
+</td>
+</tr>
+</table>
+
+An optional **Gemini** assistant can plan with you, and asks before riskier changes.
 
 ## How it works
 
@@ -114,47 +119,32 @@ The engines decide what happens and when. The shells do what a web page can't, l
 locked phone or floating a capsule over the desktop.
 
 ```mermaid
-flowchart LR
-    subgraph CORE["Shared core"]
-        direction TB
-        ENG["Engines<br/>prayer · sleep · timeline"]
-        UI["React 19 interface<br/>Arabic, right to left"]
-        ENG <--> UI
-    end
+flowchart TB
+    AND["<b>Android shell</b><br/>Java, WebView"]
+    WIN["<b>Windows shell</b><br/>C#, WebView2"]
+    CORE["<b>Shared core</b><br/>React 19 interface<br/>prayer, sleep and timeline engines"]
+    LOCAL[("<b>On the device</b><br/>saved here first")]
+    BACKUP["<b>Backup</b><br/>file or Google Drive"]
+    SYNC["<b>Account sync</b><br/>Firestore"]
 
-    subgraph SHELLS["Native shells"]
-        direction TB
-        AND["Android · Java<br/>alarms · widgets · silence"]
-        WIN["Windows · C#<br/>capsule · second screen"]
-    end
-
-    subgraph DATA["Your data"]
-        direction TB
-        LOCAL[("On the device<br/>web storage · Android SQLite")]
-        BACKUP["Backup<br/>file · Google Drive"]
-        SYNC["Account sync<br/>Firestore"]
-        LOCAL <--> BACKUP
-        LOCAL <--> SYNC
-    end
-
-    CORE <-->|"JS bridge"| SHELLS
-    CORE <-->|"saves here first"| DATA
+    AND <-->|"JS bridge"| CORE
+    WIN <-->|"JS bridge"| CORE
+    CORE <--> LOCAL
+    LOCAL <-.->|"optional"| BACKUP
+    LOCAL <-.->|"optional"| SYNC
 
     classDef core fill:#0B6E58,stroke:#7FFFD4,color:#FFFFFF
     classDef shell fill:#051414,stroke:#7FFFD4,color:#FFFFFF
     classDef data fill:#F7FAFB,stroke:#0B6E58,color:#181A1F
-    class ENG,UI core
+    class CORE core
     class AND,WIN shell
     class LOCAL,BACKUP,SYNC data
-    style CORE fill:transparent,stroke:#0B6E58
-    style SHELLS fill:transparent,stroke:#0B6E58
-    style DATA fill:transparent,stroke:#0B6E58
 ```
 
 ## Under the hood
 
 <details>
-<summary><b>Repository Structure &amp; Tech Stack</b></summary>
+<summary><b>Repository structure and tech stack</b></summary>
 
 <br>
 
@@ -184,7 +174,7 @@ Design rules live in [DESIGN.md](DESIGN.md), and the full feature map is in [FEA
 </details>
 
 <details>
-<summary><b>Quick Start &amp; Development (<code>pnpm</code>)</b></summary>
+<summary><b>Quick start and development</b></summary>
 
 <br>
 
