@@ -64,7 +64,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
       </>)}
       </NoticeBanner>
 
-      {!hasPersistentAlert && <ChargeCompleteBanner d={d} />}
+      <ChargeCompleteBanner d={d} />
 
       <NoticeBanner tone="danger" show={batteryGuard.bedtimeGuardTriggered} className="flex items-center gap-2 text-[var(--dr-danger)]">
         <BatteryLow size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
