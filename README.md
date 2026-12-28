@@ -5,7 +5,7 @@
 <h3>Your day already has a rhythm. This app plans around it.</h3>
 
 DayRhythm builds each day from prayer times, daylight and sleep, then fits your tasks around them.<br>
-One React 19 and TypeScript core runs inside two purpose-built shells: Java on Android, C# on Windows. No Electron.
+One React 19 and TypeScript core, two native shells: Java on Android, C# on Windows. No Electron.
 
 <a href="https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest/download/DayRhythm-OnePlus12R.apk"><img src="https://img.shields.io/badge/Download_for_Android-0B6E58?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android" height="36"></a>
 &nbsp;
@@ -13,10 +13,12 @@ One React 19 and TypeScript core runs inside two purpose-built shells: Java on A
 
 <sub>Android 8 or newer, or Windows with WebView2. The interface is Arabic, right to left.</sub>
 
-[![Latest release](https://img.shields.io/github/v/release/TarekAboElftuoh/-DayRhythm?style=flat-square&label=release&labelColor=051414&color=0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0B6E58?style=flat-square&labelColor=051414)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/TarekAboElftuoh/-DayRhythm?style=flat-square&label=release&labelColor=10231F&color=0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0B6E58?style=flat-square&labelColor=10231F)](LICENSE)
 
 </div>
+
+<br>
 
 <p align="center">
 <img src="./docs/assets/preview-desktop.webp" alt="Desktop layout: prayer strip, current activity, habits and schedule" width="76%">
@@ -36,22 +38,26 @@ your bedtime are in place before you add a single task.
 
 ### The sun sets the schedule
 
-- Prayer times are **calculated on the device** from your location and the sun's position.
-- A **sleep solver** plans the night around Fajr, then looks for a nap when the night runs short.
-- **Active Sanctuary** quiets other alerts during prayer, sleep and meetings.
+Prayer times are **calculated on the device** from your location and the sun's position.
 
-<br>
+A **sleep solver** plans the night around Fajr, then looks for a nap when the night runs short.
+
+**Active Sanctuary** quiets other alerts during prayer, sleep and meetings.
+
+<p></p>
 
 </td>
 <td width="50%" valign="top">
 
 ### One timeline for the whole day
 
-- Fall behind, and **Cascade Replan** moves what's left past prayers, sleep and fixed events. Preview first, undo in one tap.
-- **Habits** can be postponed, or paused for travel, illness, fasting or rest.
-- **Water** targets rise on hot days. **Medication** warns when stock runs low.
+Fall behind, and **Cascade Replan** moves what's left past prayers, sleep and fixed events. Preview first, undo in one tap.
 
-<br>
+**Habits** can be postponed, or paused for travel, illness, fasting or rest.
+
+**Water** targets rise on hot days. **Medication** warns when stock runs low.
+
+<p></p>
 
 </td>
 </tr>
@@ -63,22 +69,26 @@ your bedtime are in place before you add a single task.
 
 ### A real Android app underneath
 
-- **Exact alarms** come back after a reboot, even before the phone is unlocked.
-- Silence rules follow the **Alert Slider**, with separate vibration per alert type.
-- A **live notification** counts down to what's next, beside five widgets and three quick tiles.
+**Exact alarms** come back after a reboot, even before the phone is unlocked.
 
-<br>
+Silence rules follow the **Alert Slider**, with separate vibration per alert type.
+
+A **live notification** counts down to what's next, beside five widgets and three quick tiles.
+
+<p></p>
 
 </td>
 <td width="50%" valign="top">
 
 ### A real Windows app too
 
-- The **desktop capsule** floats above your work and remembers its monitor.
-- Alerts can fill the **second screen** and leave the main one alone.
-- **Screen Shield** warms and dims the display in stages before bedtime.
+The **desktop capsule** floats above your work and remembers its monitor.
 
-<br>
+Alerts can fill the **second screen** and leave the main one alone.
+
+**Screen Shield** warms and dims the display in stages before bedtime.
+
+<p></p>
 
 </td>
 </tr>
@@ -90,22 +100,26 @@ your bedtime are in place before you add a single task.
 
 ### Glass, minus the GPU bill
 
-- Drawn with gradients and hairlines: **no `backdrop-filter`, no WebGL**.
-- The **Living Horizon** light shifts through dawn, day, dusk and night.
-- Two themes: true-black **AMOLED**, and **Sun** for daylight.
+Drawn with gradients and hairlines, with **no WebGL** and no `backdrop-filter`.
 
-<br>
+The **Living Horizon** light shifts through dawn, day, dusk and night.
+
+Two themes: true-black **AMOLED**, and **Sun** for daylight.
+
+<p></p>
 
 </td>
 <td width="50%" valign="top">
 
 ### Your day stays yours
 
-- Changes **save on the device first**, so planning works offline.
-- Back up to **a file or your own Google Drive**.
-- Sign in to sync settings and alarms. **The newest edit wins**, and deleted items stay deleted.
+Changes **save on the device first**, so planning works offline.
 
-<br>
+Back up to **a file or your own Google Drive**.
+
+Sign in to sync settings and alarms. **The newest edit wins**, and deleted items stay deleted.
+
+<p></p>
 
 </td>
 </tr>
@@ -120,25 +134,23 @@ locked phone or floating a capsule over the desktop.
 
 ```mermaid
 flowchart TB
-    AND["<b>Android shell</b><br/>Java, WebView"]
-    WIN["<b>Windows shell</b><br/>C#, WebView2"]
-    CORE["<b>Shared core</b><br/>React 19 interface<br/>prayer, sleep and timeline engines"]
+    AND["<b>Android</b><br/>Java, WebView"]
+    WIN["<b>Windows</b><br/>C#, WebView2"]
+    CORE["<b>Shared core</b><br/>React 19 UI<br/>prayer, sleep,<br/>timeline engines"]
     LOCAL[("<b>On the device</b><br/>saved here first")]
-    BACKUP["<b>Backup</b><br/>file or Google Drive"]
-    SYNC["<b>Account sync</b><br/>Firestore"]
+    COPIES["<b>Optional copies</b><br/>backup file<br/>Google Drive<br/>Firestore sync"]
 
     AND <-->|"JS bridge"| CORE
     WIN <-->|"JS bridge"| CORE
     CORE <--> LOCAL
-    LOCAL <-.->|"optional"| BACKUP
-    LOCAL <-.->|"optional"| SYNC
+    LOCAL <-.-> COPIES
 
     classDef core fill:#0B6E58,stroke:#7FFFD4,color:#FFFFFF
     classDef shell fill:#051414,stroke:#7FFFD4,color:#FFFFFF
     classDef data fill:#F7FAFB,stroke:#0B6E58,color:#181A1F
     class CORE core
     class AND,WIN shell
-    class LOCAL,BACKUP,SYNC data
+    class LOCAL,COPIES data
 ```
 
 ## Under the hood
