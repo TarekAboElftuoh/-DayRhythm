@@ -125,7 +125,7 @@ Sign in to sync settings and alarms. **The newest edit wins**, and deleted items
 </tr>
 </table>
 
-An optional **Gemini** assistant can plan with you, and asks before riskier changes.
+An optional **Gemini** assistant asks before riskier changes.
 
 ## How it works
 
