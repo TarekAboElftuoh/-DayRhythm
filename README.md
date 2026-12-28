@@ -29,25 +29,16 @@ The interface is Arabic, right to left.
 
 ```mermaid
 flowchart TB
-    subgraph core["Shared core"]
-        UI["React 19 / TypeScript UI"]
-        ENG["Rhythm, prayer and sleep engines"]
-        UI <--> ENG
-    end
+    CORE["React 19 / TypeScript UI<br/>Rhythm, prayer and sleep engines"]
+    AND["Android bridge<br/>Java, SQLite"]
+    WIN["Windows bridge<br/>C#, WebView2"]
+    LOCAL[("Web storage<br/>on the device")]
+    CLOUD[("Cloud delta sync")]
 
-    subgraph shells["Native bridges"]
-        AND["Android shell<br/>Java + WebView"]
-        WIN["Windows shell<br/>C# + WebView2"]
-    end
-
-    subgraph data["Data"]
-        LOCAL[("On-device storage<br/>web storage, SQLite on Android")]
-        CLOUD[("Cloud delta sync<br/>newest change wins")]
-        LOCAL <--> CLOUD
-    end
-
-    core <-->|"alarms, alerts, overlays"| shells
-    core <-->|"works offline"| data
+    CORE <-->|"alarms, widgets"| AND
+    CORE <-->|"capsule, alerts"| WIN
+    CORE <-->|"works offline"| LOCAL
+    LOCAL <-->|"newest change wins"| CLOUD
 ```
 
 The engines decide what happens and when. The shells handle what a web page can't do well, such as
