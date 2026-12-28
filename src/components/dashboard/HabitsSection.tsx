@@ -12,6 +12,7 @@ import { EmojiText } from '../EmojiText';
 import { EmptyState } from '../ui/EmptyState';
 import { GlassButton } from '../ui/GlassButton';
 import { GlassCounter } from '../ui/GlassCounter';
+import { FormSection } from '../medications/form/FormSection';
 import { HabitRow } from './HabitRow';
 import { groupHabitsForDisplay } from '../../engines/rhythm/habitUpcoming';
 import { HabitUpcomingButton } from './HabitUpcomingButton';
@@ -78,7 +79,7 @@ export const HabitsSection = React.memo(function HabitsSection({
 
   return (
     <ErrorBoundary sectionTitle="العادات" compact>
-      <section className={`rounded-2xl border p-4 sm:p-5 space-y-3 transition-colors duration-200 focus-within:border-[var(--border-active)] ${glassSurface}`}>
+      <section className={`rounded-2xl border p-4 sm:p-5 transition-colors duration-200 focus-within:border-[var(--border-active)] ${glassSurface}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
           <h2 className="dr-phone-title text-base font-semibold text-ink flex items-center gap-2">
             <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
@@ -111,7 +112,7 @@ export const HabitsSection = React.memo(function HabitsSection({
           </div>
         </div>
 
-        <div>
+        <div className="mt-3">
           {today.length === 0 ? (
             <EmptyState
               emoji="🌿"
@@ -136,8 +137,8 @@ export const HabitsSection = React.memo(function HabitsSection({
           )}
         </div>
 
-        {showPlannedHabits && plannedHabits.length > 0 && (
-          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+        <FormSection show={showPlannedHabits && plannedHabits.length > 0}>
+          <div className="mt-3 pt-2 border-t border-[var(--border-subtle)] space-y-2">
             <div className="divide-y divide-[var(--border-subtle)]" onPointerDownCapture={touch} onClickCapture={touch}>
               {plannedHabits.map((ph) => {
                 const anchorMeta = DYNAMIC_HABIT_ANCHOR_LABELS[ph.anchor];
@@ -174,7 +175,7 @@ export const HabitsSection = React.memo(function HabitsSection({
               })}
             </div>
           </div>
-        )}
+        </FormSection>
       </section>
     </ErrorBoundary>
   );
