@@ -1,50 +1,192 @@
-# DayRhythm · إيقاع اليوم
+<div align="center">
 
-**A daily planner that runs on prayer times and daylight, not just the clock.**
+<a href="https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest"><img src="./docs/assets/hero-banner.svg" alt="DayRhythm, إيقاع اليوم: the sun on the horizon under an arc marked with the five daily prayers" width="100%"></a>
 
-[![Release](https://img.shields.io/github/v/release/TarekAboElftuoh/-DayRhythm?color=0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
-[![License](https://img.shields.io/badge/license-MIT-0B6E58)](LICENSE)
-![Platforms](https://img.shields.io/badge/platforms-Android%20%2F%20Windows-0B6E58)
-![Stack](https://img.shields.io/badge/stack-React%2019%20%C2%B7%20TypeScript%20%C2%B7%20Java%20%C2%B7%20C%23-0B6E58)
+<h3>Your day already has a rhythm. This app plans around it.</h3>
 
-Tasks, habits, water, medication, sleep and focus share one timeline, built around the five prayers.
-The interface is Arabic, right to left.
+DayRhythm builds each day from prayer times, daylight and sleep, then fits your tasks around them.<br>
+One React 19 and TypeScript core runs inside two purpose-built shells: Java on Android, C# on Windows. No Electron.
 
-[Download the Android APK or Windows installer](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/TarekAboElftuoh/-DayRhythm?style=flat-square&label=release&color=0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0B6E58?style=flat-square)](LICENSE)
+![Android: Java WebView](https://img.shields.io/badge/Android-Java%20WebView-0B6E58?style=flat-square)
+![Windows: C# WebView2](https://img.shields.io/badge/Windows-C%23%20WebView2-0B6E58?style=flat-square)
+![Stack: React 19, TypeScript, Tailwind](https://img.shields.io/badge/stack-React%2019%20%C2%B7%20TypeScript%20%C2%B7%20Tailwind-0B6E58?style=flat-square)
+
+**[Download for Android (APK)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)** &nbsp;·&nbsp; **[Download for Windows (installer)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)**
+
+<sub>Android 8 or newer. The interface is Arabic, right to left.</sub>
+
+</div>
+
+---
+
+<table align="center">
+  <tr>
+    <td align="center" width="72%"><img src="./docs/assets/preview-desktop.webp" alt="Desktop layout: prayer strip, current activity, habits and schedule"></td>
+    <td align="center" width="28%"><img src="./docs/assets/preview-mobile.webp" alt="Mobile layout: current activity, prayer strip and schedule"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Desktop layout</b> · runs in the Windows WebView2 shell</sub></td>
+    <td align="center"><sub><b>Mobile layout</b> · RTL glass at 421×926, sized for the OnePlus 12R</sub></td>
+  </tr>
+</table>
 
 ## What makes it different
 
-- 🕌 **The sun sets the schedule.** Prayer times are calculated on the device from your location and
-  the sun's position. The Living Horizon light on the interface shifts with the solar phase.
-- 📱 **Native shells, no Electron.** Android gets a Java shell with SQLite, exact alarms, silence
-  rules and Predictive Back. Windows gets a C# WebView2 shell with a floating desktop capsule and
-  alerts on a second monitor. Both run the same React core.
-- ⚡ **Glass without live blur.** The glass look uses no `backdrop-filter` and no WebGL, and the
-  Android app can ask for a 120 Hz display mode. Western digits sit in `<bdi>` so they read correctly
-  inside Arabic text.
-- 🔄 **Offline first.** Changes save locally, then sync between devices as deltas. If two devices
-  edit the same thing, the newest change wins. You can also back up to a file or Google Drive.
+Most planners start with an empty grid. DayRhythm starts with the sun: Fajr, sunrise, Maghrib and
+your bedtime are in place before you add a single task.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🕌 The sun sets the schedule
+
+- Prayer times are **calculated on the device** from your location and the sun's position.
+- A **sleep solver** plans the night around Fajr, then looks for a nap or a morning rest when the
+  night runs short.
+- **Active Sanctuary** quiets other alerts during prayer, sleep and meetings.
+- The **Living Horizon** light on the interface shifts through dawn, day, dusk and night.
+
+</td>
+<td width="50%" valign="top">
+
+### 📱 A real Android app underneath
+
+- **Exact alarms** come back after a reboot, even before the phone is unlocked.
+- Silence rules follow the **Alert Slider**, with separate vibration settings per alert type.
+- A **live notification** counts down to what's next. Five widgets and three quick tiles cover the rest.
+- **SQLite** on the device, Predictive Back, and an alarm screen that dims itself in a dark room.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🖥️ A real Windows app too
+
+- The **desktop capsule** floats above your work and remembers which monitor you put it on.
+- Alerts can fill the **second screen** and leave the main one alone.
+- **Screen Shield** warms and dims the display in stages before bedtime.
+- Hidden in the tray, the app tells WebView2 to use less memory while **alert timers keep running**.
+
+</td>
+<td width="50%" valign="top">
+
+### 🗓️ One timeline for the whole day
+
+- Drag blocks around. When you fall behind, **Cascade Replan** moves what's left past prayers, sleep
+  and fixed events. You see a preview first, and one tap undoes it.
+- **Habits** can be postponed, or paused for travel, illness, fasting or rest.
+- **Water** targets rise on hot days. **Medication** tracks doses and warns when stock runs low.
+- Focus sessions, plus an optional **Gemini** assistant that asks before riskier changes.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 💎 Glass, minus the GPU bill
+
+- The glass is drawn with gradients and hairlines: **no `backdrop-filter`, no WebGL**.
+- On Android, the app **asks for a 120 Hz display** while you drag.
+- Arabic comes first. Western digits sit in `<bdi>`, so times and counts never flip.
+- Two themes: true-black AMOLED, and Sun for daylight.
+
+</td>
+<td width="50%" valign="top">
+
+### 🔒 Your day stays yours
+
+- Changes **save on the device first**, so planning works offline.
+- Back up to **a file or your own Google Drive**.
+- Sign in, and settings and alarms sync through Firestore.
+- Records merge one by one: **the newest edit wins**, and deleted items stay deleted.
+
+</td>
+</tr>
+</table>
 
 ## How it works
 
-```mermaid
-flowchart TB
-    CORE["React 19 / TypeScript UI<br/>Rhythm, prayer and sleep engines"]
-    AND["Android bridge<br/>Java, SQLite"]
-    WIN["Windows bridge<br/>C#, WebView2"]
-    LOCAL[("Web storage<br/>on the device")]
-    CLOUD[("Cloud delta sync")]
+The engines decide what happens and when. The shells do what a web page can't, like ringing on a
+locked phone or floating a capsule over the desktop.
 
-    CORE <-->|"alarms, widgets"| AND
-    CORE <-->|"capsule, alerts"| WIN
-    CORE <-->|"works offline"| LOCAL
-    LOCAL <-->|"newest change wins"| CLOUD
+```mermaid
+flowchart LR
+    subgraph CORE["Shared core"]
+        direction TB
+        ENG["Engines<br/>prayer · sleep · timeline"]
+        UI["React 19 interface<br/>Arabic, right to left"]
+        ENG <--> UI
+    end
+
+    subgraph SHELLS["Native shells"]
+        direction TB
+        AND["Android · Java<br/>alarms · widgets · silence"]
+        WIN["Windows · C#<br/>capsule · second screen"]
+    end
+
+    subgraph DATA["Your data"]
+        direction TB
+        LOCAL[("On the device<br/>web storage · Android SQLite")]
+        BACKUP["Backup<br/>file · Google Drive"]
+        SYNC["Account sync<br/>Firestore"]
+        LOCAL <--> BACKUP
+        LOCAL <--> SYNC
+    end
+
+    CORE <-->|"JS bridge"| SHELLS
+    CORE <-->|"saves here first"| DATA
+
+    classDef core fill:#0B6E58,stroke:#7FFFD4,color:#FFFFFF
+    classDef shell fill:#051414,stroke:#7FFFD4,color:#FFFFFF
+    classDef data fill:#F7FAFB,stroke:#0B6E58,color:#181A1F
+    class ENG,UI core
+    class AND,WIN shell
+    class LOCAL,BACKUP,SYNC data
+    style CORE fill:transparent,stroke:#0B6E58
+    style SHELLS fill:transparent,stroke:#0B6E58
+    style DATA fill:transparent,stroke:#0B6E58
 ```
 
-The engines decide what happens and when. The shells handle what a web page can't do well, such as
-ringing an alarm on a locked phone or floating a capsule over the desktop.
+## Under the hood
 
-## Quick start
+<details>
+<summary><b>Repository Structure &amp; Tech Stack</b></summary>
+
+<br>
+
+```text
+src/                    React interface, app state and sync
+src/engines/            Prayer, sleep, timeline, hydration and sunlight logic
+src/styles/             Design tokens, glass and Living Horizon light
+native/android-webkit/  Android shell (Java, WebView)
+native/windows-dotnet/  Windows shell (C#, WebView2)
+broker/                 Sync broker (Cloudflare Worker)
+server/                 Express API (Gemini and Calendar routes)
+```
+
+| Layer | Built with |
+|---|---|
+| Interface | React 19, TypeScript, Tailwind CSS 4, Framer Motion |
+| Android | Java, system WebView, SQLite, `AlarmManager` |
+| Windows | C# on .NET 10, WebView2 |
+| Cloud (optional) | Firebase, Google Drive, Gemini |
+| Tooling | Vite, Vitest, Playwright, pnpm |
+
+The broker in `broker/` relays small changes between devices over a WebSocket. It needs its own
+Cloudflare deployment; the app works without it.
+
+Design rules live in [DESIGN.md](DESIGN.md), and the full feature map is in [FEATURES.md](FEATURES.md) (Arabic).
+
+</details>
+
+<details>
+<summary><b>Quick Start &amp; Development (<code>pnpm</code>)</b></summary>
+
+<br>
 
 You need Node.js 24 and pnpm 10.
 
@@ -62,19 +204,11 @@ pnpm exec tsc --noEmit    # types
 pnpm exec vitest run      # tests
 ```
 
-AI and Google features need your own keys. Copy `.env.example` to `.env.local` and fill it in.
+Gemini and Google sign-in need your own keys. Copy `.env.example` to `.env.local` and fill it in.
 
-## Repo layout
-
-```text
-src/                    React UI, app state and sync
-src/engines/            Prayer, rhythm, schedule and sunlight logic
-native/android-webkit/  Android shell (Java)
-native/windows-dotnet/  Windows shell (C#, WebView2)
-broker/                 Sync broker (Cloudflare Worker)
-```
+</details>
 
 ## License
 
-[MIT](LICENSE)
-Code is MIT; bundled audio assets follow their respective licenses in [assets/sounds/LICENSES.md](assets/sounds/LICENSES.md).
+The code is [MIT](LICENSE). Bundled sounds keep their own licenses, listed in
+[assets/sounds/LICENSES.md](assets/sounds/LICENSES.md).
