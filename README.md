@@ -163,7 +163,7 @@ Sign in to sync settings and alarms. **The newest edit wins**, and deleted items
 ### Habits, water and medication
 - Habits repeat daily, weekly, every other week or every few days.
 - A radial dial sets the time; a habit can also stick to a prayer or wake-up time.
-- Skip for today, or pause one or all habits with a reason and an end date.
+- Skip one habit for today, or pause all habits with a reason and an end date.
 - A separate card for hobbies and creative activities.
 - Water goals from height and weight, spread around prayers and fasting, with extra on hot days.
 - Medication doses, a 14-day adherence strip, refill forecasts and low-stock alerts.
