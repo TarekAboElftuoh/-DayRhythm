@@ -11,6 +11,7 @@ import { useCompletionHold } from '../../hooks/useCompletionHold';
 import { EmojiText } from '../EmojiText';
 import { EmptyState } from '../ui/EmptyState';
 import { GlassButton } from '../ui/GlassButton';
+import { GlassCounter } from '../ui/GlassCounter';
 import { HabitRow } from './HabitRow';
 import { groupHabitsForDisplay } from '../../engines/rhythm/habitUpcoming';
 import { HabitUpcomingButton } from './HabitUpcomingButton';
@@ -84,7 +85,7 @@ export const HabitsSection = React.memo(function HabitsSection({
             <span>العادات</span>
             {dueCount.total > 0 && (
               <span className="font-mono-tabular dr-phone-meta text-[13px] font-medium text-[var(--text-muted)]">
-                · <bdi dir="ltr">{dueCount.done}/{dueCount.total}</bdi>
+                · <GlassCounter text={`${dueCount.done}/${dueCount.total}`} />
               </span>
             )}
           </h2>

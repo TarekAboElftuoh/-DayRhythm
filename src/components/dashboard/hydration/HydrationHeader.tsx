@@ -2,6 +2,7 @@ import React from 'react';
 import { Droplets } from 'lucide-react';
 import { t } from '../../../engines/i18n';
 import type { AppLanguage } from '../../../types/dayrhythm';
+import { GlassCounter } from '../../ui/GlassCounter';
 
 /** Title plus today's cups and ml. */
 export const HydrationHeader: React.FC<{
@@ -19,7 +20,7 @@ export const HydrationHeader: React.FC<{
     </h2>
     <div className="font-mono-tabular text-[13px] flex items-center gap-2">
       <span className="font-bold text-[var(--dr-aqua)]">
-        <bdi dir="ltr">{cupsLogged}/{targetCups}</bdi>
+        <GlassCounter text={`${cupsLogged}/${targetCups}`} />
       </span>
       <span className="text-[var(--text-muted)]">·</span>
       <span className={cupsLogged >= targetCups && targetCups > 0 ? 'text-[var(--dr-success)] font-bold' : 'text-[var(--text-muted)]'}>

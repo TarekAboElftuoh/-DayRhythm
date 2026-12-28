@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check } from 'lucide-react';
+import { GlassCounter } from '../../ui/GlassCounter';
 
 export interface AdherenceRingProps {
   taken: number;
@@ -60,9 +61,7 @@ export function AdherenceRing({ taken, due, className = '' }: AdherenceRingProps
           />
         )}
       </span>
-      <bdi dir="ltr" className="text-xs font-semibold tabular-nums text-ink">
-        {safeTaken}/{safeDue}
-      </bdi>
+      <GlassCounter text={`${safeTaken}/${safeDue}`} className="text-xs font-semibold text-ink" />
     </span>
   );
 }
