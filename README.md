@@ -115,30 +115,26 @@ locked phone or floating a capsule over the desktop.
 
 ```mermaid
 flowchart LR
-    subgraph CORE["Shared core"]
-        direction TB
-        ENG["Engines<br/>prayer · sleep · timeline"]
-        UI["React 19 interface<br/>Arabic, right to left"]
-        ENG <--> UI
-    end
-
     subgraph SHELLS["Native shells"]
-        direction TB
-        AND["Android · Java<br/>alarms · widgets · silence"]
-        WIN["Windows · C#<br/>capsule · second screen"]
+        AND["Android · Java<br/>alarms, widgets"]
+        WIN["Windows · C#<br/>capsule, alerts"]
     end
 
-    subgraph DATA["Your data"]
-        direction TB
-        LOCAL[("On the device<br/>web storage · Android SQLite")]
-        BACKUP["Backup<br/>file · Google Drive"]
+    subgraph CORE["Shared core"]
+        ENG["Engines<br/>prayer, sleep, timeline"]
+        UI["React 19 UI<br/>Arabic, RTL"]
+    end
+
+    LOCAL[("On the device<br/>web storage, SQLite")]
+
+    subgraph COPIES["Optional copies"]
+        BACKUP["Backup<br/>file, Google Drive"]
         SYNC["Account sync<br/>Firestore"]
-        LOCAL <--> BACKUP
-        LOCAL <--> SYNC
     end
 
-    CORE <-->|"JS bridge"| SHELLS
-    CORE <-->|"saves here first"| DATA
+    SHELLS <-->|"JS bridge"| CORE
+    CORE <-->|"saves first"| LOCAL
+    LOCAL <--> COPIES
 
     classDef core fill:#0B6E58,stroke:#7FFFD4,color:#FFFFFF
     classDef shell fill:#051414,stroke:#7FFFD4,color:#FFFFFF
@@ -148,7 +144,7 @@ flowchart LR
     class LOCAL,BACKUP,SYNC data
     style CORE fill:transparent,stroke:#0B6E58
     style SHELLS fill:transparent,stroke:#0B6E58
-    style DATA fill:transparent,stroke:#0B6E58
+    style COPIES fill:transparent,stroke:#0B6E58
 ```
 
 ## Under the hood
