@@ -158,6 +158,7 @@ Sign in to sync settings and alarms. **The newest edit wins**, and deleted items
 - Scrub controls for time and length; one-tap defer to tomorrow or another day.
 - Sort and filter by due date, priority or newest.
 - A morning card for triaging what carried over from yesterday.
+- A bar comparing today's planned task time with the free time left before bed.
 - When the same task changes on two devices, the newest edit wins.
 
 ### Habits, water and medication
