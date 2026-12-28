@@ -1,19 +1,19 @@
 <div align="center">
 
-<a href="https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest"><img src="./docs/assets/hero-banner.svg" alt="DayRhythm, إيقاع اليوم: the sun on the horizon under an arc marked with the five daily prayers" width="100%"></a>
+<a href="https://github.com/TarekAboElftuoh/DayRhythm/releases/latest"><img src="./docs/assets/hero-banner.svg" alt="DayRhythm, إيقاع اليوم: the sun on the horizon under an arc marked with the five daily prayers" width="100%"></a>
 
 <h3>Your day already has a rhythm. This app plans around it.</h3>
 
 DayRhythm builds each day from prayer times, daylight and sleep, then fits your tasks around them.<br>
 One React 19 and TypeScript core, two native shells: Java on Android, C# on Windows. No Electron.
 
-<a href="https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest/download/DayRhythm-OnePlus12R.apk"><img src="https://img.shields.io/badge/Download_for_Android-0B6E58?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android" height="36"></a>
+<a href="https://github.com/TarekAboElftuoh/DayRhythm/releases/latest/download/DayRhythm-OnePlus12R.apk"><img src="https://img.shields.io/badge/Download_for_Android-0B6E58?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android" height="36"></a>
 &nbsp;
-<a href="https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest/download/DayRhythm-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-0B6E58?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41MDBIMnpNMTIuNTAwIDJIMjJ2OS41MDBoLTkuNTAwek0yIDEyLjUwMGg5LjUwMFYyMkgyek0xMi41MDAgMTIuNTAwSDIyVjIyaC05LjUwMHoiLz48L3N2Zz4%3D" alt="Download for Windows" height="36"></a>
+<a href="https://github.com/TarekAboElftuoh/DayRhythm/releases/latest/download/DayRhythm-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-0B6E58?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTIgMmg5LjV2OS41MDBIMnpNMTIuNTAwIDJIMjJ2OS41MDBoLTkuNTAwek0yIDEyLjUwMGg5LjUwMFYyMkgyek0xMi41MDAgMTIuNTAwSDIyVjIyaC05LjUwMHoiLz48L3N2Zz4%3D" alt="Download for Windows" height="36"></a>
 
 <sub>Android 8 or newer, or Windows with WebView2. The interface is Arabic, right to left.</sub>
 
-[![Latest release](https://img.shields.io/github/v/release/TarekAboElftuoh/-DayRhythm?style=flat-square&label=release&labelColor=10231F&color=0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/TarekAboElftuoh/DayRhythm?style=flat-square&label=release&labelColor=10231F&color=0B6E58)](https://github.com/TarekAboElftuoh/DayRhythm/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0B6E58?style=flat-square&labelColor=10231F)](LICENSE)
 
 </div>
@@ -193,7 +193,7 @@ Design rules live in [DESIGN.md](DESIGN.md), and the full feature map is in [FEA
 You need Node.js 24 and pnpm 10.
 
 ```bash
-git clone https://github.com/TarekAboElftuoh/-DayRhythm.git DayRhythm
+git clone https://github.com/TarekAboElftuoh/DayRhythm.git DayRhythm
 cd DayRhythm
 pnpm install --frozen-lockfile
 pnpm dev                  # http://localhost:3000
