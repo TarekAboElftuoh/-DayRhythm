@@ -63,3 +63,13 @@ test-results/
 *.p12
 *.jks
 *.keystore
+
+# Local scratch, agent tooling & build artifacts
+tmp/
+.freebuff/
+.claude/
+.agents/
+release-windows/
+native/windows-dotnet/installer-out/
+native/windows-dotnet/app.ico
+broker/cloudflare-worker/.wrangler/

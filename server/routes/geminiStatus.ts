@@ -1,15 +1,23 @@
 import type { Express } from 'express';
 import { ThinkingLevel } from '@google/genai';
 import { getGeminiClient } from '../config';
+import { requireFirebaseAuth } from '../security';
 import {
+  geminiHttpLimiter,
   getGeminiProbeCache,
   markGeminiProbeOnline,
   setGeminiProbeCache,
 } from './geminiShared';
 
+const GENERIC_OFFLINE_ERROR = 'تعذر الاتصال بخدمة Gemini حالياً.';
+
 export function registerGeminiStatusRoutes(app: Express): void {
   // Real Gemini connectivity & latency probe (fast 5s timeout, 5m healthy cache, transient tolerance)
-  app.get('/api/gemini/status', async (req, res) => {
+  app.get(
+    '/api/gemini/status',
+    requireFirebaseAuth,
+    geminiHttpLimiter.middleware,
+    async (req, res) => {
     const forceProbe = req.query.probe === '1' || req.query.force === '1';
     const hasKey = Boolean(process.env.GEMINI_API_KEY);
     if (!hasKey) {
@@ -101,6 +109,7 @@ export function registerGeminiStatusRoutes(app: Express): void {
       return;
     }
 
+    console.error('[geminiStatus] probe failed:', lastErrMsg);
     const statusPayload = {
       ok: false,
       connected: false,
@@ -108,12 +117,13 @@ export function registerGeminiStatusRoutes(app: Express): void {
       model: 'gemini-3.1-flash-lite',
       latencyMs,
       checkedAtIso: new Date().toISOString(),
-      error: lastErrMsg,
+      error: GENERIC_OFFLINE_ERROR,
     };
     setGeminiProbeCache({
       ...statusPayload,
       expiresAtMs: Date.now() + 10_000,
     });
     res.status(502).json(statusPayload);
-  });
+    }
+  );
 }

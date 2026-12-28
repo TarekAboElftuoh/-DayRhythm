@@ -2,7 +2,7 @@
 
 **A daily planner that runs on prayer times and daylight, not just the clock.**
 
-[![Version](https://img.shields.io/badge/version-v3.0.0-0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases)
+[![Release](https://img.shields.io/github/v/release/TarekAboElftuoh/-DayRhythm?color=0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-0B6E58)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-Android%20%2F%20Windows-0B6E58)
 ![Stack](https://img.shields.io/badge/stack-React%2019%20%C2%B7%20TypeScript%20%C2%B7%20Java%20%C2%B7%20C%23-0B6E58)
@@ -77,3 +77,4 @@ broker/                 Sync broker (Cloudflare Worker)
 ## License
 
 [MIT](LICENSE)
+Code is MIT; bundled audio assets follow their respective licenses in [assets/sounds/LICENSES.md](assets/sounds/LICENSES.md).
