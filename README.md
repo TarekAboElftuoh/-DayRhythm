@@ -125,7 +125,87 @@ Sign in to sync settings and alarms. **The newest edit wins**, and deleted items
 </tr>
 </table>
 
-An optional **Gemini** assistant asks before riskier changes.
+## Everything it does
+
+### Look and feel
+- **Living Horizon** light that follows dawn, day, dusk and night, plus a soft ambient light on glass surfaces.
+- **AMOLED** and **Sun** themes, with an option to switch between them by daylight.
+- Arabic-first, right-to-left layout with a 12-hour clock, 5-minute time steps and Western digits.
+- Sheet light sweeps, smooth reveals and reduced-motion support.
+- A choice of app logos.
+
+### Prayer, sleep and sun
+- Prayer times calculated from your location, with adjustable adhan and prayer durations.
+- **Active Sanctuary** and a timed **meeting mode** (vibrate or silent) hold back interruptions.
+- A sleep solver for short and long nights, naps and waking before Fajr.
+- **Fasting** support: weekly fast days, Ramadan and white days, suhoor timing, and a prompt before Arafah and Ashura.
+- Sunlight sessions with reminders, adjusted for skin tone and exposure.
+- **Travel mode** and a low-energy "quiet day" for when the usual plan doesn't fit.
+
+### Timeline and scheduling
+- Today and tomorrow on one time grid, with prayers, sleep, events, tasks, habits and doses.
+- Move items by drag or keyboard, and edit any block in its own sheet.
+- Tap a free gap to add a task, event or habit.
+- **Cascade Replan** previews the new plan and can push overflow to tomorrow.
+- Shift flexible items by a set number of minutes, or show and hide system times from the filter bar.
+- A tray for items that don't have a slot yet.
+- **Google Calendar** events: read them, and add, edit or delete them from the app.
+
+### Tasks and lists
+- Custom lists alongside a permanent general list.
+- Notes, subtasks, priority, deadlines and durations, or a time tied to a prayer.
+- Weekly, monthly or interval repeats, counted by date or from completion.
+- Scrub controls for time and length; one-tap defer to tomorrow or another day.
+- Sort and filter by due date, priority or newest.
+- A morning card for triaging what carried over from yesterday.
+- When the same task changes on two devices, the newest edit wins.
+
+### Habits, water and medication
+- Habits repeat daily, weekly, every other week or every few days.
+- A radial dial sets the time; a habit can also stick to a prayer or wake-up time.
+- Skip for today, or pause one or all habits with a reason and an end date.
+- A separate card for hobbies and creative activities.
+- Water goals from height and weight, spread around prayers and fasting, with extra on hot days.
+- Medication doses, a 14-day adherence strip, refill forecasts and low-stock alerts.
+
+### Focus, alerts and undo
+- A **focus timer** with breaks, which can attach to a task or habit from today's plan.
+- It warns before a session runs into another commitment, and asks what to count if you step away.
+- A sound per alert type, with repeat, snooze and preview settings.
+- Undo for recent changes, including shake to undo on the phone.
+
+### AI assistant (optional)
+- **Gemini** chat by text or voice, about your day or anything else.
+- It proposes changes to tasks, habits, medication, calendar and settings. You confirm before they apply.
+- Web search and nearby-place lookup.
+- Saved memories that you can review, edit and delete.
+
+### Sync and backup
+- Works offline and saves on the device first.
+- Optional sign-in syncs through Firestore.
+- Automatic backup to your Google Drive app folder, or export and import a JSON file.
+- Restore by **merge** or **replace**; a local safety copy is made first.
+
+### On Android
+- Full-screen alarms over the lock screen, with flip-to-snooze and dimming in a dark room.
+- Optional voice replies to a ringing alarm: done, snooze or dismiss. Medication stays button-only.
+- Five home-screen widgets, three Quick Settings tiles, app shortcuts and a floating quick panel.
+- Share or select text in another app to capture it as a task.
+- A **charge-limit alert** (90% by default) that also works with the app closed.
+- **Screen Shield** for bedtime; some effects need a one-time ADB permission.
+- Predictive Back, and a permissions checklist for reliable alarms.
+
+### On Windows
+- A tray app with optional start with Windows.
+- A capsule in horizontal or vertical layout, three sizes, with water and dose actions in its menu.
+- The capsule shows your phone's battery, and hides during presentation mode.
+- Alerts as a corner card or full screen on a second monitor.
+- Screen Shield with warmth, dimming and grayscale stages.
+
+### Settings and updates
+- Shared sections for the day, prayer, sleep, body, alerts, location, Gemini and account.
+- Separate device pages: phone hardware and permissions on Android, capsule and system options on Windows.
+- In-app updates from GitHub Releases, checked against a signed manifest.
 
 ## How it works
 
