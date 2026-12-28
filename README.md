@@ -8,7 +8,7 @@ DayRhythm builds each day from prayer times, daylight and sleep, then fits your 
 One React 19 and TypeScript core runs inside two purpose-built shells: Java on Android, C# on Windows. No Electron.
 
 [![Latest release](https://img.shields.io/github/v/release/TarekAboElftuoh/-DayRhythm?style=flat-square&label=release&color=0B6E58)](https://github.com/TarekAboElftuoh/-DayRhythm/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-0B6E58?style=flat-square)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0B6E58?style=flat-square)](LICENSE)
 ![Android: Java WebView](https://img.shields.io/badge/Android-Java%20WebView-0B6E58?style=flat-square)
 ![Windows: C# WebView2](https://img.shields.io/badge/Windows-C%23%20WebView2-0B6E58?style=flat-square)
 ![Stack: React 19, TypeScript, Tailwind](https://img.shields.io/badge/stack-React%2019%20%C2%B7%20TypeScript%20%C2%B7%20Tailwind-0B6E58?style=flat-square)
@@ -210,5 +210,6 @@ Gemini and Google sign-in need your own keys. Copy `.env.example` to `.env.local
 
 ## License
 
-The code is [MIT](LICENSE). Bundled sounds keep their own licenses, listed in
-[assets/sounds/LICENSES.md](assets/sounds/LICENSES.md).
+- **Source Code:** Licensed under [Apache-2.0](LICENSE). Redistributions must retain the [NOTICE](NOTICE) file.
+- **Name, Logos & Brand Identity:** **All Rights Reserved.** The DayRhythm / إيقاع اليوم name, app logo and icons, hero banner, and the `ta13` personal brand mark are not covered by Apache-2.0. Replace them in any public fork or redistribution.
+- **Bundled Audio:** Governed by the licenses in [assets/sounds/LICENSES.md](assets/sounds/LICENSES.md).

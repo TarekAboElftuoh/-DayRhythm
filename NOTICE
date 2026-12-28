@@ -1,0 +1,34 @@
+DayRhythm (إيقاع اليوم)
+Copyright 2026 Tarek AboElftouh (https://ta13.online)
+
+This product includes software developed by Tarek AboElftouh.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not
+use the source code in this project except in compliance with the License.
+A copy of the License is in the LICENSE file, or at
+http://www.apache.org/licenses/LICENSE-2.0
+
+Redistributions of the source code must retain this NOTICE file, as required
+by Section 4(d) of the License.
+
+Brand & Visual Assets Notice (All Rights Reserved)
+
+The Apache License, Version 2.0 applies ONLY to the source code of this
+project. It does NOT grant any rights to the following, which are All Rights
+Reserved by Tarek AboElftouh:
+
+  - The names "DayRhythm" and "إيقاع اليوم".
+  - The app logo and icons, including public/pwa-*.png, the native app icons,
+    and any other logo or icon files.
+  - The hero banner, including docs/assets/hero-banner.svg.
+  - The personal brand mark and signature "ta13".
+
+These may not be used, copied, modified, or redistributed without prior
+written permission. Forks or redistributions must remove and replace these
+branding assets and must not present their product as DayRhythm or as
+affiliated with Tarek AboElftouh.
+
+Third-Party Audio
+
+Bundled third-party audio clips are governed by their own licenses. See
+assets/sounds/LICENSES.md.
