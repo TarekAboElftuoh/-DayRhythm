@@ -26,17 +26,17 @@ html.theme-sun {
   --dr-wshim-rim: linear-gradient(
     90deg,
     transparent 20%,
-    rgba(13, 148, 136, 0.34) 40%,
-    rgba(10, 122, 97, 0.78) 50%,
-    rgba(13, 148, 136, 0.34) 60%,
+    rgba(11, 110, 88, 0.34) 40%,
+    rgba(11, 110, 88, 0.78) 50%,
+    rgba(11, 110, 88, 0.34) 60%,
     transparent 80%
   );
   --dr-wshim-sheen: linear-gradient(
     108deg,
     transparent 26%,
-    rgba(13, 148, 136, 0.09) 44%,
-    rgba(10, 122, 97, 0.2) 50%,
-    rgba(45, 212, 191, 0.08) 56%,
+    rgba(11, 110, 88, 0.09) 44%,
+    rgba(11, 110, 88, 0.2) 50%,
+    rgba(11, 110, 88, 0.08) 56%,
     transparent 74%
   );
 }
