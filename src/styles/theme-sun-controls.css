@@ -34,7 +34,7 @@
   }
   html.theme-sun .glass-btn--primary:is([data-sweep="run"], [data-ambient-sweep])::before { visibility: hidden; }
   html.theme-sun .glass-btn--primary:disabled {
-    --btn-fill: var(--dr-track);
+    --btn-fill: transparent;
     --btn-rim: transparent;
     color: var(--text-muted);
     box-shadow: none;
