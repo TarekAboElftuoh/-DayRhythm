@@ -6,7 +6,6 @@ html.theme-sun {
   --bg-surface: #FAF9F6;
   --bg-card: #FAF9F6;
   --dr-well: #FAF9F6;
-  --dr-kind-bg: #FAF9F6;
   --sun-input-bg: #FAF9F6;
   --bg-card-elevated: #FDFCFA;
   --dr-modal-surface: #FDFCFA;
@@ -26,7 +25,6 @@ html.theme-sun {
   --dr-ink-on-wash: #085846;
   --sun-primary-pressed: #074E3E;
   --dr-aqua-secondary: var(--dr-aqua);
-  --accent-secondary: var(--dr-aqua-secondary);
   --sun-accent-ink: var(--dr-ink-on-wash);
   --sun-accent-wash: rgb(11 110 88 / 11%);
   --sun-accent-wash-strong: rgb(11 110 88 / 16%);
@@ -42,14 +40,11 @@ html.theme-sun {
   --dr-success-ink: color-mix(in srgb, var(--dr-success) 75%, #181A1F);
   --dr-warning-ink: color-mix(in srgb, var(--dr-warning) 75%, #181A1F);
   --dr-danger-ink: color-mix(in srgb, var(--dr-danger) 75%, #181A1F);
-  --dr-warning-soft: var(--dr-warning-ink);
-  --dr-danger-soft: var(--dr-danger-ink);
 
   --dr-hairline: rgb(24 26 31 / 10%);
   --dr-control-rim: color-mix(in srgb, var(--dr-aqua) 28%, transparent);
   --dr-hairline-strong: rgb(24 26 31 / 16%);
   --dr-control-boundary: rgb(24 26 31 / 50%);
-  --dr-kind-border: var(--dr-hairline);
   --border-subtle: var(--dr-hairline);
   --border-active: var(--sun-accent-line);
   --border-locked: var(--dr-hairline);
@@ -58,20 +53,11 @@ html.theme-sun {
   --sun-elev-1: 0 1px 2px rgb(24 26 31 / 6%), 0 8px 24px -14px rgb(24 26 31 / 14%);
   --sun-elev-2: 0 1px 2px rgb(24 26 31 / 7%), 0 16px 40px -16px rgb(24 26 31 / 22%);
 
-  --sun-track: var(--dr-track);
   --sun-hover: var(--grid-past-veil);
-  --sun-hairline: var(--dr-hairline);
   --sun-hairline-strong: var(--dr-hairline-strong);
   --dr-bg-canvas: var(--bg-canvas);
-  --dr-bg-surface: var(--bg-surface);
-  --dr-bg-card: var(--bg-card);
-  --dr-bg-card-elevated: var(--bg-card-elevated);
-  --dr-bg-locked: var(--bg-locked);
   --dr-text-primary: var(--text-primary);
   --dr-text-muted: var(--text-muted);
-  --dr-border-subtle: var(--border-subtle);
-  --dr-border-active: var(--border-active);
-  --dr-border-locked: var(--border-locked);
 
   --color-zinc-50: #181A1F;
   --color-zinc-100: #181A1F;
