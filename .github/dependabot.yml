@@ -1,0 +1,19 @@
+# Audit P2-41: propose updates for the pinned actions and each package manifest.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directories: ['/', '/broker/cloudflare-worker']
+    schedule:
+      interval: weekly
+  - package-ecosystem: gradle
+    directory: /native/android-webkit
+    schedule:
+      interval: weekly
+  - package-ecosystem: nuget
+    directory: /native/windows-dotnet
+    schedule:
+      interval: weekly

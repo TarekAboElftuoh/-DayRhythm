@@ -21,8 +21,16 @@ const MAX_SOCKETS_PER_ACCOUNT = 8;
 /** Room for the frame's own fields around the largest payload. */
 const MAX_FRAME_BYTES = MAX_PAYLOAD_BYTES + 4096;
 
+/** An open socket must not outlive the ID token that opened it, or a disabled account stays connected. */
+export function closeIfExpired(ws: WebSocket, now = Date.now()): boolean {
+  const attached = ws.deserializeAttachment?.() as { expMs?: number } | null | undefined;
+  if (!attached?.expMs || attached.expMs > now) return false;
+  ws.close(1008, 'Token expired'); // clients reconnect with a fresh token
+  return true;
+}
+
 /** Accepts a WebSocket upgrade request into the Durable Object hibernation pool. */
-export function handleWebSocketUpgrade(ctx: DurableObjectState, selectedProtocol?: string): Response {
+export function handleWebSocketUpgrade(ctx: DurableObjectState, selectedProtocol?: string, expMs = 0): Response {
   const pair = new WebSocketPair();
   const [client, server] = Object.values(pair);
   const open = ctx.getWebSockets();
@@ -31,6 +39,7 @@ export function handleWebSocketUpgrade(ctx: DurableObjectState, selectedProtocol
     stale.close(1013, 'Too many connections');
   }
   ctx.acceptWebSocket(server);
+  if (expMs > 0) server.serializeAttachment({ expMs });
   const headers = selectedProtocol ? { 'Sec-WebSocket-Protocol': selectedProtocol } : undefined;
   return new Response(null, { status: 101, webSocket: client, headers });
 }
@@ -42,6 +51,7 @@ export function routeWebSocketMessage(
   ws: WebSocket,
   message: string | ArrayBuffer
 ): void {
+  if (closeIfExpired(ws)) return;
   if (typeof message === 'string') {
     if (message === 'ping') ws.send('pong');
     return;
@@ -49,7 +59,13 @@ export function routeWebSocketMessage(
 
   if (message.byteLength > MAX_FRAME_BYTES) return;
   const bytes = new Uint8Array(message);
-  const frame = decodeSpircFrame(bytes);
+  let frame: ReturnType<typeof decodeSpircFrame>;
+  try {
+    frame = decodeSpircFrame(bytes);
+  } catch {
+    ws.close(1003, 'Malformed frame');
+    return;
+  }
   if (frame.entityId.length > MAX_ENTITY_ID_LENGTH || (frame.payload?.length ?? 0) > MAX_PAYLOAD_BYTES) return;
 
   if (frame.action === SPIRC_CATCHUP) {
@@ -125,7 +141,7 @@ export function routeWebSocketMessage(
     // Stored frames carry their server_seq so peers advance lastServerSeq live (no re-fetch on reconnect).
     const out = live.serverSeq && live !== frame ? encodeSpircFrame(live) : bytes;
     for (const peer of ctx.getWebSockets()) {
-      if (peer !== ws) {
+      if (peer !== ws && !closeIfExpired(peer)) {
         try {
           peer.send(out);
         } catch {

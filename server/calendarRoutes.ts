@@ -7,6 +7,7 @@ import {
   type CalendarActionProposal,
 } from './config';
 import { fetchMergedCalendarEvents } from './calendarEvents';
+import { findExactEventMatch } from './calendarMatch';
 import { createRateLimiter, requireFirebaseIdTokenHeader } from './security';
 import {
   emitUserSync,
@@ -32,8 +33,8 @@ export function registerCalendarRoutes(app: Express): void {
       res.json({ calendars, events });
     } catch (err: unknown) {
       const status = extractGoogleApiErrorStatus(err);
-      const msg = err instanceof Error ? err.message : 'خطأ في قراءة Google Calendar.';
-      res.status(status).json({ error: msg });
+      console.error('[calendar] read failed:', err);
+      res.status(status).json({ error: 'خطأ في قراءة Google Calendar.' });
     }
   });
 
@@ -92,11 +93,12 @@ export function registerCalendarRoutes(app: Express): void {
             calendarId,
             q: act.title.replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim() || act.title,
             singleEvents: true,
-            maxResults: 5,
+            maxResults: 50,
+            timeZone,
             timeMin: new Date(Date.now() - 24 * 60 * 60_000).toISOString(),
             timeMax: new Date(Date.now() + 7 * 24 * 60 * 60_000).toISOString(),
           });
-          const match = searchRes.data.items?.find((item) => item.id);
+          const match = findExactEventMatch(searchRes.data.items, act.title, act.dateIso ?? '');
           if (match?.id) {
             targetEventId = (act.applyToAllDays && match.recurringEventId)
               ? match.recurringEventId
@@ -153,6 +155,9 @@ export function registerCalendarRoutes(app: Express): void {
             start: startDateTime,
             end: endDateTime,
           });
+        } else if (op === 'update' || op === 'shift') {
+          // A failed update must never create a second event.
+          results.push({ title: act.title, operation: op, status: 'not_found' });
         } else {
           const validByDays = Array.isArray(act.byDays)
             ? act.byDays.filter((d) => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].includes(d))
@@ -181,7 +186,7 @@ export function registerCalendarRoutes(app: Express): void {
           });
           results.push({
             title: act.title,
-            operation: op === 'update' || op === 'shift' ? op : 'create',
+            operation: 'create',
             status: 'created',
             id: insertRes.data.id ?? undefined,
             htmlLink: insertRes.data.htmlLink ?? undefined,
@@ -202,8 +207,8 @@ export function registerCalendarRoutes(app: Express): void {
       res.json({ ok: true, opId, results });
     } catch (err: unknown) {
       const status = extractGoogleApiErrorStatus(err);
-      const msg = err instanceof Error ? err.message : 'تعذر تنفيذ تعديلات Google Calendar.';
-      res.status(status).json({ error: msg });
+      console.error('[calendar] write failed:', err);
+      res.status(status).json({ error: 'تعذر تنفيذ تعديلات Google Calendar.' });
     }
   });
 }

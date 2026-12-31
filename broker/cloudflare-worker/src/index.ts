@@ -1,5 +1,5 @@
-import { ClusterDO, Env } from './cluster_do';
-import { InvalidTokenError, verifyFirebaseIdToken } from './firebaseAuth';
+import { ClusterDO, Env, TOKEN_EXPIRY_HEADER } from './cluster_do';
+import { InvalidTokenError, tokenExpiryMs, verifyFirebaseIdToken } from './firebaseAuth';
 
 export { ClusterDO };
 
@@ -79,7 +79,9 @@ export default {
 
     const id = env.CLUSTER_DO.idFromName(uid);
     const stub = env.CLUSTER_DO.get(id);
-    const resp = await stub.fetch(request);
+    const forwarded = new Request(request);
+    forwarded.headers.set(TOKEN_EXPIRY_HEADER, String(tokenExpiryMs(extractBearerToken(request))));
+    const resp = await stub.fetch(forwarded);
     if (resp.status === 101) return resp;
     const out = new Response(resp.body, resp);
     out.headers.set('Access-Control-Allow-Origin', '*');

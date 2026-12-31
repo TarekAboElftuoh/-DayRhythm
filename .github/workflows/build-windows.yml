@@ -19,9 +19,12 @@ jobs:
     outputs:
       sha256: ${{ steps.hashes.outputs.sha256 }}
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       # First on purpose: it needs only the sources, and a failure here stops the job before anything is packaged.
       - name: Run Windows native tests
@@ -60,7 +63,6 @@ jobs:
         with:
           path: ~/.nuget/packages
           key: ${{ runner.os }}-${{ runner.arch }}-nuget-net10-${{ hashFiles('native/windows-dotnet/**/*.csproj') }}
-          restore-keys: ${{ runner.os }}-${{ runner.arch }}-nuget-net10-
 
       - name: Inject version & WebSocket config
         shell: pwsh

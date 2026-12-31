@@ -63,6 +63,7 @@ export function attachWebSocketServer(httpServer: http.Server, chat: GeminiChatB
         room?.delete(entry);
         if (room && room.size === 0) {
           syncRooms.delete(joinedUid);
+          latestBatteryByUid.delete(joinedUid);
         }
         entry = null;
       }
@@ -171,7 +172,8 @@ export function attachWebSocketServer(httpServer: http.Server, chat: GeminiChatB
               if (ws.readyState !== WebSocket.OPEN || cancelledChatIds.has(reqId)) return;
               ws.send(JSON.stringify({ ...evt, type: `gemini_chat_${evt.type}`, requestId: reqId }));
             },
-            () => ws.readyState !== WebSocket.OPEN || cancelledChatIds.has(reqId)
+            () => ws.readyState !== WebSocket.OPEN || cancelledChatIds.has(reqId),
+            joinedUid
           )
             .catch((err: unknown) => {
               if (ws.readyState === WebSocket.OPEN && !cancelledChatIds.has(reqId)) {

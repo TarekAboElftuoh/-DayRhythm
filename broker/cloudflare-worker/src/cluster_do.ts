@@ -11,6 +11,9 @@ export interface Env {
 
 export type { ApplyResult };
 
+/** Set by index.ts from the verified token; whatever the caller sent is overwritten. */
+export const TOKEN_EXPIRY_HEADER = 'x-dayrhythm-token-exp';
+
 function selectWebSocketSubprotocol(request: Request): string | undefined {
   const raw = request.headers.get('Sec-WebSocket-Protocol') ?? '';
   for (const part of raw.split(',')) {
@@ -34,7 +37,8 @@ export class ClusterDO implements DurableObject {
     const url = new URL(request.url);
 
     if (request.headers.get('Upgrade') === 'websocket') {
-      return handleWebSocketUpgrade(this.ctx, selectWebSocketSubprotocol(request));
+      const expMs = Number(request.headers.get(TOKEN_EXPIRY_HEADER)) || 0;
+      return handleWebSocketUpgrade(this.ctx, selectWebSocketSubprotocol(request), expMs);
     }
 
     if (url.pathname.endsWith('/state')) {

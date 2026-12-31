@@ -24,7 +24,6 @@ async function startServer() {
     res.json({
       ok: true,
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
-      wsSyncRooms: syncRooms.size,
       serverTimeIso: new Date().toISOString(),
     });
   });

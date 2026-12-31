@@ -180,6 +180,11 @@ final class SpircSyncClient {
             }
 
             @Override
+            public void onClosing(@NonNull WebSocket webSocket, int code, @NonNull String reason) {
+                webSocket.close(1000, null); // answer the server's close so onClosed reconnects at once
+            }
+
+            @Override
             public void onClosed(@NonNull WebSocket webSocket, int code, @NonNull String reason) {
                 service.handler.post(() -> {
                     if (service.isDestroyed || activeWebSocket != webSocket) return;

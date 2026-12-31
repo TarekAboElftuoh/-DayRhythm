@@ -194,7 +194,7 @@ function isContextDependentQuery(raw: string): boolean {
   );
 }
 
-export function buildChatCacheKey(payload: ChatRequestPayload, formattedHistory: Content[]): string {
+export function buildChatCacheKey(payload: ChatRequestPayload, formattedHistory: Content[], uid: string): string {
   // 10-minute time bucket so repeated Q&A hits cache rapidly while time-relative answers stay fresh
   const timeBucket10m = Math.floor(Date.now() / (10 * 60_000));
   const memoriesSig = (payload.memories ?? []).map((m) => `${m.id}:${m.category}:${m.ruleText}`);
@@ -216,6 +216,7 @@ export function buildChatCacheKey(payload: ChatRequestPayload, formattedHistory:
     : [];
   return hashCacheKey([
     'chat_v2',
+    uid, // one account never gets another's answer
     getTodayIso(payloadTimeZone(payload)),
     payloadTimeZone(payload),
     timeBucket10m,

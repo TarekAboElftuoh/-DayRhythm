@@ -109,7 +109,8 @@ export interface GeminiChatBridge {
   executeGeminiChatStream: (
     payload: ChatRequestPayload,
     emit: (event: Record<string, unknown>) => void,
-    isAborted: () => boolean
+    isAborted: () => boolean,
+    uid: string
   ) => Promise<void>;
   formatErrorAr: (err: unknown) => string;
 }

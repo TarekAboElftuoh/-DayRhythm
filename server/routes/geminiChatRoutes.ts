@@ -39,7 +39,7 @@ export function registerGeminiChatRoutes(app: Express): void {
     const writeEvent = startSse(res);
 
     try {
-      await executeGeminiChatStream(payload, writeEvent, () => res.writableEnded);
+      await executeGeminiChatStream(payload, writeEvent, () => res.writableEnded, res.locals.firebaseUser.uid);
       res.end();
     } catch (err: unknown) {
       writeEvent({ type: 'error', error: formatFriendlyGeminiErrorAr(err) });
@@ -59,7 +59,7 @@ export function registerGeminiChatRoutes(app: Express): void {
       }
 
       const formattedHistory = normalizeGeminiHistory(payload.history);
-      const cacheKey = buildChatCacheKey(payload, formattedHistory);
+      const cacheKey = buildChatCacheKey(payload, formattedHistory, res.locals.firebaseUser.uid);
 
       if (!payload.bypassCache) {
         const cached = chatResponseCache.get(cacheKey);

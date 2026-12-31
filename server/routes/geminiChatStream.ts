@@ -20,7 +20,8 @@ import {
 export async function executeGeminiChatStream(
   payload: ChatRequestPayload,
   emit: (event: Record<string, unknown>) => void,
-  isAborted: () => boolean
+  isAborted: () => boolean,
+  uid: string
 ): Promise<void> {
   const startedAt = Date.now();
   const userMessage = typeof payload.message === 'string' ? payload.message.trim() : '';
@@ -29,7 +30,7 @@ export async function executeGeminiChatStream(
     return;
   }
   const formattedHistory = normalizeGeminiHistory(payload.history);
-  const cacheKey = buildChatCacheKey({ ...payload, message: userMessage }, formattedHistory);
+  const cacheKey = buildChatCacheKey({ ...payload, message: userMessage }, formattedHistory, uid);
 
   if (!payload.bypassCache) {
     const cached = chatResponseCache.get(cacheKey);

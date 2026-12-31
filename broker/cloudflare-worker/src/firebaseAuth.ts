@@ -102,3 +102,14 @@ export async function verifyFirebaseIdToken(token: string, projectId: string, no
   }
   return sub;
 }
+
+/** `exp` of a token that {@link verifyFirebaseIdToken} already accepted, in milliseconds; 0 when unreadable. */
+export function tokenExpiryMs(token: string): number {
+  try {
+    const body = (token.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/');
+    const exp = (JSON.parse(atob(body.padEnd(Math.ceil(body.length / 4) * 4, '='))) as { exp?: unknown }).exp;
+    return typeof exp === 'number' ? exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
