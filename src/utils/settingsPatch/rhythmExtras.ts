@@ -1,3 +1,4 @@
+import { clampSunMinutes, SUN_SESSION_MAX_MINUTES, SUN_SESSION_MIN_MINUTES } from '../../engines/sunlight/sunlightSettings';
 import type { LifeProfile, SettingsDiffItem, SunlightSettingsPatch } from '../../types/dayrhythm';
 import { isAlarmFamily, VIBRATE_FAMILY_CHIPS } from '../vibrateSoundFamilies';
 import * as H from './helpers';
@@ -144,7 +145,10 @@ function applySunlight(ctx: SettingsValidationCtx): void {
       const minutes = s.customMinutes;
       if (minutes !== undefined) {
         if (!H.isFiniteNumber(minutes) || minutes < 1 || minutes > 60) return void bad();
-        next.customMinutes = Math.round(minutes);
+        next.customMinutes = clampSunMinutes(id, minutes);
+        if (next.customMinutes !== Math.round(minutes)) {
+          ctx.warnings.push(`تم ضبط ${SESSION_LABELS[id]} إلى ${next.customMinutes} د (النطاق ${SUN_SESSION_MIN_MINUTES}–${SUN_SESSION_MAX_MINUTES[id]}).`);
+        }
         diff(`${id}.customMinutes`, `${SESSION_LABELS[id]}: المدة`, was ? `${was.customMinutes} د` : '—', `${next.customMinutes} د`);
       }
       out.sessions = { ...out.sessions, [id]: next };

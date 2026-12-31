@@ -110,7 +110,7 @@ export interface SleepDebtRecoveryResult {
 }
 
 export function applySleepDebtRecovery(input: SleepDebtRecoveryInput): SleepDebtRecoveryResult {
-  const sleepDebtMinutes = Math.max(0, Math.min(480, Math.round(input.rawSleepDebtMinutes ?? 0)));
+  const sleepDebtMinutes = Math.max(0, Math.min(480, Math.round(input.rawSleepDebtMinutes || 0)));
   let nightlyRecoveryMin = 0;
   let sleepDebtPlanAr: string | null = null;
   let bedRealMin = input.bedRealMin;

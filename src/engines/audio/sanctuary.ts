@@ -189,9 +189,22 @@ export function evaluateAudioSanctuary(params: {
     }
   }
 
-  // 2. Manual 1-Tap Meeting Mode
+  // 2. The morning uses today's Suhoor. The evening uses tonight's planned wake.
+  const sleepDur = (wakeMin - bedtimeMin + 1440) % 1440;
+  const dawnMin = night?.dawnMin ?? wakeMin;
+  const morningWakeMin = Math.min(dawnMin, todaySuhoorStartMin ?? dawnMin);
+  const isPastMorningWake = nowMin >= morningWakeMin && nowMin < wakeMin;
+  const core = night?.coreMin;
+  const inCore = core !== undefined && nowMin >= core[0] && nowMin < core[1];
+  const asleep = inCore || (night
+    ? (nowMin >= night.morningStartMin && nowMin < morningWakeMin) || nowMin >= night.tonightMin
+    : sleepDur > 0 && sleepDur < 900 && !isPastMorningWake &&
+      isMinuteWithinCircularWindow(nowMin, bedtimeMin, sleepDur));
+
+  // 3. Manual 1-Tap Meeting Mode
   if (meetingActive) {
     return {
+      ...(asleep ? { inSleep: true } : {}),
       type: 'meeting',
       labelAr: meetingMuteFully
         ? 'وضع الاجتماع نشط · كتم تام مع حفظ الإشعارات'
@@ -200,20 +213,11 @@ export function evaluateAudioSanctuary(params: {
     };
   }
 
-  // 3. The morning uses today's Suhoor. The evening uses tonight's planned wake.
-  const sleepDur = (wakeMin - bedtimeMin + 1440) % 1440;
-  const dawnMin = night?.dawnMin ?? wakeMin;
-  const morningWakeMin = Math.min(dawnMin, todaySuhoorStartMin ?? dawnMin);
-  const isPastMorningWake = nowMin >= morningWakeMin && nowMin < wakeMin;
-  const asleep = night
-    ? (nowMin >= night.morningStartMin && nowMin < morningWakeMin) || nowMin >= night.tonightMin
-    : sleepDur > 0 && sleepDur < 900 && !isPastMorningWake &&
-      isMinuteWithinCircularWindow(nowMin, bedtimeMin, sleepDur);
   if (asleep) {
     return {
       type: 'sleep',
       labelAr: 'وقت النوم · كتم تام للصوت مع حفظ الإشعارات',
-      endsAtMin: nowMin < (night ? morningWakeMin : wakeMin) ? morningWakeMin : wakeMin,
+      endsAtMin: inCore ? core[1] : nowMin < (night ? morningWakeMin : wakeMin) ? morningWakeMin : wakeMin,
       vibrateOnly: false,
     };
   }

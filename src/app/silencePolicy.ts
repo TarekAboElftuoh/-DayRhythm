@@ -11,7 +11,7 @@ import type { ActiveSanctuaryState } from '../types/dayrhythm';
  */
 export type AlertRole = 'prayer' | 'wake' | 'bedtime' | 'charge' | 'other';
 
-export type SanctuaryLike = { type: ActiveSanctuaryState['type']; vibrateOnly?: boolean };
+export type SanctuaryLike = { type: ActiveSanctuaryState['type']; vibrateOnly?: boolean; inSleep?: boolean };
 
 export interface SilenceState {
   inPrayerSilence: boolean;
@@ -50,6 +50,6 @@ export function silenceStateOf(sanctuary: SanctuaryLike): SilenceState {
   return {
     inPrayerSilence: sanctuary.type === 'prayer',
     meeting: sanctuary.type !== 'meeting' ? 'off' : sanctuary.vibrateOnly ? 'vibrate' : 'full',
-    inSleep: sanctuary.type === 'sleep',
+    inSleep: sanctuary.type === 'sleep' || Boolean(sanctuary.inSleep),
   };
 }

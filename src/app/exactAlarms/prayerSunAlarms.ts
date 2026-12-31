@@ -160,7 +160,8 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
     });
   }
   const bedMin = input.dailyRhythmPlan.bedtimeMin;
-  pushNext('sleep', bedMin, bedMin, () => ['😴 حان وقت النوم', `موعد النوم الليلي (${formatMinutes12h(bedMin, 'ar')})`]);
+  // A skipped night (night shift, all-night event) has no bedtime to announce.
+  if (input.dailyRhythmPlan.nightDurationMin !== 0) pushNext('sleep', bedMin, bedMin, () => ['😴 حان وقت النوم', `موعد النوم الليلي (${formatMinutes12h(bedMin, 'ar')})`]);
 
   // Suhoor never rolls over: tomorrow may not be a fasting day.
   if (suhoorMin !== null && !isCombinedSuhoor) {

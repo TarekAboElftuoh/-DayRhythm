@@ -6,18 +6,25 @@ import type { LifeProfile, TravelState } from '../types/dayrhythm';
 import { HOME_LOCATION } from '../engines/prayerEngine';
 import { safeTimeZone } from '../engines/prayer/browserTimeZone';
 import { SCHEMA_VERSION } from '../utils/schemaMigration';
+import { VALID_TRAVEL_DEFERRABLE, VALID_TRAVEL_DURATION_MODES } from '../utils/settingsPatch/constants';
 
 const withSafeZone = (location: TravelState['location']): TravelState['location'] =>
   location.timeZone ? { ...location, timeZone: safeTimeZone(location.timeZone) } : location;
 
+const inRange = (n: unknown, max: number): boolean => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= max;
+
 export function sanitizeTravelState(raw: Partial<TravelState> | null | undefined): TravelState {
+  const located = Boolean(raw?.location && inRange(raw.location.lat, 90) && inRange(raw.location.lng, 180));
   return {
-    active: Boolean(raw?.active),
-    location: raw?.location && typeof raw.location.lat === 'number' ? withSafeZone(raw.location) : HOME_LOCATION,
-    distanceKm: typeof raw?.distanceKm === 'number' ? raw.distanceKm : 0,
-    durationMode: raw?.durationMode || 'until_return',
-    returnDate: typeof raw?.returnDate === 'string' && raw.returnDate ? raw.returnDate : undefined,
-    deferredCategories: Array.isArray(raw?.deferredCategories) ? raw.deferredCategories : [],
+    // A trip to nowhere would give no prayer times at all: fall back to home, not to a trip in the default city.
+    active: Boolean(raw?.active) && (located || !raw?.location),
+    location: raw?.location && located ? withSafeZone(raw.location) : HOME_LOCATION,
+    distanceKm: typeof raw?.distanceKm === 'number' && Number.isFinite(raw.distanceKm) ? Math.max(0, raw.distanceKm) : 0,
+    durationMode: raw?.durationMode && VALID_TRAVEL_DURATION_MODES.has(raw.durationMode) ? raw.durationMode : 'until_return',
+    // Compared as text with today's date: anything else would never expire.
+    returnDate: typeof raw?.returnDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.returnDate) ? raw.returnDate : undefined,
+    deferredCategories: Array.isArray(raw?.deferredCategories)
+      ? raw.deferredCategories.filter((c) => VALID_TRAVEL_DEFERRABLE.has(c)) : [],
     deferredMedIds: Array.isArray(raw?.deferredMedIds) ? raw.deferredMedIds : [],
     deferredHabitIds: Array.isArray(raw?.deferredHabitIds) ? raw.deferredHabitIds : [],
     updatedAt: typeof raw?.updatedAt === 'number' ? raw.updatedAt : 0,

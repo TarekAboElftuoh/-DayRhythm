@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type {
   DayMode, GmailDigestItem, GoogleCalendarEventItem, GoogleCalendarInfo, LifeProfile,
-  PersistedChatMessage, QuietModeType, TodayCalendarMeta, TomorrowAlertInfo, TravelState, WeatherHydrationInfo,
+  PersistedChatMessage, QuietModeType, TodayCalendarMeta, TomorrowAlertInfo, TravelState,
 } from '../types/dayrhythm';
 import { sleepContextFor, storedSunGate } from './sleepContext';
 import type { UserSettingsPayload } from '../services/cloudState/types';
@@ -12,7 +12,7 @@ import {
   DEFAULT_TZ, getDateIsoInTimeZone, getSpecialFastDay,
   getTimeZoneUtcOffsetHours, getTodayCalendarMeta, getWeekdayInTimeZone,
 } from '../engines/prayerEngine';
-import { fetchOpenMeteoWeather, loadCachedWeather } from '../engines/weatherEngine';
+import { usePlaceWeather } from './usePlaceWeather';
 import { loadSavedChats } from '../utils/appHelpers/storage';
 import { computeTomorrowAlert } from './computeTomorrowAlert';
 import { loadSpecialFastDecisions, SPECIAL_FAST_DECISION_EVENT } from '../utils/specialFastDecisions';
@@ -49,7 +49,6 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const recentlyCreatedEventIdsRef = useRef<Set<string>>(new Set());
   const [loadingEvents, setLoadingEvents] = useState(false);
 
-  const [weatherInfo, setWeatherInfo] = useState<WeatherHydrationInfo | null>(() => loadCachedWeather());
   const [gmailDigest, setGmailDigest] = useState<GmailDigestItem[]>(bootGmailDigest);
   const [gmailScannedCount, setGmailScannedCount] = useState<number>(bootGmailScanned);
   const [loadingGmail, setLoadingGmail] = useState(false);
@@ -90,18 +89,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
 
   const todayCairoIso = useMinuteDerived(useCallback(() => getDateIsoInTimeZone(activeTimeZone, new Date(trueNowMs())), [activeTimeZone]));
 
-  const weatherDayRef = useRef('');
-  useEffect(() => {
-    if (p.needsAuth) return;
-    let cancelled = false;
-    // A new date must not reuse yesterday's cached max temperature.
-    const forceRefresh = weatherDayRef.current !== '' && weatherDayRef.current !== todayCairoIso;
-    weatherDayRef.current = todayCairoIso;
-    void fetchOpenMeteoWeather(activeLocation.lat, activeLocation.lng, { forceRefresh, todayIso: todayCairoIso }).then((info) => {
-      if (!cancelled && info) setWeatherInfo(info);
-    });
-    return () => { cancelled = true; };
-  }, [p.needsAuth, activeLocation.lat, activeLocation.lng, todayCairoIso]);
+  const weatherInfo = usePlaceWeather(activeLocation, todayCairoIso, p.needsAuth);
 
   // Single app-wide DayTasks instance: one Firestore listener + one rollover writer.
   const dayTasks = useDayTasks(todayCairoIso);
@@ -226,7 +214,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
 
   return {
     calendarList, setCalendarList, calendarEvents, setCalendarEvents, recentlyCreatedEventIdsRef,
-    loadingEvents, setLoadingEvents, weatherInfo, setWeatherInfo,
+    loadingEvents, setLoadingEvents, weatherInfo,
     gmailDigest, setGmailDigest, gmailScannedCount, setGmailScannedCount, loadingGmail, setLoadingGmail,
     gmailNeedsReauth, setGmailNeedsReauth, gmailError, setGmailError, chatMessages, setChatMessages,
     includePrayerAnchors, setIncludePrayerAnchors, useOfflineDemo, setUseOfflineDemo,

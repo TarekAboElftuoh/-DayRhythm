@@ -55,6 +55,8 @@ export interface ActiveSanctuaryState {
   labelAr: string;
   endsAtMin?: number;
   vibrateOnly: boolean;
+  /** A meeting that runs into sleep hours: the sleep rule for alerts still applies. */
+  inSleep?: boolean;
 }
 
 export interface SilentNotificationItem {

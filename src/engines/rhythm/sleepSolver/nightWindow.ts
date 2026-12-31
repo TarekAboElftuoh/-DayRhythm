@@ -5,8 +5,12 @@ import { continuityBed, nightCreditTarget } from './strategyPolicy';
 
 const MIN_NIGHT_SLEEP_MIN = 90;
 
+/** Up this long before work or an event that starts ahead of the usual wake. */
+const EARLY_START_LEAD_MIN = 15;
+
+/** Never before midnight: a wrapped wake would read as "asleep until 23:30 today". */
 export function wakeWallMin(day: DayAnchors, rules: SleepRules): number {
-  return day.fajrMin - (day.isFasting ? rules.fastingWakeLeadMin : rules.normalWakeLeadMin);
+  return Math.max(0, day.fajrMin - (day.isFasting ? rules.fastingWakeLeadMin : rules.normalWakeLeadMin));
 }
 
 /** Night from `eve`'s Isha to `morning`'s Fajr, measured in real elapsed minutes. */
@@ -18,7 +22,7 @@ export function solveNight(
   previous?: NightPlan
 ): NightPlan {
   const clock = nightTimeline(eve, morning);
-  const wakeReal = clock.morningReal(wakeWallMin(morning, rules));
+  let wakeReal = clock.morningReal(wakeWallMin(morning, rules));
   const fajrReal = clock.morningReal(morning.fajrMin);
   const latency = rules.sleepLatencyMin ?? SLEEP_TIMING.sleepLatencyMin;
   const buffer = rules.postEventBufferMin ?? SLEEP_TIMING.postEventBufferMin;
@@ -26,12 +30,24 @@ export function solveNight(
   const afterIsha = clock.eveReal(eve.ishaEndMin) + Math.max(windDown, rules.gapMin);
   const afterTaraweeh = morning.isRamadan ? clock.eveReal(eve.ishaMin) + rules.taraweehBedMin : afterIsha;
   let earliestBedRealMin = Math.max(afterIsha, afterTaraweeh);
-  for (const [day, toReal] of [[eve, clock.eveReal], [morning, clock.morningReal]] as const) {
-    for (const [start, end] of [...day.workBusy, ...day.eventBusy]) {
-      if (toReal(start) < wakeReal) {
-        earliestBedRealMin = Math.max(earliestBedRealMin, toReal(end) + buffer);
-      }
-    }
+  const blocks = ([[eve, clock.eveReal], [morning, clock.morningReal]] as const).flatMap(([day, toReal]) =>
+    [...day.workBusy, ...day.eventBusy].map(([start, end]) => [toReal(start), toReal(end) + buffer] as const)
+  ).filter(([start]) => start < wakeReal).sort((a, b) => a[0] - b[0]);
+  // The night normally follows the last block. When a block near dawn leaves no sleep after it (work at 05:00),
+  // the night comes before that block and ends early enough to get up for it.
+  const minNight = latency + MIN_NIGHT_SLEEP_MIN;
+  const midnight = clock.eveReal(1440);
+  let before: { bed: number; wake: number } | null = null;
+  // Invariant: `earliestBedRealMin` is the first free minute after every block seen so far.
+  for (const [start, end] of blocks) {
+    const wake = start - EARLY_START_LEAD_MIN;
+    const longest = before ? before.wake - before.bed : minNight - 1;
+    if (wake >= midnight && wake - earliestBedRealMin > longest) before = { bed: earliestBedRealMin, wake };
+    earliestBedRealMin = Math.max(earliestBedRealMin, end);
+  }
+  if (before && wakeReal - earliestBedRealMin < minNight) {
+    earliestBedRealMin = before.bed;
+    wakeReal = before.wake;
   }
   const availableNightMin = Math.max(0, wakeReal - earliestBedRealMin);
   const desiredBed = Math.max(earliestBedRealMin, wakeReal - nightCreditTarget(rules, napCredit) - latency);
@@ -52,7 +68,8 @@ export function solveNight(
   const sleepEndMin = wrap1440(clock.morningWall(wakeReal));
   return {
     mode:
-      deficitMin <= rules.shortfallToleranceMin
+      // A planned nap already covers its own share.
+      deficitMin - napCredit <= rules.shortfallToleranceMin
         ? 'long_night'
         : sleepMin >= rules.shortNightMin
           ? 'medium_night'

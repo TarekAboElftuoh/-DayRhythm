@@ -39,6 +39,7 @@ function fireNightAlert(p: UseRemindersEffectParams, ctx: ReminderCheckCtx, a: N
 
 /** Bedtime reminder at the scheduled night-sleep start. */
 export function checkSleepReminder(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
+  if (p.dailyRhythmPlan.nightDurationMin === 0) return; // a skipped night has no bedtime
   const min = ((p.dailyRhythmPlan.bedtimeMin % 1440) + 1440) % 1440;
   fireNightAlert(p, ctx, {
     id: 'sleep',

@@ -14,10 +14,25 @@ export const morningSleepStart = (p: Night): number =>
   Math.max(0, (p.previousBedtimeAbsMin ?? absoluteBedtime(p)) - DAY);
 
 /** Today's two sleep slices: this morning's tail and tonight's start. `plan.wakeMin` belongs to tomorrow. */
-export interface SleepNight { morningStartMin: number; dawnMin: number; tonightMin: number }
+export interface SleepNight {
+  morningStartMin: number;
+  dawnMin: number;
+  tonightMin: number;
+  /** Daytime core sleep after a night shift, [start, end). */
+  coreMin?: [number, number];
+}
+
+/** The long daytime sleep that replaces a lost night; a short rest or nap is not one. */
+export const daytimeCoreOf = (
+  p: Pick<DailyRhythmPlan, 'postFajrIsCore' | 'postFajrStartMin' | 'postFajrDurationMin'>
+): [number, number] | undefined =>
+  p.postFajrIsCore && typeof p.postFajrStartMin === 'number' && p.postFajrDurationMin
+    ? [p.postFajrStartMin, p.postFajrStartMin + p.postFajrDurationMin]
+    : undefined;
 
 export const sleepNightOf = (p: DailyRhythmPlan): SleepNight => ({
   morningStartMin: morningSleepStart(p), dawnMin: dayDawnMin(p) % DAY, tonightMin: absoluteBedtime(p),
+  coreMin: daytimeCoreOf(p),
 });
 
 export function civilMinute(iso: string, minute: number) {

@@ -43,6 +43,8 @@ export interface TomorrowAlarmDay {
   iso: string;
   prayers: PrayerTimeEntry[];
   plan: DailyRhythmPlan;
+  /** The day's own zone: home again once a trip has ended. Omitted = the active zone. */
+  timeZone?: string;
 }
 
 export interface BuildExactAlarmsInput {

@@ -9,7 +9,7 @@ import {
 import { detectIsMobileDeviceClient } from '../utils/appHelpers/misc';
 import { sanitizeLifeProfile } from './sanitizers';
 import { recordDeviceLocationFix } from './hydrationMerge';
-import { hasSavedPreciseLocation, requestNativePreciseFix, shouldAcceptFix } from './gpsGuards';
+import { hasSavedPreciseLocation, requestNativePreciseFix, acceptsStartupFix, shouldAcceptFix, wantsStartupFix } from './gpsGuards';
 import { fetchIpGeoFix } from './ipGeoFix';
 import { useLocationAutoSync } from './useLocationAutoSync';
 import { useGpsWatch } from './useGpsWatch';
@@ -189,13 +189,13 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
     }
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       gpsFirstAttemptedRef.current = true;
-      p.setLocationResolutionState('timezone_fallback');
-      return;
+      return p.setLocationResolutionState('timezone_fallback');
     }
 
     let hardTimeoutId: number | null = null;
     const attemptFix = () => {
       if (gpsLockedRef.current) return;
+      if (!wantsStartupFix(homeRef.current)) return p.setLocationResolutionState('gps_locked');
       p.setLocationResolutionState('resolving_gps');
       let settled = false;
       if (hardTimeoutId !== null) window.clearTimeout(hardTimeoutId);
@@ -205,8 +205,9 @@ export function useGpsLocationSync(p: UseGpsLocationSyncParams) {
           if (settled) return;
           settled = true;
           if (hardTimeoutId !== null) window.clearTimeout(hardTimeoutId);
-          const lat = Math.round(pos.coords.latitude * 10000) / 10000;
-          const lng = Math.round(pos.coords.longitude * 10000) / 10000;
+          // A coarse fix never replaces a saved precise home; the watch keeps listening for a better one.
+          if (!acceptsStartupFix(homeRef.current, pos.coords.accuracy)) return p.setLocationResolutionState('gps_locked');
+          const [lat, lng] = [pos.coords.latitude, pos.coords.longitude].map((n) => Math.round(n * 10000) / 10000);
           const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || p.lifeProfile.currentTimeZone || DEFAULT_TZ;
           lastCoordsRef.current = { lat, lng };
           const fix: GpsFix = { lat, lng, cityName: resolveOfflineCityName(lat, lng, browserTz), timeZone: browserTz };

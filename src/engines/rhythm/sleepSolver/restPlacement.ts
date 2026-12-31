@@ -53,10 +53,11 @@ export function placeNap(
     if (!day.overnightShift) desired = Math.min(desired, LIGHT_NAP_MIN);
   }
   // 'nap_25' is a break during work, so only 'after_work' treats work hours as busy.
+  // A night shift gets the long nap instead of a break, so that one stays off the shift too.
   const afterWork = day.isWorkDay && rules.workDayNapPolicy === 'after_work';
   const from = Math.max(day.dhuhrMin + 35, day.dhuhrEndMin + rules.gapMin, afterWork ? day.workEndMin + rules.gapMin : 0);
   const latestEnd = Math.min(day.asrMin - 15, day.maghribMin - 45, day.dhuhrMin + 240, nextBedAbs - 360);
-  const busy = [...day.prayerBusy, ...day.sunBusy, ...day.eventBusy, ...(afterWork ? day.workBusy : [])];
+  const busy = [...day.prayerBusy, ...day.sunBusy, ...day.eventBusy, ...(afterWork || day.overnightShift ? day.workBusy : [])];
   if (core) busy.push([core.startMin, core.startMin + core.durationMin]);
   return fitLadder(from, latestEnd, desired, busy, rules);
 }

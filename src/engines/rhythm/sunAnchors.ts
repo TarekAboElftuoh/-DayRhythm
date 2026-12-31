@@ -1,4 +1,5 @@
 import type { DynamicHabitAnchor, HabitSunSessions } from '../../types/dayrhythm';
+import { EVENING_SUN_LEAD_MIN } from '../sunlight/sunlightTimelineBlocks';
 
 export type SunAnchor = Extract<DynamicHabitAnchor, 'sun-morning' | 'sun-noon' | 'sun-evening'>;
 
@@ -80,7 +81,7 @@ export function getSunAnchorWindow(
       break;
     case 'sun-evening':
       end = Math.min(s?.windowEndMinutes ?? c.maghrib - 5, c.maghrib - c.preBuffer);
-      start = Math.max(s?.startMinutes ?? c.maghrib - 35, c.asrEnd ?? c.asr + c.postBuffer);
+      start = Math.max(s?.startMinutes ?? c.maghrib - EVENING_SUN_LEAD_MIN, c.asrEnd ?? c.asr + c.postBuffer);
       break;
   }
   start = Math.min(start, end - 5);

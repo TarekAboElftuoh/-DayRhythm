@@ -6,7 +6,7 @@ import {
   SunlightSettings,
   WeatherHydrationInfo,
 } from '../types/dayrhythm';
-import { estimateSeasonalNoonUv } from './sunlight/seasonalUv';
+import { estimateSeasonalNoonUv, noonSunElevation } from './sunlight/seasonalUv';
 import { findFlexibleSessionSlot, type MinuteBlock } from './sunlight/hardBlockShift';
 import { eveningSunStartMin } from './sunlight/sunlightTimelineBlocks';
 
@@ -118,7 +118,11 @@ export function computeDailySunlightSessions(
 
   const sunriseMin = sunrise?.adhanMinutes ?? 6 * 60;
   const dhuhrMin = dhuhr?.adhanMinutes ?? 12 * 60;
-  const maghribMin = maghrib?.adhanMinutes ?? 18 * 60;
+  // A far-north sunset after midnight is still this evening's.
+  const rawMaghrib = maghrib?.adhanMinutes ?? 18 * 60;
+  const maghribMin = rawMaghrib < sunriseMin ? rawMaghrib + 1440 : rawMaghrib;
+  // Polar night: the prayer times are placeholders and there is no sun to sit in.
+  const sunRises = !dateIso || lat === undefined || noonSunElevation(dateIso, lat) > 0;
   const redSunMin = eveningSunStartMin(maghribMin);
 
   const leadMinutes = Math.max(0, Math.round(settings.leadMinutes ?? 2));
@@ -139,7 +143,7 @@ export function computeDailySunlightSessions(
     {
       id: 'noon',
       startMinutes: dhuhrMin,
-      windowEndMinutes: dhuhrMin + 180,
+      windowEndMinutes: Math.max(dhuhrMin, Math.min(dhuhrMin + 180, redSunMin - 1)),
     },
     {
       id: 'evening',
@@ -194,6 +198,14 @@ export function computeDailySunlightSessions(
         durationMinutes = shift.dur;
       }
     }
+    // The sun may be stronger where the session landed than at Dhuhr: the strongest hour sets the limit.
+    let sessionUv = uvIndex;
+    if (def.id === 'noon' && hourPoint && cfg.autoDuration) {
+      for (let t = sessionStart; t < sessionStart + durationMinutes; t += 1) {
+        sessionUv = Math.max(sessionUv, findHourlyWeather(weatherInfo, t)?.uvIndex ?? 0);
+      }
+      durationMinutes = Math.min(durationMinutes, computeNoonAutoMinutes(sessionUv, tempC, settings, zones));
+    }
 
     const endMinutes = sessionStart + durationMinutes;
     const alertMinutes = Math.max(0, sessionStart - leadMinutes);
@@ -203,7 +215,7 @@ export function computeDailySunlightSessions(
 
     return {
       id: def.id,
-      enabled: settings.enabled && cfg.enabled,
+      enabled: settings.enabled && cfg.enabled && sunRises,
       labelAr: cfg.labelAr,
       emoji: cfg.emoji,
       descAr: cfg.descAr,
@@ -217,7 +229,7 @@ export function computeDailySunlightSessions(
       cloudNoteAr,
       canSnooze,
       zones,
-      uvIndex,
+      uvIndex: sessionUv,
       cloudCover,
       tempC,
     };

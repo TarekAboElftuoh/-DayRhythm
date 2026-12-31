@@ -1,6 +1,6 @@
 import type { GeoLocation, LifeProfile, PrayerTimeItem, TravelState } from '../../types/dayrhythm';
 import { ishaAlarmAfterMidnight } from '../../engines/prayer/prayerWindows';
-import { buildDayContext } from '../../engines/rhythm/dayContext';
+import { buildDayContext, profileLocationOf } from '../../engines/rhythm/dayContext';
 import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
 import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
 import { isTravelActiveOn } from '../../engines/schedule/travelPause';
@@ -19,15 +19,18 @@ type AlarmDayInput = {
 };
 
 function buildAlarmDay(p: AlarmDayInput, iso: string, decisions: ReturnType<typeof loadSpecialFastDecisions>): TomorrowAlarmDay {
+  // From the return date on the user is home: that day's prayers and clock are the home ones.
+  const home = p.travelState.active && !isTravelActiveOn(p.travelState, iso) ? profileLocationOf(p.lifeProfile) : null;
+  const timeZone = home?.timeZone ?? p.activeTimeZone;
   const { prayers, plan } = buildDayContext({
     iso,
-    location: p.location,
-    timeZone: p.activeTimeZone,
+    location: home ?? p.location,
+    timeZone,
     profile: p.lifeProfile,
     travelState: p.travelState,
     specialFastDecisions: decisions,
   });
-  return { iso, prayers, plan };
+  return { iso, prayers, plan, timeZone };
 }
 
 export function buildTomorrowAlarmDay(p: AlarmDayInput): TomorrowAlarmDay {
@@ -68,11 +71,12 @@ function buildFutureDayAlarms(
   input: BuildExactAlarmsInput,
   ctx: AlarmBuildCtx,
   day: TomorrowAlarmDay,
-  previousPrayers: PrayerTimeItem[],
+  previous: { prayers: PrayerTimeItem[]; timeZone?: string },
   isTomorrow: boolean,
 ): ExactAlarmEntry[] {
   const next: BuildExactAlarmsInput = {
     ...input,
+    activeTimeZone: day.timeZone ?? input.activeTimeZone,
     todayCairoIso: day.iso,
     prayers: day.prayers,
     dailyRhythmPlan: day.plan,
@@ -83,16 +87,19 @@ function buildFutureDayAlarms(
   const { isAsleepAt } = buildMedDayContext({ dateIso: day.iso, prayers: day.prayers, plan: day.plan });
   const nextCtx: AlarmBuildCtx = {
     ...ctx,
-    msForMinuteToday: (min) => zonedMinuteToEpochMs(day.iso, min, input.activeTimeZone),
+    msForMinuteToday: (min) => zonedMinuteToEpochMs(day.iso, min, next.activeTimeZone),
     isSilencedAt: (min, at) => input.sanctuaryOverrideUntilMs <= at && isAsleepAt(min),
   };
+  // Last night's late Isha belongs to the place that night was spent in.
+  const lateZone = previous.timeZone ?? input.activeTimeZone;
+  const lateCtx = { ...nextCtx, msForMinuteToday: (min: number) => zonedMinuteToEpochMs(day.iso, min, lateZone) };
 
   // Isha after midnight belongs to the following civil date.
-  const lateIsha = tonightLateIsha(previousPrayers, day.prayers);
+  const lateIsha = tonightLateIsha(previous.prayers, day.prayers);
   const nextPrayers = day.prayers.filter((p) => p.id !== 'isha' || !ishaAlarmAfterMidnight(p, day.prayers));
   return [
     ...buildPrayerAndSolarAlarms({ ...next, prayers: nextPrayers }, nextCtx).filter((a) => a.id.startsWith('prayer_')),
-    ...buildPrayerAndSolarAlarms({ ...next, prayers: lateIsha }, nextCtx).map((alarm) => ({ ...alarm, id: lateIshaId(day) })),
+    ...buildPrayerAndSolarAlarms({ ...next, prayers: lateIsha }, lateCtx).map((alarm) => ({ ...alarm, id: lateIshaId(day) })),
     ...buildMedAlarms(next, nextCtx),
     ...buildWakeAndSuhoorAlarms(next, nextCtx).filter((a) => a.id === `wake_${day.iso}` || a.id === `suhoor_${day.iso}`),
     ...(isTomorrow ? buildWaterAlarms({
@@ -105,6 +112,6 @@ export function buildNextDayAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuild
   if (!input.tomorrow) return [];
   const days = [input.tomorrow, ...(input.laterAlarmDays ?? [])];
   return days.flatMap((day, index) =>
-    buildFutureDayAlarms(input, ctx, day, days[index - 1]?.prayers ?? input.prayers, index === 0),
+    buildFutureDayAlarms(input, ctx, day, days[index - 1] ?? input, index === 0),
   );
 }

@@ -72,7 +72,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
       isFastingToday: Boolean(p.dailyRhythmPlan.isFastingToday),
       activeTargetCups: p.targetCups,
       timeZone: p.activeTimeZone,
-      prayerSilence: buildPrayerSilenceWindows(p),
+      prayerSilence: buildPrayerSilenceWindows(input),
       sleepSilence: buildSleepSilenceWindows(p),
       quiet: { mode: p.quietMode, untilTs: p.quietUntilTs ?? 0 },
     });

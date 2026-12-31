@@ -59,7 +59,7 @@ export function applyTravelAndLowEnergySection(ctx: SettingsValidationCtx): void
         ctx.travelStatePatchOut = tPatch;
         ctx.normalizedPatch.travelState = tPatch;
         const prevActive = ctx.context?.travelState?.active ?? false;
-        const nextActive = tPatch.active ?? prevActive;
+        const nextActive = tPatch.active ?? (prevActive || Boolean(tPatch.cityName) || typeof tPatch.lat === 'number');
         ctx.diffs.push({
           key: 'travelState',
           labelAr: 'وضع السفر',

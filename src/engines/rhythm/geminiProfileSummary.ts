@@ -16,6 +16,7 @@ import { DEFAULT_SOUND_REPEATS, TASK_SOUND_META } from '../audioEngine';
 import { ARABIC_WEEKDAYS } from './constants';
 import { conflictsWithSettings } from '../../ai/memory/settingsConflicts';
 import { computeFreeWindows } from './freeWindows';
+import { fastingWakeLeadMin } from './seasonalSleep';
 import { describePrayerDurationsAr } from '../prayer/prayerWindows';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
 
@@ -77,7 +78,7 @@ export function buildLifeProfileGeminiSummary(
 
   const sleepLine = `سياسة النوم: ${sleepPolicyText} | النوم الليلة: ${formatMinutes12h(plan.bedtimeMin)} ← الاستيقاظ: ${formatMinutes12h(plan.wakeMin)} (${formatDurationAr(plan.coreNightSleepMin)}) | الشروق: ${formatMinutes12h(plan.sunriseMin)} · الغروب: ${formatMinutes12h(plan.maghribMin)}${
     plan.suhoorStartMin !== null
-      ? ` · سحور غداً الساعة ${formatMinutes12h(plan.suhoorStartMin)} (قبل الفجر بـ ${profile.suhoorLeadMinutes} د)`
+      ? ` · سحور غداً الساعة ${formatMinutes12h(plan.suhoorStartMin)} (قبل الفجر بـ ${fastingWakeLeadMin(profile.suhoorLeadMinutes)} د)`
       : ''
   }${
     plan.sleepDebtMinutes > 0

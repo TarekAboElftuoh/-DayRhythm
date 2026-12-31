@@ -15,6 +15,7 @@ import type {
   UnifiedSettingsPatch,
 } from '../../types/dayrhythm';
 
+import { applyHomeLocation } from './homeLocation';
 import * as C from './constants';
 import * as H from './helpers';
 import type { SettingsValidationCtx } from './helpers';
@@ -115,55 +116,7 @@ export function applyWorkAndLocationSection(ctx: SettingsValidationCtx): void {
     }
   }
 
-  if (typeof ctx.sanitizedRaw.currentCityName === 'string' && ctx.sanitizedRaw.currentCityName.trim()) {
-    const clean = ctx.sanitizedRaw.currentCityName.trim().slice(0, 100);
-    ctx.profilePatch.currentCityName = clean;
-    ctx.normalizedPatch.currentCityName = clean;
-    if (ctx.currentProfile.currentCityName !== clean) {
-      ctx.diffs.push({
-        key: 'currentCityName',
-        labelAr: 'المدينة الحالية',
-        beforeDisplay: ctx.currentProfile.currentCityName,
-        afterDisplay: clean,
-      });
-      ctx.affectsAlarms = true;
-    }
-  }
-
-  if (typeof ctx.sanitizedRaw.currentTimeZone === 'string' && ctx.sanitizedRaw.currentTimeZone.trim()) {
-    const clean = ctx.sanitizedRaw.currentTimeZone.trim().slice(0, 64);
-    ctx.profilePatch.currentTimeZone = clean;
-    ctx.normalizedPatch.currentTimeZone = clean;
-    if (ctx.currentProfile.currentTimeZone !== clean) {
-      ctx.diffs.push({
-        key: 'currentTimeZone',
-        labelAr: 'المنطقة الزمنية',
-        beforeDisplay: ctx.currentProfile.currentTimeZone,
-        afterDisplay: clean,
-      });
-      ctx.affectsAlarms = true;
-    }
-  }
-
-  if (ctx.sanitizedRaw.currentLat !== undefined) {
-    if (!H.isFiniteNumber(ctx.sanitizedRaw.currentLat) || ctx.sanitizedRaw.currentLat < -90 || ctx.sanitizedRaw.currentLat > 90) {
-      ctx.errors.push('خط العرض (Lat) يجب أن يكون بين -90 و90.');
-    } else {
-      ctx.profilePatch.currentLat = ctx.sanitizedRaw.currentLat;
-      ctx.normalizedPatch.currentLat = ctx.sanitizedRaw.currentLat;
-      ctx.affectsAlarms = true;
-    }
-  }
-
-  if (ctx.sanitizedRaw.currentLng !== undefined) {
-    if (!H.isFiniteNumber(ctx.sanitizedRaw.currentLng) || ctx.sanitizedRaw.currentLng < -180 || ctx.sanitizedRaw.currentLng > 180) {
-      ctx.errors.push('خط الطول (Lng) يجب أن يكون بين -180 و180.');
-    } else {
-      ctx.profilePatch.currentLng = ctx.sanitizedRaw.currentLng;
-      ctx.normalizedPatch.currentLng = ctx.sanitizedRaw.currentLng;
-      ctx.affectsAlarms = true;
-    }
-  }
+  applyHomeLocation(ctx);
 
   if (typeof ctx.sanitizedRaw.priorityOrderAr === 'string') {
     const clean = ctx.sanitizedRaw.priorityOrderAr.trim().slice(0, 260);

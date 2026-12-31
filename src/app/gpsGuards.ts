@@ -21,6 +21,10 @@ export function hasSavedPreciseLocation(p: Pick<LifeProfile, 'currentLat' | 'cur
   return !p.locationSource || p.locationSource === 'gps';
 }
 
+/** Startup GPS: only when the user allows automatic location, or no home is known yet. */
+export const wantsStartupFix = (p: Pick<LifeProfile, 'autoLocationSync' | 'currentLat' | 'currentLng' | 'locationSource'>): boolean =>
+  p.autoLocationSync || !hasSavedPreciseLocation(p);
+
 export interface FixGuardInput {
   isMobile: boolean;
   /** false for IP-based fixes */
@@ -36,6 +40,10 @@ export function shouldAcceptFix(i: FixGuardInput): boolean {
   if (i.isMobile) return acc <= MOBILE_MAX_ACCURACY_M;
   return i.precise && acc <= DESKTOP_MAX_ACCURACY_M;
 }
+
+export const acceptsStartupFix = (
+  home: Pick<LifeProfile, 'currentLat' | 'currentLng' | 'locationSource'>, accuracyM: number
+): boolean => shouldAcceptFix({ isMobile: true, precise: true, accuracyM, hasSavedPrecise: hasSavedPreciseLocation(home) });
 
 export type NativeFixResult =
   | { status: 'ok'; lat: number; lng: number; accuracy: number }

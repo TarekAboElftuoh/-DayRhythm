@@ -111,7 +111,7 @@ export function buildNativeMedRules(input: BuildExactAlarmsInput, alarms: ExactA
     .filter((med) => med.doses.length > 0 || med.fastDoses.length > 0);
   const covered = coveredThrough(day.iso, alarms);
   return JSON.stringify({
-    timeZone: input.activeTimeZone,
+    timeZone: day.timeZone ?? input.activeTimeZone,
     snoozeMinutes: snooze === 10 || snooze === 15 ? snooze : 5,
     coveredThrough: covered,
     fastingDates: meds.length ? fastingDatesAfter(input, addDaysIso(covered, 1)) : [],

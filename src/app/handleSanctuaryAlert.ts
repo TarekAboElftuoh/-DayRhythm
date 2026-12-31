@@ -46,7 +46,7 @@ export function handleSanctuaryAlert(params: {
   const silenced = policySilences(role, silenceStateOf(activeSanctuary));
   // Wake / suhoor / bedtime are known by key, so they show without a bypass flag. 'prayer' can come from a task title: it needs one.
   // A dose in sleep hours (snoozed ones carry no bypass) shows as a muted card, never an inbox entry.
-  const sleepDose = category === 'medication' && activeSanctuary.type === 'sleep';
+  const sleepDose = category === 'medication' && (activeSanctuary.type === 'sleep' || activeSanctuary.inSleep);
   if (!silenced && (params.bypassSanctuary || role === 'wake' || role === 'bedtime' || sleepDose)) return false;
   // Focus completion still rings during sleep hours: the user is awake and working.
   if (category === 'pomodoro' && activeSanctuary.type === 'sleep') return false;

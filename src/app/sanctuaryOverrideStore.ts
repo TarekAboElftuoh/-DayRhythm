@@ -3,6 +3,8 @@ import { readMigratedStorageBundle } from './coreStorage';
 
 export const SANCTUARY_OVERRIDE_KEY = 'dayrhythm_sanctuary_override_until_v1';
 
+const MAX_OVERRIDE_MS = 86_400_000;
+
 type OverrideStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const defaultStorage = (): OverrideStorage | undefined => {
@@ -18,7 +20,8 @@ export function normalizeSanctuaryOverrideUntilMs(raw: unknown, nowMs = Date.now
   const parsed = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN;
   if (!Number.isFinite(parsed)) return 0;
   const rounded = Math.round(parsed);
-  return rounded > nowMs ? rounded : 0;
+  // Ending one silence early never needs a day: anything further is corrupt and would mute the silence for good.
+  return rounded > nowMs && rounded <= nowMs + MAX_OVERRIDE_MS ? rounded : 0;
 }
 
 /** Strips legacy sanctuaryOverrideUntilMs from the core storage bundle (explicit writes only). */

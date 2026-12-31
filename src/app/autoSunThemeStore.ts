@@ -75,7 +75,8 @@ export function readAutoSunOverride(nowMs = Date.now()): AutoSunOverride | null 
     if (typeof sunMode !== 'boolean' || typeof untilEpochMs !== 'number' || !Number.isFinite(untilEpochMs)) {
       return null;
     }
-    return untilEpochMs > nowMs ? { sunMode, untilEpochMs } : null;
+    // An override lasts until the next sunrise or sunset. Days ahead means a corrupt value that would pin the theme.
+    return untilEpochMs > nowMs && untilEpochMs <= nowMs + 2 * 86_400_000 ? { sunMode, untilEpochMs } : null;
   } catch {
     return null;
   }
@@ -130,7 +131,13 @@ export function computeSolarEpochWindow(params: {
 }): SolarEpochWindow {
   const nowMs = params.nowMs ?? Date.now();
   const sunriseEpochMs = zonedMinuteToEpochMs(params.todayIso, params.sunriseMin, params.timeZone);
-  const maghribEpochMs = zonedMinuteToEpochMs(params.todayIso, params.maghribMin, params.timeZone);
+  const lateSunset = params.maghribMin < params.sunriseMin;
+  const maghribEpochMs = zonedMinuteToEpochMs(params.todayIso, params.maghribMin + (lateSunset ? 1440 : 0), params.timeZone);
+  if (lateSunset) {
+    // Just after midnight in a far-north summer: last evening's sun has not set yet.
+    const lastSunset = zonedMinuteToEpochMs(params.todayIso, params.maghribMin, params.timeZone);
+    if (nowMs < lastSunset) return { sunriseEpochMs, maghribEpochMs, nextBoundaryEpochMs: lastSunset, nextSunMode: false };
+  }
 
   if (nowMs < sunriseEpochMs) {
     return { sunriseEpochMs, maghribEpochMs, nextBoundaryEpochMs: sunriseEpochMs, nextSunMode: true };

@@ -48,7 +48,7 @@ describe('UTC+13/+14', () => {
 
 describe('hemisphere-aware UV', () => {
   it('gives Sydney summer UV in January and winter UV in July', () => {
-    expect(estimateSeasonalNoonUv('2026-01-15', -33.87)).toBe(8);
+    expect(estimateSeasonalNoonUv('2026-01-15', -33.87)).toBe(12);
     expect(estimateSeasonalNoonUv('2026-07-15', -33.87)).toBe(4);
     expect(estimateSeasonalNoonUv('2026-01-15', 31.2)).toBe(4);
     expect(estimateSeasonalNoonUv('2026-01-15')).toBe(4);
@@ -57,7 +57,7 @@ describe('hemisphere-aware UV', () => {
   it('reaches the noon session', () => {
     const noonUv = (lat: number) => computeDailySunlightSessions([], null, undefined, 0, undefined, '2026-01-15', lat)
       .find((s) => s.id === 'noon')!.uvIndex;
-    expect(noonUv(-33.87)).toBe(8);
+    expect(noonUv(-33.87)).toBe(12);
     expect(noonUv(DEFAULT_LIFE_PROFILE.currentLat)).toBe(4);
   });
 });

@@ -81,7 +81,8 @@ export function buildTravelFromPatch(
     ...prev,
     durationMode,
     returnDate,
-    active: tp.active ?? true,
+    // Naming a place starts a trip; a date or a pause list alone only edits a running one.
+    active: tp.active ?? (prev.active || Boolean(tp.cityName) || typeof tp.lat === 'number'),
     location,
     distanceKm: tp.distanceKm ?? carried?.distanceKm ?? 0,
     deferredCategories: tp.deferredCategories ?? carried?.deferredCategories ?? [],

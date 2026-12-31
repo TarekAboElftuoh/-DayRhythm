@@ -30,7 +30,8 @@ export function resolveSolarPhase(
   const m = ((nowMin % 1440) + 1440) % 1440;
   const duskEnd = Math.min(1439, maghribMin + DUSK_DURATION_MIN);
   if (m >= fajrMin && m < sunriseMin) return 'dawn';
-  if (m >= sunriseMin && m < maghribMin) return 'day';
+  const isDay = maghribMin < sunriseMin ? m >= sunriseMin || m < maghribMin : m >= sunriseMin && m < maghribMin;
+  if (isDay) return 'day';
   if (m >= maghribMin && m < duskEnd) return 'dusk';
   return 'night';
 }

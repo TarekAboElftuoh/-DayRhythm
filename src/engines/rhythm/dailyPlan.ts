@@ -3,7 +3,6 @@ import { computeScientificHydration, durationForward, wrap1440 } from './constan
 import { sleepRulesFor, toSeasonalPlan } from './seasonalSleep';
 import { buildPlanAnchors, type PlanAnchorsInput } from './sleepSolver/buildDayAnchors';
 import { nightTimeline, realSpan } from './sleepSolver/elapsedTime';
-import { wakeWallMin } from './sleepSolver/nightWindow';
 import { solveSleepDay } from './sleepSolver/solveSleepDay';
 import { SLEEP_TIMING } from './sleepSolver/solverTypes';
 import { resolveDailyFasting, type DailyFastingOptions } from './dailyFasting';
@@ -81,7 +80,8 @@ export function computeDailyRhythmPlan(
     rawSleepDebtMinutes: profile.sleepDebtMinutes,
     bedRealMin: tonight.night.bedRealMin,
     earliestContinuousBedRealMin: tonight.night.earliestContinuousBedRealMin,
-    availableNightMin: solvedSleep.availableNightMin,
+    // A night the solver skipped has nothing to extend.
+    availableNightMin: solvedSleep.nightSleepMin > 0 ? solvedSleep.availableNightMin : 0,
     bedtimeMin: solvedSleep.bedtimeMin,
     eveningStudyTrimMin: copy.eveningStudyTrimMin,
     eveWall: (realMin) => clock.eveWall(realMin),
@@ -90,7 +90,7 @@ export function computeDailyRhythmPlan(
 
   // Elapsed sleep: a DST night differs from the wall-clock gap.
   const bedAbsMin = clock.eveWall(bedRealMin);
-  const nightDurationMin = Math.max(0, realSpan(today, bedAbsMin, tomorrow, wakeWallMin(tomorrow, rules), bedRealMin));
+  const nightDurationMin = Math.max(0, realSpan(today, bedAbsMin, tomorrow, wakeMin, bedRealMin));
   const coreNightSleepMin = Math.max(0, nightDurationMin - sleepLatency);
   const totalSleepMin = solvedSleep.totalSleepMin + coreNightSleepMin - solvedSleep.nightSleepMin;
   const morningSleep = toSeasonalPlan(
