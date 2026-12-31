@@ -16,17 +16,17 @@ export interface GlassButtonProps extends React.ButtonHTMLAttributes<HTMLButtonE
 }
 
 const VARIANT_CLASSES: Record<GlassButtonVariant, string> = {
-  default: 'glass-btn',
-  primary: 'glass-btn glass-btn--primary font-semibold',
-  ghost: 'glass-btn glass-btn--ghost',
-  danger: 'glass-btn glass-btn--danger',
-  success: 'glass-btn glass-btn--success',
-  pill: 'glass-pill',
-  'pill-active': 'glass-pill glass-pill-active text-ink sun:text-[var(--dr-ink-on-wash)]',
+  default: 'glass-btn font-medium',
+  primary: 'glass-btn glass-btn--primary font-bold',
+  ghost: 'glass-btn glass-btn--ghost font-medium',
+  danger: 'glass-btn glass-btn--danger font-medium',
+  success: 'glass-btn glass-btn--success font-medium',
+  pill: 'glass-pill font-medium',
+  'pill-active': 'glass-pill glass-pill-active font-bold text-ink sun:text-[var(--dr-ink-on-wash)]',
 };
 
 const SIZE_CLASSES: Record<GlassButtonSize, string> = {
-  sm: 'min-h-[44px] min-w-11 px-3 py-1.5 text-[13px] rounded-xl',
+  sm: 'min-h-[44px] min-w-11 px-2.5 py-1.5 text-[13px] rounded-xl',
   md: 'min-h-[44px] px-4 py-2 text-sm rounded-xl',
   icon: 'min-h-[44px] min-w-[44px] p-2 rounded-xl',
 };
