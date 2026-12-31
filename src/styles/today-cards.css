@@ -1,0 +1,69 @@
+/* Today cards. Dark values are the approved AMOLED ones; Sun keeps its own tokens. */
+@layer components {
+  /* A cup shows 40px but takes a 44px tap: the tile is painted inside the button. */
+  .dr-cup {
+    --cup-fill: var(--bg-surface);
+    --cup-line: var(--border-subtle);
+    --cup-style: solid;
+    isolation: isolate;
+    color: var(--text-muted);
+  }
+
+  .dr-cup::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 2px 0;
+    border: 1px var(--cup-style) var(--cup-line);
+    border-radius: 10px;
+    background: var(--cup-fill);
+    transition: background-color 200ms ease, border-color 200ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dr-cup:hover::before { border-color: var(--border-active); }
+  }
+
+  .dr-cup[data-state="logged"] { --cup-fill: #66d9b5; --cup-line: transparent; color: var(--dr-on-accent); }
+  .dr-cup[data-state="logged-extra"] {
+    --cup-fill: color-mix(in srgb, var(--dr-aqua) 15%, transparent);
+    --cup-line: var(--dr-aqua);
+    --cup-style: dashed;
+    color: var(--dr-ink-on-wash);
+  }
+  .dr-cup[data-state="late"] { --cup-fill: #120d03; --cup-line: rgb(251 191 36 / 30%); color: #ffe3a1; }
+  .dr-cup[data-state="next"] { --cup-fill: transparent; --cup-line: rgb(127 255 212 / 42%); color: var(--dr-ink-on-wash); }
+  .dr-cup[data-state="paused"] { --cup-fill: var(--bg-locked); --cup-line: var(--border-locked); --cup-style: dashed; }
+  .dr-cup[data-state="unscheduled"] { --cup-style: dashed; }
+  .dr-cup[data-state="upcoming"][data-wake] { --cup-line: color-mix(in srgb, var(--dr-aqua) 45%, transparent); }
+
+  html.theme-sun .dr-cup[data-state="logged"] { --cup-fill: var(--dr-aqua); }
+  html.theme-sun .dr-cup[data-state="late"] {
+    --cup-fill: color-mix(in srgb, var(--dr-warning) 10%, transparent);
+    --cup-line: color-mix(in srgb, var(--dr-warning) 60%, transparent);
+    color: var(--text-primary);
+  }
+  html.theme-sun .dr-cup[data-state="next"] {
+    --cup-fill: color-mix(in srgb, var(--dr-aqua) 10%, transparent);
+    --cup-line: color-mix(in srgb, var(--dr-aqua) 55%, transparent);
+  }
+
+  .dr-med-row {
+    border: 1px solid var(--dr-hairline);
+    background: var(--dr-well);
+  }
+
+  html:not(.theme-sun) .dr-med-row { background: #070708; }
+
+  .dr-refill {
+    border: 1px solid color-mix(in srgb, var(--dr-warning) 32%, transparent);
+    background: color-mix(in srgb, var(--dr-warning) 8%, transparent);
+    color: var(--dr-warning-ink);
+  }
+
+  /* The next prayer and a taken dose: the same wash as a chosen tab. */
+  .dr-chosen {
+    border-color: var(--dr-control-rim);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--dr-aqua) 16%, transparent), color-mix(in srgb, var(--dr-aqua) 8%, transparent));
+  }
+}

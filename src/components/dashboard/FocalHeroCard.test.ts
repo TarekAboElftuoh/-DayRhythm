@@ -51,17 +51,17 @@ function makeProps(overrides: Partial<FocalHeroCardProps> = {}): FocalHeroCardPr
 }
 
 describe('FocalHeroCard (Wave 1 Lane A: P4 + P3)', () => {
-  it('places both 32px emojis after the text column and omits empty detail line', () => {
+  it('places both 36px emojis after the text column and omits empty detail line', () => {
     const html = renderToStaticMarkup(React.createElement(FocalHeroCard, makeProps()));
 
     expect(html).not.toContain('min-h-5');
-    expect(html).toContain('width="32"');
-    expect(html).toContain('height="32"');
+    expect(html).toContain('width="36"');
+    expect(html).toContain('height="36"');
     const titleIdx = html.indexOf('وقت الشمس');
-    const emojiIdx = html.indexOf('width="32"');
+    const emojiIdx = html.indexOf('width="36"');
     expect(titleIdx).toBeGreaterThan(-1);
     expect(emojiIdx).toBeGreaterThan(titleIdx);
-    expect(html.match(/width="32"/g)?.length).toBe(2);
+    expect(html.match(/width="36"/g)?.length).toBe(2);
   });
 
   it('renders detail line only when detail text is non-empty', () => {

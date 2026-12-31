@@ -55,29 +55,29 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
   const selectedTargetMl = selected.targetCups * cupSizeMl;
 
   return (
-    <div className="pt-2.5 border-t border-[var(--border-subtle)]" dir={tr('rtl', 'ltr')}>
+    <div dir={tr('rtl', 'ltr')}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls="hydration-log-dropdown"
         onClick={() => setOpen((v) => !v)}
-        className="dr-press w-full min-h-[44px] px-2.5 py-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] hover:border-[var(--border-active)] flex items-center justify-between gap-2 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]"
+        className="dr-press w-full min-h-[44px] px-3 py-1.5 rounded-xl glass-btn flex items-center justify-between gap-2 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]"
       >
         <span className="flex items-center gap-2 min-w-0">
-          <CalendarDays className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-[13px] font-bold text-[var(--text-primary)] truncate">{tr('سجل الترطيب', 'Hydration log')}</span>
+          <CalendarDays className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span className="text-[13px] font-semibold text-ink truncate">{tr('سجل الترطيب', 'Hydration log')}</span>
         </span>
 
-        <span className="flex items-center gap-1.5 font-mono-tabular text-[11px] shrink-0">
+        <span className="flex items-center gap-1.5 font-mono-tabular text-xs shrink-0">
           <span className="hidden sm:inline text-[var(--text-muted)]">
             {tr('المتوسط', 'Average')} <strong className="text-ink"><bdi dir="ltr">{summary.averageCups}</bdi></strong>
           </span>
           <span className="hidden sm:inline text-[var(--text-muted)]" aria-hidden="true">·</span>
-          <strong className={summary.metDays > 0 ? 'text-[var(--dr-success)]' : 'text-ink'}>
+          <strong className={`font-medium ${summary.metDays > 0 ? 'text-[var(--dr-success)]' : 'text-[var(--text-muted)]'}`}>
             <bdi dir="ltr">{summary.metDays}/{summary.totalDays}</bdi>
           </strong>
           {summary.streakDays >= 2 && (
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full border border-[var(--dr-success)]/45 bg-[var(--dr-success)]/10 text-[var(--dr-success)] font-semibold">
+            <span className="inline-flex items-center gap-0.5 text-[var(--dr-success)] font-semibold">
               <Flame className="w-3 h-3 shrink-0" aria-hidden="true" />
               <bdi dir="ltr">{summary.streakDays}</bdi>
             </span>

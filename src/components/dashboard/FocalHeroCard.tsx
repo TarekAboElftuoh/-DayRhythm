@@ -74,17 +74,17 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
             <div className="min-w-0 flex-1 space-y-1">
               {(nextAlarmBlock || guestNextPrayer) && (
                 <p
-                  className={`dr-phone-meta text-[13px] leading-4 font-semibold ${
-                    isNextBlockHappeningNow ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'
+                  className={`dr-phone-meta text-[13px] leading-5 ${
+                    isNextBlockHappeningNow ? 'font-semibold! text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'
                   }`}
                 >
                   {isNextBlockHappeningNow ? tr('الآن', 'Now') : language === 'ar' ? 'القادم' : 'Up Next'}
                 </p>
               )}
 
-              <div className="flex items-start justify-between gap-3 sm:justify-start">
+              <div className="flex items-center justify-between gap-3 sm:justify-start">
                 <div className="min-w-0 flex-1 sm:flex-initial">
-                  <h2 className="dr-phone-title text-lg sm:text-xl font-semibold text-ink leading-snug break-words text-balance">
+                  <h2 className="text-[24px] leading-9 sm:text-[23px] font-bold text-ink break-words text-balance">
                     {nextAlarmBlock
                       ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers, tr)
                       : guestNextPrayer
@@ -99,7 +99,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                     </p>
                   )}
                   {(nextAlarmBlock || guestNextPrayer) && (
-                    <div className="font-mono-tabular dr-phone-meta text-[13px] text-[var(--text-muted)] mt-0.5">
+                    <div className="font-mono-tabular text-sm font-medium leading-6 text-[var(--dr-ink-soft)]">
                       {nextAlarmBlock
                         ? nextAlarmBlock.isAllDay
                           ? tr('طوال اليوم', 'All day')
@@ -130,14 +130,14 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                   )}
                 </div>
                 {heroEmoji ? (
-                  <FluentEmoji emoji={heroEmoji} size={32} className="shrink-0 mt-0.5" />
+                  <FluentEmoji emoji={heroEmoji} size={36} className="shrink-0" />
                 ) : (nextAlarmBlock || guestNextPrayer) && (
                   <CalendarClock size={24} strokeWidth={1.5} className="shrink-0 mt-0.5 text-[var(--text-muted)]" aria-hidden="true" />
                 )}
               </div>
             </div>
 
-            <div className="flex min-w-0 items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)] sm:border-t-0 sm:pt-0 sm:w-fit sm:justify-end sm:justify-self-end sm:gap-3">
+            <div className="flex min-w-0 items-center justify-between gap-3 sm:w-fit sm:justify-end sm:justify-self-end sm:gap-3">
               <HeroCountdownClock
                 activeTimeZone={activeTimeZone}
                 language={language}

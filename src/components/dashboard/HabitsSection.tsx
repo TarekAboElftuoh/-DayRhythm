@@ -80,13 +80,13 @@ export const HabitsSection = React.memo(function HabitsSection({
   return (
     <ErrorBoundary sectionTitle="العادات" compact>
       <section className={`rounded-2xl border p-4 sm:p-5 transition-colors duration-200 focus-within:border-[var(--border-active)] ${glassSurface}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="dr-phone-title text-lg font-bold text-ink flex items-center gap-2">
             <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>العادات</span>
             {dueCount.total > 0 && (
               <span className="font-mono-tabular dr-phone-meta text-[13px] font-medium text-[var(--text-muted)]">
-                · <GlassCounter text={`${dueCount.done}/${dueCount.total}`} />
+                <GlassCounter text={`${dueCount.done}/${dueCount.total}`} />
               </span>
             )}
           </h2>
@@ -112,7 +112,7 @@ export const HabitsSection = React.memo(function HabitsSection({
           </div>
         </div>
 
-        <div className="mt-3">
+        <div className="mt-1.5">
           {today.length === 0 ? (
             <EmptyState
               emoji="🌿"

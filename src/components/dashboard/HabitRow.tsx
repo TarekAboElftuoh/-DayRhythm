@@ -42,28 +42,29 @@ export const HabitRow: React.FC<HabitRowProps> = ({
       ref={sweepRef}
       layout="position"
       transition={HABIT_LAYOUT_SPRING}
-      className="relative flex min-h-16 shrink-0 items-center py-1 justify-between gap-3 overflow-hidden px-1 text-xs"
+      className="relative flex min-h-14 shrink-0 items-center py-1 justify-between gap-2 overflow-hidden text-xs"
     >
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex items-center gap-1 min-w-0 flex-1">
         <GlassButton
           variant="ghost"
           size="icon"
           onClick={handleToggle}
           aria-label={completedToday ? `إلغاء إنجاز ${habit.title}` : `إنجاز ${habit.title}`}
-          className="shrink-0"
+          className="-ms-3 shrink-0"
         >
           <CompletionCheckIcon
             completed={completedToday}
-            sizeClassName="h-4 w-4"
+            sizeClassName="size-[21px]"
+            checkedClassName="fill-[var(--dr-aqua)] text-on-accent"
             uncheckedClassName="text-[var(--text-muted)] hover:text-[var(--dr-aqua)]"
           />
         </GlassButton>
         <div className="min-w-0 flex-1">
-          <InkStrikeTitle completed={completedToday} multilineCapable className="text-[13px] leading-5 font-medium">
-            <EmojiText text={habit.title} size={14} />
+          <InkStrikeTitle completed={completedToday} multilineCapable className="text-[15px] leading-6 font-semibold">
+            <EmojiText text={habit.title} size={17} />
           </InkStrikeTitle>
-          <div className="mt-0.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap text-[11px] leading-4 text-[var(--text-muted)] [&>*]:shrink-0">
-            <span className="max-w-28 truncate">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 whitespace-nowrap text-xs leading-5 text-[var(--dr-ink-soft)]">
+            <span className="max-w-full truncate">
               <FluentEmoji emoji={anchorMeta.emoji} size={13} className="align-[-2px] me-1" />
               {item.labelAr ? (
                 <EmojiText text={item.labelAr} size={13} />
@@ -81,7 +82,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
             )}
             {habit.reminderOnly && !slot && <span>{reminderLabelAr()}</span>}
             {(dueToday || !skippedReasonAr) && slot ? (
-              <span className={`font-mono-tabular text-[var(--dr-aqua)] ${isFallbackSlot ? 'min-w-0 shrink! truncate' : ''}`}>
+              <span className={`font-mono-tabular font-semibold ${completedToday ? '' : 'text-[var(--dr-aqua)]'} ${isFallbackSlot ? 'min-w-0 whitespace-normal' : ''}`}>
                 {habit.reminderOnly
                   ? reminderLabelAr(slot.startMin)
                   : <><TimeRange from={formatMinutes12h(slot.startMin, language)} to={formatMinutes12h(slot.endMin, language)} /></>}

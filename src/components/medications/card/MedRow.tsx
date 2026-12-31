@@ -14,23 +14,23 @@ interface MedRowProps {
 export function MedRow({ name, row, onOpen, onStock, onToggle }: MedRowProps) {
   const { badgeState, todayDoses, stock } = row;
   return (
-    <article dir="rtl" aria-label={name} className="min-w-0 rounded-2xl border border-hairline bg-well px-3 py-2">
+    <article dir="rtl" aria-label={name} className="min-w-0 dr-med-row rounded-2xl px-3 pt-1 pb-3">
       <button type="button" onClick={onOpen} aria-haspopup="dialog" aria-label={`تفاصيل ${name}`}
         className="dr-press flex min-h-11 w-full items-center justify-between gap-3 text-start">
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-          <bdi className="text-sm font-medium leading-6 text-ink [overflow-wrap:anywhere]">{name}</bdi>
+          <bdi className="text-base font-bold leading-6 text-ink [overflow-wrap:anywhere]">{name}</bdi>
           {/* The refill button below already says it. */}
           {badgeState !== 'low-stock' && <MedBadge state={badgeState} />}
         </span>
         <ChevronLeft aria-hidden="true" className="size-4 shrink-0 text-[var(--text-muted)]" />
       </button>
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="flex flex-wrap items-center gap-2">
         {todayDoses.length > 0 && (
           <DoseChipsToday className="min-w-0" doses={todayDoses} onToggle={onToggle} />
         )}
         {stock && (stock.isLow || stock.remaining === 0) && (
           <button type="button" onClick={onStock} aria-haspopup="dialog" aria-label={`تعديل مخزون ${name}`}
-            className="dr-press ms-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[13px] text-[var(--dr-warning-ink)]">
+            className="dr-press dr-refill ms-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium">
             <Package aria-hidden="true" className="size-4" />
             <span>{stock.remaining === 0 ? 'نفد المخزون' : 'أعد التعبئة'}</span>
           </button>

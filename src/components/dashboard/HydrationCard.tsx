@@ -67,7 +67,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
         />
 
         {hasCups && (
-          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 text-[13px] font-mono-tabular text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 text-sm font-mono-tabular text-[var(--dr-ink-soft)]">
             <div className="min-w-0">
               {next ? (
                 <>
@@ -78,7 +78,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
                     ) : (
                       <span>{tr('كوب', 'Cup')} <bdi dir="ltr">{next.cupIndex}</bdi></span>
                     )}{' '}
-                    · <strong className="text-[var(--dr-aqua)]"><TimeText value={formatMinutes12h(next.timeMinutes, language)} /></strong>
+                    · <strong className="text-[15px] text-[var(--dr-aqua)]"><TimeText value={formatMinutes12h(next.timeMinutes, language)} /></strong>
                   </div>
                   {isWakeNext && next.noteAr && language === 'ar' ? <div className="truncate text-[11px] text-[var(--text-muted)] mt-1">{next.noteAr}</div> : null}
                 </>
@@ -91,12 +91,12 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
             {(waterPaused || displayedCupsLogged > scheduledTargetCups) && (
               <div className="flex flex-wrap items-center gap-1.5">
                 {waterPaused && (
-                  <span className="px-2 py-0.5 rounded-full border border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[11px] text-[var(--text-muted)]">
+                  <span className="text-[13px] text-[var(--text-muted)]">
                     {tr('مؤجل · سفر', 'Paused · travel')}
                   </span>
                 )}
                 {displayedCupsLogged > scheduledTargetCups && (
-                  <span className="px-2 py-0.5 rounded-full border border-dashed border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 text-[11px] text-[var(--dr-ink-on-wash)]">
+                  <span className="text-[13px] font-semibold text-[var(--dr-ink-on-wash)]">
                     <bdi dir="ltr">+{displayedCupsLogged - scheduledTargetCups}</bdi> {tr('فوق الهدف', 'over goal')}
                   </span>
                 )}

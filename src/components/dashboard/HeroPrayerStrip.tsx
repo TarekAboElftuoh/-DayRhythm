@@ -18,7 +18,7 @@ export function HeroPrayerStrip({
   language, prayers, showLivePrayer, nowMinutes, nextObligatoryPrayerId, locationResolutionState,
 }: HeroPrayerStripProps) {
   return (
-    <div className="border-t border-[var(--border-subtle)] pt-4 min-w-0">
+    <div className="min-w-0">
       <div className="grid grid-cols-5 gap-1 sm:gap-2 text-center">
         {prayers
           .filter((p) => p.isObligatory)
@@ -31,28 +31,29 @@ export function HeroPrayerStrip({
                 aria-current={isNextPrayer ? 'true' : undefined}
                 className={`relative min-w-0 rounded-xl border px-1 py-2 sm:px-2 ${
                   isNextPrayer
-                    ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
+                    ? 'dr-chosen'
                     : 'border-transparent'
                 }`}
               >
                 <FluentEmoji
                   emoji={p.emojiPair.split(' ')[1] ?? p.emojiPair}
                   size={22}
-                  className={`mx-auto block size-[18px] sm:size-[22px] ${isPassed ? 'opacity-55' : ''}`}
+                  className={`mx-auto block size-[18px] sm:size-[22px] ${isPassed ? 'opacity-60 saturate-[.7]' : ''}`}
                 />
                 <div
-                  className={`mt-1 truncate dr-phone-meta text-[13px] ${
-                    isNextPrayer ? 'font-bold text-ink' : isPassed ? 'font-medium text-[var(--text-muted)]' : 'font-medium text-ink'
+                  className={`mt-1 truncate text-sm leading-[22px] sm:text-[15px] ${
+                    isNextPrayer ? 'font-bold text-ink' : isPassed ? 'font-medium text-[var(--text-muted)]' : 'font-semibold text-ink'
                   }`}
                 >
                   {language === 'ar' ? p.nameAr : p.nameEn}
                 </div>
                 <div
-                  className={`mt-1 whitespace-nowrap font-mono-tabular text-[12px] leading-5 sm:text-[13px] font-semibold max-sm:font-normal ${
+                  data-prayer-time=""
+                  className={`whitespace-nowrap font-mono-tabular text-[12px] leading-5 sm:text-[13px] ${isNextPrayer ? 'font-bold' : 'font-medium'} ${
                     showLivePrayer
                       ? isNextPrayer
                         ? 'text-[var(--dr-aqua)]'
-                        : isPassed ? 'text-[var(--text-muted)]' : 'text-ink'
+                        : isPassed ? 'text-[var(--text-muted)]' : 'text-[var(--dr-ink-soft)]'
                       : 'text-[var(--text-muted)]'
                   }`}
                 >

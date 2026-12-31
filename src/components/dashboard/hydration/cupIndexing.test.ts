@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +7,7 @@ import { addCupToDay, dayCupIds, emptyHydrationDay, toggleCupInDay, waterSlotFro
 import { mergeRemoteDay } from '../../../engines/hydration/hydrationRemoteDays';
 import type { HydrationDayLog } from '../../../types/dayrhythm';
 
-type Captured = { 'aria-label': string; className?: string; onClick: () => void };
+type Captured = { 'aria-label': string; 'data-state'?: string; className?: string; onClick: () => void };
 const captured: Captured[] = [];
 vi.mock('../../ui/Pressable', () => ({
   Pressable: (props: Captured) => {
@@ -50,8 +51,11 @@ describe('hydration cup grid: tapped cup N toggles cup N', () => {
 
   it('tints a cup whose time has passed with the warning tone, and only that state', () => {
     const tiles = renderGrid(() => {});
-    expect(tiles[0].className).toContain('bg-[var(--dr-warning)]/10');
-    expect(tiles[6].className).not.toContain('--dr-warning');
+    expect(tiles[0]['data-state']).toBe('late');
+    expect(tiles[6]['data-state']).not.toBe('late');
+    const css = readFileSync(new URL('../../../styles/today-cards.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/theme-sun \.dr-cup\[data-state="late"\] \{[^}]*--dr-warning/);
+    expect(css.match(/--dr-warning|251 191 36/g)?.length).toBe(css.match(/(?:late|refill)[^}]*\}/g)!.join('').match(/--dr-warning|251 191 36/g)!.length);
   });
 });
 

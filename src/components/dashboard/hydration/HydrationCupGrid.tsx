@@ -11,28 +11,14 @@ import {
   cupStateLabelAr,
   resolveCupVisualState,
   type CupRules,
-  type CupVisualState,
 } from './cupState';
 import { useCupLongPress } from './useCupLongPress';
 import { TimeText } from '../../ui/TimeText';
 import { useTr } from '../../../engines/i18nLive';
 
-// Matches the "+" GlassButton: rounded-xl, hairline rim, solid aqua when active.
-const TILE_BASE =
-  'relative min-h-11 min-w-11 px-1 py-0.5 rounded-xl border flex flex-col items-center justify-center cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
-
-const REST = 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--border-active)]';
-
-const TILE_TONE: Record<CupVisualState, string> = {
-  logged: 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)] text-on-accent',
-  'logged-extra': 'border-dashed border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]',
-  late: 'border-[var(--dr-warning)]/60 bg-[var(--dr-warning)]/10 text-ink',
-  paused: 'border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[var(--text-muted)]',
-  elapsed: REST,
-  next: 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/10 text-[var(--dr-ink-on-wash)]',
-  upcoming: REST,
-  unscheduled: `${REST} border-dashed`,
-};
+// The tile itself (fill, line, 40px height) is `.dr-cup` in today-cards.css, by state.
+const TILE =
+  'dr-cup group relative min-h-11 min-w-11 rounded-xl flex flex-col items-center justify-center cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
 
 /** Refined cup tile grid (>=44px touch target); cups logged past a lowered target stay visible so they can be unticked. */
 export const HydrationCupGrid: React.FC<{
@@ -84,7 +70,7 @@ export const HydrationCupGrid: React.FC<{
   };
 
   return (
-    <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-8 gap-1.5" dir={tr('rtl', 'ltr')}>
+    <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-8 gap-x-[11px] gap-y-0.5 lg:gap-x-1.5" dir={tr('rtl', 'ltr')}>
       {Array.from({ length: totalTiles }, (_, idx) => {
         const filled = Boolean(slots[idx]);
         const plan = scheduledSlots[idx];
@@ -97,8 +83,6 @@ export const HydrationCupGrid: React.FC<{
           isHistorical,
         });
         const isWakeElectrolyte = plan?.kind === 'wake_electrolyte';
-        const wakeTone =
-          isWakeElectrolyte && state === 'upcoming' ? 'border-[var(--dr-aqua)]/45' : '';
         const label = isWakeElectrolyte
           ? plan.silent || isFastingToday
             ? tr('كوب الإفطار', 'Iftar cup')
@@ -121,10 +105,12 @@ export const HydrationCupGrid: React.FC<{
             onContextMenu={press.onContextMenu}
             aria-pressed={filled}
             aria-label={description}
-            className={`group ${TILE_BASE} ${TILE_TONE[state]} ${wakeTone}`}
+            data-state={state}
+            data-wake={isWakeElectrolyte || undefined}
+            className={TILE}
           >
             <span className="inline-flex items-center justify-center gap-1 leading-none">
-              <bdi dir="ltr" className="font-mono-tabular text-sm font-semibold">
+              <bdi dir="ltr" className="font-mono-tabular text-[13px] font-semibold">
                 {idx + 1}
               </bdi>
               {state === 'logged-extra' && <Plus className="w-3 h-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />}

@@ -11,15 +11,18 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
   const {
     onRefillMedication, onOpenAssistantWithPrompt, tomorrowAlert, lowEnergyActive, onToggleLowEnergyToday, purchaseMedId, setPurchaseMedId, purchaseAddDoses, setPurchaseAddDoses, purchaseMode, setPurchaseMode, purchaseAlertDays, setPurchaseAlertDays, openPurchaseRestockForm, lowStockMedications,
   } = d;
+  // One medicine: title, name and buttons share one row. More: the title stands above the list.
+  const single = lowStockMedications.length === 1;
+  const title = (
+    <div className="flex items-center gap-2 text-sm leading-[22px] font-semibold text-ink">
+      <CircleAlert strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-warning)] shrink-0" aria-hidden="true" />
+      <span>مخزون أدوية منخفض <bdi dir="ltr">({lowStockMedications.length})</bdi></span>
+    </div>
+  );
   return (
     <>
       <NoticeBanner tone="warning" show={lowStockMedications.length > 0} className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[var(--dr-warning)] font-semibold">
-              <CircleAlert strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-warning)] shrink-0" />
-              <span>مخزون أدوية منخفض <bdi dir="ltr">({lowStockMedications.length})</bdi></span>
-            </div>
-          </div>
+          {!single && title}
           <div className="divide-y divide-[var(--dr-warning)]/15">
             {lowStockMedications.map(({ med, remainingDoses, daysLeftRounded, dailyRate, defaultPackSize }) => {
               const isOpen = purchaseMedId === med.id;
@@ -31,12 +34,14 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
               const previewDays = Math.ceil(previewTotal / Math.max(0.14, dailyRate));
               return (
                 <div key={`top-low-${med.id}`} className="py-2 first:pt-0 last:pb-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <bdi className="font-semibold text-ink truncate">{med.name}</bdi>
+                  <div className="flex items-center justify-between gap-2 max-[379px]:flex-wrap">
+                    <div className="min-w-0 flex-1 max-[379px]:basis-full">
+                      {single && title}
+                      <p className={`text-[13px] leading-5 ${single ? 'ps-6' : ''}`}>
+                      <bdi className="font-semibold text-ink [overflow-wrap:anywhere]">{med.name}</bdi>{' '}
                       <span
-                        className={`font-mono-tabular text-[13px] shrink-0 ${
-                          remainingDoses === 0 ? 'text-[var(--dr-danger)] font-semibold' : 'text-[var(--dr-warning)]'
+                        className={`font-mono-tabular whitespace-nowrap ${
+                          remainingDoses === 0 ? 'text-[var(--dr-danger)] font-semibold' : 'text-[var(--dr-warning-ink)]'
                         }`}
                       >
                         ·{' '}
@@ -44,23 +49,24 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                           ? 'نفد المخزون'
                           : <>يكفي نحو <bdi>{daysLeftRounded === 1 ? 'يوم' : arCount(daysLeftRounded, AR_DAY_AFTER)}</bdi></>}
                       </span>
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className={`flex shrink-0 items-center gap-1.5 sm:gap-2 ${single ? 'max-[379px]:ps-6' : ''}`}>
                       <GlassButton
-                        variant="default" size="sm"
+                        variant="default" size="sm" aria-label={`عبوة جديدة (${defaultPackSize})، ${med.name}`}
                         onClick={() => {
                           onRefillMedication(med.id, defaultPackSize, med.refillAlertDays ?? 3, 'add');
                           if (purchaseMedId === med.id) setPurchaseMedId(null);
                         }}
                         title={`تعبئة عبوة جديدة (${defaultPackSize} جرعة)`}
                       >
-                        عبوة جديدة <bdi dir="ltr">({defaultPackSize})</bdi>
+                        <span>عبوة<span className="max-sm:hidden"> جديدة</span> <bdi dir="ltr">({defaultPackSize})</bdi></span>
                       </GlassButton>
                       <GlassButton
                         variant="primary" size="sm"
                         onClick={() => openPurchaseRestockForm(med)}
                       >
-                        <ShoppingBag strokeWidth={1.75} className="w-4 h-4" />
+                        <ShoppingBag strokeWidth={1.75} className="w-4 h-4 max-sm:hidden" aria-hidden="true" />
                         <span>شراء</span>
                       </GlassButton>
                     </div>

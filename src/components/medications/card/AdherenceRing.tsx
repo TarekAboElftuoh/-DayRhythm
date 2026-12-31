@@ -8,12 +8,12 @@ export interface AdherenceRingProps {
   className?: string;
 }
 
-const SIZE = 24;
+const SIZE = 20;
 const STROKE = 2.5;
 const R = (SIZE - STROKE) / 2;
 const C = 2 * Math.PI * R;
 
-/** Minimalist today-dose adherence ring with fraction pill. */
+/** Today-dose adherence ring with its fraction. */
 export function AdherenceRing({ taken, due, className = '' }: AdherenceRingProps): React.ReactElement {
   const safeDue = Math.max(0, due);
   const safeTaken = Math.max(0, taken);
@@ -23,11 +23,7 @@ export function AdherenceRing({ taken, due, className = '' }: AdherenceRingProps
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 ${
-        isComplete
-          ? 'bg-[var(--border-locked)]'
-          : 'bg-ink/5'
-      } ${className}`.trim()}
+      className={`inline-flex items-center gap-1.5 ${className}`.trim()}
       role="img"
       aria-label={`جرعات اليوم ${safeTaken} من ${safeDue}`}
     >
@@ -61,7 +57,7 @@ export function AdherenceRing({ taken, due, className = '' }: AdherenceRingProps
           />
         )}
       </span>
-      <GlassCounter text={`${safeTaken}/${safeDue}`} className="text-xs font-semibold text-ink" />
+      <GlassCounter text={`${safeTaken}/${safeDue}`} className="text-[13px] font-medium text-[var(--text-muted)]" />
     </span>
   );
 }

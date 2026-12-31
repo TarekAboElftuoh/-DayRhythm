@@ -102,7 +102,7 @@ export const HeroCountdownClock = React.memo(function HeroCountdownClock({
       <bdi
         dir="ltr"
         data-countdown=""
-        className="font-digits dr-phone-title text-4xl sm:text-5xl font-semibold leading-none whitespace-nowrap text-[var(--dr-aqua)]"
+        className="font-digits text-[32px] sm:text-5xl font-semibold leading-none whitespace-nowrap text-[var(--dr-aqua)]"
       >
         {clock}
       </bdi>

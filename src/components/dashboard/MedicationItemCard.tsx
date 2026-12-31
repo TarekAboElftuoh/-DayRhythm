@@ -47,7 +47,7 @@ export const MedicationItemCard = React.memo(function MedicationItemCard({
   };
 
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-2.5">
       {rows.map(({ med, row }) => (
         <m.div key={med.id} layout={reduced ? false : 'position'}
           transition={{ layout: { duration: 0.2, ease: 'easeOut' } }}>

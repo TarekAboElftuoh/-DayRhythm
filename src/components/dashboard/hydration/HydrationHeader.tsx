@@ -17,13 +17,10 @@ export const HydrationHeader: React.FC<{
     <h2 className="dr-phone-title text-lg font-bold text-[var(--text-primary)] flex items-center gap-2">
       <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
       <span>{isFastingToday ? (language === 'en' ? 'Water · fasting' : 'الماء · الصيام') : t(language, 'hydrationTitle')}</span>
+      <GlassCounter text={`${cupsLogged}/${targetCups}`} className="text-[13px] font-medium text-[var(--text-muted)]" />
     </h2>
-    <div className="font-mono-tabular text-[13px] flex items-center gap-2">
-      <span className="font-bold text-[var(--dr-aqua)]">
-        <GlassCounter text={`${cupsLogged}/${targetCups}`} />
-      </span>
-      <span className="text-[var(--text-muted)]">·</span>
-      <span className={cupsLogged >= targetCups && targetCups > 0 ? 'text-[var(--dr-success)] font-bold' : 'text-[var(--text-muted)]'}>
+    <div className="font-mono-tabular text-[13px] font-medium">
+      <span className={cupsLogged >= targetCups && targetCups > 0 ? 'text-[var(--dr-success)] font-bold' : 'text-[var(--dr-ink-soft)]'}>
         <bdi dir="ltr">{totalMl} / {targetMl}</bdi> {language === 'en' ? 'ml' : 'مل'}
       </span>
     </div>
