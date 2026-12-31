@@ -1,10 +1,19 @@
 import { useCallback, useRef, useState } from 'react';
 import type React from 'react';
-import type { ActiveSanctuaryState, LifeProfile, PrayerTimeItem, QuietModeType } from '../types/dayrhythm';
+import type { ActiveSanctuaryState, DailyRhythmPlan, LifeProfile, PrayerTimeItem, QuietModeType } from '../types/dayrhythm';
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { evaluateAudioSanctuary } from '../engines/audioEngine';
+import { sleepNightOf } from '../engines/rhythm/sleepHabitWindow';
 import { readSanctuaryOverrideUntilMs, writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
 import { getMinuteTick, useMinuteDerived } from './stores/clockStore';
+
+/** Minutes "end silence early" lasts; null with nothing to end, or it would mute the next prayer's silence. */
+export function earlyEndSilenceMinutes(state: ActiveSanctuaryState, nowMin: number): number | null {
+  if (state.type !== 'prayer' && state.type !== 'sleep') return null;
+  const end = state.endsAtMin;
+  if (end === undefined) return 60;
+  return Math.max(1, end >= nowMin ? end - nowMin : 1440 - nowMin + end);
+}
 
 /** Ending prayer/sleep silence early falls back to a running meeting, not to normal. */
 export function resolveActiveSanctuary(
@@ -29,6 +38,7 @@ export function resolveActiveSanctuary(
 
 export interface UseActiveSanctuaryParams {
   prayers: PrayerTimeItem[];
+  plan: DailyRhythmPlan;
   bedtimeMin: number;
   wakeMin: number;
   todaySuhoorStartMin?: number | null;
@@ -43,7 +53,7 @@ export interface UseActiveSanctuaryParams {
 
 export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
   const {
-    prayers, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, oneTimeSilenceMinutes, quietMode, weekday,
+    prayers, plan, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, oneTimeSilenceMinutes, quietMode, weekday,
     lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef, saveCloudUserSettingsRef,
   } = p;
   const [sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs] = useState<number>(() =>
@@ -65,8 +75,9 @@ export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
         meetingActive: quietMode !== 'normal',
         meetingMuteFully: quietMode === 'mute_audio' || quietMode === 'silent_all',
         weekday,
+        night: sleepNightOf(plan),
       }),
-    [prayers, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, weekday, oneTimeSilenceMinutes, quietMode]
+    [prayers, plan, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, weekday, oneTimeSilenceMinutes, quietMode]
   );
 
   // The override expiry is a clock read too, so it is checked again every minute along with the windows.
@@ -77,12 +88,9 @@ export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
 
   const handleCancelActiveSanctuaryEarly = useCallback(() => {
     const nowMin = getMinuteTick();
-    const { endsAtMin } = evaluateRaw(nowMin);
-    const deltaMin =
-      endsAtMin !== undefined
-        ? endsAtMin >= nowMin ? endsAtMin - nowMin : 1440 - nowMin + endsAtMin
-        : 60;
-    const untilMs = writeSanctuaryOverrideUntilMs(Date.now() + Math.max(1, deltaMin) * 60_000);
+    const deltaMin = earlyEndSilenceMinutes(evaluateRaw(nowMin), nowMin);
+    if (deltaMin === null) return;
+    const untilMs = writeSanctuaryOverrideUntilMs(Date.now() + deltaMin * 60_000);
     sanctuaryOverrideUntilMsRef.current = untilMs;
     setSanctuaryOverrideUntilMs(untilMs);
     lastScheduledAlarmsJsonRef.current = '';

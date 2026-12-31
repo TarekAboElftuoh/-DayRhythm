@@ -202,7 +202,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs, sanctuaryOverrideUntilMsRef,
     activeSanctuary, handleCancelActiveSanctuaryEarly,
   } = useActiveSanctuary({
-    prayers, bedtimeMin: dailyRhythmPlan.bedtimeMin, wakeMin: dailyRhythmPlan.wakeMin,
+    prayers, plan: dailyRhythmPlan, bedtimeMin: dailyRhythmPlan.bedtimeMin, wakeMin: dailyRhythmPlan.wakeMin,
     todaySuhoorStartMin: dailyRhythmPlan.todaySuhoorStartMin, lifeProfile: p.lifeProfile,
     oneTimeSilenceMinutes: activeOneTimeSilenceMinutes, quietMode: p.quietMode, weekday: tomorrowInfo.todayW,
     lastScheduledAlarmsJsonRef: p.lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef: p.lastSyncedCloudAlarmsJsonRef,

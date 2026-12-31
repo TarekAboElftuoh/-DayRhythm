@@ -1,4 +1,5 @@
 import type { DailyRhythmPlan, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { dayDawnMin } from './dawnGuard';
 import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows } from '../prayer/prayerWindows';
 import type { LockedInterval } from './timelineTypes';
@@ -11,6 +12,13 @@ export const absoluteBedtime = (p: Night): number =>
 
 export const morningSleepStart = (p: Night): number =>
   Math.max(0, (p.previousBedtimeAbsMin ?? absoluteBedtime(p)) - DAY);
+
+/** Today's two sleep slices: this morning's tail and tonight's start. `plan.wakeMin` belongs to tomorrow. */
+export interface SleepNight { morningStartMin: number; dawnMin: number; tonightMin: number }
+
+export const sleepNightOf = (p: DailyRhythmPlan): SleepNight => ({
+  morningStartMin: morningSleepStart(p), dawnMin: dayDawnMin(p) % DAY, tonightMin: absoluteBedtime(p),
+});
 
 export function civilMinute(iso: string, minute: number) {
   const days = Math.floor(minute / DAY);

@@ -1,5 +1,22 @@
+import type { SleepNight } from '../rhythm/sleepHabitWindow';
 import { resolvePrayerWindows, type PrayerWindowProfile } from '../prayer/prayerWindows';
 import { ActiveSanctuaryState, PrayerTimeItem, TaskSoundCategory } from '../../types/dayrhythm';
+
+/** Arabic words may carry و/ف, ب/ل/ك and ال in front; the match never starts inside another word. */
+const arabic = (stems: string): RegExp =>
+  new RegExp(`(?<![\\p{L}\\p{M}])[وف]?(?:[بك]?ال|لل|[بلك])?(?:${stems})`, 'u');
+const english = (words: string): RegExp => new RegExp(`\\b(?:${words})\\b`);
+
+const WORDS = {
+  prayer: [arabic('صلا[ةهت]|صلوات|أذان|اذان|فجر|ظهر|عصر|مغرب|جمعة'), english('fajr|dhuhr|asr|maghrib|isha|prayers?')],
+  water: [arabic('ماء|مايه|مياه|كوب'), english('water|hydrat\\w*')],
+  medication: [arabic('علاج|دواء|فيتامين|يقطين|مكمل|جرعة'), english('med|meds|medicines?|medications?|vitamins?|supplements?|oil')],
+  sleep: [arabic('نوم|سحور|قيلولة|استيقاظ|صحي'), english('sleep\\w*|suhoor|nap|bed|bedtime|wake\\w*')],
+  walk: [arabic('مشي|رياضة|تمرين|جيم'), english('walk\\w*|run|running|workout|gym')],
+  focus: [arabic('مذاكر|كورس|تطبيق|شغل|عمل'), english('devops|linux|docker|kubernetes|k8s|study\\w*|courses?|code|coding|work\\w*')],
+  meeting: [arabic('اجتماع|مكالمة|مقابلة|لقاء'), english('meetings?|calls?|sync|interviews?')],
+};
+const says = (kind: keyof typeof WORDS, text: string): boolean => WORDS[kind].some((re) => re.test(text));
 
 export const TASK_SOUND_META: Record<
   TaskSoundCategory,
@@ -64,26 +81,24 @@ export function classifyTaskSound(
     isAnchor ||
     text.includes('🕌') ||
     (!isMeal && text.includes('العشاء')) ||
-    /صلا|أذان|اذان|فجر|ظهر|عصر|مغرب|جمعة|fajr|dhuhr|asr|maghrib|isha|prayer/.test(
-      text
-    )
+    says('prayer', text)
   ) {
     return 'prayer';
   }
-  if (text.includes('💧') || text.includes('🥤') || /ماء|مايه|مياه|كوب|water|hydrat/.test(text)) {
+  if (text.includes('💧') || text.includes('🥤') || says('water', text)) {
     return 'water';
   }
   if (
     text.includes('💊') ||
     text.includes('🩺') ||
-    /علاج|دواء|فيتامين|يقطين|مكمل|جرعة|vitamin|med|supplement|oil/.test(text)
+    says('medication', text)
   ) {
     return 'medication';
   }
   if (
     text.includes('🌙') ||
     text.includes('😴') ||
-    /نوم|سحور|قيلولة|استيقاظ|صحي|sleep|suhoor|nap|bed|wake/.test(text)
+    says('sleep', text)
   ) {
     return 'sleep_suhoor';
   }
@@ -91,7 +106,7 @@ export function classifyTaskSound(
     text.includes('🚶') ||
     text.includes('🏃') ||
     text.includes('🏋') ||
-    /مشي|رياضة|تمرين|جيم|walk|run|workout|gym/.test(text)
+    says('walk', text)
   ) {
     return 'walk_health';
   }
@@ -99,9 +114,7 @@ export function classifyTaskSound(
     text.includes('💻') ||
     text.includes('🔥') ||
     text.includes('📚') ||
-    /مذاكر|كورس|تطبيق|شغل|عمل|devops|linux|docker|kubernetes|k8s|study|course|code|work/.test(
-      text
-    )
+    says('focus', text)
   ) {
     return 'focus_work';
   }
@@ -109,7 +122,7 @@ export function classifyTaskSound(
     text.includes('🎙') ||
     text.includes('🤝') ||
     text.includes('📞') ||
-    /اجتماع|مكالمة|مقابلة|لقاء|meeting|call|sync|interview/.test(text)
+    says('meeting', text)
   ) {
     return 'meeting_event';
   }
@@ -140,6 +153,8 @@ export function evaluateAudioSanctuary(params: {
   meetingMuteFully?: boolean;
   /** Real weekday (0=Sun) of today; Friday uses the Jumu'ah duration. */
   weekday?: number;
+  /** Today's sleep slices; without them one bed/wake pair stands for both. */
+  night?: SleepNight;
 }): ActiveSanctuaryState {
   const {
     nowMin,
@@ -152,6 +167,7 @@ export function evaluateAudioSanctuary(params: {
     meetingActive,
     meetingMuteFully = false,
     weekday,
+    night,
   } = params;
 
   // 1. Automatic Prayer Silence Sanctuary (starts at actual Adhan time, AFTER the -3m pre-Adhan call)
@@ -184,16 +200,18 @@ export function evaluateAudioSanctuary(params: {
 
   // 3. The morning uses today's Suhoor. The evening uses tonight's planned wake.
   const sleepDur = (wakeMin - bedtimeMin + 1440) % 1440;
-  const morningWakeMin = Math.min(wakeMin, todaySuhoorStartMin ?? wakeMin);
+  const dawnMin = night?.dawnMin ?? wakeMin;
+  const morningWakeMin = Math.min(dawnMin, todaySuhoorStartMin ?? dawnMin);
   const isPastMorningWake = nowMin >= morningWakeMin && nowMin < wakeMin;
-  if (
-    sleepDur > 0 && sleepDur < 900 && !isPastMorningWake &&
-    isMinuteWithinCircularWindow(nowMin, bedtimeMin, sleepDur)
-  ) {
+  const asleep = night
+    ? (nowMin >= night.morningStartMin && nowMin < morningWakeMin) || nowMin >= night.tonightMin
+    : sleepDur > 0 && sleepDur < 900 && !isPastMorningWake &&
+      isMinuteWithinCircularWindow(nowMin, bedtimeMin, sleepDur);
+  if (asleep) {
     return {
       type: 'sleep',
       labelAr: 'وقت النوم · كتم تام للصوت مع حفظ الإشعارات',
-      endsAtMin: nowMin < wakeMin ? morningWakeMin : wakeMin,
+      endsAtMin: nowMin < (night ? morningWakeMin : wakeMin) ? morningWakeMin : wakeMin,
       vibrateOnly: false,
     };
   }
