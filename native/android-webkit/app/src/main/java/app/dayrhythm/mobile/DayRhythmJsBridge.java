@@ -209,7 +209,7 @@ final class DayRhythmJsBridge {
     }
     @JavascriptInterface
     public void setBackRootState(boolean atRoot) {
-        activity.runOnUiThread(() -> activity.setBackRootState(atRoot));
+        activity.runOnUiThread(() -> { activity.setBackRootState(atRoot); voice.pageReady(); });
     }
     @JavascriptInterface
     public void openWriteSettings() { permissions.openWriteSettings(); }

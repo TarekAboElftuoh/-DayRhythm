@@ -24,7 +24,6 @@ final class AppWebViewClient extends WebViewClient {
         this.activity = activity;
         this.assetLoader = assetLoader;
         this.battery = battery;
-        RenderGuard.attach(activity.webView());
     }
 
     // A transferred port belongs only to the top-level document at the exact app origin.

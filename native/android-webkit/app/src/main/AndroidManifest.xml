@@ -80,6 +80,7 @@
         <!-- Full-screen alert when the phone is locked / screen off -->
         <activity
             android:name=".AlarmActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"

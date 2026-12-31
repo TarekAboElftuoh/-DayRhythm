@@ -177,6 +177,13 @@ final class AppWebChromeClient extends WebChromeClient {
         popupWebView.setWebViewClient(new WebViewClient() {
             private boolean signIn, closed;
 
+            // Shares the main page's renderer: unhandled here, its death would take the app down.
+            @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                closed = true;
+                if (dialog.isShowing()) dialog.dismiss(); else discard.run();
+                return true;
+            }
+
             /** True when this window must not show the address. */
             private boolean refuse(Uri uri) {
                 if (closed) return true;

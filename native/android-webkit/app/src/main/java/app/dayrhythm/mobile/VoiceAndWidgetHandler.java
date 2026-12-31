@@ -18,6 +18,7 @@ final class VoiceAndWidgetHandler {
     private final MainActivity activity;
     private final ExecutorService executor;
     private final UpdateBannerController updates;
+    private boolean pageReady;
 
     VoiceAndWidgetHandler(MainActivity activity, ExecutorService executor, UpdateBannerController updates) {
         this.activity = activity;
@@ -47,11 +48,18 @@ final class VoiceAndWidgetHandler {
         return replay && "water".equals(a) ? null : Uri.encode(a);
     }
 
-    /** App already open: hand the action to the page without reloading it. */
+    /** The page has its listeners: deliver a widget tap that arrived while it was still loading. */
+    void pageReady() {
+        if (pageReady) return;
+        pageReady = true;
+        handleWidgetIntent(activity.getIntent(), true);
+    }
+
+    /** App already open: hand the action to the page without reloading it. A booting page keeps it on the intent. */
     void handleWidgetIntent(Intent intent, boolean appAlreadyRunning) {
         String action = rawWidgetAction(intent);
         WebView webView = activity.webView();
-        if (action == null || webView == null || !appAlreadyRunning) return;
+        if (action == null || webView == null || !appAlreadyRunning || !pageReady) return;
         intent.removeExtra(MainActivity.EXTRA_WIDGET_ACTION);
         boolean voice = "voice".equals(action);
         String script = voice || "chat".equals(action)

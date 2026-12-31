@@ -64,6 +64,7 @@ final class MainWebViewFactory {
         VoiceAlarmBridge.attach(activity, webView);
         LegacyVoiceprintCleanup.purgeInBackground(activity);
         webView.setWebViewClient(new AppWebViewClient(activity, assetLoader, battery));
+        RenderGuard.attach(webView);
         webView.setWebChromeClient(new AppWebChromeClient(activity, assetLoader, permissions));
         root.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -74,6 +75,13 @@ final class MainWebViewFactory {
         ImeVisibilityHelper.attach(root, () -> webView);
         activity.setContentView(root);
         return webView;
+    }
+
+    /** A finished screen must not leave its page running with the bridge. A dead renderer's view is already gone. */
+    static void release(WebView webView) {
+        if (webView == null || !(webView.getParent() instanceof ViewGroup parent)) return;
+        parent.removeView(webView);
+        webView.destroy();
     }
 
     static void handleBackPress(WebView webView, Runnable backgroundTask) {

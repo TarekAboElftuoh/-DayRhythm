@@ -187,6 +187,8 @@ public class MainActivity extends ComponentActivity {
         }
         documents.cancel();
         updates.detach();
+        MainWebViewFactory.release(webView);
+        webView = null;
         executor.shutdownNow();
         super.onDestroy();
     }
