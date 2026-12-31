@@ -1,5 +1,8 @@
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
+import { isAllowedCorsOrigin } from './config/cors';
+import { reapDeadSockets } from './socketHeartbeat';
+import { broadcastUserSync, latestBatteryByUid, syncRooms, type ServerBatterySnapshot, type SyncClientEntry } from './socketRooms';
 import { createRateLimiter, verifyFirebaseIdToken } from './security';
 import type { ChatRequestPayload, GeminiChatBridge } from './geminiRoutes';
 
@@ -9,54 +12,33 @@ const geminiWsLimiter = createRateLimiter({
   keyPrefix: 'ws_gemini',
 });
 
-export interface SyncClientEntry {
-  ws: WebSocket;
-  clientId: string;
-}
+const MAX_MESSAGE_BYTES = 256 * 1024;
+const MAX_SOCKETS = 200;
+export const JOIN_DEADLINE_MS = 10_000;
 
-export interface ServerBatterySnapshot {
-  levelPct: number;
-  charging: boolean;
-  chargeLimitPct: number;
-  updatedAtMs: number;
-  deviceLabel: string;
-}
+export { broadcastUserSync, latestBatteryByUid, syncRooms };
+export type { ServerBatterySnapshot, SyncClientEntry };
 
-export const syncRooms = new Map<string, Set<SyncClientEntry>>();
-export const latestBatteryByUid = new Map<string, ServerBatterySnapshot>();
-
-export function broadcastUserSync(
-  uid: string,
-  payload: Record<string, unknown>,
-  excludeClientId?: string
-): void {
-  if (!uid) return;
-  const room = syncRooms.get(uid);
-  if (!room || room.size === 0) return;
-  const serialized = JSON.stringify(payload);
-  for (const entry of room) {
-    if (excludeClientId && entry.clientId === excludeClientId) continue;
-    if (entry.ws.readyState === WebSocket.OPEN) {
-      try {
-        entry.ws.send(serialized);
-      } catch {
-        // ignore broken socket
-      }
-    }
-  }
-}
-
-export function attachWebSocketServer(httpServer: http.Server, chat: GeminiChatBridge): WebSocketServer {
-  const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false });
+// In dev, Vite's HMR shares this server, so unknown upgrade paths are left for it.
+export function attachWebSocketServer(httpServer: http.Server, chat: GeminiChatBridge, dev = false): WebSocketServer {
+  const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: MAX_MESSAGE_BYTES });
   httpServer.on('upgrade', (request, socket, head) => {
     const pathname = (request.url ?? '').split('?')[0];
     if (pathname === '/ws/sync') {
+      const origin = request.headers.origin;
+      // Native clients send no Origin; a browser from an unknown site does.
+      if ((origin && !isAllowedCorsOrigin(origin)) || wss.clients.size >= MAX_SOCKETS) {
+        socket.destroy();
+        return;
+      }
       if ('setNoDelay' in socket && typeof socket.setNoDelay === 'function') {
         socket.setNoDelay(true);
       }
       wss.handleUpgrade(request, socket, head, (ws) => {
         wss.emit('connection', ws, request);
       });
+    } else if (!dev) {
+      socket.destroy();
     }
   });
 
@@ -67,6 +49,9 @@ export function attachWebSocketServer(httpServer: http.Server, chat: GeminiChatB
     let entry: SyncClientEntry | null = null;
     const cancelledChatIds = new Set<string>();
     aliveSockets.set(ws, true);
+    const joinDeadline = setTimeout(() => {
+      if (!joinedUid) ws.close(1008, 'Sign-in required');
+    }, JOIN_DEADLINE_MS);
 
     ws.on('pong', () => {
       aliveSockets.set(ws, true);
@@ -115,6 +100,7 @@ export function attachWebSocketServer(httpServer: http.Server, chat: GeminiChatB
             ws.send(JSON.stringify({ type: 'error', error: 'Invalid or expired Firebase ID token.' }));
             return;
           }
+          if (ws.readyState !== WebSocket.OPEN) return;
           removeFromRoom();
           joinedUid = msg.uid;
           entry = { ws, clientId: String(msg.clientId ?? 'anon').slice(0, 64) };
@@ -165,7 +151,7 @@ export function attachWebSocketServer(httpServer: http.Server, chat: GeminiChatB
               entry.clientId
             );
           }
-        } else if (msg.type === 'gemini_chat_cancel' && typeof msg.requestId === 'string') {
+        } else if (msg.type === 'gemini_chat_cancel' && joinedUid && typeof msg.requestId === 'string') {
           cancelledChatIds.add(msg.requestId);
         } else if (msg.type === 'gemini_chat' && typeof msg.requestId === 'string' && msg.payload?.message) {
           const reqId = msg.requestId;
@@ -210,6 +196,7 @@ export function attachWebSocketServer(httpServer: http.Server, chat: GeminiChatB
     });
 
     ws.on('close', () => {
+      clearTimeout(joinDeadline);
       cancelledChatIds.clear();
       removeFromRoom();
     });
@@ -224,29 +211,6 @@ export function attachWebSocketServer(httpServer: http.Server, chat: GeminiChatB
     });
   });
 
-  // Server-side dead-connection reaper: terminates half-open WebSockets automatically
-  const wsHeartbeatInterval = setInterval(() => {
-    wss.clients.forEach((client) => {
-      if (aliveSockets.get(client) === false) {
-        try {
-          client.terminate();
-        } catch {
-          // ignore
-        }
-        return;
-      }
-      aliveSockets.set(client, false);
-      try {
-        client.ping();
-      } catch {
-        try {
-          client.terminate();
-        } catch {
-          // ignore
-        }
-      }
-    });
-  }, 30_000);
-  wss.on('close', () => clearInterval(wsHeartbeatInterval));
+  reapDeadSockets(wss, aliveSockets);
   return wss;
 }

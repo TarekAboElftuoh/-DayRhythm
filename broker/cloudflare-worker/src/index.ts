@@ -71,6 +71,8 @@ export default {
         ? new Response('Unauthorized', { status: 401 })
         : new Response('Token keys unavailable', { status: 503 });
     }
+    const allowed = (env.ALLOWED_UIDS ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+    if (allowed.length > 0 && !allowed.includes(uid)) return new Response('Account not allowed', { status: 403 });
     if (claimedUids(url).some((claimed) => claimed !== uid)) {
       return new Response('Token does not match uid', { status: 403 });
     }

@@ -16,6 +16,7 @@ export type {
 
 async function startServer() {
   const app = express();
+  const isDev = process.argv.includes('--dev');
   app.use(express.json({ limit: '1mb' }));
   app.use(corsMiddleware);
 
@@ -35,9 +36,9 @@ async function startServer() {
 
   // Real-Time Cross-Device Sync + Ultra-Low-Latency Gemini Chat WebSocket Hub (/ws/sync)
   // Disable perMessageDeflate + enable TCP_NODELAY so chat token deltas flush immediately with zero buffering delay
-  attachWebSocketServer(httpServer, chatBridge);
+  attachWebSocketServer(httpServer, chatBridge, isDev);
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (isDev) {
     // Dev only: vite is a devDependency, so production must not load it.
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -147,8 +148,10 @@ export class ErrorOverlay extends HTMLElement {}
     });
   });
 
-  httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`DayRhythm server listening on http://0.0.0.0:${PORT}`);
+  // Local only unless HOST says otherwise: a dev server serves every VITE_ value to whoever can reach it.
+  const host = process.env.HOST || '127.0.0.1';
+  httpServer.listen(PORT, host, () => {
+    console.log(`DayRhythm server listening on http://${host}:${PORT}`);
   });
 }
 

@@ -18,6 +18,9 @@ export type EntityRow = {
 export const MAX_CLOCK_SKEW_MS = 5 * 60_000;
 export const TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60_000;
 const PURGE_INTERVAL_MS = 60 * 60_000;
+export const MAX_ROWS_PER_ACCOUNT = 5_000;
+export const MAX_PAYLOAD_BYTES = 512 * 1024;
+export const MAX_ENTITY_ID_LENGTH = 256;
 /** lamport_seq holds plain ms (v1) or ms * 1000 + counter (v2 HLC). No real ms value gets near this. */
 const HLC_SCALE_MIN = 1e14;
 
@@ -110,6 +113,13 @@ export class ClusterDoStorage {
          AND server_seq < (SELECT MAX(server_seq) FROM spirc_entities)`,
       now - TOMBSTONE_TTL_MS
     );
+  }
+
+  /** False for a new entity once the account holds its limit; known entities can always be updated. */
+  hasRoomFor(entityId: string): boolean {
+    if ([...this.ctx.storage.sql.exec(`SELECT 1 FROM spirc_entities WHERE entity_id = ?`, entityId)].length) return true;
+    const [{ total }] = [...this.ctx.storage.sql.exec<{ total: number }>('SELECT COUNT(*) AS total FROM spirc_entities')];
+    return total < MAX_ROWS_PER_ACCOUNT;
   }
 
   /** Stores the frame if it wins. The returned frame carries the stamps that were stored: broadcast that one. */

@@ -2,6 +2,11 @@
 set -euo pipefail
 
 TAG="v${APP_VERSION:?}"
+# A re-run keeps the run number, and devices already on that version would never see the new files.
+if [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ]; then
+  echo "::error::$TAG is already published. Start a new run instead of re-running this one."
+  exit 1
+fi
 cat <<'EOF' > release-notes.md
 ## إيقاع اليوم | DayRhythm — تحديثات فورية (OTA) + تطبيقات أصلية خفيفة
 

@@ -5,17 +5,31 @@ import {
   SPIRC_CATCHUP,
   SPIRC_NACK,
 } from './spirc_wire';
-import { ACTION_DELETE_TOMBSTONE, ACTION_UPSERT, ClusterDoStorage } from './doStorage';
+import {
+  ACTION_DELETE_TOMBSTONE,
+  ACTION_UPSERT,
+  ClusterDoStorage,
+  MAX_ENTITY_ID_LENGTH,
+  MAX_PAYLOAD_BYTES,
+} from './doStorage';
 
 const ACTION_DISMISS_ALARM = 3;
 const ACTION_BATTERY_TELEMETRY = 4;
 const ACTION_FULL_SYNC_REQUEST = 5;
 const ENTITY_ALARM = 5;
+const MAX_SOCKETS_PER_ACCOUNT = 8;
+/** Room for the frame's own fields around the largest payload. */
+const MAX_FRAME_BYTES = MAX_PAYLOAD_BYTES + 4096;
 
 /** Accepts a WebSocket upgrade request into the Durable Object hibernation pool. */
 export function handleWebSocketUpgrade(ctx: DurableObjectState, selectedProtocol?: string): Response {
   const pair = new WebSocketPair();
   const [client, server] = Object.values(pair);
+  const open = ctx.getWebSockets();
+  // Close surplus sockets, not the new one: the newcomer is usually a device reconnecting.
+  for (const stale of open.slice(0, Math.max(0, open.length - MAX_SOCKETS_PER_ACCOUNT + 1))) {
+    stale.close(1013, 'Too many connections');
+  }
   ctx.acceptWebSocket(server);
   const headers = selectedProtocol ? { 'Sec-WebSocket-Protocol': selectedProtocol } : undefined;
   return new Response(null, { status: 101, webSocket: client, headers });
@@ -33,8 +47,10 @@ export function routeWebSocketMessage(
     return;
   }
 
+  if (message.byteLength > MAX_FRAME_BYTES) return;
   const bytes = new Uint8Array(message);
   const frame = decodeSpircFrame(bytes);
+  if (frame.entityId.length > MAX_ENTITY_ID_LENGTH || (frame.payload?.length ?? 0) > MAX_PAYLOAD_BYTES) return;
 
   if (frame.action === SPIRC_CATCHUP) {
     const rows = storage.getCatchupRows(frame.serverSeq ?? 0);
@@ -57,6 +73,7 @@ export function routeWebSocketMessage(
 
   let live = frame;
   if (!isTransientAlarm && (frame.action === ACTION_UPSERT || frame.action === ACTION_DELETE_TOMBSTONE)) {
+    if (frame.entityId && !storage.hasRoomFor(frame.entityId)) return;
     const result = storage.applyFrame(frame);
     if (!result.accepted) {
       // v2 clients learn who won; v1 clients keep the legacy silent drop.

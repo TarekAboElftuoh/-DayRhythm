@@ -1,6 +1,6 @@
 name: Deploy sync broker
 
-# Publishes broker/cloudflare-worker. Without the CLOUDFLARE_API_TOKEN secret every step is skipped and the run passes.
+# Publishes broker/cloudflare-worker. Without the CLOUDFLARE_API_TOKEN secret nothing is deployed, so the run fails.
 on:
   push:
     branches: [main]
@@ -26,9 +26,11 @@ jobs:
       # `secrets` cannot be read in a step's `if`, so only its presence is exposed here.
       CAN_DEPLOY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
-      - name: Skip without a Cloudflare token
+      - name: Fail without a Cloudflare token
         if: env.CAN_DEPLOY != 'true'
-        run: echo "::notice::CLOUDFLARE_API_TOKEN is not set, so the broker was not deployed."
+        run: |
+          echo "::error::CLOUDFLARE_API_TOKEN is not set, so the broker was not deployed."
+          exit 1
 
       - name: Checkout repository
         if: env.CAN_DEPLOY == 'true'

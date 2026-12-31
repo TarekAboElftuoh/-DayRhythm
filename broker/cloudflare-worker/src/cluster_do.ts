@@ -5,6 +5,8 @@ export interface Env {
   CLUSTER_DO: DurableObjectNamespace;
   /** Firebase project whose ID tokens are accepted (`[vars]` in wrangler.toml). */
   FIREBASE_PROJECT_ID?: string;
+  /** Optional comma-separated uid list. Empty means every signed-in account of the project. */
+  ALLOWED_UIDS?: string;
 }
 
 export type { ApplyResult };

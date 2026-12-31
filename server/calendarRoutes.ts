@@ -7,17 +7,19 @@ import {
   type CalendarActionProposal,
 } from './config';
 import { fetchMergedCalendarEvents } from './calendarEvents';
-import { requireFirebaseIdTokenHeader } from './security';
-import { registerTasksRoutes } from './routes/tasksRoutes';
+import { createRateLimiter, requireFirebaseIdTokenHeader } from './security';
 import {
   emitUserSync,
   extractGoogleApiErrorStatus,
   requireBearerAuthHeader,
 } from './routes/workspaceShared';
 
-// Google Calendar + Google Tasks HTTP mutations. Gemini proposes, the user confirms, these execute.
+const calendarLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 30, keyPrefix: 'calendar' });
+export const MAX_CALENDAR_ACTIONS = 20;
+
+// Google Calendar HTTP mutations. Gemini proposes, the user confirms, these execute.
 export function registerCalendarRoutes(app: Express): void {
-  app.get('/api/calendar/events', requireFirebaseIdTokenHeader, async (req, res) => {
+  app.get('/api/calendar/events', requireFirebaseIdTokenHeader, calendarLimiter.middleware, async (req, res) => {
     try {
       const authHeader = requireBearerAuthHeader(
         req,
@@ -36,7 +38,7 @@ export function registerCalendarRoutes(app: Express): void {
   });
 
   // 2. Execute user-confirmed Google Calendar mutations via @googleapis/calendar
-  app.post('/api/calendar/execute', requireFirebaseIdTokenHeader, async (req, res) => {
+  app.post('/api/calendar/execute', requireFirebaseIdTokenHeader, calendarLimiter.middleware, async (req, res) => {
     try {
       const authHeader = requireBearerAuthHeader(
         req,
@@ -46,6 +48,10 @@ export function registerCalendarRoutes(app: Express): void {
       if (!authHeader) return;
 
       const { actions } = (req.body ?? {}) as { actions?: CalendarActionProposal[] };
+      if (Array.isArray(actions) && actions.length > MAX_CALENDAR_ACTIONS) {
+        res.status(400).json({ error: 'عدد التعديلات أكبر من المسموح في طلب واحد.' });
+        return;
+      }
       if (!Array.isArray(actions) || actions.length === 0) {
         res.status(400).json({ error: 'لا توجد تعديلات لتنفيذها.' });
         return;
@@ -200,6 +206,4 @@ export function registerCalendarRoutes(app: Express): void {
       res.status(status).json({ error: msg });
     }
   });
-
-  registerTasksRoutes(app);
 }
