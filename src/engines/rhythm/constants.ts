@@ -113,7 +113,7 @@ export function computeScientificHydration(
     profile.dailyWaterTargetMl > 0
   ) {
     const explicitMl = clamp(Math.round(profile.dailyWaterTargetMl), 1000, 8000);
-    const explicitCups = clamp(Math.round(explicitMl / cupMl), 2, 40);
+    const explicitCups = clamp(Math.round(explicitMl / cupMl), 1, 40);
     const targetMl = explicitCups * cupMl;
     return {
       normalTargetMl: targetMl,

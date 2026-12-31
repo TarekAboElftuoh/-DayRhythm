@@ -1,7 +1,8 @@
 /** 30-day courses with missed, late, undone and skipped doses: stock, logs and spacing stay true. */
 import { describe, expect, it } from 'vitest';
-import { applyDose, applyRefill } from '../../../hooks/medications/doseMath';
+import { applyDose, applyRefill, toggleDay } from '../../../hooks/medications/doseMath';
 import { doseEntriesOn, isDoseTakenOn, medDoseKeys } from '../../rhythm/medDayContext';
+import { computeEarliestSafeDoseAtMs } from '../../rhythm/medicationSafety';
 import { computeMedicationDaysLeft } from '../../rhythm/medicationSchedule';
 import { addDaysIso } from '../../hydration/hydrationDays';
 import type { MedicationItem } from '../../../types/dayrhythm';
@@ -67,5 +68,14 @@ describe('medication course simulation', () => {
       }
       expect(Math.abs(left - d), `${times.length} a day on ${days}`).toBeLessThanOrEqual(7);
     }
+  });
+
+  it('filling in yesterday never moves today’s safe time', () => {
+    const today = '2026-04-10';
+    const m = applyDose(med(['08:00', '20:00'], { minimumDoseIntervalMinutes: 480 }),
+      { dateIso: today, todayIso: today, doseKey: '08:00', action: 'take', takenAtMs: atMs(today, '08:00') });
+    const filled = toggleDay(m, { dateIso: '2026-04-09', todayIso: today });
+    expect(doseEntriesOn(filled, '2026-04-09')).toHaveLength(2);
+    expect(computeEarliestSafeDoseAtMs({ med: filled })).toBe(atMs(today, '16:00'));
   });
 });

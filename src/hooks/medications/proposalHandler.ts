@@ -192,6 +192,7 @@ export function useMedicationProposalExecutor(params: {
                 createdDate: todayIso,
                 refillAlertDays:
                   typeof act.refillAlertDays === 'number' ? act.refillAlertDays : 3,
+                ...(act.minimumDoseIntervalMinutes != null ? { minimumDoseIntervalMinutes: act.minimumDoseIntervalMinutes } : {}),
               });
               next = [...next, created];
               results.push({ name: created.name, operation: 'add', status: 'added', id: created.id });

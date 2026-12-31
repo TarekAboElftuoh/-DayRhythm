@@ -108,7 +108,10 @@ export function toggleDay(med: MedicationItem, p: { dateIso: string; todayIso: s
     return manualSkips.reduce((m, doseKey) => applyDose(m, { ...p, doseKey, action: 'undo' }), med);
   }
   const action = complete ? ('undo' as const) : ('take' as const);
-  return keys.reduce((m, doseKey) => applyDose(m, { ...p, doseKey, action }), med);
+  const next = keys.reduce((m, doseKey) => applyDose(m, { ...p, doseKey, action }), med);
+  // Filling in a past day has no known tap time: it must not move today's safe time or cancel its follow-up.
+  return action === 'take' && p.dateIso < p.todayIso && next !== med
+    ? { ...next, doseLedger: med.doseLedger, doseFollowUp: med.doseFollowUp } : next;
 }
 
 /** The dose a key-less tap means: the latest one already due, else the next one. */
