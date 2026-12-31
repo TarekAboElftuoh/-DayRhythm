@@ -90,6 +90,6 @@ dependencies {
 // and activity 1.13+ needs core 1.18+ (PictureInPictureProvider), so activity stays 1.12.x.
 configurations.configureEach {
     resolutionStrategy {
-        force 'androidx.core:core:1.17.0', 'androidx.core:core-ktx:1.17.0'
+        force 'androidx.core:core:1.17.0', 'androidx.core:core-ktx:1.20.0'
     }
 }
