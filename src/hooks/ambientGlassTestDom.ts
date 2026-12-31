@@ -27,6 +27,8 @@ export class MockEl {
   readonly order = ++orderSeq;
   parentElement: MockEl | null = null;
   isConnected = true;
+  height = 120;
+  getBoundingClientRect = () => ({ width: 320, height: this.height });
   classList = { contains: (c: string) => this.classes.has(c) };
   style = {
     setProperty: (k: string, v: string) => { this.styles.set(k, v); },

@@ -118,7 +118,7 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
   const mql = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   if (mql?.matches) return () => {};
 
-  const visibleSizes = new Map<HTMLElement, DOMRectReadOnly>(), observed = new Set<HTMLElement>();
+  const visibleWidths = new Map<HTMLElement, number>(), observed = new Set<HTMLElement>();
   const active = new Map<HTMLElement, () => void>(), cooldownUntil = new WeakMap<HTMLElement, number>();
   let lastPickedEl: HTMLElement | null = null, tickTimer: number | null = null, disposed = false, rescanTimer: number | null = null, rescanRaf: number | null = null, rescanIdle: number | null = null;
 
@@ -136,15 +136,15 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!(entry.target instanceof HTMLElement)) continue;
-      if (entry.isIntersecting && entry.boundingClientRect.width > 0) visibleSizes.set(entry.target, entry.boundingClientRect);
-      else visibleSizes.delete(entry.target);
+      if (entry.isIntersecting && entry.boundingClientRect.width > 0) visibleWidths.set(entry.target, entry.boundingClientRect.width);
+      else visibleWidths.delete(entry.target);
     }
   }, { threshold: 0.22 });
 
   const rescan = () => {
     const next = new Set<HTMLElement>();
     for (const node of document.body.querySelectorAll(AMBIENT_GLASS_SELECTOR)) if (node instanceof HTMLElement) next.add(node);
-    for (const el of observed) if (!next.has(el)) { io.unobserve(el); observed.delete(el); visibleSizes.delete(el); }
+    for (const el of observed) if (!next.has(el)) { io.unobserve(el); observed.delete(el); visibleWidths.delete(el); }
     for (const el of next) if (!observed.has(el)) { observed.add(el); io.observe(el); }
   };
   const cancelPendingRescan = () => {
@@ -175,8 +175,8 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
     if (document.documentElement.classList.contains('theme-sweeping')) { scheduleTick(sampleAmbientDelayMs(rng)); return; }
 
     const candidates: AmbientCandidate[] = [];
-    for (const [el, { width }] of visibleSizes) {
-      if (!el.isConnected) { visibleSizes.delete(el); observed.delete(el); continue; }
+    for (const [el, width] of visibleWidths) {
+      if (!el.isConnected) { visibleWidths.delete(el); observed.delete(el); continue; }
       if (isAmbientGlassEligible(el)) candidates.push({ el, tier: classifyGlassTier(el, width) });
     }
     const now = Date.now();
@@ -185,7 +185,7 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
     if (picked) {
       const docDir: AmbientSweepDir = document.documentElement.getAttribute('dir') === 'rtl' ? 'rtl' : 'ltr';
       const params = samplePassParams(picked.tier, docDir, rng);
-      const { el } = picked, { width, height } = visibleSizes.get(el)!;
+      const { el } = picked, { width, height } = el.getBoundingClientRect(); // now, not at the last scroll: a tab may have resized it
       el.style.setProperty('--dr-amb-dur', `${params.durationMs}ms`);
       el.style.setProperty('--dr-amb-tilt', `${Math.min(params.tiltDeg, maxTiltDeg(width, height))}deg`);
       el.style.setProperty('--dr-amb-gain', String(params.gain));
@@ -223,7 +223,7 @@ export function startAmbientGlassEngine(rng: () => number = Math.random): () => 
     purgeAll();
     cancelPendingRescan();
     io.disconnect(); mo?.disconnect();
-    observed.clear(); visibleSizes.clear();
+    observed.clear(); visibleWidths.clear();
     document.removeEventListener('visibilitychange', onVisibility);
     mql?.removeEventListener?.('change', onMotion);
   };

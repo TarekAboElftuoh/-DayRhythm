@@ -35,7 +35,10 @@ describe('ambient glass engine', () => {
     vi.advanceTimersByTime(1400);
     expect(card.getAttribute('data-ambient-sweep')).toBe('rtl');
     expect(card.style.getPropertyValue('--dr-amb-dur')).toBe('2500ms');
+    expect(card.style.getPropertyValue('--dr-amb-tilt')).toBe('16deg');
 
+    // A tab switch can make a card far taller without a new intersection event.
+    card.height = 1600;
     visibilityState = 'hidden';
     docLs.get('visibilitychange')?.forEach((fn) => fn());
     expect(card.getAttribute('data-ambient-sweep')).toBeNull();
@@ -47,6 +50,7 @@ describe('ambient glass engine', () => {
     expect(card.getAttribute('data-ambient-sweep')).toBeNull();
     vi.advanceTimersByTime(1500);
     expect(card.getAttribute('data-ambient-sweep')).toBe('rtl');
+    expect(card.style.getPropertyValue('--dr-amb-tilt')).toBe('3.2deg');
 
     reduced = true;
     mqlLs.forEach((fn) => fn());
