@@ -12,7 +12,7 @@
   --dr-well: var(--dr-bg-canvas);
   --dr-track: var(--dr-hairline);
   --dr-on-accent: var(--dr-bg-canvas);
-  --backdrop-scrim: rgba(0, 0, 0, 0.82);
+  --backdrop-scrim: rgba(0, 0, 0, 0.6);
   --dr-modal-footer-surface: var(--dr-modal-surface);
   --dr-modal-footer-border: var(--dr-hairline);
   --dr-text-primary: #ffffff;
