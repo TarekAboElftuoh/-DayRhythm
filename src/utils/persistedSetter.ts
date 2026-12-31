@@ -1,4 +1,6 @@
 /** Persist on explicit setter calls only (AGENTS.md #5): mount and re-render never write. */
+import { keepCorruptCopy } from './corruptCopy';
+
 type Update<T> = T | ((prev: T) => T);
 
 const RETRY_DELAYS_MS = [250, 1000, 4000];
@@ -31,7 +33,10 @@ function readRaw(key: string): string | null | undefined {
 
 function attemptWrite(key: string, raw: string, attempt: number): void {
   try {
-    if (localStorage.getItem(key) !== raw) localStorage.setItem(key, raw);
+    if (localStorage.getItem(key) !== raw) {
+      keepCorruptCopy(key);
+      localStorage.setItem(key, raw);
+    }
     markFailed(key, false);
   } catch {
     if (attempt >= RETRY_DELAYS_MS.length) {

@@ -4,6 +4,7 @@
  */
 import type { UserSettingsPayload } from '../services/cloudState/types';
 import { STORAGE_KEY } from '../utils/appHelpers/storage';
+import { hasUnreadableSyncedList } from '../utils/corruptCopy';
 import { isKeyed, mergeWater, OUTBOX_FIELDS, readEntries, sameEntry, writeEntries, type Entries, type OutboxField } from './settingsOutboxFields';
 
 /** `value: null` marks a deleted list item. */
@@ -34,9 +35,11 @@ function save(uid: string, box: Box): void {
 function readBundle(): Entries {
   try { return (JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') ?? {}) as Entries; } catch { return {}; }
 }
-export const hasAppliedLists = (uid: string): boolean => readBundle().listsOwnerUid === uid;
+const ownsLists = (uid: string): boolean => readBundle().listsOwnerUid === uid;
+/** An unreadable list is not an emptied one, so nothing missing from it counts as deleted. */
+export const hasAppliedLists = (uid: string): boolean => ownsLists(uid) && !hasUnreadableSyncedList();
 export function markListsApplied(uid: string): void {
-  if (hasAppliedLists(uid)) return;
+  if (ownsLists(uid)) return;
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...readBundle(), listsOwnerUid: uid })); } catch { /* ignore */ }
 }
 

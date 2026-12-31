@@ -1,3 +1,5 @@
+import { keepCorruptCopy } from '../utils/corruptCopy';
+
 /**
  * Drive backups are read as untrusted JSON. A row without an id cannot be matched or deleted later, and the
  * sanitizers would turn it into a placeholder item (or throw halfway through the restore), so it is dropped.
@@ -22,6 +24,13 @@ export function backupWeek<T>(raw: T[] | undefined): T[] | null {
   return raw.every((day) => isRow(day) && Array.isArray(Reflect.get(day, 'slots'))) ? raw : null;
 }
 
-export function storeQuietly(key: string, value: string): void {
-  try { localStorage.setItem(key, value); } catch { /* ignore */ }
+/** False when nothing was written, so a caller never stamps data that did not land. */
+export function storeQuietly(key: string, value: string): boolean {
+  try {
+    keepCorruptCopy(key);
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
 }

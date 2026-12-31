@@ -1,5 +1,6 @@
 import { DEFAULT_MEDICATIONS, sanitizeMedicationItem } from '../../firebase';
 import type { MedicationItem } from '../../types/dayrhythm';
+import { storedRows } from '../../utils/corruptCopy';
 import { MAX_TOMBSTONES, TOMBSTONE_TTL_MS } from '../../utils/entityTombstones';
 
 export const MEDS_STORAGE_KEY = 'dayrhythm_medications_v1';
@@ -68,7 +69,7 @@ export function loadSavedMedications(): MedicationItem[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed
+        return storedRows(parsed)
           .map((m) => sanitizeMedicationItem(m))
           .filter((m) => !deletedSet.has(m.id));
       }

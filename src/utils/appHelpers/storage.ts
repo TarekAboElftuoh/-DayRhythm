@@ -28,6 +28,8 @@ import { clearGeminiClientCache } from '../../services/api/cache';
 import { AI_CONTEXT_PREFIX, AI_MODE_PREFIX } from '../../ai/memory/accountScope';
 import { CHAT_STORAGE_KEY } from './welcomeMessage';
 import { SCHEMA_VERSION } from '../schemaMigration';
+import { CORRUPT_COPY_PREFIX, storedRows } from '../corruptCopy';
+import { writeStorage } from '../persistedSetter';
 import { filterDeletedHabits, HABITS_DELETED_IDS_STORAGE_KEY, HABITS_UPDATED_AT_STORAGE_KEY } from '../deletedHabits';
 
 export { CHAT_STORAGE_KEY, WELCOME_MESSAGE, loadSavedChats } from './welcomeMessage';
@@ -81,8 +83,8 @@ const PERSONAL_KEYS = [
 
 const PERSONAL_KEY_PREFIXES = [OFFLINE_CAL_PREFIX, OFFLINE_TASKS_PREFIX, OFFLINE_GMAIL_PREFIX, 'dayrhythm_spirc_pending_ops_',
   'dayrhythm_spirc_last_server_seq_', // the rows behind the cursor are wiped, so the next sign-in must replay them
-  AI_CONTEXT_PREFIX, AI_MODE_PREFIX];
-/** Autosave of the core state; keeps `schemaVersion` and any field it doesn't own. */
+  AI_CONTEXT_PREFIX, AI_MODE_PREFIX, CORRUPT_COPY_PREFIX];
+/** Autosave of the core state; keeps `schemaVersion` and any field it doesn't own. A full disk retries. */
 export function saveCoreStateSnapshot(snapshot: Record<string, unknown>): void {
   try {
     let saved: Record<string, unknown> = {};
@@ -91,9 +93,9 @@ export function saveCoreStateSnapshot(snapshot: Record<string, unknown>): void {
     } catch {
       // a corrupted save is simply replaced
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, schemaVersion: SCHEMA_VERSION, ...snapshot }));
+    writeStorage(STORAGE_KEY, JSON.stringify({ ...saved, schemaVersion: SCHEMA_VERSION, ...snapshot }));
   } catch {
-    // ignore storage quota errors
+    // unserializable or unavailable storage
   }
 }
 
@@ -165,7 +167,7 @@ export function loadSavedCreativeActivities(): CreativeActivityItem[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.map((a) => sanitizeCreativeActivityItem(a));
+        return storedRows(parsed).map((a) => sanitizeCreativeActivityItem(a));
       }
     }
   } catch {
@@ -180,7 +182,7 @@ export function loadSavedHabits(): DynamicHabit[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return filterDeletedHabits(parsed.map((h) => sanitizeDynamicHabit(h)));
+        return filterDeletedHabits(storedRows(parsed).map((h) => sanitizeDynamicHabit(h)));
       }
     }
   } catch {
@@ -195,7 +197,7 @@ export function loadSavedMemories(): MemoryItem[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.map((m) => sanitizeMemoryItem(m));
+        return storedRows(parsed).map((m) => sanitizeMemoryItem(m));
       }
     }
   } catch {

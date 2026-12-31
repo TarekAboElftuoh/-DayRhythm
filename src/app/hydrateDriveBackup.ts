@@ -127,8 +127,9 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
       const cleanMeds = medRows.map((m) => sanitizeMedicationItem(m)).filter((m) => !deletedSet.has(m.id));
       ctx.medicationsRef.current = cleanMeds;
       ctx.setMedications(cleanMeds);
-      store(MEDS_STORAGE_KEY, JSON.stringify(cleanMeds));
-      store(MEDS_UPDATED_AT_STORAGE_KEY, String(remoteMedsUpdatedAt || Date.now()));
+      if (store(MEDS_STORAGE_KEY, JSON.stringify(cleanMeds))) {
+        store(MEDS_UPDATED_AT_STORAGE_KEY, String(remoteMedsUpdatedAt || Date.now()));
+      }
     } else if (mergedDeleted.length > 0) {
       ctx.setMedications((prev) => prev.filter((m) => !deletedSet.has(m.id)));
     }
@@ -154,15 +155,14 @@ function applyDriveBackup(backup: FullDayRhythmCloudBackup, ctx: HydrateDriveCtx
     } else {
       const cleanHabits = filterDeletedHabits(habitRows.map((h) => sanitizeDynamicHabit(h)), deletedHabitIds);
       ctx.setHabits(cleanHabits);
-      storeHabitsUpdatedAt(meta.habitsUpdatedAt);
-      try { localStorage.setItem(HABITS_STORAGE_KEY, JSON.stringify(cleanHabits)); } catch { /* ignore */ }
+      if (store(HABITS_STORAGE_KEY, JSON.stringify(cleanHabits))) storeHabitsUpdatedAt(meta.habitsUpdatedAt);
     }
   }
   const memoryRows = backupRows(backup.memories);
   if (memoryRows) {
     const cleanMemories = memoryRows.map((m) => sanitizeMemoryItem(m));
     ctx.setMemories(cleanMemories);
-    try { localStorage.setItem(MEMORIES_STORAGE_KEY, JSON.stringify(cleanMemories)); } catch { /* ignore */ }
+    store(MEMORIES_STORAGE_KEY, JSON.stringify(cleanMemories));
   }
   mergeDayTasksFromBackup(backup.dayTasks, backup.dayTaskLists);
   // Device-only: filled once, never overridden.
