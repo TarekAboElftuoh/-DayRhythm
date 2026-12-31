@@ -9,6 +9,7 @@ import { useBatteryTelemetryEffect, type UseBatteryTelemetryEffectParams } from 
 import { useFocusAutoStart, type UseFocusAutoStartParams } from './useFocusAutoStart';
 import { useNativeLiveStatusEffect, type UseNativeLiveStatusEffectParams } from './useNativeLiveStatusEffect';
 import { useRemindersEffect, type UseRemindersEffectParams } from './useRemindersEffect';
+import { nightsAround } from '../engines/rhythm/sleepHabitWindow';
 import { useScreenShieldSyncEffect } from './useScreenShieldSyncEffect';
 import { useSunlightEffects, type UseSunlightEffectsParams } from './useSunlightEffects';
 import { useWidgetBridgeEffect, type UseWidgetBridgeEffectParams } from './useWidgetBridgeEffect';
@@ -50,9 +51,10 @@ const MinuteEffects: React.FC<{ input: MinuteEffectsInput; nowTickMin: number }>
   useAndroidQuickActionsEffect({ ...quickActions, nextMedicationQuick });
   useNativeLiveStatusEffect({ ...input.liveStatus, capsuleTimerState });
   useAlarmSchedulerEffect({ ...alarms, sunlightSessions });
+  const nights = useMemo(() => nightsAround(alarms.dailyRhythmPlan), [alarms.dailyRhythmPlan]);
   useScreenShieldSyncEffect({
     bedtimeMin: alarms.dailyRhythmPlan.bedtimeMin, wakeMin: alarms.dailyRhythmPlan.wakeMin,
-    activeTimeZone: alarms.activeTimeZone, nowTickMin,
+    activeTimeZone: alarms.activeTimeZone, nowTickMin, nights,
   });
   useWidgetBridgeEffect({ ...input.widget, capsuleTimerState, nowTickMin });
   return null;

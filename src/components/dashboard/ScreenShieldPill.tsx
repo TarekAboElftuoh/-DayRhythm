@@ -17,12 +17,14 @@ export const ScreenShieldPill: React.FC<{
   bedtimeMin: number;
   wakeMin: number;
   timeZone: string;
-}> = ({ bedtimeMin, wakeMin, timeZone }) => {
+  nights?: ReadonlyArray<readonly [number, number]>;
+}> = ({ bedtimeMin, wakeMin, timeZone, nights }) => {
   const tr = useTr();
   const { prefs, state, snoozeOneHour, clearSnooze } = useScreenShield({
     bedtimeMin,
     wakeMin,
     timeZone,
+    nights,
   });
 
   if (!prefs.enabled || !state.isShieldWindow) return null;

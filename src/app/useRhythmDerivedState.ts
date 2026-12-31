@@ -142,9 +142,9 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const sleepContext = useMemo(
     () => sleepContextFor({
       location: activeLocation, todayIso: todayCairoIso, timeZone: activeTimeZone,
-      adhanLeadMinutes: p.lifeProfile.adhanLeadMinutes, calendarEvents,
+      adhanLeadMinutes: p.lifeProfile.adhanLeadMinutes, calendarEvents, travelState: p.travelState,
     }),
-    [activeLocation, todayCairoIso, activeTimeZone, p.lifeProfile.adhanLeadMinutes, calendarEvents]
+    [activeLocation, todayCairoIso, activeTimeZone, p.lifeProfile.adhanLeadMinutes, calendarEvents, p.travelState]
   );
 
   const dailyRhythmPlan = useMemo(

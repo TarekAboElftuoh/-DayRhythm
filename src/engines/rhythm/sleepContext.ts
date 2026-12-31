@@ -5,6 +5,7 @@ import { calculateEgyptianPrayerTimes } from '../prayerEngine';
 import { sunGateFrom, type SunGate } from './sleepSolver/buildDayAnchors';
 import { calendarHardBlocks, calendarTailBlocks, type TimedEvent } from '../sunlight/calendarHardBlocks';
 import { readStoredSunlight } from '../sunlight/sunlightStore';
+import { isTravelActiveOn } from '../schedule/travelPause';
 import { localNoon } from '../prayer/localNoon';
 
 /** The sun sessions to leave room for; none while travel defers sunlight. */
@@ -25,7 +26,9 @@ export function sleepContextFor(input: {
   const isoAt = (days: number) => new Date(noon + days * 86_400_000).toISOString().slice(0, 10);
   const prayersOn = (days: number) =>
     calculateEgyptianPrayerTimes(input.location, localNoon(isoAt(days), input.location.timeZone), input.adhanLeadMinutes);
-  const events = input.calendarEvents ?? [];
+  // Events put off by a trip no longer shape the night, same as in tomorrow's preview.
+  const paused = isTravelActiveOn(input.travelState, input.todayIso) && input.travelState?.deferredCategories?.includes('calendar');
+  const events = paused ? [] : input.calendarEvents ?? [];
   const yesterdayIso = isoAt(-1);
   const tomorrowIso = isoAt(1);
   return {

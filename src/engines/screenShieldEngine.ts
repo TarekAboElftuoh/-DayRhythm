@@ -92,17 +92,20 @@ export function buildScreenShieldStages(params: {
   wakeMin: number;
   timeZone: string;
   nowMs?: number;
+  /** Each night by its own [bed, wake] on today's axis; without them one pair stands for all. */
+  nights?: ReadonlyArray<readonly [number, number]>;
 }): ScreenShieldStagePayload[] {
   const nowMs = params.nowMs ?? trueNowMs();
   const durationMin = (params.wakeMin - params.bedtimeMin + 1440) % 1440;
-  if (durationMin <= 0 || durationMin >= 900) return [];
+  const nights = params.nights ?? (durationMin <= 0 || durationMin >= 900 ? [] : [-1, 0, 1].map((day) => {
+    const bed = params.bedtimeMin + day * 1440;
+    return [bed, bed + durationMin] as const;
+  }));
 
   const todayIso = getDateIsoInTimeZone(params.timeZone, new Date(nowMs));
   const at = (min: number) => zonedMinuteToEpochMs(todayIso, min, params.timeZone);
 
-  for (const day of [-1, 0, 1]) {
-    const bedStartMin = params.bedtimeMin + day * 1440;
-    const wakeStartMin = bedStartMin + durationMin;
+  for (const [bedStartMin, wakeStartMin] of nights) {
     const wakeEpochMs = at(wakeStartMin);
     if (wakeEpochMs <= nowMs) continue;
 
@@ -132,7 +135,7 @@ export function buildScreenShieldStages(params: {
 
 export function buildScreenShieldSyncPayload(
   prefs: ScreenShieldPrefs,
-  params: { bedtimeMin: number; wakeMin: number; timeZone: string; nowMs?: number }
+  params: Parameters<typeof buildScreenShieldStages>[0]
 ): ScreenShieldSyncPayload {
   const nowMs = params.nowMs ?? trueNowMs();
   const activeSnooze = prefs.snoozeUntilEpochMs > nowMs ? prefs.snoozeUntilEpochMs : 0;

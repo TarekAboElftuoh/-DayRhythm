@@ -27,6 +27,8 @@ export function useScreenShield(params: {
   wakeMin: number;
   timeZone: string;
   nowTickMin?: number;
+  /** Real nights of the plan, for whoever has it (see `nightsAround`). */
+  nights?: ReadonlyArray<readonly [number, number]>;
 }): UseScreenShieldResult {
   const [prefs, setPrefs] = useState<ScreenShieldPrefs>(() => readScreenShieldPrefs());
   const [minutePulse, setMinutePulse] = useState(0);
@@ -71,8 +73,9 @@ export function useScreenShield(params: {
         wakeMin: params.wakeMin,
         timeZone: params.timeZone,
         nowMs,
+        nights: params.nights,
       }),
-    [prefs, params.bedtimeMin, params.wakeMin, params.timeZone, nowMs]
+    [prefs, params.bedtimeMin, params.wakeMin, params.timeZone, params.nights, nowMs]
   );
 
   const state = useMemo(() => getActiveScreenShieldState(payload, nowMs), [payload, nowMs]);

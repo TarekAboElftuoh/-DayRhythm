@@ -35,12 +35,14 @@ export function useScreenShieldSyncEffect(params: {
   wakeMin: number;
   activeTimeZone: string;
   nowTickMin: number;
+  nights?: ReadonlyArray<readonly [number, number]>;
 }): void {
   const { payload } = useScreenShield({
     bedtimeMin: params.bedtimeMin,
     wakeMin: params.wakeMin,
     timeZone: params.activeTimeZone,
     nowTickMin: params.nowTickMin,
+    nights: params.nights,
   });
   const lastPushedJsonRef = useRef('');
   const [resumeEpoch, setResumeEpoch] = useState(0);

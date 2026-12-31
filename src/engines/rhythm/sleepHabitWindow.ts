@@ -36,6 +36,16 @@ export function bedtimesFrom(p: Night & Pick<DailyRhythmPlan, 'dayStartMin'>): n
   ];
 }
 
+/** Last night, tonight and an estimate of tomorrow night as [bed, wake] on today's axis. Skipped nights are left out. */
+export function nightsAround(p: DailyRhythmPlan): Array<[number, number]> {
+  const tonight = absoluteBedtime(p);
+  const wake = DAY + p.wakeMin;
+  const nights: Array<[number, number]> = [
+    [(p.previousBedtimeAbsMin ?? tonight) - DAY, dayDawnMin(p)], [tonight, wake], [tonight + DAY, wake + DAY],
+  ];
+  return nights.filter(([bed, up]) => up > bed && up - bed < 900);
+}
+
 /** Today's two sleep slices: this morning's tail and tonight's start. `plan.wakeMin` belongs to tomorrow. */
 export interface SleepNight {
   morningStartMin: number;

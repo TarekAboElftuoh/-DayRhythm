@@ -8,7 +8,9 @@ import { buildSleepSilenceWindows } from '../../../app/exactAlarms/prayerSilence
 import { checkSleepReminder } from '../../../app/reminderCheckers/sleepSuhoorCheckers';
 import { sanitizeLifeProfile, sanitizeTravelState } from '../../../app/sanitizers';
 import { addDaysToIso } from '../../rhythm/dayContext';
-import { sleepNightOf } from '../../rhythm/sleepHabitWindow';
+import { sleepContextFor } from '../../rhythm/sleepContext';
+import { nightsAround, sleepNightOf } from '../../rhythm/sleepHabitWindow';
+import { buildScreenShieldSyncPayload, getActiveScreenShieldState } from '../../screenShieldEngine';
 import { buildTomorrowTimeline } from '../../rhythm/tomorrowTimeline';
 import { zonedMinuteToEpochMs } from '../../rhythm/zonedAlarmTime';
 import { liveDay } from './live.test-helpers';
@@ -94,6 +96,37 @@ describe('charge alarm silence', () => {
         }
       }
     }
+  });
+});
+
+describe('evening dimming', () => {
+  it('follows the night being slept, not the next one', () => {
+    const profile = profileIn(lateShift);
+    for (let i = 0; i < 9; i++) {
+      const iso = addDaysToIso('2026-01-03', i);
+      const { plan } = liveDay({ iso, location: cairo, timeZone: TZ, profile });
+      const night = sleepNightOf(plan);
+      const stageAt = (min: number) => {
+        const nowMs = zonedMinuteToEpochMs(iso, min, TZ);
+        const payload = buildScreenShieldSyncPayload({ enabled: true, pcGrayscale: false, snoozeUntilEpochMs: 0 }, {
+          bedtimeMin: plan.bedtimeMin, wakeMin: plan.wakeMin, timeZone: TZ, nowMs, nights: nightsAround(plan),
+        });
+        return getActiveScreenShieldState(payload, nowMs).activeStage;
+      };
+      if (night.morningStartMin < night.dawnMin) expect([stageAt(night.morningStartMin + 1), stageAt(night.dawnMin - 1)], iso).toEqual([3, 3]);
+      expect(stageAt(night.dawnMin + 1), iso).toBe(0);
+      if (night.tonightMin < 1460) expect(stageAt(night.tonightMin - 20), iso).toBe(3);
+    }
+  });
+});
+
+describe('a trip with the calendar paused', () => {
+  it('plans tonight and tomorrow without the paused events', () => {
+    const travelState = sanitizeTravelState({ active: true, location: cairo, deferredCategories: ['calendar'] } as Partial<TravelState>);
+    const calendarEvents = [eventOn('2026-01-10', TZ, 'late', 1260, 200)];
+    const busy = (state?: TravelState) => sleepContextFor({ location: cairo, todayIso: '2026-01-10', timeZone: TZ, adhanLeadMinutes: 0, calendarEvents, travelState: state });
+    expect(busy(travelState).extraBusy).toEqual([]);
+    expect(busy().extraBusy).toHaveLength(1);
   });
 });
 

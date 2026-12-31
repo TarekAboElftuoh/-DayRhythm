@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Thermometer } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 import { ChargingStatusCard, shouldShowChargingCard } from './ChargingStatusCard';
 import { NoticeBanner } from '../ui/NoticeBanner';
 import { ScreenShieldPill } from './ScreenShieldPill';
 import { useTr } from '../../engines/i18nLive';
+import { nightsAround } from '../../engines/rhythm/sleepHabitWindow';
 
 export { ChargingStatusCard, shouldShowChargingCard };
 
@@ -16,6 +17,7 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
     dailyRhythmPlan, activeTimeZone,
   } = d;
   const isChargingVisible = shouldShowChargingCard(phoneBattery, phoneChargeLimitPct);
+  const nights = useMemo(() => nightsAround(dailyRhythmPlan), [dailyRhythmPlan]);
   const temperatureC = phoneBattery?.temperatureC;
   const thermalGuard =
     Boolean(phoneBattery?.thermalGuard) || (typeof temperatureC === 'number' && temperatureC > 41);
@@ -26,6 +28,7 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
         bedtimeMin={dailyRhythmPlan.bedtimeMin}
         wakeMin={dailyRhythmPlan.wakeMin}
         timeZone={activeTimeZone}
+        nights={nights}
       />
 
       <NoticeBanner tone="info" show={!isChargingVisible && thermalGuard} className="flex items-center justify-between gap-3">
