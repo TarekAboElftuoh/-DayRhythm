@@ -86,6 +86,16 @@ export function nextOccurrenceIso(rec: TaskRecurrence, baseIso: string, complete
   return next;
 }
 
+/** A weekly or monthly rule with no stored day takes it from the current date; pin it before that date moves. */
+export function pinSeriesDay(t: DayTask): DayTask {
+  const rec = t.recurrence;
+  const anchor = t.dueDate ?? t.scheduledDate;
+  if (!rec || !anchor || rec.basis === 'completion') return t;
+  if (rec.freq === 'weekly' && !rec.byWeekday?.length) return { ...t, recurrence: { ...rec, byWeekday: [weekdayOfIso(anchor)] } };
+  if (rec.freq === 'monthly' && !rec.byMonthDay) return { ...t, recurrence: { ...rec, byMonthDay: Number(anchor.slice(8, 10)) } };
+  return t;
+}
+
 /**
  * Spawn the next instance of a completed recurring task.
  * Checks ALL rows (including tombstones) so deleting the next instance prevents resurrection;
@@ -110,6 +120,8 @@ export function spawnNextInstance(
   // Must be newer than the tombstone it replaces (a tie goes to the delete).
   const stamp = withdrawn ? Math.max(now, withdrawn.updatedAtMs + 1) : now;
 
+  const rule = pinSeriesDay(done).recurrence ?? done.recurrence;
+
   const next: DayTask = {
     id,
     title: done.title,
@@ -118,8 +130,8 @@ export function spawnNextInstance(
     priority: done.priority,
     subtasks: done.subtasks.map((s) => ({ id: s.id, title: s.title, done: false })),
     recurrence: {
-      ...done.recurrence,
-      ...(done.recurrence.byWeekday ? { byWeekday: [...done.recurrence.byWeekday] } : {}),
+      ...rule,
+      ...(rule.byWeekday ? { byWeekday: [...rule.byWeekday] } : {}),
     },
     seriesId,
     seq: doneSeq + 1,
@@ -134,6 +146,8 @@ export function spawnNextInstance(
   if (scheduledTime) next.scheduledTime = scheduledTime;
   if (prayerAnchor) next.prayerAnchor = { ...prayerAnchor };
   if (done.notes) next.notes = done.notes;
+  if (done.dueTime) next.dueTime = done.dueTime;
+  if (done.allowOverlap) next.allowOverlap = true;
   if (done.gridVisibility) next.gridVisibility = done.gridVisibility;
   return next;
 }
