@@ -33,7 +33,7 @@ export const MedPillButton: React.FC<{ blockId: string; label: string }> = ({ bl
 export const MedPillGlyph: React.FC<{ med: TimelineMedSlot }> = ({ med }) => {
   const taken = med.doses.every((dose) => dose.taken);
   const Icon = taken ? CircleCheck : Circle;
-  return <Icon strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${taken ? 'text-[var(--dr-success)]' : 'text-[var(--text-muted)]'}`} aria-hidden="true" />;
+  return <Icon strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${taken ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`} aria-hidden="true" />;
 };
 
 /** One button per dose of a medication row; doses sharing the row are logged one by one. */
@@ -53,7 +53,7 @@ export const MedDoseButtons: React.FC<{ med: TimelineMedSlot; title: string }> =
             // Keep the host card from starting a drag or opening its editor.
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onToggle?.(med.id, dose.key); }}
-            className={`dr-press flex min-h-11 min-w-11 items-center justify-center rounded-full transition-colors ${dose.taken ? 'text-[var(--dr-success)]' : 'text-[var(--text-muted)]'} ${
+            className={`dr-press flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors ${dose.taken ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'} ${
               onToggle ? 'pointer-events-auto cursor-pointer hover:text-[var(--dr-aqua)]' : ''
             }`}
           >

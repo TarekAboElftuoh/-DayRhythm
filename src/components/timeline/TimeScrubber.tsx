@@ -13,6 +13,7 @@ export const DUR_MIN = 5;
 export const DUR_MAX = 480;
 
 const PX_PER_MIN = 3; // scrubber ruler scale
+const LABEL_PX = 62; // an hour label with its gap
 const SCRUB_SPRING = { type: 'spring' as const, stiffness: 420, damping: 42, mass: 0.8 };
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
@@ -188,18 +189,22 @@ export const TimeScrubber = React.memo(function TimeScrubber({
         <div
           className="absolute inset-x-0 bottom-0 h-3"
           style={{
-            backgroundImage: 'linear-gradient(to right, var(--dr-tick, rgba(255,255,255,0.28)) 1px, transparent 1px)',
+            backgroundImage: 'linear-gradient(to right, color-mix(in srgb, var(--text-primary) 28%, transparent) 1px, transparent 1px)',
             backgroundSize: `${STEP * PX_PER_MIN}px 100%`,
           }}
         />
-        {HOURS.map((h) => (
+        {HOURS.map((h) => {
+          // An hour close to the right edge puts its label before the line, so it is never cut.
+          const room = vw / 2 - (h * 60 - startMin) * PX_PER_MIN;
+          return (
           <div key={h} className="absolute top-0 bottom-0" style={{ left: h * 60 * PX_PER_MIN }}>
             <div className="absolute top-0 bottom-0 w-px bg-ink/45" />
-            <span className="absolute top-1 left-1 whitespace-nowrap dr-phone-meta text-xs font-mono-tabular text-[var(--text-muted)]">
+            <span className={`absolute top-1 ${room >= 0 && room < LABEL_PX ? 'right-1' : 'left-1'} whitespace-nowrap dr-phone-meta text-xs font-mono-tabular text-[var(--text-muted)]`}>
               <TimeText value={formatTime24To12h(`${String(h).padStart(2, '0')}:00`, 'ar')} />
             </span>
           </div>
-        ))}
+          );
+        })}
       </m.div>
 
       {/* fixed centre needle: amber while the selected start sits in a conflict */}

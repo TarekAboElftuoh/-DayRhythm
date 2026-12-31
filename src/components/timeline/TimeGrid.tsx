@@ -151,7 +151,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
       />
 
       {/* A pill in the last minutes hangs below the last line: leave it room. */}
-      <div className="relative flex gap-2 px-2 pt-3 pb-6">
+      <div className={`relative flex gap-2 px-2 pb-6 ${focusRange !== null ? 'pt-16' : 'pt-3'}`}>
         <TimeGridRuler
           yMap={yMap} gridHeightPx={gridHeightPx} language={language} focusRange={focusRange}
           ticksVisible={ticksVisible} activeTicks={activeTicks} nowTopPx={nowTopPx} clampedNow={clampedNow}

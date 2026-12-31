@@ -53,11 +53,11 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, panel, onTogg
   };
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2 min-h-[44px] pb-2 border-b border-[var(--border-subtle)] sun:border-hairline">
+    <header className="flex flex-wrap items-center justify-between gap-2 min-h-[44px]">
       {splitOpen ? (
         <h2 className="dr-phone-title text-lg font-bold text-ink">الجدول والمهام</h2>
       ) : (
-        <div role="tablist" aria-label="الجدول والمهام" className="inline-flex items-center rounded-xl bg-well">
+        <div role="tablist" aria-label="الجدول والمهام" className="inline-flex items-center rounded-xl border border-hairline bg-well">
           {tab('schedule', 'الجدول')}
           {tab('tasks', 'المهام')}
         </div>

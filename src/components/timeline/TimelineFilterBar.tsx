@@ -1,4 +1,5 @@
 import React from 'react';
+import { CHOICE_OFF, CHOICE_ON } from '../ui/choiceStyles';
 import { glassSurface } from '../ui/sheetTokens';
 import { FastForward, Layers } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
@@ -19,7 +20,7 @@ export interface TimelineFilterBarProps {
   onOpenCascade?: () => void;
 }
 
-const toolbarButton = 'dr-press glass-pill inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 dr-phone-meta text-xs cursor-pointer sm:gap-2 sm:px-3 sm:py-1';
+const toolbarButton = 'dr-press inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 dr-phone-meta text-xs cursor-pointer sm:gap-2 sm:px-3 sm:py-1';
 
 export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
   listOnly, embedded, viewMode, language, onViewModeChange,
@@ -33,7 +34,7 @@ export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
         type="button"
         onClick={onOpenCascade}
         aria-label="إزاحة المواعيد المرنة"
-        className={`${toolbarButton} font-semibold text-[var(--dr-aqua)]`}
+        className={`${toolbarButton} ${CHOICE_OFF}`}
       >
         <FastForward strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         <span>إزاحة</span>
@@ -44,7 +45,7 @@ export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
       aria-label={language === 'ar' ? 'مواعيد النظام' : 'System items'}
       aria-pressed={showBackgroundEvents}
       onClick={onToggleBackground}
-      className={`${toolbarButton} font-medium ${showBackgroundEvents ? 'text-[var(--dr-aqua)]' : ''}`}
+      className={`${toolbarButton} ${showBackgroundEvents ? `border ${CHOICE_ON}` : CHOICE_OFF}`}
     >
       <Layers strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
       <span className="hidden sm:inline">{language === 'ar' ? 'مواعيد النظام' : 'System items'}</span>

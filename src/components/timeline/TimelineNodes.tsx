@@ -3,7 +3,7 @@ import { glassSurface } from '../ui/sheetTokens';
 import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
-import { CircleDot, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { CircleCheck, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
@@ -29,24 +29,18 @@ const PlacedRow = React.memo<{
 }>(({ item, language, isNow, onToggleMovable, onRestore, onDelete, onEdit }) => {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const canDelete = !!onDelete && item.kind === 'event' && !!item.scheduleBlockId;
-  const mark = KIND_MARKS[item.kind];
   return (
     <div className="relative flex items-stretch gap-3">
       <span
         aria-hidden="true"
-        className={`relative z-10 mt-4 -ms-[14px] sm:-ms-[16px] h-2.5 w-2.5 rounded-full border shrink-0 transition-colors ${
-          item.completed
-            ? 'bg-[var(--dr-success)] border-[var(--dr-success)]'
-            : isNow
-              ? 'bg-[var(--dr-aqua)] border-[var(--dr-aqua)]'
-              : 'bg-[var(--bg-canvas)] border-hairline'
+        className={`relative z-10 self-center -ms-[14px] sm:-ms-[16px] h-2.5 w-2.5 rounded-full border-2 shrink-0 border-[var(--dr-aqua)] bg-[var(--dr-aqua)] transition-opacity ${
+          item.completed ? 'opacity-50' : ''
         }`}
       />
 
       <div
-        className={`relative isolate min-w-0 flex-1 rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 ${onRestore ? 'max-sm:flex-wrap' : ''} ${glassSurface}`}
+        className={`relative isolate min-w-0 flex-1 min-h-16 rounded-2xl border px-3 py-2 flex items-center justify-between gap-2 ${onRestore ? 'max-sm:flex-wrap' : ''} ${item.kind === 'habit' ? 'dr-fill-habit border-[var(--dr-aqua-secondary)]/30' : glassSurface}`}
       >
-        <span aria-hidden="true" style={mark.barStyle} className={`pointer-events-none absolute inset-y-2 start-1 w-[3px] rounded-full ${mark.barClass}`} />
         {isNow && (
           // glides to the next row when "now" advances; no blur on scrolling rows
           <m.div layoutId="timeline-now-highlight" transition={SPRING_SNAPPY} className="absolute -inset-px -z-10 rounded-2xl glass-pill-active pointer-events-none" />
@@ -60,35 +54,35 @@ const PlacedRow = React.memo<{
             className="-ms-1 shrink-0 min-h-[44px]! min-w-[44px]!"
           >
             {item.completed ? (
-              <CircleDot strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-success)]" />
+              <CircleCheck strokeWidth={1.75} className="w-5 h-5 text-[var(--dr-aqua)]" />
             ) : (
               <Circle strokeWidth={1.75} className="w-5 h-5" />
             )}
           </GlassButton>}
 
-          {ownEmoji(item.emoji) && <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />}
+          {ownEmoji(item.emoji) && <FluentEmoji emoji={item.emoji} size={20} className="shrink-0" />}
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span
-                className={`dr-phone-body text-sm font-semibold break-words ${
+                className={`text-[15px] leading-6 font-bold break-words ${
                   item.completed ? 'line-through text-[var(--text-muted)]' : 'text-ink'
                 }`}
               >
                 <bdi>{item.title}</bdi>
               </span>
               {isNow && (
-                <span className="dr-phone-meta text-xs font-bold text-[var(--dr-success)]">· الآن</span>
+                <span className="dr-phone-meta text-xs font-bold! text-[var(--dr-ink-on-wash)]">· الآن</span>
               )}
             </div>
-            <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)] mt-0.5 flex items-center gap-x-2.5 gap-y-1 flex-wrap">
-              <mark.Icon strokeWidth={1.75} role="img" aria-label={mark.labelAr} className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
-              <span className="text-[var(--dr-aqua)]/90">
+            <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--dr-ink-soft)] flex items-center gap-x-1.5 flex-wrap">
+              <span className="sr-only">{KIND_MARKS[item.kind].labelAr}</span>
+              <span className="font-medium text-[var(--dr-ink-on-wash)]">
                 {item.habit?.reminderOnly ? <>تذكير · <TimeText value={formatMinutes12h(item.startMin, language)} /></> : (
                   <><TimeRange from={formatMinutes12h(item.startMin, language)} to={formatMinutes12h(item.endMin, language)} /></>
                 )}
               </span>
-              {!item.habit?.reminderOnly && <span className="text-[var(--text-muted)]">{formatDurationAr(item.durationMin)}</span>}
+              {!item.habit?.reminderOnly && <><span aria-hidden="true">·</span><span>{formatDurationAr(item.durationMin)}</span></>}
             </div>
           </div>
         </div>
@@ -159,7 +153,7 @@ const PlacedRow = React.memo<{
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`فتح ${item.title} في Google Calendar`}
-            className="min-h-[44px] min-w-[44px] -me-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-success)] hover:bg-[var(--dr-aqua)]/[0.06] sun:hover:bg-[var(--sun-hover)] transition-colors shrink-0"
+            className="min-h-[44px] min-w-[44px] -me-1 flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--dr-ink-on-wash)] hover:bg-[var(--dr-aqua)]/[0.06] sun:hover:bg-[var(--sun-hover)] transition-colors shrink-0"
             title="فتح في Google Calendar"
           >
             <ExternalLink strokeWidth={1.75} className="w-4 h-4" />
@@ -183,7 +177,7 @@ export const TimelineNodes: React.FC<{
   <div className="relative ps-4 sm:ps-5 space-y-2.5">
     <div
       aria-hidden="true"
-      className="absolute start-[7px] sm:start-[9px] top-3 bottom-3 w-px bg-[var(--border-subtle)]"
+      className="absolute start-[7px] sm:start-[9px] top-8 bottom-8 w-px bg-hairline"
     />
 
     <AnimatePresence initial={false}>

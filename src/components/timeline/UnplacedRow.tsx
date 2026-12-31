@@ -162,9 +162,9 @@ export const UnplacedRow: React.FC<{
           )}
           {ownEmoji(item.emoji) && <FluentEmoji emoji={item.emoji} size={16} className="mt-0.5 shrink-0" />}
           <div className="min-w-0 space-y-0.5">
-            <div className="dr-phone-body font-semibold text-ink text-xs line-clamp-2 break-words"><bdi>{item.title}</bdi></div>
-            {reason !== PLAIN_REASON && <div className="dr-phone-meta text-xs text-amber-300 sun:text-amber-800">{reason}</div>}
-            <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)]">
+            <div className="dr-phone-body font-semibold! text-ink text-[15px] line-clamp-2 break-words"><bdi>{item.title}</bdi></div>
+            <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--dr-ink-soft)]">
+              {reason !== PLAIN_REASON && <><span className="font-medium text-[var(--dr-warning-ink)]">{reason.replace(' — ', '، ')}</span>{' · '}</>}
               {slot ? <>المقترح <TimeText className="font-medium text-[var(--dr-aqua)]" value={formatMinutes12h(slot.startMin, language)} /></> : 'لا وقت متاح اليوم'}
             </div>
           </div>
@@ -175,7 +175,7 @@ export const UnplacedRow: React.FC<{
         {autoLocked ? (postponeLocked ? editButton('flex-1') : postponeButton('flex-1')) : (
           <GlassButton
             size="sm" onClick={() => openPane('auto')} disabled={isSyncingAutoPlace}
-            aria-pressed={pane === 'auto'} className="flex-1 font-semibold text-[var(--dr-aqua)]"
+            aria-pressed={pane === 'auto'} className="flex-1 font-semibold! text-[var(--dr-ink-on-wash)]!"
           >
             <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
             <span>جدولة</span>
@@ -209,7 +209,7 @@ export const UnplacedRow: React.FC<{
             key={pane ?? 'none'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18, ease: 'easeOut' }} className="overflow-hidden"
           >
-            <div className="rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] px-3.5 py-3">{paneBody}</div>
+            <div className="rounded-xl border border-hairline bg-well px-3.5 py-3">{paneBody}</div>
           </m.div>
         )}
       </AnimatePresence>

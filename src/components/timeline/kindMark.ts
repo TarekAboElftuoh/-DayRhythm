@@ -29,7 +29,7 @@ export const ownEmoji = (emoji?: string): string | undefined => (emoji && emoji 
 export interface KindSurface {
   bgClass: string;
   borderClass: string;
-  /** Start bar on the grid card; tasks have none, their checkbox glyph marks them. */
+  /** Start bar on the grid card: aqua for events and habits, neutral for tasks. */
   bar?: { className: string; style?: CSSProperties };
 }
 
@@ -49,6 +49,7 @@ export const KIND_SURFACE: Record<Kind, KindSurface> = {
   task: {
     bgClass: 'dr-fill-task',
     borderClass: 'border-ink/20',
+    bar: { className: 'text-ink/40 bg-current' },
   },
 };
 

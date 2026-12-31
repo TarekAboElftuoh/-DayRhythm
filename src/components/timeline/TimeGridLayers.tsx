@@ -90,7 +90,7 @@ export const TimeGridRuler = React.memo(function TimeGridRuler({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 z-[38] flex -translate-y-1/2 items-center justify-center sm:px-0.5"
         >
-          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1 py-0.5 font-mono-tabular font-digits dr-phone-micro dr-grid-time text-[11px] font-bold leading-4 text-on-accent">
+          <span className="whitespace-nowrap rounded-full bg-[var(--dr-aqua)] px-1.5 py-px font-mono-tabular font-digits dr-phone-micro dr-grid-time text-[11px] font-bold leading-4 text-on-accent">
             <TimeText value={formatMinutes12h(clampedNow, language)} />
           </span>
         </div>
@@ -167,8 +167,8 @@ export const TimeGridNowLine = React.memo(function TimeGridNowLine({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 z-[38] flex -translate-y-1/2 items-center"
       >
-        <span className="h-2.5 w-2.5 -ms-[5px] shrink-0 rounded-full bg-[var(--dr-aqua)]" />
-        <div className="h-[1.5px] flex-1 bg-[var(--dr-aqua)]/80" />
+        {/* Reaches under the time pill, so the two read as one mark. */}
+        <div className="-ms-3 h-0.5 flex-1 rounded-full bg-gradient-to-l from-[var(--dr-aqua)] from-60% to-[var(--dr-aqua)]/25" />
       </div>
     </>
   );

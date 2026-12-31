@@ -11,7 +11,7 @@ function itemCount(count: number) {
 export function NoSuggestedTimeNote({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <p className="mt-2 dr-phone-meta text-xs text-[var(--text-muted)]">
+    <p className="pb-2 pt-1 dr-phone-meta text-xs text-[var(--text-muted)]">
       {count === 1 ? 'عنصر واحد بلا وقت مقترح. اختر له وقتًا يدويًا.' : <>بلا وقت مقترح · {itemCount(count)}. اختر وقتًا لكل عنصر يدويًا.</>}
     </p>
   );
@@ -37,23 +37,22 @@ export function UnplacedTraySummary({
         aria-expanded={expanded}
         aria-controls={listId}
         onClick={onToggle}
-        className="dr-press flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center gap-2 rounded-xl text-start dr-phone-meta text-xs font-medium text-ink focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] sm:text-sm"
+        className="dr-press flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center gap-2 rounded-xl pe-2 text-start text-sm font-semibold text-ink focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]"
       >
         <span className="flex-1">بانتظار الجدولة · {itemCount(totalCount)}</span>
-        <ChevronDown aria-hidden="true" className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} />
+        <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-[var(--text-muted)] transition-transform motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} />
       </button>
       {placeableCount > 0 && onOpenAutoPlaceSheet && (
         <GlassButton
-          variant="primary"
           size="sm"
           onClick={onOpenAutoPlaceSheet}
           disabled={isSyncingAutoPlace}
-          className="shrink-0 whitespace-nowrap"
+          className="shrink-0 whitespace-nowrap font-semibold! text-[var(--dr-ink-on-wash)]!"
         >
           توزيع الكل
           {/* The title already counts them all. */}
           {placeableCount !== totalCount && (
-            <span className="rounded-full bg-current/10 px-1 tabular-nums">
+            <span className="tabular-nums">
               <bdi dir="ltr">{placeableCount}</bdi>
             </span>
           )}

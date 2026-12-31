@@ -21,9 +21,7 @@ export function TimeBlockMeta({ item, language, compact, micro }: MetaProps) {
             : <TimeText value={formatMinutes12h(item.startMin, language)} />}
         </span>
       )}
-      <span className={`hidden @[160px]:inline shrink-0 rounded-full border border-[var(--border-locked)] dr-phone-micro font-mono-tabular font-digits font-semibold text-[var(--text-muted)] ${
-        micro ? 'px-1 text-[11px] leading-4' : 'px-2 text-[11px] leading-4'
-      }`}>
+      <span className={`hidden @[160px]:inline shrink-0 font-mono-tabular font-digits text-[11px] font-semibold leading-4 text-[var(--dr-ink-soft)] ${micro ? '' : 'pe-1'}`}>
         {item.durationMin > 0 ? formatDurationAr(item.durationMin) : (language === 'ar' ? 'موعد' : <bdi dir="ltr">Point</bdi>)}
       </span>
     </>
@@ -37,7 +35,7 @@ export function TimeBlockDetails({ item, language, timeOnly = false, className =
       <span className="font-mono-tabular truncate">
         <TimeRange from={formatMinutes12h(item.startMin, language)} to={formatMinutes12h(item.endMin, language)} />
       </span>
-      {!timeOnly && item.subtitleAr && !item.subtitleAr.includes('@') && <bdi dir="auto" className="min-w-0 truncate">{item.subtitleAr}</bdi>}
+      {!timeOnly && item.subtitleAr && !item.subtitleAr.includes('@') && <bdi dir="auto" className="min-w-0 truncate pb-1 -mb-1">{item.subtitleAr}</bdi>}
     </div>
   );
 }

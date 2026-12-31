@@ -13,8 +13,8 @@ export const TasksTabCue: React.FC<TasksTabCueProps> = ({ cue, active }) => {
   if (cue.kind === 'count') {
     return (
       <span
-        className={`relative z-10 font-mono-tabular dr-phone-meta text-[11px] font-semibold transition-opacity ${
-          active ? 'text-[var(--dr-aqua)]' : 'text-zinc-400 sun:text-[var(--text-muted)]'
+        className={`relative z-10 font-mono-tabular text-[15px] leading-6 ${
+          active ? 'font-bold text-[var(--dr-ink-on-wash)]' : 'font-medium text-[var(--text-muted)]'
         }`}
       >
         <bdi dir="ltr">{cue.count}</bdi>

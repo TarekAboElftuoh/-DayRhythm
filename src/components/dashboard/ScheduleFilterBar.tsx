@@ -42,7 +42,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
   ] as const;
   return (
     <>
-      <div className="mt-3 space-y-2" role="group" aria-label="أدوات الجدول">
+      <div className="mt-2 space-y-2" role="group" aria-label="أدوات الجدول">
         <div role="tablist" aria-label="تصفية الجدول" style={{ gridTemplateColumns: available ? '1fr 1fr 1fr 1fr' : '1fr 1fr 0fr 1fr' }}
           className="grid motion-safe:transition-[grid-template-columns] duration-200 ease-out min-w-0 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] sun:border-hairline">
           {tabs.map((tab) => {
@@ -62,8 +62,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
                   <SegmentPill layoutId="schedule-filter-pill" layoutDependency={timelineFilter} className="rounded-[10px]" />
                 )}
                 <SteadyLabel active={active}>{tab.label}</SteadyLabel>
-                {tab.count > 0 && <bdi dir="ltr" className={`relative z-10 rounded-full border px-1 font-mono-tabular dr-phone-meta text-xs transition-colors duration-200 motion-reduce:transition-none ${active
-                  ? 'border-transparent' : 'border-[var(--dr-control-rim)] bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'}`}>{tab.count}</bdi>}
+                {tab.count > 0 && <bdi dir="ltr" className={`relative z-10 font-mono-tabular text-xs ${active ? 'font-bold' : ''}`}>{tab.count}</bdi>}
               </button>
             );
             if (!featured) return button;

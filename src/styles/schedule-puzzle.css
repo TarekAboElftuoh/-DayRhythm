@@ -7,6 +7,7 @@
   .dr-fill-habit { --piece: color-mix(in srgb, var(--dr-aqua-secondary) 12%, var(--dr-well)); }
   .dr-fill-task { --piece: color-mix(in srgb, var(--text-primary) 7%, var(--dr-well)); }
   .dr-fill-system { --piece: color-mix(in srgb, var(--dr-aqua) 4%, var(--dr-well)); }
+  html.theme-sun .dr-fill-task { --piece: #ffffff; }
   html.theme-sun .dr-fill-habit { --piece: color-mix(in srgb, var(--dr-aqua) 6%, var(--dr-well)); }
 
   .dr-fill-event,

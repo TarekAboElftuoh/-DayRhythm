@@ -104,7 +104,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         style={offsetPx ? { marginTop: `${offsetPx}px` } : undefined}
         className={`pointer-events-none flex min-w-0 ${stacked ? 'flex-col gap-0.5 pt-1.5' : 'items-center gap-2'} ${labelFits ? '' : 'invisible'}`}
       >
-        <span className={`truncate font-digits font-normal text-[var(--dr-aqua)] ${stacked ? 'text-xs leading-5' : 'text-[11px] leading-4'}`}>
+        <span className={`truncate font-digits ${expanded ? 'font-semibold text-[var(--dr-ink-on-wash)]' : 'font-medium text-[var(--text-muted)]'} ${stacked ? 'text-xs leading-5' : 'text-[11px] leading-4'}`}>
           {label}
         </span>
         {stacked && (

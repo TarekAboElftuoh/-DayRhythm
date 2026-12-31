@@ -34,7 +34,7 @@ export const UnplacedTray: React.FC<{
         <m.section
           initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
           transition={SPRING_SNAPPY} aria-label="عناصر غير مجدولة"
-          className={`rounded-2xl border p-3 sm:p-4 ${glassSurface}`}
+          className={`rounded-2xl border p-1 ps-3 ${glassSurface}`}
         >
           <UnplacedTraySummary
             totalCount={unplacedBlocks.length} placeableCount={placeableCount}
@@ -43,10 +43,10 @@ export const UnplacedTray: React.FC<{
           />
           <div id={listId}>
             <Reveal show={expanded}>
-                <p className="mt-2 dr-phone-meta text-xs text-[var(--text-muted)]">
+                <p className="mt-1 dr-phone-meta text-xs text-[var(--text-muted)]">
                   {onStartItemDrag ? 'اسحب العنصر إلى الجدول أو اختر إجراءً' : 'اختر إجراءً لكل عنصر'}
                 </p>
-                <div className="divide-y divide-[var(--border-subtle)]">
+                <div className="divide-y divide-hairline pe-2">
                   {unplacedBlocks.map((item) => (
                     <UnplacedRow
                       key={item.id} item={item} language={language} todayIso={todayIso}

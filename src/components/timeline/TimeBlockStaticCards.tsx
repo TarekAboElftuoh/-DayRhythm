@@ -77,7 +77,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       className={`@container pointer-events-none select-none absolute z-20 flex flex-col ${align} rounded-lg border bg-well px-2 overflow-hidden transition-colors duration-200 ${
         isBlockedFlash
           ? 'border-amber-300/90 ring-2 ring-amber-400/40'
-          : isNow ? 'border-[var(--dr-aqua)]' : 'border-hairline'
+          : isNow ? 'border-[var(--dr-aqua)]' : isSleep || isWake ? 'border-transparent' : 'border-hairline'
       }`}
     >
       <div className="flex items-center justify-between gap-1 min-w-0 leading-none">
@@ -87,7 +87,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
           ) : (
             <FluentEmoji emoji={block.emoji} size={12} className="shrink-0 @max-[300px]:hidden" />
           )}
-          <bdi dir="auto" className={`block min-w-0 max-w-full truncate font-medium leading-4 text-ink ${heightPx < 26 ? 'text-[11px]' : 'text-xs'}`}>{title}</bdi>
+          <bdi dir="auto" className={`block min-w-0 max-w-full truncate pb-1 -mb-1 font-medium leading-4 text-ink ${heightPx < 26 ? 'text-[11px]' : 'text-xs'}`}>{title}</bdi>
         </div>
 
         {!isLane && (
@@ -169,7 +169,7 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
                 <span className="@max-[150px]:hidden">{item.title}</span>
                 <span className="hidden @max-[150px]:inline">شمس حمراء</span>
               </span>
-            ) : <bdi dir="auto" className="block min-w-0 max-w-full truncate text-xs font-medium leading-4 text-ink">{item.title}</bdi>}
+            ) : <bdi dir="auto" className="block min-w-0 max-w-full truncate pb-1 -mb-1 text-xs font-medium leading-4 text-ink">{item.title}</bdi>}
             {twoLines && <span className="truncate font-mono-tabular text-[11px] leading-4 text-[var(--text-muted)]">{time}</span>}
           </span>
           {item.med && item.med.doses.length > 1 && <span className="truncate dr-phone-micro text-[11px] text-amber-300 sun:text-amber-800 @max-[240px]:hidden">{DOSE_COLLISION_NOTE_AR}</span>}
