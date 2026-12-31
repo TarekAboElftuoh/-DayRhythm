@@ -53,7 +53,7 @@ export function checkSmartScheduleConflict(params: {
   }
   const startMin = Math.min(1439, Math.max(0, Number(m[1]) * 60 + Number(m[2])));
   const isZeroDuration = params.durationMinutes === 0;
-  const dur = isZeroDuration ? 0 : Math.max(10, Math.min(480, Math.round(params.durationMinutes ?? 15)));
+  const dur = isZeroDuration ? 0 : Math.max(5, Math.min(480, Math.round(params.durationMinutes ?? 15)));
   const endMin = startMin + dur;
   const warnings: string[] = [];
 
@@ -143,7 +143,7 @@ export function checkSmartScheduleConflict(params: {
   for (const blk of occupiedBlocks) {
     if (blk.deleted || blk.isAllDay || blk.isAnchor || blk.source === 'creative') continue;
     const bStart = blk.startMin;
-    const bEnd = blk.startMin + Math.max(15, blk.durationMin);
+    const bEnd = blk.startMin + Math.max(5, blk.durationMin);
     const hasOverlap = isZeroDuration
       ? startMin >= bStart && startMin < bEnd
       : startMin < bEnd && endMin > bStart;
