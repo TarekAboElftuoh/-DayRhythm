@@ -31,7 +31,7 @@ describe('wiring', () => {
 
   it('the date buttons say tomorrow, also when the clock changes tonight', () => {
     const Probe = ({ today }: { today: string }) => createElement('i', null, useQuickDates(today).join('|'));
-    for (const [now, today, next] of [['2026-10-28T22:30:00Z', '2026-10-29', '2026-10-30'], ['2026-04-23T21:30:00Z', '2026-04-23', '2026-04-24']]) {
+    for (const [now, today, next] of [['2026-10-28T21:30:00Z', '2026-10-29', '2026-10-30'], ['2026-04-23T21:30:00Z', '2026-04-23', '2026-04-24']]) {
       vi.useFakeTimers({ now: Date.parse(now) });
       expect(renderToStaticMarkup(createElement(Probe, { today }))).toContain(`|${today}|${next}|`);
       vi.useRealTimers();
