@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarClock, Repeat, Trash2, Undo2, Unlink } from 'lucide-react';
+import { CalendarClock, CircleCheck, Repeat, Trash2, Undo2, Unlink } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { GlassButton } from '../ui/GlassButton';
@@ -37,7 +37,9 @@ export const BlockEditorFooter: React.FC<{
       {conflict.hasConflict ? (
         <EventConflictBadge conflict={conflict} language={language} onApplySuggested={onApplySuggested} />
       ) : (
-        <div aria-live="polite" className="flex min-h-11 items-center dr-phone-meta text-xs text-[var(--dr-aqua)]">الوقت متاح</div>
+        <div aria-live="polite" className="flex min-h-11 items-center gap-2 text-[13px] font-bold text-[var(--dr-ink-on-wash)]">
+          <CircleCheck strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />الوقت متاح
+        </div>
       )}
 
       {item.kind === 'habit' && item.habit ? (
@@ -60,7 +62,7 @@ export const BlockEditorFooter: React.FC<{
           </GlassButton>
         </div>
       ) : (
-        <GlassButton variant="primary" disabled={isSaving} onClick={() => onSave('today')} className="w-full min-h-[48px]!">
+        <GlassButton variant="primary" disabled={isSaving} onClick={() => onSave('today')} className="w-full min-h-[48px]! text-[15px]">
           {isSaving ? 'جارٍ الحفظ' : 'حفظ ومزامنة'}
         </GlassButton>
       )}

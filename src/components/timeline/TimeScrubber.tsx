@@ -173,14 +173,14 @@ export const TimeScrubber = React.memo(function TimeScrubber({
         {locked.map((sp, i) => (
           <div
             key={`lk-${i}`}
-            className="absolute top-0 bottom-0 border-x border-red-400/50 bg-red-500/25"
+            className="absolute top-0 bottom-0 bg-rose-400/25"
             style={{ left: sp.s * PX_PER_MIN, width: Math.max(1, (sp.e - sp.s) * PX_PER_MIN) }}
           />
         ))}
         {busy.map((sp, i) => (
           <div
             key={`bz-${i}`}
-            className="absolute top-0 bottom-0 border-x border-amber-400/50 bg-amber-400/20"
+            className="absolute top-0 bottom-0 bg-amber-400/20"
             style={{ left: sp.s * PX_PER_MIN, width: Math.max(1, (sp.e - sp.s) * PX_PER_MIN) }}
           />
         ))}

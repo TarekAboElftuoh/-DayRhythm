@@ -25,7 +25,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
   return (
     <div className="space-y-2">
       {(priority || task.recurrence) && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-ink">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-medium text-ink">
           {priority && (
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: PRIORITY_HEX[task.priority] }} />
@@ -33,7 +33,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
             </span>
           )}
           {task.recurrence && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-hairline px-2 py-1">
+            <span className="inline-flex items-center gap-1 text-[var(--dr-ink-soft)]">
               <Repeat strokeWidth={1.75} aria-hidden="true" className="h-3 w-3" />
               {task.recurrence.interval > 1 ? 'متكررة' : FREQ_AR[task.recurrence.freq]}
             </span>
@@ -56,7 +56,7 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
                 className="dr-press flex min-h-[44px] w-full cursor-pointer items-center gap-2 text-start text-xs"
               >
                 {s.done
-                  ? <CircleCheck strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--dr-success)]" />
+                  ? <CircleCheck strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" />
                   : <Circle strokeWidth={1.75} aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />}
                 <span className={`min-w-0 [overflow-wrap:anywhere] ${s.done ? 'text-[var(--text-muted)] line-through' : 'text-ink'}`}>{s.title}</span>
               </button>

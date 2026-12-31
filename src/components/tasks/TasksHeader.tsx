@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { History, Search, SlidersHorizontal, X } from 'lucide-react';
+import { CHOICE_OFF, CHOICE_ON } from '../ui/choiceStyles';
 import { Reveal } from '../ui/Reveal';
+import { SEGMENT_TRACK, SegmentButton } from '../ui/SegmentButton';
 import { SegmentPill, SteadyLabel } from '../ui/SegmentedTabs';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
@@ -16,11 +18,7 @@ const ROLLOVER: ReadonlyArray<{ mode: TaskRolloverMode; label: string }> = [
 ];
 
 const tool = (on: boolean) =>
-  `dr-press relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border cursor-pointer transition-colors ${
-    on
-      ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-      : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
-  }`;
+  `dr-press relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border cursor-pointer transition-colors ${on ? CHOICE_ON : CHOICE_OFF}`;
 
 export const TasksHeader: React.FC<{
   view: TaskView;
@@ -34,7 +32,7 @@ export const TasksHeader: React.FC<{
   onToggleFilter: () => void;
   rolloverMode: TaskRolloverMode;
   onRolloverMode: (mode: TaskRolloverMode) => void;
-  /** Today's capacity: beside the tools on a phone, under the tabs on a wide card. */
+  /** Today's capacity, beside the tools. */
   summary?: React.ReactNode;
 }> = (p) => {
   const [searching, setSearching] = useState(() => p.query !== '');
@@ -46,9 +44,9 @@ export const TasksHeader: React.FC<{
   const quietCount = (v: TaskView): number => (v === 'today' ? p.counts.today : v === 'upcoming' ? p.counts.upcoming : 0);
 
   return (
-    <div className="@container space-y-2">
+    <div className="space-y-2">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
-        <div role="tablist" aria-label="عرض المهام" className="col-span-2 grid min-w-0 grid-cols-4 rounded-xl border @min-[364px]:col-span-1 border-[var(--border-subtle)] sun:border-hairline bg-[var(--bg-surface)]">
+        <div role="tablist" aria-label="عرض المهام" className="col-span-2 grid min-w-0 grid-cols-4 rounded-xl border border-[var(--border-subtle)] sun:border-hairline bg-[var(--bg-surface)]">
           {TASK_VIEWS.map((view) => {
             const on = p.view === view;
             const count = quietCount(view);
@@ -70,7 +68,7 @@ export const TasksHeader: React.FC<{
             );
           })}
         </div>
-        <div className="col-start-2 row-start-2 ms-auto flex shrink-0 gap-1 @min-[364px]:row-start-1">
+        <div className="col-start-2 row-start-2 ms-auto flex shrink-0 gap-2">
           <button type="button" aria-label="بحث" aria-expanded={searching} onClick={() => (searching ? closeSearch() : setSearching(true))} className={tool(searching)}>
             <Search strokeWidth={1.75} className="h-4 w-4" />
           </button>
@@ -82,7 +80,7 @@ export const TasksHeader: React.FC<{
             <History strokeWidth={1.75} className="h-4 w-4" />
           </button>
         </div>
-        <div className="col-start-1 row-start-2 min-w-0 empty:hidden @min-[364px]:col-span-2">
+        <div className="col-start-1 row-start-2 min-w-0 empty:hidden">
           <Reveal show={Boolean(p.summary)}>{p.summary}</Reveal>
         </div>
       </div>
@@ -90,20 +88,18 @@ export const TasksHeader: React.FC<{
       <Reveal show={rolloverOpen} className="-mt-2">
         <div role="radiogroup" aria-label="عند ترحيل مهمة" className="mt-2 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] p-2">
           <p className="px-1 pb-1 dr-phone-meta text-xs text-[var(--text-muted)]">عند ترحيل مهمة</p>
-          <div className="flex gap-1">
+          <div className={SEGMENT_TRACK}>
             {ROLLOVER.map((r) => (
-              <button
+              <SegmentButton
                 key={r.mode}
-                type="button"
+                active={p.rolloverMode === r.mode}
+                layoutId="tasks-rollover-pill"
                 role="radio"
                 aria-checked={p.rolloverMode === r.mode}
                 onClick={() => { haptic('tick'); p.onRolloverMode(r.mode); setRolloverOpen(false); }}
-                className={`dr-press min-h-[44px] min-w-0 flex-1 rounded-lg border px-1 dr-phone-meta text-xs cursor-pointer transition-colors ${
-                  p.rolloverMode === r.mode ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]' : 'border-transparent text-[var(--text-muted)] hover:text-ink'
-                }`}
               >
                 {r.label}
-              </button>
+              </SegmentButton>
             ))}
           </div>
         </div>

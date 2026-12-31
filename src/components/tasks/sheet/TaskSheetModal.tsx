@@ -8,6 +8,8 @@ import { refineSavedEmoji } from '../../../services/gemini/eventEmoji';
 import { haptic } from '../../../services/hapticBridge';
 import { requestPinAndroidWidget } from '../../../services/widgetDeepLinkBus';
 import type { DayTask } from '../../../types/rhythm/dayTask';
+import { TITLE_ICON } from '../../ui/choiceStyles';
+import { GlassButton } from '../../ui/GlassButton';
 import { ModalCloseButton } from '../../ui/ModalCloseButton';
 import { sheetPanel, sheetTitle } from '../../ui/sheetTokens';
 import { PcModalFrame } from '../../ui/PcModalFrame';
@@ -126,8 +128,8 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
       <div className={`${taskSheetTokens.handle} sun:bg-track`} aria-hidden="true" />
 
       <header inert={confirmDiscard} className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-1 sm:px-4">
-        <h2 className={`${sheetTitle} flex items-center gap-2`}>
-          <ListTodo strokeWidth={1.75} className="size-4 text-[var(--dr-aqua)]" aria-hidden="true" />
+        <h2 className={`${sheetTitle} flex items-center gap-2.5 py-2`}>
+          <ListTodo strokeWidth={1.75} className={TITLE_ICON} aria-hidden="true" />
           {heading}
         </h2>
         <ModalCloseButton onClose={requestClose} />
@@ -200,12 +202,9 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
         </div>
       ) : (
         <div className={taskSheetTokens.footer}>
-          <button
-            type="button" onClick={handleSave} disabled={!draft.title.trim()}
-            className={`${taskSheetTokens.chipOn} flex-1 disabled:cursor-not-allowed disabled:opacity-45`}
-          >
+          <GlassButton variant="primary" onClick={handleSave} disabled={!draft.title.trim()} className="flex-1 text-[15px]">
             {isEdit ? 'حفظ' : 'إضافة'}
-          </button>
+          </GlassButton>
           {isEdit && task && isAndroidNative() && (
             <button
               type="button"

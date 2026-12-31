@@ -15,7 +15,7 @@ export interface QuickDeferRowProps {
 }
 
 const chipCls =
-  'dr-press flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-hairline bg-well px-2 dr-phone-meta text-xs font-medium text-ink transition-colors hover:border-[var(--dr-aqua)]';
+  'dr-press flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl glass-btn px-2 dr-phone-meta text-xs font-medium';
 
 /** Inline expandable defer row under a Today task card. Always preserves dueDate via schedulePatch. */
 export const QuickDeferRow: React.FC<QuickDeferRowProps> = ({
@@ -37,11 +37,11 @@ export const QuickDeferRow: React.FC<QuickDeferRowProps> = ({
       className="flex items-center gap-1.5 border-t border-hairline px-3 py-2"
     >
       <button type="button" onClick={() => deferTo(tomorrowIso)} className={chipCls}>
-        <CalendarPlus strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+        <CalendarPlus strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>غداً</span>
       </button>
 
-      <div className="min-h-11 flex-1 [&>div]:h-11 [&>div>button]:border-hairline [&>div>button]:bg-well [&>div>button]:font-medium">
+      <div className="min-h-11 flex-1 [&>div]:h-11 [&>div>button]:font-medium">
         <CreateEventDatePicker
           value={task.scheduledDate || tomorrowIso}
           todayIso={todayIso}
@@ -51,7 +51,7 @@ export const QuickDeferRow: React.FC<QuickDeferRowProps> = ({
       </div>
 
       <button type="button" onClick={() => deferTo(undefined)} className={chipCls}>
-        <CalendarOff strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+        <CalendarOff strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>بدون موعد</span>
       </button>
     </div>

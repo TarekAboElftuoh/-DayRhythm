@@ -53,7 +53,6 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
             className="flex items-center gap-1"
           >
             <GlassCheckbox
-              tone="success"
               checked={sub.done}
               onChange={() => handleToggle(sub.id)}
               ariaLabel={`إتمام ${sub.title}`}

@@ -19,7 +19,7 @@ export const AnyDateRow: React.FC<AnyDateRowProps> = ({ id, dates, value, todayI
         <DateScrubTrack dates={dates} value={value} onChange={onChange} />
       </LayoutGroup>
     </div>
-    <div className="h-11 w-11 shrink-0 [&>div]:h-full [&_button]:rounded-xl [&_button]:border-[var(--border-locked)] [&_button]:bg-transparent [&_button]:text-[var(--text-muted)]" aria-label="اختر تاريخاً من التقويم">
+    <div className="h-11 w-11 shrink-0 [&>div]:h-full [&_button]:rounded-xl" aria-label="اختر تاريخاً من التقويم">
       <CreateEventDatePicker tone="aqua" value={value || todayIso} todayIso={todayIso} onPick={onChange} label="" />
     </div>
   </div>

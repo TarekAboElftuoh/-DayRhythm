@@ -22,7 +22,7 @@ export const SubtasksPill: React.FC<SubtasksPillProps> = ({ count, open, onToggl
     }}
     className={open || count > 0 ? taskSheetTokens.chipOn : taskSheetTokens.ghostPill}
   >
-    <ListTodo strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    <ListTodo strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
     <span>
       {count > 0 ? (
         <>مهام فرعية (<bdi dir="ltr" className="font-mono-tabular">{count}</bdi>)</>

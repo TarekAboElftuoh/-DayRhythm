@@ -41,19 +41,19 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
               <m.span
                 layoutId="task-date-scrub-thumb"
                 transition={SCRUB_SPRING}
-                className="absolute inset-y-0 inset-x-0.5 rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15"
+                className="absolute inset-y-0 inset-x-0.5 rounded-xl border dr-chosen"
               />
             ) : (
-              <span className="absolute inset-y-0 inset-x-0.5 rounded-xl border border-[var(--border-locked)]" />
+              <span className="glass-btn absolute! inset-y-0 inset-x-0.5 rounded-xl" />
             )}
-            <span className={`relative max-w-full truncate px-1.5 whitespace-nowrap dr-phone-meta text-[11px] font-medium leading-snug ${i === index ? 'text-[var(--sun-accent-ink,var(--dr-aqua))]' : 'text-[var(--text-muted)]'}`}>
+            <span className={`relative max-w-full truncate px-0.5 whitespace-nowrap dr-phone-meta text-[11px] leading-snug ${i === index ? 'font-bold! text-[var(--dr-ink-on-wash)]' : 'font-medium text-[var(--dr-control-ink)] sun:text-ink'}`}>
               {label}
             </span>
           </div>
         ))}
       </ScrubTrack>
       {customLabel && (
-        <span className="inline-flex min-h-11 items-center rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2 dr-phone-meta text-[11px] font-medium text-[var(--dr-aqua)]">
+        <span className="inline-flex min-h-11 items-center rounded-xl border dr-chosen px-2 dr-phone-meta text-[11px] font-bold! text-[var(--dr-ink-on-wash)]">
           <bdi dir="ltr">{customLabel}</bdi>
         </span>
       )}

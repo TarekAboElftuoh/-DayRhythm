@@ -1,3 +1,4 @@
+import { CHOICE_OFF, CHOICE_ON } from '../ui/choiceStyles';
 import { sheetRail } from '../ui/sheetTokens';
 
 export const eventSheetBorder = 'border-hairline';
@@ -11,25 +12,23 @@ export const panel =
 export const header =
   `shrink-0 border-b px-4 pt-2 pb-3 sm:pt-4 ${eventSheetBorder}`;
 
-const secondaryButton = '[&_.glass-btn:not([class*=glass-btn--])]:bg-none [&_.glass-btn:not([class*=glass-btn--])]:bg-transparent [&_.glass-btn:not([class*=glass-btn--])]:border-[var(--border-subtle)] [&_.glass-btn:not([class*=glass-btn--])]:hover:text-ink';
-
 export const body =
-  `flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-3 ${secondaryButton}`;
+  'flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-3';
 
 export const footer =
-  `shrink-0 border-t px-4 py-3 ${eventSheetBorder} ${secondaryButton}`;
+  `shrink-0 border-t px-4 py-3 ${eventSheetBorder}`;
 
 /** 28px mobile edge-gesture guard combined with backdrop inset and sheet body padding. */
 export const rail = sheetRail;
 
 export const field =
-  `w-full min-h-11 rounded-xl border bg-transparent px-3 py-2 dr-phone-body text-sm text-ink placeholder:text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-[var(--text-muted)] sun:border-[var(--dr-control-boundary)] ${eventSheetBorder}`;
+  `w-full min-h-11 rounded-xl border bg-transparent px-3 py-2 dr-phone-body text-sm text-ink placeholder:text-[var(--text-muted)] focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-[var(--dr-aqua)] sun:border-[var(--dr-control-boundary)] ${eventSheetBorder}`;
 
 export const chip =
-  `dr-press flex min-h-11 flex-1 items-center justify-center rounded-xl border px-2 dr-phone-meta text-xs font-medium text-[var(--text-muted)] cursor-pointer hover:text-ink ${eventSheetBorder} ${eventSheetSurface}`;
+  `dr-press flex min-h-11 flex-1 items-center justify-center rounded-xl px-2 text-[13px] cursor-pointer ${CHOICE_OFF}`;
 
 export const chipOn =
-  'dr-press flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-2 dr-phone-meta text-xs font-semibold text-[var(--dr-ink-on-wash)] cursor-pointer';
+  `dr-press flex min-h-11 flex-1 items-center justify-center rounded-xl border px-2 text-[13px] cursor-pointer ${CHOICE_ON}`;
 
 export const hint = 'dr-phone-meta text-xs text-[var(--text-muted)]';
 

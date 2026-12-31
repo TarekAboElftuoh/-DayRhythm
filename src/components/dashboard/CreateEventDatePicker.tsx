@@ -72,9 +72,9 @@ export const CreateEventDatePicker: React.FC<{
           if (!open) setView({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
           setOpen((o) => !o);
         }}
-        className="dr-press flex h-full min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-well px-2 py-1.5 dr-phone-meta text-xs font-mono-tabular text-[var(--text-muted)] hover:text-ink cursor-pointer"
+        className="dr-press flex h-full min-h-[44px] w-full items-center justify-center gap-1 rounded-xl glass-btn px-2 py-1.5 dr-phone-meta text-xs font-mono-tabular cursor-pointer"
       >
-        <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
+        <Calendar strokeWidth={1.75} className="w-4 h-4" />
         <span>{label ?? formatShortDateAr(value, curYear)}</span>
       </button>
 
@@ -131,7 +131,7 @@ export const CreateEventDatePicker: React.FC<{
                     }}
                     className={`dr-press min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl dr-phone-body text-sm font-mono-tabular cursor-pointer ${
                       selected
-                        ? 'border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
+                        ? 'border dr-chosen text-[var(--dr-ink-on-wash)] font-bold'
                         : isToday
                           ? `border font-bold text-ink ${eventSheetBorder}`
                           : 'text-[var(--text-muted)] hover:text-ink'

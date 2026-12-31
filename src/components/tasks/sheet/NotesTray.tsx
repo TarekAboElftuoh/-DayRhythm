@@ -21,7 +21,7 @@ export const NotesPill: React.FC<NotesPillProps> = ({ hasNotes, open, onToggle }
     }}
     className={open || hasNotes ? taskSheetTokens.chipOn : taskSheetTokens.ghostPill}
   >
-    <FileText strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+    <FileText strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
     <span>{hasNotes ? 'ملاحظة' : '+ ملاحظة'}</span>
   </button>
 );

@@ -74,12 +74,16 @@ export const DurationBar = React.memo(function DurationBar({
       className="relative flex h-12 touch-none select-none cursor-ew-resize items-center overflow-hidden rounded-xl border border-hairline bg-well focus:outline-none focus-visible:border-[var(--dr-aqua)]"
     >
       <m.div
-        className="absolute inset-0 origin-left bg-[var(--dr-aqua)]/20"
+        className="absolute inset-0 bg-[var(--dr-aqua)]/20"
         initial={false}
-        animate={{ scaleX: fillRatio }}
+        animate={{ x: `${(fillRatio - 1) * 100}%` }}
         transition={SPRING_SNAPPY}
-      />
-      <span dir="rtl" className="relative z-10 flex-1 text-center font-mono-tabular dr-phone-body text-sm font-bold text-[var(--dr-aqua)]">
+      >
+        {/* The edge is open in the middle, so it never cuts through the label. */}
+        <span className="absolute right-0 top-0 h-2 w-0.5 bg-[var(--dr-aqua)]" />
+        <span className="absolute bottom-0 right-0 h-2 w-0.5 bg-[var(--dr-aqua)]" />
+      </m.div>
+      <span dir="rtl" className="relative z-10 flex-1 text-center font-mono-tabular text-[17px] font-bold text-[var(--dr-ink-on-wash)]">
         {formatDurationAr(value)}
       </span>
       <span className="relative z-10 pe-3 font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)]">

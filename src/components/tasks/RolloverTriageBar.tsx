@@ -16,7 +16,7 @@ const countLabel = (n: number): React.ReactNode => {
   return <><bdi dir="ltr">{n}</bdi> {n <= 10 ? 'مهام مُرحّلة' : 'مهمة مُرحّلة'}</>;
 };
 
-const action = 'dr-press min-h-[44px] min-w-[44px] rounded-xl border border-hairline bg-well px-3 dr-phone-meta text-xs text-ink cursor-pointer transition-colors hover:border-[var(--dr-aqua)]';
+const action = 'dr-press glass-btn min-h-[44px] min-w-[44px] rounded-xl px-3 dr-phone-meta text-xs font-semibold! text-[var(--dr-ink-on-wash)] cursor-pointer';
 
 /** One calm line for tasks that rolled over; the deadline (`dueDate`) is never moved. */
 export const RolloverTriageBar: React.FC<{
@@ -47,8 +47,8 @@ export const RolloverTriageBar: React.FC<{
     <Reveal show={rolled.length > 0} className="mb-0">
     <div className="mb-3 bg-well rounded-2xl border border-hairline text-ink">
       <div className="flex items-center gap-1 p-1">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="dr-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 px-2 text-start dr-phone-meta text-xs text-ink cursor-pointer">
-          <TriangleAlert strokeWidth={1.75} className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-700" />
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="dr-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 px-2 text-start dr-phone-meta text-[13px] font-semibold! text-ink cursor-pointer">
+          <TriangleAlert strokeWidth={1.75} className="h-4 w-4 shrink-0 text-[var(--dr-warning-ink)]" />
           <span className="truncate">{countLabel(rolled.length)}</span>
           <ChevronDown strokeWidth={1.75} className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
@@ -68,7 +68,7 @@ export const RolloverTriageBar: React.FC<{
                   <EmojiText text={task.title} size={15} />
                 </p>
                 <div className="flex flex-wrap items-center gap-1">
-                  <span className="me-auto dr-phone-meta text-xs text-amber-300 sun:text-amber-700">{late > 0 && <OverdueLabel days={late} />}</span>
+                  <span className="me-auto dr-phone-meta text-xs text-[var(--dr-warning-ink)]">{late > 0 && <OverdueLabel days={late} />}</span>
                   <button type="button" onClick={() => { haptic('tick'); move(task, todayIso); }} className={action}>اليوم</button>
                   <button type="button" onClick={() => { haptic('tick'); move(task, tomorrowIso); }} className={action}>غدًا</button>
                   <button type="button" onClick={() => { haptic('tick'); move(task, undefined); }} className={action}>إلى الوارد</button>

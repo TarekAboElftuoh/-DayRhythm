@@ -4,7 +4,7 @@ import { useBlockEditorFocus } from './useBlockEditorFocus';
 import { useSheetSweep } from './useSheetSweep';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m, useDragControls } from 'framer-motion';
-import { Clock, Pencil } from 'lucide-react';
+import { Clock, Pencil, Timer } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
 import { HABIT_EDIT_EVENT } from '../../engines/rhythm/habitOverlap';
@@ -154,21 +154,21 @@ export const BlockEditorSheet: React.FC<{
                     {ownEmoji(item.emoji) && <FluentEmoji emoji={item.emoji} size={18} className="mt-1 shrink-0" />}
                     <div className="min-w-0">
                       <h2 id="block-editor-sheet-title" className={`${sheetTitle} line-clamp-2 break-words`}><bdi>{shown.title}</bdi></h2>
-                      <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--dr-aqua)]">{timeLabel}</div>
+                      <div className="font-mono-tabular dr-phone-meta text-xs font-medium! text-[var(--dr-ink-on-wash)]">{timeLabel}</div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {onToggleComplete && (
                       <ConfirmCheckButton key={item.id} completed={item.completed} disabled={isSaving} onConfirm={() => { onToggleComplete(shown); onClose(); }} />
                     )}
                     {task && openTaskEditor && (
-                      <GlassButton variant="ghost" size="icon" disabled={isSaving} className="h-11 w-11" aria-label="تعديل المهمة" onClick={() => { openTaskEditor(task.id); onClose(); }}>
+                      <GlassButton size="icon" disabled={isSaving} className="h-11 w-11" aria-label="تعديل المهمة" onClick={() => { openTaskEditor(task.id); onClose(); }}>
                         <Pencil strokeWidth={1.75} className="w-4 h-4" />
                       </GlassButton>
                     )}
                     {item.habit && (
                       <GlassButton
-                        variant="ghost" size="icon" disabled={isSaving} aria-label="تعديل الاسم والتفاصيل"
+                        size="icon" disabled={isSaving} aria-label="تعديل الاسم والتفاصيل"
                         onClick={() => { window.dispatchEvent(new CustomEvent(HABIT_EDIT_EVENT, { detail: { habitId: item.habit!.id } })); onClose(); }}
                       >
                         <Pencil strokeWidth={1.75} className="w-4 h-4" />
@@ -180,14 +180,16 @@ export const BlockEditorSheet: React.FC<{
                 {item.dayTaskId && <TaskBlockDetails dayTaskId={item.dayTaskId} />}
                 {item.dayTaskId && <TaskGridVisibilityRow dayTaskId={item.dayTaskId} onHide={onClose} />}
                 <div className="space-y-2">
-                  <div className="flex items-center gap-1.5 dr-phone-meta text-xs font-semibold text-ink">
-                    <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" /><span>وقت البداية</span>
+                  <div className="flex items-center gap-2 text-[13px] font-bold text-ink">
+                    <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-ink-soft)]" aria-hidden="true" /><span>وقت البداية</span>
                   </div>
                   <TimeScrubber startMin={startMin} language={language} conflict={conflict.hasConflict} busy={busySpans} locked={lockedSpans} onChange={setStartMin} />
                 </div>
                 {!point && (
                   <div className="space-y-2">
-                    <div className="dr-phone-meta text-xs font-semibold text-ink">المدة</div>
+                    <div className="flex items-center gap-2 text-[13px] font-bold text-ink">
+                      <Timer strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-ink-soft)]" aria-hidden="true" /><span>المدة</span>
+                    </div>
                     <DurationBar value={durationMin} startMin={startMin} language={language} onChange={setDurationMin} />
                   </div>
                 )}

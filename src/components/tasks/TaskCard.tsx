@@ -118,7 +118,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
             onPointerUp={() => { if (prio.current && !prio.current.moved) setPriority(PRIORITY_NEXT[task.priority]); prio.current = null; }}
             onPointerCancel={() => { prio.current = null; }}
             onClick={(e) => { if (e.detail === 0) setPriority(PRIORITY_NEXT[task.priority]); }}
-            className="dr-press col-start-1 row-start-1 flex size-11 touch-none items-stretch justify-center py-1 cursor-ns-resize @min-[504px]:row-end-3"
+            className="dr-press col-start-1 row-start-1 flex size-11 touch-none items-stretch justify-center py-2.5 cursor-ns-resize @min-[504px]:row-end-3"
           >
             <span className="w-1 rounded-full" style={{ background: PRIORITY_HEX[task.priority] }} />
           </button>
@@ -130,7 +130,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
             aria-describedby={hasActions ? metaId : undefined}
             className="dr-press col-start-2 col-end-4 row-start-1 min-h-11 min-w-0 py-1 text-start cursor-pointer [&>span]:flex-wrap @min-[504px]:col-end-3"
           >
-            <InkStrikeTitle completed={task.completed} multilineCapable className="dr-phone-body text-sm leading-6 font-medium">
+            <InkStrikeTitle completed={task.completed} multilineCapable className="dr-phone-body text-[15px] leading-6 font-bold!">
               {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
               <TaskTitle title={task.title} />
             </InkStrikeTitle>

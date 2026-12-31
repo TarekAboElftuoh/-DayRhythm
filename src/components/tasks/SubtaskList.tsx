@@ -36,7 +36,7 @@ export const SubtaskList: React.FC<{ subtasks: Subtask[]; onChange: (next: Subta
           {subtasks.map((s, i) => (
             <div key={s.id} className={`${taskSheetTokens.subtaskRow} last:border-b-0`}>
               <button type="button" className={btn} aria-label={s.done ? `إعادة فتح ${s.title}` : `إتمام ${s.title}`} onClick={() => onChange(toggleSubtask(subtasks, s.id))}>
-                {s.done ? <CircleCheck strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-success)]" /> : <Circle strokeWidth={1.75} className="h-4 w-4" />}
+                {s.done ? <CircleCheck strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-aqua)]" /> : <Circle strokeWidth={1.75} className="h-4 w-4" />}
               </button>
               {editing?.id === s.id ? (
                 <input

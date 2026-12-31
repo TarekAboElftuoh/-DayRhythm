@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { m, useIsPresent } from 'framer-motion';
 import { useModalMotion } from '../ui/modalMotion';
+import { CHOICE_OFF, CHOICE_ON } from '../ui/choiceStyles';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { TaskPriority } from '../../types/rhythm/dayTask';
@@ -89,7 +90,7 @@ export const TaskFilterPopover: React.FC<{
           className="max-h-[calc(100dvh-56px)] space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] p-3 text-ink"
         >
         <div className="flex items-center gap-2">
-          <h2 id="task-filter-heading" className="dr-phone-title text-sm font-semibold">تصفية المهام وترتيبها</h2>
+          <h2 id="task-filter-heading" className="dr-phone-title text-lg font-bold">تصفية المهام وترتيبها</h2>
           <ModalCloseButton onClose={onClose} />
         </div>
         <div className="flex gap-1" role="radiogroup" aria-label="الأولوية">
@@ -103,7 +104,7 @@ export const TaskFilterPopover: React.FC<{
                 aria-checked={on}
                 onClick={() => { haptic('tick'); onChange({ priority }); }}
                 className={`dr-press flex min-h-11 min-w-11 flex-1 items-center justify-center gap-1 rounded-xl border dr-phone-meta text-xs cursor-pointer transition-colors ${
-                  on ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
+                  on ? CHOICE_ON : CHOICE_OFF
                 }`}
               >
                 {priority && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: PRIORITY_HEX[priority] }} />}
@@ -136,11 +137,7 @@ export const TaskFilterPopover: React.FC<{
                   disabled={sortDisabled}
                   onClick={() => { haptic('tick'); onSort(item.value); }}
                   className={`dr-press flex min-h-11 min-w-11 flex-1 items-center justify-center rounded-xl border px-1 dr-phone-meta text-xs transition-colors ${
-                    sortDisabled
-                      ? 'cursor-not-allowed border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] opacity-40'
-                      : on
-                        ? 'cursor-pointer border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]'
-                        : 'cursor-pointer border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
+                    sortDisabled ? `cursor-not-allowed opacity-40 ${CHOICE_OFF}` : `cursor-pointer ${on ? CHOICE_ON : CHOICE_OFF}`
                   }`}
                 >
                   {item.label}

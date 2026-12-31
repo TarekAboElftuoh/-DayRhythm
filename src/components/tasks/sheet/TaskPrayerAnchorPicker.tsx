@@ -10,6 +10,7 @@ import {
   resolvePrayerAnchorTime24,
   type PrayerAnchorContext,
 } from '../../../engines/rhythm/prayerAnchorResolver';
+import { CHOICE_OFF, CHOICE_ON } from '../../ui/choiceStyles';
 import { haptic } from '../../../services/hapticBridge';
 import { Reveal } from '../../ui/Reveal';
 import { TimeText } from '../../ui/TimeText';
@@ -20,10 +21,8 @@ export interface TaskPrayerAnchorPickerProps {
   onChange: (anchor: PrayerAnchor | null, resolvedTime24?: string) => void;
 }
 
-const ACTIVE_CLS =
-  'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
-const IDLE_CLS =
-  'border-[var(--border-locked)] text-[var(--text-muted)] hover:text-ink';
+const ACTIVE_CLS = CHOICE_ON;
+const IDLE_CLS = CHOICE_OFF;
 
 /** Optional RTL Arabic prayer-relative anchor selector ("قبل / بعد صلاة ...") inside TaskSheetModal. */
 export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ value, prayerCtx, onChange }) => {
@@ -56,7 +55,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
           type="button"
           aria-expanded={open}
           onClick={toggleOpen}
-          className={`dr-press min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
+          className={`dr-press min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3 dr-phone-meta text-[13px] cursor-pointer transition-colors ${
             value ? ACTIVE_CLS : IDLE_CLS
           }`}
         >
@@ -64,14 +63,14 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
           <span>{value ? formatPrayerAnchorAr(value) : 'ربط بصلاة (اختياري)'}</span>
         </button>
         {value && resolved12 && (
-          <TimeText className="ms-auto font-mono-tabular dr-phone-meta text-xs font-semibold text-[var(--dr-aqua)]" value={resolved12} />
+          <TimeText className="ms-auto font-mono-tabular dr-phone-meta text-xs font-semibold! text-[var(--dr-ink-on-wash)]" value={resolved12} />
         )}
         {value && (
           <button
             type="button"
             onClick={clear}
             aria-label="إزالة ربط الصلاة"
-            className="dr-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[var(--border-locked)] text-[var(--text-muted)] hover:text-ink cursor-pointer transition-colors"
+            className="dr-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl glass-btn cursor-pointer"
           >
             <X strokeWidth={1.75} className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -87,7 +86,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
                 type="button"
                 aria-pressed={value?.edge === edge}
                 onClick={() => commit({ ...current, edge })}
-                className={`dr-press min-h-[44px] min-w-[52px] rounded-xl border px-3 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
+                className={`dr-press min-h-[44px] min-w-[52px] rounded-xl border px-3 dr-phone-meta text-[13px] cursor-pointer transition-colors ${
                   value?.edge === edge ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >
@@ -103,7 +102,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
                 type="button"
                 aria-pressed={value?.ref === ref}
                 onClick={() => commit({ ...current, ref })}
-                className={`dr-press min-h-[44px] min-w-[44px] rounded-xl border px-3 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
+                className={`dr-press min-h-[44px] min-w-[44px] rounded-xl border px-3 dr-phone-meta text-[13px] cursor-pointer transition-colors ${
                   value?.ref === ref ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >
@@ -119,7 +118,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
                 type="button"
                 aria-pressed={value?.offsetMin === off}
                 onClick={() => commit({ ...current, offsetMin: off })}
-                className={`dr-press min-h-[44px] min-w-[46px] rounded-xl border px-2 dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
+                className={`dr-press min-h-[44px] min-w-[46px] rounded-xl border px-2 dr-phone-meta text-[13px] cursor-pointer transition-colors ${
                   value?.offsetMin === off ? ACTIVE_CLS : IDLE_CLS
                 }`}
               >

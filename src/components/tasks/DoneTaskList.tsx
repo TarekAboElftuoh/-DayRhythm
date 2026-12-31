@@ -54,7 +54,7 @@ export const DoneTaskList: React.FC<DoneTaskListProps> = ({ tasks, onReopen, onD
             aria-label={`إعادة فتح ${task.title}`}
             title="إعادة فتح"
             onClick={() => { haptic('click'); onReopen(task); }}
-            className="dr-press flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-hairline bg-well text-[var(--text-muted)] transition-colors hover:border-[var(--dr-aqua)] hover:text-[var(--dr-aqua)]"
+            className="dr-press flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl glass-btn"
           >
             <RotateCcw strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
           </button>
