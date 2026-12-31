@@ -1,5 +1,5 @@
 import { ClusterDoStorage, type ApplyResult } from './doStorage';
-import { handleWebSocketUpgrade, routeWebSocketMessage } from './doSessionRouter';
+import { handleWebSocketUpgrade, routeWebSocketMessage, sweepExpired } from './doSessionRouter';
 
 export interface Env {
   CLUSTER_DO: DurableObjectNamespace;
@@ -38,7 +38,12 @@ export class ClusterDO implements DurableObject {
 
     if (request.headers.get('Upgrade') === 'websocket') {
       const expMs = Number(request.headers.get(TOKEN_EXPIRY_HEADER)) || 0;
-      return handleWebSocketUpgrade(this.ctx, selectWebSocketSubprotocol(request), expMs);
+      const response = handleWebSocketUpgrade(this.ctx, selectWebSocketSubprotocol(request), expMs);
+      if (expMs > 0) {
+        const armed = await this.ctx.storage.getAlarm();
+        if (armed === null || expMs < armed) await this.ctx.storage.setAlarm(expMs);
+      }
+      return response;
     }
 
     if (url.pathname.endsWith('/state')) {
@@ -46,6 +51,11 @@ export class ClusterDO implements DurableObject {
     }
 
     return new Response('DayRhythm ClusterDO Ready', { status: 200 });
+  }
+
+  async alarm(): Promise<void> {
+    const next = sweepExpired(this.ctx.getWebSockets());
+    if (next) await this.ctx.storage.setAlarm(next);
   }
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {

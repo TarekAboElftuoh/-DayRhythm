@@ -21,10 +21,26 @@ const MAX_SOCKETS_PER_ACCOUNT = 8;
 /** Room for the frame's own fields around the largest payload. */
 const MAX_FRAME_BYTES = MAX_PAYLOAD_BYTES + 4096;
 
+/** When the token behind this socket runs out; 0 when unknown. */
+function socketExpiryMs(ws: WebSocket): number {
+  return (ws.deserializeAttachment?.() as { expMs?: number } | null | undefined)?.expMs ?? 0;
+}
+
+/** Closes every expired socket on time, not on its next frame (which would be lost). Returns the next expiry. */
+export function sweepExpired(sockets: WebSocket[], now = Date.now()): number {
+  let next = 0;
+  for (const ws of sockets) {
+    if (closeIfExpired(ws, now)) continue;
+    const expMs = socketExpiryMs(ws);
+    if (expMs && (!next || expMs < next)) next = expMs;
+  }
+  return next;
+}
+
 /** An open socket must not outlive the ID token that opened it, or a disabled account stays connected. */
 export function closeIfExpired(ws: WebSocket, now = Date.now()): boolean {
-  const attached = ws.deserializeAttachment?.() as { expMs?: number } | null | undefined;
-  if (!attached?.expMs || attached.expMs > now) return false;
+  const expMs = socketExpiryMs(ws);
+  if (!expMs || expMs > now) return false;
   ws.close(1008, 'Token expired'); // clients reconnect with a fresh token
   return true;
 }

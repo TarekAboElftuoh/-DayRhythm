@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { closeIfExpired, routeWebSocketMessage } from './doSessionRouter';
+import { closeIfExpired, routeWebSocketMessage, sweepExpired } from './doSessionRouter';
 import { tokenExpiryMs } from './firebaseAuth';
 
 const socket = (expMs?: number) => ({
@@ -17,6 +17,16 @@ describe('broker sessions', () => {
     expect(old.close).toHaveBeenCalledWith(1008, 'Token expired');
     expect(closeIfExpired(live as never)).toBe(false);
     expect(closeIfExpired(unknown as never)).toBe(false);
+  });
+
+  it('sweeps expired sockets and names the next expiry', () => {
+    const old = socket(1_000);
+    const soon = socket(5_000);
+    const later = socket(9_000);
+    expect(sweepExpired([later, old, soon, socket()] as never[], 2_000)).toBe(5_000);
+    expect(old.close).toHaveBeenCalled();
+    expect(soon.close).not.toHaveBeenCalled();
+    expect(sweepExpired([socket()] as never[], 2_000)).toBe(0);
   });
 
   it('closes on a frame it cannot decode instead of throwing', () => {

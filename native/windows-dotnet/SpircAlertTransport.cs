@@ -98,7 +98,7 @@ namespace DayRhythm
             bool hasAccount = !string.IsNullOrEmpty(uid);
             if (!hasAccount && string.IsNullOrWhiteSpace(configuredUrl)) return null;
             string url = string.IsNullOrWhiteSpace(configuredUrl) ? DefaultSpircEndpoint : configuredUrl;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var endpoint) || endpoint.Scheme is not ("ws" or "wss")) return null;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var endpoint) || endpoint.Scheme != "wss") return null; // a token never travels unencrypted
             var builder = new UriBuilder(endpoint);
             var query = HttpUtility.ParseQueryString(builder.Query);
             string tokenFromQuery = query["token"]?.Trim() ?? "";

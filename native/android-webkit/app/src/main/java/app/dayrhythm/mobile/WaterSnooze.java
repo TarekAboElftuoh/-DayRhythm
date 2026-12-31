@@ -1,6 +1,7 @@
 package app.dayrhythm.mobile;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -20,17 +21,35 @@ final class WaterSnooze {
         return id -> (id == null || !id.startsWith("water_")) && stale.test(id);
     }
 
-    /** True when the page's new widget snapshot shows more cups than the stored one, for the same day. */
-    static boolean cupLogged(JSONObject before, String snapshotJson) {
-        if (before == null || snapshotJson == null) return false;
+    /**
+     * Records the page's cup count and says whether it is a new high for its day. A count that dips and
+     * comes back (a slow load, an undo) is not a new cup.
+     */
+    static boolean onSnapshot(Context context, JSONObject before, String snapshotJson) {
+        JSONObject next = hydration(snapshotJson);
+        if (next == null) return false;
+        String day = next.optString("dateIso");
+        int count = next.optInt("count");
+        SharedPreferences marks = context.getSharedPreferences("dayrhythm_water", Context.MODE_PRIVATE);
+        int seen = highest(marks.getString("day", ""), marks.getInt("cups", -1), before, day);
+        marks.edit().putString("day", day).putInt("cups", Math.max(seen, count)).apply();
+        return seen >= 0 && count > seen;
+    }
+
+    /** Most cups already seen for {@code day}, from the mark or the stored snapshot; -1 when unknown. */
+    static int highest(String markDay, int mark, JSONObject before, String day) {
+        int seen = day.equals(markDay) ? mark : -1;
+        JSONObject old = before == null ? null : before.optJSONObject("hydration");
+        if (old != null && day.equals(old.optString("dateIso"))) seen = Math.max(seen, old.optInt("count"));
+        return seen;
+    }
+
+    private static JSONObject hydration(String snapshotJson) {
         try {
-            JSONObject old = before.optJSONObject("hydration");
-            JSONObject next = new JSONObject(snapshotJson).optJSONObject("hydration");
-            if (old == null || next == null) return false;
-            String day = next.optString("dateIso");
-            return !day.isEmpty() && day.equals(old.optString("dateIso")) && next.optInt("count") > old.optInt("count");
+            JSONObject hydration = new JSONObject(String.valueOf(snapshotJson)).optJSONObject("hydration");
+            return hydration == null || hydration.optString("dateIso").isEmpty() ? null : hydration;
         } catch (JSONException invalid) {
-            return false;
+            return null;
         }
     }
 
