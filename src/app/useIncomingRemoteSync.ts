@@ -9,6 +9,7 @@ import { remoteSoundOptions } from './cloudAlertTrigger';
 import { addDismissedKeys, shouldAcceptRemoteTrigger } from './alarmOccurrenceGuard';
 import { shouldCloseActive, type ActiveAlertRef } from './alertMatch';
 import { completedKey, todayStamp } from '../utils/completedStore';
+import { dismissedBlockDay } from './dismissedBlockDay';
 
 export interface UseIncomingRemoteSyncParams {
   clientIdRef: React.MutableRefObject<string>;
@@ -78,9 +79,11 @@ export function useIncomingRemoteSync(p: UseIncomingRemoteSyncParams) {
         if (extraDismiss?.occurrenceKey) {
           addDismissedKeys([extraDismiss.occurrenceKey]);
         }
-        if (extraDismiss?.blockId) {
-          p.acknowledgedBlockIdsRef.current.add(extraDismiss.blockId);
-          p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(todayStamp(), extraDismiss.blockId!)]: true }));
+        const blockId = extraDismiss?.blockId;
+        const doneDay = blockId ? dismissedBlockDay(payload.action, extraDismiss?.occurrenceKey) : null;
+        if (blockId && doneDay) {
+          if (doneDay === todayStamp()) p.acknowledgedBlockIdsRef.current.add(blockId);
+          p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(doneDay, blockId)]: true }));
         }
         if (matches) p.showToast('🔕 أُوقف التنبيه من جهازك الآخر ✓', 'success');
         return;

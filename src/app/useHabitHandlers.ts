@@ -213,13 +213,17 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
   const handleExecuteHabitActions = useCallback(
     async (habitActions: HabitActionProposal[]): Promise<HabitExecutionResult[]> => {
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
-      const { next, results, refused } = applyHabitActions(p.habitsRef.current, habitActions, todayIso, habitSaveBlockReason);
+      const pause = habitPauseForPlan(p.lifeProfileRef?.current.habitPause, p.dailyRhythmPlan, todayIso);
+      const { next, results, refused } = applyHabitActions(p.habitsRef.current, habitActions, todayIso, habitSaveBlockReason, pause);
       persistHabitsNext(() => next);
+      for (const done of results) {
+        if (done.status === 'completed') dismissHabitReminders(done.id, todayIso, p.activeTimeZone);
+      }
       if (refused.length > 0) p.showToast(refused.join(' · '), 'error');
 
       return results;
     },
-    [p.activeTimeZone, p.habitsRef, p.showToast, persistHabitsNext]
+    [p.activeTimeZone, p.habitsRef, p.lifeProfileRef, p.dailyRhythmPlan, p.showToast, persistHabitsNext]
   );
 
   return {

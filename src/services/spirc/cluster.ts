@@ -45,6 +45,8 @@ export function connectSpircCluster(
   const versions = new EntityVersionMap();
   const opRing = new OpIdRing();
   const store = createSpircQueueStore(uid, { brokerHost: spircBrokerHost(workerBaseUrl), replayFromStart, canSaveCursor });
+  // Un-ACKed edits outlive a restart, so their versions must too, or an older catch-up row replaces them.
+  for (const op of store.sortedPending()) if (versions.accept(op.entityId, op.hlc, clientId)) hlc.recv(op.hlc);
   /** Replaying from zero means this device has nothing yet, so its own earlier rows count too. */
   const fromZero = store.getLastServerSeq() === 0;
   const cursor = createApplyCursor(store.advanceServerSeq);

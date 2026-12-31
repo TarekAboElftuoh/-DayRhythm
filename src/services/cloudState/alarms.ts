@@ -12,6 +12,7 @@ import {
 import { db } from '../../firebase/core';
 import type { TaskSoundCategory } from '../../types/dayrhythm';
 import type { ActiveAlarmItem } from './types';
+import { withoutUndefined } from './withoutUndefined';
 
 export async function registerActiveAlarm(
   uid: string,
@@ -49,7 +50,7 @@ export async function registerActiveAlarm(
     await setDoc(
       alarmRef,
       {
-        ...alarmDoc,
+        ...withoutUndefined(alarmDoc),
         updatedAt: serverTimestamp(),
       },
       { merge: true }

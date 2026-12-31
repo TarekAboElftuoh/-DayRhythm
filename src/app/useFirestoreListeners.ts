@@ -24,6 +24,7 @@ import { applyRemoteAlertConfirmation, claimSyncOpId, shouldSuppressRemoteHabitO
 import { readOptBoolean, readOptNumber, readOptString } from './syncBoundaryGuards';
 import { useInitialCloudSettingsLoader } from './useInitialCloudSettingsLoader';
 import { completedKey, todayStamp } from '../utils/completedStore';
+import { dismissedBlockDay } from './dismissedBlockDay';
 
 export interface UseFirestoreListenersParams {
   firebaseUser: User | null;
@@ -164,9 +165,12 @@ export function useFirestoreListeners(p: UseFirestoreListenersParams): void {
           if (shouldDismissActive) closeActiveAlert(true);
           if (dismissedOccKey) addDismissedKeys([dismissedOccKey]);
           const blockId = signal.blockId || extraDismiss?.blockId || extraDismiss?.extra?.blockId;
-          if (blockId) {
-            p.acknowledgedBlockIdsRef.current.add(blockId);
-            p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(todayStamp(), blockId)]: true }));
+          const action = signal.action || extraDismiss?.action;
+          // With no open card, "block_completed" also covers an untick; completion syncs on its own.
+          const doneDay = blockId && (dismissedOccKey || action !== 'block_completed') ? dismissedBlockDay(action, dismissedOccKey) : null;
+          if (blockId && doneDay) {
+            if (doneDay === todayStamp()) p.acknowledgedBlockIdsRef.current.add(blockId);
+            p.setCompletedOverrides((prev) => ({ ...prev, [completedKey(doneDay, blockId)]: true }));
           }
           applyRemoteAlertConfirmation({
             action: signal.action || extraDismiss?.action,

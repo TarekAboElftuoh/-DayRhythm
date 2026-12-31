@@ -4,6 +4,7 @@ import { hasSharedFields, rebaseOnCloud } from '../../app/settingsRebase';
 import { toCloudPayload } from '../../utils/localOnlyPrefs';
 import { reportProfilePayloadSize } from './profileSizeTelemetry';
 import type { UserSettingsPayload } from './types';
+import { withoutUndefined } from './withoutUndefined';
 
 export const CLOUD_WRITE_TIMEOUT_MS = 10_000;
 
@@ -13,13 +14,6 @@ export function omitUndefined<T extends object>(input: T): T {
     if (Object.getOwnPropertyDescriptor(output, key)?.value === undefined) Reflect.deleteProperty(output, key);
   }
   return output;
-}
-
-/** Firestore rejects `undefined` at any depth, and one bad field would hold back every setting queued with it. */
-function withoutUndefined(value: unknown): unknown {
-  if (Array.isArray(value)) return value.filter((v) => v !== undefined).map(withoutUndefined);
-  if (!value || Object.getPrototypeOf(value) !== Object.prototype) return value;
-  return Object.fromEntries(Object.entries(value).flatMap(([k, v]) => (v === undefined ? [] : [[k, withoutUndefined(v)]])));
 }
 
 /** The write merges maps, so a trip without a return date must remove the last trip's, or it would end this one. */
@@ -63,6 +57,7 @@ export async function saveCloudUserSettings(
 ): Promise<boolean> {
   if (!uid || isBrowserOffline()) return false;
   try {
+    // One bad field would hold back every setting queued with it.
     const clean = withoutUndefined(toCloudPayload(patch)) as Partial<UserSettingsPayload>;
     const fields = { ...clean, updatedAtMs: Date.now() };
     reportProfilePayloadSize(fields);

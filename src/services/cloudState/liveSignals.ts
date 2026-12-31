@@ -35,6 +35,7 @@ import {
 
 import type { ActiveAlarmItem } from './types';
 import type { LiveSyncSignal } from './alertSessions';
+import { withoutUndefined } from './withoutUndefined';
 
 export async function broadcastAlertDismiss(
   uid: string,
@@ -74,13 +75,17 @@ export async function broadcastAlertDismiss(
       ...(extra ? { extra } : {}),
     };
 
+    // A card for one alert must never stop a dose; only "stop everything" reaches medications.
+    const medicationId = typeof extra?.medicationId === 'string' ? extra.medicationId : undefined;
+    const scope = medicationId
+      ? { medicationId, doseTime24: typeof extra?.doseTime24 === 'string' ? extra.doseTime24 : undefined }
+      : { skipMedications: Boolean(alertId && alertId !== 'all') || (action || 'dismiss') !== 'dismiss' };
+
     await Promise.allSettled([
       // Full replace (like the native writer): no stale nested `extra` survives.
-      setDoc(liveDocRef, { ...payload, opId: String(extra?.opId || syncSignal.opId) }),
-      setDoc(userDocRef, { syncSignal, updatedAt: serverTimestamp() }, { mergeFields: ['syncSignal', 'updatedAt'] }),
-      dismissActiveAlarmInCloud(uid, alertId || 'all', senderDeviceId, typeof extra?.medicationId === 'string'
-        ? { medicationId: extra.medicationId, doseTime24: typeof extra.doseTime24 === 'string' ? extra.doseTime24 : undefined }
-        : undefined),
+      setDoc(liveDocRef, withoutUndefined({ ...payload, opId: String(extra?.opId || syncSignal.opId) })),
+      setDoc(userDocRef, { syncSignal: withoutUndefined(syncSignal), updatedAt: serverTimestamp() }, { mergeFields: ['syncSignal', 'updatedAt'] }),
+      dismissActiveAlarmInCloud(uid, alertId || 'all', senderDeviceId, scope),
     ]);
 
     return true;
@@ -102,7 +107,7 @@ export async function emitCloudLiveSignal(
   try {
     const liveDocRef = doc(db, 'users', uid, 'sync', 'live');
     await setDoc(liveDocRef, {
-      ...signal,
+      ...withoutUndefined(signal),
       serverTime: serverTimestamp(),
     });
     return true;

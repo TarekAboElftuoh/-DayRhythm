@@ -2,6 +2,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../../firebase/core';
 import type { TaskSoundCategory } from '../../types/dayrhythm';
 import type { DayRhythmAlertSession } from './alertSessionTypes';
+import { withoutUndefined } from './withoutUndefined';
 
 export type { AlertSessionStatus, DayRhythmAlertSession, LiveSyncSignal } from './alertSessionTypes';
 
@@ -142,8 +143,8 @@ export async function broadcastAlertTrigger(
     };
 
     await Promise.allSettled([
-      setDoc(liveDocRef, payload),
-      setDoc(userDocRef, { syncSignal, updatedAt: serverTimestamp() }, { mergeFields: ['syncSignal', 'updatedAt'] }),
+      setDoc(liveDocRef, withoutUndefined(payload)),
+      setDoc(userDocRef, { syncSignal: withoutUndefined(syncSignal), updatedAt: serverTimestamp() }, { mergeFields: ['syncSignal', 'updatedAt'] }),
     ]);
 
     return true;

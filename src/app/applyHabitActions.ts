@@ -3,6 +3,9 @@ import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecut
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/sanitizeHabit';
 import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
 import { normalizeHabitOffset } from '../engines/rhythm/habitPrayerOffset';
+import { habitPauseOrSkipReasonAr, recordHabitCompletion } from '../engines/rhythm/habitPause';
+import type { HabitPause } from '../types/rhythm/waveOne';
+import { matchAssistantTarget } from '../utils/matchAssistantTarget';
 
 /** A new anchor from the assistant replaces the magnet and fixed time, which would otherwise override it. */
 const dropPinnedTimeOnAnchorChange = (habit: DynamicHabit, anchor: DynamicHabit['anchor'] | undefined) =>
@@ -52,7 +55,9 @@ export function applyHabitActions(
   habitActions: HabitActionProposal[],
   todayIso: string,
   /** Reason a changed habit may not be saved (the 365-day guard), or null. */
-  guard?: (before: DynamicHabit | undefined, after: DynamicHabit, habits: DynamicHabit[]) => string | null
+  guard?: (before: DynamicHabit | undefined, after: DynamicHabit, habits: DynamicHabit[]) => string | null,
+  /** The pause in effect today: a paused habit cannot be marked done. */
+  pause?: HabitPause | null
 ): { next: DynamicHabit[]; results: HabitExecutionResult[]; refused: string[] } {
   let next = [...prev];
   const results: HabitExecutionResult[] = [];
@@ -64,27 +69,35 @@ export function applyHabitActions(
       continue;
     }
     const op = act.operation;
-    const findTarget = () =>
-      next.find(
-        (h) => (act.habitId && h.id === act.habitId) || h.title.trim().toLowerCase() === act.title.trim().toLowerCase()
-      ) ?? next.find((h) => h.title.trim().includes(act.title.trim()));
+    const match = (id = act.habitId, partial = true) =>
+      matchAssistantTarget(next, { id, title: act.title }, (h) => h.title, { partial });
+    let found = match(act.habitId, op !== 'add');
+    // "activate" may carry the id of a habit not saved yet; an exact title still finds the saved one.
+    if (op === 'activate' && !found.target) found = match('', false);
+    // "add" with a fresh id falls back to an exact title, so it does not duplicate a habit.
+    if (op === 'add' && !found.target) found = match('', false);
+    const creates = op === 'add' || op === 'activate' || (op === 'update' && !act.habitId);
+    if (!found.target && (found.ambiguous || !creates)) {
+      refused.push(found.ambiguous ? `أكثر من عادة تطابق «${act.title}»` : `لم أجد العادة «${act.title}»`);
+      continue;
+    }
 
     if (op === 'remove') {
-      const target = findTarget();
-      if (target) {
-        next = dropFromOverlapPairs(next.filter((h) => h.id !== target.id), target.id);
-        results.push({ id: target.id, title: target.title, operation: 'remove', status: 'removed' });
-      }
+      const target = found.target!;
+      next = dropFromOverlapPairs(next.filter((h) => h.id !== target.id), target.id);
+      results.push({ id: target.id, title: target.title, operation: 'remove', status: 'removed' });
     } else if (op === 'toggle_today') {
-      const target = findTarget();
-      if (target) {
-        const has = target.completedDates.includes(todayIso);
-        const nextDates = has ? target.completedDates.filter((d) => d !== todayIso) : [...target.completedDates, todayIso].slice(-60);
-        next = next.map((h) => (h.id === target.id ? { ...h, completedDates: nextDates } : h));
-        results.push({ id: target.id, title: target.title, operation: 'toggle_today', status: has ? 'unchecked' : 'completed' });
+      const target = found.target!;
+      const has = target.completedDates.includes(todayIso);
+      const updated = recordHabitCompletion(target, todayIso, todayIso, !has, pause);
+      if (updated === target) {
+        refused.push(`«${target.title}»: ${habitPauseOrSkipReasonAr(target, todayIso, pause) ?? 'تعذّر تسجيلها اليوم'}`);
+        continue;
       }
+      next = next.map((h) => (h.id === target.id ? updated : h));
+      results.push({ id: target.id, title: target.title, operation: 'toggle_today', status: has ? 'unchecked' : 'completed' });
     } else if (op === 'pause' || op === 'activate') {
-      const target = findTarget();
+      const target = found.target;
       const targetStatus: DynamicHabitStatus = op === 'pause' ? 'planned' : 'active';
       if (target) {
         const updated = sanitizeDynamicHabit({
@@ -115,12 +128,7 @@ export function applyHabitActions(
         results.push({ id: created.id, title: created.title, operation: op, status: 'active' });
       }
     } else {
-      const existing =
-        op === 'update'
-          ? findTarget()
-          : next.find(
-              (h) => (act.habitId && h.id === act.habitId) || h.title.trim().toLowerCase() === act.title.trim().toLowerCase()
-            );
+      const existing = found.target;
       if (existing) {
         const updated = sanitizeDynamicHabit({
           ...existing,

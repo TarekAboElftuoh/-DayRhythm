@@ -1,5 +1,6 @@
 import { hasPrayerMutation } from '../../ai/actions/day';
 import { useCallback } from 'react';
+import { matchAssistantTarget } from '../../utils/matchAssistantTarget';
 import type { Dispatch, SetStateAction } from 'react';
 import { sanitizeMedicationId, sanitizeMedicationItem, sanitizeMedicationSize } from '../../firebase/medSanitizers';
 import { formatMinutes12h, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
@@ -47,6 +48,7 @@ export function useMedicationProposalExecutor(params: {
       const finish = await new Promise<() => MedicationExecutionResult[]>((resolve) => setMedications((prev) => {
         const results: MedicationExecutionResult[] = [];
         const removedIds: string[] = [];
+        const refused: string[] = [];
         const afterSave: Array<() => void> = [];
         let next = [...prev];
         for (const { act, newId } of actions) {
@@ -75,20 +77,8 @@ export function useMedicationProposalExecutor(params: {
           if (act.operation !== 'add' && act.operation !== 'remove' && act.operation !== 'update') continue;
           const actTimes = act.times24?.length ? act.times24 : act.time24 ? [act.time24] : undefined;
           if (op === 'remove') {
-            const needle = act.name.trim().toLowerCase();
-            const target =
-              next.find(
-                (m) =>
-                  (act.medicationId && m.id === act.medicationId) ||
-                  m.name.trim().toLowerCase() === needle
-              ) ??
-              (needle.length >= 2
-                ? next.find(
-                    (m) =>
-                      m.name.trim().toLowerCase().includes(needle) ||
-                      needle.includes(m.name.trim().toLowerCase())
-                  )
-                : undefined);
+            const { target } = matchAssistantTarget(next, { id: act.medicationId, title: act.name }, (m) => m.name);
+            if (!target) refused.push(act.name);
             if (target) {
               next = next.filter((m) => m.id !== target.id);
               removedIds.push(target.id);
@@ -96,9 +86,11 @@ export function useMedicationProposalExecutor(params: {
               afterSave.push(() => showToast(`🗑️ تم حذف «${target.name}»`));
             }
           } else if (op === 'update') {
-            const target = act.medicationId
-              ? next.find((m) => m.id === act.medicationId)
-              : next.find((m) => m.name.trim() === act.name.trim());
+            const { target, ambiguous } = matchAssistantTarget(
+              next, { id: act.medicationId, title: act.name }, (m) => m.name, { partial: false }
+            );
+            // A stale id or a shared name edits nothing.
+            if (!target && (act.medicationId || ambiguous)) refused.push(act.name);
             if (target) {
               const updated = sanitizeMedicationItem({
                 ...target,
@@ -199,8 +191,14 @@ export function useMedicationProposalExecutor(params: {
             }
           }
         }
+        const reportRefused = () => {
+          if (refused.length) showToast(`لم أغيّر شيئاً: «${refused.join('»، «')}» لا يطابق دواءً واحداً بوضوح`, 'error');
+        };
         if (results.length === 0) {
-          resolve(() => results);
+          resolve(() => {
+            reportRefused();
+            return results;
+          });
           return prev;
         }
         next = stampMedEdits(prev, next, results.filter((r) => r.status === 'refilled').map((r) => r.id));
@@ -208,6 +206,7 @@ export function useMedicationProposalExecutor(params: {
           // The setter has saved the new list by now, so the old one is passed in.
           persistAndSyncMedications(next, removedIds.length > 0 ? removedIds : undefined, prev);
           for (const effect of afterSave) effect();
+          reportRefused();
           return results;
         });
         return next;
