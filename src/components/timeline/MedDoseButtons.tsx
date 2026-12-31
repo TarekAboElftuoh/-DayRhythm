@@ -53,7 +53,7 @@ export const MedDoseButtons: React.FC<{ med: TimelineMedSlot; title: string }> =
             // Keep the host card from starting a drag or opening its editor.
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => { e.stopPropagation(); onToggle?.(med.id, dose.key); }}
-            className={`dr-press dr-press--chip flex min-h-11 min-w-11 items-center justify-center rounded-full transition-colors ${dose.taken ? 'text-[var(--dr-success)]' : 'text-[var(--text-muted)]'} ${
+            className={`dr-press flex min-h-11 min-w-11 items-center justify-center rounded-full transition-colors ${dose.taken ? 'text-[var(--dr-success)]' : 'text-[var(--text-muted)]'} ${
               onToggle ? 'pointer-events-auto cursor-pointer hover:text-[var(--dr-aqua)]' : ''
             }`}
           >

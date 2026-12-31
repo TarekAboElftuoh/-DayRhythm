@@ -12,7 +12,7 @@ import { CALM_REVEAL_EASE, useCalmDialReveal } from './useCalmDialReveal';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 import { TimeRange, TimeText } from '../../ui/TimeText';
 
-const CHIP = 'dr-press dr-press--chip shrink-0 snap-start min-h-[44px] px-3 py-1 rounded-xl border cursor-pointer dr-phone-meta text-xs font-semibold transition-colors duration-[220ms] ease-out';
+const CHIP = 'dr-press shrink-0 snap-start min-h-[44px] px-3 py-1 rounded-xl border cursor-pointer dr-phone-meta text-xs font-semibold transition-colors duration-[220ms] ease-out';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]';
 const OFF = 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink';
 

@@ -101,7 +101,7 @@ export const AndroidPermissionsCard: React.FC = () => {
         <button
           type="button"
           onClick={openAppSystemSettings}
-          className="dr-press dr-press--chip min-h-11 px-3 py-1.5 rounded-xl border border-ink/15 bg-ink/5 text-zinc-300 hover:text-ink hover:bg-track text-xs font-medium cursor-pointer shrink-0 flex items-center gap-1.5"
+          className="dr-press min-h-11 px-3 py-1.5 rounded-xl border border-ink/15 bg-ink/5 text-zinc-300 hover:text-ink hover:bg-track text-xs font-medium cursor-pointer shrink-0 flex items-center gap-1.5"
         >
           <Settings strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
           <span>إعدادات التطبيق</span>

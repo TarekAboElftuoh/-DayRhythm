@@ -154,7 +154,7 @@ export const AndroidPermissionRows: React.FC<{
             <button
               type="button"
               onClick={item.action}
-              className="dr-press dr-press--chip min-h-11 px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-medium cursor-pointer shrink-0 flex items-center gap-1 max-w-full"
+              className="dr-press min-h-11 px-3 py-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 text-xs font-medium cursor-pointer shrink-0 flex items-center gap-1 max-w-full"
             >
               <span>{item.actionLabel}</span>
               <ExternalLink strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />

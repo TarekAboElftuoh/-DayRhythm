@@ -15,7 +15,7 @@ export interface FastingDayControl {
 }
 
 const ACTION =
-  'min-h-[44px] min-w-[44px] px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 dr-press dr-press--chip cursor-pointer transition-colors duration-200 motion-reduce:transition-none whitespace-nowrap';
+  'min-h-[44px] min-w-[44px] px-3 rounded-xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 dr-press cursor-pointer transition-colors duration-200 motion-reduce:transition-none whitespace-nowrap';
 
 /** Breaking an auto fast marks today normal; breaking an extra fast just drops it. */
 export const breakFastTarget = (autoFastToday: boolean) => (autoFastToday ? 'normal' : 'auto');

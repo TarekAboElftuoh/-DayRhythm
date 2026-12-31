@@ -78,7 +78,7 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
         const jump = gap === 0 && (dx > 0) !== (magnet.edge === 'before') ? FLIP_MIN + 1 : 1;
         apply(dragGap({ edge: magnet.edge, gap }, dx * jump, allowed));
       }}
-      className={`${CHIP} dr-press dr-press--flat cursor-grab border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]`}
+      className={`${CHIP} dr-press cursor-grab border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]`}
     >
       <FluentEmoji emoji={habitEmoji} size={14} />
       <span className="truncate">{habitName}</span>
@@ -99,7 +99,7 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
           data-nodrag
           aria-label="اكتب المسافة بالدقائق"
           onClick={() => setTyping(String(gap))}
-          className="dr-press dr-press--flat min-h-[44px] min-w-[44px] rounded-xl font-mono-tabular text-xs font-bold text-ink cursor-text"
+          className="dr-press min-h-[44px] min-w-[44px] rounded-xl font-mono-tabular text-xs font-bold text-ink cursor-text"
         >
           <bdi dir="ltr">{gap}</bdi> د
         </button>

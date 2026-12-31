@@ -3,7 +3,7 @@ import type { QuickOverlayPayload } from '../types/rhythm/waveTwo';
 import { chipChoices, type QuickCaptureOptions } from './quickPayload';
 
 const chipClass = (active: boolean) =>
-  `dr-press dr-press--chip min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs font-medium cursor-pointer ${
+  `dr-press min-h-[44px] min-w-[44px] px-3 rounded-xl border text-xs font-medium cursor-pointer ${
     active
       ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
       : 'border-[var(--border-subtle)] bg-[var(--bg-locked)] text-[var(--text-muted)]'

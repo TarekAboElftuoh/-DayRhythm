@@ -55,7 +55,7 @@ export function GlassInput(
             // Keeps focus in the field, so the soft keyboard stays open.
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => { onValueChange(''); inputRef.current?.focus(); }}
-            className="dr-press dr-press--chip flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)]"
+            className="dr-press flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--text-muted)]"
           >
             <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
           </button>

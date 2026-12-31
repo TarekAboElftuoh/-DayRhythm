@@ -49,7 +49,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
             {medications.length > 0 && (
               <button type="button" aria-label={`سجل الالتزام، جرعات اليوم ${medAdherenceSummary.todayTakenDoses} من ${medAdherenceSummary.todayDueDoses}`} aria-expanded={historyOpen} aria-controls={historyId}
                 onClick={() => setHistoryOpen(open => !open)}
-                className="dr-press dr-press--flat flex min-h-11 min-w-11 items-center gap-1 rounded-xl">
+                className="dr-press flex min-h-11 min-w-11 items-center gap-1 rounded-xl">
                 <AdherenceRing taken={medAdherenceSummary.todayTakenDoses} due={medAdherenceSummary.todayDueDoses} />
                 <ChevronDown aria-hidden="true" className={`size-4 text-[var(--text-muted)] transition-transform duration-200 motion-reduce:transition-none ${historyOpen ? 'rotate-180' : ''}`} />
               </button>

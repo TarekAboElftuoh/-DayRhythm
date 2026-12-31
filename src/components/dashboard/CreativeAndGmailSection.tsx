@@ -28,7 +28,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
               'ساعدني في إضافة نشاط إبداعي أو تعديله وتحديد تكراره ومدته'
             )
           }
-          className="min-h-[44px] pointer-fine:sm:min-h-[34px] px-2 text-xs text-[var(--dr-aqua)] hover:underline font-medium dr-press dr-press--chip cursor-pointer"
+          className="min-h-[44px] pointer-fine:sm:min-h-[34px] px-2 text-xs text-[var(--dr-aqua)] hover:underline font-medium dr-press cursor-pointer"
         >
           تعديل عبر <bdi dir="ltr">Gemini</bdi>
         </button>
@@ -70,7 +70,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                       type="button"
                       onClick={() => onToggleCreativeToday(activity.id)}
                       aria-pressed={doneToday}
-                      className={`min-h-[44px] pointer-fine:sm:min-h-[34px] px-2 py-1 rounded-xl text-xs font-semibold dr-press dr-press--chip cursor-pointer inline-flex items-center gap-1 ${
+                      className={`min-h-[44px] pointer-fine:sm:min-h-[34px] px-2 py-1 rounded-xl text-xs font-semibold dr-press cursor-pointer inline-flex items-center gap-1 ${
                         doneToday
                           ? 'border border-[var(--dr-success)]/40 bg-[var(--dr-success)]/12 text-[var(--dr-success)]'
                           : 'border border-[var(--border-subtle)] text-ink hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)]'
@@ -82,7 +82,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                       <button
                         type="button"
                         onClick={() => setPendingCreativeCalendarConfirm(placement)}
-                        className="min-h-[44px] pointer-fine:sm:min-h-[34px] px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 dr-press dr-press--chip cursor-pointer"
+                        className="min-h-[44px] pointer-fine:sm:min-h-[34px] px-2 py-1 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)] text-xs font-semibold hover:bg-[var(--dr-aqua)]/20 dr-press cursor-pointer"
                       >
                         تثبيت <TimeText value={formatMinutes12h(suggestedSlot.startMin, language)} />
                       </button>
@@ -90,7 +90,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
                     <button
                       type="button"
                       onClick={() => onDeleteCreativeActivity(activity.id)}
-                      className="flex items-center justify-center min-h-[44px] min-w-[44px] pointer-fine:sm:min-h-[34px] pointer-fine:sm:min-w-[34px] p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--status-danger)] dr-press dr-press--chip cursor-pointer"
+                      className="flex items-center justify-center min-h-[44px] min-w-[44px] pointer-fine:sm:min-h-[34px] pointer-fine:sm:min-w-[34px] p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--status-danger)] dr-press cursor-pointer"
                       title={`حذف ${activity.name}`}
                     >
                       <Trash2 strokeWidth={1.75} className="w-4 h-4" />
@@ -117,7 +117,7 @@ export const CreativeAndGmailSection: React.FC<{ d: DashboardController }> = ({ 
           type="button"
           onClick={() => setShowAllCreative((v) => !v)}
           aria-expanded={showAllCreative}
-          className="w-full min-h-[44px] pointer-fine:sm:min-h-[34px] pt-2 border-t border-[var(--border-subtle)] text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center justify-center gap-1 dr-press dr-press--chip cursor-pointer"
+          className="w-full min-h-[44px] pointer-fine:sm:min-h-[34px] pt-2 border-t border-[var(--border-subtle)] text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center justify-center gap-1 dr-press cursor-pointer"
         >
           {showAllCreative ? (
             <>

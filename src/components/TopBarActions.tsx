@@ -34,7 +34,7 @@ export const TopBarActions: React.FC<{
   const themeLabel = t(language, sunMode ? 'themeSwitchDark' : 'themeSwitchLight');
   const stroke = borderless ? 1.5 : 1.75;
   const iconBtnClass = borderless
-    ? `relative size-11 rounded-lg flex items-center justify-center dr-press dr-press--chip cursor-pointer shrink-0 ${
+    ? `relative size-11 rounded-lg flex items-center justify-center dr-press cursor-pointer shrink-0 ${
         sunMode
           ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-veil/5'
           : 'text-zinc-400 hover:text-zinc-100 hover:bg-ink/6'

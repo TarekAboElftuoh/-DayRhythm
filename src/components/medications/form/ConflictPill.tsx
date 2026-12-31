@@ -29,7 +29,7 @@ export function PrayerEdgeChoices({ prayer, primary, options, onChoose }: Prayer
           type="button"
           disabled={options[side].disabled}
           onClick={() => onChoose(side)}
-          className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] rounded-xl border px-3 dr-phone-body text-sm cursor-pointer focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
+          className={`dr-press min-h-[44px] min-w-[44px] rounded-xl border px-3 dr-phone-body text-sm cursor-pointer focus-visible:outline focus-visible:outline-2 disabled:opacity-50 ${side === primary
             ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-ink-on-wash)]'
             : 'border-hairline bg-[var(--bg-surface)] text-ink'}`}
         >

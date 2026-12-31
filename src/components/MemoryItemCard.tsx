@@ -161,7 +161,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
               onClick={focusEditor}
               aria-label="تحرير نص القاعدة"
               title="تحرير نص القاعدة مباشرة"
-              className="dr-press dr-press--chip flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 cursor-pointer"
+              className="dr-press flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-zinc-500 hover:text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 cursor-pointer"
             >
               <Pencil strokeWidth={1.75} className="w-4 h-4" />
             </button>

@@ -60,7 +60,7 @@ export const CreateEventDatePicker: React.FC<{
   const scrubCls =
     `flex min-h-[44px] flex-1 cursor-ew-resize items-center justify-center rounded-xl dr-phone-body text-sm font-bold text-ink ${eventSheetBorder} ${eventSheetSurface}`;
   const navBtnCls =
-    'dr-press dr-press--chip min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-ink cursor-pointer';
+    'dr-press min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-ink cursor-pointer';
 
   return (
     <div ref={rootRef} className="relative">
@@ -72,7 +72,7 @@ export const CreateEventDatePicker: React.FC<{
           if (!open) setView({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
           setOpen((o) => !o);
         }}
-        className="dr-press dr-press--chip flex h-full min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-well px-2 py-1.5 dr-phone-meta text-xs font-mono-tabular text-[var(--text-muted)] hover:text-ink cursor-pointer"
+        className="dr-press flex h-full min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-well px-2 py-1.5 dr-phone-meta text-xs font-mono-tabular text-[var(--text-muted)] hover:text-ink cursor-pointer"
       >
         <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
         <span>{label ?? formatShortDateAr(value, curYear)}</span>
@@ -129,7 +129,7 @@ export const CreateEventDatePicker: React.FC<{
                       onPick(iso);
                       setOpen(false);
                     }}
-                    className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl dr-phone-body text-sm font-mono-tabular cursor-pointer ${
+                    className={`dr-press min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl dr-phone-body text-sm font-mono-tabular cursor-pointer ${
                       selected
                         ? 'border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                         : isToday

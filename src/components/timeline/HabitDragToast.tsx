@@ -48,7 +48,7 @@ export const HabitDragToast: React.FC<HabitDragToastProps> = ({
             <button
               type="button"
               onClick={onUndoHabitDrag}
-              className="dr-press dr-press--chip min-h-[44px] pointer-fine:sm:min-h-[32px] rounded-full px-2.5 py-1 dr-phone-meta text-xs font-semibold text-ink transition-colors hover:bg-[var(--border-locked)] hover:text-ink cursor-pointer"
+              className="dr-press min-h-[44px] pointer-fine:sm:min-h-[32px] rounded-full px-2.5 py-1 dr-phone-meta text-xs font-semibold text-ink transition-colors hover:bg-[var(--border-locked)] hover:text-ink cursor-pointer"
             >
               تراجع
             </button>
@@ -57,7 +57,7 @@ export const HabitDragToast: React.FC<HabitDragToastProps> = ({
             <button
               type="button"
               onClick={onPinHabitDrag}
-              className="dr-press dr-press--chip min-h-[44px] pointer-fine:sm:min-h-[32px] rounded-full bg-[var(--dr-aqua)]/15 px-2.5 py-1 dr-phone-meta text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/25 cursor-pointer"
+              className="dr-press min-h-[44px] pointer-fine:sm:min-h-[32px] rounded-full bg-[var(--dr-aqua)]/15 px-2.5 py-1 dr-phone-meta text-xs font-bold text-[var(--dr-aqua)] transition-colors hover:bg-[var(--dr-aqua)]/25 cursor-pointer"
             >
               {pinLabel}
             </button>

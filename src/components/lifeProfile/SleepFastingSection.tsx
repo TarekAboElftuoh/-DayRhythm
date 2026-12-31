@@ -51,7 +51,7 @@ export const SleepFastingSection: React.FC<{
               <button
                 key={day.id} type="button" aria-pressed={active} onClick={() => toggleFastingDay(day.id)}
                 aria-label={day.fullAr} title={day.fullAr}
-                className={`dr-press dr-press--chip min-h-[44px] min-w-0 px-0 text-center rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
+                className={`dr-press min-h-[44px] min-w-0 px-0 text-center rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
                   active
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                     : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
@@ -118,7 +118,7 @@ export const SleepFastingSection: React.FC<{
                   <button
                     key={id} type="button" aria-pressed={active}
                     onClick={() => { haptic('tick'); updateDraft((p) => ({ ...p, workDayNapPolicy: id })); }}
-                    className={`dr-press dr-press--chip min-h-[44px] px-3 py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
+                    className={`dr-press min-h-[44px] px-3 py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
                       active
                         ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
                         : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'

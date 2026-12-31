@@ -94,7 +94,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
         onPointerDown={(e) => {
           if (canStartTaskGesture(e, window.innerWidth)) controls.start(e);
         }}
-        className="dr-press dr-press--flat relative touch-pan-y rounded-2xl border glass-task text-ink"
+        className="dr-press relative touch-pan-y rounded-2xl border glass-task text-ink"
       >
         <div className="grid grid-cols-[44px_minmax(0,1fr)_auto_48px] items-center gap-x-1 [&_button]:focus-visible:-outline-offset-4">
           <button
@@ -118,7 +118,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
             onPointerUp={() => { if (prio.current && !prio.current.moved) setPriority(PRIORITY_NEXT[task.priority]); prio.current = null; }}
             onPointerCancel={() => { prio.current = null; }}
             onClick={(e) => { if (e.detail === 0) setPriority(PRIORITY_NEXT[task.priority]); }}
-            className="dr-press dr-press--flat col-start-1 row-start-1 flex size-11 touch-none items-stretch justify-center py-1 cursor-ns-resize @min-[504px]:row-end-3"
+            className="dr-press col-start-1 row-start-1 flex size-11 touch-none items-stretch justify-center py-1 cursor-ns-resize @min-[504px]:row-end-3"
           >
             <span className="w-1 rounded-full" style={{ background: PRIORITY_HEX[task.priority] }} />
           </button>
@@ -188,7 +188,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
                   e.preventDefault();
                   onStartGridDrag(task, e);
                 }}
-                className="dr-press dr-press--flat flex size-11 shrink-0 touch-none items-center justify-center text-[var(--text-muted)] cursor-grab"
+                className="dr-press flex size-11 shrink-0 touch-none items-center justify-center text-[var(--text-muted)] cursor-grab"
               >
                 <GripVertical strokeWidth={1.75} className="h-4 w-4" />
               </button>

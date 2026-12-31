@@ -32,7 +32,7 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
   };
 
   const sideBtn =
-    'dr-press dr-press--chip flex min-h-[44px] w-11 pointer-fine:sm:min-h-[34px] sm:w-9 shrink-0 items-center justify-center text-base font-bold text-[var(--text-muted)] hover:text-ink cursor-pointer disabled:opacity-30 disabled:cursor-default';
+    'dr-press flex min-h-[44px] w-11 pointer-fine:sm:min-h-[34px] sm:w-9 shrink-0 items-center justify-center text-base font-bold text-[var(--text-muted)] hover:text-ink cursor-pointer disabled:opacity-30 disabled:cursor-default';
 
   return (
     <div

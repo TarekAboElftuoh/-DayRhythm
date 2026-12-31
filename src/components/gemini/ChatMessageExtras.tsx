@@ -72,7 +72,7 @@ const SuggestionRationaleLine: React.FC<{
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
-        className="dr-press dr-press--chip inline-flex min-h-[44px] pointer-fine:sm:min-h-[30px] items-center gap-1.5 rounded-lg px-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
+        className="dr-press inline-flex min-h-[44px] pointer-fine:sm:min-h-[30px] items-center gap-1.5 rounded-lg px-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
       >
         {isSuggestion ? (
           <HelpCircle strokeWidth={1.75} className="size-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />

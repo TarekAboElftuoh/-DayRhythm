@@ -62,7 +62,7 @@ export const DoseChipList: React.FC<DoseChipListProps> = ({
                 onRemove(t24);
               }}
               aria-label={`إزالة جرعة ${label12}`}
-              className="dr-press dr-press--chip min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-e-xl text-[var(--text-muted)] hover:text-ink cursor-pointer"
+              className="dr-press min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-e-xl text-[var(--text-muted)] hover:text-ink cursor-pointer"
             >
               <X strokeWidth={1.75} className="w-4 h-4" />
             </button>

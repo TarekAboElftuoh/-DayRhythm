@@ -75,8 +75,8 @@ export interface DoseInstructionPickerProps {
   className?: string;
 }
 
-const STEP_BTN = 'dr-press dr-press--chip inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
-const PILL_BTN = 'dr-press dr-press--chip inline-flex min-h-[44px] items-center justify-center rounded-full border px-3 dr-phone-meta text-xs sm:text-sm whitespace-nowrap cursor-pointer';
+const STEP_BTN = 'dr-press inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+const PILL_BTN = 'dr-press inline-flex min-h-[44px] items-center justify-center rounded-full border px-3 dr-phone-meta text-xs sm:text-sm whitespace-nowrap cursor-pointer';
 const IDLE = 'border-hairline bg-[var(--bg-surface)] text-ink';
 const ON = 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold';
 
@@ -155,7 +155,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
         <button
           type="button"
           onClick={() => onSuggestAnchor(anchor)}
-          className="dr-press dr-press--chip mt-2 inline-flex min-h-[44px] items-center rounded-full border border-dashed border-[var(--dr-aqua)]/40 px-4 dr-phone-meta text-xs text-[var(--dr-aqua)] cursor-pointer"
+          className="dr-press mt-2 inline-flex min-h-[44px] items-center rounded-full border border-dashed border-[var(--dr-aqua)]/40 px-4 dr-phone-meta text-xs text-[var(--dr-aqua)] cursor-pointer"
         >
           {anchor === 'wake' ? 'ربط بالاستيقاظ' : 'ربط بالنوم'}
         </button>

@@ -4,12 +4,12 @@ const HAIRLINE = 'border-hairline';
 const SURFACE = 'bg-well';
 // Shared controls inside the sheet also read the app's border and surface variables.
 const INHERITED_COLORS = '[--border-locked:var(--dr-hairline)] [--border-subtle:var(--border-locked)] [--bg-card-elevated:var(--dr-well)] sun:[--bg-card-elevated:var(--dr-modal-surface)]';
-const CHIP_BASE = 'dr-press dr-press--chip inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 dr-phone-meta text-xs font-medium';
+const CHIP_BASE = 'dr-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 dr-phone-meta text-xs font-medium';
 const CHIP_OFF = `${HAIRLINE} ${SURFACE} text-[var(--text-muted)] hover:text-ink`;
 const CHIP_ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]';
 
 const SECTION = `rounded-2xl border p-4 space-y-3 ${HAIRLINE} ${SURFACE}`;
-const OVERLAP = 'dr-press dr-press--card flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-start';
+const OVERLAP = 'dr-press flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-start';
 export const taskSheetTokens = {
   backdrop: dashSheetBackdrop,
   panel: `glass-card flex w-full max-w-md max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] border bg-none text-ink sm:max-h-[88dvh] sm:rounded-2xl ${HAIRLINE} bg-[var(--dr-modal-surface)] ${INHERITED_COLORS}`,

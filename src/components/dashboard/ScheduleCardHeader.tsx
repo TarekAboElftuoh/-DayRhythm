@@ -41,7 +41,7 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, panel, onTogg
         role="tab"
         aria-selected={active}
         onClick={() => { if (!active) haptic('tick'); setScheduleCardMode(mode); }}
-        className={`dr-press dr-press--chip px-2 sm:px-3 relative flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl py-1 dr-phone-meta text-xs md:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
+        className={`dr-press px-2 sm:px-3 relative flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl py-1 dr-phone-meta text-xs md:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
       >
         {active && (
           <SegmentPill layoutId="schedule-tasks-switch-pill" layoutDependency={scheduleCardMode} className="rounded-[10px]" />

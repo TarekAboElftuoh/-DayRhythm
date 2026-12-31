@@ -81,7 +81,7 @@ export const FocusActiveStrip: React.FC<FocusActiveStripProps> = ({
       <button
         type="button"
         onClick={onExtend5}
-        className="dr-press dr-press--chip flex min-h-[44px] items-center gap-1 rounded-xl border border-hairline px-2.5 dr-phone-meta text-xs font-semibold text-ink hover:border-[var(--dr-aqua)] cursor-pointer"
+        className="dr-press flex min-h-[44px] items-center gap-1 rounded-xl border border-hairline px-2.5 dr-phone-meta text-xs font-semibold text-ink hover:border-[var(--dr-aqua)] cursor-pointer"
         aria-label="إضافة 5 دقائق"
       >
         <Plus className="h-3.5 w-3.5" />
@@ -118,7 +118,7 @@ export const FocusOutcomeStrip: React.FC<FocusOutcomeStripProps> = ({ session, o
             key={opt.value}
             type="button"
             onClick={() => onSelectOutcome(opt.value)}
-            className={`dr-press dr-press--chip min-h-[44px] rounded-xl border px-2 dr-phone-meta text-xs font-semibold cursor-pointer ${
+            className={`dr-press min-h-[44px] rounded-xl border px-2 dr-phone-meta text-xs font-semibold cursor-pointer ${
               active
                 ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                 : 'border-hairline text-[var(--text-muted)] hover:text-ink'

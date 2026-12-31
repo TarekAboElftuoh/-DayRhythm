@@ -30,7 +30,7 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
         onChange={(i) => { if (dates[i] !== undefined && dates[i] !== value) { onChange(dates[i]); haptic('tick'); } }}
         aria-label="التاريخ"
         aria-valuetext={customLabel ?? QUICK_DATES[index]?.label}
-        className="dr-press dr-press--flat relative flex min-h-11 w-full rounded-xl border-transparent bg-transparent! focus-visible:outline-[var(--dr-aqua)]"
+        className="dr-press relative flex min-h-11 w-full rounded-xl border-transparent bg-transparent! focus-visible:outline-[var(--dr-aqua)]"
       >
         {QUICK_DATES.map(({ label }, i) => (
           <div key={label} className={`relative flex min-w-0 items-center justify-center text-center ${i === LAST_DATE_INDEX ? 'flex-[1.9_1_0%]' : i === 0 ? 'flex-[1.35_1_0%]' : i === LAST_DATE_INDEX - 1 ? 'flex-[1.1_1_0%]' : 'flex-1'}`}>
@@ -81,7 +81,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           onRelease={(m) => { if (!value && m === 0) onChange('00:00'); }}
           aria-label="الوقت"
           aria-valuetext={value ? formatTime24To12h(value, 'ar') : 'لم يُحدد الوقت'}
-          className="dr-press dr-press--flat relative h-11 flex-1 rounded-xl border-[var(--border-locked)]"
+          className="dr-press relative h-11 flex-1 rounded-xl border-[var(--border-locked)]"
         >
           {/* Own clip layer: bands and thumb stay inside the capsule; the shared slider is untouched. */}
           <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-xl">

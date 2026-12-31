@@ -47,7 +47,7 @@ export const HabitCadencePicker: React.FC<Props> = ({
             setHabitCadence(c.id);
             if (c.id !== 'daily') requestAnimationFrame(() => group?.scrollIntoView({ block: 'nearest' }));
           }}
-          className={`dr-press dr-press--chip flex-1 min-w-[44px] min-h-11 px-2.5 py-2 whitespace-nowrap rounded-xl dr-phone-meta text-xs font-semibold border cursor-pointer transition-colors ${
+          className={`dr-press flex-1 min-w-[44px] min-h-11 px-2.5 py-2 whitespace-nowrap rounded-xl dr-phone-meta text-xs font-semibold border cursor-pointer transition-colors ${
             habitCadence === c.id
               ? 'bg-[var(--dr-aqua)]/15 border-[var(--dr-aqua)]/50 text-[var(--dr-ink-on-wash)]'
               : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'

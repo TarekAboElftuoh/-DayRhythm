@@ -89,7 +89,7 @@ export function MedRowDetail({
             <button
               type="button"
               onClick={onBuy}
-              className={`dr-press dr-press--chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 dr-phone-meta text-[13px] font-semibold cursor-pointer ${
+              className={`dr-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 dr-phone-meta text-[13px] font-semibold cursor-pointer ${
                 isLow
                   ? 'border-amber-400/35 bg-amber-400/12 text-amber-300 hover:bg-amber-400/20 sun:border-amber-700/35 sun:bg-amber-500/12 sun:text-amber-900 sun:hover:bg-amber-500/20'
                   : 'border-[var(--dr-aqua)]/30 bg-[var(--dr-aqua)]/12 text-[var(--dr-ink-on-wash)] hover:bg-[var(--dr-aqua)]/20'
@@ -104,7 +104,7 @@ export function MedRowDetail({
         <button
           type="button"
           onClick={onDelete}
-          className="dr-press dr-press--chip inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-rose-400/35 px-3.5 dr-phone-meta text-[13px] font-semibold text-rose-300 sun:border-rose-800/35 sun:text-rose-800 cursor-pointer"
+          className="dr-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-rose-400/35 px-3.5 dr-phone-meta text-[13px] font-semibold text-rose-300 sun:border-rose-800/35 sun:text-rose-800 cursor-pointer"
         >
           <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>حذف</span>

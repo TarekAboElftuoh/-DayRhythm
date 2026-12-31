@@ -23,7 +23,7 @@ const DAY_LABEL = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', mont
 const dayLabel = (iso: string) => DAY_LABEL.format(new Date(`${iso}T00:00:00Z`));
 
 const BUTTON = 'dr-press min-h-11 cursor-pointer rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 text-ink transition-colors hover:border-[var(--dr-aqua)]';
-const CHIP = 'dr-press dr-press--chip flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-start dr-phone-meta text-xs font-medium transition-colors';
+const CHIP = 'dr-press flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-start dr-phone-meta text-xs font-medium transition-colors';
 
 /** One 44px chip for the profile-wide habit pause; the options open underneath it. */
 export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: HabitPauseControlsProps) {

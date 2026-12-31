@@ -16,7 +16,7 @@ export function MedRow({ name, row, onOpen, onStock, onToggle }: MedRowProps) {
   return (
     <article dir="rtl" aria-label={name} className="min-w-0 rounded-2xl border border-hairline bg-well px-2 py-1">
       <button type="button" onClick={onOpen} aria-haspopup="dialog" aria-label={`تفاصيل ${name}`}
-        className="dr-press dr-press--flat flex min-h-11 w-full items-center justify-between gap-3 text-start">
+        className="dr-press flex min-h-11 w-full items-center justify-between gap-3 text-start">
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
           <bdi className="text-sm font-medium leading-6 text-ink [overflow-wrap:anywhere]">{name}</bdi>
           {/* The refill button below already says it. */}
@@ -30,7 +30,7 @@ export function MedRow({ name, row, onOpen, onStock, onToggle }: MedRowProps) {
         )}
         {stock && (stock.isLow || stock.remaining === 0) && (
           <button type="button" onClick={onStock} aria-haspopup="dialog" aria-label={`تعديل مخزون ${name}`}
-            className="dr-press dr-press--flat ms-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[13px] text-[var(--dr-warning-ink)]">
+            className="dr-press ms-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-1 text-[13px] text-[var(--dr-warning-ink)]">
             <Package aria-hidden="true" className="size-4" />
             <span>{stock.remaining === 0 ? 'نفد المخزون' : 'أعد التعبئة'}</span>
           </button>

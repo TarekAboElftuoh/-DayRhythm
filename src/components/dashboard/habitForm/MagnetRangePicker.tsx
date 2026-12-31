@@ -5,7 +5,7 @@ import type { HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { haptic } from '../../../services/hapticBridge';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 
-const CHIP = 'dr-press dr-press--chip shrink-0 min-h-11 min-w-11 px-3 rounded-xl border cursor-pointer dr-phone-meta text-xs font-bold';
+const CHIP = 'dr-press shrink-0 min-h-11 min-w-11 px-3 rounded-xl border cursor-pointer dr-phone-meta text-xs font-bold';
 const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
 const OFF = 'border-hairline bg-well text-[var(--text-muted)]';
 

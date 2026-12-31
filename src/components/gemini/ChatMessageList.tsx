@@ -137,7 +137,7 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
                   type="button"
                   disabled={loading}
                   onClick={() => onRetryMessage(m.retryPrompt, m.mode)}
-                  className="dr-press dr-press--chip inline-flex min-h-[44px] pointer-fine:sm:min-h-0 px-2 sm:px-0 items-center gap-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40"
+                  className="dr-press inline-flex min-h-[44px] pointer-fine:sm:min-h-0 px-2 sm:px-0 items-center gap-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40"
                   title="توليد رد جديد وتجاوز الذاكرة المؤقتة"
                 >
                   <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" aria-hidden="true" />

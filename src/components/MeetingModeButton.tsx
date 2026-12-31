@@ -104,7 +104,7 @@ export const MeetingModeButton: React.FC<{
                     type="button"
                     aria-pressed={mode === value}
                     onClick={() => setMode(value)}
-                    className="dr-press dr-press--chip flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold aria-pressed:bg-[var(--dr-aqua)] aria-pressed:text-on-accent"
+                    className="dr-press flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold aria-pressed:bg-[var(--dr-aqua)] aria-pressed:text-on-accent"
                   >
                     <Icon aria-hidden="true" strokeWidth={1.75} className="size-4" />
                     {modeLabel}
@@ -121,7 +121,7 @@ export const MeetingModeButton: React.FC<{
                       onSetQuietMode(mode, mins);
                       setOpen(false);
                     }}
-                    className="min-h-[44px] min-w-[44px] dr-press dr-press--chip cursor-pointer rounded-xl border border-[var(--border-subtle)] text-xs font-mono-tabular hover:border-[var(--dr-aqua)]"
+                    className="min-h-[44px] min-w-[44px] dr-press cursor-pointer rounded-xl border border-[var(--border-subtle)] text-xs font-mono-tabular hover:border-[var(--dr-aqua)]"
                   >
                     {meetingDurationLabel(mins)}
                   </button>
@@ -130,7 +130,7 @@ export const MeetingModeButton: React.FC<{
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="w-full min-h-[44px] text-[13px] text-[var(--text-muted)] hover:text-ink dr-press dr-press--chip cursor-pointer pt-1"
+                className="w-full min-h-[44px] text-[13px] text-[var(--text-muted)] hover:text-ink dr-press cursor-pointer pt-1"
               >
                 إلغاء
               </button>

@@ -69,7 +69,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
       <div
         ref={dialRef}
         tabIndex={0}
-        className="dr-press dr-press--flat relative shrink-0 self-center w-[min(86vw,340px,100%)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none rounded-full bg-[var(--dr-modal-surface)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
+        className="dr-press relative shrink-0 self-center w-[min(86vw,340px,100%)] md:w-[min(380px,62dvh)] lg:w-[var(--habit-dial)] aspect-square select-none rounded-full bg-[var(--dr-modal-surface)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] lg:col-start-1 lg:row-start-1 lg:row-span-4 lg:self-start"
         style={{ touchAction: 'none' }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -102,7 +102,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
               aria-pressed={s.key === activeKey}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => snapSector(s)}
-              className="dr-press dr-press--chip absolute flex items-center justify-center min-w-11 min-h-11 rounded-full cursor-pointer -translate-x-1/2 -translate-y-1/2 lg:[&>*]:scale-[1.7]"
+              className="dr-press absolute flex items-center justify-center min-w-11 min-h-11 rounded-full cursor-pointer -translate-x-1/2 -translate-y-1/2 lg:[&>*]:scale-[1.7]"
               style={{ left: pct(mid.x), top: pct(mid.y), width: '9%', height: '9%', opacity: anyFree ? 0.4 : 1 }}
             >
               <FluentEmoji emoji={meta.emoji} size={16} />
@@ -140,7 +140,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             onPointerUp={onDurUp}
             onPointerCancel={onDurUp}
             onKeyDown={onDurKey}
-            className="dr-press dr-press--flat flex min-h-11 min-w-11 items-center gap-1 md:gap-2 px-2 md:px-4 rounded-full border border-hairline cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
+            className="dr-press flex min-h-11 min-w-11 items-center gap-1 md:gap-2 px-2 md:px-4 rounded-full border border-hairline cursor-ew-resize select-none focus:outline-none focus-visible:border-[var(--dr-aqua)]"
             style={{ touchAction: 'none' }}
           >
             <span className="dr-phone-body text-[11px] md:text-sm text-[var(--text-muted)]" aria-hidden="true">‹</span>
@@ -151,7 +151,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             type="button"
             aria-pressed={reminderOnly}
             onClick={onToggleReminder}
-            className={`dr-press dr-press--chip relative whitespace-nowrap rounded-full border px-2 py-1 dr-phone-body text-[11px] md:text-sm font-semibold cursor-pointer transition-colors after:absolute after:top-1/2 after:-translate-y-1/2 after:inset-x-0 after:min-h-[44px] after:content-[''] ${
+            className={`dr-press relative whitespace-nowrap rounded-full border px-2 py-1 dr-phone-body text-[11px] md:text-sm font-semibold cursor-pointer transition-colors after:absolute after:top-1/2 after:-translate-y-1/2 after:inset-x-0 after:min-h-[44px] after:content-[''] ${
               reminderOnly ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]' : 'border-hairline text-[var(--text-muted)]'
             }`}
           >

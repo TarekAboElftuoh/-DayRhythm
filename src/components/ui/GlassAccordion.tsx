@@ -36,7 +36,7 @@ export function GlassAccordion({
         aria-expanded={isOpen}
         aria-controls={bodyId}
         onClick={toggle}
-        className="dr-press dr-press--flat flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2 text-start"
+        className="dr-press flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-2 text-start"
       >
         <span className="flex min-w-0 items-center gap-2 dr-phone-body text-sm font-semibold text-ink">
           {icon && <span aria-hidden="true" className="shrink-0 text-[var(--dr-aqua)]">{icon}</span>}

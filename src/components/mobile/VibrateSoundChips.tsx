@@ -46,7 +46,7 @@ export const VibrateSoundChips = memo<VibrateSoundChipsProps>(({ value, onChange
               type="button"
               aria-pressed={active}
               onClick={() => toggle(id)}
-              className={`dr-press dr-press--chip min-h-[44px] px-3 py-2 rounded-xl border text-xs cursor-pointer ${
+              className={`dr-press min-h-[44px] px-3 py-2 rounded-xl border text-xs cursor-pointer ${
                 active
                   ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
                   : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--border-subtle)] hover:text-ink'

@@ -63,7 +63,7 @@ export const HabitConflictSlot: React.FC<{
                     <button
                       type="button"
                       onClick={onJump}
-                      className="dr-press dr-press--chip shrink-0 min-h-[44px] px-2.5 rounded-full border dr-phone-meta text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 border-[#f59e0b88] bg-[#f59e0b1a] text-[#f59e0b] sun:border-[var(--dr-warning)]/50 sun:bg-[var(--dr-warning)]/10 sun:text-[var(--dr-warning-ink)]"
+                      className="dr-press shrink-0 min-h-[44px] px-2.5 rounded-full border dr-phone-meta text-[13px] font-bold whitespace-nowrap cursor-pointer transition-colors duration-200 border-[#f59e0b88] bg-[#f59e0b1a] text-[#f59e0b] sun:border-[var(--dr-warning)]/50 sun:bg-[var(--dr-warning)]/10 sun:text-[var(--dr-warning-ink)]"
                     >
                       ← {shown.suggestionAr}
                     </button>

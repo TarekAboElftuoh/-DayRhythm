@@ -3,7 +3,7 @@ import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { FluentEmoji } from '../FluentEmoji';
 import { suggestionLabelAr, type HabitYearResult } from '../../engines/rhythm/habitYearCheck';
 
-const BTN = 'dr-press dr-press--chip min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer';
+const BTN = 'dr-press min-h-[44px] px-3 rounded-xl border text-xs font-bold cursor-pointer';
 
 /** Asked once, when the habit's time meets Suhoor on any day of the year. */
 export const SuhoorAsk: React.FC<{

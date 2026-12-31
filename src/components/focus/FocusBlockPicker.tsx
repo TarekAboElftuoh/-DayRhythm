@@ -107,7 +107,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                 aria-checked={block.autoStart}
                 aria-label={`بدء تلقائي لـ ${block.title}`}
                 onClick={() => onToggleAutoStart(block.blockId)}
-                className={`dr-press dr-press--chip min-h-[44px] shrink-0 rounded-lg border px-2 dr-phone-meta text-[11px] font-medium cursor-pointer ${
+                className={`dr-press min-h-[44px] shrink-0 rounded-lg border px-2 dr-phone-meta text-[11px] font-medium cursor-pointer ${
                   block.autoStart
                     ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
                     : 'border-hairline bg-transparent text-[var(--text-muted)] hover:text-ink'

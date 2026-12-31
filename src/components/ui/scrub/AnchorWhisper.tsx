@@ -23,7 +23,7 @@ const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = ' Â
           type="button"
           disabled={!isPresent}
           onClick={onNudge}
-          className={`${row} dr-press dr-press--flat cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]`}
+          className={`${row} dr-press cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]`}
         >
           <span>{text}</span>
           <span className="text-[var(--accent-primary)]">{nudgeLabel}</span>

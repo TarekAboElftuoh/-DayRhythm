@@ -40,7 +40,7 @@ export const AnchorModeTabs: React.FC<{
           data-anchor-mode={m.id}
           aria-selected={active}
           onClick={() => onSelect(m.id)}
-          className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] rounded-xl border dr-phone-meta text-xs cursor-pointer ${
+          className={`dr-press min-h-[44px] min-w-[44px] rounded-xl border dr-phone-meta text-xs cursor-pointer ${
             active ? ACTIVE_CLS : 'border-transparent text-[var(--text-muted)] hover:text-ink'
           }`}
         >
@@ -84,7 +84,7 @@ export const MedAnchorChipControls: React.FC<{
                 haptic('tick');
                 onSelectPrayer(ref);
               }}
-              className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] px-3 rounded-xl border dr-phone-meta text-xs cursor-pointer ${active ? ACTIVE_CLS : IDLE_CLS}`}
+              className={`dr-press min-h-[44px] min-w-[44px] px-3 rounded-xl border dr-phone-meta text-xs cursor-pointer ${active ? ACTIVE_CLS : IDLE_CLS}`}
             >
               {REF_LABEL[ref]}
             </button>
@@ -105,7 +105,7 @@ export const MedAnchorChipControls: React.FC<{
                 haptic('tick');
                 onSelectEdge(edge);
               }}
-              className={`dr-press dr-press--chip min-h-[44px] min-w-[44px] px-4 rounded-xl border dr-phone-meta text-xs cursor-pointer ${active ? ACTIVE_CLS : IDLE_CLS}`}
+              className={`dr-press min-h-[44px] min-w-[44px] px-4 rounded-xl border dr-phone-meta text-xs cursor-pointer ${active ? ACTIVE_CLS : IDLE_CLS}`}
             >
               {edge === 'before' ? 'قبل' : 'بعد'}
             </button>
@@ -132,7 +132,7 @@ export const MedAnchorChipControls: React.FC<{
               haptic('tick');
               onSelectOffset(off);
             }}
-            className={`dr-press dr-press--chip min-h-[44px] min-w-[52px] px-3 rounded-xl border dr-phone-meta text-xs cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+            className={`dr-press min-h-[44px] min-w-[52px] px-3 rounded-xl border dr-phone-meta text-xs cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
               active ? ACTIVE_CLS : IDLE_CLS
             }`}
           >

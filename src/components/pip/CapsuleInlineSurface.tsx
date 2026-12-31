@@ -146,7 +146,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
         <button
           type="button"
           onClick={() => setMenuOpen((v) => !v)}
-          className={`dr-press dr-press--chip flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-ink hover:bg-track sun:hover:bg-[var(--sun-hover)] cursor-pointer ${isVertical ? 'w-full border-t border-hairline' : ''}`}
+          className={`dr-press flex min-h-11 min-w-11 items-center justify-center rounded-full text-[var(--text-muted)] hover:text-ink hover:bg-track sun:hover:bg-[var(--sun-hover)] cursor-pointer ${isVertical ? 'w-full border-t border-hairline' : ''}`}
           aria-label="خيارات الكبسولة"
           title="خيارات الكبسولة"
         >

@@ -35,7 +35,7 @@ export interface DoseDayTrackProps {
 }
 
 const NUDGE_BTN_CLS =
-  'dr-press dr-press--chip min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink hover:border-[var(--dr-aqua)]/40 dr-phone-meta text-xs font-medium cursor-pointer';
+  'dr-press min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink hover:border-[var(--dr-aqua)]/40 dr-phone-meta text-xs font-medium cursor-pointer';
 
 /**
  * Awake-focused 5-minute-grid scrub track (84% awake / 16% sleep cap) with locked bands,

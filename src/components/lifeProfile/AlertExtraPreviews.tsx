@@ -77,7 +77,7 @@ function fireDual(trigger: Trigger): void {
 export const AlertExtraPreviews: React.FC<{ onTrigger?: Trigger }> = ({ onTrigger }) => {
   if (!onTrigger) return null;
   const cls =
-    'dr-press dr-press--chip min-h-[44px] flex items-center gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 dr-phone-meta text-xs text-ink hover:border-[var(--dr-aqua)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors text-start';
+    'dr-press min-h-[44px] flex items-center gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 dr-phone-meta text-xs text-ink hover:border-[var(--dr-aqua)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors text-start';
   return (
     <div className="pt-2 space-y-2">
       <div className="dr-phone-body text-xs font-semibold text-[var(--text-muted)]">معاينة تنبيهات إضافية (اختبار فقط)</div>

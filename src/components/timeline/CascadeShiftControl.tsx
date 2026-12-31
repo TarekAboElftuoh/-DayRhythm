@@ -49,7 +49,7 @@ export const CascadeShiftControl: React.FC<CascadeShiftControlProps> = ({ shiftM
             aria-pressed={shiftMin === min}
             disabled={disabled}
             onClick={() => change(min)}
-            className="dr-press dr-press--chip glass-pill h-11 min-w-11 cursor-pointer px-3 dr-phone-meta text-xs font-semibold aria-pressed:text-[var(--dr-aqua)] sun:aria-pressed:text-[#0A7A61]"
+            className="dr-press glass-pill h-11 min-w-11 cursor-pointer px-3 dr-phone-meta text-xs font-semibold aria-pressed:text-[var(--dr-aqua)] sun:aria-pressed:text-[#0A7A61]"
           >
             <bdi dir="ltr">{min}</bdi> د
           </button>

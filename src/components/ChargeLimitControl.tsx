@@ -6,7 +6,7 @@ import './ChargeLimitControl.css';
 
 const limits = [80, 85, 90, 95, 100];
 const surface = 'border border-ink/15 sun:border-hairline bg-[var(--bg-surface)] text-ink';
-const button = `${surface} min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold dr-press dr-press--chip cursor-pointer hover:border-ink/40 sun:hover:border-[var(--sun-hairline-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dr-aqua)]`;
+const button = `${surface} min-h-[44px] min-w-[44px] rounded-xl text-xs font-bold dr-press cursor-pointer hover:border-ink/40 sun:hover:border-[var(--sun-hairline-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dr-aqua)]`;
 
 type LimitConfirmation = { percent: number; sequence: number };
 

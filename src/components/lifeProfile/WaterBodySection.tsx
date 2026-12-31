@@ -34,7 +34,7 @@ export const WaterBodySection: React.FC<{
               type="button"
               aria-pressed={unlockHeight}
               onClick={() => setUnlockHeight((v) => !v)}
-              className="dr-press dr-press--chip min-h-[44px] px-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
+              className="dr-press min-h-[44px] px-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--dr-aqua)] flex items-center gap-1 cursor-pointer transition-colors"
             >
               {unlockHeight ? <Unlock strokeWidth={1.75} className="w-4 h-4 shrink-0" /> : <Lock strokeWidth={1.75} className="w-4 h-4 shrink-0" />}
               <span>{unlockHeight ? 'قفل' : 'تعديل'}</span>
@@ -66,7 +66,7 @@ export const WaterBodySection: React.FC<{
               <button
                 type="button"
                 onClick={() => void reminders.onRequestPermission()}
-                className="dr-press dr-press--chip min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 dr-phone-meta text-xs font-medium text-[var(--dr-aqua)] cursor-pointer"
+                className="dr-press min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 dr-phone-meta text-xs font-medium text-[var(--dr-aqua)] cursor-pointer"
               >
                 الإشعارات
               </button>

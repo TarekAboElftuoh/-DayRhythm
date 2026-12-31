@@ -75,7 +75,7 @@ export const AlertCard: React.FC<AlertCardProps> = (props) => {
               type="button"
               disabled={disabled}
               onClick={onClose}
-              className="dr-press dr-press--chip flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors duration-150 hover:bg-ink/10 hover:text-ink sun:hover:bg-[var(--sun-hover)] disabled:pointer-events-none disabled:opacity-50"
+              className="dr-press flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] transition-colors duration-150 hover:bg-ink/10 hover:text-ink sun:hover:bg-[var(--sun-hover)] disabled:pointer-events-none disabled:opacity-50"
               aria-label="إغلاق التنبيه"
               title="إغلاق وإيقاف الصوت"
             >

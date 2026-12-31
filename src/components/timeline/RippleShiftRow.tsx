@@ -23,7 +23,7 @@ export const RippleShiftRow: React.FC<{
           disabled={disabled || preset.changes.length === 0}
           aria-label={`تأجيل المواعيد التالية ${preset.shiftMin} دقيقة`}
           onClick={() => { haptic('click'); onShift(preset); }}
-          className="dr-press dr-press--chip glass-pill h-11 min-w-11 shrink-0 cursor-pointer px-3 font-semibold text-ink transition-opacity duration-200 disabled:cursor-default disabled:opacity-40"
+          className="dr-press glass-pill h-11 min-w-11 shrink-0 cursor-pointer px-3 font-semibold text-ink transition-opacity duration-200 disabled:cursor-default disabled:opacity-40"
         >
           <bdi dir="ltr">+{preset.shiftMin}</bdi> د
         </button>

@@ -47,7 +47,7 @@ export function WeekStrip({ cells, onToggle, className = '' }: WeekStripProps): 
           onClick={() => onToggle(c.dateIso)}
           aria-pressed={c.state === 'taken'}
           aria-label={c.state === 'skipped' ? `${c.dayLabel} ${c.dayOfMonth} · متخطى، اضغط للتراجع` : `${c.dayLabel} ${c.dayOfMonth}`}
-          className={`dr-press dr-press--chip flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg border dr-phone-meta text-[11px] cursor-pointer disabled:cursor-default ${TONE[c.state]} ${c.isToday ? 'ring-1 ring-[var(--dr-aqua)]/60' : ''}`}
+          className={`dr-press flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-lg border dr-phone-meta text-[11px] cursor-pointer disabled:cursor-default ${TONE[c.state]} ${c.isToday ? 'ring-1 ring-[var(--dr-aqua)]/60' : ''}`}
         >
           <span>{c.dayLabel}</span>
           <span className="sr-only"><bdi dir="ltr">{c.dayOfMonth}</bdi></span>

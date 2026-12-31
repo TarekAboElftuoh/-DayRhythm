@@ -74,7 +74,7 @@ export const TopBarUpdateBanner: React.FC<{
             type="button"
             onClick={onDismissUpdate}
             aria-label={language === 'ar' ? 'إغلاق إشعار التحديث' : 'Dismiss update notice'}
-            className="min-w-[44px] min-h-[44px] rounded-xl text-[var(--text-muted)] hover:text-ink hover:bg-ink/6 flex items-center justify-center dr-press dr-press--chip cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-xl text-[var(--text-muted)] hover:text-ink hover:bg-ink/6 flex items-center justify-center dr-press cursor-pointer"
           >
             <X strokeWidth={1.75} className="w-4 h-4" />
           </button>

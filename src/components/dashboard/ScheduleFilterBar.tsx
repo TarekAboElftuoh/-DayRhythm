@@ -56,7 +56,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => { if (!active) haptic('tick'); setTimelineFilter(tab.id); }}
-                className={`dr-press dr-press--chip px-1 relative flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1 rounded-xl py-1 dr-phone-meta text-xs md:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
+                className={`dr-press px-1 relative flex min-h-[44px] min-w-[44px] w-full items-center justify-center gap-1 rounded-xl py-1 dr-phone-meta text-xs md:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
               >
                 {active && (
                   <SegmentPill layoutId="schedule-filter-pill" layoutDependency={timelineFilter} className="rounded-[10px]" />

@@ -57,7 +57,7 @@ export const AssistantHeader: React.FC<{
             type="button"
             onClick={onProbe}
             title={geminiStatus.error || 'إعادة فحص الاتصال'}
-            className="dr-press dr-press--flat flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-xl"
+            className="dr-press flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-xl"
           >
             {line}
             <RefreshCw strokeWidth={1.75} className={`h-3.5 w-3.5 shrink-0 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
