@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { matchAssistantTarget } from '../../utils/matchAssistantTarget';
 import type { Dispatch, SetStateAction } from 'react';
 import { sanitizeMedicationId, sanitizeMedicationItem, sanitizeMedicationSize } from '../../firebase/medSanitizers';
+import { TIME_24_RE } from '../../firebase/sanitizeShared';
 import { formatMinutes12h, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import type { MedDayContext } from '../../engines/rhythm/medDayContext';
 import type { MedicationDoseActionProposal } from '../../types/rhythm/integrations';
@@ -49,6 +50,7 @@ export function useMedicationProposalExecutor(params: {
         const results: MedicationExecutionResult[] = [];
         const removedIds: string[] = [];
         const refused: string[] = [];
+        const badTimes: string[] = [];
         const afterSave: Array<() => void> = [];
         let next = [...prev];
         for (const { act, newId } of actions) {
@@ -76,6 +78,11 @@ export function useMedicationProposalExecutor(params: {
           }
           if (act.operation !== 'add' && act.operation !== 'remove' && act.operation !== 'update') continue;
           const actTimes = act.times24?.length ? act.times24 : act.time24 ? [act.time24] : undefined;
+          // The stored sanitizer drops an unreadable time, which would silently empty the dose schedule.
+          if (op !== 'remove' && actTimes?.some((time) => !TIME_24_RE.test(time))) {
+            badTimes.push(act.name);
+            continue;
+          }
           if (op === 'remove') {
             const { target } = matchAssistantTarget(next, { id: act.medicationId, title: act.name }, (m) => m.name);
             if (!target) refused.push(act.name);
@@ -193,6 +200,7 @@ export function useMedicationProposalExecutor(params: {
         }
         const reportRefused = () => {
           if (refused.length) showToast(`لم أغيّر شيئاً: «${refused.join('»، «')}» لا يطابق دواءً واحداً بوضوح`, 'error');
+          if (badTimes.length) showToast(`لم أغيّر «${badTimes.join('»، «')}»: وقت الجرعة غير مفهوم`, 'error');
         };
         if (results.length === 0) {
           resolve(() => {

@@ -13,11 +13,14 @@ export function applyMemoryActions(prev: MemoryItem[], actions: MemoryActionProp
   actions.forEach((raw, index) => {
     // `search_memory` returns store ids (`legacy_<id>`); the rule list uses the bare id.
     const act = { ...raw, memoryId: raw.memoryId?.replace(/^legacy_/, '') };
-    const byText = () => next.find((m) => m.ruleText.trim() === act.ruleText.trim());
+    const text = typeof act.ruleText === 'string' ? act.ruleText.trim() : '';
+    const byText = () => (text ? next.find((m) => m.ruleText.trim() === text) : undefined);
     const byId = act.memoryId ? next.find((m) => m.id === act.memoryId) : undefined;
     if (act.operation === 'remove') {
       const target = byId ?? byText();
       if (target) next = next.filter((m) => m.id !== target.id);
+    } else if (!text) {
+      // Adding or updating without text would store a placeholder rule.
     } else if (act.operation === 'update') {
       // Never add on update: that would leave the old and the new text side by side.
       const target = byId ?? byText();

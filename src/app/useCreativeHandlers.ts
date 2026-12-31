@@ -128,21 +128,27 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
         let next = [...prev];
         for (const [index, act] of creativeActions.entries()) {
           const op = act.operation;
+          // The model may omit the name; an empty one would match (or create) the wrong activity.
+          const name = typeof act.name === 'string' ? act.name.trim() : '';
+          const same = (a: CreativeActivityItem) =>
+            Boolean((act.activityId && a.id === act.activityId) || (name && a.name.trim() === name));
           if (op === 'remove') {
-            const target = next.find((a) => (act.activityId && a.id === act.activityId) || a.name.trim() === act.name.trim());
+            const target = next.find(same);
             if (target) {
               next = next.filter((a) => a.id !== target.id);
               results.push({ name: target.name, operation: 'remove', status: 'removed', id: target.id });
             }
           } else if (op === 'log_session' || op === 'log_today') {
-            const target = next.find((a) => (act.activityId && a.id === act.activityId) || a.name.includes(act.name.trim()));
+            const partial = name ? next.filter((a) => a.name.includes(name)) : [];
+            const target = next.find(same) ?? (partial.length === 1 ? partial[0] : undefined);
             if (target) {
               const nextDates = target.loggedDates.includes(todayIso) ? target.loggedDates : [...target.loggedDates, todayIso].slice(-30);
               next = next.map((a) => (a.id === target.id ? { ...target, loggedDates: nextDates } : a));
               results.push({ name: target.name, operation: 'log_session', status: 'logged', id: target.id });
             }
           } else {
-            const existing = next.find((a) => (act.activityId && a.id === act.activityId) || a.name.trim() === act.name.trim());
+            const existing = next.find(same);
+            if (!existing && !name) continue;
             const calId = linkedCalendarIds?.[act.name] ?? '';
             if (existing) {
               const nextCadence = act.cadence ?? existing.cadence ?? 'weekly';

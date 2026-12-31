@@ -165,7 +165,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
       for (const act of memoryActions) {
         const row = getCloudMemories().find((m) => m.id === act.memoryId && !m.id.startsWith('legacy_'));
         if (row && act.operation === 'remove') removeAiMemory(row.id);
-        else if (row && act.operation === 'update') saveAiMemory({ ...row, text: act.ruleText });
+        else if (row && act.operation === 'update' && typeof act.ruleText === 'string') saveAiMemory({ ...row, text: act.ruleText });
       }
       commitMemories((prev) => applyMemoryActions(prev, memoryActions, addIds));
     },

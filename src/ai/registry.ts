@@ -81,6 +81,16 @@ function firstSummary(calls: RegistryFunctionCall[]): string | undefined {
   return typeof s === 'string' && s ? s : undefined;
 }
 
+/** A reply that repeats one create (often across two calls) must not make two items. */
+function dropRepeatedCreates(items: Record<string, unknown>[]): Record<string, unknown>[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    if (item?.operation !== 'create' && item?.operation !== 'add') return true;
+    const key = JSON.stringify(item);
+    return !seen.has(key) && Boolean(seen.add(key));
+  });
+}
+
 /** Concatenate `argKey` arrays across calls into `proposalKey` (empty → omitted). */
 function listMapper<K extends keyof PendingProposal>(
   argKey: string,
@@ -88,7 +98,7 @@ function listMapper<K extends keyof PendingProposal>(
   transform?: (item: Record<string, unknown>, ctx: ProposalMapContext) => unknown
 ): NonNullable<ActionDefinition['toProposal']> {
   return (calls, ctx) => {
-    const items = calls.flatMap((c) => asArray<Record<string, unknown>>(c.args?.[argKey]));
+    const items = dropRepeatedCreates(calls.flatMap((c) => asArray<Record<string, unknown>>(c.args?.[argKey])));
     const mapped = transform ? items.map((i) => transform(i, ctx)) : items;
     return {
       summaryAr: firstSummary(calls),

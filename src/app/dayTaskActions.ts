@@ -18,7 +18,10 @@ const resultStatus: Record<TaskActionProposal['operation'], string> = {
   delete: 'deleted',
 };
 
-const normalizeTitle = (title: string) => title.replace(/\s+/g, ' ').trim();
+const normalizeTitle = (title: unknown) => (typeof title === 'string' ? title.replace(/\s+/g, ' ').trim() : '');
+/** A create needs a name; no operation may store a title that is not text. */
+const badTitle = ({ operation, title, restore }: TaskActionProposal) =>
+  (title !== undefined && typeof title !== 'string') || (operation === 'create' && !restore && !normalizeTitle(title));
 
 export function resolveDayTaskTargets(tasks: Iterable<DayTask>, action: TaskActionProposal): DayTask {
   const title = normalizeTitle(action.title);
@@ -80,7 +83,7 @@ export function planDayTaskActions(actions: readonly TaskActionProposal[], tasks
   const results: TaskExecutionResult[] = [];
   const writes: DayTaskWrite[] = [];
   for (const action of actions) {
-    if (hasPrayerMutation(action) || !Object.hasOwn(resultStatus, action.operation)) throw new Error('إجراء غير صالح');
+    if (hasPrayerMutation(action) || badTitle(action) || !Object.hasOwn(resultStatus, action.operation)) throw new Error('إجراء غير صالح');
     const task = action.operation === 'create'
       ? plannedCreate(action, nowMs)
       : resolveDayTaskTargets(byId.values(), action);
