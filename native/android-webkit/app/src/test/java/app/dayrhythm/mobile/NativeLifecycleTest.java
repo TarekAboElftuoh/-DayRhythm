@@ -1,11 +1,19 @@
 package app.dayrhythm.mobile;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
 public class NativeLifecycleTest {
+    @Test
+    public void refreshHintUsesTheTopRateOfTheCurrentResolutionOnly() {
+        float[][] modes = {{1264, 2780, 60}, {1264, 2780, 120}, {1080, 2376, 144}, {1264, 2780, 90}};
+        assertEquals(120f, RefreshRateHint.highest(1264, 2780, modes), 0f);
+        assertEquals(0f, RefreshRateHint.highest(720, 1600, modes), 0f);
+    }
+
     @Test
     public void rendererIsKilledOnlyAfterASustainedHang() {
         RenderGuard.Hang hang = new RenderGuard.Hang();

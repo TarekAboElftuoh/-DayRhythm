@@ -34,13 +34,9 @@ final class BridgeUiCalls {
                 + "(" + JSONObject.quote(json) + ");"));
     }
 
+    /** The page still reports its drags, but the end of one must not drop the rate while the app is on screen. */
     static void applyHighRefreshHint(MainActivity activity, boolean active) {
-        float rate = active && MainActivity.activeInstance == activity && MainActivity.isInForeground ? 120f : 0f;
-        android.view.WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
-        if (attributes.preferredRefreshRate != rate) {
-            attributes.preferredRefreshRate = rate;
-            activity.getWindow().setAttributes(attributes);
-        }
+        RefreshRateHint.apply(activity, MainActivity.activeInstance == activity && MainActivity.isInForeground);
     }
 
     static void dispatchRingerModeToWebView(MainActivity activity) {

@@ -40,7 +40,12 @@ final class RenderGuard {
 
             @Override
             public void onRenderProcessUnresponsive(@NonNull WebView view, @Nullable WebViewRenderProcess renderer) {
-                if (renderer == null || !hang.lasted(SystemClock.uptimeMillis())) return;
+                // A page nobody sees is paused, not frozen. Real time, so a sleep between two reports ends the streak.
+                if (!view.isShown()) {
+                    hang.clear();
+                    return;
+                }
+                if (renderer == null || !hang.lasted(SystemClock.elapsedRealtime())) return;
                 hang.clear();
                 renderer.terminate();
             }

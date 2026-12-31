@@ -45,7 +45,6 @@ public class MainActivity extends ComponentActivity {
         }
     };
     private final BatteryTelemetry battery = new BatteryTelemetry(this);
-    private final AmbientLight ambientLight = new AmbientLight(this);
     private final AndroidPermissionsHelper permissions = new AndroidPermissionsHelper(this);
     private final UpdateBannerController updates = new UpdateBannerController(this, executor);
     private final VoiceAndWidgetHandler voice = new VoiceAndWidgetHandler(this, executor, updates);
@@ -138,7 +137,6 @@ public class MainActivity extends ComponentActivity {
     protected void onPause() {
         isInForeground = false;
         ForegroundVoiceHost.paused(this);
-        ambientLight.stop();
         DayRhythmJsBridge.applyHighRefreshHint(this, false);
         super.onPause();
         if (webView != null) {
@@ -199,7 +197,7 @@ public class MainActivity extends ComponentActivity {
         isInForeground = true;
         try { ReminderAlarmReceiver.ensureAlarmChannel(this); } catch (RuntimeException ignored) {}
         permissions.advance();
-        ambientLight.start();
+        DayRhythmJsBridge.applyHighRefreshHint(this, true);
         updates.checkUpdatesOnResume();
         // Silence background native ringtone cleanly without auto-dismissing the in-app alert card.
         ReminderAlarmReceiver.stopRinging();

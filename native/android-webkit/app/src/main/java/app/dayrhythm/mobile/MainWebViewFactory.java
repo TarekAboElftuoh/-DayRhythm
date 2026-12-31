@@ -2,7 +2,6 @@ package app.dayrhythm.mobile;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
-import android.graphics.Color;
 import android.webkit.ValueCallback;
 import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebViewCompat;
@@ -37,10 +36,13 @@ final class MainWebViewFactory {
                            AndroidPermissionsHelper permissions, BatteryTelemetry battery,
                            UpdateBannerController updates) {
         FrameLayout root = new FrameLayout(activity);
-        root.setBackgroundColor(Color.BLACK);
+        // The saved theme from the first frame: a black window behind the light page flashes on resize and resume.
+        AlarmGlassTheme theme = AlarmGlassTheme.load(activity);
+        theme.applySystemBars(activity.getWindow());
+        root.setBackgroundColor(theme.root);
 
         WebView webView = new WebView(activity);
-        webView.setBackgroundColor(Color.BLACK);
+        webView.setBackgroundColor(theme.root);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
