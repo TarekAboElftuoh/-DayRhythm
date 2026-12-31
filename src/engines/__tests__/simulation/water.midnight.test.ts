@@ -18,6 +18,8 @@ vi.mock('../../../services/spircClient', () => ({ sendEntity: vi.fn() }));
 
 const TZ = 'Africa/Cairo';
 
+const emit = vi.fn();
+
 function mount() {
   let yesterday = emptyHydrationDay('2026-03-02', 'x', 8);
   for (let i = 0; i < 3; i++) yesterday = toggleCupInDay(yesterday, i, `w_y${i}`);
@@ -27,7 +29,7 @@ function mount() {
     hydrationHistoryRef: historyRef, localWriteLockUntilRef: { current: 0 }, lastServerFieldsRef: { current: {} },
     clientIdRef: { current: 'client1' }, persistentAlertRef: { current: null }, handleLogWaterCupRef: { current: () => {} },
     setHydrationHistory: () => {}, setActiveAudioAlert: () => {}, setPersistentAlert: () => {}, setAlarmRinging: () => {},
-    pushToTasksVaultImmediately: async () => {}, pushFullCloudBackupImmediately: async () => true, emitCrossDeviceSync: () => {},
+    pushToTasksVaultImmediately: async () => {}, pushFullCloudBackupImmediately: async () => true, emitCrossDeviceSync: emit,
   } as unknown as UseHydrationHandlersParams);
   const day = (iso: string) => historyRef.current.find((d) => d.dateKey === iso);
   return { handlers, day };
@@ -55,7 +57,9 @@ describe('water across midnight', () => {
 
   it('tapping the first cup fills today and closes like a new cup', () => {
     const { handlers, day } = mount();
+    emit.mockClear();
     handlers.handleToggleWaterSlot(0);
+    expect(emit).toHaveBeenCalledWith('alarm_dismiss', 'water_confirmed', undefined, expect.objectContaining({ hydrationDateKey: '2026-03-03' }));
     expect(day('2026-03-03')?.slots[0]).toBe(true);
     expect(day('2026-03-02')?.cupsLogged).toBe(3);
   });

@@ -6,7 +6,7 @@ import { buildLockedIntervalsAndBlocks, findLockedCollision } from '../../rhythm
 import { buildCascadeTaskPatches, planCascadeReplan } from '../../rhythm/cascadeReplan';
 import { shiftTasksToday } from '../../rhythm/deferToday';
 import { applyTaskPatchesBatch } from '../../../components/dashboard/dayTaskModel';
-import { sanitizeDynamicHabit } from '../../../firebase/habitSanitizers';
+import { EVENTS, HABITS, MEDS } from './crowded.fixtures.test-helpers';
 import { checkSmartScheduleConflict } from '../../rhythm/smartConflicts';
 import type { DayTask, ScheduleBlock } from '../../../types/dayrhythm';
 import { dayOf, seeded, task, TZ } from './fixtures.test-helpers';
@@ -20,16 +20,8 @@ const tasks: DayTask[] = Array.from({ length: 24 }, (_, i) => task(`t${i}`, {
   ...(i % 8 ? { scheduledTime: hhmm(360 + Math.floor(rnd() * 204) * 5), durationMin: 5 + Math.floor(rnd() * 11) * 5 } : {}),
   completed: i % 7 === 3,
 }));
-const habits = Array.from({ length: 10 }, (_, i) => sanitizeDynamicHabit({
-  id: `h${i}`, title: `عادة ${i}`, status: i === 9 ? 'planned' : 'active', durationMin: 10 + i * 5, completedDates: [],
-  anchor: (['after-fajr', 'duha', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha'] as const)[i % 6],
-}));
-const blocks = [600, 630, 960].map((startMin, i) => ({
-  id: `gcal_${i}`, categoryAr: `موعد ${i}`, emojiPair: '📅', startMin, durationMin: 45, source: 'google_calendar',
-})) as ScheduleBlock[];
-
 const build = (list: DayTask[], nowMin = 0) => buildDayTimelineModel({
-  prayers: d.prayers, plan: d.plan, profile: d.profile, habits, blocks, todayIso: ISO, timeZone: TZ, nowMin,
+  prayers: d.prayers, plan: d.plan, profile: d.profile, habits: HABITS, blocks: EVENTS, medications: MEDS, todayIso: ISO, timeZone: TZ, nowMin,
   dayTasks: selectTimedDayTasksOn(list, ISO), untimedDayTasks: selectUntimedDayTasksOn(list, ISO),
 });
 const { collisionIntervals } = buildLockedIntervalsAndBlocks(d.prayers, d.plan, d.profile, d.weekday);
