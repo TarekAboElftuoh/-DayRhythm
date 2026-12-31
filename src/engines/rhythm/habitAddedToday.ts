@@ -5,6 +5,7 @@
 import type { DailyRhythmPlan, DynamicHabit, FreeWindow, PrayerTimeItem } from '../../types/dayrhythm';
 import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../prayerEngine';
 import { getFreeWindowPeriodLabelAr } from './freeWindows';
+import { habitAgeMs } from './habitAge';
 import { parseHabitFixedMin } from './habitSchedule';
 
 /** Earliest start for a flexible habit added on `todayIso`; null for every other habit. */
@@ -13,9 +14,8 @@ function addedTodayFloorMin(habit: DynamicHabit, todayIso: string, timeZone: str
   if (habit.magnet || parseHabitFixedMin(habit) !== null || habit.completedDates.includes(todayIso)) return null;
   const ov = habit.dailyOverrides?.[todayIso];
   if (ov?.unplaced || typeof ov?.startMin === 'number') return null;
-  // No createdAt field: app-made ids are `hab_<base36 ms>_xxxx`. Any other id counts as not new.
-  const createdMs = parseInt(/^hab_([0-9a-z]{8,9})(?:_|$)/.exec(habit.id)?.[1] ?? '', 36);
-  if (!(createdMs > 1.5e12 && createdMs < 4e12)) return null;
+  const createdMs = habitAgeMs(habit);
+  if (!createdMs) return null;
   const created = new Date(createdMs);
   if (getDateIsoInTimeZone(timeZone, created) !== todayIso) return null;
   return Math.ceil(getNowMinutesInTimeZone(timeZone, created) / 5) * 5;

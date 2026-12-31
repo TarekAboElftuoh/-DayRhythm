@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import type React from 'react';
 import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecutionResult } from '../types/rhythm/habits';
 import type { LifeProfile } from '../types/rhythm/profile';
@@ -13,7 +13,8 @@ import { splitLeadingEmoji } from '../services/api/blockDisplay';
 import { habitSaveBlockReason } from '../engines/rhythm/habitYearCheck';
 import { applyHabitDayAction, habitPauseForPlan, recordHabitCompletion } from '../engines/rhythm/habitPause';
 import { dismissHabitReminders } from './habitAlarmOccurrences';
-import { HABIT_COMPLETE_EVENT } from './completeAlertItem';
+import { archiveReplacedPause } from './archiveHabitPause';
+import { useHabitEvents } from './useHabitEvents';
 import {
   buildPatchedHabit,
   createSanitizedHabit,
@@ -80,9 +81,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
         if (action.kind === 'set-pause') {
           if (!p.updateLifeProfileLocal || JSON.stringify(pause ?? null) === JSON.stringify(action.pause)) return;
           p.updateLifeProfileLocal((profile) => ({ ...profile, habitPause: action.pause }));
-          if (pause) persistHabitsNext((prev) => prev.map((h) =>
-            applyHabitDayAction(h, today, { kind: 'archive-pause', pause }),
-          ));
+          persistHabitsNext((prev) => archiveReplacedPause(prev, today, pause, action.pause));
         } else {
           const todayPause = habitPauseForPlan(pause, p.dailyRhythmPlan, today);
           persistHabitsNext((prev) => prev.map((h) => h.id === id ? applyHabitDayAction(h, today, action, todayPause) : h));
@@ -133,23 +132,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
     [p.activeTimeZone, p.lifeProfileRef, p.dailyRhythmPlan, persistHabitsNext, p.showToast]
   );
 
-  // Habit alert "تم" (web card or native): complete the habit for the day it was tapped, idempotently.
-  useEffect(() => {
-    const onComplete = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ habitId?: string; atMs?: number }>).detail;
-      const habitId = detail?.habitId;
-      if (!habitId) return;
-      const today = getDateIsoInTimeZone(p.activeTimeZone);
-      const doneIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(detail.atMs || Date.now()));
-      const pause = habitPauseForPlan(p.lifeProfileRef?.current.habitPause, p.dailyRhythmPlan, today);
-      persistHabitsNext((prev) => prev.map((h) => h.id === habitId ? recordHabitCompletion(h, doneIso, today, true, pause) : h));
-      if (p.habitsRef.current.some((h) => h.id === habitId && h.completedDates.includes(doneIso))) {
-        dismissHabitReminders(habitId, doneIso, p.activeTimeZone);
-      }
-    };
-    window.addEventListener(HABIT_COMPLETE_EVENT, onComplete);
-    return () => window.removeEventListener(HABIT_COMPLETE_EVENT, onComplete);
-  }, [p.activeTimeZone, p.habitsRef, p.lifeProfileRef, p.dailyRhythmPlan, persistHabitsNext]);
+  useHabitEvents(p, persistHabitsNext);
 
   const handleDeleteHabit = useCallback(
     (habitId: string) => {

@@ -1,5 +1,6 @@
 import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
+import { habitDatesFromAlert } from '../engines/rhythm/habitOccurrenceDate';
 import { isDoseTakenOn, medDateFromAlert, medDoseKeys } from '../engines/rhythm/medDayContext';
 import { NATIVE_FOCUS_ACTION_EVENT, parseNativeFocusAction } from '../engines/focus/focusNativeActions';
 import { waterAlertOpId } from '../engines/hydration/hydrationDays';
@@ -77,8 +78,10 @@ export async function persistQuickAction(
   const dayTask = item.dayTaskId || parseDayTaskAlarmId(item.alarmId) || item.taskId;
   let saved: () => boolean; let apply: () => void;
   if (habit) {
-    saved = () => loadSavedHabits().some((h) => h.id === habit && h.completedDates.includes(date));
-    apply = () => window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: habit, atMs: at.getTime() } }));
+    const dates = habitDatesFromAlert(habit, item);
+    const day = dates?.creditIso ?? date;
+    saved = () => loadSavedHabits().some((h) => h.id === habit && h.completedDates.includes(day));
+    apply = () => window.dispatchEvent(new CustomEvent('dayrhythm:habit-complete-today', { detail: { habitId: habit, atMs: at.getTime(), ...dates } }));
   } else if (item.kind === 'water') {
     const alertKey = item.occurrenceKey || item.alarmId;
     const dateKey = item.zoneKnown || !item.timestampMs ? item.hydrationDateKey ?? date : date;

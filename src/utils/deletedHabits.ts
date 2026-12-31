@@ -3,6 +3,7 @@
  * `habitsUpdatedAt` lets an older full list be ignored. Imports no barrels, so any path can use it.
  */
 import { sanitizeIdToken } from '../firebase/sanitizeShared';
+import { reissuedHabitId } from '../engines/rhythm/habitAge';
 
 export const HABITS_DELETED_IDS_STORAGE_KEY = 'dayrhythm_deleted_habit_ids_v1';
 export const HABITS_UPDATED_AT_STORAGE_KEY = 'dayrhythm_habits_updated_at_v1';
@@ -46,9 +47,7 @@ export function clearDeletedHabitIds(ids: string[]): void {
  */
 export function reissueDeletedHabitIds<T extends { id: string }>(list: T[]): T[] {
   const deleted = new Set(loadDeletedHabitIds());
-  return list.map((h) =>
-    deleted.has(h.id) ? { ...h, id: `hab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}` } : h
-  );
+  return list.map((h) => (deleted.has(h.id) ? { ...h, id: reissuedHabitId(h.id) } : h));
 }
 
 /** Union of local and incoming tombstones, persisted. */

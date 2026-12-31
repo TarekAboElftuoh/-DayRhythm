@@ -1,11 +1,17 @@
 /** The seven day chips under "يومي" / "أسبوعي": one tap turns a day off or on. */
 import type { HabitCadence } from '../../types/dayrhythm';
 
+import { weekdayOfIso } from '../prayer/prayerWindows';
+
 const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 /** Days shown lit. Daily lights all seven. */
 export const litDays = (cadence: HabitCadence, daysOfWeek: ReadonlyArray<number>): number[] =>
   cadence === 'daily' ? ALL_DAYS : [...daysOfWeek];
+
+/** Days after choosing a cadence. Weekly with no day chosen would mean every day, so it starts on today's. */
+export const daysForCadence = (cadence: HabitCadence, daysOfWeek: number[], todayIso: string): number[] =>
+  cadence === 'weekly' && daysOfWeek.length === 0 ? [weekdayOfIso(todayIso) ?? 0] : daysOfWeek;
 
 /** All seven on = daily; otherwise weekly with the lit days. The last lit day stays lit. */
 export function toggleDay(

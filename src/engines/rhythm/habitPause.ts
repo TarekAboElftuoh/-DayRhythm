@@ -66,11 +66,16 @@ export function habitDayState(
   return recorded === 'missed' || date < today ? 'missed' : 'due';
 }
 
-export function habitConsistency(habit: DynamicHabit, today: string, pause?: HabitPause | null): HabitConsistency30Day {
+/** `isExcused` marks past days that never asked for the habit (see habitExcusedOn): they are not misses. */
+export function habitConsistency(
+  habit: DynamicHabit, today: string, pause?: HabitPause | null, isExcused?: (iso: string) => boolean,
+): HabitConsistency30Day {
   let completedDays = 0;
   let dueDays = 0;
   for (let daysAgo = 29; daysAgo >= 0; daysAgo--) {
-    const state = habitDayState(habit, shiftHabitDate(today, -daysAgo), today, pause);
+    const date = shiftHabitDate(today, -daysAgo);
+    const state = habitDayState(habit, date, today, pause);
+    if (state === 'missed' && isExcused?.(date)) continue;
     if (state === 'done') completedDays++;
     if (state === 'missed' || state === 'done') dueDays++;
   }

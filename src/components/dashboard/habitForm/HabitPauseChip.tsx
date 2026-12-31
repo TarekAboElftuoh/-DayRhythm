@@ -10,6 +10,9 @@ import {
   activeHabitPause, HABIT_PAUSE_LABELS, habitConsistency, habitConsistencyRatio, habitDayState, type HabitDayAction,
 } from '../../../engines/rhythm/habitPause';
 
+import { habitExcusedOn } from '../../../engines/rhythm/habitExcusedDays';
+import { currentHabitYearEnv } from '../../../engines/rhythm/habitYearCheck';
+
 interface HabitPauseControlsProps {
   habit: DynamicHabit;
   today: string;
@@ -34,7 +37,7 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
   const panelId = useId();
   const active = activeHabitPause(pause, today);
   const state = habitDayState(habit, today, today);
-  const ratio = habitConsistencyRatio(habitConsistency(habit, today, pause));
+  const ratio = habitConsistencyRatio(habitConsistency(habit, today, pause, habitExcusedOn(habit, currentHabitYearEnv())));
   const chipText = active
     ? `متوقفة · ${HABIT_PAUSE_LABELS[active.kind]} · حتى ${dayLabel(active.endDate)}`
     : state === 'skipped' ? 'تم تخطي اليوم' : 'توقف العادات';

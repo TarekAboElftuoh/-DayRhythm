@@ -4,6 +4,7 @@
  * alarms, reminders, Tomorrow and the form. Range links take a free gap between their anchors.
  */
 import type { DynamicHabit, DynamicHabitDailyOverride } from '../../types/dayrhythm';
+import { habitAgeMs } from './habitAge';
 import { DEFAULT_LIFE_PROFILE } from './constants';
 import { habitHardIntervals, resolveAnchorEdge, type MagnetDayContext } from './anchorMatrix';
 import { overnightWalls, sleepHabitWindow } from './sleepHabitWindow';
@@ -48,12 +49,9 @@ export const isSkippedOnFasting = (
   plan: { isFastingToday?: boolean }
 ): boolean => Boolean(plan.isFastingToday && (habit.skipOnFasting || habit.suhoorPolicy === 'skip-fasting'));
 
-/** Creation time from app-made ids; other ids count as oldest, an unsaved draft as newest. */
-export function habitAgeMs(habit: Pick<DynamicHabit, 'id'>): number {
-  if (habit.id === DRAFT_HABIT_ID) return Number.MAX_SAFE_INTEGER;
-  const ms = parseInt(/^hab_([0-9a-z]{8,9})(?:_|$)/.exec(habit.id)?.[1] ?? '', 36);
-  return ms > 1.5e12 && ms < 4e12 ? ms : 0;
-}
+/** Ids without a date count as oldest, an unsaved draft as newest. */
+const placingAge = (habit: Pick<DynamicHabit, 'id'>): number =>
+  habit.id === DRAFT_HABIT_ID ? Number.MAX_SAFE_INTEGER : habitAgeMs(habit);
 
 /** Suhoor is open to a habit the user explicitly allowed into it. */
 export function hardFor(habit: Pick<DynamicHabit, 'suhoorPolicy' | 'reminderOnly'>, hard: LockedInterval[]): LockedInterval[] {
@@ -87,7 +85,7 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
   });
   if (queue.length === 0) return out;
   // A range habit comes after the single links, so those keep their minutes.
-  queue.sort((a, b) => a.tier - b.tier || a.range - b.range || habitAgeMs(a.habit) - habitAgeMs(b.habit) || a.order - b.order);
+  queue.sort((a, b) => a.tier - b.tier || a.range - b.range || placingAge(a.habit) - placingAge(b.habit) || a.order - b.order);
 
   const hard = habitHardIntervals(prayers, plan, profile, weekday ?? undefined);
   let nightWalls: LockedInterval[] | undefined;
@@ -163,4 +161,4 @@ export function resolvePinnedSlots(input: ResolvePinnedInput): ReadonlyMap<strin
 
 /** General period and any-free habits: the order they claim the time left over. */
 export const byFlexiblePriority = <T extends Pick<DynamicHabit, 'id' | 'anchor'>>(a: T, b: T): number =>
-  (a.anchor === 'any-free-slot' ? 1 : 0) - (b.anchor === 'any-free-slot' ? 1 : 0) || habitAgeMs(a) - habitAgeMs(b);
+  (a.anchor === 'any-free-slot' ? 1 : 0) - (b.anchor === 'any-free-slot' ? 1 : 0) || placingAge(a) - placingAge(b);

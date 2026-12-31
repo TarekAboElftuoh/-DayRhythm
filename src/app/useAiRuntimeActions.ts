@@ -5,7 +5,7 @@ import { readScreenShieldPrefs, writeScreenShieldPrefs } from '../engines/screen
 import { trueNowMs } from '../engines/trueClock';
 import type { AiRuntimeActions, AiRuntimeState } from '../types/rhythm/aiActions';
 import { queuedAlerts, removeQueuedAlerts } from './alertQueue';
-import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT, type CompleteAlertDeps } from './completeAlertItem';
+import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT, habitCompleteDetail, type CompleteAlertDeps } from './completeAlertItem';
 import { alertRef } from './nativeCard';
 import { getPomodoroTickRemaining } from './pomodoroTickStore';
 import { routeEarlyDoseConfirmation } from './quickActionAlarmPolicy';
@@ -21,7 +21,7 @@ function completeDeps(a: AiRuntimeSource): CompleteAlertDeps {
   return {
     logWater: (alertKey) => { a.handleLogWaterCup({ alertKey }); },
     confirmMedication: (id, doseTime24, dateIso) => a.handleToggleMedication(id, doseTime24, { ensureTaken: true, dateIso }),
-    completeHabit: (habitId) => { window.dispatchEvent(new CustomEvent(HABIT_COMPLETE_EVENT, { detail: { habitId } })); },
+    completeHabit: (habitId, dates) => { window.dispatchEvent(new CustomEvent(HABIT_COMPLETE_EVENT, { detail: habitCompleteDetail(habitId, dates) })); },
     completeDayTask: (dayTaskId) => { window.dispatchEvent(new CustomEvent(DAYTASK_COMPLETE_EVENT, { detail: { dayTaskId } })); },
     completeBlock: (blockId) => a.handleToggleComplete(blockId, true),
   };

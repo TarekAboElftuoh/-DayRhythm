@@ -16,6 +16,7 @@ import { applyAppSettingsPatch } from './applyAppSettingsHelper';
 import { buildTravelFromPatch } from './buildTravelFromPatch';
 import { writeSanctuaryOverrideUntilMs } from './sanctuaryOverrideStore';
 import type { SunlightSettings } from '../types/dayrhythm';
+import { announceHabitPauseChange } from './useHabitEvents';
 import { buildSettingsSnapshot, type BuildSettingsSnapshotParams } from './buildSettingsSnapshot';
 
 export interface UseSettingsPatchHandlerParams extends BuildSettingsSnapshotParams {
@@ -88,6 +89,7 @@ export function useSettingsPatchHandler(p: UseSettingsPatchHandlerParams) {
 
       if (Object.keys(validated.profilePatch).length > 0) {
         const nextProfile = sanitizeLifeProfile({ ...p.lifeProfileRef.current, ...validated.profilePatch });
+        announceHabitPauseChange(p.lifeProfileRef.current.habitPause, nextProfile.habitPause);
         p.lifeProfileRef.current = nextProfile;
         p.setLifeProfile(nextProfile);
         try {

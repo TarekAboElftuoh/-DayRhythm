@@ -188,7 +188,8 @@ export function checkHabitYear(draft: DynamicHabit, habits: ReadonlyArray<Dynami
 const timingOf = (h: DynamicHabit): string => {
   const cadence = h.cadence ?? (h.daysOfWeek?.length ? 'weekly' : 'daily');
   return JSON.stringify([
-    h.status, h.magnet?.period, h.magnet?.edge, h.magnet?.offsetMin ?? 0, h.fixedTime24 ?? '', h.durationMin, cadence,
+    h.status, h.magnet?.period, h.magnet?.edge, h.magnet?.offsetMin ?? 0,
+    h.magnet?.untilPeriod ?? '', h.magnet?.untilOffsetMin ?? 0, h.fixedTime24 ?? '', h.durationMin, cadence,
     Boolean(h.reminderOnly),
     cadence === 'weekly' || cadence === 'biweekly' ? h.daysOfWeek ?? [] : [],
     cadence === 'monthly' ? [h.dayOfMonth, h.intervalDays, h.intervalStartIso] : 0, cadence === 'biweekly' ? h.biweeklyStartIso : '',

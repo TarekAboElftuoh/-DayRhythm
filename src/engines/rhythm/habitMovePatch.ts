@@ -45,9 +45,17 @@ export function overridesAfterSave(
     (patch.anchor !== habit.anchor ||
       (patch.fixedTime24 ?? '') !== (habit.fixedTime24 ?? '') ||
       JSON.stringify(patch.magnet ?? null) !== JSON.stringify(habit.magnet ?? null));
-  if (!retimed || !habit.dailyOverrides?.[todayIso]) return habit.dailyOverrides;
+  const today = habit.dailyOverrides?.[todayIso];
+  // A new length replaces today's resize; today's dragged start stays.
+  const resized = 'cadence' in patch && patch.durationMin !== undefined && patch.durationMin !== habit.durationMin
+    && today?.durationMin !== undefined;
+  if (!today || (!retimed && !resized)) return habit.dailyOverrides;
   const rest = { ...habit.dailyOverrides };
   delete rest[todayIso];
+  if (!retimed && !today.keepLink) {
+    const { durationMin: _old, ...place } = today;
+    rest[todayIso] = place;
+  }
   return rest;
 }
 

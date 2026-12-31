@@ -17,6 +17,7 @@ import { previewMagnetSlot } from '../../engines/rhythm/habitMagnet';
 import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { formatMinutes24h } from '../../engines/prayerEngine';
 import { clampHabitDuration } from '../../engines/rhythm/habitLimits';
+import { daysForCadence } from '../../engines/rhythm/dayToggle';
 import { DEFAULT_LEAD_DAYS, habitLeadDays } from '../../engines/rhythm/habitLeadDays';
 import { formFieldsFromHabit } from './habitForm/habitPayload';
 import { dialAnchorAt } from './habitForm/radialDialMath';
@@ -62,6 +63,10 @@ export function useHabitFormState({
   const [habitDaysOfWeek, setHabitDaysOfWeek] = useState<number[]>([]);
   const [habitSkipOnFasting, setHabitSkipOnFasting] = useState<boolean>(false);
   const [habitCadence, setHabitCadence] = useState<HabitCadence>('daily');
+  const chooseHabitCadence = useCallback((next: HabitCadence) => {
+    setHabitCadence(next);
+    setHabitDaysOfWeek((days) => daysForCadence(next, days, todayCairoIso));
+  }, [todayCairoIso]);
   const [upcomingLeadDays, setUpcomingLeadDays] = useState(DEFAULT_LEAD_DAYS);
   const [habitDayOfMonth, setHabitDayOfMonth] = useState<number>(1);
   const [habitBiweeklyStartIso, setHabitBiweeklyStartIso] = useState<string>('');
@@ -137,7 +142,7 @@ export function useHabitFormState({
     habitDurationMin, setHabitDurationMin,
     habitDaysOfWeek, setHabitDaysOfWeek,
     habitSkipOnFasting, setHabitSkipOnFasting,
-    habitCadence, setHabitCadence,
+    habitCadence, setHabitCadence: chooseHabitCadence,
     upcomingLeadDays, setUpcomingLeadDays,
     habitDayOfMonth, setHabitDayOfMonth,
     habitBiweeklyStartIso, setHabitBiweeklyStartIso,

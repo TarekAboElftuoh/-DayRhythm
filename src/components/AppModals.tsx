@@ -6,7 +6,7 @@ import { DEFAULT_SOUND_REPEATS } from '../engines/audioEngine';
 import { setBackRootState } from '../services/nativeBridgeTypes';
 import { isAndroidNativeApp, resolveNavPlatform } from '../services/platform';
 import { isWindowsWebView } from '../app/alertMatch';
-import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT } from '../app/completeAlertItem';
+import { completeAlertItem, DAYTASK_COMPLETE_EVENT, HABIT_COMPLETE_EVENT, habitCompleteDetail, type CompleteAlertDeps } from '../app/completeAlertItem';
 import { useNativeCardDone } from '../app/nativeCard';
 import { useExitLinger } from '../hooks/useExitLinger';
 import { LiveCapsule } from './modals/LiveCapsule';
@@ -88,8 +88,8 @@ export function AppModals(props: AppModalsProps) {
     logWater: (occurrenceKey?: string) => handleLogWaterCup({ alertKey: occurrenceKey }),
     confirmMedication: (medId: string, doseTime24?: string, dateIso?: string) =>
       handleToggleMedication(medId, doseTime24, { ensureTaken: true, dateIso }),
-    completeHabit: (habitId: string) =>
-      window.dispatchEvent(new CustomEvent(HABIT_COMPLETE_EVENT, { detail: { habitId } })),
+    completeHabit: (...args: Parameters<CompleteAlertDeps['completeHabit']>) =>
+      window.dispatchEvent(new CustomEvent(HABIT_COMPLETE_EVENT, { detail: habitCompleteDetail(...args) })),
     completeDayTask: (dayTaskId: string) =>
       window.dispatchEvent(new CustomEvent(DAYTASK_COMPLETE_EVENT, { detail: { dayTaskId } })),
     completeBlock: (blockId: string) => handleToggleComplete(blockId, true),

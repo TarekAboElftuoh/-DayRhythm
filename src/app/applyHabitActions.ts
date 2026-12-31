@@ -27,6 +27,12 @@ function scheduleFields(act: HabitActionProposal, todayIso: string, old?: Dynami
     fields.cadence = 'monthly';
     fields.intervalStartIso ??= old?.intervalStartIso ?? todayIso;
   }
+  // Weekdays alone mean a weekly habit: a daily or every-N-days one would silently drop them.
+  if (Array.isArray(act.daysOfWeek) && !fields.cadence) {
+    const cadence = old?.cadence ?? 'weekly';
+    if (act.daysOfWeek.length > 0 && cadence !== 'biweekly') fields.cadence = 'weekly';
+    else if (act.daysOfWeek.length === 0 && cadence === 'weekly') fields.cadence = 'daily';
+  }
   if (act.cadence === 'biweekly') fields.biweeklyStartIso ??= old?.biweeklyStartIso ?? todayIso;
   return fields;
 }
