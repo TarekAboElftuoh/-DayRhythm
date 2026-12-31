@@ -109,16 +109,29 @@ final class ScreenShieldScheduler {
             if (item != null && item.optInt("stage") == 0) wake = item.optLong("startEpochMs");
         }
         if (wake <= 0L || now < wake) return;
-        long shift = ((now - wake) / DAY_MS + 1) * DAY_MS;
+        java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+        long days = daysToRoll(wake, now, zone);
         try {
             for (int i = 0; i < stages.length(); i++) {
                 JSONObject item = stages.optJSONObject(i);
-                if (item != null) item.put("startEpochMs", item.optLong("startEpochMs") + shift);
+                if (item != null) item.put("startEpochMs", plusLocalDays(item.optLong("startEpochMs"), days, zone));
             }
         } catch (JSONException ignored) {
             return;
         }
         prefs(context).edit().putString(KEY_PAYLOAD, payload.toString()).apply();
+    }
+
+    /** Whole local days that put the wake time after {@code now}. */
+    static long daysToRoll(long wake, long now, java.time.ZoneId zone) {
+        long days = Math.max(1, (now - wake) / DAY_MS);
+        while (plusLocalDays(wake, days, zone) <= now) days++;
+        return days;
+    }
+
+    /** Same wall-clock time {@code days} later, so a daylight-saving change does not move the night. */
+    static long plusLocalDays(long epochMs, long days, java.time.ZoneId zone) {
+        return java.time.Instant.ofEpochMilli(epochMs).atZone(zone).plusDays(days).toInstant().toEpochMilli();
     }
 
     private static void cancelAll(Context context, AlarmManager alarms) {

@@ -19,7 +19,7 @@ final class SpircEndpoint {
         String saved = prefs.getString(MainActivity.KEY_REMOTE_WS_URL, BuildConfig.REMOTE_WS_URL);
         String uid = CloudSignalClient.getSavedUid(context);
         String base = saved != null ? saved.trim() : "";
-        if (base.isEmpty() || (!base.startsWith("ws://") && !base.startsWith("wss://"))) {
+        if (base.isEmpty() || !base.startsWith("wss://")) {
             if (uid != null && !uid.isEmpty()) {
                 return DEFAULT_SPIRC_BROKER_WSS + "/ws?uid=" + Uri.encode(uid);
             }

@@ -26,17 +26,20 @@ final class RemoteDismissWatcher {
     private RemoteDismissWatcher() {
     }
 
-    /** Alert started on the phone → stop it here as soon as another device dismisses it (<500ms). */
+    /** Alert started on the phone → stop it here as soon as another device dismisses it (about 1s, 5s later on). */
     static synchronized void watchForRemoteDismiss(Context context, long firedAtMs, AlertIdentity ringing) {
         final Context app = context.getApplicationContext();
         stopWatching();
         final long deadline = firedAtMs + 30 * 60_000L;
+        final long startedAt = System.currentTimeMillis();
+        final int[] tick = {0};
         watchFuture = WATCH_EXEC.scheduleWithFixedDelay(() -> {
             try {
                 if (System.currentTimeMillis() > deadline) {
                     stopWatching();
                     return;
                 }
+                if (!pollDue(System.currentTimeMillis() - startedAt, tick[0]++)) return;
                 JSONObject auth = FirebaseRestAuth.readAuth(app);
                 if (auth == null) {
                     return;
@@ -78,7 +81,7 @@ final class RemoteDismissWatcher {
                         }
                     }
                 } catch (Throwable t) {
-                    Log.w(TAG, "watchForRemoteDismiss live poll failed: " + t.getMessage());
+                    Log.w(TAG, "watchForRemoteDismiss live poll failed: " + describe(t));
                 }
 
                 // 2. Secondary check users/{uid}?mask.fieldPaths=syncSignal
@@ -107,12 +110,17 @@ final class RemoteDismissWatcher {
                         }
                     }
                 } catch (Throwable t) {
-                    Log.w(TAG, "watchForRemoteDismiss syncSignal poll failed: " + t.getMessage());
+                    Log.w(TAG, "watchForRemoteDismiss syncSignal poll failed: " + describe(t));
                 }
             } catch (Throwable t) {
-                Log.e(TAG, "watchForRemoteDismiss error", t);
+                Log.e(TAG, "watchForRemoteDismiss error: " + describe(t));
             }
-        }, 50, 250, TimeUnit.MILLISECONDS);
+        }, 50, 1_000, TimeUnit.MILLISECONDS);
+    }
+
+    /** Every second for the first 30 s of an alert, then every fifth. */
+    static boolean pollDue(long elapsedMs, int tick) {
+        return elapsedMs < 30_000L || tick % 5 == 0;
     }
 
     static synchronized void stopWatching() {

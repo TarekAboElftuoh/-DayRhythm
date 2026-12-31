@@ -65,7 +65,7 @@ final class FirestoreSignalTransport {
         try (Response res = postCommit(auth, token, write)) {
             Log.d(TAG, label + " commit status=" + res.code());
         } catch (Exception ex) {
-            Log.w(TAG, label + " commit error: " + ex.getMessage());
+            Log.w(TAG, label + " commit error: " + describe(ex));
         }
     }
 

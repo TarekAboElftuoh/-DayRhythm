@@ -87,7 +87,7 @@ final class AppWebChromeClient extends WebChromeClient {
         pSettings.setSupportMultipleWindows(true);
         pSettings.setJavaScriptCanOpenWindowsAutomatically(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            pSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+            pSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         }
         pSettings.setUserAgentString(sanitizeUserAgent(pSettings.getUserAgentString()));
 

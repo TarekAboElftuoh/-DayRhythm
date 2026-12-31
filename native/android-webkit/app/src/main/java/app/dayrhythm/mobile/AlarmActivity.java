@@ -147,11 +147,8 @@ public class AlarmActivity extends Activity {
         AmbientLight.dimIfDark(this);
         handler.post(elapsedRunnable);
         IntentFilter f = new IntentFilter(ACTION_CLOSE_ALARM_UI);
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(closeReceiver, f, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(closeReceiver, f);
-        }
+        androidx.core.content.ContextCompat.registerReceiver(
+                this, closeReceiver, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
     }
 
     private void sendDoneAction() {

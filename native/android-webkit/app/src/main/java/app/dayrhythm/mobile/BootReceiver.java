@@ -7,7 +7,6 @@ import android.os.Build;
 import android.util.Log;
 
 public class BootReceiver extends BroadcastReceiver {
-    private static final String ACTION_QUICKBOOT_POWERON = "android.intent.action.QUICKBOOT_POWERON";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -17,8 +16,7 @@ public class BootReceiver extends BroadcastReceiver {
                 && Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action);
 
         boolean isBootOrUpgrade = Intent.ACTION_BOOT_COMPLETED.equals(action)
-                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
-                || ACTION_QUICKBOOT_POWERON.equals(action);
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
         boolean isTimeOrZoneChange = Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action);
 

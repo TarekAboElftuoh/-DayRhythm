@@ -95,7 +95,7 @@ final class AppWebViewClient extends WebViewClient {
         String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase(java.util.Locale.ROOT) : "";
         String host = uri.getHost() != null ? uri.getHost().toLowerCase(java.util.Locale.ROOT) : "";
         if (host.isEmpty()) return false;
-        if (("http".equals(scheme) || "https".equals(scheme))
+        if (BuildConfig.DEBUG && ("http".equals(scheme) || "https".equals(scheme))
                 && (host.equals("localhost") || host.equals("127.0.0.1"))) {
             return true;
         }

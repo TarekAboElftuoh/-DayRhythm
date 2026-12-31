@@ -25,7 +25,7 @@ final class ChargeTelemetryBroadcaster {
             packet.put("updatedAtMs", System.currentTimeMillis());
 
             // Publish to Firestore REST so PC gets live telemetry even with app closed & screen off
-            CloudSignalClient.publishBatteryTelemetry(service, level, charging, etaMinutes, limit);
+            BatteryPublisher.publish(service, level, charging, etaMinutes, limit);
 
             // Push low-latency binary Spirc frame if WebSocket is connected
             service.outbound.sendBatteryTelemetry(packet);

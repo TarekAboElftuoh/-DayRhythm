@@ -185,8 +185,8 @@ final class ExactAlarmScheduler {
             StaleAlarmCleaner.closeStaleSlots(context, staleSlots);
             if (rearm || forceReschedule) prefs.edit().remove(AlarmRegistration.INEXACT).apply();
             replacements.forEach(Runnable::run);
-        } catch (JSONException ignored) {
-            return;
+        } catch (JSONException unreadable) { // the message can quote alarm text
+            android.util.Log.w("ExactAlarmScheduler", "Dropped an unreadable alarm batch"); return;
         }
 
         Map<String, String> savedSignatures = new HashMap<>();
