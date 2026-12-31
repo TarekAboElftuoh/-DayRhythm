@@ -59,8 +59,7 @@ namespace DayRhythm
         private async Task BindWebViewAsync()
         {
             string userDataDir = Path.Combine(AppConfig.GetDataDir(), "WebView2Data");
-            // The app lives in the tray most of the time: stop Chromium from throttling timers in a
-            // hidden/minimized window, otherwise alerts could fire up to a minute late.
+            // Tray app: stop Chromium throttling a hidden window, or alerts could fire up to a minute late.
             var envOptions = new CoreWebView2EnvironmentOptions(
                 "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --autoplay-policy=no-user-gesture-required"
             );
@@ -129,8 +128,7 @@ namespace DayRhythm
             ApplyWebViewMemoryTarget();
         }
 
-        private bool _webViewRecovering;
-        private long _nextRecoveryAt;
+        private bool _webViewRecovering; private long _nextRecoveryAt;
 
         private void OnWebViewProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
         {
@@ -151,6 +149,7 @@ namespace DayRhythm
             _webViewRecovering = true;
             try
             {
+                int failures = 0;
                 for (int attempt = 0; CanDispatchUi; attempt = Math.Min(attempt + 1, 6))
                 {
                     try
@@ -172,13 +171,14 @@ namespace DayRhythm
                         }
                         _nextRecoveryAt = Environment.TickCount64 + 5_000;
                         await BindWebViewAsync();
+                        _webViewFailureReported = false;
                         return;
                     }
                     catch (Exception ex)
                     {
                         if (!CanDispatchUi) return;
                         _otaTrial = null;
-                        Debug.WriteLine("[MainForm] WebView recovery failed: " + ex.Message);
+                        ReportWebViewFailure(ex, ++failures);
                         reset = true;
                     }
                 }

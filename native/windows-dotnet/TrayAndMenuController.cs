@@ -216,25 +216,8 @@ namespace DayRhythm
                 return;
             }
 
-            _isQuitting = true;
-            _bgServices.Dispose();
-            DisposeWindowsInteractions();
-            _screenShield.Dispose();
-            CloseActiveScreenAlert();
-
-            if (_capsuleForm != null)
-            {
-                _capsuleForm.Close();
-                _capsuleForm.Dispose();
-                _capsuleForm = null;
-            }
-
-            if (_trayIcon != null)
-            {
-                _trayIcon.Visible = false;
-                _trayIcon.Dispose();
-                _trayIcon = null;
-            }
+            // Windows may still cancel the shutdown; OnMainFormClosed cleans up if it does not.
+            if (e.CloseReason != CloseReason.WindowsShutDown) ReleaseOnExit();
         }
     }
 }

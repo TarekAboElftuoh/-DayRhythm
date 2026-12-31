@@ -21,6 +21,7 @@ final class FirebaseRestAuth {
 
     private static volatile String idToken;
     private static volatile long idTokenExpiresAtMs;
+    private static volatile Context appContext;
 
     private FirebaseRestAuth() {
     }
@@ -42,7 +43,7 @@ final class FirebaseRestAuth {
             String directId = o.optString("idToken", "");
             if (!directId.isEmpty()) {
                 idToken = directId;
-                idTokenExpiresAtMs = System.currentTimeMillis() + 3500_000L;
+                idTokenExpiresAtMs = expiryMs(directId, System.currentTimeMillis() + 3500_000L);
             }
         }
         if (accountLeft) AccountDataWipe.run(context);
@@ -69,13 +70,42 @@ final class FirebaseRestAuth {
         return stored;
     }
 
+    /** The JWT's own expiry; the page may hand over a token that is already old. */
+    static long expiryMs(String jwt, long fallback) {
+        try {
+            String payload = jwt.split("\\.")[1];
+            long exp = new JSONObject(new String(java.util.Base64.getUrlDecoder().decode(payload),
+                    java.nio.charset.StandardCharsets.UTF_8)).optLong("exp");
+            return exp > 0 ? exp * 1000L : fallback;
+        } catch (Exception unreadable) {
+            return fallback;
+        }
+    }
+
+    /** OkHttp authenticator: after a 401, mint a new token and repeat the request once. */
+    static Request retryUnauthorized(Response response) {
+        String sent = response.request().header("Authorization");
+        Context app = appContext;
+        if (sent == null || app == null || response.priorResponse() != null) return null;
+        try {
+            JSONObject auth = readAuth(app);
+            if (auth == null) return null;
+            if (sent.equals("Bearer " + idToken)) idTokenExpiresAtMs = 0;
+            String fresh = "Bearer " + getIdToken(app, auth);
+            return fresh.equals(sent) ? null : response.request().newBuilder().header("Authorization", fresh).build();
+        } catch (Exception failure) {
+            return null;
+        }
+    }
+
     static String getIdToken(Context context, JSONObject auth) throws Exception {
+        appContext = context.getApplicationContext();
         if (idToken != null && System.currentTimeMillis() < idTokenExpiresAtMs - 60_000L) return idToken;
         String directId = auth.optString("idToken", "");
         if (!directId.isEmpty() && idToken == null) {
             idToken = directId;
-            idTokenExpiresAtMs = System.currentTimeMillis() + 1800_000L;
-            return idToken;
+            idTokenExpiresAtMs = expiryMs(directId, System.currentTimeMillis() + 1800_000L);
+            if (System.currentTimeMillis() < idTokenExpiresAtMs - 60_000L) return idToken;
         }
         String refresh = auth.optString("refreshToken", "");
         if (refresh.isEmpty()) {

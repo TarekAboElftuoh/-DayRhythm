@@ -91,6 +91,7 @@ namespace DayRhythm
                     PushWindowStateToWeb();
             };
             FormClosing += OnMainFormClosing;
+            FormClosed += (_, _) => ReleaseOnExit();
         }
 
         private IntPtr _powerRegistration;

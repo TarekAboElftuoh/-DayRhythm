@@ -175,7 +175,8 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
         JSONArray arr = new JSONArray();
         SQLiteDatabase db = getReadableDatabase();
         try (Cursor c = db.rawQuery(
-                "SELECT entity_id, entity_kind, lamport_seq, client_id, timestamp_ms, deleted, payload_json FROM spirc_entities",
+                "SELECT entity_id, entity_kind, lamport_seq, client_id, timestamp_ms, deleted, length(payload_json),"
+                        + " CASE WHEN length(payload_json) <= " + CHUNK + " THEN payload_json END FROM spirc_entities",
                 null
         )) {
             while (c.moveToNext()) {
@@ -186,11 +187,29 @@ public final class LocalSqliteStore extends SQLiteOpenHelper {
                 o.put("clientId", c.getString(3));
                 o.put("timestampMs", c.getLong(4));
                 o.put("deleted", c.getInt(5) == 1);
-                o.put("payloadJson", c.getString(6));
+                String small = c.getString(7);
+                o.put("payloadJson", small != null ? small : readLarge(db, c.getString(0), c.getInt(6)));
                 arr.put(o);
             }
-        } catch (Exception ignored) {
+        } catch (Exception failure) {
+            android.util.Log.e("DayRhythmDb", "Read failed: " + failure.getClass().getSimpleName());
+            return ""; // the page treats this as nothing loaded; part of the account must not pass as all
         }
         return arr.toString();
+    }
+
+    // Android's cursor window holds about 2 MB, so one large row is read in slices.
+    private static final int CHUNK = 400_000;
+
+    private static String readLarge(SQLiteDatabase db, String id, int length) {
+        StringBuilder out = new StringBuilder();
+        for (int from = 1; from <= length; from += CHUNK) {
+            try (Cursor c = db.rawQuery("SELECT substr(payload_json, ?, ?) FROM spirc_entities WHERE entity_id = ?",
+                    new String[]{String.valueOf(from), String.valueOf(CHUNK), id})) {
+                if (!c.moveToFirst()) throw new IllegalStateException("row gone");
+                out.append(c.getString(0));
+            }
+        }
+        return out.toString();
     }
 }

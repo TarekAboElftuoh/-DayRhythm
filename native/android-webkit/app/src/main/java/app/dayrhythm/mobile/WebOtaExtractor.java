@@ -43,6 +43,9 @@ final class WebOtaExtractor {
                 || !UpdateManifestVerifier.isValidSha256Hex(expectedSha256)) {
             return false;
         }
+        SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
+        // A bundle still on trial or already rolled back is not worth downloading again.
+        if (prefs.contains(TRIAL) || expectedSha256.equals(prefs.getString("ota_failed", ""))) return false;
 
         String safeTag = (tagName == null ? "rel" : tagName).replaceAll("[^a-zA-Z0-9._-]", "");
         if (safeTag.isEmpty()) safeTag = "rel";
@@ -84,11 +87,6 @@ final class WebOtaExtractor {
             }
 
             String cleanVer = tagName == null ? "" : tagName.replaceFirst("^[vV]", "").trim();
-            SharedPreferences prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, Context.MODE_PRIVATE);
-            if (prefs.contains(TRIAL) || expectedSha256.equals(prefs.getString("ota_failed", ""))) {
-                deleteRecursively(targetDir);
-                return false;
-            }
             return prefs.edit().putString(TRIAL, folderName).putString("ota_trial_hash", expectedSha256)
                     .putString("ota_previous", prefs.getString(GitHubUpdater.KEY_OTA_ACTIVE_DIR, ""))
                     .putString("ota_previous_ver", prefs.getString(GitHubUpdater.KEY_OTA_VERSION, ""))

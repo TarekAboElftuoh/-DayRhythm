@@ -22,6 +22,7 @@ final class FirestoreSignalTransport {
     static final OkHttpClient HTTP = new OkHttpClient.Builder()
             .connectTimeout(8, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)
+            .authenticator((route, response) -> FirebaseRestAuth.retryUnauthorized(response))
             .build();
 
     private FirestoreSignalTransport() {

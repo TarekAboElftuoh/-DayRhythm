@@ -142,7 +142,8 @@ namespace DayRhythm
         {
             try
             {
-                await form.LoadAsync(_webViewEnv, ResolveConfirmedWwwDirectory(), OnWebViewProcessFailed, () => _presence.Refresh(recheckSession: true));
+                await form.LoadAsync(_webViewEnv, ResolveConfirmedWwwDirectory(), OnWebViewProcessFailed, () => _presence.Refresh(recheckSession: true),
+                    () => HandleScreenAlertFailure(form, form.Payload));
             }
             catch
             {
@@ -156,6 +157,8 @@ namespace DayRhythm
 
             CloseActiveScreenAlert();
             if (_isQuitting) return;
+            if (payload?.IsSafetyAlert == true) // the card could not show, so say it from the tray
+                ShowTrayBalloon("إيقاع اليوم", payload.ForAlertWebView(_presence.Presenting).title);
             CloseUnavailableAlert(payload);
             PostToUi(ResumeHeldAlert);
         }

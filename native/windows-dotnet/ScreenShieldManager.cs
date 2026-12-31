@@ -169,7 +169,7 @@ namespace DayRhythm
             }
 
             bool hardwareSupported = _brightness.Apply(effect.Brightness);
-            float softwareDim = (hardwareSupported || _brightness.HasChanges) ? 1f :
+            float softwareDim = hardwareSupported ? 1f :
                 Math.Clamp(effect.Brightness / 100f, 0.35f, 1f);
             bool softwareApplied = _magnifier.Apply(effect.Kelvin, softwareDim, effect.Grayscale);
             _applied = effect;
@@ -192,7 +192,17 @@ namespace DayRhythm
         private void OnDisplaySettingsChanged(object sender, EventArgs e) => RequestRefresh();
         private void RequestRefresh() => _dispatch(() => Evaluate(force: true));
 
-        private void OnSessionEnding(object sender, SessionEndingEventArgs e) => StopEffects();
+        // Restore without latching: the user can cancel the shutdown, and the next tick dims again.
+        private void OnSessionEnding(object sender, SessionEndingEventArgs e)
+        {
+            lock (_gate)
+            {
+                _magnifier.Reset();
+                _applied = null;
+                _brightness.Restore();
+            }
+        }
+
         private void OnProcessExit(object sender, EventArgs e) => StopEffects();
 
         private void StopEffects()

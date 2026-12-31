@@ -26,6 +26,7 @@ namespace DayRhythm
         private double _cardHeightCssPx = 300;
         private WebView2 _web;
         private Timer _autoClose;
+        private Timer _readyGuard; // closes the window when alert.html never answers
         private bool _actionDone;
         private TopmostGuard _topmostGuard;
 
@@ -133,8 +134,17 @@ namespace DayRhythm
             TopmostGuard.Assert(this);
         }
 
-        public async Task LoadAsync(CoreWebView2Environment env, string wwwDir, EventHandler<CoreWebView2ProcessFailedEventArgs> onProcessFailed, Action refreshPresence)
+        public async Task LoadAsync(CoreWebView2Environment env, string wwwDir, EventHandler<CoreWebView2ProcessFailedEventArgs> onProcessFailed, Action refreshPresence, Action onUnavailable)
         {
+            // Both timers start before the first await: WebView2 itself may hang.
+            int seconds = _payload.durationSeconds > 0 ? Math.Min(_payload.durationSeconds, 60) : 60;
+            _autoClose = new Timer { Interval = seconds * 1000 };
+            _autoClose.Tick += (_, __) => { refreshPresence(); OnAlertTimeout(); };
+            _autoClose.Start();
+            _readyGuard = new Timer { Interval = 8000 };
+            _readyGuard.Tick += (_, __) => { DisposeReadyGuard(); onUnavailable(); };
+            _readyGuard.Start();
+
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = ThemeBackColor(_payload.theme) };
             Controls.Add(_web);
             await _web.EnsureCoreWebView2Async(env);
@@ -147,14 +157,10 @@ namespace DayRhythm
             _web.CoreWebView2.SetVirtualHostNameToFolderMapping(AlertHost, wwwDir, CoreWebView2HostResourceAccessKind.Allow);
             _web.CoreWebView2.ProcessFailed += onProcessFailed;
             _web.CoreWebView2.WebMessageReceived += OnWebMessage;
+            _web.CoreWebView2.NavigationCompleted += (_, e) => { if (!e.IsSuccess) onUnavailable(); };
             // The page requests its data with "alert-ready" once its listener is attached.
             string themeQuery = IsSunTheme(_payload.theme) ? "&theme=sun" : "&theme=amoled";
             _web.CoreWebView2.Navigate(AlertUrl + "?v=" + DateTime.UtcNow.Ticks + (_compact ? "&compact=1" : "") + themeQuery);
-
-            int seconds = _payload.durationSeconds > 0 ? Math.Min(_payload.durationSeconds, 60) : 60;
-            _autoClose = new Timer { Interval = seconds * 1000 };
-            _autoClose.Tick += (_, __) => { refreshPresence(); OnAlertTimeout(); };
-            _autoClose.Start();
         }
 
         private void OnAlertTimeout()
@@ -172,8 +178,9 @@ namespace DayRhythm
         }
 
         private void DisposeAutoCloseTimer() { _autoClose?.Dispose(); _autoClose = null; }
+        private void DisposeReadyGuard() { _readyGuard?.Dispose(); _readyGuard = null; }
 
-        protected override void OnFormClosed(FormClosedEventArgs e) { DisposeAutoCloseTimer(); base.OnFormClosed(e); }
+        protected override void OnFormClosed(FormClosedEventArgs e) { DisposeAutoCloseTimer(); DisposeReadyGuard(); base.OnFormClosed(e); }
 
         private void PostAlertState()
         {
@@ -203,7 +210,7 @@ namespace DayRhythm
         private void HandleWebMessage(string type, int minutes, double height)
         {
             if (Disposing || IsDisposed) return;
-            if (type == "alert-ready") { PostAlertState(); return; }
+            if (type == "alert-ready") { DisposeReadyGuard(); PostAlertState(); return; }
             if (type == "alert-size")
             {
                 if (_compact && height > 0) { _cardHeightCssPx = height; Place(); }
@@ -223,6 +230,7 @@ namespace DayRhythm
             if (disposing)
             {
                 DisposeAutoCloseTimer();
+                DisposeReadyGuard();
                 _topmostGuard?.Dispose();
                 _web?.Dispose();
             }

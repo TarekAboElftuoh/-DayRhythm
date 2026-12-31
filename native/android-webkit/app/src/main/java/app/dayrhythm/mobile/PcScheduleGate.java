@@ -38,13 +38,21 @@ final class PcScheduleGate {
      */
     static synchronized boolean accept(Context context, long updatedAtMs) {
         SharedPreferences p = prefs(context);
-        if (updatedAtMs <= p.getLong(KEY_APPLIED, 0L)
-                || updatedAtMs <= p.getLong(KEY_LOCAL, 0L)
-                || updatedAtMs < startOfTodayMs()) {
+        if (!newer(updatedAtMs, p.getLong(KEY_APPLIED, 0L), p.getLong(KEY_LOCAL, 0L),
+                System.currentTimeMillis(), startOfTodayMs())) {
             return false;
         }
         p.edit().putLong(KEY_APPLIED, updatedAtMs).apply();
         return true;
+    }
+
+    private static final long CLOCK_SKEW_MS = 5 * 60_000L;
+
+    static boolean newer(long updatedAtMs, long appliedMs, long localMs, long nowMs, long todayMs) {
+        long latest = nowMs + CLOCK_SKEW_MS;
+        if (updatedAtMs > latest) return false;
+        if (appliedMs > latest) appliedMs = 0L; // stored by an older version from a fast PC clock
+        return updatedAtMs > appliedMs && updatedAtMs > localMs && updatedAtMs >= todayMs;
     }
 
     /** True once the phone's own page sent a batch today: its habit alarms then outrank the PC's. */

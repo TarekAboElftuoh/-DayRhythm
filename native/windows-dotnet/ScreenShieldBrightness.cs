@@ -8,7 +8,7 @@ using static DayRhythm.ScreenShieldMagnifier;
 
 namespace DayRhythm
 {
-    internal sealed class ScreenShieldBrightness
+    internal sealed partial class ScreenShieldBrightness
     {
         private const uint GetDeviceInterfaceName = 1;
         private static readonly string SnapshotPath = Path.Combine(
@@ -25,6 +25,7 @@ namespace DayRhythm
         private Snapshot _original;
         private readonly HashSet<string> _ddcChanged = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _wmiChanged = new(StringComparer.OrdinalIgnoreCase);
+        private int _monitors, _ddcDimmed, _wmiDimmed; // counted on each dim pass
         public bool HasChanges => _ddcChanged.Count > 0 || _wmiChanged.Count > 0 ||
             (_original == null && File.Exists(SnapshotPath));
 
@@ -37,12 +38,16 @@ namespace DayRhythm
             }
 
             if (_original == null && !TryNative(Capture)) return false;
-            if (TryNative(() => VisitDdc(percent, Mode.Dim)))
+            _monitors = _ddcDimmed = _wmiDimmed = 0;
+            TryNative(() => VisitDdc(percent, Mode.Dim));
+            if (_monitors > 0 && _ddcDimmed == _monitors)
             {
                 if (_wmiChanged.Count > 0) TryNative(() => VisitWmi(100, Mode.Restore));
                 return true;
             }
-            return TryNative(() => VisitWmi(percent, Mode.Dim));
+            TryNative(() => VisitWmi(percent, Mode.Dim));
+            // False when any connected monitor was left bright, so the software dim covers it.
+            return _ddcDimmed + _wmiDimmed >= Math.Max(_monitors, 1);
         }
 
         private bool Capture()
@@ -58,12 +63,7 @@ namespace DayRhythm
                 TryNative(() => VisitWmi(100, Mode.Capture));
                 if (_original.Ddc.Count == 0 && _original.Wmi.Count == 0) return false;
                 Directory.CreateDirectory(Path.GetDirectoryName(SnapshotPath));
-                using (var stream = File.Create(temporaryPath))
-                {
-                    JsonSerializer.Serialize(stream, _original);
-                    stream.Flush(flushToDisk: true);
-                }
-                File.Move(temporaryPath, SnapshotPath);
+                SaveSnapshot();
                 saved = true;
                 return true;
             }
@@ -75,6 +75,17 @@ namespace DayRhythm
                     TryNative(() => { File.Delete(temporaryPath); return true; });
                 }
             }
+        }
+
+        private void SaveSnapshot()
+        {
+            string temporaryPath = SnapshotPath + ".tmp";
+            using (var stream = File.Create(temporaryPath))
+            {
+                JsonSerializer.Serialize(stream, _original);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temporaryPath, SnapshotPath, overwrite: true);
         }
 
         public void Restore()
@@ -118,10 +129,15 @@ namespace DayRhythm
                 bool supported = false;
                 for (uint i = 0; i < count; i++)
                 {
+                    if (mode == Mode.Dim) _monitors++;
                     var device = new DisplayDevice { Size = (uint)Marshal.SizeOf<DisplayDevice>() };
                     if (EnumDisplayDevices(info.DeviceName, i, ref device, GetDeviceInterfaceName) &&
                         !string.IsNullOrEmpty(device.DeviceId))
-                        supported |= UpdateDdc(device.DeviceId, physical[i].Handle, percent, mode);
+                    {
+                        bool updated = UpdateDdc(device.DeviceId, physical[i].Handle, percent, mode);
+                        if (updated && mode == Mode.Dim) _ddcDimmed++;
+                        supported |= updated;
+                    }
                 }
                 return supported;
             }
@@ -141,7 +157,13 @@ namespace DayRhythm
             if (!GetMonitorBrightness(handle, out uint min, out uint current, out uint max) || min >= max)
                 return false;
             if (mode == Mode.Capture) return _original.Ddc.TryAdd(id, current);
-            if (!saved) return false;
+            if (!saved)
+            {
+                // Plugged in after the first capture: remember its own brightness before dimming it.
+                original = current;
+                _original.Ddc[id] = current;
+                SaveSnapshot();
+            }
             uint target = Math.Min(original, min + (uint)Math.Round((max - min) * (percent / 100d)));
             if (current == target) return true;
             if (!SetMonitorBrightness(handle, target)) return false;
@@ -182,6 +204,7 @@ namespace DayRhythm
                 if (hasCurrent && brightness == target)
                 {
                     supported = true;
+                    if (!restore) _wmiDimmed++;
                     continue;
                 }
 
@@ -197,51 +220,9 @@ namespace DayRhythm
                 }
                 supported = true;
                 if (restore) _wmiChanged.Remove(id);
+                else _wmiDimmed++;
             }
             return supported;
         }
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct PhysicalMonitor
-        {
-            public IntPtr Handle;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
-        }
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct MonitorInfo
-        {
-            public uint Size;
-            public int Left, Top, Right, Bottom, WorkLeft, WorkTop, WorkRight, WorkBottom;
-            public uint Flags;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
-        }
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct DisplayDevice
-        {
-            public uint Size;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
-            public uint Flags;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceId;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
-        }
-
-        private delegate bool MonitorCallback(IntPtr monitor, IntPtr dc, IntPtr rect, IntPtr data);
-        [DllImport("user32.dll")] private static extern bool EnumDisplayMonitors(
-            IntPtr dc, IntPtr clip, MonitorCallback callback, IntPtr data);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        private static extern bool EnumDisplayDevices(string device, uint index, ref DisplayDevice info, uint flags);
-        [DllImport("dxva2.dll")]
-        private static extern bool GetNumberOfPhysicalMonitorsFromHMONITOR(IntPtr monitor, out uint count);
-        [DllImport("dxva2.dll")]
-        private static extern bool GetPhysicalMonitorsFromHMONITOR(IntPtr monitor, uint count, [Out] PhysicalMonitor[] physical);
-        [DllImport("dxva2.dll")] private static extern bool DestroyPhysicalMonitors(uint count, [In] PhysicalMonitor[] physical);
-        [DllImport("dxva2.dll")]
-        private static extern bool GetMonitorBrightness(IntPtr handle, out uint min, out uint current, out uint max);
-        [DllImport("dxva2.dll")] private static extern bool SetMonitorBrightness(IntPtr handle, uint brightness);
     }
 }

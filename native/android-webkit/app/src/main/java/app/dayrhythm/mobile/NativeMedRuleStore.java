@@ -50,8 +50,8 @@ final class NativeMedRuleStore {
     record Rules(List<MedRulePlan.Rule> meds, Set<LocalDate> fasting, ZoneId zone, LocalDate covered,
                  int snooze, Map<String, Safety> safety) {}
 
-    // Only the unlocked activity records taps. Keep the actual timestamp in credential storage.
-    private static SharedPreferences taps(Context context) {
+    // Credential storage: the actual tap times, and the full rules with names (see MedRuleVault).
+    static SharedPreferences taps(Context context) {
         return context.getSharedPreferences(PREFS + "_taps", Context.MODE_PRIVATE);
     }
 
@@ -70,7 +70,7 @@ final class NativeMedRuleStore {
     static long safeTime(Context context, String medId, long payload) {
         SharedPreferences store = prefs(context);
         try {
-            String raw = store.getString(RULES, "");
+            String raw = store.getString(RULES, ""); // safety times are in the blanked copy too
             if (raw.isEmpty()) return payload;
             Safety safety = parse(raw).safety().get(medId);
             return safety == null ? payload : safety.safeAt(payload, taps(context).getLong("taken:" + medId, 0));
@@ -83,7 +83,8 @@ final class NativeMedRuleStore {
     static boolean save(Context context, String json) {
         try {
             Rules rules = parse(json);
-            return prefs(context).edit().putString(RULES, json).putString(COVERED, rules.covered().toString())
+            if (!taps(context).edit().putString(RULES, json).commit()) return false;
+            return prefs(context).edit().putString(RULES, MedRuleVault.blank(json)).putString(COVERED, rules.covered().toString())
                     .putString(PHONE_ZONE, ZoneId.systemDefault().getId()).commit();
         } catch (JSONException | RuntimeException invalid) {
             Log.w(TAG, "Rejected medication rules: " + invalid.getClass().getSimpleName());
@@ -122,7 +123,7 @@ final class NativeMedRuleStore {
     static String extend(Context context, String cached, long nowMs) {
         try {
             SharedPreferences prefs = prefs(context);
-            String stored = prefs.getString(RULES, "");
+            String stored = MedRuleVault.rules(context);
             if (stored.isEmpty()) return null;
             Rules rules = parse(stored);
             if (DirectBootAlarms.isUnlocked(context)) rules.safety().replaceAll((id, value) ->

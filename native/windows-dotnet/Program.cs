@@ -43,7 +43,7 @@ namespace DayRhythm
             finally { singleInstance.ReleaseMutex(); }
         }
 
-        private static void WriteCrashLog(string kind, object error)
+        internal static void WriteCrashLog(string kind, object error)
         {
             try
             {
