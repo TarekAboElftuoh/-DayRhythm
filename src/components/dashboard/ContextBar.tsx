@@ -3,6 +3,7 @@ import { MapPin, BatteryCharging, Smartphone, Circle, Moon, BellOff, Thermometer
 import type { DashboardController } from './useDashboardController';
 import { ChargingStatusCard } from './DashboardStatusStrip';
 import { shouldShowChargingCard } from './ChargingStatusCard';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { DesktopClock } from './DesktopClock';
 import { useIsMobileViewport } from '../lifeProfile/types';
 import { isMobileDevice, isWindowsNative } from '../../services/platform';
@@ -144,6 +145,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
         </div>
       </div>
       <div className="max-md:contents md:flex md:items-center md:gap-4">
+        {!d.calendarConnected && <GoogleSignInButton d={d} className="max-md:hidden" />}
         <ChargingStatusCard d={d} />
         {(isWindowsNative() || (!isMobile && !isMobileDevice())) && (
           <DesktopClock nowMinutes={d.nowMinutes} language={language} />
