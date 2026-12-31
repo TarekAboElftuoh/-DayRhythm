@@ -31,6 +31,20 @@ describe('no-flicker guards: CSS', () => {
     expect(motionCss).toMatch(/@layer base\s*\{[^@]*body\[data-scroll-locked\]\s*\{\s*overflow:\s*clip !important/);
   });
 
+  it('never repositions body for a drawer: that redraws the full-page layer', () => {
+    expect(motionCss).toMatch(/body\[data-scroll-locked\]\s*\{[^}]*position:\s*static !important/);
+  });
+
+  it('keeps app-root, main and the tab wrapper flex on every tab, so no layer is rebuilt on a switch', () => {
+    expect(read('app/AppShell.tsx').match(/'app-root [^']*flex flex-col[^']*'/g)).toHaveLength(2);
+    expect(read('app/AppShell.tsx')).toMatch(/<main className=\{`flex flex-col /);
+    expect(read('app/AppMainTabs.tsx')).toMatch(/<div ref=\{tabsRef\} className="relative flex min-w-0 flex-col">/);
+    const rootRules = [...read('components/GeminiAssistantView.css').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selector]) => /\.app-root:has\([^)]*\)\s*$|> main:has\([^)]*\)\s*$/.test(selector));
+    expect(rootRules.length).toBeGreaterThanOrEqual(2);
+    expect(rootRules.filter(([, , body]) => /display\s*:/.test(body))).toEqual([]);
+  });
+
   it('holds the last exit frame of every drawer, by attribute', () => {
     expect(motionCss).toMatch(/:is\(\[data-vaul-drawer\], \[data-vaul-overlay\]\)\[data-state='closed'\]\s*\{\s*animation-fill-mode: forwards !important/);
   });
@@ -49,6 +63,27 @@ describe('no-flicker guards: motion', () => {
       return [...s.matchAll(/initial(?:=\{|:\s)\{[^}]*\}/g)].some(([v]) => /\b(?:x|y|scale):/.test(v)) && !/willChange: 'transform'/.test(s);
     });
     expect(jsDriven).toEqual([]);
+  });
+
+  it('shows the new tab at full strength and fades only the leaving one', () => {
+    const tabs = read('app/AppMainTabs.tsx');
+    expect(tabs).toContain('initial={false}');
+    expect(tabs).not.toMatch(/initial=\{\{\s*opacity: 0/);
+    expect(tabs).toContain('top-[var(--dr-tab-shift,0px)]');
+    for (const list of ['TodayScheduleList', 'TomorrowSpecialTimeline']) {
+      expect(read(`components/dashboard/${list}.tsx`), list).not.toMatch(/opacity: 0/);
+    }
+  });
+
+  it('fades a sheet once, with its backdrop', () => {
+    const panels = read('components/ui/modalMotion.ts').split('sheet: reduce')[1];
+    expect(panels).toContain('transform: slide(');
+    expect(panels).not.toContain('opacity');
+  });
+
+  it('measures the bottom-nav pill inside its fixed bar, not on the page', () => {
+    const nav = read('components/TopBar.tsx').split('<m.nav')[1].split('className')[0];
+    expect(nav).toMatch(/layoutRoot[\s\S]*layoutScroll/);
   });
 
   it('never animates the edge offsets of a fixed surface', () => {

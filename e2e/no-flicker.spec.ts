@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { brightness, darkestDip, recordTabFrames, watchLayers } from './flickerProbe';
 import { gotoDashboard } from './helpers';
 
 /** Records every place the sticky header was painted, frame by frame. */
@@ -13,6 +14,11 @@ async function watchHeader(page: Page) {
     step();
   });
 }
+
+// A test PC on mains power reports 100%, which raises the charging alert over the page being measured.
+test.beforeEach(({ page }) => page.addInitScript(() => {
+  Object.defineProperty(Navigator.prototype, 'getBattery', { configurable: true, value: undefined });
+}));
 
 test.describe('No flicker', () => {
   test('the header stays put while a drawer opens and closes on a scrolled page', async ({ page }) => {
@@ -49,3 +55,106 @@ test.describe('No flicker', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-app-bg', /.*/);
   });
 });
+
+// The design viewport, and what the OnePlus 12R really gives the app.
+const SCREENS = [
+  { name: '421x926', use: {} },
+  { name: 'OnePlus 12R', use: { viewport: { width: 361, height: 738 }, deviceScaleFactor: 3.5 } },
+];
+
+for (const screen of SCREENS) {
+  test.describe(`No blank flash, ${screen.name}`, () => {
+    test.use(screen.use);
+    test.setTimeout(45_000);
+
+    const nav = (page: Page, name: RegExp) => page.locator('nav.fixed').getByRole('button', { name });
+    const openTab = async (page: Page, name: RegExp) => {
+      await nav(page, name).click();
+      await expect(nav(page, name)).toHaveAttribute('aria-current', 'page');
+    };
+    const scrollTo = async (page: Page, y: number) => {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(y);
+    };
+    const settle = (page: Page) => page.waitForTimeout(600);
+
+    test('keeps the big layers through tabs, sub-tabs, drawers and sheets', async ({ page }) => {
+      await gotoDashboard(page);
+      await settle(page);
+      const layers = await watchLayers(page);
+      await expect.poll(() => layers.stars().length).toBe(3);
+      const stars = layers.stars();
+      const fullPage = layers.page();
+      expect(fullPage.length).toBeGreaterThan(0);
+
+      await page.getByRole('button', { name: /الإعدادات/ }).first().click();
+      await expect(page.locator('body')).toHaveAttribute('data-scroll-locked', /.+/);
+      await settle(page);
+      expect(layers.page(), 'drawer open').toEqual(fullPage);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('body')).not.toHaveAttribute('data-scroll-locked', /.+/);
+      await settle(page);
+      expect(layers.page(), 'drawer closed').toEqual(fullPage);
+
+      await page.getByRole('button', { name: 'أضف أول علاج' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await settle(page);
+      expect(layers.page(), 'sheet open').toEqual(fullPage);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await settle(page);
+      expect(layers.page(), 'sheet closed').toEqual(fullPage);
+
+      for (const name of ['المهام', 'الجدول', 'غدًا', 'المنتهي', 'اليوم']) {
+        const subTab = page.getByRole('tab', { name }).first();
+        await subTab.click();
+        await expect(subTab).toHaveAttribute('aria-selected', 'true');
+        await settle(page);
+        expect(layers.stars(), name).toEqual(stars);
+      }
+      for (const name of [/المساعد/, /اليوم/, /ويندوز|الهاتف/, /اليوم/]) {
+        await openTab(page, name);
+        await settle(page);
+        expect(layers.stars(), String(name)).toEqual(stars);
+      }
+
+      const peak = layers.peak();
+      expect(peak.count).toBeLessThanOrEqual(36);
+      expect(peak.screens).toBeLessThanOrEqual(24);
+    });
+
+    test('a tab switch on a scrolled page moves nothing but the pill, sideways', async ({ page }) => {
+      await gotoDashboard(page);
+      await settle(page);
+      await scrollTo(page, 600);
+      for (const name of [/المساعد/, /اليوم/]) {
+        const frames = await recordTabFrames(page, () => openTab(page, name));
+        expect(new Set(frames.map((f) => f.pillTop)).size, 'pill height').toBe(1);
+        const switching = frames.filter((f) => f.panels.length > 1 && f.panels.some((p) => p.opacity > 0 && p.opacity < 1));
+        expect(switching.length).toBeGreaterThan(0);
+        for (const f of switching) expect(Math.max(...f.panels.map((p) => p.opacity)), 'one tab is always solid').toBe(1);
+        const [before] = frames[0].panels;
+        for (const f of switching) expect(f.panels.map((p) => p.top), 'the leaving tab stays put').toContain(before.top);
+      }
+      expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(600);
+    });
+
+    test('no switch or close goes darker than where it starts or lands', async ({ page }) => {
+      await gotoDashboard(page);
+      await settle(page);
+      const { cdp } = await watchLayers(page);
+      const dips: Record<string, number> = {};
+      const measure = async (name: string, run: () => Promise<unknown>) => { dips[name] = darkestDip(await brightness(page, cdp, run)); };
+
+      await measure('assistant', () => openTab(page, /المساعد/));
+      await measure('today', () => openTab(page, /اليوم/));
+      const add = page.getByRole('button', { name: 'أضف أول علاج' });
+      await add.scrollIntoViewIfNeeded();
+      await add.click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await settle(page);
+      await measure('sheet close', () => page.keyboard.press('Escape'));
+      for (const [name, dip] of Object.entries(dips)) expect(dip, `${name}: ${JSON.stringify(dips)}`).toBeGreaterThan(0.85);
+    });
+  });
+}
