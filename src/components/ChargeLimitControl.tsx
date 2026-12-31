@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type RefObject } from 'react';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
+import { Reveal } from './ui/Reveal';
 import { haptic } from '../services/hapticBridge';
 import './ChargeLimitControl.css';
 
@@ -85,7 +86,8 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
           </button>
         ))}
       </div>
-      {confirming && (
+      <Reveal show={confirming} className="mb-0">
+        <div className="pb-2">
         <div
           id={confirmationId}
           role="group"
@@ -107,7 +109,8 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
             }}><span className="text-[var(--dr-aqua)]">تأكيد</span></button>
           </div>
         </div>
-      )}
+        </div>
+      </Reveal>
     </>
   );
 }

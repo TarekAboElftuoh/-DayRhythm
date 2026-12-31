@@ -1,28 +1,23 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { SquareCheckBig } from 'lucide-react';
 import { useAnchoredPopover } from '../ui/useAnchoredPopover';
-import { EmptyState } from '../ui/EmptyState';
+import { FormSection } from '../medications/form/FormSection';
 import { useCompletionHold } from '../../hooks/useCompletionHold';
 import { dayTaskToUnplacedItem, useGridDragStart } from '../timeline/GridDragBridge';
 import { DayCapacityBar } from '../tasks/DayCapacityBar';
-import { DoneTaskList } from '../tasks/DoneTaskList';
 import { RolloverTriageBar } from '../tasks/RolloverTriageBar';
 import { TaskCard } from '../tasks/TaskCard';
 import { useTaskEditorHost } from '../tasks/TaskEditorHostContext';
 import { TaskFilterPopover } from '../tasks/TaskFilterPopover';
-import { applyTaskFilters, groupUpcoming } from '../tasks/taskLenses';
-import type { TaskCardProps, TaskView } from '../tasks/taskTypes';
+import { applyTaskFilters } from '../tasks/taskLenses';
+import type { TaskCardProps } from '../tasks/taskTypes';
 import { selectView, sortView } from '../tasks/taskViews';
 import { TasksHeader } from '../tasks/TasksHeader';
-import { UpcomingGroups } from '../tasks/UpcomingGroups';
 import { useTasksView } from '../tasks/useTasksView';
 import type { DashboardController } from './useDashboardController';
 import { countOpenTasks, type DayTask } from './useDayTasks';
+import { TaskViewList } from './TaskViewList';
 
-const EMPTY: Record<TaskView, string> = {
-  today: 'لا توجد مهام اليوم', upcoming: 'لا توجد مهام قادمة', all: 'لا توجد مهام', done: 'لا توجد مهام منجزة',
-};
 const TASK_LAYOUT_TRANSITION = { layout: { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.9 } };
 const TASK_EXIT = { opacity: 0, scale: 0.98, transition: { duration: 0.18 } };
 
@@ -64,10 +59,6 @@ export const TasksTabPanel: React.FC<TasksTabPanelProps> = ({ d, onDeleteTask, o
     () => sortView(applyTaskFilters(selectView(tasks, view, today, undefined, held), filters), sort, view, held),
     [tasks, view, today, filters, sort, held],
   );
-  const hasMatching = matching.length > 0;
-  const [listPresent, setListPresent] = useState(hasMatching);
-  if (hasMatching && !listPresent) setListPresent(true);
-  const groups = view === 'upcoming' ? groupUpcoming(matching, today, tomorrow) : null;
   const placedIds = useMemo(() => new Set(d.todayPlaced.map((p) => p.dayTaskId)), [d.todayPlaced]);
 
   const deleteTask = onDeleteTask ?? ((task: DayTask) => remove(task.id));
@@ -121,6 +112,8 @@ export const TasksTabPanel: React.FC<TasksTabPanelProps> = ({ d, onDeleteTask, o
       )}
       </AnimatePresence>
 
+      <FormSection view={view}>
+      <div className="space-y-3">
       {view === 'today' && (
         <>
           <DayCapacityBar
@@ -133,28 +126,13 @@ export const TasksTabPanel: React.FC<TasksTabPanelProps> = ({ d, onDeleteTask, o
         </>
       )}
 
-      <AnimatePresence initial={false} onExitComplete={() => { if (!hasMatching) setListPresent(false); }}>
-        {hasMatching && (
-          <m.div
-            key="task-list"
-            layoutScroll={Boolean(startGridDrag)}
-            className={`flex min-w-0 flex-col gap-2 ${startGridDrag ? 'max-h-[clamp(280px,52dvh,640px)] overflow-y-auto overflow-x-clip scroll-py-3' : ''}`}
-          >
-            {view === 'done' ? (
-              <DoneTaskList tasks={matching} onReopen={(t) => patch(t.id, { completed: false })} onDelete={deleteTask} />
-            ) : groups ? (
-              <UpcomingGroups groups={groups} renderTask={renderTask} />
-            ) : (
-              <AnimatePresence initial={false} propagate>{matching.map(renderTask)}</AnimatePresence>
-            )}
-          </m.div>
-        )}
-      </AnimatePresence>
-      {!listPresent && !hasMatching && (
-        filters.query || activeFilterCount > 0
-          ? <EmptyState icon={SquareCheckBig} title="لا نتائج مطابقة" actionLabel="مسح التصفية" onAction={clearFilters} />
-          : <EmptyState icon={SquareCheckBig} title={EMPTY[view]} />
-      )}
+      <TaskViewList
+        view={view} tasks={matching} today={today} tomorrow={tomorrow} scrolls={Boolean(startGridDrag)}
+        filtered={Boolean(filters.query) || activeFilterCount > 0} onClearFilters={clearFilters}
+        onReopen={(t) => patch(t.id, { completed: false })} onDelete={deleteTask} renderTask={renderTask}
+      />
+      </div>
+      </FormSection>
     </div>
   );
 };

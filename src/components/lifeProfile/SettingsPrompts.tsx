@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
+import { useModalMotion } from '../ui/modalMotion';
 
 // Portaled to <body>, outside the drawer's transform; pointer-events-auto because modal drawers disable them.
 const secondary = 'dr-press flex-1 min-h-[44px] rounded-xl border border-hairline bg-[var(--bg-surface)] dr-phone-meta text-xs font-semibold text-[var(--text-muted)] hover:text-ink cursor-pointer';
@@ -34,11 +35,14 @@ export const SettingsDirtyBar: React.FC<{
 
 /** Asked on close while dirty: nothing is saved without a choice. */
 export const SettingsClosePrompt: React.FC<{
+  show: boolean;
   onSave: () => void;
   onDiscard: () => void;
   onKeepEditing: () => void;
-}> = ({ onSave, onDiscard, onKeepEditing }) => {
+}> = ({ show, onSave, onDiscard, onKeepEditing }) => {
+  const motion = useModalMotion();
   useEffect(() => {
+    if (!show) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
@@ -47,9 +51,12 @@ export const SettingsClosePrompt: React.FC<{
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [onKeepEditing]);
+  }, [show, onKeepEditing]);
   return createPortal(
-    <div
+    <AnimatePresence>
+    {show && <m.div
+      key="settings-close-prompt"
+      {...motion.backdrop}
       dir="rtl"
       role="alertdialog"
       aria-modal="true"
@@ -57,7 +64,7 @@ export const SettingsClosePrompt: React.FC<{
       className="pointer-events-auto fixed inset-0 z-[70] flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
       onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onKeepEditing(); }}
     >
-      <div className="w-full max-w-sm rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] p-4 space-y-3">
+      <m.div {...motion.panel} className="w-full max-w-sm rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] p-4 space-y-3">
         <p className="dr-phone-body text-sm font-bold text-ink">لديك تغييرات غير محفوظة</p>
         <div className="flex items-center gap-2">
           <GlassButton variant="primary" size="md" onClick={onSave} className="flex-1 dr-phone-meta text-xs">حفظ</GlassButton>
@@ -66,8 +73,9 @@ export const SettingsClosePrompt: React.FC<{
         <button type="button" onClick={onKeepEditing} className="dr-press w-full min-h-[44px] dr-phone-meta text-xs text-[var(--text-muted)] hover:text-ink cursor-pointer">
           متابعة التعديل
         </button>
-      </div>
-    </div>,
+      </m.div>
+    </m.div>}
+    </AnimatePresence>,
     document.body
   );
 };

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { Pause, Play } from 'lucide-react';
 import {
   formatIdleAwayDurationAr,
@@ -11,7 +12,7 @@ import { GlassButton } from '../ui/GlassButton';
 import { floatingGlassSurface } from '../ui/sheetTokens';
 
 interface FocusIdleReturnPromptProps {
-  prompt: FocusIdleReturnPromptState | null;
+  prompt: FocusIdleReturnPromptState | null | undefined;
   onResume: () => void;
   onKeepPaused: () => void;
 }
@@ -32,13 +33,18 @@ export const FocusIdleReturnPrompt: React.FC<FocusIdleReturnPromptProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [prompt, onKeepPaused]);
 
-  if (!prompt || typeof document === 'undefined') return null;
+  const reduced = useReducedMotion();
+  if (typeof document === 'undefined') return null;
 
-  const awayLabel = formatIdleAwayDurationAr(prompt.awayMinutes);
-  const reasonAr = prompt.reason === 'locked' ? 'أثناء قفل الشاشة' : 'أثناء الابتعاد عن الجهاز';
+  const awayLabel = prompt ? formatIdleAwayDurationAr(prompt.awayMinutes) : '';
+  const reasonAr = prompt?.reason === 'locked' ? 'أثناء قفل الشاشة' : 'أثناء الابتعاد عن الجهاز';
 
   return createPortal(
-    <div
+    <AnimatePresence>
+    {prompt && <m.div
+      key="focus-idle-return"
+      initial={{ opacity: 0, y: reduced ? 0 : 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : 16 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       role="dialog"
       aria-modal="false"
       aria-labelledby="dr-focus-idle-title"
@@ -46,8 +52,8 @@ export const FocusIdleReturnPrompt: React.FC<FocusIdleReturnPromptProps> = ({
       className={`${floatingGlassSurface} bg-well fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-[75] mx-auto max-w-md rounded-[28px] sm:rounded-2xl border px-5 py-4 text-ink`}
     >
       <div className="min-w-0">
-        <div id="dr-focus-idle-title" className="truncate dr-phone-title text-sm font-bold">
-          توقفت جلسة «{prompt.title}» تلقائياً
+        <div id="dr-focus-idle-title" className="line-clamp-2 dr-phone-title text-sm font-bold">
+          توقفت جلسة «<bdi>{prompt.title}</bdi>» تلقائياً
         </div>
         <p className="mt-1 dr-phone-meta text-xs leading-relaxed text-[var(--text-muted)]">
           توقف المؤقت {reasonAr} ({awayLabel}) واستُبعدت المدة من وقت التركيز.
@@ -71,7 +77,8 @@ export const FocusIdleReturnPrompt: React.FC<FocusIdleReturnPromptProps> = ({
           <span>إبقاء التوقف</span>
         </button>
       </div>
-    </div>,
+    </m.div>}
+    </AnimatePresence>,
     document.body,
   );
 };

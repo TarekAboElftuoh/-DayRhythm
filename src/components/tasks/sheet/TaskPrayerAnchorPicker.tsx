@@ -11,6 +11,7 @@ import {
   type PrayerAnchorContext,
 } from '../../../engines/rhythm/prayerAnchorResolver';
 import { haptic } from '../../../services/hapticBridge';
+import { Reveal } from '../../ui/Reveal';
 import { TimeText } from '../../ui/TimeText';
 
 export interface TaskPrayerAnchorPickerProps {
@@ -77,8 +78,8 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
         )}
       </div>
 
-      {open && (
-        <div className="space-y-2 rounded-2xl border border-[var(--border-locked)] p-3">
+      <Reveal show={open} className="-mt-2">
+        <div className="mt-2 space-y-2 rounded-2xl border border-[var(--border-locked)] p-3">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="قبل أو بعد الصلاة">
             {(['before', 'after'] as const).map((edge) => (
               <button
@@ -127,7 +128,7 @@ export const TaskPrayerAnchorPicker: React.FC<TaskPrayerAnchorPickerProps> = ({ 
             ))}
           </div>
         </div>
-      )}
+      </Reveal>
     </div>
   );
 };

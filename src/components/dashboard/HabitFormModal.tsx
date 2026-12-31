@@ -194,22 +194,22 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         </div>
         </div>
 
+        <FormSection view={suhoorFor && year?.suhoorDays ? 'suhoor' : 'note'}>
         {suhoorFor && year?.suhoorDays ? (
           <SuhoorAsk
-            days={year.suhoorDays}
-            onChoose={(policy) => { setHabitSuhoorPolicy(policy); save(suhoorFor, policy); }}
+            days={year.suhoorDays} onChoose={(policy) => { setHabitSuhoorPolicy(policy); save(suhoorFor, policy); }}
             onCancel={() => setSuhoorFor(null)}
           />
         ) : (
           <HabitYearNote
-            year={year}
-            blocked={blocked}
+            year={year} blocked={blocked}
             onApply={(s) => {
               if (s.magnet) { setHabitMagnet(s.magnet); setHabitAnchor(magnetBackupAnchor(s.magnet)); setHabitFixedTime24(''); }
               if (s.fixedTime24) { setHabitMagnet(null); setHabitFixedTime24(s.fixedTime24); }
             }}
           />
         )}
+        </FormSection>
 
         <FormSection view={confirmDiscard ? 'discard' : 'footer'}>
         {confirmDiscard ? (

@@ -42,7 +42,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
       ref={sweepRef}
       layout="position"
       transition={HABIT_LAYOUT_SPRING}
-      className="relative flex h-16 shrink-0 items-center justify-between gap-3 overflow-hidden px-1 text-xs"
+      className="relative flex min-h-16 shrink-0 items-center py-1 justify-between gap-3 overflow-hidden px-1 text-xs"
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <GlassButton
@@ -80,19 +80,21 @@ export const HabitRow: React.FC<HabitRowProps> = ({
               <span className="font-mono-tabular"><bdi dir="ltr">{slot ? slot.endMin - slot.startMin : habit.durationMin}</bdi> د</span>
             )}
             {habit.reminderOnly && !slot && <span>{reminderLabelAr()}</span>}
-            {!dueToday && skippedReasonAr ? (
-              <span className="min-w-0 shrink! truncate text-[var(--text-muted)]">{skippedReasonAr}</span>
-            ) : slot ? (
+            {(dueToday || !skippedReasonAr) && slot ? (
               <span className={`font-mono-tabular text-[var(--dr-aqua)] ${isFallbackSlot ? 'min-w-0 shrink! truncate' : ''}`}>
                 {habit.reminderOnly
                   ? reminderLabelAr(slot.startMin)
                   : <><TimeRange from={formatMinutes12h(slot.startMin, language)} to={formatMinutes12h(slot.endMin, language)} /></>}
                 {isFallbackSlot ? ' (بديل متاح)' : ''}
               </span>
-            ) : isFlexibleUnplaced ? (
-              <span className="min-w-0 shrink! truncate text-amber-300 sun:text-amber-800">{skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</span>
             ) : null}
           </div>
+          {/* The reason gets its own line: touch has no tooltip to read the rest of a cut one. */}
+          {!dueToday && skippedReasonAr ? (
+            <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-[var(--text-muted)]">{skippedReasonAr}</p>
+          ) : !slot && isFlexibleUnplaced ? (
+            <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-amber-300 sun:text-amber-800">{skippedReasonAr ?? 'مرنة (حسب التفرغ)'}</p>
+          ) : null}
         </div>
       </div>
 

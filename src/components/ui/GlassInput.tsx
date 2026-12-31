@@ -35,7 +35,7 @@ export function GlassInput(
         animate={{ x: error ? SHAKE : 0 }}
         transition={{ duration: 0.28 }}
         data-invalid={Boolean(error)}
-        className={`glass-input dr-rim flex min-h-12 items-center gap-1 rounded-xl border px-1 ${className}`.trim()}
+        className={`glass-input dr-rim flex min-h-12 max-sm:min-h-[48px] items-center gap-1 rounded-xl border px-1 ${className}`.trim()}
       >
         {start && <span className="flex shrink-0 items-center">{start}</span>}
         <input

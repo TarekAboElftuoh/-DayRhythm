@@ -3,6 +3,7 @@ import { RotateCcw } from 'lucide-react';
 import { formatEpochClock12h } from '../../engines/screenShieldEngine';
 import { useScreenShield } from '../../hooks/useScreenShield';
 import { haptic } from '../../services/hapticBridge';
+import { Reveal } from '../ui/Reveal';
 import { GlassSwitch } from '../ui/GlassSwitch';
 import { SettingsCard, settingsRow } from './SettingsCard';
 import { TimeText } from '../ui/TimeText';
@@ -51,8 +52,8 @@ export const ScreenShieldSettingsCard: React.FC<{
         />
       </label>
 
-      {prefs.enabled && (
-        <>
+      <Reveal show={prefs.enabled} className="-mt-3">
+        <div className="space-y-3 pt-3">
           <div className="space-y-2 py-1 text-start">
             {payload.stages.map((s) => (
               <div key={s.stage} className="flex items-center justify-between gap-2 text-ink">
@@ -82,8 +83,8 @@ export const ScreenShieldSettingsCard: React.FC<{
               </span>
             </button>
           )}
-        </>
-      )}
+        </div>
+      </Reveal>
     </SettingsCard>
   );
 };

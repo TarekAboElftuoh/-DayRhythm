@@ -9,6 +9,7 @@ import type {
 } from '../../types/dayrhythm';
 import { DEFAULT_TZ, formatIsoTo12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
+import { TruncatedTitle } from '../ui/TruncatedTitle';
 import { GlassButton } from '../ui/GlassButton';
 import { TimeRange, TimeText } from '../ui/TimeText';
 
@@ -140,9 +141,7 @@ export const TodayGlance: React.FC<{
                 <Circle strokeWidth={1.75} className="mt-0.5 size-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
               )}
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-medium leading-snug text-ink truncate">
-                  <bdi>{item.title}</bdi>
-                </p>
+                <TruncatedTitle className="font-medium leading-snug text-ink">{item.title}</TruncatedTitle>
                 {item.kind === 'event' ? (
                   <div className="font-mono-tabular text-[11px] text-[var(--dr-aqua)]">
                     {item.end && !item.isAllDay ? (

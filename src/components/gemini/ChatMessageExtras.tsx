@@ -6,6 +6,7 @@ import type { PersistedChatMessage } from '../../types/dayrhythm';
 import {
   acceptLearningOffer, dismissLearningOffer, getLearningOffer, subscribeLearningOffers,
 } from './assistantLearning';
+import { Reveal } from '../ui/Reveal';
 import { MemorySuggestionChip } from './MemorySuggestionChip';
 
 const MEMORY_KIND_AR: Record<AiMemoryKind, string> = {
@@ -36,10 +37,9 @@ const LocalLearningOfferChip: React.FC<{ id: string }> = ({ id }) => {
     () => getLearningOffer(id),
   );
   const [busy, setBusy] = useState(false);
-  if (!offer) return null;
-
   return (
-    <MemorySuggestionChip
+    <Reveal show={Boolean(offer)}>
+    {offer && <MemorySuggestionChip
       prompts={[offer.suggestionText]}
       status="pending"
       isBusy={busy}
@@ -50,7 +50,8 @@ const LocalLearningOfferChip: React.FC<{ id: string }> = ({ id }) => {
         void acceptLearningOffer(id).finally(() => setBusy(false));
       }}
       onDismiss={() => dismissLearningOffer(id)}
-    />
+    />}
+    </Reveal>
   );
 };
 
@@ -155,7 +156,7 @@ export const ChatMessageExtras: React.FC<{
                 className="min-h-[44px] rounded-xl border border-hairline bg-well px-3.5 py-3 hover:border-[var(--dr-aqua)] transition-colors block"
               >
                 <div className="flex items-center justify-between gap-2 text-ink font-semibold text-xs">
-                  <span className="truncate">{p.title}</span>
+                  <bdi dir="auto" className="min-w-0 truncate">{p.title}</bdi>
                   <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" />
                 </div>
                 {p.snippets && p.snippets[0] && (

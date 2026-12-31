@@ -7,6 +7,7 @@ import {
   PictureInPicture2,
   Rows2,
 } from 'lucide-react';
+import { TruncatedTitle } from '../ui/TruncatedTitle';
 import { GlassButton } from '../ui/GlassButton';
 import { FluentEmoji } from '../FluentEmoji';
 import { CapsuleQuickActions, type CapsuleQuickActionsProps } from './CapsuleQuickActions';
@@ -129,7 +130,7 @@ export const CapsulePopover: React.FC<{
                 <div className="flex items-center gap-2 min-w-0">
                   <FluentEmoji emoji={item.emoji} size={16} className="shrink-0" />
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-ink truncate">{item.title}</div>
+                    <TruncatedTitle className="text-xs font-medium text-ink">{item.title}</TruncatedTitle>
                     {item.clockLabel && (
                       <bdi className="block text-xs text-[var(--text-muted)] font-mono-tabular">
                         {item.clockLabel}

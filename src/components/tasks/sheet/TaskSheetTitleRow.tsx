@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pin, X } from 'lucide-react';
+import { Reveal } from '../../ui/Reveal';
 import { haptic } from '../../../services/hapticBridge';
 import type { TaskPriority } from '../../../types/rhythm/dayTask';
 import { PriorityFlag } from './PriorityFlag';
@@ -68,8 +69,8 @@ export const TaskSheetTitleRow: React.FC<TaskSheetTitleRowProps> = ({
         <PriorityFlag priority={priority} onChange={onPriorityChange} />
       </div>
 
-      {emojiOpen && (
-        <div className="flex items-center gap-1.5">
+      <Reveal show={emojiOpen} className="-mt-2">
+        <div className="mt-2 flex items-center gap-1.5">
           <input
             type="text"
             value={shownEmoji}
@@ -110,7 +111,7 @@ export const TaskSheetTitleRow: React.FC<TaskSheetTitleRowProps> = ({
             </button>
           )}
         </div>
-      )}
+      </Reveal>
     </div>
   );
 };

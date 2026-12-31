@@ -50,12 +50,12 @@ describe('Incremental UI & Startup Wins (#2, #4, #5)', () => {
     expect(bannerHtml).toContain('min-h-[44px]');
   });
 
-  it('Win #4: gates all 4 lazy DashboardView modals on open state and keeps logos compact', () => {
+  it('Win #4: gates all 4 lazy DashboardView modals until opened, keeps them through exit, and keeps logos compact', () => {
     const dashSrc = fs.readFileSync(path.resolve(import.meta.dirname, 'DashboardView.tsx'), 'utf8');
-    expect(dashSrc).toContain('d.newEventModalOpen && <Suspense');
-    expect(dashSrc).toContain('hasConfirmModal && <Suspense');
-    expect(dashSrc).toContain('Boolean(d.pendingDeleteMed) && <Suspense');
-    expect(dashSrc).toContain('d.habitModalOpen && <Suspense');
+    expect(dashSrc).toMatch(/newEventMounted = useExitLinger\(d\.newEventModalOpen\)[\s\S]*newEventMounted && <Suspense/);
+    expect(dashSrc).toMatch(/confirmMounted = useExitLinger\(hasConfirmModal\)[\s\S]*confirmMounted && <Suspense/);
+    expect(dashSrc).toMatch(/deleteMedMounted = useExitLinger\(Boolean\(d\.pendingDeleteMed\)\)[\s\S]*deleteMedMounted && <Suspense/);
+    expect(dashSrc).toMatch(/habitMounted = useExitLinger\(d\.habitModalOpen\)[\s\S]*habitMounted && <Suspense/);
 
     const imgDir = path.resolve(import.meta.dirname, '../assets/images');
     const logos = fs.readdirSync(imgDir).filter((f) => f.startsWith('logo_v2_') && f.endsWith('.jpg'));

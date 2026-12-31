@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, m } from 'framer-motion';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
+import { useModalMotion } from '../ui/modalMotion';
+import { formatShortDateAr } from '../../utils/shortDateAr';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { eventSheetBorder, eventSheetSurface } from '../eventSheet/eventSheetTokens';
 
@@ -23,6 +26,7 @@ export const CreateEventDatePicker: React.FC<{
 }> = ({ value, todayIso, onPick, label }) => {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState({ y: Number(value.slice(0, 4)), m: Number(value.slice(5, 7)) });
+  const motion = useModalMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   useBackPressHandler(open, () => setOpen(false));
 
@@ -53,7 +57,6 @@ export const CreateEventDatePicker: React.FC<{
   ];
   while (cells.length % 7) cells.push(null);
   const curYear = Number(todayIso.slice(0, 4));
-  const selYear = Number(value.slice(0, 4));
   const scrubCls =
     `flex min-h-[44px] flex-1 cursor-ew-resize items-center justify-center rounded-xl dr-phone-body text-sm font-bold text-ink ${eventSheetBorder} ${eventSheetSurface}`;
   const navBtnCls =
@@ -72,12 +75,14 @@ export const CreateEventDatePicker: React.FC<{
         className="dr-press dr-press--chip flex h-full min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border border-hairline bg-well px-2 py-1.5 dr-phone-meta text-xs font-mono-tabular text-[var(--text-muted)] hover:text-ink cursor-pointer"
       >
         <Calendar strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
-        <span>{label ?? <bdi dir="ltr">{selYear !== curYear ? value : value.slice(5)}</bdi>}</span>
+        <span>{label ?? formatShortDateAr(value, curYear)}</span>
       </button>
 
-      {open && createPortal(
-        <div className="fixed inset-0 z-[300] flex items-center justify-center bg-[var(--backdrop-scrim)] p-4" onPointerDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div
+      {typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+        {open && <m.div key="date-picker" {...motion.backdrop} className="fixed inset-0 z-[300] flex items-center justify-center bg-[var(--backdrop-scrim)] p-4" onPointerDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+          <m.div
+            {...motion.panel}
             role="dialog"
             aria-modal="true"
             aria-label="اختر تاريخ"
@@ -137,8 +142,9 @@ export const CreateEventDatePicker: React.FC<{
                 );
               })}
             </div>
-          </div>
-        </div>,
+          </m.div>
+        </m.div>}
+        </AnimatePresence>,
         document.body
       )}
     </div>

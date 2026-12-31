@@ -90,7 +90,7 @@ export const SecondaryModals: React.FC<{ p: AppModalsProps }> = ({ p }) => {
         </Suspense>
       )}
 
-      {focusController?.idleReturnPrompt && focusController.resumeFromIdle && focusController.keepPausedFromIdle && (
+      {focusController?.resumeFromIdle && focusController.keepPausedFromIdle && (
         <FocusIdleReturnPrompt
           prompt={focusController.idleReturnPrompt}
           onResume={focusController.resumeFromIdle}

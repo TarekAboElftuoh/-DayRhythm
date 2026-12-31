@@ -1,6 +1,7 @@
 import { Bell, BellOff } from 'lucide-react';
 import { TASK_SOUND_META } from '../../engines/audioEngine';
 import { EmptyState } from '../ui/EmptyState';
+import { Reveal } from '../ui/Reveal';
 import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
 import { TimeText } from '../ui/TimeText';
@@ -9,13 +10,13 @@ export function SilentInboxCard({ d }: { d: DashboardController }) {
   const { showSilentInbox, silentNotifications, onClearSilentNotifications, setShowSilentInbox } = d;
 
   return (
+    <Reveal show={showSilentInbox}>
     <section
       id="dashboard-silent-inbox"
       aria-label="الإشعارات الصامتة"
-      hidden={!showSilentInbox}
-      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] [html:not(.theme-sun)_&]:bg-[#030D0D] p-4 text-[13px]"
+      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4 text-[13px]"
     >
-      {showSilentInbox && (silentNotifications.length === 0 ? (
+      {silentNotifications.length === 0 ? (
         <EmptyState icon={BellOff} title="لا إشعارات صامتة" />
       ) : (
         <>
@@ -58,7 +59,8 @@ export function SilentInboxCard({ d }: { d: DashboardController }) {
             })}
           </ul>
         </>
-      ))}
+      )}
     </section>
+    </Reveal>
   );
 }

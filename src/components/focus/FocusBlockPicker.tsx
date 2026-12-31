@@ -3,6 +3,7 @@ import { Timer } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { FocusBlockKind, FocusBlockOption } from '../../engines/focus/focusBlocks';
 import type { FocusOutcome } from '../../types/dayrhythm';
+import { TruncatedTitle } from '../ui/TruncatedTitle';
 import { EmojiText } from '../EmojiText';
 import { EmptyState } from '../ui/EmptyState';
 import { TimeText } from '../ui/TimeText';
@@ -84,9 +85,9 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-1.5 dr-phone-body text-xs font-semibold text-ink">
-                  <span className="truncate">
+                  <TruncatedTitle>
                     <EmojiText text={`${block.emoji} ${block.title}`} size={13} />
-                  </span>
+                  </TruncatedTitle>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 dr-phone-meta text-[11px] text-[var(--text-muted)]">
                   <span className="font-mono-tabular"><TimeText value={timeLabel} /></span>

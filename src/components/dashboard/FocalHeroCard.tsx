@@ -11,14 +11,14 @@ import { HeroPrayerStrip } from './HeroPrayerStrip';
 import { FluentEmoji } from '../FluentEmoji';
 import { TimeRange, TimeText } from '../ui/TimeText';
 
-function formatHeroPrayerLabel(title: string, prayers: readonly PrayerTimeItem[]): string {
+function formatHeroPrayerLabel(title: string, prayers: readonly PrayerTimeItem[]): React.ReactNode {
   const match = title.match(/^أذان\s*-\s*\d+\s*د(?:\s*·\s*(.+))?$/);
   if (!match) return title;
   const name = match[1];
   const prayer = prayers.find((p) => p.nameAr === name);
   const lead = prayer ? prayer.adhanMinutes - prayer.alarmMinutes : 0;
   const label = name ? `أذان ${name}` : 'أذان';
-  return lead > 0 ? `${label} · قبل ${lead} د` : label;
+  return lead > 0 ? <>{label} · قبل <bdi dir="ltr">{lead}</bdi> د</> : label;
 }
 
 export interface FocalHeroCardProps {

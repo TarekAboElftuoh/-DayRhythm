@@ -152,7 +152,7 @@ export const BlockEditorSheet: React.FC<{
                   <div className="flex items-center gap-2 min-w-0">
                     <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
                     <div className="min-w-0">
-                      <h2 id="block-editor-sheet-title" className={`${sheetTitle} truncate`}><bdi>{shown.title}</bdi></h2>
+                      <h2 id="block-editor-sheet-title" className={`${sheetTitle} line-clamp-2 break-words`}><bdi>{shown.title}</bdi></h2>
                       <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--dr-aqua)]">{timeLabel}</div>
                     </div>
                   </div>

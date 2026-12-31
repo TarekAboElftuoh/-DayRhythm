@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { History, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Reveal } from '../ui/Reveal';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
@@ -79,8 +80,8 @@ export const TasksHeader: React.FC<{
         </div>
       </div>
 
-      {rolloverOpen && (
-        <div role="radiogroup" aria-label="عند ترحيل مهمة" className="rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] p-2">
+      <Reveal show={rolloverOpen} className="-mt-2">
+        <div role="radiogroup" aria-label="عند ترحيل مهمة" className="mt-2 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] p-2">
           <p className="px-1 pb-1 dr-phone-meta text-xs text-[var(--text-muted)]">عند ترحيل مهمة</p>
           <div className="flex gap-1">
             {ROLLOVER.map((r) => (
@@ -99,10 +100,10 @@ export const TasksHeader: React.FC<{
             ))}
           </div>
         </div>
-      )}
+      </Reveal>
 
-      {searching && (
-        <div className="flex items-center gap-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] ps-3 focus-within:border-[var(--dr-aqua)]">
+      <Reveal show={searching} className="-mt-2">
+        <div className="mt-2 flex items-center gap-1 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] ps-3 focus-within:border-[var(--dr-aqua)]">
           <input
             type="search"
             autoFocus
@@ -117,7 +118,7 @@ export const TasksHeader: React.FC<{
             <X strokeWidth={1.75} className="h-4 w-4" />
           </button>
         </div>
-      )}
+      </Reveal>
     </div>
   );
 };

@@ -20,7 +20,7 @@ export const AppShellBanners: React.FC<{ a: AppControllerModel }> = ({ a }) => {
               type="button"
               disabled={syncingQueue}
               onClick={() => void handleSyncPendingGoogleOps()}
-              className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)] flex items-center justify-between gap-2 text-start transition-colors hover:border-[var(--border-strong)] disabled:opacity-70"
+              className="w-full min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-[13px] text-[var(--text-muted)] flex items-center justify-between gap-2 text-start transition-colors hover:border-[var(--border-active)] disabled:opacity-70"
             >
               <span className="min-w-0">
                 تعديلات محفوظة لم تُزامن بعد مع <bdi dir="ltr">Google</bdi> (<bdi dir="ltr">{queuedGoogleOpsCount}</bdi>)

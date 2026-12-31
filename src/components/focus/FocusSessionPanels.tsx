@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { FocusSanctuaryConflict } from '../../engines/focus/focusSanctuary';
 import type { FocusOutcome, FocusSession } from '../../types/dayrhythm';
+import { TruncatedTitle } from '../ui/TruncatedTitle';
 import { GlassButton } from '../ui/GlassButton';
 import { TimeText } from '../ui/TimeText';
 
@@ -71,7 +72,7 @@ export const FocusActiveStrip: React.FC<FocusActiveStripProps> = ({
 }) => (
   <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 dr-phone-meta text-xs">
     <div className="min-w-0">
-      <div className="truncate font-semibold text-ink">{session.title}</div>
+      <TruncatedTitle className="font-semibold text-ink">{session.title}</TruncatedTitle>
       <div className="font-mono-tabular dr-phone-meta text-[11px] text-[var(--text-muted)]">
         المنقضي <bdi dir="ltr">{elapsedMinutes} / {session.plannedMinutes}</bdi> د · {session.phase === 'running' ? 'قيد التشغيل' : 'متوقف مؤقتاً'}
       </div>
@@ -104,7 +105,7 @@ interface FocusOutcomeStripProps {
 export const FocusOutcomeStrip: React.FC<FocusOutcomeStripProps> = ({ session, onSelectOutcome }) => (
   <div className="mb-4 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-3 dr-phone-meta text-xs">
     <div className="flex items-center justify-between gap-2">
-      <span className="truncate font-semibold text-ink">{session.title}</span>
+      <TruncatedTitle className="font-semibold text-ink">{session.title}</TruncatedTitle>
       <span className="font-mono-tabular shrink-0 dr-phone-meta text-[11px] text-[var(--dr-aqua)]">
         الفعلي: <bdi dir="ltr">{session.elapsedMinutes}</bdi> د
       </span>

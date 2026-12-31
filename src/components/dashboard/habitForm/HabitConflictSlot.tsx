@@ -47,9 +47,9 @@ export const HabitConflictSlot: React.FC<{
             <AnimatePresence initial={false} mode="wait">
               {shown.message ? (
                 <m.div key={key} {...fade} className="w-full min-w-0 flex items-center justify-center gap-2">
-                  <CircleAlert className="w-4 h-4 shrink-0 text-[#f59e0b] sun:text-[var(--dr-warning-ink)]" aria-hidden="true" />
+                  <CircleAlert className="w-4 h-4 shrink-0 text-[var(--dr-warning)] sun:text-[var(--dr-warning-ink)]" aria-hidden="true" />
                   <div className="min-w-0 flex flex-col items-start gap-0.5">
-                    <p className="min-w-0 line-clamp-2 dr-phone-meta text-[13px] leading-4 font-semibold text-[#f59e0b] sun:text-[var(--dr-warning-ink)]" title={shown.message}>
+                    <p className="min-w-0 line-clamp-3 dr-phone-meta text-[13px] leading-4 font-semibold text-[var(--dr-warning)] sun:text-[var(--dr-warning-ink)]" title={shown.message}>
                       {shown.message}
                     </p>
                     {shown.whenAr && (
@@ -73,7 +73,7 @@ export const HabitConflictSlot: React.FC<{
                 <m.p
                   key={key}
                   {...fade}
-                  className="min-w-0 line-clamp-2 text-center dr-phone-meta text-[13px] leading-4 text-[var(--text-muted)]"
+                  className="min-w-0 line-clamp-3 text-center dr-phone-meta text-[13px] leading-4 text-[var(--text-muted)]"
                   title={shown.softNote}
                 >
                   {shown.softNote}

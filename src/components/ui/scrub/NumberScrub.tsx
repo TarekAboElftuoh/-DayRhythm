@@ -65,7 +65,7 @@ export const NumberScrub: React.FC<{
   );
 
   return (
-    <div dir="ltr" role="group" aria-label={label} className={`flex h-12 items-center overflow-hidden rounded-full bg-well ${SCRUB_BORDER}`}>
+    <div dir="ltr" role="group" aria-label={label} className={`flex h-[48px] items-center overflow-hidden rounded-full bg-well ${SCRUB_BORDER}`}>
       {button(-1)}
       {draft === null ? (
         <button

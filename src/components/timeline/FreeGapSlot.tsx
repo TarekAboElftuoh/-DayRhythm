@@ -80,7 +80,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   const offsetPx = stacked ? labelOffsetPx : labelOffsetPx || (heightPx - 20) / 2;
   // Pills or the now line may leave no clear room: hide the label rather than overprint them.
   const labelFits = offsetPx + (stacked ? STACKED_CONTENT_PX : 20) <= heightPx;
-  const hitArea = heightPx < 44 ? "before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:h-11 before:content-['']" : 'overflow-hidden';
+  const hitArea = heightPx < 44 ? "before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:h-[44px] before:content-['']" : 'overflow-hidden';
   const className = `${hitArea} dr-press dr-press--card absolute inset-x-1 z-10 flex justify-between gap-2 border bg-well px-3 text-start text-[var(--text-muted)] transition-colors motion-reduce:transition-none active:text-[var(--dr-aqua)] active:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current cursor-pointer ${
     stacked ? 'items-start rounded-2xl' : 'items-start rounded-lg'
   } ${expanded ? 'border-solid border-[var(--text-muted)]/50' : 'border-dashed border-hairline'}`;
@@ -104,7 +104,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
         style={offsetPx ? { marginTop: `${offsetPx}px` } : undefined}
         className={`pointer-events-none flex min-w-0 ${stacked ? 'flex-col gap-0.5 pt-1.5' : 'items-center gap-2'} ${labelFits ? '' : 'invisible'}`}
       >
-        <span className={`truncate font-digits font-normal text-[var(--dr-aqua)]/85 ${stacked ? 'text-xs leading-5' : 'text-[11px] leading-4'}`}>
+        <span className={`truncate font-digits font-normal text-[var(--dr-aqua)] ${stacked ? 'text-xs leading-5' : 'text-[11px] leading-4'}`}>
           {label}
         </span>
         {stacked && (

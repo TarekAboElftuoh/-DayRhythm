@@ -52,7 +52,7 @@ export function UnplacedTraySummary({
         >
           توزيع الكل
           <span className="rounded-full bg-current/10 px-1 tabular-nums">
-            {placeableCount}
+            <bdi dir="ltr">{placeableCount}</bdi>
           </span>
         </GlassButton>
       )}

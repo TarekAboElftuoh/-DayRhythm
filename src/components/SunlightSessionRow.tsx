@@ -5,6 +5,7 @@ import type { SunlightSessionId, SunlightSettings } from '../types/dayrhythm';
 import type { SunlightZoneBounds } from '../engines/sunlightEngine';
 import { ScrubTrack } from './ui/scrub/ScrubTrack';
 import { GlassSwitch } from './ui/GlassSwitch';
+import { Reveal } from './ui/Reveal';
 import { haptic } from '../services/hapticBridge';
 import { buildZoneGradient } from './sunlightSettingsConfig';
 
@@ -82,8 +83,8 @@ export const SunlightSessionRow: React.FC<SunlightSessionRowProps> = ({
         />
       </div>
 
-      {isExpanded && (
-        <div className="space-y-3 pb-2 pt-1">
+      <Reveal show={isExpanded} className="-mt-2">
+        <div className="space-y-3 pb-2 pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <label
               htmlFor={autoSwitchId}
@@ -182,7 +183,7 @@ export const SunlightSessionRow: React.FC<SunlightSessionRowProps> = ({
             />
           </div>
         </div>
-      )}
+      </Reveal>
     </div>
   );
 };

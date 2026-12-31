@@ -55,20 +55,17 @@ export const LifeProfileModal: React.FC<LifeProfileModalProps> = (props) => {
         twoPane={!isSheet}
       />
 
-      {!pendingExit && (
-        <SettingsDirtyBar
-          show={isDirty}
-          onCancel={() => { haptic('tick'); discardDraft(); }}
-          onSave={() => { haptic('click'); commitDraft(); }}
-        />
-      )}
-      {pendingExit && (
-        <SettingsClosePrompt
-          onSave={() => { haptic('click'); commitDraft(); leave(pendingExit.after); }}
-          onDiscard={() => { haptic('tick'); discardDraft(); leave(pendingExit.after); }}
-          onKeepEditing={() => setPendingExit(null)}
-        />
-      )}
+      <SettingsDirtyBar
+        show={isDirty && !pendingExit}
+        onCancel={() => { haptic('tick'); discardDraft(); }}
+        onSave={() => { haptic('click'); commitDraft(); }}
+      />
+      <SettingsClosePrompt
+        show={pendingExit !== null}
+        onSave={() => { haptic('click'); commitDraft(); leave(pendingExit?.after); }}
+        onDiscard={() => { haptic('tick'); discardDraft(); leave(pendingExit?.after); }}
+        onKeepEditing={() => setPendingExit(null)}
+      />
     </form>
   );
 

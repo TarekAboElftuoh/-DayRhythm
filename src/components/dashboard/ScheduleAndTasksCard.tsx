@@ -22,11 +22,11 @@ import type { DashboardController } from './useDashboardController';
 import type { useScheduleSplit } from './useScheduleSplit';
 
 const loadTaskSheet = () => import('../tasks/sheet/TaskSheetModal').then((m) => ({ default: m.TaskSheetModal }));
-const loadTasksTabPanel = () => import('./TasksTabPanel').then((m) => ({ default: m.TasksTabPanel }));
 const loadTomorrowTimeline = () => import('./TomorrowTimeline').then((m) => ({ default: m.TomorrowTimeline }));
 const loadTomorrowSpecial = () => import('./TomorrowSpecialTimeline').then((m) => ({ default: m.TomorrowSpecialTimeline }));
 const TaskSheetModal = lazy(loadTaskSheet);
-const TasksTabPanel = lazy(loadTasksTabPanel);
+const importTasksTabPanel = () => import('./TasksTabPanel').then((m) => ({ default: m.TasksTabPanel }));
+const { Component: TasksTabPanel, preload: loadTasksTabPanel } = preloadable(importTasksTabPanel);
 const { Component: TomorrowTimeline, preload: preloadTomorrow } = preloadable(loadTomorrowTimeline);
 const { Component: TomorrowSpecialTimeline, preload: preloadSpecial } = preloadable(loadTomorrowSpecial);
 const dayFallback = <Skeleton className="min-h-[320px]" lines={4} />;
@@ -100,7 +100,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
                   <div className={isSplit ? 'min-w-0 flex-1' : undefined}>
                     {isSplit || scheduleCardMode === 'schedule'
                       ? schedule
-                      : <Suspense fallback={null}><TasksTabPanel d={d} onDeleteTask={deleteWithUndo} /></Suspense>}
+                      : <Suspense fallback={dayFallback}><TasksTabPanel d={d} onDeleteTask={deleteWithUndo} /></Suspense>}
                   </div>
                   {isSplit && (
                     <aside
@@ -110,7 +110,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
                       onTransitionEnd={(e) => { if (e.target === e.currentTarget) finishClose(); }}
                       className="min-w-0 w-[clamp(368px,36%,472px)] shrink-0 transition-[translate,opacity] duration-[240ms] ease-out data-[state=closing]:-translate-x-6 data-[state=closing]:opacity-0 starting:-translate-x-6 starting:opacity-0 motion-reduce:duration-0"
                     >
-                      <Suspense fallback={null}>
+                      <Suspense fallback={dayFallback}>
                         <TasksTabPanel d={d} onDeleteTask={deleteWithUndo} onSchedule={(id) => setSheet({ mode: 'edit', id, schedule: true })} />
                       </Suspense>
                     </aside>

@@ -31,7 +31,7 @@ export function getUndoDock(): HTMLElement {
 /** Compact "deleted · undo" pill. A new `id` restarts the 8s window; `null` or a swipe hides it. */
 export const UndoPill: React.FC<{
   id: string | null;
-  label: string;
+  label: React.ReactNode;
   emoji?: string;
   onUndo: () => void;
   onExpire?: () => void;
@@ -72,6 +72,8 @@ export const UndoPill: React.FC<{
     return () => {
       observer.disconnect();
       window.clearTimeout(timer);
+      dock.inert = false;
+      dock.style.opacity = '1';
     };
   }, [visibleId]);
 
@@ -100,7 +102,7 @@ export const UndoPill: React.FC<{
           className="dr-press glass-elevated pointer-events-auto flex h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium text-ink"
         >
           {emoji && <FluentEmoji emoji={emoji} size={16} className="shrink-0" />}
-          <span className="min-w-0 truncate">{label}</span>
+          <bdi dir="rtl" className="min-w-0 truncate">{label}</bdi>
           <span className="flex shrink-0 items-center gap-1 font-bold text-[var(--dr-aqua)]">
             <Undo2 strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />تراجع
           </span>

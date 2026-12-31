@@ -56,7 +56,7 @@ export const MemoryItemCard: React.FC<MemoryItemCardProps> = ({
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = '0px';
-    el.style.height = `${Math.max(el.scrollHeight, 26)}px`;
+    el.style.height = `${Math.max(el.scrollHeight, 44)}px`;
   }, [draftText, isFocused]);
 
   const trimmedDraft = draftText.trim();

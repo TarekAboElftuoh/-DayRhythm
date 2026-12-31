@@ -10,6 +10,7 @@ import { PriorityAlertsStrip } from './dashboard/PriorityAlertsStrip';
 import { LowStockAlertBanner } from './dashboard/LowStockAlertBanner';
 import { FocalHeroCard } from './dashboard/FocalHeroCard';
 import { ScheduleAndTasksCard } from './dashboard/ScheduleAndTasksCard';
+import { useExitLinger } from '../hooks/useExitLinger';
 import { useScheduleSplit } from './dashboard/useScheduleSplit';
 import { HabitsSection } from './dashboard/HabitsSection';
 import { CreativeAndGmailSection } from './dashboard/CreativeAndGmailSection';
@@ -42,6 +43,12 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
     d.pendingGmailEventConfirm ||
     d.pendingCreativeCalendarConfirm?.suggestedSlot
   );
+
+  // Sheets stay mounted through their exit; their own reset effects run on close too.
+  const newEventMounted = useExitLinger(d.newEventModalOpen);
+  const confirmMounted = useExitLinger(hasConfirmModal);
+  const deleteMedMounted = useExitLinger(Boolean(d.pendingDeleteMed));
+  const habitMounted = useExitLinger(d.habitModalOpen);
 
   return (
     <div className="mx-auto max-w-[1380px] px-[28px] md:px-5 py-4 sm:py-5 space-y-3 sm:space-y-5 overflow-x-clip text-sm md:text-base">
@@ -128,10 +135,10 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         </div>
       </div>
 
-      {d.newEventModalOpen && <Suspense fallback={null}><CreateEventModal d={d} /></Suspense>}
-      {hasConfirmModal && <Suspense fallback={null}><ConfirmActionModals d={d} /></Suspense>}
-      {Boolean(d.pendingDeleteMed) && <Suspense fallback={null}><DeleteMedModal d={d} /></Suspense>}
-      {d.habitModalOpen && <Suspense fallback={null}><HabitFormModal d={d} /></Suspense>}
+      {newEventMounted && <Suspense fallback={null}><CreateEventModal d={d} /></Suspense>}
+      {confirmMounted && <Suspense fallback={null}><ConfirmActionModals d={d} /></Suspense>}
+      {deleteMedMounted && <Suspense fallback={null}><DeleteMedModal d={d} /></Suspense>}
+      {habitMounted && <Suspense fallback={null}><HabitFormModal d={d} /></Suspense>}
     </div>
   );
 };

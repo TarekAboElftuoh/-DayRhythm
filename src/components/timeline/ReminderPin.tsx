@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { floatingGlassSurface } from '../ui/sheetTokens';
 import { usePopoverAnchor } from './usePopoverAnchor';
 import type { AppLanguage } from '../../types/dayrhythm';
@@ -30,6 +32,33 @@ const ReminderPin: React.FC<PinHandlers & {
 }> = ({ group, topPx, nearCard, language, draggingId, onSelect, onMovePointerDown, onPointerMove, onPointerEnd }) => {
   const [open, setOpen] = useState(false);
   const { anchorStyle, panelStyle } = usePopoverAnchor('block-end');
+  const reduced = useReducedMotion();
+  const pinRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useBackPressHandler(open, () => setOpen(false), 'sheet');
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = () => setOpen(false);
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.target instanceof Node && (menuRef.current?.contains(e.target) || pinRef.current?.contains(e.target))) return;
+      close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      close();
+      pinRef.current?.focus({ preventScroll: true });
+    };
+    // A pin scrolled out of view must not leave its menu floating.
+    const seen = new IntersectionObserver(([entry]) => { if (entry && !entry.isIntersecting) close(); });
+    if (pinRef.current) seen.observe(pinRef.current);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      seen.disconnect();
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
   const [item] = group.items;
   const merged = group.items.length > 1;
   const time = formatMinutes12h(group.startMin, language);
@@ -40,6 +69,7 @@ const ReminderPin: React.FC<PinHandlers & {
       <div aria-hidden="true" className="absolute inset-x-0 -top-px h-px bg-[var(--dr-aqua)]/50" />
       {/* A tap opens the sheet, a 220ms hold drags the point. There is no resize strip. */}
       <button
+        ref={pinRef}
         type="button"
         data-timeline-item-id={item.id}
         aria-label={`تذكير: ${group.items.map((i) => i.title).join('، ')} (${time})`}
@@ -53,15 +83,19 @@ const ReminderPin: React.FC<PinHandlers & {
         style={{ ...anchorStyle, height: `${PIN_PX}px`, top: `-${PIN_PX / 2}px`, touchAction: dragging ? 'none' : 'pan-y' }}
         className={`dr-press dr-press--chip pointer-events-auto absolute end-1 inline-flex min-w-11 ${nearCard ? 'max-w-[55%]' : 'max-w-[75%]'} select-none items-center gap-1 whitespace-nowrap rounded-full border border-hairline bg-[var(--dr-modal-surface)] px-2 dr-phone-micro text-[11px] leading-4 text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)] ${
           dragging ? 'opacity-30' : ''
-        } after:absolute after:inset-x-0 after:top-1/2 after:-translate-y-1/2 after:h-11 after:content-['']`}
+        } after:absolute after:inset-x-0 after:top-1/2 after:-translate-y-1/2 after:h-[44px] after:content-['']`}
       >
         <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
-        <span className={`truncate dr-phone-meta font-semibold ${item.completed ? 'line-through' : ''}`}><bdi>{item.title}</bdi></span>
+        <bdi dir="auto" className={`min-w-0 truncate dr-phone-meta font-semibold ${item.completed ? 'line-through' : ''}`}>{item.title}</bdi>
         {merged && <span className="font-bold text-[var(--dr-aqua)]"><bdi dir="ltr">{pinExtraLabel(group.items.length)}</bdi></span>}
         <span className="shrink-0 dr-grid-time font-mono-tabular text-[var(--text-muted)]"><TimeText value={time} /></span>
       </button>
-      {merged && open && typeof document !== 'undefined' && createPortal(
-        <div
+      {merged && typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+        {open && <m.div
+          key="reminder-menu" ref={menuRef}
+          initial={{ opacity: 0, y: reduced ? 0 : -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : -4 }}
+          transition={{ duration: 0.14, ease: 'easeOut' }}
           dir="rtl"
           role="group"
           aria-label="التذكيرات"
@@ -77,7 +111,8 @@ const ReminderPin: React.FC<PinHandlers & {
               <FluentEmoji emoji={i.emoji} size={13} className="align-[-2px] me-1" /><bdi>{i.title}</bdi>
             </button>
           ))}
-        </div>,
+        </m.div>}
+        </AnimatePresence>,
         document.body,
       )}
     </div>

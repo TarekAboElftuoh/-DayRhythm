@@ -1,5 +1,6 @@
 import React from 'react';
 import { CirclePause, RotateCcw } from 'lucide-react';
+import { TruncatedTitle } from '../ui/TruncatedTitle';
 import { GlassButton } from '../ui/GlassButton';
 
 /** One tappable travel item. The section header names the action once; the row carries it for screen readers. */
@@ -26,10 +27,8 @@ export const TravelItemRow: React.FC<{
       <span className="flex items-center gap-2 min-w-0">
         {icon}
         <span className="min-w-0">
-          <span className={`block dr-phone-meta text-xs font-medium truncate ${deferred ? 'text-amber-100' : 'text-ink'}`}>
-            <bdi>{title}</bdi>
-          </span>
-          {subtitle && <span className="block dr-phone-meta text-xs text-[var(--text-muted)] truncate"><bdi>{subtitle}</bdi></span>}
+          <TruncatedTitle className={`dr-phone-meta text-xs font-medium ${deferred ? 'text-amber-100' : 'text-ink'}`}>{title}</TruncatedTitle>
+          {subtitle && <TruncatedTitle className="dr-phone-meta text-xs text-[var(--text-muted)]">{subtitle}</TruncatedTitle>}
         </span>
       </span>
       <ActionIcon strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />

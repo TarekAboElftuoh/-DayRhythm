@@ -151,7 +151,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             type="button"
             aria-pressed={reminderOnly}
             onClick={onToggleReminder}
-            className={`dr-press dr-press--chip relative whitespace-nowrap rounded-full border px-2 py-1 dr-phone-body text-[11px] md:text-sm font-semibold cursor-pointer transition-colors after:absolute after:top-1/2 after:-translate-y-1/2 after:inset-x-0 after:min-h-11 after:content-[''] ${
+            className={`dr-press dr-press--chip relative whitespace-nowrap rounded-full border px-2 py-1 dr-phone-body text-[11px] md:text-sm font-semibold cursor-pointer transition-colors after:absolute after:top-1/2 after:-translate-y-1/2 after:inset-x-0 after:min-h-[44px] after:content-[''] ${
               reminderOnly ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]' : 'border-hairline text-[var(--text-muted)]'
             }`}
           >

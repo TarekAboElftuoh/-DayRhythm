@@ -101,19 +101,20 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
           onClick={() => setTyping(String(gap))}
           className="dr-press dr-press--flat min-h-[44px] min-w-[44px] rounded-xl font-mono-tabular text-xs font-bold text-ink cursor-text"
         >
-          {gap} د
+          <bdi dir="ltr">{gap}</bdi> د
         </button>
       ) : (
         <input
           data-nodrag
           autoFocus
           inputMode="numeric"
+          dir="ltr"
           aria-label="المسافة بالدقائق"
           value={typing}
           onChange={(e) => setTyping(e.target.value.replace(/\D/g, '').slice(0, 2))}
           onBlur={commitTyped}
           onKeyDown={(e) => e.key === 'Enter' && commitTyped()}
-          className="w-11 min-h-[36px] rounded-xl border border-[var(--dr-aqua)]/50 bg-well text-center text-xs text-ink focus:outline-none"
+          className="w-[44px] min-h-[44px] rounded-xl border border-[var(--dr-aqua)]/50 bg-well text-center text-xs text-ink focus:outline-none"
         />
       )}
       <span aria-hidden className="flex-1 border-t border-dotted border-current" />
@@ -143,7 +144,7 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
       <p className={`text-center text-xs font-bold ${blocked ? 'text-amber-300' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
         {magnet.edge === 'before' ? 'قبل' : 'بعد'} · {resultAr}
       </p>
-      <p className="h-4 truncate text-center text-[11px] text-zinc-500" title={otherReason ?? undefined}>
+      <p className="min-h-4 line-clamp-2 text-center text-[11px] text-zinc-500" title={otherReason ?? undefined}>
         {otherReason ? `«${magnet.edge === 'before' ? 'بعد' : 'قبل'}» غير متاح: ${otherReason}` : 'اسحب عبر المرسى لتبديل الجهة'}
       </p>
     </div>

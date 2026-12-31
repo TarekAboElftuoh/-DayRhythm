@@ -12,7 +12,7 @@ vi.mock('../ui/PcModalFrame', () => ({
 afterEach(() => { vi.unstubAllGlobals(); });
 
 function render(isApplying: boolean) {
-  vi.stubGlobal('document', { body: {} });
+  vi.stubGlobal('document', { body: {}, getElementById: () => ({}) });
   const onClose = vi.fn();
   renderToStaticMarkup(createElement(CascadeReplanSheet, {
     open: true, isApplying, onClose, plan: { moves: [], overflow: [], summaryAr: '' },
