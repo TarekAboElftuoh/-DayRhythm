@@ -15,6 +15,7 @@ import { sanitizeRitualAction } from './actions/ritual';
 import { sanitizeShieldAction } from './actions/shield';
 import { sanitizeMedicationProposal } from '../services/geminiSanitizer/medicationProposal';
 import { READ_TOOLS, type ReadToolContext } from './readTools';
+import { droppedNoteAr, normalizeActions, type ActionKind } from './normalizeActions';
 
 export type ActionRiskLevel = 'read' | 'auto' | 'confirm';
 
@@ -81,29 +82,24 @@ function firstSummary(calls: RegistryFunctionCall[]): string | undefined {
   return typeof s === 'string' && s ? s : undefined;
 }
 
-/** A reply that repeats one create (often across two calls) must not make two items. */
-function dropRepeatedCreates(items: Record<string, unknown>[]): Record<string, unknown>[] {
-  const seen = new Set<string>();
-  return items.filter((item) => {
-    if (item?.operation !== 'create' && item?.operation !== 'add') return true;
-    const key = JSON.stringify(item);
-    return !seen.has(key) && Boolean(seen.add(key));
-  });
-}
+/** A mapper's fragment, plus how many of its items were refused. */
+type Fragment = Partial<PendingProposal> & { dropped?: number };
 
 /** Concatenate `argKey` arrays across calls into `proposalKey` (empty → omitted). */
 function listMapper<K extends keyof PendingProposal>(
   argKey: string,
   proposalKey: K,
+  kind: ActionKind,
   transform?: (item: Record<string, unknown>, ctx: ProposalMapContext) => unknown
 ): NonNullable<ActionDefinition['toProposal']> {
   return (calls, ctx) => {
-    const items = dropRepeatedCreates(calls.flatMap((c) => asArray<Record<string, unknown>>(c.args?.[argKey])));
+    const { items, dropped } = normalizeActions(kind, calls.flatMap((c) => asArray<unknown>(c.args?.[argKey])));
     const mapped = transform ? items.map((i) => transform(i, ctx)) : items;
     return {
       summaryAr: firstSummary(calls),
       ...(mapped.length > 0 ? { [proposalKey]: mapped } : {}),
-    } as Partial<PendingProposal>;
+      ...(dropped ? { dropped } : {}),
+    } as Fragment;
   };
 }
 
@@ -138,41 +134,47 @@ function dropBadDoseInterval<T extends { minimumDoseIntervalMinutes?: unknown }>
 seed('propose_calendar_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',
   toProposal: (calls, ctx) => {
-    const frag = listMapper('actions', 'actions', fillCalendarDate)(calls, ctx);
+    const frag = listMapper('actions', 'actions', 'calendar', fillCalendarDate)(calls, ctx);
     // `actions` is always present on a PendingProposal, even when empty.
     return { ...frag, actions: frag.actions ?? [] };
   },
 });
 seed('propose_task_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',
-  toProposal: listMapper('taskActions', 'taskActions'),
+  toProposal: listMapper('taskActions', 'taskActions', 'task'),
 });
 seed('propose_medication_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',
   toProposal: (calls) => {
-    const medicationActions = calls
-      .flatMap((call) => asArray<unknown>(call.args?.medicationActions))
+    const { items, dropped } = normalizeActions(
+      'medication', calls.flatMap((call) => asArray<unknown>(call.args?.medicationActions)));
+    const medicationActions = items
       .map(sanitizeMedicationProposal)
       .filter((action) => action !== null)
       .map(dropBadDoseInterval);
-    return { summaryAr: firstSummary(calls), ...(medicationActions.length ? { medicationActions } : {}) };
+    return {
+      summaryAr: firstSummary(calls),
+      ...(medicationActions.length ? { medicationActions } : {}),
+      dropped: dropped + items.length - medicationActions.length,
+    } as Fragment;
   },
 });
 seed('propose_creative_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',
-  toProposal: listMapper('creativeActions', 'creativeActions'),
+  toProposal: listMapper('creativeActions', 'creativeActions', 'creative'),
 });
 seed('propose_habit_actions', GEMINI_CORE_TOOLS, {
   riskLevel: 'confirm',
-  toProposal: listMapper('habitActions', 'habitActions'),
+  toProposal: listMapper('habitActions', 'habitActions', 'habit'),
 });
 /** Runtime tools: drop invalid items; the executors check the rest against live state. */
 function seedRuntime(id: string, key: keyof PendingProposal, sanitize: (raw: unknown) => object | null): void {
   seed(id, GEMINI_RUNTIME_TOOLS, {
     riskLevel: 'confirm',
     toProposal: (calls) => {
-      const items = calls.flatMap((c) => asArray<unknown>(c.args?.[key])).map(sanitize).filter((item) => item !== null);
-      return { summaryAr: firstSummary(calls), ...(items.length ? { [key]: items } : {}) };
+      const raw = calls.flatMap((c) => asArray<unknown>(c.args?.[key]));
+      const items = raw.map(sanitize).filter((item) => item !== null);
+      return { summaryAr: firstSummary(calls), ...(items.length ? { [key]: items } : {}), dropped: raw.length - items.length } as Fragment;
     },
   });
 }
@@ -183,7 +185,7 @@ seedRuntime('propose_shield_actions', 'shieldActions', sanitizeShieldAction);
 seedRuntime('propose_ritual_actions', 'ritualActions', sanitizeRitualAction);
 seed('propose_memory_actions', GEMINI_SETTINGS_TOOLS, {
   riskLevel: 'confirm',
-  toProposal: listMapper('memoryActions', 'memoryActions'),
+  toProposal: listMapper('memoryActions', 'memoryActions', 'memory'),
 });
 seed('propose_profile_updates', GEMINI_SETTINGS_TOOLS, { riskLevel: 'confirm', kind: 'settings' });
 seed('update_app_settings', GEMINI_SETTINGS_TOOLS, { riskLevel: 'confirm', kind: 'settings' });
@@ -203,6 +205,7 @@ export function collectProposalFragments(
   ctx: ProposalMapContext
 ): Partial<PendingProposal> {
   const merged: Record<string, unknown> = {};
+  let dropped = 0;
   for (const def of registry.values()) {
     if (!def.toProposal) continue;
     const mine = calls.filter((c) => c.name === def.id);
@@ -210,6 +213,10 @@ export function collectProposalFragments(
     const frag = def.toProposal(mine, ctx) as Record<string, unknown>;
     for (const [k, v] of Object.entries(frag)) {
       if (v === undefined) continue;
+      if (k === 'dropped') {
+        dropped += v as number;
+        continue;
+      }
       if (k === 'summaryAr') {
         if (!merged.summaryAr) merged.summaryAr = v;
       } else if (Array.isArray(v) && Array.isArray(merged[k])) {
@@ -219,6 +226,7 @@ export function collectProposalFragments(
       }
     }
   }
+  if (dropped) merged.summaryAr = [merged.summaryAr, droppedNoteAr(dropped)].filter(Boolean).join(' ');
   return merged as Partial<PendingProposal>;
 }
 
