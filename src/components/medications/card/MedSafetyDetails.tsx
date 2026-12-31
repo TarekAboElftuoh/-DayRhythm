@@ -5,6 +5,7 @@ import {
   isDoseBeforeEarliestSafe,
   type MedicationRefillAlertState,
 } from '../../../engines/rhythm/medicationSafety';
+import { safeDoseDayAr } from '../../../engines/rhythm/safeDoseTime';
 import type { MedicationDoseLedgerEntry } from '../../../types/rhythm/waveOne';
 import { TimeText } from '../../ui/TimeText';
 
@@ -43,6 +44,7 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
   if (!showEarliestSafe && !showRefillBadge && !showLedger) return null;
 
   const isEarlyNow = showEarliestSafe && isDoseBeforeEarliestSafe(Date.now(), safety.earliestSafeDoseAtMs);
+  const safeDay = safety.earliestSafeDoseAtMs === undefined ? '' : safeDoseDayAr(safety.earliestSafeDoseAtMs, tz);
   const daysLeftRounded = Math.max(0, Math.ceil(safety.refillAlert.daysLeft));
 
   return (
@@ -64,7 +66,10 @@ export const MedSafetyDetails: React.FC<{ safety: MedSafetyViewModel }> = ({ saf
             />
             <span>أقرب جرعة آمنة</span>
           </span>
-          <TimeText className="font-mono-tabular font-semibold" value={formatEpochTime12Ar(safety.earliestSafeDoseAtMs, tz)} />
+          <span className="flex items-center gap-1 font-semibold">
+            {safeDay && <span>{/^\d/.test(safeDay) ? <bdi dir="ltr">{safeDay}</bdi> : safeDay}</span>}
+            <TimeText className="font-mono-tabular" value={formatEpochTime12Ar(safety.earliestSafeDoseAtMs, tz)} />
+          </span>
         </div>
       )}
 

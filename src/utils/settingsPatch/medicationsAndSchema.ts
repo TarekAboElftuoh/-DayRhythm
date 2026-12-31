@@ -15,6 +15,7 @@ import type {
   UnifiedSettingsPatch,
 } from '../../types/dayrhythm';
 
+import { matchAssistantTarget } from '../matchAssistantTarget';
 import * as C from './constants';
 import * as H from './helpers';
 import type { SettingsValidationCtx } from './helpers';
@@ -43,13 +44,14 @@ export function applyMedicationsSection(ctx: SettingsValidationCtx): void {
           continue;
         }
         const policy = policyRaw as MedicationFastingPolicy;
-        const matchedMed = medsList.find(
-          (m) =>
-            (medId && m.id === medId) ||
-            (name &&
-              (m.name.trim().toLowerCase() === name.toLowerCase() ||
-                m.name.trim().toLowerCase().includes(name.toLowerCase())))
-        );
+        // The id decides, then an exact name, then one partial match: «فيتامين د» must never edit «فيتامين د3».
+        const byId = medId ? medsList.find((m) => m.id === medId) : undefined;
+        const byName = byId || !name ? undefined : matchAssistantTarget([...medsList], { title: name }, (m) => m.name);
+        if (byName?.ambiguous) {
+          ctx.errors.push(`أكثر من دواء يطابق «${name}».`);
+          continue;
+        }
+        const matchedMed = byId ?? byName?.target;
         const displayName = matchedMed?.name ?? name ?? medId ?? 'دواء';
         const prevPolicy: MedicationFastingPolicy = matchedMed?.fastingPolicy ?? 'auto-nearest';
         ctx.medicationFastingPolicies.push({

@@ -18,7 +18,7 @@ import { addDaysIso } from '../schedule/travelPause';
 import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
 import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from './medicationSafety';
 import {
-  DOSE_COLLISION_NOTE_AR, resolveMedicationDosesForDay, wasDoseDeferredByFasting,
+  doseTimingNoteAr, resolveMedicationDosesForDay, wasDoseDeferredByFasting,
   type ResolvedMedicationDose, type ResolveMedicationDosesOptions,
 } from './medicationSchedule';
 
@@ -82,11 +82,12 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
           ? `\n💊 الرصيد المتبقي: ${med.remainingDoses} جرعة`
           : '';
       const fastingSuffix = dose.wasShifted ? ' · (معدّل للصيام)' : '';
-      const collisionSuffix = dose.collides ? ` · ${DOSE_COLLISION_NOTE_AR}` : '';
+      const collisionSuffix = doseTimingNoteAr(dose) ? ` · ${doseTimingNoteAr(dose)}` : '';
       const alarmDoseId = med.doseAnchors?.[dose.originalTime24]
         ? `anchor_${dose.originalTime24}`
         : `${dose.effectiveTime24}${dose.collides ? `_${dose.originalTime24}` : ''}`;
-      const followUpAxisMin = dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES;
+      // Counted from the real ring: a catch-up after a broken fast rings later than its dose time.
+      const followUpAxisMin = dose.effectiveMin + Math.round((triggerAtMs - scheduledAtMs) / 60_000) + MEDICATION_FOLLOW_UP_MINUTES;
       const followUpMin = wrap1440(followUpAxisMin);
       const followUpDateIso = followUpAxisMin >= 1440 ? addDaysIso(params.todayIso, 1) : params.todayIso;
       const doseFollowUp = planMedicationDoseFollowUp({

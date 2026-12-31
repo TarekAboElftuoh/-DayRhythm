@@ -4,11 +4,13 @@ import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
 import { PRAYER_DURATION_LABELS_AR } from '../../../engines/prayer/prayerWindows';
 import { buildMedDayContext } from '../../../engines/rhythm/medDayContext';
 import { medPrayerEdgeAnchor, resolveMedPrayerCollision } from '../../../engines/rhythm/medAnchorEdge';
+import { formatDurationAr } from '../../../engines/rhythm/constants';
+import { closeDosePairs, DOSE_SPACING_NOTE_AR, hasConsecutiveDays } from '../../../engines/rhythm/doseSpacing';
 import { checkSmartScheduleConflict } from '../../../engines/rhythm/smartConflicts';
 import type { DailyRhythmPlan, LifeProfile, MedDoseAnchor, MedicationActionProposal, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../../../types/dayrhythm';
 import { buildMedLockedIntervals, findLockedAt, minToT24, resolveRelease, t24ToMin } from '../../dashboard/medLockedAnchors';
 import type { MedConflict, PrayerSide } from './ConflictPill';
-import { draftDoseTime24, MAX_DOSES, toAddInput, type MedAddInput } from './medDraft';
+import { draftDoseTime24, MAX_DOSES, parseMinimumDoseInterval, toAddInput, type MedAddInput } from './medDraft';
 
 import { editedMedProposal, medicationFormIssue, snapMin, startDraft, withoutAnchor } from './medDraftSession';
 
@@ -41,7 +43,7 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
   if (current !== session) setSession(current);
   const { initial, draft, pickerMin } = current;
   const fallbackTime24 = minToT24(pickerMin);
-  const { times24, daysOfWeek, doseAnchors } = draft;
+  const { times24, daysOfWeek, doseAnchors, minimumDoseIntervalMinutes } = draft;
   const locked = useMemo(
     () => buildMedLockedIntervals(prayers, { ...plan, wakeMin: plan.dayStartMin }, profile, activeBlocks),
     [prayers, plan, profile, activeBlocks]
@@ -122,9 +124,13 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
         });
       });
     }
+    const minutes = scheduled.flatMap(({ time24 }) => t24ToMin(time24) ?? []);
+    for (const { from, to, gapMin } of closeDosePairs(minutes, parseMinimumDoseInterval(minimumDoseIntervalMinutes), hasConsecutiveDays(daysOfWeek))) {
+      conflicts.push({ id: `spacing:${from}:${to}`, kind: 'soft', message: `${DOSE_SPACING_NOTE_AR} (${formatDurationAr(gapMin)})` });
+    }
     conflicts.sort((a, b) => Number(b.kind === 'locked') - Number(a.kind === 'locked'));
     return { conflicts, lockedConflict, suggestions, warnings: [...warnings] };
-  }, [times24, daysOfWeek, doseAnchors, anchorCtx, locked, todayIso, prayers, plan, profile, activeBlocks]);
+  }, [times24, daysOfWeek, minimumDoseIntervalMinutes, doseAnchors, anchorCtx, locked, todayIso, prayers, plan, profile, activeBlocks]);
   const updateDraft = (update: (previous: typeof draft) => typeof draft) => {
     setSession((previous) => ({ ...previous, draft: update(previous.draft) }));
   };

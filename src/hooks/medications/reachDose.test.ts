@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import type { MedicationItem } from '../../types/rhythm/integrations';
 import { sanitizeMedicationProposal } from '../../services/geminiSanitizer/medicationProposal';
-import { planDoseProposal } from './doseActions';
+import { planDoseProposal } from './planDose';
 
 import { useMedicationProposalExecutor } from './proposalHandler';
 import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';

@@ -1,5 +1,5 @@
-import { computeMedicationDaysLeft, DOSE_COLLISION_NOTE_AR, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
-import { wasDoseDeferredByFasting } from '../../engines/rhythm/medicationSchedule';
+import { computeMedicationDaysLeft, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
+import { doseTimingNoteAr, wasDoseDeferredByFasting } from '../../engines/rhythm/medicationSchedule';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn, medDoseKeys } from '../../engines/rhythm/medDayContext';
 import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from '../../engines/rhythm/medicationSafety';
 import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
@@ -82,7 +82,7 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
           privacyEmoji: '💊',
           displayTitle: `موعد الجرعة: ${med.name}`,
           sourceLabel: dose.wasShifted ? 'العلاجات والأدوية · معدّل للصيام' : 'العلاجات والأدوية',
-          ...(dose.collides ? { description: DOSE_COLLISION_NOTE_AR } : {}),
+          ...(doseTimingNoteAr(dose) ? { description: doseTimingNoteAr(dose) } : {}),
           medicationId: med.id,
           medicationDoseTime24: isMulti ? dose.originalTime24 : undefined,
           occurrenceKey,

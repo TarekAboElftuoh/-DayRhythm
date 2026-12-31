@@ -1,4 +1,4 @@
-import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { safeDoseTimeAr } from '../engines/rhythm/safeDoseTime';
 import { parseNativeFocusAction } from '../engines/focus/focusNativeActions';
 import { MED_EARLY_CONFIRM_EVENT, type MedConfirmEarlyPromptDetail } from '../services/nativeBridgeTypes';
 import { publishWidgetDeepLink } from '../services/widgetDeepLinkBus';
@@ -32,10 +32,7 @@ export function routeEarlyDoseConfirmation(
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new CustomEvent(MED_EARLY_CONFIRM_EVENT, { detail }));
   }
-  const safeClock = formatMinutes12h(
-    getNowMinutesInTimeZone(timeZone, new Date(detail.earliestSafeDoseAtMs)),
-    'ar',
-  );
+  const safeClock = safeDoseTimeAr(detail.earliestSafeDoseAtMs, timeZone);
   showToast(`⚠️ جرعة مبكرة — أكّدها من بطاقة العلاجات (الوقت الآمن: ${safeClock})`, 'warning');
   return true;
 }

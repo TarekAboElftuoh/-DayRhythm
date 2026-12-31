@@ -177,7 +177,7 @@ export function lowStockMedications(medications: MedicationItem[], dateIso: stri
   return medications.filter((med) => {
     const end = realCourseEnd(med);
     return (!end || end >= dateIso) && (!med.createdDate || med.createdDate <= dateIso)
-      && computeRefillAlertState(med).shouldAlert;
+      && computeRefillAlertState(med, med.refillAlertDays ?? 3).shouldAlert;
   });
 }
 

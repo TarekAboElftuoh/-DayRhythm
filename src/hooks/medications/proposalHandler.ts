@@ -4,14 +4,16 @@ import { matchAssistantTarget } from '../../utils/matchAssistantTarget';
 import type { Dispatch, SetStateAction } from 'react';
 import { sanitizeMedicationId, sanitizeMedicationItem, sanitizeMedicationSize } from '../../firebase/medSanitizers';
 import { TIME_24_RE } from '../../firebase/sanitizeShared';
-import { formatMinutes12h, getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
+import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { safeDoseTimeAr } from '../../engines/rhythm/safeDoseTime';
 import type { MedDayContext } from '../../engines/rhythm/medDayContext';
 import type { MedicationDoseActionProposal } from '../../types/rhythm/integrations';
 import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';
 import type { MedicationActionProposal, MedicationExecutionResult, MedicationItem } from '../../types/dayrhythm';
-import { mergeCourseEnd } from './doseMath';
 import { stampMedEdits } from './editStamps';
-import { planDoseProposal, type useMedicationDoseActions } from './doseActions';
+import type { useMedicationDoseActions } from './doseActions';
+import { planDoseProposal } from './planDose';
+import { dropsOtherDoses, editMedication } from './proposalEdit';
 
 type DoseCleanup = Pick<
   Parameters<typeof useMedicationDoseActions>[0],
@@ -51,6 +53,7 @@ export function useMedicationProposalExecutor(params: {
         const removedIds: string[] = [];
         const refused: string[] = [];
         const badTimes: string[] = [];
+        const partTimes: string[] = [];
         const afterSave: Array<() => void> = [];
         let next = [...prev];
         for (const { act, newId } of actions) {
@@ -70,8 +73,7 @@ export function useMedicationProposalExecutor(params: {
               const uid = getEffectiveUid();
               if (uid) void dismissActiveAlarmInCloud(uid, target.id, clientIdRef.current, { medicationId: target.id, doseTime24: dose });
               if (warning !== undefined) {
-                const safeTime = formatMinutes12h(getNowMinutesInTimeZone(activeTimeZone, new Date(warning)), 'ar');
-                showToast(`⚠️ تم تسجيل «${target.name}» قبل الوقت الآمن (${safeTime})`, 'warning');
+                showToast(`⚠️ تم تسجيل «${target.name}» قبل الوقت الآمن (${safeDoseTimeAr(warning, activeTimeZone)})`, 'warning');
               }
             });
             continue;
@@ -98,67 +100,17 @@ export function useMedicationProposalExecutor(params: {
             );
             // A stale id or a shared name edits nothing.
             if (!target && (act.medicationId || ambiguous)) refused.push(act.name);
-            if (target) {
-              const updated = sanitizeMedicationItem({
-                ...target,
-                name: act.name || target.name,
-                time24: actTimes?.[0] ?? act.time24 ?? target.time24,
-                times24: actTimes ?? target.times24,
-                doseAnchors: act.doseAnchors ?? target.doseAnchors,
-                daysOfWeek: act.daysOfWeek ?? target.daysOfWeek,
-                fastingPolicy: act.fastingPolicy ?? target.fastingPolicy,
-                doseNote: act.doseNote ?? target.doseNote,
-                ...mergeCourseEnd(target, act.courseEndDate, act.courseEndSource ?? 'gemini'),
-                remainingDoses:
-                  typeof act.remainingDoses === 'number'
-                    ? act.remainingDoses
-                    : target.remainingDoses,
-                totalDoses:
-                  typeof act.totalDoses === 'number'
-                    ? act.totalDoses
-                    : target.totalDoses,
-                packSize: sanitizeMedicationSize(act.packSize, 500) ?? target.packSize
-                  ?? (act.totalDoses && act.totalDoses > 0 ? act.totalDoses : undefined),
-                stripSize: sanitizeMedicationSize(act.stripSize, 100) ?? target.stripSize,
-                refillAlertDays:
-                  typeof act.refillAlertDays === 'number'
-                    ? act.refillAlertDays
-                    : target.refillAlertDays,
-                ...(act.minimumDoseIntervalMinutes !== undefined ? { minimumDoseIntervalMinutes: act.minimumDoseIntervalMinutes } : {}),
-              });
+            if (target && dropsOtherDoses(target, act)) partTimes.push(target.name);
+            else if (target) {
+              const updated = editMedication(target, act, actTimes, todayIso);
               next = next.map((m) => (m.id === target.id ? updated : m));
               results.push({ name: updated.name, operation: 'update', status: 'updated', id: updated.id });
             }
           } else {
             const existing = next.find((m) => m.name.trim() === act.name.trim());
-            if (existing) {
-              const updated = sanitizeMedicationItem({
-                ...existing,
-                time24: actTimes?.[0] ?? act.time24 ?? existing.time24,
-                times24: actTimes ?? existing.times24,
-                doseAnchors: act.doseAnchors ?? existing.doseAnchors,
-                daysOfWeek: act.daysOfWeek ?? existing.daysOfWeek,
-                fastingPolicy: act.fastingPolicy ?? existing.fastingPolicy,
-                doseNote: act.doseNote ?? existing.doseNote,
-                calendarEventId: existing.calendarEventId,
-                ...mergeCourseEnd(existing, act.courseEndDate, act.courseEndSource ?? 'gemini'),
-                remainingDoses:
-                  typeof act.remainingDoses === 'number'
-                    ? act.remainingDoses
-                    : existing.remainingDoses,
-                totalDoses:
-                  typeof act.totalDoses === 'number'
-                    ? act.totalDoses
-                    : existing.totalDoses,
-                packSize: sanitizeMedicationSize(act.packSize, 500) ?? existing.packSize
-                  ?? (act.totalDoses && act.totalDoses > 0 ? act.totalDoses : undefined),
-                stripSize: sanitizeMedicationSize(act.stripSize, 100) ?? existing.stripSize,
-                refillAlertDays:
-                  typeof act.refillAlertDays === 'number'
-                    ? act.refillAlertDays
-                    : existing.refillAlertDays,
-                ...(act.minimumDoseIntervalMinutes !== undefined ? { minimumDoseIntervalMinutes: act.minimumDoseIntervalMinutes } : {}),
-              });
+            if (existing && dropsOtherDoses(existing, act)) partTimes.push(existing.name);
+            else if (existing) {
+              const updated = editMedication(existing, { ...act, name: existing.name }, actTimes, todayIso);
               next = next.map((m) => (m.id === existing.id ? updated : m));
               results.push({ name: updated.name, operation: 'update', status: 'updated', id: updated.id });
             } else {
@@ -202,6 +154,7 @@ export function useMedicationProposalExecutor(params: {
         const reportRefused = () => {
           if (refused.length) showToast(`لم أغيّر شيئاً: «${refused.join('»، «')}» لا يطابق دواءً واحداً بوضوح`, 'error');
           if (badTimes.length) showToast(`لم أغيّر «${badTimes.join('»، «')}»: وقت الجرعة غير مفهوم`, 'error');
+          if (partTimes.length) showToast(`لم أغيّر «${partTimes.join('»، «')}»: له أكثر من جرعة، اذكر كل المواعيد`, 'error');
         };
         if (results.length === 0) {
           resolve(() => {

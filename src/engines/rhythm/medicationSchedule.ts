@@ -11,6 +11,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
+import { closeDosePairs, DOSE_SPACING_NOTE_AR, hasConsecutiveDays } from './doseSpacing';
 import { resolveScheduledMedAnchorMinutes, type MedAnchorContext } from './medAnchorEdge';
 
 export function computeMedicationDaysLeft(
@@ -44,9 +45,15 @@ export interface ResolvedMedicationDose {
   shiftTarget: 'before-fajr' | 'after-maghrib' | null;
   /** Another dose of this medication lands on the same minute. */
   collides: boolean;
+  /** Fasting or an anchor put it closer to another dose than the user's own interval. */
+  tooClose?: true;
 }
 
 export const DOSE_COLLISION_NOTE_AR = 'أكثر من جرعة في نفس الوقت';
+
+/** The one warning a dose carries; '' when its time is fine. */
+export const doseTimingNoteAr = (dose: Pick<ResolvedMedicationDose, 'collides' | 'tooClose'>): string =>
+  dose.collides ? DOSE_COLLISION_NOTE_AR : dose.tooClose ? DOSE_SPACING_NOTE_AR : '';
 
 export interface ResolvedMedicationDaySchedule {
   med: MedicationItem;
@@ -149,13 +156,15 @@ export function resolveMedicationDosesForDay(
 
   const perMinute = new Map<number, number>();
   for (const d of doses) perMinute.set(d.effectiveMin, (perMinute.get(d.effectiveMin) ?? 0) + 1);
+  const close = new Set(closeDosePairs(doses.map((d) => d.effectiveMin), med.minimumDoseIntervalMinutes, hasConsecutiveDays(med.daysOfWeek))
+    .map((pair) => pair.to));
   // Count collisions before removing manual skips so sibling alarm identities stay stable.
   const skipped = options.dateIso ? med.skippedDoseLog?.[options.dateIso] : undefined;
   const pending = doses.filter((d) => !skipped?.includes(d.originalTime24));
   return {
     med,
     policy,
-    doses: pending.map((d) => ({ ...d, collides: (perMinute.get(d.effectiveMin) ?? 0) > 1 })),
+    doses: pending.map((d) => ({ ...d, collides: (perMinute.get(d.effectiveMin) ?? 0) > 1, ...(close.has(d.effectiveMin) ? { tooClose: true as const } : {}) })),
     skippedCount: fastingSkippedCount + doses.length - pending.length,
     fastingSkippedCount,
   };
