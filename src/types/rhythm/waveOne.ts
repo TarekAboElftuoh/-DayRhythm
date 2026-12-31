@@ -30,8 +30,12 @@ export interface FocusSession {
 }
 
 export interface FocusBlockResult {
+  /** The latest session on this block. */
   sessionId: string;
+  /** All sessions on this block that day. */
   actualMinutes: number;
+  /** Part of `actualMinutes` from sessions before the latest one. */
+  earlierMinutes?: number;
   outcome: FocusOutcome;
   completedAtMs: number;
 }

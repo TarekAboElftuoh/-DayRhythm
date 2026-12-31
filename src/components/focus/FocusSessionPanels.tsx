@@ -51,7 +51,7 @@ export const FocusSanctuaryBanner: React.FC<FocusSanctuaryBannerProps> = ({
           onClick={onStartAfter}
           className="dr-press glass-btn min-h-[44px] flex-1 rounded-xl px-3 py-2 text-[13px] font-medium cursor-pointer"
         >
-          البدء بعد <TimeText value={resumeLabel} />
+          أنتظر حتى <TimeText value={resumeLabel} />
         </button>
       </div>
     </div>

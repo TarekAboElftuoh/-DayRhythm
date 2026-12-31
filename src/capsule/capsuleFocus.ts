@@ -23,13 +23,14 @@ export function resolveCapsuleFocus(
   if (!Number.isFinite(elapsedMinutes) || elapsedMinutes < 0) return null;
 
   const paused = session.phase === 'paused';
-  // While running, time advances from the last update but never past the target end.
-  const untilMs = typeof endsAtMs === 'number' && endsAtMs > 0 ? Math.min(nowMs, endsAtMs) : nowMs;
+  // While running, the end time is the truth: the host already sends live minutes, so time since the last
+  // update must not be added to them again. Without an end, count from the last update.
+  const leftMin = !paused && typeof endsAtMs === 'number' && endsAtMs > 0 ? Math.max(0, endsAtMs - nowMs) / 60_000 : undefined;
   const sinceMs = !paused && Number.isFinite(updatedAtMs) && updatedAtMs > 0
-    ? Math.max(0, untilMs - updatedAtMs)
+    ? Math.max(0, nowMs - updatedAtMs)
     : 0;
-  const elapsed = Math.floor(elapsedMinutes + sinceMs / 60_000);
   const planned = Math.round(plannedMinutes);
+  const elapsed = Math.floor(leftMin === undefined ? elapsedMinutes + sinceMs / 60_000 : Math.max(elapsedMinutes, plannedMinutes - leftMin));
 
   return {
     sessionId: id,

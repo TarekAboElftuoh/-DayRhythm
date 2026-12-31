@@ -20,6 +20,8 @@ export interface CheckFocusSanctuaryParams {
   prayerProfile: PrayerWindowProfile | undefined;
   bedtimeMin: number;
   wakeMin: number;
+  /** The user ended the current silence early: the window already under way no longer counts. */
+  ignoreCurrent?: boolean;
 }
 
 interface SanctuaryInterval {
@@ -49,6 +51,28 @@ function buildSleepIntervals(bedtimeMin: number, wakeMin: number): SanctuaryInte
   ];
 }
 
+type SanctuaryDay = Pick<CheckFocusSanctuaryParams, 'dateKey' | 'prayers' | 'prayerProfile' | 'bedtimeMin' | 'wakeMin'>;
+
+function sanctuaryIntervals({ dateKey, prayers, prayerProfile, bedtimeMin, wakeMin }: SanctuaryDay): SanctuaryInterval[] {
+  return [
+    ...resolvePrayerWindows(prayers, prayerProfile, weekdayOfIso(dateKey)).map((w) => ({
+      kind: 'prayer' as const,
+      labelAr: `صلاة ${w.prayer.nameAr}`,
+      startMin: w.startMin,
+      endMin: w.endMin,
+    })),
+    ...buildSleepIntervals(bedtimeMin, wakeMin),
+  ];
+}
+
+/** Minutes since the prayer or sleep window around `nowMin` opened; 0 outside every window. */
+export function sanctuaryMinutesIn(p: SanctuaryDay & { nowMin: number }): number {
+  const inside = sanctuaryIntervals(p).filter((i) => p.nowMin >= i.startMin && p.nowMin < i.endMin);
+  // A sleep slice that starts at midnight began the evening before.
+  return Math.max(0, ...inside.map((i) => (i.kind === 'sleep' && i.startMin === 0 && p.bedtimeMin % 1440 > p.wakeMin
+    ? p.nowMin + 1440 - (p.bedtimeMin % 1440) : p.nowMin - i.startMin)));
+}
+
 /**
  * Checks whether `[startMin, startMin + plannedMinutes)` collides with any prayer or sleep
  * sanctuary window. Reads `adhanMinutes` and `prayerDurations` without mutating them.
@@ -61,19 +85,11 @@ export function checkFocusSanctuaryConflict(
   const sessionStart = ((startMin % 1440) + 1440) % 1440;
   const sessionEnd = sessionStart + duration;
 
-  const intervals: SanctuaryInterval[] = [
-    ...resolvePrayerWindows(prayers, prayerProfile, weekdayOfIso(dateKey)).map((w) => ({
-      kind: 'prayer' as const,
-      labelAr: `صلاة ${w.prayer.nameAr}`,
-      startMin: w.startMin,
-      endMin: w.endMin,
-    })),
-    ...buildSleepIntervals(bedtimeMin, wakeMin),
-  ];
-
+  const intervals = sanctuaryIntervals({ dateKey, prayers, prayerProfile, bedtimeMin, wakeMin });
   let earliest: SanctuaryInterval | null = null;
   for (const interval of intervals) {
     if (interval.endMin <= interval.startMin) continue;
+    if (params.ignoreCurrent && sessionStart >= interval.startMin && sessionStart < interval.endMin) continue;
     if (sessionStart < interval.endMin && sessionEnd > interval.startMin) {
       if (!earliest || interval.startMin < earliest.startMin) {
         earliest = interval;

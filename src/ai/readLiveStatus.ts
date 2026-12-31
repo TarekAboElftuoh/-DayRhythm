@@ -1,4 +1,5 @@
 import { readAutoSunThemeEnabled } from '../app/autoSunThemeStore';
+import { MIN_FOCUS_BLOCK_MIN } from '../engines/focus/focusBlocks';
 import { loadRolloverMode } from '../utils/rolloverMode';
 import { currentWater } from './localReadState';
 import type { ReadToolContext } from './readTools';
@@ -18,7 +19,8 @@ export function readLiveStatus(_args: Record<string, unknown>, { payload, now }:
           remainingSeconds: pomodoro.remainingSeconds,
         }
       : null,
-    focusBlocks: focusBlocks ?? [],
+    // Auto-start only runs blocks long enough for a focus session.
+    focusBlocks: (focusBlocks ?? []).map((b) => ({ ...b, canAutoStart: b.durationMin >= MIN_FOCUS_BLOCK_MIN })),
     screenShield: shield ? { enabled: shield.enabled, snoozed: shield.snoozeUntilEpochMs > now.getTime() } : null,
     rituals: (rituals ?? []).map((r) => ({
       id: r.id, title: r.titleAr, intervalDays: r.intervalDays, lastCompleted: r.lastCompletedIso,

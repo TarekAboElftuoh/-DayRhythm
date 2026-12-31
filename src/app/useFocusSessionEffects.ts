@@ -18,6 +18,8 @@ import { getWindowsWebView } from '../services/nativeBridgeTypes';
 import { getPomodoroTickRemaining, setPomodoroTickState } from './pomodoroTickStore';
 import { collectTodayFocusBlocks } from '../engines/focus/focusBlocks';
 import { isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
+import { getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { remainingAtSanctuaryStart } from '../engines/focus/focusTransitions';
 import { pauseFocusPomodoro } from '../engines/focus/focusSession';
 import {
   applyFocusBlockWriteBack,
@@ -97,13 +99,19 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
     if (!isBlockingFocusSanctuary(p.activeSanctuary.type)) return;
     const cur = pomodoroRef.current;
     if (!cur.isRunning || cur.phase !== 'focus') return;
-    const rem = getPomodoroTickRemaining(cur.remainingSeconds);
-    if (rem <= 0) return; // Already over: the clock completes it.
-    const next = pauseFocusPomodoro(cur, rem, Date.now());
+    const live = getPomodoroTickRemaining(cur.remainingSeconds);
+    if (live <= 0) return; // Already over: the clock completes it.
+    const nowMs = Date.now();
+    const rem = remainingAtSanctuaryStart(cur, live, {
+      nowMs, nowMin: getNowMinutesInTimeZone(p.lifeProfile.currentTimeZone), dateKey: p.todayIso, prayers: p.prayers,
+      prayerProfile: p.lifeProfile, bedtimeMin: p.dailyRhythmPlan.bedtimeMin, wakeMin: p.dailyRhythmPlan.dayStartMin,
+    });
+    const next = pauseFocusPomodoro(cur, rem, nowMs);
     p.setPomodoro(next);
     syncPomodoro(next);
     p.showToast(`تم إيقاف التركيز مؤقتاً احتراماً لـ ${p.activeSanctuary.labelAr}`, 'info');
-  }, [p.activeSanctuary.type, p.activeSanctuary.labelAr, p.setPomodoro, syncPomodoro, p.showToast]);
+    // A session that starts running during the silence (another device, a widget) is paused too.
+  }, [p.pomodoro.isRunning, p.pomodoro.phase, p.activeSanctuary.type, p.activeSanctuary.labelAr, p.setPomodoro, syncPomodoro, p.showToast]);
 
   // Inbound focus quick actions from Android Live Alert (1B1) and Windows Desktop Capsule (1C1).
   useEffect(() => {
@@ -111,13 +119,14 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
       const action = parseNativeFocusAction(raw);
       if (!action || handledActionIdsRef.current.has(action.actionId)) return;
       const cur = pomodoroRef.current;
-      const startsOrResumes = action.action === 'focus_resume' || (action.action === 'focus_toggle' && !cur.isRunning);
+      const wasIdle = !cur.focusSession || cur.focusSession.phase === 'finished';
+      // A toggle during a break starts a new session, although the clock is running.
+      const startsOrResumes = action.action === 'focus_resume' || (action.action === 'focus_toggle' && (!cur.isRunning || wasIdle));
       if (startsOrResumes && isBlockingFocusSanctuary(sanctuaryRef.current.type)) {
         p.showToast(`لا يمكن بدء أو استئناف التركيز أثناء ${sanctuaryRef.current.labelAr}`, 'warning');
         return;
       }
       const rem = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
-      const wasIdle = !cur.focusSession || cur.focusSession.phase === 'finished';
       const res = applyNativeFocusAction(cur, action, rem, Date.now());
       if (!res.matched) return;
       handledActionIdsRef.current.add(action.actionId);
@@ -166,7 +175,7 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
   const focusAutoStart = {
     blocks, activeSanctuaryType: p.activeSanctuary.type, todayIso: p.todayIso, prayers: p.prayers, lifeProfile: p.lifeProfile,
     bedtimeMin: p.dailyRhythmPlan.bedtimeMin, wakeMin: p.dailyRhythmPlan.dayStartMin ?? p.dailyRhythmPlan.wakeMin, pomodoroRef,
-    markPcSessionStarted: idlePresence.markPcSessionStarted, setPomodoro: p.setPomodoro, syncPomodoro, showToast: p.showToast,
+    markPcSessionStarted: idlePresence.markPcSessionStarted, setPomodoro: p.setPomodoro, syncPomodoro, recordFocusWriteBack, showToast: p.showToast,
   };
 
   return { focusController, recordFocusWriteBack, syncPomodoro, focusAutoStart };

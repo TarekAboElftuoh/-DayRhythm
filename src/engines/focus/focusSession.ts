@@ -13,6 +13,9 @@ function safeNow(nowMs: number, floorMs = 1): number {
   return Math.max(floorMs, base);
 }
 
+/** Edit stamp past the one it replaces, so an action still wins when this device's clock runs behind. */
+const stampAfter = (session: FocusSession, nowMs: number): number => safeNow(nowMs, session.updatedAtMs + 1);
+
 export function createFocusSession(params: {
   title: string;
   plannedMinutes: number;
@@ -74,10 +77,9 @@ export function pauseFocusPomodoro(prev: PomodoroState, remainingSeconds: number
   const session = prev.focusSession;
   if (!session || session.phase === 'finished') {
     // A newer stamp lets a paused break reach other devices.
-    const focusSession = session ? { ...session, updatedAtMs: safeNow(nowMs, session.startedAtMs) } : null;
+    const focusSession = session ? { ...session, updatedAtMs: stampAfter(session, nowMs) } : null;
     return { ...prev, remainingSeconds: rem, isRunning: false, endsAtMs: null, focusSession };
   }
-  const ts = safeNow(nowMs, session.startedAtMs);
   return {
     ...prev,
     remainingSeconds: rem,
@@ -88,7 +90,7 @@ export function pauseFocusPomodoro(prev: PomodoroState, remainingSeconds: number
       phase: 'paused',
       endsAtMs: null,
       elapsedMinutes: computeElapsedMinutes(session, rem, prev.totalSeconds, false),
-      updatedAtMs: ts,
+      updatedAtMs: stampAfter(session, nowMs),
     },
   };
 }
@@ -103,7 +105,7 @@ export function resumeFocusPomodoro(
   const existing = prev.focusSession;
   if (prev.phase !== 'focus') {
     const ts = safeNow(nowMs);
-    const focusSession = existing ? { ...existing, updatedAtMs: ts } : null;
+    const focusSession = existing ? { ...existing, updatedAtMs: stampAfter(existing, nowMs) } : null;
     return { ...prev, remainingSeconds: rem, isRunning: true, endsAtMs: ts + rem * 1000, focusSession };
   }
   if (!existing || existing.phase === 'finished') {
@@ -135,7 +137,7 @@ export function resumeFocusPomodoro(
       phase: 'running',
       endsAtMs: ts + rem * 1000,
       elapsedMinutes: computeElapsedMinutes(existing, rem, prev.totalSeconds, false),
-      updatedAtMs: ts,
+      updatedAtMs: stampAfter(existing, nowMs),
     },
   };
 }
@@ -153,7 +155,9 @@ export function extendFocusPomodoro(
   const session = prev.focusSession;
   if (!session || session.phase === 'finished') {
     const endsAtMs = prev.isRunning ? safeNow(nowMs) + nextRemaining * 1000 : null;
-    return { ...prev, remainingSeconds: nextRemaining, totalSeconds: nextTotal, endsAtMs };
+    // Stamped, or the longer break never reaches the other devices.
+    const focusSession = session ? { ...session, updatedAtMs: stampAfter(session, nowMs) } : session;
+    return { ...prev, remainingSeconds: nextRemaining, totalSeconds: nextTotal, endsAtMs, focusSession };
   }
   const ts = safeNow(nowMs, session.startedAtMs);
   const running = prev.isRunning && session.phase === 'running';
@@ -165,7 +169,7 @@ export function extendFocusPomodoro(
     focusSession: {
       ...session,
       plannedMinutes: session.plannedMinutes + delta,
-      updatedAtMs: ts,
+      updatedAtMs: stampAfter(session, nowMs),
       endsAtMs: running ? ts + nextRemaining * 1000 : null,
     },
   };
@@ -180,17 +184,19 @@ export function completeFocusPomodoro(
 ): FocusCompletionTransition {
   const rem = Math.max(0, Math.round(remainingSeconds));
   const session = prev.focusSession;
+  // Stopped without a break: the next free session starts at the preset, not at the last block's length.
+  const stopped = { phase: 'focus', remainingSeconds: 0, isRunning: false, endsAtMs: null, totalSeconds: (prev.presetMinutes === 50 ? 50 : 25) * 60 } as const;
   // Already finished (a late "finish" during the break): its result and cycle stand.
   if (session?.phase === 'finished') {
     const next: PomodoroState = prev.phase === 'break'
-      ? { ...prev, phase: 'focus', remainingSeconds: 0, isRunning: false, endsAtMs: null }
+      ? { ...prev, ...stopped }
       : prev;
     return { next, writeBack: null };
   }
   const ts = safeNow(nowMs, session?.startedAtMs ?? 1);
   const actualMinutes = computeElapsedMinutes(session, rem, prev.totalSeconds, true);
   const finishedSession: FocusSession | null = session
-    ? { ...session, phase: 'finished', outcome, elapsedMinutes: actualMinutes, updatedAtMs: ts, endsAtMs: ts }
+    ? { ...session, phase: 'finished', outcome, elapsedMinutes: actualMinutes, updatedAtMs: stampAfter(session, nowMs), endsAtMs: ts }
     : null;
   const writeBack = finishedSession?.block
     ? {
@@ -202,7 +208,7 @@ export function completeFocusPomodoro(
   const completedCycles = outcome === 'completed' ? prev.completedCycles + 1 : prev.completedCycles;
   const next: PomodoroState = opts?.transitionToBreak
     ? { ...prev, phase: 'break', remainingSeconds: 300, totalSeconds: 300, isRunning: true, endsAtMs: ts + 300_000, completedCycles, focusSession: finishedSession }
-    : { ...prev, phase: 'focus', remainingSeconds: 0, isRunning: false, endsAtMs: null, completedCycles, focusSession: finishedSession };
+    : { ...prev, ...stopped, completedCycles, focusSession: finishedSession };
   return { next, writeBack };
 }
 
@@ -214,7 +220,8 @@ export function updateFinishedFocusOutcome(
   const session = prev.focusSession;
   if (!session || session.phase !== 'finished') return { next: prev, writeBack: null };
   const ts = safeNow(nowMs, session.startedAtMs);
-  const updated: FocusSession = { ...session, outcome, updatedAtMs: ts };
+  const updated: FocusSession = { ...session, outcome, updatedAtMs: stampAfter(session, nowMs) };
+  const cycles = prev.completedCycles + Number(outcome === 'completed') - Number(session.outcome === 'completed');
   const writeBack = updated.block
     ? {
         block: updated.block,
@@ -227,5 +234,5 @@ export function updateFinishedFocusOutcome(
         } satisfies FocusBlockResult,
       }
     : null;
-  return { next: { ...prev, focusSession: updated }, writeBack };
+  return { next: { ...prev, completedCycles: Math.max(0, cycles), focusSession: updated }, writeBack };
 }

@@ -92,11 +92,15 @@ export function applyFocusBlockWriteBack(
   block: FocusBlockRef,
   result: FocusBlockResult
 ): LifeProfile {
+  const key = focusResultKey(block.dateKey, block.blockId);
+  const old = profile.focusBlockResults?.[key];
+  // A second session on the same block adds to the first; a new outcome for the same session does not.
+  const earlier = old ? (old.sessionId === result.sessionId ? old.earlierMinutes ?? 0 : old.actualMinutes) : 0;
   return {
     ...profile,
     focusBlockResults: {
       ...(profile.focusBlockResults ?? {}),
-      [focusResultKey(block.dateKey, block.blockId)]: result,
+      [key]: earlier > 0 ? { ...result, actualMinutes: earlier + result.actualMinutes, earlierMinutes: earlier } : result,
     },
   };
 }

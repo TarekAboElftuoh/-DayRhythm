@@ -181,7 +181,10 @@ function focusResult(raw: unknown, key: string): FocusBlockResult | undefined {
   const actualMinutes = nonnegative(input?.actualMinutes);
   const outcome = focusOutcome(input?.outcome);
   const completedAtMs = nonnegative(input?.completedAtMs);
-  if (sessionId && actualMinutes !== undefined && outcome && completedAtMs) return { sessionId, actualMinutes, outcome, completedAtMs };
+  const earlierMinutes = nonnegative(input?.earlierMinutes);
+  if (sessionId && actualMinutes !== undefined && outcome && completedAtMs) {
+    return { sessionId, actualMinutes, outcome, completedAtMs, ...(earlierMinutes ? { earlierMinutes } : {}) };
+  }
 }
 
 export function profileWaveOneFields(raw: unknown): Pick<LifeProfile,

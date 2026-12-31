@@ -165,12 +165,12 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
       const cur = pomodoroRef.current;
       const endsAtMs = pomodoroEndsAtMs(cur) ?? Date.now() + getPomodoroTickRemaining(cur.remainingSeconds) * 1000;
       if (endsAtMs <= Date.now()) return;
-      native.scheduleFocusAlarm(String(endsAtMs), title, body, 5);
+      native.scheduleFocusAlarm(String(endsAtMs), title, body, p.lifeProfile.defaultSnoozeMinutes || 5);
     } catch { /* ignore */ }
     return () => {
       try { native.cancelFocusAlarm?.(); } catch { /* ignore */ }
     };
-  }, [p.pomodoro.isRunning, p.pomodoro.phase, pomodoroEndsAtMs(p.pomodoro)]);
+  }, [p.pomodoro.isRunning, p.pomodoro.phase, pomodoroEndsAtMs(p.pomodoro), p.lifeProfile.defaultSnoozeMinutes]);
 
   return { handleTriggerShakeUndo, focusController, focusAutoStart };
 }

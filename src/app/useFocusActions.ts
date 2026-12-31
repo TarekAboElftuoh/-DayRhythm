@@ -22,6 +22,7 @@ import {
   startFocusPomodoro,
   updateFinishedFocusOutcome,
 } from '../engines/focus/focusSession';
+import { closeOpenFocus, resumeShortened } from '../engines/focus/focusTransitions';
 import { toggleAutoStartFocusBlock } from '../engines/focus/focusNativeActions';
 import type { FocusIdleReturnPromptState } from '../engines/focus/focusIdlePresence';
 
@@ -35,6 +36,8 @@ export interface FocusController {
   activeSanctuary: ActiveSanctuaryState;
   startFocus: (block: FocusBlockOption | null, plannedMinutes: number) => void;
   toggleRun: (selectedBlock: FocusBlockOption | null) => void;
+  /** Resumes the paused session with only this many minutes left. */
+  resumeShort: (minutes: number) => void;
   extend5: () => void;
   completeFocus: (outcome?: FocusOutcome) => void;
   setFinishedOutcome: (outcome: FocusOutcome) => void;
@@ -72,7 +75,9 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
   const { setPomodoro, syncPomodoro, recordFocusWriteBack, updateLifeProfileLocal, showToast, onSessionStarted, onManualTransition } = p;
 
   const startFocus = useCallback((block: FocusBlockOption | null, plannedMinutes: number) => {
-    const next = startFocusPomodoro(p.pomodoroRef.current, {
+    const cur = p.pomodoroRef.current;
+    const closed = closeOpenFocus(cur, cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds, Date.now());
+    const next = startFocusPomodoro(cur, {
       title: block ? block.title : FREE_FOCUS_TITLE_AR,
       plannedMinutes,
       block: block ? { blockId: block.blockId, dateKey: block.dateKey } : undefined,
@@ -81,7 +86,16 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
     onSessionStarted?.(next.focusSession?.id);
     setPomodoro(next);
     syncPomodoro(next);
-  }, [p.pomodoroRef, onSessionStarted, setPomodoro, syncPomodoro]);
+    if (closed) recordFocusWriteBack(closed.block, closed.result);
+  }, [p.pomodoroRef, onSessionStarted, setPomodoro, syncPomodoro, recordFocusWriteBack]);
+
+  const resumeShort = useCallback((minutes: number) => {
+    const next = resumeShortened(p.pomodoroRef.current, minutes, Date.now());
+    if (next === p.pomodoroRef.current) return;
+    onManualTransition?.();
+    setPomodoro(next);
+    syncPomodoro(next);
+  }, [p.pomodoroRef, onManualTransition, setPomodoro, syncPomodoro]);
 
   const toggleRun = useCallback((selectedBlock: FocusBlockOption | null) => {
     const cur = p.pomodoroRef.current;
@@ -171,10 +185,10 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
     () => ({
       blocks: p.blocks, dateKey: p.dateKey, prayers: p.prayers,
       lifeProfile: p.lifeProfile, bedtimeMin: p.bedtimeMin, wakeMin: p.wakeMin,
-      activeSanctuary: p.activeSanctuary, startFocus, toggleRun, extend5,
+      activeSanctuary: p.activeSanctuary, startFocus, toggleRun, resumeShort, extend5,
       completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart,
       idleReturnPrompt: p.idleReturnPrompt, resumeFromIdle: p.resumeFromIdle, keepPausedFromIdle: p.keepPausedFromIdle,
     }),
-    [p.blocks, p.dateKey, p.prayers, p.lifeProfile, p.bedtimeMin, p.wakeMin, p.activeSanctuary, startFocus, toggleRun, extend5, completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart, p.idleReturnPrompt, p.resumeFromIdle, p.keepPausedFromIdle]
+    [p.blocks, p.dateKey, p.prayers, p.lifeProfile, p.bedtimeMin, p.wakeMin, p.activeSanctuary, startFocus, toggleRun, resumeShort, extend5, completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart, p.idleReturnPrompt, p.resumeFromIdle, p.keepPausedFromIdle]
   );
 }

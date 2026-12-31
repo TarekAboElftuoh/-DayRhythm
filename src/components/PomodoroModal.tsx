@@ -15,7 +15,7 @@ import { getMinuteTick } from '../app/stores/clockStore';
 import { useBackPressHandler } from '../utils/useBackPressHandler';
 import type { FocusController } from '../app/useFocusActions';
 import { selectFocusPickerBlocks } from '../engines/focus/focusBlocks';
-import { checkFocusSanctuaryConflict, type FocusSanctuaryConflict } from '../engines/focus/focusSanctuary';
+import { checkFocusSanctuaryConflict, isBlockingFocusSanctuary, type FocusSanctuaryConflict } from '../engines/focus/focusSanctuary';
 import { computeElapsedMinutes } from '../engines/focus/focusSession';
 import { FocusBlockPicker } from './focus/FocusBlockPicker';
 import { FocusActiveStrip, FocusOutcomeStrip, FocusSanctuaryBanner } from './focus/FocusSessionPanels';
@@ -35,6 +35,8 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
   const activeSession = state.focusSession && state.focusSession.phase !== 'finished' ? state.focusSession : null;
   const finishedSession = state.focusSession?.phase === 'finished' ? state.focusSession : null;
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(activeSession?.block?.blockId ?? null);
+  /** The preset was tapped after the block: its length wins, the block stays linked. */
+  const [presetWins, setPresetWins] = useState(false);
   const [pendingConflict, setPendingConflict] = useState<FocusSanctuaryConflict | null>(null);
 
   useEffect(() => {
@@ -55,7 +57,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
 
     const plannedMinutes = activeSession
       ? Math.max(1, Math.ceil(remainingSeconds / 60))
-      : selectedBlock
+      : selectedBlock && !presetWins
         ? selectedBlock.durationMin
         : Math.max(1, Math.round(state.totalSeconds / 60));
 
@@ -63,6 +65,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       startMin: getMinuteTick(), plannedMinutes, dateKey: focus.dateKey,
       prayers: focus.prayers, prayerProfile: focus.lifeProfile,
       bedtimeMin: focus.bedtimeMin, wakeMin: focus.wakeMin,
+      ignoreCurrent: !isBlockingFocusSanctuary(focus.activeSanctuary.type),
     });
     if (conflict) { setPendingConflict(conflict); return; }
     if (activeSession) focus.toggleRun(selectedBlock);
@@ -110,7 +113,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       {focus && pendingConflict && (
         <FocusSanctuaryBanner
           conflict={pendingConflict}
-          onShortenToFit={(shortMin) => { setPendingConflict(null); focus.startFocus(selectedBlock, shortMin); }}
+          onShortenToFit={(shortMin) => { setPendingConflict(null); if (activeSession) focus.resumeShort(shortMin); else focus.startFocus(selectedBlock, shortMin); }}
           onStartAfter={() => setPendingConflict(null)}
         />
       )}
@@ -119,7 +122,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
           blocks={pickerBlocks}
           selectedBlockId={selectedBlockId}
           locked={Boolean(activeSession)}
-          onSelectBlock={(id) => { setPendingConflict(null); setSelectedBlockId(id); }}
+          onSelectBlock={(id) => { setPendingConflict(null); setPresetWins(false); setSelectedBlockId(id); }}
           onToggleAutoStart={focus.toggleAutoStart}
         />
       )}
@@ -127,7 +130,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         {([{ min: 25, label: 'د قياسي' }, { min: 50, label: 'د ممتد' }, { min: 5, label: 'د استراحة' }] as const).map((p) => {
           const active = p.min === 5 ? !isFocus : state.presetMinutes === p.min && isFocus;
           return (
-            <SegmentButton key={p.min} active={active} layoutId="focus-preset-pill" aria-pressed={active} onClick={() => { setPendingConflict(null); onSelectPreset(p.min); }}>
+            <SegmentButton key={p.min} active={active} layoutId="focus-preset-pill" aria-pressed={active} onClick={() => { setPendingConflict(null); setPresetWins(p.min !== 5); onSelectPreset(p.min); }}>
               <span className="font-mono-tabular"><bdi dir="ltr">{p.min}</bdi> {p.label}</span>
             </SegmentButton>
           );
