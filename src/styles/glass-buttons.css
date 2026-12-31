@@ -82,10 +82,10 @@
   .glass-pill:disabled { --btn-rim: transparent; }
 
   .glass-btn--primary:disabled {
-    --btn-fill: #18181b;
+    --btn-fill: var(--dr-well);
     --btn-rim: transparent;
-    border-color: rgba(255, 255, 255, 0.12);
-    color: #a1a1aa;
+    border-color: var(--dr-hairline);
+    color: var(--dr-text-muted);
   }
 
   .glass-btn--primary:disabled::before,
