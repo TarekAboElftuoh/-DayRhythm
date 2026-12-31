@@ -33,14 +33,14 @@
 @layer components {
   html.theme-sun {
     --sun-rim: linear-gradient(90deg, transparent 4%, rgb(255 255 255 / 85%) 24%, rgb(255 255 255 / 98%) 68%, transparent 98%);
-    --sun-inset: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(10 122 97 / 8%);
+    --sun-inset: inset 0 1px 0 rgb(255 255 255 / 95%), inset 0 -1px 0 rgb(11 110 88 / 8%);
   }
 
   html.theme-sun .glass-card,
   html.theme-sun .glass-elevated {
     background:
       var(--sun-rim) top / 100% 1px no-repeat,
-      radial-gradient(ellipse 75% 30% at 88% -14%, rgb(10 122 97 / 3%) 0%, transparent 62%),
+      radial-gradient(ellipse 75% 30% at 88% -14%, rgb(11 110 88 / 3%) 0%, transparent 62%),
       var(--sun-glass-base);
     border-color: var(--dr-hairline);
     border-top-color: rgb(255 255 255 / 90%);
@@ -63,7 +63,7 @@
   html.theme-sun .glass-elevated.glass-bar {
     background:
       var(--sun-rim) var(--bar-edge, bottom) / 100% 1px no-repeat,
-      radial-gradient(ellipse 75% 36% at 85% -18%, rgb(10 122 97 / 3%) 0%, transparent 60%),
+      radial-gradient(ellipse 75% 36% at 85% -18%, rgb(11 110 88 / 3%) 0%, transparent 60%),
       #F7FAFB;
     border-color: var(--chrome-line);
     box-shadow: var(--sun-inset), var(--sun-elev-1);
@@ -71,35 +71,21 @@
   }
 
   html.theme-sun .glass-task {
-    --glass-task-veil: rgb(10 122 97 / 6%);
+    --glass-task-veil: rgb(11 110 88 / 6%);
     background:
       var(--sun-rim) top / 45% 1px no-repeat,
-      radial-gradient(ellipse 70% 28% at 90% -14%, rgb(10 122 97 / 3%) 0%, transparent 60%),
+      radial-gradient(ellipse 70% 28% at 90% -14%, rgb(11 110 88 / 3%) 0%, transparent 60%),
       #F7FAFB;
     border-color: var(--dr-hairline);
     border-top-color: rgb(255 255 255 / 90%);
     box-shadow: var(--sun-inset), var(--sun-elev-1);
   }
 
-  html.theme-sun .aqua-sheet {
-    --dr-tick: color-mix(in srgb, var(--dr-aqua) 28%, transparent);
-    background:
-      var(--sun-rim) top / 100% 1px no-repeat,
-      radial-gradient(ellipse 82% 28% at 84% -12%, rgb(10 122 97 / 3%) 0%, transparent 60%),
-      #FFFFFF;
-    border-color: var(--dr-hairline);
-    border-top-color: rgb(255 255 255 / 98%);
-    box-shadow: var(--sun-inset), var(--sun-elev-2);
-    color: inherit;
-  }
-
   html.theme-sun :is(.glass-card, .glass-elevated, .settings-card) :is(.glass-card, .glass-elevated) {
     background:
-      radial-gradient(ellipse 70% 28% at 90% -14%, rgb(10 122 97 / 3%) 0%, transparent 58%),
+      radial-gradient(ellipse 70% 28% at 90% -14%, rgb(11 110 88 / 3%) 0%, transparent 58%),
       #EDF5F3;
-    border-color: rgb(10 122 97 / 12%);
+    border-color: rgb(11 110 88 / 12%);
     box-shadow: var(--sun-inset);
   }
-
-  html.theme-sun .glass-spotlight::after { display: none; }
 }
