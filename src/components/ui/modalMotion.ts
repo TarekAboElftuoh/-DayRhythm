@@ -21,6 +21,9 @@ export const slide = (y: number, scale = 1) => `translateY(${y}px) scale(${scale
  */
 export function useModalMotion() {
   const reduce = useReducedMotion();
+  const phone = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(max-width: 767px)').matches);
+  // Growing a sheet that fills the phone moves every line in it on every frame, which reads as a shiver: slide only.
+  const [enter, leave] = phone ? [slide(20), slide(12)] : [slide(8, 0.96), slide(4, 0.98)];
   return {
     backdrop: { initial: { opacity: 0 }, animate: FADE_IN, exit: FADE_OUT },
     sheet: reduce
@@ -33,9 +36,9 @@ export function useModalMotion() {
     panel: reduce
       ? {}
       : {
-          initial: { transform: slide(8, 0.96) },
+          initial: { transform: enter },
           animate: { transform: slide(0), transition: MODAL_ENTER },
-          exit: { transform: slide(4, 0.98), transition: MODAL_EXIT },
+          exit: { transform: leave, transition: MODAL_EXIT },
         },
   };
 }
