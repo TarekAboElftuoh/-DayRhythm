@@ -96,7 +96,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
         }}
         className="dr-press relative touch-pan-y rounded-2xl border glass-task text-ink"
       >
-        <div className="grid grid-cols-[44px_minmax(0,1fr)_auto_48px] items-center gap-x-1 [&_button]:focus-visible:-outline-offset-4">
+        <div className="grid grid-cols-[44px_minmax(0,1fr)_auto_44px] items-center gap-x-1 [&_button]:focus-visible:-outline-offset-4">
           <button
             type="button"
             aria-label={`الأولوية: ${PRIORITY_LABEL[task.priority]}`}
@@ -194,7 +194,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
               </button>
             )}
           </div>
-          <button type="button" onClick={toggleDone} className="dr-press col-start-4 row-start-1 flex size-12 items-center justify-center text-[var(--text-muted)] cursor-pointer" aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}>
+          <button type="button" onClick={toggleDone} className="dr-press col-start-4 row-start-1 flex size-11 items-center justify-center text-[var(--text-muted)] cursor-pointer" aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}>
             <CompletionCheckIcon completed={task.completed} sizeClassName="h-5 w-5" />
           </button>
         </div>

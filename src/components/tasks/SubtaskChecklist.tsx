@@ -41,7 +41,7 @@ export const SubtaskChecklist: React.FC<SubtaskChecklistProps> = ({ task, onPatc
     <ul
       aria-label="المهام الفرعية"
       onPointerDown={(e) => e.stopPropagation()}
-      className="divide-y divide-hairline border-t border-hairline px-1.5 py-1"
+      className="divide-y divide-hairline border-t border-hairline py-1"
     >
       {ordered.map((sub) => {
         const doneTime = sub.done && sub.completedAt !== undefined ? formatSubtaskTime12h(sub.completedAt) : '';

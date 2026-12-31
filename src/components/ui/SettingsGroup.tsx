@@ -32,7 +32,7 @@ export const SettingsRow: React.FC<{
   icon?: React.ReactNode;
   children?: React.ReactNode;
 }> = ({ id, label, hint, stacked, icon, children }) => (
-  <div className={`min-h-14 py-3 ${stacked ? 'space-y-2' : 'flex items-center justify-between gap-3'}`}>
+  <div data-stacked={stacked || undefined} className={`min-h-14 py-3 has-[+[data-stacked]]:border-b-0! ${stacked ? 'space-y-2' : 'flex items-center justify-between gap-3'}`}>
     {icon && <span aria-hidden="true" className="inline-flex w-5 shrink-0 justify-center text-[var(--dr-aqua)] [&>svg]:size-[18px]">{icon}</span>}
     <div className="min-w-0 flex-1">
       <div id={id} className="dr-phone-body text-sm font-semibold! text-ink">
