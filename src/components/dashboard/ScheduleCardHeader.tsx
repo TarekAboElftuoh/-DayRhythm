@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Columns2, ListTodo, Plus } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
-import { SegmentPill } from '../ui/SegmentedTabs';
+import { SegmentPill, SteadyLabel } from '../ui/SegmentedTabs';
 import { haptic } from '../../services/hapticBridge';
 import { scheduleHeaderModel } from './scheduleHeaderModel';
 import type { SplitPanel } from './useScheduleSplit';
@@ -41,12 +41,12 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, panel, onTogg
         role="tab"
         aria-selected={active}
         onClick={() => { if (!active) haptic('tick'); setScheduleCardMode(mode); }}
-        className={`dr-press px-3 relative flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl py-1 dr-phone-meta text-xs md:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
+        className={`dr-press px-3 relative flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl py-1 text-[15px] leading-6 cursor-pointer transition-colors whitespace-nowrap select-none ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink sun:hover:bg-[var(--sun-hover)]'}`}
       >
         {active && (
           <SegmentPill layoutId="schedule-tasks-switch-pill" layoutDependency={scheduleCardMode} className="rounded-[10px]" />
         )}
-        <span className="relative z-10">{label}</span>
+        <SteadyLabel active={active}>{label}</SteadyLabel>
         {mode === 'tasks' && <TasksTabCue cue={cue} active={active} />}
       </button>
     );
@@ -55,7 +55,7 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, panel, onTogg
   return (
     <header className="flex flex-wrap items-center justify-between gap-2 min-h-[44px] pb-2 border-b border-[var(--border-subtle)] sun:border-hairline">
       {splitOpen ? (
-        <h2 className="dr-phone-title text-base font-semibold text-ink">الجدول والمهام</h2>
+        <h2 className="dr-phone-title text-lg font-bold text-ink">الجدول والمهام</h2>
       ) : (
         <div role="tablist" aria-label="الجدول والمهام" className="inline-flex items-center rounded-xl bg-well">
           {tab('schedule', 'الجدول')}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { History, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Reveal } from '../ui/Reveal';
-import { SegmentPill } from '../ui/SegmentedTabs';
+import { SegmentPill, SteadyLabel } from '../ui/SegmentedTabs';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
@@ -64,7 +64,7 @@ export const TasksHeader: React.FC<{
                 }`}
               >
                 {on && <SegmentPill layoutId="tasks-view-pill" layoutDependency={p.view} className="rounded-[10px]" />}
-                <span className="relative z-10">{VIEW_LABEL[view]}</span>
+                <SteadyLabel active={on}>{VIEW_LABEL[view]}</SteadyLabel>
                 {count > 0 && <span className="relative z-10 font-mono-tabular dr-phone-meta text-[11px]"><bdi dir="ltr">{count}</bdi></span>}
               </button>
             );

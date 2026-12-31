@@ -45,7 +45,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
       <section dir="rtl" ref={sectionRef} className={`min-w-0 rounded-2xl border p-4 sm:p-5 ${cardSurface}`}>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="dr-phone-title text-base font-semibold text-ink flex items-center gap-2">
+            <h2 className="dr-phone-title text-lg font-bold text-ink flex items-center gap-2">
               <Pill strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>العلاجات</span>
             </h2>

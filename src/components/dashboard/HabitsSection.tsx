@@ -81,7 +81,7 @@ export const HabitsSection = React.memo(function HabitsSection({
     <ErrorBoundary sectionTitle="العادات" compact>
       <section className={`rounded-2xl border p-4 sm:p-5 transition-colors duration-200 focus-within:border-[var(--border-active)] ${glassSurface}`}>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
-          <h2 className="dr-phone-title text-base font-semibold text-ink flex items-center gap-2">
+          <h2 className="dr-phone-title text-lg font-bold text-ink flex items-center gap-2">
             <ListTodo strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" />
             <span>العادات</span>
             {dueCount.total > 0 && (

@@ -29,6 +29,15 @@ export function SegmentPill({ layoutId, layoutDependency, className = 'rounded-f
   );
 }
 
+/** A tab label that turns bold when chosen without moving its neighbours: the bold width is always reserved. */
+export function SteadyLabel({ children, active }: { children: string; active: boolean }) {
+  return (
+    <span className="relative z-10 grid justify-items-center after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)]" data-label={children}>
+      <span className={active ? 'font-bold' : 'font-medium'}>{children}</span>
+    </span>
+  );
+}
+
 export function SegmentedTabs({
   tabs, value, onChange, layoutId, ariaLabel, compact = false, className = '',
 }: SegmentedTabsProps) {
@@ -67,7 +76,7 @@ export function SegmentedTabs({
               aria-selected={active}
               tabIndex={index === Math.max(0, selectedIndex) ? 0 : -1}
               onClick={() => { if (!active) select(id); }}
-              className={`dr-press relative isolate flex min-h-11 min-w-11 flex-1 cursor-pointer select-none items-center justify-center rounded-xl font-medium focus-visible:-outline-offset-2 ${compact ? 'px-2 text-xs' : 'px-4 text-sm'} max-sm:text-[13px] max-sm:leading-[20px] max-sm:font-normal ${active ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink'}`}
+              className={`dr-press relative isolate flex min-h-11 min-w-11 flex-1 cursor-pointer select-none items-center justify-center rounded-xl focus-visible:-outline-offset-2 ${compact ? 'px-2 text-xs' : 'px-4 text-sm'} max-sm:text-[13px] max-sm:leading-[20px] ${active ? 'font-bold text-[var(--dr-ink-on-wash)]' : 'font-medium text-[var(--text-muted)] hover:text-ink'}`}
             >
               {active && <SegmentPill layoutId="selection" className="rounded-[10px]" />}
               <span className="relative inline-flex items-center gap-1 whitespace-nowrap">

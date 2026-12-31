@@ -7,7 +7,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DashboardController } from './useDashboardController';
 import { ScheduleToolbarSlot } from './ScheduleToolbarSlot';
 import { TimeText } from '../ui/TimeText';
-import { SegmentPill } from '../ui/SegmentedTabs';
+import { SegmentPill, SteadyLabel } from '../ui/SegmentedTabs';
 import { haptic } from '../../services/hapticBridge';
 import { FormSection } from '../medications/form/FormSection';
 
@@ -61,7 +61,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
                 {active && (
                   <SegmentPill layoutId="schedule-filter-pill" layoutDependency={timelineFilter} className="rounded-[10px]" />
                 )}
-                <span className="relative z-10">{tab.label}</span>
+                <SteadyLabel active={active}>{tab.label}</SteadyLabel>
                 {tab.count > 0 && <bdi dir="ltr" className={`relative z-10 rounded-full border px-1 font-mono-tabular dr-phone-meta text-xs transition-colors duration-200 motion-reduce:transition-none ${active
                   ? 'border-transparent' : 'border-[var(--dr-control-rim)] bg-[var(--dr-aqua)]/10 text-[var(--dr-aqua)]'}`}>{tab.count}</bdi>}
               </button>
@@ -86,7 +86,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
         <div className={`h-11 items-center gap-2 ${timelineFilter === 'done' && deletedBlocks.length === 0 ? 'hidden' : 'flex'}`}>
           <ScheduleToolbarSlot setTarget={setTarget} />
           {deletedBlocks.length > 0 && (
-            <GlassButton variant="pill" size="icon" aria-label={`المحذوفات (${deletedBlocks.length})`} title="المحذوفات" aria-expanded={showTrash} onClick={() => setShowTrash((v) => !v)} className="relative size-11 shrink-0 overflow-visible rounded-full!">
+            <GlassButton variant="pill" size="icon" aria-label={`المحذوفات (${deletedBlocks.length})`} title="المحذوفات" aria-expanded={showTrash} onClick={() => setShowTrash((v) => !v)} className="relative size-11 shrink-0 overflow-visible rounded-xl!">
               <Trash2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
               <bdi dir="ltr" aria-hidden="true" className="absolute -top-1 -start-1 min-w-[16px] h-4 max-sm:min-h-[24px] max-sm:content-center px-1 rounded-full bg-well sun:bg-[var(--bg-surface)] border border-hairline dr-phone-meta text-[11px] leading-4 text-center font-mono-tabular text-ink">
                 {deletedBlocks.length}

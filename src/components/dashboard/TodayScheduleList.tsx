@@ -68,7 +68,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
           {timelineFilter === 'today' && (d.useOfflineDemo || !calendarConnected) && (
             <GlassButton
                 variant="pill" size="sm" onClick={d.onToggleOfflineDemo} aria-label={demoLabel} title={demoLabel}
-                className="-order-1 h-11 min-w-11 rounded-full! whitespace-nowrap max-sm:w-11 max-sm:px-0"
+                className="-order-1 h-11 min-w-11 whitespace-nowrap max-sm:w-11 max-sm:px-0"
               >
                 <DemoIcon strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
                 <span className="max-sm:hidden">{demoLabel}</span>

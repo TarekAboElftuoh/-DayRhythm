@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
-import { SegmentPill } from '../ui/SegmentedTabs';
+import { SegmentPill, SteadyLabel } from '../ui/SegmentedTabs';
 import { haptic } from '../../services/hapticBridge';
 import type { TimelineViewMode } from './useTimelineViewMode';
 
@@ -22,7 +22,7 @@ export const TimelineViewModeToggle: React.FC<Props> = ({ viewMode, language, on
       >
         {viewMode === viewKey && <SegmentPill layoutId="timeline-view-pill" className="rounded-[10px]" />}
         <Icon className="relative w-3.5 h-3.5 shrink-0 max-sm:hidden" />
-        <span className="relative">{label}</span>
+        <SteadyLabel active={viewMode === viewKey}>{label}</SteadyLabel>
       </button>
     ))}
   </div>
