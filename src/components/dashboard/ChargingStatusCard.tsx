@@ -2,6 +2,7 @@ import React from 'react';
 import { BatteryCharging, Thermometer, Zap } from 'lucide-react';
 import type { PhoneBatteryTelemetry } from '../../types/dayrhythm';
 import type { DashboardController } from './useDashboardController';
+import { formatDurationUi, useTr } from '../../engines/i18nLive';
 
 /** Pure visibility rule: stay visible while charging below limit; hide at limit or when unplugged. */
 export function shouldShowChargingCard(
@@ -21,13 +22,14 @@ function formatRemainingTime(minutes: number | null | undefined): string | null 
   if (rounded >= 60) {
     const hours = Math.floor(rounded / 60);
     const mins = rounded % 60;
-    return mins > 0 ? `${hours} س ${mins} د` : `${hours} س`;
+    return formatDurationUi(rounded);
   }
-  return `${rounded} د`;
+  return formatDurationUi(rounded);
 }
 
 /** Minimalist AMOLED live phone charging card (slotted into ContextBar on desktop, full-width on mobile). */
 export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) => {
+  const tr = useTr();
   const { phoneBattery, phoneChargeLimitPct } = d;
   const effectiveLimitPct = phoneBattery?.chargeLimitPct ?? phoneChargeLimitPct;
   if (!shouldShowChargingCard(phoneBattery, effectiveLimitPct) || !phoneBattery) return null;
@@ -45,13 +47,13 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
 
   return (
     <section
-      aria-label="حالة شحن الهاتف"
+      aria-label={tr('حالة شحن الهاتف', 'Phone charging status')}
       className="w-full md:w-fit md:min-w-[280px] md:max-w-sm shrink-0 rounded-xl border border-[var(--border-subtle)] bg-transparent px-4 py-3 text-xs text-ink"
     >
       {/* Meta row: quiet icon + device label, optional inline flags */}
       <div className={`flex items-center gap-2 min-w-0 text-[11px] ${muted}`}>
         <BatteryCharging strokeWidth={1.75} aria-hidden="true" className={`w-4 h-4 shrink-0 ${accent}`} />
-        <bdi className="truncate text-[13px]">{phoneBattery.deviceLabel || 'الهاتف'}</bdi>
+        <bdi className="truncate text-[13px]">{phoneBattery.deviceLabel || tr('الهاتف', 'Phone')}</bdi>
         {fastCharging && (
           <span className={`ms-auto inline-flex items-center gap-1 font-mono-tabular tabular-nums ${accent}`}>
             <Zap strokeWidth={2} className="w-3 h-3 shrink-0" />
@@ -78,7 +80,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
           </bdi>
           <bdi dir="ltr" className={`font-mono-tabular tabular-nums text-xs ${muted}`}>/ {limitPct}%</bdi>
         </div>
-        <span className={`text-[13px] ${muted}`}>{etaLabel ? <>المتبقي نحو <bdi dir="ltr">{etaLabel}</bdi></> : 'جارٍ الحساب'}</span>
+        <span className={`text-[13px] ${muted}`}>{etaLabel ? <>{tr('المتبقي نحو', 'About')} <bdi dir="ltr">{etaLabel}</bdi>{tr('', ' left')}</> : tr('جارٍ الحساب', 'Calculating')}</span>
       </div>
 
       {/* Hairline progress with limit tick */}
@@ -87,7 +89,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={levelPct}
-        aria-label={`نسبة شحن الهاتف ${levelPct}% من حد ${limitPct}%`}
+        aria-label={tr(`نسبة شحن الهاتف ${levelPct}% من حد ${limitPct}%`, `Phone charge ${levelPct}% of a ${limitPct}% limit`)}
         className="relative mt-3 h-1 w-full rounded-full bg-track"
       >
         <div
@@ -97,7 +99,7 @@ export const ChargingStatusCard: React.FC<{ d: DashboardController }> = ({ d }) 
         {limitPct < 100 && (
           <span
             aria-hidden="true"
-            title={`الحد المستهدف ${limitPct}%`}
+            title={tr(`الحد المستهدف ${limitPct}%`, `Target limit ${limitPct}%`)}
             className="absolute -top-1 -bottom-1 w-px bg-[#eef1f4]/70 sun:bg-[#0b0d10]/60"
             style={{ insetInlineStart: `${limitPct}%` }}
           />

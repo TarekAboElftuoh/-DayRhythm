@@ -1,6 +1,7 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { PULL_TRIGGER_PX } from '../utils/pullGesture';
+import { tr } from '../engines/i18nLive';
 
 /** Small disc under the top bar while pulling or refreshing. */
 export const PullIndicator: React.FC<{ pullPx: number; refreshing: boolean }> = ({ pullPx, refreshing }) => {
@@ -9,7 +10,7 @@ export const PullIndicator: React.FC<{ pullPx: number; refreshing: boolean }> = 
   return (
     <div
       role="status"
-      aria-label={refreshing ? 'جارٍ التحديث' : 'اسحب للتحديث'}
+      aria-label={refreshing ? tr('جارٍ التحديث', 'Refreshing') : tr('اسحب للتحديث', 'Pull to refresh')}
       className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+68px)] z-30 flex justify-center"
     >
       <span

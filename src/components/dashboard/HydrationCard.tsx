@@ -8,6 +8,7 @@ import { HydrationCupGrid } from './hydration/HydrationCupGrid';
 import type { CupRules, NextCup } from './hydration/cupState';
 import { WeekBars } from './hydration/WeekBars';
 import { TimeText } from '../ui/TimeText';
+import { useTr } from '../../engines/i18nLive';
 
 type HydrationSlotItem = DailyRhythmPlan['hydrationSlots'][number];
 
@@ -31,6 +32,7 @@ export interface HydrationCardProps extends CupRules {
 }
 
 export const HydrationCard = React.memo(function HydrationCard(props: HydrationCardProps) {
+  const tr = useTr();
   const {
     language, hydrationToday, hydrationHistory, onToggleWaterSlot, isFastingToday,
     weatherInfo, capDeficitMl = 0, cardSurface, scheduledHydrationSlots,
@@ -52,7 +54,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
   const next = nextCup.kind === 'next' ? nextCup.slot : null;
   const isWakeNext = next?.kind === 'wake_electrolyte';
   return (
-    <ErrorBoundary sectionTitle="الماء والترطيب" compact>
+    <ErrorBoundary sectionTitle={tr('الماء والترطيب', 'Water & hydration')} compact>
       <section className={`relative rounded-2xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
         <Celebrate active={celebrateWater} />
         <HydrationHeader
@@ -70,32 +72,32 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
               {next ? (
                 <>
                   <div className="truncate">
-                    التالي:{' '}
+                    {tr('التالي:', 'Next:')}{' '}
                     {isWakeNext ? (
-                      <span>{next.silent ? 'كوب الإفطار' : 'كوب الاستيقاظ'} · أملاح</span>
+                      <span>{next.silent ? tr('كوب الإفطار', 'Iftar cup') : tr('كوب الاستيقاظ', 'Wake-up cup')} · {tr('أملاح', 'electrolytes')}</span>
                     ) : (
-                      <span>كوب <bdi dir="ltr">{next.cupIndex}</bdi></span>
+                      <span>{tr('كوب', 'Cup')} <bdi dir="ltr">{next.cupIndex}</bdi></span>
                     )}{' '}
                     · <strong className="text-[var(--dr-aqua)]"><TimeText value={formatMinutes12h(next.timeMinutes, language)} /></strong>
                   </div>
-                  {isWakeNext && next.noteAr ? <div className="truncate text-[11px] text-[var(--text-muted)] mt-1">{next.noteAr}</div> : null}
+                  {isWakeNext && next.noteAr && language === 'ar' ? <div className="truncate text-[11px] text-[var(--text-muted)] mt-1">{next.noteAr}</div> : null}
                 </>
               ) : nextCup.kind === 'remaining' ? (
-                <span className="text-[var(--text-muted)]">أكواب غير مسجلة <bdi dir="ltr">{nextCup.count}</bdi></span>
+                <span className="text-[var(--text-muted)]">{tr('أكواب غير مسجلة', 'Cups not logged')} <bdi dir="ltr">{nextCup.count}</bdi></span>
               ) : (
-                <span className="text-[var(--dr-success)] font-semibold">حققت هدف اليوم</span>
+                <span className="text-[var(--dr-success)] font-semibold">{tr('حققت هدف اليوم', 'Daily goal reached')}</span>
               )}
             </div>
             {(waterPaused || displayedCupsLogged > scheduledTargetCups) && (
               <div className="flex flex-wrap items-center gap-1.5">
                 {waterPaused && (
                   <span className="px-2 py-0.5 rounded-full border border-dashed border-[var(--border-locked)] bg-[var(--bg-locked)] text-[11px] text-[var(--text-muted)]">
-                    مؤجل · سفر
+                    {tr('مؤجل · سفر', 'Paused · travel')}
                   </span>
                 )}
                 {displayedCupsLogged > scheduledTargetCups && (
                   <span className="px-2 py-0.5 rounded-full border border-dashed border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10 text-[11px] text-[var(--dr-ink-on-wash)]">
-                    <bdi dir="ltr">+{displayedCupsLogged - scheduledTargetCups}</bdi> فوق الهدف
+                    <bdi dir="ltr">+{displayedCupsLogged - scheduledTargetCups}</bdi> {tr('فوق الهدف', 'over goal')}
                   </span>
                 )}
               </div>
@@ -105,7 +107,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
 
         {weatherInfo && weatherInfo.heatBonusMl > 0 && (
           <div className="text-[13px] font-mono-tabular text-[var(--text-muted)]">
-            <bdi dir="ltr">+{weatherInfo.heatBonusMl}</bdi> مل إضافية بسبب الحرارة (<bdi dir="ltr">{weatherInfo.maxTempC}°C</bdi>)
+            <bdi dir="ltr">+{weatherInfo.heatBonusMl}</bdi> {tr('مل إضافية بسبب الحرارة', 'ml extra for the heat')} (<bdi dir="ltr">{weatherInfo.maxTempC}°C</bdi>)
           </div>
         )}
 
@@ -114,7 +116,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           <div className="glass-accordion__body" data-open={capDeficitMl > 0} inert={capDeficitMl <= 0}>
             <div className="min-h-0 overflow-hidden">
               <p className="pb-3 text-[13px] font-mono-tabular text-[var(--text-muted)]">
-                {isFastingToday ? 'وقت الإفطار قصير الليلة' : 'وقت اليوم قصير'} · <bdi dir="ltr">-{shownDeficitMl}</bdi> مل عن الهدف الكامل
+                {isFastingToday ? tr('وقت الإفطار قصير الليلة', 'Short eating window tonight') : tr('وقت اليوم قصير', 'Short day')} · <bdi dir="ltr">-{shownDeficitMl}</bdi> {tr('مل عن الهدف الكامل', 'ml from the full goal')}
               </p>
             </div>
           </div>

@@ -7,8 +7,11 @@ import { GoogleSignInButton } from './GoogleSignInButton';
 import { DesktopClock } from './DesktopClock';
 import { useIsMobileViewport } from '../lifeProfile/types';
 import { isMobileDevice, isWindowsNative } from '../../services/platform';
+import { hijriEn, hijriMonthEn, weatherConditionEn } from './todayEnglish';
+import { useTr } from '../../engines/i18nLive';
 
 export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
+  const tr = useTr();
   const {
     language, travelState, phoneBattery, phoneChargeLimitPct, lifeProfile, dailyRhythmPlan, silentNotifications, weatherInfo, todayCalendarMeta, showSilentInbox, setShowSilentInbox,
   } = d;
@@ -27,7 +30,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
             <>
               <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
               <span className="text-[13px] sm:text-sm text-[var(--text-muted)]">
-                {todayCalendarMeta.hijriFullAr}
+                {tr(todayCalendarMeta.hijriFullAr, hijriEn(todayCalendarMeta))}
               </span>
             </>
           )}
@@ -37,10 +40,10 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
               <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
               <span
                 className="text-[13px] font-semibold text-ink inline-flex items-center gap-1"
-                title="الأيام البيض"
+                title={tr('الأيام البيض', 'White days')}
               >
                 <Circle size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
-                <span><bdi dir="ltr">{todayCalendarMeta.hijriDay}</bdi> {todayCalendarMeta.hijriMonthAr}</span>
+                <span><bdi dir="ltr">{todayCalendarMeta.hijriDay}</bdi> {tr(todayCalendarMeta.hijriMonthAr, hijriMonthEn(todayCalendarMeta.hijriMonth))}</span>
               </span>
             </>
           )}
@@ -49,10 +52,10 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
               <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
               <span
                 className="text-[13px] font-semibold text-[var(--dr-aqua)] inline-flex items-center gap-1"
-                title="شهر رمضان"
+                title={tr('شهر رمضان', 'Month of Ramadan')}
               >
                 <Moon size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
-                <span>رمضان</span>
+                <span>{tr('رمضان', 'Ramadan')}</span>
               </span>
             </>
           )}
@@ -60,7 +63,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--text-muted)]">
           <span
-            title="الموقع الحالي"
+            title={tr('الموقع الحالي', 'Current location')}
             className="text-ink font-medium inline-flex items-center gap-1"
           >
             <MapPin strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
@@ -78,11 +81,11 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
               <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>
               <span
                 className="inline-flex items-center gap-1 text-ink"
-                title={`العظمى ${weatherInfo.maxTempC}°C`}
+                title={tr(`العظمى ${weatherInfo.maxTempC}°C`, `High ${weatherInfo.maxTempC}°C`)}
               >
                 <Thermometer size={16} strokeWidth={1.5} aria-hidden="true" />
                 <bdi dir="ltr" className="font-mono-tabular">{weatherInfo.currentTempC}°C</bdi>
-                <span className="text-[var(--text-muted)]">{weatherInfo.conditionAr}</span>
+                <span className="text-[var(--text-muted)]">{tr(weatherInfo.conditionAr, weatherConditionEn(weatherInfo.weatherCode))}</span>
               </span>
             </>
           )}
@@ -98,7 +101,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                       ? 'text-[var(--dr-aqua)]'
                       : 'text-[var(--text-muted)]'
                 }`}
-                title={phoneBattery.deviceLabel || 'الهاتف'}
+                title={phoneBattery.deviceLabel || tr('الهاتف', 'Phone')}
               >
                 {phoneBattery.charging ? (
                   <BatteryCharging strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -113,12 +116,12 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                       ·{' '}
                       {phoneBattery.chargeTimeRemainingMin >= 60 ? (
                         <>
-                          <bdi dir="ltr">{Math.floor(phoneBattery.chargeTimeRemainingMin / 60)}</bdi>س{' '}
-                          <bdi dir="ltr">{phoneBattery.chargeTimeRemainingMin % 60}</bdi>د
+                          <bdi dir="ltr">{Math.floor(phoneBattery.chargeTimeRemainingMin / 60)}</bdi>{tr('س', 'h')}{' '}
+                          <bdi dir="ltr">{phoneBattery.chargeTimeRemainingMin % 60}</bdi>{tr('د', 'm')}
                         </>
                       ) : (
                         <>
-                          <bdi dir="ltr">{phoneBattery.chargeTimeRemainingMin}</bdi>د
+                          <bdi dir="ltr">{phoneBattery.chargeTimeRemainingMin}</bdi>{tr('د', 'm')}
                         </>
                       )}
                     </span>
@@ -138,7 +141,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
                 className="text-ink hover:text-[var(--dr-aqua)] font-medium dr-press cursor-pointer min-h-11 min-w-11 rounded-lg px-2 inline-flex items-center gap-2"
               >
                 <BellOff size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
-                <span>تنبيهات صامتة <bdi dir="ltr">({silentNotifications.length})</bdi></span>
+                <span>{tr('تنبيهات صامتة', 'Silent alerts')} <bdi dir="ltr">({silentNotifications.length})</bdi></span>
               </button>
             </>
           )}

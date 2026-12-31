@@ -5,11 +5,13 @@ import { ChargingStatusCard, shouldShowChargingCard } from './ChargingStatusCard
 import { NoticeBanner } from '../ui/NoticeBanner';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { ScreenShieldPill } from './ScreenShieldPill';
+import { useTr } from '../../engines/i18nLive';
 
 export { ChargingStatusCard, shouldShowChargingCard };
 
 /** Today-tab status: Google sign-in and standalone thermal alert when not charging. */
 export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
+  const tr = useTr();
   const {
     calendarConnected, phoneBattery, phoneChargeLimitPct,
     dailyRhythmPlan, activeTimeZone,
@@ -33,7 +35,7 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
       <NoticeBanner tone="info" show={!isChargingVisible && thermalGuard} className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Thermometer strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-            <span>تنبيه حرارة البطارية</span>
+            <span>{tr('تنبيه حرارة البطارية', 'Battery temperature alert')}</span>
           </div>
           <span dir="ltr" className="font-mono-tabular text-[var(--dr-aqua)]">
             {typeof temperatureC === 'number' ? `${Math.round(temperatureC)}°C` : '> 41°C'}

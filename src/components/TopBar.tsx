@@ -96,7 +96,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           {language === 'ar' ? 'إيقاع اليوم' : <bdi dir="ltr">DayRhythm</bdi>}
         </span>
         <span className="hidden lg:inline truncate">
-          {language === 'ar' ? <>إيقاع اليوم · <bdi dir="ltr">DayRhythm</bdi></> : <><bdi dir="ltr">DayRhythm</bdi> · إيقاع اليوم</>}
+          {language === 'ar' ? <>إيقاع اليوم · <bdi dir="ltr">DayRhythm</bdi></> : <bdi dir="ltr">DayRhythm</bdi>}
         </span>
       </button>
       <SyncPulseDot sunMode={sunMode} />

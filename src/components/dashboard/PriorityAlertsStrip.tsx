@@ -7,8 +7,10 @@ import { ChargeCompleteBanner } from './ChargeCompleteBanner';
 import { SanctuaryStrip } from './SanctuaryStrip';
 import { SilentInboxCard } from './SilentInboxCard';
 import { UndoPill } from '../ui/UndoPill';
+import { useTr } from '../../engines/i18nLive';
 
 export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
+  const tr = useTr();
   const {
     lastDeletedBlock, shakeUndoSecondsLeft, onTriggerShakeUndo, onLogWaterCup, batteryGuard,
     activeAudioAlert, hasPersistentAlert, onAcknowledgeAudioAlert, lastDeletedWorkspaceItem,
@@ -27,10 +29,10 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
             {audioAlert.title && <bdi className="min-w-0 break-words">{audioAlert.title}</bdi>}
             <span className="text-[13px] font-medium text-[var(--text-muted)]">
               {audioAlert.category === 'water'
-                ? 'تأكيد شرب الكوب'
+                ? tr('تأكيد شرب الكوب', 'Confirm your cup')
                 : audioAlert.isContinuous
-                  ? 'رنين نشط'
-                  : 'تنبيه'}
+                  ? tr('رنين نشط', 'Ringing')
+                  : tr('تنبيه', 'Alert')}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -43,13 +45,13 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                     onAcknowledgeAudioAlert();
                   }}
                 >
-                  شربت الكوب
+                  {tr('شربت الكوب', 'I drank it')}
                 </GlassButton>
                 <GlassButton
                   variant="ghost" size="sm"
                   onClick={onAcknowledgeAudioAlert}
                 >
-                  لاحقًا
+                  {tr('لاحقًا', 'Later')}
                 </GlassButton>
               </>
             ) : (
@@ -57,7 +59,7 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
                 variant={audioAlert.isContinuous ? 'danger' : 'ghost'} size="sm"
                 onClick={onAcknowledgeAudioAlert}
               >
-                {audioAlert.isContinuous ? 'إيقاف الرنين' : 'إغلاق'}
+                {audioAlert.isContinuous ? tr('إيقاف الرنين', 'Stop ringing') : tr('إغلاق', 'Close')}
               </GlassButton>
             )}
           </div>
@@ -68,18 +70,18 @@ export const PriorityAlertsStrip: React.FC<{ d: DashboardController }> = ({ d })
 
       <NoticeBanner tone="danger" show={batteryGuard.bedtimeGuardTriggered} className="flex items-center gap-2 text-[var(--dr-danger)]">
         <BatteryLow size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
-        <span>بطارية الهاتف <bdi dir="ltr">{batteryGuard.levelPct}%</bdi> · اشحنه قبل النوم</span>
+        <span>{tr('بطارية الهاتف', 'Phone battery')} <bdi dir="ltr">{batteryGuard.levelPct}%</bdi> · {tr('اشحنه قبل النوم', 'charge it before sleep')}</span>
       </NoticeBanner>
 
       <UndoPill
         id={lastDeletedWorkspaceItem?.opId ?? null}
-        label={lastDeletedWorkspaceItem ? `حُذف «${lastDeletedWorkspaceItem.title}»` : ''}
+        label={lastDeletedWorkspaceItem ? tr(`حُذف «${lastDeletedWorkspaceItem.title}»`, `Deleted “${lastDeletedWorkspaceItem.title}”`) : ''}
         onUndo={() => void onUndoWorkspaceDelete()}
         onExpire={onDismissWorkspaceUndo}
       />
       <UndoPill
         id={lastDeletedBlock && shakeUndoSecondsLeft > 0 ? lastDeletedBlock.id : null}
-        label={lastDeletedBlock ? `حُذف «${lastDeletedBlock.categoryAr}»` : ''}
+        label={lastDeletedBlock ? tr(`حُذف «${lastDeletedBlock.categoryAr}»`, `Deleted “${lastDeletedBlock.categoryAr}”`) : ''}
         emoji={lastDeletedBlock?.emojiPair}
         onUndo={onTriggerShakeUndo}
       />

@@ -1,16 +1,17 @@
+import { tr } from '../../engines/i18nLive';
 export function formatDurationLabel(totalMin: number): string {
   const safe = Math.max(0, Math.round(totalMin));
-  if (safe === 0) return 'بدون مدة';
+  if (safe === 0) return tr('بدون مدة', 'No duration');
   const h = Math.floor(safe / 60);
   const m = safe % 60;
-  if (h > 0 && m > 0) return `${h} س ${m} د`;
-  if (h > 0) return `${h} ساعة`;
-  return `${m} دقيقة`;
+  if (h > 0 && m > 0) return tr(`${h} س ${m} د`, `${h}h ${m}m`);
+  if (h > 0) return tr(`${h} ساعة`, `${h}h`);
+  return tr(`${m} دقيقة`, `${m}m`);
 }
 
 export function formatCairoDayHeading(dateIso: string): string {
   const dt = new Date(`${dateIso}T12:00:00Z`);
-  return new Intl.DateTimeFormat('ar-EG', {
+  return new Intl.DateTimeFormat(tr('ar-EG', 'en-US'), {
     weekday: 'long',
     day: 'numeric',
     month: 'short',

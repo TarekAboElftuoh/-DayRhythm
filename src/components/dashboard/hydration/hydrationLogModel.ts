@@ -1,4 +1,6 @@
 import type { HydrationDayLog } from '../../../types/dayrhythm';
+import { weekdayEn } from '../todayEnglish';
+import { tr } from '../../../engines/i18nLive';
 
 export type HydrationDayTone = 'exceeded' | 'met' | 'partial' | 'empty';
 
@@ -34,6 +36,13 @@ const STATUS_AR: Record<HydrationDayTone, string> = {
   empty: 'لم يُسجّل',
 };
 
+const STATUS_EN: Record<HydrationDayTone, string> = {
+  exceeded: 'Over goal',
+  met: 'Goal met',
+  partial: 'Partial',
+  empty: 'Not logged',
+};
+
 /** Computes the 7-day hydration log summary, tone classification, and streak. */
 export function buildHydrationWeekSummary(history: HydrationDayLog[]): HydrationWeekSummary {
   const week = history.slice(-7);
@@ -61,8 +70,8 @@ export function buildHydrationWeekSummary(history: HydrationDayLog[]): Hydration
 
     return {
       dateKey: day.dateKey,
-      labelAr: day.labelAr,
-      shortLabelAr: isToday ? 'اليوم' : day.labelAr.replace(/^ال/, ''),
+      labelAr: tr(day.labelAr, weekdayEn(day.dateKey)),
+      shortLabelAr: isToday ? tr('اليوم', 'Today') : tr(day.labelAr.replace(/^ال/, ''), weekdayEn(day.dateKey, 'short')),
       isToday,
       cupsLogged,
       targetCups,
@@ -71,7 +80,7 @@ export function buildHydrationWeekSummary(history: HydrationDayLog[]): Hydration
       barHeightPct: Math.min(100, Math.max(0, (cupsLogged / scale) * 100)),
       goalLinePct: Math.min(100, Math.max(0, (targetCups / scale) * 100)),
       tone,
-      statusAr: STATUS_AR[tone],
+      statusAr: tr(STATUS_AR[tone], STATUS_EN[tone]),
       slots: day.slots,
     };
   });

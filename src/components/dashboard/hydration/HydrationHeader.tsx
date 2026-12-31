@@ -16,7 +16,7 @@ export const HydrationHeader: React.FC<{
   <div className="flex flex-wrap items-center justify-between gap-2">
     <h2 className="dr-phone-title text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
       <Droplets strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)]" aria-hidden="true" />
-      <span>{isFastingToday ? 'الماء · الصيام' : t(language, 'hydrationTitle')}</span>
+      <span>{isFastingToday ? (language === 'en' ? 'Water · fasting' : 'الماء · الصيام') : t(language, 'hydrationTitle')}</span>
     </h2>
     <div className="font-mono-tabular text-[13px] flex items-center gap-2">
       <span className="font-bold text-[var(--dr-aqua)]">
@@ -24,7 +24,7 @@ export const HydrationHeader: React.FC<{
       </span>
       <span className="text-[var(--text-muted)]">·</span>
       <span className={cupsLogged >= targetCups && targetCups > 0 ? 'text-[var(--dr-success)] font-bold' : 'text-[var(--text-muted)]'}>
-        <bdi dir="ltr">{totalMl} / {targetMl}</bdi> مل
+        <bdi dir="ltr">{totalMl} / {targetMl}</bdi> {language === 'en' ? 'ml' : 'مل'}
       </span>
     </div>
   </div>

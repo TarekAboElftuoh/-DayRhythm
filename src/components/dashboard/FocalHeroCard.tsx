@@ -5,20 +5,25 @@ import { CalendarClock } from 'lucide-react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { AppLanguage, PomodoroState, PrayerTimeItem, ScheduleBlock } from '../../types/dayrhythm';
-import { formatDurationAr } from '../../engines/rhythm/constants';
 import { HeroCountdownClock } from './HeroCountdownClock';
 import { HeroPrayerStrip } from './HeroPrayerStrip';
 import { FluentEmoji } from '../FluentEmoji';
 import { TimeRange, TimeText } from '../ui/TimeText';
+import { tr, formatDurationUi } from '../../engines/i18nLive';
 
 function formatHeroPrayerLabel(title: string, prayers: readonly PrayerTimeItem[]): React.ReactNode {
   const match = title.match(/^أذان\s*-\s*\d+\s*د(?:\s*·\s*(.+))?$/);
-  if (!match) return title;
+  if (!match) {
+    // Prayer blocks are titled in Arabic by the engine.
+    const named = prayers.find((p) => title === `أذان ${p.nameAr}`);
+    return named ? tr(title, `${named.nameEn} adhan`) : title;
+  }
   const name = match[1];
   const prayer = prayers.find((p) => p.nameAr === name);
   const lead = prayer ? prayer.adhanMinutes - prayer.alarmMinutes : 0;
-  const label = name ? `أذان ${name}` : 'أذان';
-  return lead > 0 ? <>{label} · قبل <bdi dir="ltr">{lead}</bdi> د</> : label;
+  const english = prayer?.nameEn ?? name;
+  const label = name ? tr(`أذان ${name}`, `${english} adhan`) : tr('أذان', 'Adhan');
+  return lead > 0 ? <>{label} · {tr('قبل', 'in')} <bdi dir="ltr">{lead}</bdi> {tr('د', 'm')}</> : label;
 }
 
 export interface FocalHeroCardProps {
@@ -57,7 +62,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     : undefined;
   return (
     <>
-      <ErrorBoundary sectionTitle="المتابعة اللحظية" compact>
+      <ErrorBoundary sectionTitle={tr('المتابعة اللحظية', 'Live tracking')} compact>
         <section className="glass-card rounded-2xl border p-3.5 sm:p-4 space-y-2.5">
           <div className={`grid min-w-0 gap-x-3 gap-y-2 lg:items-center ${canComplete
             ? 'lg:grid-cols-[minmax(0,1fr)_auto_auto]' : 'lg:grid-cols-[minmax(0,1fr)_auto]'}`}>
@@ -68,7 +73,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                     isNextBlockHappeningNow ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'
                   }`}
                 >
-                  {isNextBlockHappeningNow ? 'الآن' : language === 'ar' ? 'القادم' : 'Up Next'}
+                  {isNextBlockHappeningNow ? tr('الآن', 'Now') : language === 'ar' ? 'القادم' : 'Up Next'}
                 </p>
               )}
 
@@ -92,7 +97,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                     <div className="font-mono-tabular dr-phone-meta text-[13px] text-[var(--text-muted)] mt-0.5">
                       {nextAlarmBlock
                         ? nextAlarmBlock.isAllDay
-                          ? 'طوال اليوم'
+                          ? tr('طوال اليوم', 'All day')
                           : nextPrayer
                             ? <>
                               {nextAlarmBlock.durationMin !== 0 ? (
@@ -106,7 +111,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                               {nextAlarmBlock.durationMin !== 0 ? (
                                 <TimeRange from={formatMinutes12h(nextAlarmBlock.startMin, language)} to={formatMinutes12h(nextAlarmBlock.startMin + nextAlarmBlock.durationMin, language)} />
                               ) : <TimeText value={formatMinutes12h(nextAlarmBlock.startMin, language)} />}
-                              {nextAlarmBlock.durationMin > 0 && ` · ${formatDurationAr(nextAlarmBlock.durationMin)}`}
+                              {nextAlarmBlock.durationMin > 0 && ` · ${formatDurationUi(nextAlarmBlock.durationMin)}`}
                             </>
                         : guestNextPrayer
                           ? <>

@@ -6,6 +6,7 @@ import { MorningCarryCard, type CarryChoice } from './MorningCarryCard';
 import {
   ARCHIVE_LIST, carriedTasks, loadDismissals, saveDismissals, visibleRitual,
 } from './ritualWindow';
+import { tr } from '../../engines/i18nLive';
 
 export type RitualsModel = Pick<DashboardController,
   'prayers' | 'prayersReady' | 'nowMinutes' | 'todayCairoIso' | 'tomorrowCairoIso' | 'showToast'> & {
@@ -36,7 +37,7 @@ export const DashboardRituals: React.FC<{ d: RitualsModel }> = ({ d }) => {
     else if (choice === 'defer') d.dayTasks.patch(task.id, schedulePatch(d.tomorrowCairoIso, task.scheduledTime));
     else {
       d.dayTasks.patch(task.id, { ...schedulePatch(), listId: ARCHIVE_LIST });
-      d.showToast?.(`نُقلت المهمة إلى قائمة «${ARCHIVE_LIST}» في المهام`, 'info');
+      d.showToast?.(tr(`نُقلت المهمة إلى قائمة «${ARCHIVE_LIST}» في المهام`, `Task moved to the “${ARCHIVE_LIST}” list in Tasks`), 'info');
     }
   };
 

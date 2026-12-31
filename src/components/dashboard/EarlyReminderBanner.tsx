@@ -4,8 +4,10 @@ import { GlassButton } from '../ui/GlassButton';
 import { NoticeBanner } from '../ui/NoticeBanner';
 import type { TomorrowAlertInfo } from '../../types/dayrhythm';
 import { saveFlag } from '../../utils/persistedSetter';
+import { useTr } from '../../engines/i18nLive';
 
 export function EarlyReminderBanner({ alert }: { alert: TomorrowAlertInfo }) {
+  const tr = useTr();
   const key = `dr.earlyReminder.dismissed.${alert.tomorrowIso}`;
   const [dismissed, setDismissed] = React.useState(() => {
     try { return localStorage.getItem(key) === '1'; }
@@ -28,7 +30,7 @@ export function EarlyReminderBanner({ alert }: { alert: TomorrowAlertInfo }) {
           <p className="text-[var(--text-muted)]">{alert.detailAr}</p>
         </div>
         <GlassButton
-          variant="ghost" size="icon" className="shrink-0" aria-label="إخفاء التذكير لهذا اليوم"
+          variant="ghost" size="icon" className="shrink-0" aria-label={tr('إخفاء التذكير لهذا اليوم', 'Hide this reminder for today')}
           onClick={() => {
             saveFlag(key)(true);
             setDismissed(true);

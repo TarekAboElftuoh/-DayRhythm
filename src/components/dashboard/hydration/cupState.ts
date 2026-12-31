@@ -1,4 +1,5 @@
 import type { DailyRhythmPlan, HydrationDayLog, TravelState } from '../../../types/dayrhythm';
+import { tr } from '../../../engines/i18nLive';
 
 type Slot = DailyRhythmPlan['hydrationSlots'][number];
 type Logged = HydrationDayLog['slots'];
@@ -100,4 +101,16 @@ const STATE_LABEL_AR: Record<CupVisualState, string> = {
   unscheduled: 'إضافي',
 };
 
-export const cupStateLabelAr = (state: CupVisualState): string => STATE_LABEL_AR[state];
+const STATE_LABEL_EN: Record<CupVisualState, string> = {
+  logged: 'Logged',
+  'logged-extra': 'Extra, logged',
+  late: 'Late',
+  paused: 'Paused',
+  elapsed: 'Missed',
+  next: 'Next',
+  upcoming: 'Upcoming',
+  unscheduled: 'Extra',
+};
+
+/** State name in the current language. */
+export const cupStateLabelAr = (state: CupVisualState): string => tr(STATE_LABEL_AR[state], STATE_LABEL_EN[state]);

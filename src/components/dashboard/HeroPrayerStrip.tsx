@@ -74,8 +74,8 @@ export function HeroPrayerStrip({
       {!showLivePrayer && (
         <div className="mt-2 dr-phone-meta text-[13px] text-[var(--text-muted)] text-center">
           {locationResolutionState === 'resolving_gps'
-            ? 'جارٍ تحديد الموقع لحساب المواقيت'
-            : 'بانتظار تحديد الموقع'}
+            ? language === 'ar' ? 'جارٍ تحديد الموقع لحساب المواقيت' : 'Finding your location for prayer times'
+            : language === 'ar' ? 'بانتظار تحديد الموقع' : 'Waiting for location'}
         </div>
       )}
     </div>

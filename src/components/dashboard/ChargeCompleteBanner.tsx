@@ -2,6 +2,7 @@ import { BatteryCharging, BellOff } from 'lucide-react';
 import { GlassButton } from '../ui/GlassButton';
 import { NoticeBanner } from '../ui/NoticeBanner';
 import type { DashboardController } from './useDashboardController';
+import { useTr } from '../../engines/i18nLive';
 
 type ChargeProps = Pick<DashboardController,
   | 'phoneBattery' | 'phoneChargeLimitPct' | 'phoneChargeAlertDismissed'
@@ -9,6 +10,7 @@ type ChargeProps = Pick<DashboardController,
 >;
 
 export function ChargeCompleteBanner({ d }: { d: ChargeProps }) {
+  const tr = useTr();
   const { phoneBattery, phoneChargeLimitPct, phoneChargeAlertDismissed, onDismissPhoneChargeAlert, smartChargeAudioActive, hasPersistentAlert } = d;
   const atLimit = phoneBattery?.charging && phoneBattery.levelPct >= phoneChargeLimitPct;
   // Must stay boolean: NoticeBanner treats an undefined `show` as true.
@@ -22,8 +24,8 @@ export function ChargeCompleteBanner({ d }: { d: ChargeProps }) {
       <div className="flex items-center gap-3 min-w-0">
         <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-success)] shrink-0" />
         <span className="font-medium text-ink">
-          اكتمال الشحن (<bdi dir="ltr">{phoneBattery?.levelPct ?? phoneChargeLimitPct}%</bdi>) · افصل الشاحن عن{' '}
-          <bdi>{phoneBattery?.deviceLabel || 'الهاتف'}</bdi>
+          {tr('اكتمال الشحن', 'Charging complete')} (<bdi dir="ltr">{phoneBattery?.levelPct ?? phoneChargeLimitPct}%</bdi>) · {tr('افصل الشاحن عن', 'unplug')}{' '}
+          <bdi>{phoneBattery?.deviceLabel || tr('الهاتف', 'the phone')}</bdi>
         </span>
       </div>
       <GlassButton
@@ -32,7 +34,7 @@ export function ChargeCompleteBanner({ d }: { d: ChargeProps }) {
         className="min-h-[44px] shrink-0"
       >
         <BellOff strokeWidth={1.75} className="w-4 h-4" />
-        <span>إيقاف التنبيه</span>
+        <span>{tr('إيقاف التنبيه', 'Stop alert')}</span>
       </GlassButton>
     </NoticeBanner>
   );

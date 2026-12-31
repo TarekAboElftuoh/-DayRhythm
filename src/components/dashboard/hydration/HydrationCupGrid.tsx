@@ -15,6 +15,7 @@ import {
 } from './cupState';
 import { useCupLongPress } from './useCupLongPress';
 import { TimeText } from '../../ui/TimeText';
+import { useTr } from '../../../engines/i18nLive';
 
 // Matches the "+" GlassButton: rounded-xl, hairline rim, solid aqua when active.
 const TILE_BASE =
@@ -54,13 +55,14 @@ export const HydrationCupGrid: React.FC<{
   isFastingToday = false,
   isHistorical = false,
 }) => {
+  const tr = useTr();
   const { revealed, bind } = useCupLongPress();
   if (scheduledSlots.length === 0 && !slots.some(Boolean)) {
     return (
       <EmptyState
         icon={Droplet}
-        title="لا أكواب مجدولة اليوم"
-        actionLabel="تسجيل كوب"
+        title={tr('لا أكواب مجدولة اليوم', 'No cups scheduled today')}
+        actionLabel={tr('تسجيل كوب', 'Log a cup')}
         onAction={() => onToggleWaterSlot(0)}
       />
     );
@@ -73,7 +75,7 @@ export const HydrationCupGrid: React.FC<{
     if (filled) {
       offerUndo({
         id: `hydration-cup-${idx}-${Date.now()}`,
-        label: 'أُلغي تسجيل كوب',
+        label: tr('أُلغي تسجيل كوب', 'Cup unlogged'),
         onUndo: () => onToggleWaterSlot(idx),
       });
     } else if (readUndoOffer()?.id.startsWith(`hydration-cup-${idx}-`)) {
@@ -82,7 +84,7 @@ export const HydrationCupGrid: React.FC<{
   };
 
   return (
-    <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-8 gap-1.5" dir="rtl">
+    <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-8 gap-1.5" dir={tr('rtl', 'ltr')}>
       {Array.from({ length: totalTiles }, (_, idx) => {
         const filled = Boolean(slots[idx]);
         const plan = scheduledSlots[idx];
@@ -99,10 +101,10 @@ export const HydrationCupGrid: React.FC<{
           isWakeElectrolyte && state === 'upcoming' ? 'border-[var(--dr-aqua)]/45' : '';
         const label = isWakeElectrolyte
           ? plan.silent || isFastingToday
-            ? 'كوب الإفطار'
-            : 'كوب الاستيقاظ'
-          : `كوب ${idx + 1}`;
-        const timeText = plan ? formatMinutes12h(plan.timeMinutes, language) : 'إضافي';
+            ? tr('كوب الإفطار', 'Iftar cup')
+            : tr('كوب الاستيقاظ', 'Wake-up cup')
+          : tr(`كوب ${idx + 1}`, `Cup ${idx + 1}`);
+        const timeText = plan ? formatMinutes12h(plan.timeMinutes, language) : tr('إضافي', 'Extra');
         const press = bind(idx);
         const description = `${label} · ${timeText} · ${cupStateLabelAr(state)}`;
 

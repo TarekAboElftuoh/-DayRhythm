@@ -3,6 +3,7 @@ import { Timer } from 'lucide-react';
 import type { PomodoroState } from '../../types/dayrhythm';
 import { usePomodoroRemainingSeconds } from '../../app/pomodoroTickStore';
 import { Pressable } from '../ui/Pressable';
+import { useTr } from '../../engines/i18nLive';
 
 const RING_R = 9;
 const RING_C = 2 * Math.PI * RING_R;
@@ -11,6 +12,7 @@ export const PomodoroHeroButton: React.FC<{
   pomodoro: PomodoroState;
   onOpenPomodoro: () => void;
 }> = ({ pomodoro, onOpenPomodoro }) => {
+  const tr = useTr();
   const remainingSeconds = usePomodoroRemainingSeconds(pomodoro);
   const running = pomodoro.isRunning;
   const time = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`;
@@ -20,8 +22,8 @@ export const PomodoroHeroButton: React.FC<{
     <Pressable
       type="button"
       onClick={onOpenPomodoro}
-      aria-label={running ? `مؤقت التركيز ${time}` : 'تركيز'}
-      title="مؤقت التركيز"
+      aria-label={running ? tr(`مؤقت التركيز ${time}`, `Focus timer ${time}`) : tr('تركيز', 'Focus')}
+      title={tr('مؤقت التركيز', 'Focus timer')}
       className={`glass-pill flex min-h-11 min-w-[5.5rem] sm:min-w-[6.5rem] cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 sm:px-4 font-mono-tabular text-xs md:text-sm font-medium ${running ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}
     >
       {running ? (
@@ -38,7 +40,7 @@ export const PomodoroHeroButton: React.FC<{
       ) : (
         <Timer strokeWidth={1.75} className="size-4 shrink-0" aria-hidden="true" />
       )}
-      {running ? <bdi dir="ltr">{time}</bdi> : <span>تركيز</span>}
+      {running ? <bdi dir="ltr">{time}</bdi> : <span>{tr('تركيز', 'Focus')}</span>}
     </Pressable>
   );
 };

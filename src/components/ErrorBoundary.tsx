@@ -3,6 +3,7 @@ import { TriangleAlert, ChevronDown, Download, RefreshCw, ShieldCheck } from 'lu
 import { exportRawAppData } from '../utils/rawDataExport';
 import { safeModeUrl } from '../utils/safeMode';
 import { GlassButton } from './ui/GlassButton';
+import { tr } from '../engines/i18nLive';
 
 const RECOVERY_BUTTON = 'min-h-11 px-4 py-1.5 rounded-xl border border-[var(--dr-aqua)]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/10 inline-flex items-center gap-1.5 dr-press cursor-pointer';
 
@@ -33,7 +34,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return {
       hasError: true,
-      errorMessage: error?.message || 'حدث خطأ غير متوقع أثناء التشغيل.',
+      errorMessage: error?.message || tr('حدث خطأ غير متوقع أثناء التشغيل.', 'An unexpected error occurred.'),
       errorDetails: error?.stack || '',
     };
   }
@@ -57,7 +58,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   private handleExport = async (): Promise<void> => {
     const ok = await exportRawAppData();
-    this.setState({ exportNote: ok ? 'تم تصدير بياناتك' : 'تعذر التصدير على هذا الجهاز' });
+    this.setState({ exportNote: ok ? tr('تم تصدير بياناتك', 'Your data was exported') : tr('تعذر التصدير على هذا الجهاز', 'Export failed on this device') });
   };
 
   render(): React.ReactNode {
@@ -68,7 +69,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     const { sectionTitle, compact = false } = this.props;
     const card = (
       <div
-        dir="rtl"
+        dir={tr('rtl', 'ltr')}
         role="alert"
         className={`w-full rounded-2xl border border-[var(--dr-aqua)]/35 bg-[var(--bg-card,var(--dr-well))]/95 p-5 space-y-3.5 text-zinc-100 shadow-lg ${
           compact ? '' : 'max-w-md'
@@ -80,10 +81,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
           </div>
           <div className="min-w-0 flex-1 space-y-1">
             <h2 className="text-sm sm:text-base font-bold text-zinc-100">
-              حدث خطأ غير متوقع في هذا الجزء
+              {tr('حدث خطأ غير متوقع في هذا الجزء', 'Something went wrong in this section')}
             </h2>
             {sectionTitle && (
-              <p className="text-xs text-zinc-400">القسم المتأثر: {sectionTitle}</p>
+              <p className="text-xs text-zinc-400">{tr('القسم المتأثر:', 'Affected section:')} {sectionTitle}</p>
             )}
           </div>
         </div>
@@ -96,7 +97,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             className="text-xs"
           >
             <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
-            <span>إعادة المحاولة</span>
+            <span>{tr('إعادة المحاولة', 'Try again')}</span>
           </GlassButton>
           <button
             type="button"
@@ -104,15 +105,15 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             className="min-h-11 px-4 py-1.5 rounded-xl border border-[var(--dr-aqua)]/35 text-[var(--dr-aqua)] text-xs font-bold hover:bg-[var(--dr-aqua)]/10 inline-flex items-center gap-1.5 dr-press cursor-pointer"
           >
             <RefreshCw strokeWidth={1.75} className="w-4 h-4" />
-            <span>تحديث الصفحة</span>
+            <span>{tr('تحديث الصفحة', 'Reload page')}</span>
           </button>
           <button type="button" onClick={() => void this.handleExport()} className={RECOVERY_BUTTON}>
             <Download strokeWidth={1.75} className="w-4 h-4" />
-            <span>تصدير بياناتي</span>
+            <span>{tr('تصدير بياناتي', 'Export my data')}</span>
           </button>
           <button type="button" onClick={() => window.location.replace(safeModeUrl(window.location.href))} className={RECOVERY_BUTTON}>
             <ShieldCheck strokeWidth={1.75} className="w-4 h-4" />
-            <span>فتح في الوضع الآمن</span>
+            <span>{tr('فتح في الوضع الآمن', 'Open in safe mode')}</span>
           </button>
         </div>
         {this.state.exportNote && (
@@ -122,7 +123,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         {(this.state.errorMessage || this.state.errorDetails) && (
           <details className="group rounded-xl border border-ink/7 bg-veil/35 px-3 py-2 text-xs">
             <summary className="cursor-pointer select-none list-none flex items-center justify-between text-zinc-400 hover:text-zinc-200">
-              <span>تفاصيل الخطأ</span>
+              <span>{tr('تفاصيل الخطأ', 'Error details')}</span>
               <ChevronDown strokeWidth={1.75} className="w-4 h-4 transition-transform group-open:rotate-180" />
             </summary>
             <pre
@@ -142,7 +143,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
     return (
       <div
-        dir="rtl"
+        dir={tr('rtl', 'ltr')}
         className="min-h-screen bg-well text-zinc-100 flex items-center justify-center p-6"
       >
         {card}

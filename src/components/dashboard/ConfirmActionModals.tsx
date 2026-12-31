@@ -8,12 +8,15 @@ import { PcModalFrame } from '../ui/PcModalFrame';
 import { ConfirmFooter } from '../ui/ConfirmFooter';
 import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
 import { formatShortDateAr } from '../../utils/shortDateAr';
+import { formatCairoDayHeading } from './DashboardShared';
 import { TimeRange, TimeText } from '../ui/TimeText';
+import { useTr } from '../../engines/i18nLive';
 
 const PANEL =
   'w-full max-w-md max-h-full overflow-y-auto rounded-[28px] sm:rounded-2xl border bg-[var(--dr-modal-surface)] text-ink p-4 sm:p-5';
 
 export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d }) => {
+  const tr = useTr();
   const {
     language, onToggleComplete, todayCairoIso, confirmHeroCompleteId, setConfirmHeroCompleteId,
     syncLoading, confirmDeleteGoogleEv, setConfirmDeleteGoogleEv, pendingGmailEventConfirm,
@@ -47,7 +50,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={Boolean(hero)}
         onClose={closeHero}
-        ariaLabel="تأكيد إنجاز المهمة الحالية"
+        ariaLabel={tr('تأكيد إنجاز المهمة الحالية', 'Confirm completing the current task')}
         backdropClassName={dashSheetBackdrop}
         panelClassName={`${PANEL} border-[var(--dr-aqua)]/40 space-y-4`}
       >
@@ -55,7 +58,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
           <>
             <h2 className={`${sheetTitle} flex items-center gap-2`}>
               <CircleCheck strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-              <span>تأكيد إنجاز المهمة الحالية؟</span>
+              <span>{tr('تأكيد إنجاز المهمة الحالية؟', 'Mark the current task done?')}</span>
             </h2>
             <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3.5 dr-phone-meta text-xs md:text-sm space-y-1">
               <div className="dr-phone-body font-bold text-ink flex items-center gap-2">
@@ -64,7 +67,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
               </div>
               <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)]">
                 {hero.isAllDay
-                  ? 'طوال اليوم'
+                  ? tr('طوال اليوم', 'All day')
                   : hero.durationMin === 0
                     ? <TimeText value={formatMinutes12h(hero.startMin, language)} />
                     : <><TimeRange from={formatMinutes12h(hero.startMin, language)} to={formatMinutes12h(hero.startMin + hero.durationMin, language)} /></>}
@@ -72,7 +75,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
             </div>
             <ConfirmFooter
               tone="primary"
-              labels={{ idle: 'إنجاز المهمة' }}
+              labels={{ idle: tr('إنجاز المهمة', 'Mark done') }}
               onCancel={closeHero}
               onConfirm={completeHero}
             />
@@ -84,22 +87,22 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={Boolean(confirmDeleteGoogleEv)}
         onClose={() => setConfirmDeleteGoogleEv(null)}
-        ariaLabel="تأكيد حذف الحدث من التقويم"
+        ariaLabel={tr('تأكيد حذف الحدث من التقويم', 'Confirm deleting the calendar event')}
         backdropClassName={dashSheetBackdrop}
         panelClassName={`${PANEL} border-rose-500/40 space-y-3`}
       >
         {confirmDeleteGoogleEv && (
           <>
             <h2 className={sheetTitle}>
-              تأكيد حذف الحدث من <bdi dir="ltr">Google Calendar</bdi>
+              {tr('تأكيد حذف الحدث من', 'Delete event from')} <bdi dir="ltr">Google Calendar</bdi>
             </h2>
             <p className="dr-phone-meta text-xs text-[var(--text-muted)] leading-relaxed">
-              هل تريد حذف «<bdi>{confirmDeleteGoogleEv.summary}</bdi>» نهائياً من <bdi dir="ltr">Google Calendar</bdi>؟
+              {tr('هل تريد حذف «', 'Permanently delete “')}<bdi>{confirmDeleteGoogleEv.summary}</bdi>{tr('» نهائياً من', '” from')} <bdi dir="ltr">Google Calendar</bdi>{tr('؟', '?')}
             </p>
             <ConfirmFooter
               tone="danger"
               status={syncLoading ? 'pending' : 'idle'}
-              labels={{ idle: 'حذف الحدث', pending: 'جارٍ الحذف' }}
+              labels={{ idle: tr('حذف الحدث', 'Delete event'), pending: tr('جارٍ الحذف', 'Deleting') }}
               onCancel={() => setConfirmDeleteGoogleEv(null)}
               onConfirm={handleConfirmDeleteGoogleEvent}
             />
@@ -111,7 +114,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={Boolean(pendingGmailEventConfirm)}
         onClose={() => setPendingGmailEventConfirm(null)}
-        ariaLabel="تأكيد إضافة موعد إلى التقويم"
+        ariaLabel={tr('تأكيد إضافة موعد إلى التقويم', 'Confirm adding an event to the calendar')}
         backdropClassName={dashSheetBackdrop}
         panelClassName={`${PANEL} border-hairline space-y-4`}
       >
@@ -119,16 +122,16 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
           <>
             <h2 className={`${sheetTitle} flex items-center gap-2`}>
               <Mail strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-              <span>تأكيد إضافة موعد من <bdi dir="ltr">Gmail</bdi> إلى <bdi dir="ltr">Google Calendar</bdi></span>
+              <span>{tr('تأكيد إضافة موعد من', 'Add event from')} <bdi dir="ltr">Gmail</bdi> {tr('إلى', 'to')} <bdi dir="ltr">Google Calendar</bdi></span>
             </h2>
             <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3.5 dr-phone-meta text-xs space-y-1.5">
               <div className="dr-phone-body font-bold text-ink">
                 {pendingGmailEventConfirm.suggestedAction.title}
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
-                {formatShortDateAr(pendingGmailEventConfirm.dateIso ?? todayCairoIso, Number(todayCairoIso.slice(0, 4)))} ·{' '}
+                {tr(formatShortDateAr(pendingGmailEventConfirm.dateIso ?? todayCairoIso, Number(todayCairoIso.slice(0, 4))), formatCairoDayHeading(pendingGmailEventConfirm.dateIso ?? todayCairoIso))} ·{' '}
                 <TimeText value={formatTime24To12h(pendingGmailEventConfirm.startTime24, language)} /> (
-                <bdi dir="ltr">{pendingGmailEventConfirm.durationMinutes ?? 45}</bdi> دقيقة)
+                <bdi dir="ltr">{pendingGmailEventConfirm.durationMinutes ?? 45}</bdi> {tr('دقيقة', 'min')})
               </div>
               <div className="text-[var(--text-muted)] leading-relaxed">
                 {pendingGmailEventConfirm.summaryAr}
@@ -137,7 +140,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
             <ConfirmFooter
               tone="primary"
               status={syncLoading ? 'pending' : 'idle'}
-              labels={{ idle: 'إضافة إلى التقويم', pending: 'جارٍ الإضافة' }}
+              labels={{ idle: tr('إضافة إلى التقويم', 'Add to calendar'), pending: tr('جارٍ الإضافة', 'Adding') }}
               onCancel={() => setPendingGmailEventConfirm(null)}
               onConfirm={handleConfirmAddGmailEvent}
             />
@@ -149,7 +152,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
       <PcModalFrame
         isOpen={creativeOpen}
         onClose={() => setPendingCreativeCalendarConfirm(null)}
-        ariaLabel="تأكيد تثبيت النشاط في التقويم"
+        ariaLabel={tr('تأكيد تثبيت النشاط في التقويم', 'Confirm scheduling the activity')}
         backdropClassName={dashSheetBackdrop}
         panelClassName={`${PANEL} border-hairline space-y-4`}
       >
@@ -157,7 +160,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
           <>
             <h2 className={`${sheetTitle} flex items-center gap-2`}>
               <Palette strokeWidth={1.75} className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
-              <span>تأكيد تثبيت النشاط الإبداعي في <bdi dir="ltr">Google Calendar</bdi></span>
+              <span>{tr('تأكيد تثبيت النشاط الإبداعي في', 'Schedule the creative activity in')} <bdi dir="ltr">Google Calendar</bdi></span>
             </h2>
             <div className="rounded-xl border border-hairline bg-[var(--bg-surface)] p-3.5 dr-phone-meta text-xs space-y-1.5">
               <div className="dr-phone-body font-bold text-ink">
@@ -165,18 +168,18 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 {pendingCreativeCalendarConfirm.activity.name}
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
-                اليوم ·{' '}
+                {tr('اليوم', 'Today')} ·{' '}
                 <TimeRange from={formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.startMin, language)} to={formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.endMin, language)} /> (
-                <bdi dir="ltr">{pendingCreativeCalendarConfirm.activity.sessionMinutes}</bdi> دقيقة)
+                <bdi dir="ltr">{pendingCreativeCalendarConfirm.activity.sessionMinutes}</bdi> {tr('دقيقة', 'min')})
               </div>
               <div className="text-[var(--text-muted)] leading-relaxed">
-                اختيرت من أوقات فراغك بعيداً عن الصلوات والنوم ومواعيد التقويم
+                {tr('اختيرت من أوقات فراغك بعيداً عن الصلوات والنوم ومواعيد التقويم', 'Picked from your free time, clear of prayers, sleep and calendar events')}
               </div>
             </div>
             <ConfirmFooter
               tone="primary"
               status={syncLoading ? 'pending' : 'idle'}
-              labels={{ idle: 'تثبيت في التقويم', pending: 'جارٍ التثبيت' }}
+              labels={{ idle: tr('تثبيت في التقويم', 'Add to calendar'), pending: tr('جارٍ التثبيت', 'Scheduling') }}
               onCancel={() => setPendingCreativeCalendarConfirm(null)}
               onConfirm={() => void handleConfirmScheduleCreative()}
             />

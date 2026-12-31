@@ -8,8 +8,10 @@ import { NoticeBanner } from '../ui/NoticeBanner';
 import { FormSection } from '../medications/form/FormSection';
 import type { DashboardController } from './useDashboardController';
 import { TimeText } from '../ui/TimeText';
+import { useTr } from '../../engines/i18nLive';
 
 function MobilePrayerSilence({ d }: { d: DashboardController }) {
+  const tr = useTr();
   const [view, setView] = useState<'rest' | 'details' | 'confirm'>('rest');
   const trigger = useRef<HTMLButtonElement>(null);
   const endButton = useRef<HTMLButtonElement>(null);
@@ -34,16 +36,16 @@ function MobilePrayerSilence({ d }: { d: DashboardController }) {
         className="dr-press flex min-h-11 w-full items-center gap-2 text-start font-medium"
       >
         <VolumeX size={16} aria-hidden="true" />
-        <span>صامت · وقت الصلاة</span>
+        <span>{tr('صامت · وقت الصلاة', 'Silent · Prayer time')}</span>
         {d.activeSanctuary.endsAtMin !== undefined && (
-          <span className="ms-auto whitespace-nowrap">حتى <TimeText value={formatMinutes12h(d.activeSanctuary.endsAtMin, d.language)} /></span>
+          <span className="ms-auto whitespace-nowrap">{tr('حتى', 'Until')} <TimeText value={formatMinutes12h(d.activeSanctuary.endsAtMin, d.language)} /></span>
         )}
         <ChevronDown size={16} aria-hidden="true" className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} />
       </button>
       <div id={detailsId}>
       <FormSection show={expanded} size={view}>
       <div className="space-y-2 pb-3">
-        <p>{view === 'confirm' ? 'هل تريد إنهاء الصمت المؤقت؟' : d.activeSanctuary.labelAr}</p>
+        <p>{view === 'confirm' ? tr('هل تريد إنهاء الصمت المؤقت؟', 'End the temporary silence?') : tr(d.activeSanctuary.labelAr, 'Silenced for prayer time')}</p>
         <div className="flex flex-wrap gap-2">
           <GlassButton ref={endButton} variant="danger" size="sm" onClick={() => {
             if (view === 'details') setView('confirm');
@@ -52,9 +54,9 @@ function MobilePrayerSilence({ d }: { d: DashboardController }) {
               d.onCancelActiveSanctuaryEarly?.();
             }
           }}>
-            {view === 'confirm' ? 'تأكيد إنهاء الصمت' : 'إنهاء الصمت'}
+            {view === 'confirm' ? tr('تأكيد إنهاء الصمت', 'Confirm end') : tr('إنهاء الصمت', 'End silence')}
           </GlassButton>
-          <GlassButton variant="ghost" size="sm" onClick={back}>تراجع</GlassButton>
+          <GlassButton variant="ghost" size="sm" onClick={back}>{tr('تراجع', 'Back')}</GlassButton>
         </div>
       </div>
       </FormSection>
@@ -64,6 +66,7 @@ function MobilePrayerSilence({ d }: { d: DashboardController }) {
 }
 
 export function SanctuaryStrip({ d }: { d: DashboardController }) {
+  const tr = useTr();
   const {
     language, activeSanctuary, onSetQuietMode, onCancelActiveSanctuaryEarly,
     confirmCancelSanctuary, setConfirmCancelSanctuary,
@@ -81,9 +84,9 @@ export function SanctuaryStrip({ d }: { d: DashboardController }) {
       <div className="flex items-center gap-2 min-w-0">
         <VolumeX strokeWidth={1.75} className="w-4 h-4 shrink-0" />
         <span className="font-medium">
-          {activeSanctuary.type === 'sleep' ? 'وقت النوم' : activeSanctuary.labelAr}
+          {activeSanctuary.type === 'sleep' ? tr('وقت النوم', 'Sleep time') : tr(activeSanctuary.labelAr, activeSanctuary.type === 'prayer' ? 'Prayer time' : 'Meeting mode')}
           {activeSanctuary.endsAtMin !== undefined
-            ? <> · حتى <TimeText value={formatMinutes12h(activeSanctuary.endsAtMin, language)} /></>
+            ? <> · {tr('حتى', 'until')} <TimeText value={formatMinutes12h(activeSanctuary.endsAtMin, language)} /></>
             : null}
         </span>
       </div>
@@ -93,23 +96,23 @@ export function SanctuaryStrip({ d }: { d: DashboardController }) {
           onClick={() => onSetQuietMode('normal', 0)}
           className="shrink-0"
         >
-          إنهاء
+          {tr('إنهاء', 'End')}
         </GlassButton>
       )}
       {(activeSanctuary.type === 'prayer' || activeSanctuary.type === 'sleep') && (
-        <div dir="rtl" className="min-w-0 flex flex-wrap items-center gap-2">
+        <div dir={tr('rtl', 'ltr')} className="min-w-0 flex flex-wrap items-center gap-2">
           {!confirmCancelSanctuary ? (
             <GlassButton
               variant="danger" size="sm"
               onClick={() => setConfirmCancelSanctuary(true)}
               className="shrink-0"
             >
-              إنهاء الصمت
+              {tr('إنهاء الصمت', 'End silence')}
             </GlassButton>
           ) : (
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--dr-warning)]/40 bg-[var(--bg-surface)] px-3 py-2">
               <span className="text-[13px] text-ink">
-                هل تريد إنهاء الصمت المؤقت؟
+                {tr('هل تريد إنهاء الصمت المؤقت؟', 'End the temporary silence?')}
               </span>
               <GlassButton
                 variant="danger" size="sm"
@@ -118,13 +121,13 @@ export function SanctuaryStrip({ d }: { d: DashboardController }) {
                   onCancelActiveSanctuaryEarly?.();
                 }}
               >
-                إنهاء الصمت
+                {tr('إنهاء الصمت', 'End silence')}
               </GlassButton>
               <GlassButton
                 variant="ghost" size="sm"
                 onClick={() => setConfirmCancelSanctuary(false)}
               >
-                تراجع
+                {tr('تراجع', 'Back')}
               </GlassButton>
             </div>
           )}

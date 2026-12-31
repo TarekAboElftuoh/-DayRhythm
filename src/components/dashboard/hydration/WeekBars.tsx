@@ -5,6 +5,7 @@ import { cupViewCount } from '../../../engines/hydration/hydrationDays';
 import type { HydrationDayLog } from '../../../types/dayrhythm';
 import { resolveCupVisualState } from './cupState';
 import { buildHydrationWeekSummary, type HydrationDayTone } from './hydrationLogModel';
+import { useTr } from '../../../engines/i18nLive';
 
 const TONE_BADGE: Record<HydrationDayTone, string> = {
   exceeded: 'border-[var(--dr-success)]/50 bg-[var(--dr-success)]/12 text-[var(--dr-success)]',
@@ -32,7 +33,9 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
   history,
   cupSizeMl = 250,
 }) => {
-  const summary = useMemo(() => buildHydrationWeekSummary(history), [history]);
+  const tr = useTr();
+  // `tr` changes with the language; the summary holds translated labels.
+  const summary = useMemo(() => buildHydrationWeekSummary(history), [history, tr]);
   const [open, setOpen] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string>('');
 
@@ -52,7 +55,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
   const selectedTargetMl = selected.targetCups * cupSizeMl;
 
   return (
-    <div className="pt-2.5 border-t border-[var(--border-subtle)]" dir="rtl">
+    <div className="pt-2.5 border-t border-[var(--border-subtle)]" dir={tr('rtl', 'ltr')}>
       <button
         type="button"
         aria-expanded={open}
@@ -62,12 +65,12 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
       >
         <span className="flex items-center gap-2 min-w-0">
           <CalendarDays className="w-4 h-4 shrink-0 text-[var(--dr-aqua)]" strokeWidth={1.75} aria-hidden="true" />
-          <span className="text-[13px] font-bold text-[var(--text-primary)] truncate">سجل الترطيب</span>
+          <span className="text-[13px] font-bold text-[var(--text-primary)] truncate">{tr('سجل الترطيب', 'Hydration log')}</span>
         </span>
 
         <span className="flex items-center gap-1.5 font-mono-tabular text-[11px] shrink-0">
           <span className="hidden sm:inline text-[var(--text-muted)]">
-            المتوسط <strong className="text-ink"><bdi dir="ltr">{summary.averageCups}</bdi></strong>
+            {tr('المتوسط', 'Average')} <strong className="text-ink"><bdi dir="ltr">{summary.averageCups}</bdi></strong>
           </span>
           <span className="hidden sm:inline text-[var(--text-muted)]" aria-hidden="true">·</span>
           <strong className={summary.metDays > 0 ? 'text-[var(--dr-success)]' : 'text-ink'}>
@@ -89,10 +92,10 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
 
       <FormSection show={open}>
             <div id="hydration-log-dropdown" className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] p-2.5 sm:p-3 space-y-3">
-              <ul className="grid grid-cols-7 sm:gap-1.5" aria-label="سجل الترطيب لآخر 7 أيام">
+              <ul className="grid grid-cols-7 sm:gap-1.5" aria-label={tr('سجل الترطيب لآخر 7 أيام', 'Hydration log, last 7 days')}>
                 {summary.days.map((day) => {
                   const isSelected = day.dateKey === selected.dateKey;
-                  const aria = `${day.shortLabelAr}: ${day.cupsLogged} من ${day.targetCups} كوب · ${day.statusAr}`;
+                  const aria = tr(`${day.shortLabelAr}: ${day.cupsLogged} من ${day.targetCups} كوب · ${day.statusAr}`, `${day.shortLabelAr}: ${day.cupsLogged} of ${day.targetCups} cups · ${day.statusAr}`);
                   return (
                     <li key={day.dateKey} className="min-w-0">
                       <button
@@ -144,7 +147,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
               <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2" aria-live="polite">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-bold text-[var(--text-primary)]">{selected.isToday ? 'اليوم' : selected.labelAr}</span>
+                    <span className="font-bold text-[var(--text-primary)]">{selected.isToday ? tr('اليوم', 'Today') : selected.labelAr}</span>
                     <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${TONE_BADGE[selected.tone]}`}>
                       {selected.statusAr}
                     </span>
@@ -153,10 +156,10 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                     <strong className={TONE_NUM[selected.tone]}>
                       <bdi dir="ltr">{selected.cupsLogged}/{selected.targetCups}</bdi>
                     </strong>
-                    <span>كوب</span>
+                    <span>{tr('كوب', 'cups')}</span>
                     <span>·</span>
                     <span>
-                      <bdi dir="ltr">{selectedMl}/{selectedTargetMl}</bdi> مل
+                      <bdi dir="ltr">{selectedMl}/{selectedTargetMl}</bdi> {tr('مل', 'ml')}
                     </span>
                     <span>·</span>
                     <strong className="text-ink">
@@ -165,7 +168,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="تفاصيل أكواب اليوم المحدد">
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label={tr('تفاصيل أكواب اليوم المحدد', 'Cups of the selected day')}>
                   {Array.from({ length: selectedTotalSlots }, (_, idx) => {
                     const state = resolveCupVisualState({
                       scheduled: [],
@@ -178,7 +181,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                     return (
                       <span
                         key={idx}
-                        title={`كوب ${idx + 1}`}
+                        title={tr(`كوب ${idx + 1}`, `Cup ${idx + 1}`)}
                         className={`inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-md border font-mono-tabular text-[11px] leading-none ${
                           state === 'logged'
                             ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-ink-on-wash)]'
