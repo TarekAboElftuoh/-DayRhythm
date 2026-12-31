@@ -11,7 +11,7 @@ import type { OnePlusDeviceSettings } from '../firebase/typesAndDefaults';
 import { DEFAULT_LOGO_ID, getLogoConceptById, SELECTED_LOGO_STORAGE_KEY } from '../components/logoRegistry';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { getSavedCloudApiUrl } from '../services/api/transport';
-import { CAPSULE_PREFS_STORAGE_KEY, STORAGE_KEY } from '../utils/appHelpers/storage';
+import { CAPSULE_PREFS_STORAGE_KEY, saveCoreStateSnapshot } from '../utils/appHelpers/storage';
 import { sanitizeLifeProfile } from './sanitizers';
 import { sendEntity } from '../services/spircClient';
 import { DEFAULT_VIBRATE_SOUND_FAMILIES, setVibrateSoundFamilies } from '../services/nativeBridgeTypes';
@@ -173,11 +173,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       const next = sanitizeDeviceSettings({ ...p.deviceSettingsRef.current, ...patch });
       p.deviceSettingsRef.current = next;
       p.setDeviceSettings(next);
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, deviceSettings: next }));
-      } catch { /* ignore */ }
+      saveCoreStateSnapshot({ deviceSettings: next });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
@@ -188,11 +184,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       const nextProfile = sanitizeLifeProfile({ ...p.lifeProfileRef.current, ...patch });
       p.lifeProfileRef.current = nextProfile;
       p.setLifeProfile(nextProfile);
-      try {
-        const currentRaw = localStorage.getItem(STORAGE_KEY);
-        const current = currentRaw ? JSON.parse(currentRaw) : {};
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, lifeProfile: nextProfile }));
-      } catch { /* ignore */ }
+      saveCoreStateSnapshot({ lifeProfile: nextProfile });
       setVibrateSoundFamilies(nextProfile.vibrateSoundFamilies ?? DEFAULT_VIBRATE_SOUND_FAMILIES);
       p.showToast('تم حفظ «الدستور الشخصي» ✓', 'success');
       void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
@@ -210,11 +202,7 @@ export function useUiAndProfileHandlers(p: UseUiAndProfileHandlersParams) {
       const nextProfile = sanitizeLifeProfile({ ...p.lifeProfileRef.current, weightKg: clamped });
       p.lifeProfileRef.current = nextProfile;
       p.setLifeProfile(nextProfile);
-      try {
-        const currentRaw = localStorage.getItem(STORAGE_KEY);
-        const current = currentRaw ? JSON.parse(currentRaw) : {};
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, lifeProfile: nextProfile }));
-      } catch { /* ignore */ }
+      saveCoreStateSnapshot({ lifeProfile: nextProfile });
       p.showToast(`⚖️ الوزن ${clamped} كجم — تم تحديث هدف الماء`);
       void p.pushFullCloudBackupImmediately(undefined, { lifeProfile: nextProfile });
       sendEntity('setting', 'lifeProfile', { value: nextProfile });
