@@ -33,15 +33,17 @@ export function useTabScroll(activeTab: ActiveTab): RefObject<HTMLDivElement | n
     const target = saved.current[activeTab] ?? 0;
     // Parts of the new tab mount one step later: scroll anchoring would add their height to the position on every trip.
     node.style.setProperty('overflow-anchor', 'none');
+    let placed = 0;
     const place = () => {
       scroller.scrollTop = target;
-      top.current = scroller.scrollTop;
+      placed = top.current = scroller.scrollTop;
       node.style.setProperty('--dr-tab-shift', `${top.current - from}px`);
     };
     place();
-    // Late parts can be what gives the page its full height: finish the restore before that frame is painted.
+    // Late parts can be what gives the page its full height: finish the restore before that frame is painted,
+    // unless something else has scrolled since.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
-      if (scroller.scrollTop < target && scroller.scrollTop === top.current) place();
+      if (scroller.scrollTop < target && scroller.scrollTop === placed) place();
     });
     observer?.observe(node);
     // Once faded out (160ms), a kept-mounted tab must not stretch the page from its shifted place.

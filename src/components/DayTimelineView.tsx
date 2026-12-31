@@ -58,7 +58,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   } = props;
   const [viewMode, setViewMode] = useTimelineViewMode(listOnly);
   const mode = listOnly ? 'list' : viewMode;
-  const bodyRef = useHeightEase<HTMLDivElement>(viewMode); // the card around it eases tab changes
+  const bodyRef = useHeightEase<HTMLDivElement>(viewMode); // grid <-> list only
   const [showBackgroundEvents, setShowBackgroundEvents] = useShowSystemEvents();
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);

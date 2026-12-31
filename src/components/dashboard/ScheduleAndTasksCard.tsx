@@ -43,7 +43,8 @@ interface Props {
 export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const { cardSurface, scheduleCardMode, setScheduleCardMode, timelineFilter } = d;
   const { canSplit, isSplit, panel, toggleSplit, finishClose } = split;
-  const paneRef = useHeightEase<HTMLDivElement>(isSplit ? `split-${timelineFilter}` : scheduleCardMode === 'tasks' ? 'tasks' : timelineFilter);
+  // Only the PC split eases. A tab change takes its new height at once: easing it left a dark gap and threw the cards below.
+  const paneRef = useHeightEase<HTMLDivElement>(isSplit ? 'split' : 'single');
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [undo, setUndo] = useState<DayTask | null>(null);
