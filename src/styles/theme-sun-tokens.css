@@ -16,6 +16,7 @@ html.theme-sun {
   --text-primary: #181A1F;
   --dr-veil: #181A1F;
   --text-muted: #4A5058;
+  --dr-ink-soft: var(--text-muted);
 
   --dr-aqua: #0B6E58;
   --accent-primary: #0B6E58;
