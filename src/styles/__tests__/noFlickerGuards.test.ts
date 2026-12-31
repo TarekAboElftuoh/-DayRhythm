@@ -79,6 +79,13 @@ describe('no-flicker guards: motion', () => {
     const panels = read('components/ui/modalMotion.ts').split('sheet: reduce')[1];
     expect(panels).toContain('transform: slide(');
     expect(panels).not.toContain('opacity');
+    // The dialog's own props: `opacity` belongs to the full-screen backdrop around it.
+    const twice = offenders(/<m\.div(?:(?!<m\.div)[\s\S])*?aria-modal="true"(?:(?!<m\.div)[\s\S])*?initial=\{\{[^}]*opacity: 0/, (f) => f.endsWith('.tsx'));
+    expect(twice).toEqual([]);
+  });
+
+  it('gives a tab its new height at once', () => {
+    expect(read('components/dashboard/ScheduleAndTasksCard.tsx')).toContain("(isSplit ? 'split' : 'single')");
   });
 
   it('measures the bottom-nav pill inside its fixed bar, not on the page', () => {

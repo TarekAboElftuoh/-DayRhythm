@@ -139,22 +139,63 @@ for (const screen of SCREENS) {
       expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(600);
     });
 
-    test('no switch or close goes darker than where it starts or lands', async ({ page }) => {
-      await gotoDashboard(page);
-      await settle(page);
+    /** Runs each step while filming it: no frame may be darker than both the start and the end of its step. */
+    const expectNoDip = async (page: Page, steps: [name: string, run: () => Promise<unknown>][]) => {
+      // The drifting card light only ever adds brightness, at random moments, so it would skew the start and end readings.
+      await page.addStyleTag({ content: '[data-sweep]::after, [data-ambient-sweep]::after { display: none !important; }' });
       const { cdp } = await watchLayers(page);
       const dips: Record<string, number> = {};
-      const measure = async (name: string, run: () => Promise<unknown>) => { dips[name] = darkestDip(await brightness(page, cdp, run)); };
+      for (const [name, run] of steps) dips[name] = darkestDip(await brightness(page, cdp, run));
+      for (const [name, dip] of Object.entries(dips)) expect(dip, `${name}: ${JSON.stringify(dips)}`).toBeGreaterThan(0.85);
+    };
 
-      await measure('assistant', () => openTab(page, /المساعد/));
-      await measure('today', () => openTab(page, /اليوم/));
+    test('no tab or sub-tab switch goes darker than where it starts or lands', async ({ page }) => {
+      await gotoDashboard(page);
+      await settle(page);
+      const subTab = (name: string) => page.getByRole('tab', { name, exact: true }).first();
+      const openSubTab = async (name: string) => {
+        await subTab(name).click();
+        await expect(subTab(name)).toHaveAttribute('aria-selected', 'true');
+      };
+      await expectNoDip(page, [
+        ['assistant', () => openTab(page, /المساعد/)],
+        ['today', () => openTab(page, /اليوم/)],
+      ]);
+      await subTab('المهام').evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 120));
+      await settle(page);
+      await expectNoDip(page, ['المهام', 'الجدول', 'المنتهي', 'اليوم', 'غدًا', 'اليوم'].map((name, i) => [`${i} ${name}`, () => openSubTab(name)]));
+    });
+
+    test('a sub-tab switch moves the cards below once, not through every frame', async ({ page }) => {
+      await gotoDashboard(page);
+      await settle(page);
+      const meds = page.getByRole('heading', { name: 'العلاجات' });
+      await meds.evaluate((el) => {
+        const w = window as Window & { __spots?: Set<number> };
+        const spots = (w.__spots = new Set<number>());
+        const step = () => { spots.add(Math.round(el.getBoundingClientRect().top + window.scrollY)); requestAnimationFrame(step); };
+        step();
+      });
+      await page.getByRole('tab', { name: 'المهام', exact: true }).first().click();
+      await settle(page);
+      const spots = await page.evaluate(() => [...(window as Window & { __spots?: Set<number> }).__spots!]);
+      expect(spots.length, spots.join(' ')).toBeGreaterThan(1);
+      expect(spots.length, spots.join(' ')).toBeLessThanOrEqual(3);
+    });
+
+    test('no sheet or drawer goes darker than where it starts or lands', async ({ page }) => {
+      await gotoDashboard(page);
       const add = page.getByRole('button', { name: 'أضف أول علاج' });
       await add.scrollIntoViewIfNeeded();
-      await add.click();
-      await expect(page.getByRole('dialog')).toBeVisible();
       await settle(page);
-      await measure('sheet close', () => page.keyboard.press('Escape'));
-      for (const [name, dip] of Object.entries(dips)) expect(dip, `${name}: ${JSON.stringify(dips)}`).toBeGreaterThan(0.85);
+      const dialog = page.getByRole('dialog').first();
+      const close = async () => { await page.keyboard.press('Escape'); await expect(dialog).toBeHidden(); };
+      await expectNoDip(page, [
+        ['sheet open', async () => { await add.click(); await expect(dialog).toBeVisible(); }],
+        ['sheet close', close],
+        ['settings open', async () => { await page.getByRole('button', { name: /الإعدادات/ }).first().click(); await expect(dialog).toBeVisible(); }],
+        ['settings close', close],
+      ]);
     });
   });
 }
