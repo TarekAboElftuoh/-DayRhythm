@@ -140,7 +140,7 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
     <div
       style={{ top: `${topPx}px`, height: '20px', ...columnStyle(slot) }}
       aria-label={`${item.title} (${rangeText})${item.med && item.subtitleAr ? ` · ${item.subtitleAr}` : ''}`}
-      className={`pointer-events-none select-none absolute @container ${tappable ? 'z-[31]' : 'z-10'} flex items-center rounded-full border border-dashed bg-well px-1 sm:px-2 ${
+      className={`pointer-events-none select-none absolute @container ${tappable ? 'z-[31]' : 'z-10'} flex items-center rounded-full border border-dashed bg-well px-2 ${
         isNow ? 'border-teal-300/40' : 'border-teal-800/70'
       }`}
     >

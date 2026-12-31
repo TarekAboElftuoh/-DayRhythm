@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { History, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Reveal } from '../ui/Reveal';
+import { SegmentPill } from '../ui/SegmentedTabs';
 import { haptic } from '../../services/hapticBridge';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
@@ -47,7 +48,7 @@ export const TasksHeader: React.FC<{
   return (
     <div className="@container space-y-2">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
-        <div role="tablist" aria-label="عرض المهام" className="col-span-2 grid min-w-0 grid-cols-4 rounded-xl border @min-[364px]:col-span-1 border-[var(--border-locked)] bg-[var(--bg-surface)] p-1">
+        <div role="tablist" aria-label="عرض المهام" className="col-span-2 grid min-w-0 grid-cols-4 rounded-xl border @min-[364px]:col-span-1 border-[var(--border-subtle)] sun:border-hairline bg-[var(--bg-surface)]">
           {TASK_VIEWS.map((view) => {
             const on = p.view === view;
             const count = quietCount(view);
@@ -57,13 +58,14 @@ export const TasksHeader: React.FC<{
                 type="button"
                 role="tab"
                 aria-selected={on}
-                onClick={() => { haptic('tick'); p.onView(view); }}
-                className={`dr-press flex min-h-[44px] min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg dr-phone-meta text-xs cursor-pointer transition-colors ${
-                  on ? 'border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 font-semibold text-[var(--dr-aqua)]' : 'border border-transparent font-medium text-[var(--text-muted)] hover:text-ink'
+                onClick={() => { if (!on) haptic('tick'); p.onView(view); }}
+                className={`dr-press relative flex min-h-[44px] min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-xl dr-phone-meta text-xs font-medium cursor-pointer transition-colors ${
+                  on ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink'
                 }`}
               >
-                {VIEW_LABEL[view]}
-                {count > 0 && <span className="font-mono-tabular dr-phone-meta text-[11px]"><bdi dir="ltr">{count}</bdi></span>}
+                {on && <SegmentPill layoutId="tasks-view-pill" layoutDependency={p.view} className="rounded-[10px]" />}
+                <span className="relative z-10">{VIEW_LABEL[view]}</span>
+                {count > 0 && <span className="relative z-10 font-mono-tabular dr-phone-meta text-[11px]"><bdi dir="ltr">{count}</bdi></span>}
               </button>
             );
           })}

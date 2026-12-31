@@ -15,7 +15,7 @@ interface Props {
 /** Today's list / grid switch. */
 export const TimelineViewModeToggle: React.FC<Props> = ({ viewMode, language, onChange, className = '' }) => (
   <div role="group" className={`inline-flex items-center h-11 rounded-xl bg-well dr-phone-meta text-[13px] font-medium shrink-0 ${className}`}>
-    {([['list', List, language === 'ar' ? 'القائمة' : 'Today List'], ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Edit in Grid']] as const).map(([viewKey, Icon, label]) => (
+    {([['list', List, language === 'ar' ? 'القائمة' : 'List'], ['grid', LayoutGrid, language === 'ar' ? 'الشبكة' : 'Grid']] as const).map(([viewKey, Icon, label]) => (
       <button
         key={viewKey} type="button" aria-pressed={viewMode === viewKey} onClick={() => { if (viewMode !== viewKey) haptic('tick'); onChange(viewKey); }}
         className={`dr-press relative inline-flex justify-center min-w-11 items-center gap-1 sm:gap-1.5 rounded-xl px-2 sm:px-3 py-1 min-h-11 whitespace-nowrap cursor-pointer transition-colors ${viewMode === viewKey ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink'}`}
