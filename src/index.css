@@ -63,7 +63,6 @@
     --text-primary: #ffffff;
     --text-muted: #94b8b2;
     --accent-primary: #7fffd4;
-    --accent-secondary: #2dd4bf;
     --status-success: #4ade80;
     --status-warning: #fbbf24;
     --status-danger: #fb7185;
@@ -79,9 +78,6 @@
     --color-zinc-800: #12201f;
     --color-zinc-900: #071110;
     --color-zinc-950: #020605;
-    /* Timeline block surfaces */
-    --dr-kind-bg: #060E0C;
-    --dr-kind-border: rgba(127, 255, 212, 0.30);
   }
 
   html {
