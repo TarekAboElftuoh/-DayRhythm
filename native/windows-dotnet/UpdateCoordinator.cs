@@ -13,6 +13,12 @@ namespace DayRhythm
     {
         private string _lastAttemptedNativeTag = "";
         private string _lastNotifiedUpdateTag;
+        private long[] _upcomingReminderMs = Array.Empty<long>();
+
+        // Called from the download thread: the installer closes this app, so no alert may be up or near.
+        private bool IsQuietForInstall() => (bool)Invoke(new Func<bool>(() => UpdateQuietWindow.IsQuiet(
+            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            _activeScreenAlert != null || _heldAlerts.Count > 0, _upcomingReminderMs)));
 
         private static bool HasSetupExeUrl(ReleaseUpdateInfo info)
         {
@@ -122,7 +128,7 @@ namespace DayRhythm
                 _lastAttemptedNativeTag = _pendingUpdate.Tag ?? "";
                 DispatchUpdateStatusToWebView("downloading", _pendingUpdate.Tag);
                 ShowTrayBalloon("جاري تنزيل التحديث...", $"جاري تحميل الإصدار {_pendingUpdate.Tag}.");
-                bool started = await _bgServices.DownloadAndLaunchUpdateAsync(_pendingUpdate);
+                bool started = await _bgServices.DownloadAndLaunchUpdateAsync(_pendingUpdate, IsQuietForInstall);
                 if (started)
                 {
                     _isQuitting = true;

@@ -58,6 +58,7 @@ namespace DayRhythm
                                 {
                                     RunOnUi(() =>
                                     {
+                                        _upcomingReminderMs = UpdateQuietWindow.Targets(payload); // gates self-update
                                         if (payload.phoneBatteryPct >= 0 && (!payload.phoneCharging || payload.phoneBatteryPct < payload.phoneChargeLimitPct - 2)
                                             && _activeScreenAlert?.Payload.category == "charge")
                                             _activeScreenAlert?.Close();
@@ -149,7 +150,6 @@ namespace DayRhythm
                     return false;
             }
         }
-
         internal static bool IsAppMessageSource(string source) =>
             Uri.TryCreate(source, UriKind.Absolute, out var uri) && uri.UserInfo.Length == 0 &&
             string.Equals(uri.GetLeftPart(UriPartial.Authority), VirtualAppOrigin, StringComparison.OrdinalIgnoreCase);

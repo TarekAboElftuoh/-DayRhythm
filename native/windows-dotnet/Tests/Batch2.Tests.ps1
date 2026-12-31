@@ -2,7 +2,8 @@ $ErrorActionPreference = 'Stop'
 $nativeDir = Split-Path -Parent $PSScriptRoot
 $sourceFiles = @(
     'AlertPresenceCoordinator.cs', 'NativeAlertPayload.cs', 'OtaReleaseStore.cs',
-    'SpircWebSocketService.cs', 'SpircAlertTransport.cs', 'SpircAlertFrames.cs', 'GitHubOtaUpdater.cs', 'UpdateSignatureVerifier.cs'
+    'SpircWebSocketService.cs', 'SpircAlertTransport.cs', 'SpircAlertFrames.cs', 'GitHubOtaUpdater.cs', 'UpdateSignatureVerifier.cs',
+    'UpdateQuietWindow.cs'
 )
 $imports = [System.Collections.Generic.HashSet[string]]::new()
 $sources = foreach ($file in $sourceFiles) {
@@ -35,6 +36,7 @@ namespace DayRhythm
             BackgroundServices.CheckOta();
             CheckSpircFrames();
             CheckReleaseSources();
+            CheckQuietWindow();
             return "Windows Batch 2: overdue queue, locked handoff, wakeup token swap, OTA validation, rollback, promotion, the installer guard and release sources passed.";
         }
 
@@ -45,6 +47,17 @@ namespace DayRhythm
                 Check(UpdateSignatureVerifier.IsTrustedReleaseAssetUrl("https://github.com/" + repo + asset, ".zip"), "Own release refused: " + repo);
             foreach (string repo in new[] { "test/repo-evil", "someone/-DayRhythm", "x/test/repo" })
                 Check(!UpdateSignatureVerifier.IsTrustedReleaseAssetUrl("https://github.com/" + repo + asset, ".zip"), "Foreign release accepted: " + repo);
+        }
+
+        private static void CheckQuietWindow()
+        {
+            const long now = 1800000000000L;
+            Check(!UpdateQuietWindow.IsQuiet(now, true, new long[0]), "Installed over an alert.");
+            Check(!UpdateQuietWindow.IsQuiet(now, false, new[] { now + UpdateQuietWindow.QuietMs }), "Installed just before an alert.");
+            Check(!UpdateQuietWindow.IsQuiet(now, false, new[] { now - 30000L }), "Installed on a just-due alert.");
+            Check(UpdateQuietWindow.IsQuiet(now, false, new[] { 0L, now - 300000L, now + UpdateQuietWindow.QuietMs + 1 }), "Quiet time refused.");
+            var state = new CapsuleStatePayload { targetEpochMs = 1, secondaryTargetEpochMs = 2, upcomingQueue = new[] { new CapsuleQueueItem { targetEpochMs = 3 } } };
+            Check(UpdateQuietWindow.Targets(state).Length == 3, "A reminder target was ignored.");
         }
 
         internal static void Assert(bool condition, string message) => Check(condition, message);
@@ -69,6 +82,14 @@ namespace DayRhythm
             Check(Hex(SpircAlertFrames.EncodeFrame(0, "", "c", "", 0, Array.Empty<byte>())) == "080118052a0163",
                 "Zero and empty fields must stay off the wire.");
         }
+    }
+
+    internal sealed class CapsuleQueueItem { public long targetEpochMs { get; set; } }
+    internal sealed class CapsuleStatePayload
+    {
+        public long targetEpochMs { get; set; }
+        public long secondaryTargetEpochMs { get; set; }
+        public CapsuleQueueItem[] upcomingQueue { get; set; }
     }
 
     internal sealed partial class MainForm

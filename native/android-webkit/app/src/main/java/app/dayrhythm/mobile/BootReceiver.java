@@ -33,11 +33,12 @@ public class BootReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 if (lockedBoot || !DirectBootAlarms.isUnlocked(appContext)) {
-                    DirectBootAlarms.restore(appContext);
+                    DirectBootAlarms.restore(appContext, isTimeOrZoneChange ? StaleAlarmCleaner.DELIVERY_GRACE_MS : 0L);
                     return;
                 }
                 try {
-                    ExactAlarmScheduler.restore(appContext, Intent.ACTION_TIMEZONE_CHANGED.equals(action));
+                    ExactAlarmScheduler.restoreAfterGap(appContext, Intent.ACTION_TIMEZONE_CHANGED.equals(action),
+                            isBootOrUpgrade ? 0L : StaleAlarmCleaner.DELIVERY_GRACE_MS);
                 } catch (RuntimeException failure) {
                     Log.w("DayRhythmBoot", "Could not restore unlocked alarms", failure);
                 }

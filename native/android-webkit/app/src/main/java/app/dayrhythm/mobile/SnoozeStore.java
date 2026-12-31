@@ -17,7 +17,7 @@ import java.util.function.Predicate;
  * refresh never cancels it; each alert has its own timer, so a second alert never drops the first one's repeat.
  */
 final class SnoozeStore {
-    private static final String PREFS = "dayrhythm_snoozes";
+    static final String PREFS = "dayrhythm_snoozes";
     private static final int CODE_BASE = 600_000;
     static final String TIMEOUT = "app.dayrhythm.mobile.UNATTENDED";
     private static final Map<Integer, PendingIntent> TIMERS = new HashMap<>();
@@ -182,8 +182,8 @@ final class SnoozeStore {
             try {
                 JSONObject o = new JSONObject(String.valueOf(e.getValue()));
                 int code = Integer.parseInt(e.getKey());
-                if (o.optLong("at") <= now) {
-                    fired(context, code);
+                if (o.optLong("at") <= now) { // one just due may still be on its way to ring
+                    if (o.optLong("at") <= now - StaleAlarmCleaner.DELIVERY_GRACE_MS) fired(context, code);
                     continue;
                 }
                 ReminderAlarmReceiver.scheduleSingleExactAlarm(

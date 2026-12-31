@@ -135,6 +135,7 @@ public class ReminderAlarmReceiver extends BroadcastReceiver {
                         : StaleAlarmCleaner.isCurrentFire(context, notifId, alarmId, at)) {
                     AlarmFirePipeline.onFire(context, notifId, alarmId, kind, title, body, medId, doseTime,
                             snoozeMin, fusionJson, identity);
+                    SyncServiceIntents.startFromExactAlarm(context);
                 }
                 // After the ring, so a slow renewal never delays it.
                 ExactAlarmScheduler.renewMedications(context);

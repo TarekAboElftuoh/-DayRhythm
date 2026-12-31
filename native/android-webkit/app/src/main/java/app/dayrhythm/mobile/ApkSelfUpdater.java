@@ -43,6 +43,7 @@ final class ApkSelfUpdater {
     private static volatile boolean running = false;
     private static volatile int lastPercent = 0;
     private static volatile boolean awaitingPermission = false;
+    private static volatile boolean deferred = false; // verified, waiting for a quiet moment
 
     private ApkSelfUpdater() {
     }
@@ -63,6 +64,10 @@ final class ApkSelfUpdater {
         return awaitingPermission;
     }
 
+    static boolean isDeferred() {
+        return deferred;
+    }
+
     private static boolean canInstall(Context context) {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.O
                 || context.getPackageManager().canRequestPackageInstalls();
@@ -73,10 +78,15 @@ final class ApkSelfUpdater {
                 Uri.parse("package:" + context.getPackageName())));
     }
 
-    /** Commits the already verified APK once the permission is granted; false while it cannot. */
+    /** Commits the verified APK once permitted and quiet; false only while it has no permission or nothing to do. */
     static boolean installPending(Context context) {
-        if (running || !awaitingPermission || !canInstall(context)) return false;
+        if (running || !(awaitingPermission || deferred) || !canInstall(context)) return false;
         awaitingPermission = false;
+        deferred = !UpdateGate.quiet(context.getApplicationContext());
+        if (deferred) {
+            notifyDone(true, null);
+            return true;
+        }
         running = true;
         final Context app = context.getApplicationContext();
         EXEC.execute(() -> {
@@ -97,6 +107,7 @@ final class ApkSelfUpdater {
         running = true;
         lastPercent = 0;
         awaitingPermission = false;
+        deferred = false;
         final Context app = context.getApplicationContext();
         EXEC.execute(() -> {
             File apk = new File(app.getCacheDir(), "update.apk");
@@ -115,8 +126,9 @@ final class ApkSelfUpdater {
                     }
                 }
                 if (error == null) {
-                    if (canInstall(app)) commit(app, apk);
-                    else awaitingPermission = true;
+                    if (!canInstall(app)) awaitingPermission = true;
+                    else if (UpdateGate.quiet(app)) commit(app, apk);
+                    else deferred = true;
                 }
             } catch (Exception e) {
                 error = "تعذر تنزيل التحديث — حاول مرة أخرى";

@@ -41,6 +41,11 @@ final class SyncServiceIntents {
         }
     }
 
+    /** An exact alarm may start the service from the background, so the ring is not in a freezable process. */
+    static void startFromExactAlarm(Context context) {
+        if (!DayRhythmSyncService.isRunning()) start(context, new Intent(context, DayRhythmSyncService.class), true);
+    }
+
     static void restoreFromBroadcast(Context context, String action) {
         boolean exempt = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
                 || Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)

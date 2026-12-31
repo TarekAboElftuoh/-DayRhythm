@@ -48,7 +48,13 @@ final class ExactAlarmScheduler {
     }
 
     private static synchronized void restoreOnOpenIfNeeded(Context app) {
-        if (!restoredThisProcess) restore(app, false);
+        if (!restoredThisProcess) restoreAfterGap(app, false, StaleAlarmCleaner.DELIVERY_GRACE_MS);
+    }
+
+    /** Boot, app replaced, clock change or reopen: tell about doses nothing rang, then re-arm. */
+    static synchronized void restoreAfterGap(Context context, boolean zoneChanged, long graceMs) {
+        if (!zoneChanged && context != null) MissedDoses.report(context, graceMs); // a zone change moves no instant
+        restore(context, zoneChanged);
     }
 
     static synchronized void restore(Context context, boolean zoneChanged) {

@@ -174,7 +174,7 @@ namespace DayRhythm
             return sb.Length > 0 ? sb.ToString() : "rel";
         }
 
-        public async Task<bool> DownloadAndLaunchUpdateAsync(ReleaseUpdateInfo info)
+        public async Task<bool> DownloadAndLaunchUpdateAsync(ReleaseUpdateInfo info, Func<bool> quiet = null)
         {
             if (info?.RequiresNativeUpdate != true || !UpdateSignatureVerifier.IsTrustedReleaseAssetUrl(info.DownloadUrl, ".exe")) return false;
             var token = ShutdownToken;
@@ -196,6 +196,7 @@ namespace DayRhythm
                 await DownloadFileAsync(info.DownloadUrl, targetFile, TimeSpan.FromMinutes(5), "DayRhythm-Windows/" + AppConfig.GetVersionString(), token).ConfigureAwait(false);
                 using var readLock = File.Open(targetFile, FileMode.Open, FileAccess.Read, FileShare.Read);
                 if (!UpdateSignatureVerifier.VerifyFileSha256(targetFile, expectedSha256)) return false;
+                while (quiet?.Invoke() == false) await Task.Delay(TimeSpan.FromMinutes(1), token).ConfigureAwait(false);
                 lock (_recoveryLock)
                 {
                     if (_disposed || token.IsCancellationRequested) return false;

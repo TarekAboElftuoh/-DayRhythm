@@ -19,7 +19,7 @@ import java.util.function.Predicate;
 
 /** Cancels scheduled fire alarms that no longer belong to the schedule. */
 final class StaleAlarmCleaner {
-    private static final long DELIVERY_GRACE_MS = 90_000L;
+    static final long DELIVERY_GRACE_MS = 90_000L;
 
     private StaleAlarmCleaner() {
     }

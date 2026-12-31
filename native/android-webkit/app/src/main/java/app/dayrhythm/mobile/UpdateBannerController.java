@@ -74,7 +74,7 @@ final class UpdateBannerController {
         ApkSelfUpdater.setListener(new ApkSelfUpdater.Listener() {
             @Override public void onProgress(int percent) { showApkProgress(percent); }
             @Override public void onFinished(boolean ok, String message) {
-                if (ok && ApkSelfUpdater.isAwaitingPermission()) {
+                if (ok && (ApkSelfUpdater.isAwaitingPermission() || ApkSelfUpdater.isDeferred())) {
                     showUpdateBanner(pendingUpdateTag, pendingUpdateUrl, "");
                 } else if (ok) {
                     if (updateBarText != null) updateBarText.setText("جاري تثبيت التحديث...");
@@ -186,6 +186,7 @@ final class UpdateBannerController {
         if (updateBarText != null) {
             updateBarText.setText(ApkSelfUpdater.isAwaitingPermission()
                     ? "التحديث جاهز — اضغط «تثبيت» واسمح بتثبيت التطبيقات"
+                    : ApkSelfUpdater.isDeferred() ? "التحديث جاهز — سيُثبَّت بعد انتهاء التنبيه القريب"
                     : !pendingOtaZipUrl.isEmpty()
                     ? "🚀 تحديث فوري جاهز (" + pendingUpdateTag + ") — بدون APK"
                     : "🚀 يتوفر إصدار جديد لإيقاع اليوم (" + pendingUpdateTag + ")");
@@ -227,7 +228,7 @@ final class UpdateBannerController {
     }
 
     private void startApkFallbackDownload() {
-        if (ApkSelfUpdater.isAwaitingPermission()) {
+        if (ApkSelfUpdater.isAwaitingPermission() || ApkSelfUpdater.isDeferred()) {
             if (!ApkSelfUpdater.installPending(activity)) ApkSelfUpdater.openPermissionSettings(activity);
             return;
         }

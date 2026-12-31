@@ -81,13 +81,15 @@ final class DirectBootAlarms {
         }
     }
 
-    static void restore(Context context) {
+    static void restore(Context context, long graceMs) {
         synchronized (ExactAlarmScheduler.class) {
             if (isUnlocked(context)) return; // BOOT_COMPLETED uses the full cache once unlocked.
             Context device = deviceContext(context);
             if (device == null) return;
             long now = System.currentTimeMillis();
-            JSONArray slots = LockedDoseRenewal.extend(device, readSlots(prefs(device)), now);
+            JSONArray stored = readSlots(prefs(device));
+            MissedDoses.locked(device, stored, graceMs);
+            JSONArray slots = LockedDoseRenewal.extend(device, stored, now);
             prefs(device).edit().putString(SCHEDULE, slots.toString()).commit();
             for (int i = 0; i < slots.length(); i++) {
                 JSONObject slot = slots.optJSONObject(i);
@@ -144,7 +146,7 @@ final class DirectBootAlarms {
                     if (!alreadyFired(device, kind, slot.optString("occurrenceKey"), id)) {
                         deliver(device, code, id, kind, slot.optString("audio", "{}"));
                     }
-                }, () -> restore(device));
+                }, () -> restore(device, StaleAlarmCleaner.DELIVERY_GRACE_MS));
                 return;
             }
         } catch (RuntimeException failure) {
@@ -167,7 +169,7 @@ final class DirectBootAlarms {
         long now = System.currentTimeMillis();
         SharedPreferences.Editor edit = store.edit();
         for (var entry : store.getAll().entrySet()) {
-            if (entry.getKey().startsWith("fired:") && entry.getValue() instanceof Long at
+            if ((entry.getKey().startsWith("fired:") || entry.getKey().startsWith("missed")) && entry.getValue() instanceof Long at
                     && now - at > 3 * 86_400_000L) edit.remove(entry.getKey());
         }
         boolean duplicate = false;

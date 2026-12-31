@@ -10,7 +10,7 @@ import org.json.JSONObject;
 /** One phase deadline, independent of schedule batches. Mutations hold the scheduler lock. */
 final class FocusAlarm {
     static final int CODE = 49950;
-    private static final String AT = "focus_deadline";
+    static final String AT = "focus_deadline";
     private static final String SESSION = "focus_session";
     private static final String TITLE = "focus_title";
     private static final String BODY = "focus_body";
