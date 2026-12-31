@@ -99,7 +99,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
       await onCommitHabitMove(item.habit, next.scope, { startMin, durationMin, mode, ...(next.restore && { restore: next.restore }), suggestedAnchor: next.anchorOverride ?? mapMinutesToHabitAnchor(startMin, prayers, plan) });
     } else if ((item.kind === 'task' || item.kind === 'event') && onCommitItemMove) {
       await onCommitItemMove(
-        { kind: item.kind, title: item.title, durationMin, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId },
+        { kind: item.kind, title: item.title, durationMin, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId, ...(next.restore && item.prayerAnchor && { prayerAnchor: item.prayerAnchor }) },
         { startMin, time24: formatMinutes24h(startMin) }
       );
     }

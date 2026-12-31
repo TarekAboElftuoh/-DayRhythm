@@ -60,7 +60,6 @@ export function useTimelineMoves({
   // Keyed by date, so editing one day never shifts the same block on another.
   const keyOf = (id: string) => localMoveKey(targetDate, id);
 
-  // A delayed acknowledgement may only clear the values written for that request.
   const clearAutoPlacedFor = (blockIds: string[], starts?: Record<string, number>, durations?: Record<string, number>) => {
     const drop = (expected?: Record<string, number>) => (prev: Record<string, number>) => {
       const keys = blockIds.map(keyOf).filter((key) => key in prev && (!expected || expected[key] === prev[key]));
@@ -150,11 +149,12 @@ export function useTimelineMoves({
   };
 
   const handleCommitTimelineItemMove = async (
-    item: { kind: 'task' | 'event'; title: string; durationMin: number; scheduleBlock?: ScheduleBlock; dayTaskId?: string },
+    item: Pick<DayTimelinePlacedItem, 'title' | 'durationMin' | 'scheduleBlock' | 'dayTaskId' | 'prayerAnchor'> & { kind: 'task' | 'event' },
     slot: { startMin: number; time24: string }
   ) => {
     if (item.dayTaskId) {
-      onPatchDayTask?.(item.dayTaskId, dayTaskMovePatch(targetDate, getDayTaskDurationMin?.(item.dayTaskId), item.durationMin, slot.time24));
+      const patch = dayTaskMovePatch(targetDate, getDayTaskDurationMin?.(item.dayTaskId), item.durationMin, slot.time24);
+      onPatchDayTask?.(item.dayTaskId, item.prayerAnchor ? { ...patch, prayerAnchor: item.prayerAnchor } : patch);
       return;
     }
     const block = item.scheduleBlock;

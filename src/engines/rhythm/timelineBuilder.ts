@@ -15,7 +15,7 @@ import { placeTimelineHabits } from './timelineHabits';
 import { flexibleAddedToday, trimWindowsBefore } from './habitAddedToday';
 import { classifyScientificTaskEnergy, isSystemBlockId, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
-import { DRAWN_EVENT_MIN } from './eventOnDate';
+import { DRAWN_EVENT_MIN, isDayLong } from './eventOnDate';
 import { getEventOverlap } from './eventOverlapPrefs';
 
 const MIN_DURATION_MIN = 5;
@@ -53,12 +53,14 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   const unplacedBlocks: DayTimelineUnplacedItem[] = [];
   const validFixedBlocks: ScheduleBlock[] = [];
   const deepWorkRanges: Array<[number, number]> = [];
-  const blockEventKeys = new Set(blocks.filter((b) => b.googleEventId).map((b) => eventKey(b.googleEventId, b.googleCalendarId)));
+  // Events whose block holds their real time, wherever it is now.
+  const blockEventKeys = new Set<string>();
 
   // 1. Evaluate movable ScheduleBlocks, retaining a running event that overlaps a prayer guard.
   for (const blk of blocks) {
     if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || (blk.isAnchor && !isStandaloneMosqueEvent(blk, prayers))) continue;
     if (isFastingWakeDuplicate(blk, plan)) continue;
+    if (blk.googleEventId && !isDayLong(blk)) blockEventKeys.add(eventKey(blk.googleEventId, blk.googleCalendarId));
     // System items are non-blocking: they never collide, never split free windows, never get unplaced.
     const isSystem = isSystemBlockId(blk.id);
     const dur = isSystem ? Math.max(0, Math.round(blk.durationMin ?? 30)) : Math.max(MIN_DURATION_MIN, Math.round(blk.durationMin || DRAWN_EVENT_MIN));
@@ -114,7 +116,9 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   }
 
   // 2. Compute clean freeWindows excluding locked blocks & valid fixed events
-  const freeWindows = computeFreeWindows({
+  // Lists and day capacity keep the old threshold; only the search below sees shorter gaps.
+  const shownGapMin = habits.reduce((min, h) => (h.status === 'active' && !h.reminderOnly ? Math.min(min, clampHabitDuration(h.durationMin || 30)) : min), 15);
+  const allWindows = computeFreeWindows({
     prayers,
     plan,
     profile,
@@ -124,10 +128,11 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     todayIso,
     timeZone,
     // A shorter habit or task must still see the short gaps it fits in.
-    minGapMinutes: Math.min(15, ...habits.filter((h) => h.status === 'active' && !h.reminderOnly).map((h) => clampHabitDuration(h.durationMin || 30)),
+    minGapMinutes: Math.min(shownGapMin,
       ...[...(input.dayTasks ?? []), ...(input.untimedDayTasks ?? [])].map((t) => Math.max(POINT_TASK_SPAN_MIN, t.durationMin ?? 0))),
   });
-  const remaining: FreeWindow[] = freeWindows.map((w) => ({ ...w }));
+  const freeWindows = allWindows.filter((w) => w.durationMin >= shownGapMin);
+  const remaining: FreeWindow[] = allWindows.map((w) => ({ ...w }));
 
   // 3. DayTasks before habits: timed ones claim their time, untimed and blocked ones go to the tray.
   placeDayTasks({

@@ -48,6 +48,8 @@ export interface DayTaskSchedulePatch {
   scheduledTime?: string;
   durationMin?: number;
   rolledOver?: undefined;
+  /** Only undo sets it: the prayer link the move took away. */
+  prayerAnchor?: PrayerAnchor;
 }
 
 export interface AnchorLike {

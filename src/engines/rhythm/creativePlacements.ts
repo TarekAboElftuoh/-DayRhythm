@@ -90,7 +90,9 @@ export function computeCreativePlacements(
         doneToday: activity.loggedDates.includes(todayIso),
       };
     });
-  const open = rows.filter((r) => !r.doneToday && r.sessionsInPeriod < r.goalInPeriod);
-  const slots = planSlots(new Map(open.map((r) => [r.activity.id, Math.max(15, r.activity.sessionMinutes)])), freeSlots, nowMin);
-  return rows.map((row) => ({ ...row, suggestedSlot: slots.get(row.activity.id) ?? null }));
+  const isOpen = (r: (typeof rows)[number]) => !r.doneToday && r.sessionsInPeriod < r.goalInPeriod;
+  // One done today keeps its place in the plan, so finishing it never pulls the next one forward.
+  const planned = rows.filter((r) => r.doneToday || isOpen(r));
+  const slots = planSlots(new Map(planned.map((r) => [r.activity.id, Math.max(15, r.activity.sessionMinutes)])), freeSlots, nowMin);
+  return rows.map((row) => ({ ...row, suggestedSlot: (isOpen(row) && slots.get(row.activity.id)) || null }));
 }

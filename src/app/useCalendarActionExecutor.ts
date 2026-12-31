@@ -82,7 +82,7 @@ export function useCalendarActionExecutor(p: UseCalendarActionExecutorParams) {
         let durationMinutes = 0;
         if (existingEv?.start && existingEv?.end && !existingEv.isAllDay) {
           const diff = Math.round((new Date(existingEv.end).getTime() - new Date(existingEv.start).getTime()) / 60_000);
-          durationMinutes = diff <= 1 ? 0 : Math.min(720, Math.max(0, diff));
+          durationMinutes = diff <= 1 ? 0 : diff;
         }
         const h24 = startInfo ? Math.floor(startInfo.minutesSinceMidnight / 60) : 9;
         const m24 = startInfo ? startInfo.minutesSinceMidnight % 60 : 0;

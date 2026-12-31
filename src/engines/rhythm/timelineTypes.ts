@@ -8,6 +8,7 @@ import {
   SeasonalSleepPhase, SeasonalSleepPlan, TodayCalendarMeta, TomorrowAlertInfo, WeatherHydrationInfo,
 } from '../../types/dayrhythm';
 
+import type { PrayerAnchor } from '../../types/rhythm/waveOne';
 import type { TimedDayTask, UntimedDayTask } from './dayTaskTimeline';
 
 export type ScientificEnergyCategory = 'deep_focus' | 'exercise' | 'light';
@@ -87,6 +88,8 @@ export interface DayTimelinePlacedItem {
   dayTaskId?: string;
   allowOverlap?: boolean;
   taskClash?: boolean;
+  /** Live prayer link of a DayTask, so an undone move can put it back. */
+  prayerAnchor?: PrayerAnchor;
   systemTask?: true;
 }
 

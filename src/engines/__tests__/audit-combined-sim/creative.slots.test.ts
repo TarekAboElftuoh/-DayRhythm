@@ -48,6 +48,15 @@ describe('creative activity slots through a day', () => {
     expect(at(626)).toEqual([635, 690]);
   });
 
+  it('finishing one leaves the others where they are', () => {
+    const slots = free([540, 900]);
+    const at = (done: string[]) => computeCreativePlacements(
+      [activity('a', 45, done.includes('a') ? { loggedDates: [ISO] } : {}), activity('b', 60)], slots, ISO, 590,
+    ).map((p) => p.suggestedSlot?.startMin);
+    expect(at([])).toEqual([665, 595]);
+    expect(at(['a'])).toEqual([undefined, 595]);
+  });
+
   it('holds for 60 random days with several activities', () => {
     const rnd = seeded(41);
     for (let day = 0; day < 60; day++) {

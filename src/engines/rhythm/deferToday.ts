@@ -68,7 +68,11 @@ export function todayOnlyTaskPatch(task: DayTask, changes: DayTaskSchedulePatch,
 export function gridTaskPatch(task: DayTask | undefined, changes: DayTaskSchedulePatch): Partial<DayTask> {
   const date = changes.scheduledDate ?? task?.scheduledDate;
   // Moving to another day keeps the link: it finds that day's prayer.
-  if (!task?.prayerAnchor || !date || date !== task.scheduledDate) return changes;
+  // Undo carries the link itself.
+  if (changes.prayerAnchor) return { ...changes, deferredFrom: undefined };
+  // A repeating task moved before still remembers its link: every further move must hand that memory on.
+  const linked = task?.prayerAnchor || task?.deferredFrom?.prayerAnchor;
+  if (!task || !linked || !date || date !== task.scheduledDate) return changes;
   return todayOnlyTaskPatch(task, { ...changes, scheduledDate: date }, date);
 }
 
