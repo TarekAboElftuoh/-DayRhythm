@@ -37,17 +37,17 @@ export interface KindSurface {
 // Sun aliases the two aqua tokens, so habits are told apart there by intensity.
 export const KIND_SURFACE: Record<Kind, KindSurface> = {
   event: {
-    bgClass: 'bg-[color-mix(in_srgb,var(--dr-aqua)_14%,var(--dr-well))]',
+    bgClass: 'dr-fill-event',
     borderClass: 'border-[var(--dr-aqua)]/40',
     bar: { className: 'text-[var(--dr-aqua)] bg-current' },
   },
   habit: {
-    bgClass: 'bg-[color-mix(in_srgb,var(--dr-aqua-secondary)_10%,var(--dr-well))] sun:bg-[color-mix(in_srgb,var(--dr-aqua)_6%,var(--dr-well))]',
+    bgClass: 'dr-fill-habit',
     borderClass: 'border-[var(--dr-aqua-secondary)]/30',
-    bar: { className: 'text-[var(--dr-aqua)]', style: { backgroundImage: 'repeating-linear-gradient(to bottom, currentColor 0 4px, transparent 4px 7px)' } },
+    bar: { className: 'text-[var(--dr-aqua)] bg-current' },
   },
   task: {
-    bgClass: 'bg-[color-mix(in_srgb,var(--text-primary)_7%,var(--dr-well))]',
+    bgClass: 'dr-fill-task',
     borderClass: 'border-ink/20',
   },
 };

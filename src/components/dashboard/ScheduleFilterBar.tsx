@@ -83,7 +83,7 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
           })}
         </div>
         {/* «المنتهي» has no view tools: no empty row. */}
-        <div className={`h-11 items-center gap-2 ${timelineFilter === 'done' && deletedBlocks.length === 0 ? 'hidden' : 'flex'}`}>
+        <div className={`h-11 max-[379px]:h-auto! items-center gap-2 ${timelineFilter === 'done' && deletedBlocks.length === 0 ? 'hidden' : 'flex'}`}>
           <ScheduleToolbarSlot setTarget={setTarget} />
           {deletedBlocks.length > 0 && (
             <GlassButton variant="pill" size="icon" aria-label={`المحذوفات (${deletedBlocks.length})`} title="المحذوفات" aria-expanded={showTrash} onClick={() => setShowTrash((v) => !v)} className="relative size-11 shrink-0 overflow-visible rounded-xl!">

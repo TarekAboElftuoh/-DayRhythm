@@ -9,6 +9,7 @@ import { JumpToNowChip } from './JumpToNowChip';
 import { CollapseGridChip } from './CollapseGridChip';
 import { createDayYMapper, SLEEP_CAP_PX } from './dayYMapper';
 import { OverlapSeams } from './OverlapSeam';
+import { PuzzleMore } from './PuzzleMore';
 import { ReminderPins } from './ReminderPin';
 import { useTimeGridCommit, type TimeGridProps } from './useTimeGridCommit';
 import {
@@ -91,12 +92,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
 
   const {
     gridHeightPx, clampedNow, nowTopPx, lockedSlices, activeSlices,
-    pooledBackgroundSlices, columnSlots, dockedSystemsByKey, activeTicks, gapSlices, gapSystemCounts, reminderGroups,
+    cardPieces, systemCards, more, hidden, reserve, columnSlots, dockedSystemsByKey, activeTicks, gapSlices, gapSystemCounts, reminderGroups,
   } = useTimeGridSlices({
     model, hardLockedBlocks, structure, yMap, nowMinutes: futureDay ? null : nowMinutes, showBackgroundEvents, optimisticOverrides, focusRange, ticksVisible,
   });
 
-  useTimeGridFlip(gridColumnRef, Boolean(dragState), [yMap, gapSlices, lockedSlices, activeSlices, pooledBackgroundSlices]);
+  useTimeGridFlip(gridColumnRef, Boolean(dragState), [yMap, gapSlices, lockedSlices, activeSlices, systemCards]);
 
   const { nowOutOfView, nowDirection, scrollToNow } = useNowVisibility(nowSentinelRef, nowTopPx);
 
@@ -168,7 +169,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
                 nowMin={isCurrent ? clampedNow : undefined}
                 // 20px = the system pill height; the label starts below the now line and any pill on it.
-                labelOffsetPx={freeLabelOffset(isCurrent ? nowTopPx - slice.topPx + 8 : 0, pooledBackgroundSlices.map((b) => b.topPx - slice.topPx), 20, slice.heightPx < STACKED_CONTENT_PX ? 20 : STACKED_CONTENT_PX)}
+                labelOffsetPx={freeLabelOffset(isCurrent ? nowTopPx - slice.topPx + 8 : 0, systemCards.map((b) => b.slice.topPx - slice.topPx), 20, slice.heightPx < STACKED_CONTENT_PX ? 20 : STACKED_CONTENT_PX)}
               />
             );
           })}
@@ -180,12 +181,12 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language}
                 dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={selectFocusedGap}
                 nowMin={isFocusCurrent ? clampedNow : undefined}
-                labelOffsetPx={freeLabelOffset(isFocusCurrent ? nowTopPx - focusTopPx + 8 : 0, pooledBackgroundSlices.map((b) => b.topPx - focusTopPx), 20, STACKED_CONTENT_PX)}
+                labelOffsetPx={freeLabelOffset(isFocusCurrent ? nowTopPx - focusTopPx + 8 : 0, systemCards.map((b) => b.slice.topPx - focusTopPx), 20, STACKED_CONTENT_PX)}
               />
             );
           })()}
-          {pooledBackgroundSlices.map((slice) => (
-            <TimeBlockCard key={slice.key} variant="background" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
+          {systemCards.map(({ slice, slot, piece }) => (
+            <TimeBlockCard key={slice.key} variant="background" slot={slot} piece={piece} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} />
           ))}
           {lockedSlices.map((slice) => (
             <TimeBlockCard
@@ -195,10 +196,10 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
               isBlockedFlash={Boolean(flashInterval && slice.startMin < flashInterval.end && flashInterval.start < slice.endMin)}
             />
           ))}
-          {activeSlices.map((slice) => (
+          {activeSlices.map((slice) => hidden.has(slice.key) ? null : (
             <div key={slice.key} className="contents" data-timeline-item-id={slice.data.id} onFocusCapture={() => onFocusItem?.(slice.data.id)}>
               <TimeBlockCard
-                variant="active" slot={columnSlots.get(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language}
+                variant="active" slot={columnSlots.get(slice.key)} piece={cardPieces.get(slice.key)} reserve={reserve.has(slice.key)} item={slice.data} topPx={slice.topPx} heightPx={slice.heightPx} language={language}
                 isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
                 nowOffsetPx={clampedNow >= slice.startMin && clampedNow < slice.endMin ? nowTopPx - slice.topPx : undefined}
                 isDragging={Boolean(dragState?.hasMoved && dragState.item.id === slice.data.id)}
@@ -210,6 +211,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             </div>
           ))}
 
+          <PuzzleMore groups={more} language={language} onSelect={futureDay && !onSelectActiveItem ? undefined : handleSelectActive} />
           <OverlapSeams slices={activeSlices} slots={columnSlots} yMap={yMap} draggingId={dragState?.hasMoved ? dragState.item.id : undefined} />
           <ReminderPins
             groups={reminderGroups} slices={activeSlices} yMap={yMap} language={language} draggingId={dragState?.hasMoved ? dragState.item.id : undefined}

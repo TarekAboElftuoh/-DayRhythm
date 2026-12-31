@@ -83,7 +83,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
   const hitArea = heightPx < 44 ? "before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:h-[44px] before:content-['']" : 'overflow-hidden';
   const className = `${hitArea} dr-press absolute inset-x-1 z-10 flex justify-between gap-2 border bg-well px-3 text-start text-[var(--text-muted)] transition-colors motion-reduce:transition-none active:text-[var(--dr-aqua)] active:border-[var(--dr-aqua)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current cursor-pointer ${
     stacked ? 'items-start rounded-2xl' : 'items-start rounded-lg'
-  } ${expanded ? 'border-solid border-[var(--text-muted)]/50' : 'border-dashed border-hairline'}`;
+  } ${expanded ? 'border-solid border-[var(--text-muted)]/50' : 'border-transparent'}`;
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!onSelectGap) return;
@@ -111,6 +111,9 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
           <span style={{ top: offsetPx + 28 }} className="absolute end-3 truncate font-mono-tabular font-digits dr-phone-micro dr-grid-time text-[11px] leading-4 text-[var(--text-muted)]"><TimeRange from={formatMinutes12h(displayStartMin, language)} to={formatMinutes12h(gap.endMin, language)} /></span>
         )}
       </span>
+      {!stacked && !expanded && labelFits && (
+        <span aria-hidden="true" style={{ marginTop: `${offsetPx + 9}px` }} className="pointer-events-none flex-1 border-t border-dashed border-hairline" />
+      )}
       <span
         style={offsetPx ? { marginTop: `${offsetPx}px` } : undefined}
         className={`pointer-events-none flex shrink-0 items-center gap-1.5 ${labelFits ? '' : 'invisible'} ${stacked ? 'pt-2' : ''}`}
@@ -124,7 +127,7 @@ export const FreeGapSlot = React.memo(function FreeGapSlot({
               : `• ${systemCount} system`}
           </span>
         )}
-        <Plus strokeWidth={1.75} className="size-4" aria-hidden="true" />
+        <span className={stacked || expanded ? '' : 'rounded-md border border-hairline p-px'}><Plus strokeWidth={1.75} className={stacked || expanded ? 'size-4' : 'size-3.5'} aria-hidden="true" /></span>
       </span>
     </>
   );

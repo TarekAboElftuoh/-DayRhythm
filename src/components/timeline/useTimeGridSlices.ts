@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import type { FreeWindow } from '../../types/dayrhythm';
 import type { DayTimelineLockedBlock, DayTimelineModel } from '../../engines/lifeRhythmEngine';
 import { isSystemBlockId } from '../../engines/rhythm/timelineTypes';
-import type { DockedSystemView } from './TimeBlockCard';
 import { buildFocusTicks, type FocusTick } from './TimeGridLayers';
-import { assignColumns, MIN_LANE_HEIGHT_PX, splitSystemSlices } from './timelineColumns';
-import { markAbutting, touchingSliceKeys } from './timelineAbut';
+import { MIN_LANE_HEIGHT_PX } from './timelineColumns';
+import { touchingSliceKeys } from './timelineAbut';
+import { usePuzzleLayout } from './usePuzzleLayout';
 import type { DayYMapper } from './dayYMapper';
 import { isBackgroundTimelineItem, type BackgroundGridItem } from './types';
 import { clampVisualSliceToLocked, type VisualLockedBound } from './timelineCollision';
@@ -14,7 +14,7 @@ import { groupReminderPins, isReminderItem } from '../../engines/rhythm/reminder
 import { POINT_TASK_SPAN_MIN } from '../../engines/rhythm/dayTaskPlacement';
 
 export { collapseGapSystemSlices, type SliceRect } from './collapseGapSystemSlices';
-import { collapseGapSystemSlices, SYSTEM_PILL_PX } from './collapseGapSystemSlices';
+import { collapseGapSystemSlices } from './collapseGapSystemSlices';
 
 const EMPTY_TICKS: FocusTick[] = [];
 export const isBackgroundLockedBlock = (blk: DayTimelineLockedBlock): boolean => isSystemBlockId(blk.id);
@@ -148,51 +148,7 @@ export function useTimeGridSlices({
     [bgSlices, gapSlices, activeSlices]
   );
 
-  // System events dock only inside full-width (cols === 1) hosts >= 44px; re-check once if pooled
-  // system siblings push a candidate host into a side-by-side column.
-  const { systemSplit, columnSlots } = useMemo(() => {
-    const activeCols = assignColumns(sizedActiveSlices, 0);
-    const eligible = new Set(
-      activeSlices.filter((s) => (activeCols.get(s.key)?.cols ?? 1) === 1 && s.heightPx >= 44).map((s) => s.key)
-    );
-    let split = splitSystemSlices(visibleBgSlices, activeSlices, eligible);
-    let slots = assignColumns([
-      ...split.pooled.map((s) => ({ key: s.key, topPx: s.topPx, heightPx: Math.max(SYSTEM_PILL_PX, s.heightPx) })),
-      ...sizedActiveSlices,
-    ], 0);
-    let demoted = false;
-    for (const hostKey of split.docked.keys()) {
-      if ((slots.get(hostKey)?.cols ?? 1) > 1) {
-        eligible.delete(hostKey);
-        demoted = true;
-      }
-    }
-    if (demoted) {
-      split = splitSystemSlices(visibleBgSlices, activeSlices, eligible);
-      slots = assignColumns([
-        ...split.pooled.map((s) => ({ key: s.key, topPx: s.topPx, heightPx: Math.max(SYSTEM_PILL_PX, s.heightPx) })),
-        ...sizedActiveSlices,
-      ], 0);
-    }
-    markAbutting(activeSlices, slots);
-    return { systemSplit: split, columnSlots: slots };
-  }, [visibleBgSlices, activeSlices, sizedActiveSlices]);
-
-  const dockedSystemsByKey = useMemo(() => {
-    const map = new Map<string, DockedSystemView[]>();
-    for (const [key, list] of systemSplit.docked) {
-      map.set(
-        key,
-        list.map((d) => ({
-          key: d.slice.key,
-          item: d.slice.data,
-          relTopPx: d.relTopPx,
-          isNow: clampedNow >= d.slice.startMin && clampedNow < d.slice.endMin,
-        }))
-      );
-    }
-    return map;
-  }, [systemSplit.docked, clampedNow]);
+  const { cardPieces, columnSlots, systemCards, more, hidden, reserve, dockedSystemsByKey } = usePuzzleLayout(activeSlices, sizedActiveSlices, visibleBgSlices, clampedNow);
 
   // Adaptive ruler inside the expanded range: ≥4h hourly + :30 minors, 1.5–4h hourly + 15/30 minors,
   // shorter gaps every 5 min with 15-min labels. Aligned to the clock, not to the range's start.
@@ -207,7 +163,11 @@ export function useTimeGridSlices({
     lockedSlices,
     lockedBounds,
     activeSlices: sizedActiveSlices,
-    pooledBackgroundSlices: systemSplit.pooled,
+    cardPieces,
+    systemCards,
+    more,
+    hidden,
+    reserve,
     columnSlots,
     dockedSystemsByKey,
     activeTicks,

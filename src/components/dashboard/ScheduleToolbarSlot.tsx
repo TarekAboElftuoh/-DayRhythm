@@ -8,7 +8,8 @@ export function ScheduleToolbarSlot({ setTarget }: { setTarget: RefCallback<HTML
   return (
     <div
       ref={setTarget}
-      className="flex h-11 min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0"
+      // The narrowest phones get a second line instead of a cut button.
+      className="flex h-11 min-w-0 flex-1 items-center gap-2 max-[379px]:h-auto! max-[379px]:overflow-visible overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0"
     />
   );
 }
@@ -17,7 +18,7 @@ export function ScheduleViewTools({ children }: PropsWithChildren) {
   const target = useContext(ScheduleToolbarTarget);
   // Inside the portal: React key events bubble here, never to the slot's parents.
   return target ? createPortal(
-    <GlassButtonGroup label="أدوات العرض" className="w-max min-w-full gap-2 [&>*]:shrink-0">
+    <GlassButtonGroup label="أدوات العرض" className="w-max min-w-full gap-2 max-[379px]:w-full max-[379px]:flex-wrap [&>*]:shrink-0">
       {children}
     </GlassButtonGroup>,
     target,

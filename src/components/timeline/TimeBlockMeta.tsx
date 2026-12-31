@@ -30,13 +30,14 @@ export function TimeBlockMeta({ item, language, compact, micro }: MetaProps) {
   );
 }
 
-export function TimeBlockDetails({ item, language, className = '' }: Pick<MetaProps, 'item' | 'language'> & { className?: string }) {
+/** `timeOnly`: a shared shape has room for the time, not for the note beside it. */
+export function TimeBlockDetails({ item, language, timeOnly = false, className = '' }: Pick<MetaProps, 'item' | 'language'> & { timeOnly?: boolean; className?: string }) {
   return (
-    <div className={`mt-1 hidden @[120px]:flex items-center justify-between gap-2 dr-phone-micro dr-grid-time text-[11px] leading-4 text-[var(--text-muted)] ${className}`}>
+    <div className={`mt-1 hidden ${timeOnly ? '@[94px]:flex' : '@[120px]:flex'} items-center justify-between gap-2 dr-phone-micro dr-grid-time text-[11px] leading-4 text-[var(--text-muted)] ${className}`}>
       <span className="font-mono-tabular truncate">
         <TimeRange from={formatMinutes12h(item.startMin, language)} to={formatMinutes12h(item.endMin, language)} />
       </span>
-      {item.subtitleAr && !item.subtitleAr.includes('@') && <bdi dir="auto" className="min-w-0 truncate">{item.subtitleAr}</bdi>}
+      {!timeOnly && item.subtitleAr && !item.subtitleAr.includes('@') && <bdi dir="auto" className="min-w-0 truncate">{item.subtitleAr}</bdi>}
     </div>
   );
 }

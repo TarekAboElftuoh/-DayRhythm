@@ -3,6 +3,8 @@ import type { AppLanguage } from '../../types/dayrhythm';
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import type { BackgroundGridItem } from './types';
 import type { ColumnSlot } from './timelineColumns';
+import type { Piece } from './puzzleLayout';
+import type { CardPiece } from './PuzzlePieces';
 import { BackgroundTimeBlockCard, LockedTimeBlockCard } from './TimeBlockStaticCards';
 import { ActiveTimeBlockCard, type DockedSystemView } from './TimeBlockActiveCard';
 
@@ -27,6 +29,7 @@ type TimeBlockCardProps =
   | {
       variant: 'background';
       slot?: ColumnSlot;
+      piece?: Piece;
       item: BackgroundGridItem;
       topPx: number;
       heightPx: number;
@@ -37,6 +40,8 @@ type TimeBlockCardProps =
   | {
       variant: 'active';
       slot?: ColumnSlot;
+      piece?: CardPiece;
+      reserve?: boolean;
       item: DayTimelinePlacedItem;
       topPx: number;
       heightPx: number;
@@ -81,8 +86,10 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
     return (
       <BackgroundTimeBlockCard
         slot={props.slot}
+        piece={props.piece}
         item={props.item}
         topPx={props.topPx}
+        heightPx={props.heightPx}
         language={props.language}
         isNow={props.isNow}
       />
@@ -92,6 +99,8 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
   return (
     <ActiveTimeBlockCard
       slot={props.slot}
+      piece={props.piece}
+      reserve={props.reserve}
       item={props.item}
       topPx={props.topPx}
       heightPx={props.heightPx}

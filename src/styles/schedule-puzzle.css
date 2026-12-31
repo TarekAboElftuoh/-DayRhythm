@@ -1,0 +1,31 @@
+/* Schedule pieces. --piece is the opaque fill of a card and of the seam it draws; --piece-line its outline. */
+@layer components {
+  :root { --piece-line: rgb(45 212 191 / 46%); }
+  html.theme-sun { --piece-line: rgb(11 110 88 / 42%); }
+
+  .dr-fill-event { --piece: color-mix(in srgb, var(--dr-aqua) 14%, var(--dr-well)); }
+  .dr-fill-habit { --piece: color-mix(in srgb, var(--dr-aqua-secondary) 12%, var(--dr-well)); }
+  .dr-fill-task { --piece: color-mix(in srgb, var(--text-primary) 7%, var(--dr-well)); }
+  .dr-fill-system { --piece: color-mix(in srgb, var(--dr-aqua) 4%, var(--dr-well)); }
+  html.theme-sun .dr-fill-habit { --piece: color-mix(in srgb, var(--dr-aqua) 6%, var(--dr-well)); }
+
+  .dr-fill-event,
+  .dr-fill-habit,
+  .dr-fill-task,
+  .dr-fill-system { background-color: var(--piece); }
+
+  .dr-seam {
+    position: absolute;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .dr-seam__fill { fill: var(--piece); }
+
+  .dr-seam__line {
+    fill: none;
+    stroke: var(--piece-line);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+}

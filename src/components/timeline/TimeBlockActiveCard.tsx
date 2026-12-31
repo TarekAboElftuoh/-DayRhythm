@@ -8,14 +8,27 @@ import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { alignOffNowLine } from './alignOffNowLine';
 import { FluentEmoji } from '../FluentEmoji';
 import { CardGrip } from './CardGrip';
-import { DockedSystemPills, DOCKED_RESERVE_PX, MED_RESERVE_PX, type DockedSystemView } from './DockedSystemPills';
+import { DockedSystemPills, type DockedSystemView } from './DockedSystemPills';
+import { InsetTick, LapBody, pieceBox, piecePadding, SeamEdge, TouchKnob, type CardPiece } from './PuzzlePieces';
+import { CAPSULE_RESERVE } from './SystemCapsule';
+import { TITLE_ROWS_PX } from './puzzleLayout';
+import { LAP_ROOM_PX } from './puzzleShapes';
 import { cardHitZones, isCoarsePointer, isInRect } from './cardHitZones';
 import { abutStyle, columnStyle, type ColumnSlot } from './timelineColumns';
 import { KindGlyph, KIND_MARKS, KIND_SURFACE, ownEmoji } from './kindMark';
 
 export type { DockedSystemView } from './DockedSystemPills';
 
+/** Two cards that touch are drawn as one outline with a single line, and a knob, between them. */
+const touchStyle = (slot: ColumnSlot | undefined): React.CSSProperties => ({
+  ...(slot?.abutStart ? { borderTopLeftRadius: 0, borderTopRightRadius: 0, zIndex: 31 } : {}),
+  ...(slot?.abutEnd ? { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderBottomWidth: 0 } : {}),
+});
+
 export interface ActiveTimeBlockCardProps {
+  piece?: CardPiece;
+  /** A capsule sits beside the title rows. */
+  reserve?: boolean;
   slot?: ColumnSlot;
   item: DayTimelinePlacedItem;
   topPx: number;
@@ -42,6 +55,8 @@ export interface ActiveTimeBlockCardProps {
 
 export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   slot,
+  piece,
+  reserve,
   item,
   topPx,
   heightPx,
@@ -64,10 +79,17 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   // Pill tier (the 20px floor of <15-min slices): one fully rounded compact row.
   const isPill = heightPx <= 20;
   // Tall current card: move the text off the now line when the line would cross it.
-  const align = alignOffNowLine(heightPx, nowOffsetPx);
+  // Shared shapes start their words at the top, where each part belongs to one card.
+  const topAligned = reserve || (piece && piece.kind !== 'row' && piece.kind !== 'inset');
+  const align = topAligned ? 'justify-start pt-1' : alignOffNowLine(heightPx, nowOffsetPx);
+  // A title at the top of a shared shape steps below the now line instead of under it.
+  const titleTop = piece?.kind === 'lap-bottom' && piece.overlapPx < LAP_ROOM_PX ? piece.overlapPx : 0;
+  const belowNow = topAligned && nowOffsetPx !== undefined && nowOffsetPx >= titleTop && nowOffsetPx < titleTop + 24 && heightPx - nowOffsetPx >= 26
+    ? nowOffsetPx + 5 : undefined;
   const movable = Boolean(onMovePointerDown);
   // Side-by-side blocks: on phones tighten chrome and allow 2-line titles when height permits.
-  const sideBySide = (slot?.cols ?? 1) >= 2;
+  const sideBySide = (slot?.cols ?? 1) >= 2 || piece?.kind === 'row' || piece?.kind === 'inset';
+  const solo = !piece && (slot?.cols ?? 1) === 1;
   // Render-time only: an event title often opens with the emoji already drawn beside it.
   const event = item.kind === 'event' ? splitLeadingEmoji(item.title, '') : null;
   const title = event?.cleanTitle || item.title;
@@ -77,7 +99,6 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   const titleSize = isTiny || heightPx < 46 ? 'text-[11px] leading-4' : 'text-xs leading-4';
   const surface = KIND_SURFACE[item.kind];
   const rangeText = `${formatMinutes12h(item.startMin, language)} – ${formatMinutes12h(item.endMin, language)}`;
-  const hasDocked = (dockedSystems?.length ?? 0) > 0;
   const coarse = isCoarsePointer();
   const cardRef = useRef<HTMLDivElement>(null);
   const [widthPx, setWidthPx] = useState(0);
@@ -105,7 +126,8 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
     return e.pointerType !== 'mouse' && Boolean(r) && !isInRect(e.clientX, e.clientY, { left: r!.left, right: r!.right, top: r!.bottom - resizeTouchPx, bottom: r!.bottom });
   };
   // One border colour at a time: a clash outranks "now", which outranks the kind.
-  const borderClass = item.taskClash ? 'border-[var(--dr-warning)]/70' : isNow ? 'border-[var(--dr-aqua)]/60' : `${surface.borderClass} hover:border-[var(--dr-aqua)]/50`;
+  const line = item.taskClash ? 'color-mix(in srgb, var(--dr-warning) 70%, transparent)' : isNow ? 'color-mix(in srgb, var(--dr-aqua) 60%, transparent)' : undefined;
+  const borderClass = item.taskClash ? 'border-[var(--dr-warning)]/70' : isNow ? 'border-[var(--dr-aqua)]/60' : piece || slot?.abutStart || slot?.abutEnd ? 'border-[var(--piece-line)]' : `${surface.borderClass} hover:border-[var(--dr-aqua)]/50`;
   const interactive = movable || Boolean(onSelect);
 
   return (
@@ -133,16 +155,21 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
         maxHeight: `${heightPx}px`,
         touchAction: isDragging ? 'none' : 'pan-y',
         transform: shiftPx ? `translateY(${shiftPx}px)` : undefined,
-        ...columnStyle(slot),
-        ...abutStyle(slot),
-        // Docked pill sits on the trailing (left, RTL) edge: keep that side clear of text and badge.
-        ...(hasDocked ? { paddingInlineEnd: dockedSystems?.some(({ item }) => item.med) ? MED_RESERVE_PX : DOCKED_RESERVE_PX } : {}),
-      }}
+        ...(line ? { '--piece-line': line } : {}),
+        ...(piece ? { ...pieceBox(piece), ...piecePadding(piece) } : { ...columnStyle(slot), ...(solo ? touchStyle(slot) : abutStyle(slot)) }),
+        ...(belowNow ? { paddingTop: belowNow } : {}),
+        // A capsule sits on the trailing (left, RTL) edge: keep the title row clear of it.
+        ...(reserve ? { paddingInlineEnd: CAPSULE_RESERVE } : {}),
+      } as React.CSSProperties}
       aria-label={`${title} (${rangeText})`}
-      className={`group absolute z-30 flex flex-col ${align} ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-3 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2'} text-start ${sideBySide ? 'max-sm:ps-2.5 max-sm:pe-1.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} @container ${interactive && heightPx < 44 ? "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:h-[44px] pointer-coarse:before:content-['']" : ""} ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] ${borderClass} ${isDragging ? 'opacity-30' : ''}`}
+      className={`group absolute z-30 flex flex-col ${align} ${isPill ? 'rounded-full' : 'rounded-xl'} border ${surface.bgClass} ${isMicro ? 'py-0 ps-3 pe-2' : isTiny ? 'ps-3 pe-2' : 'ps-3 pe-2'} text-start ${sideBySide ? 'max-sm:ps-2.5 max-sm:pe-1.5' : ''} ${shiftPx === undefined ? 'transition-colors' : 'transition-[transform,background-color,border-color] duration-150'} @container ${interactive && heightPx < 44 ? "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:-translate-y-1/2 pointer-coarse:before:h-[44px] pointer-coarse:before:content-['']" : ""} ${movable ? 'cursor-grab active:cursor-grabbing' : ''} select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] ${borderClass} ${isDragging ? 'opacity-30' : ''} ${piece?.kind === 'lap-bottom' ? 'pointer-events-none' : ''}`}
     >
-      {surface.bar && <span aria-hidden="true" style={surface.bar.style} className={`pointer-events-none absolute inset-y-1 start-1 w-[3px] rounded-full ${surface.bar.className}`} />}
-      <div className={`flex items-center justify-between gap-2 min-w-0 w-full ${sideBySide ? 'max-sm:gap-1' : ''} ${isTiny ? 'h-full' : ''}`}>
+      {piece?.kind === 'lap-bottom' && <LapBody piece={piece} heightPx={heightPx} />}
+      {piece?.kind === 'row' && piece.seam && <SeamEdge seam={piece.seam} heightPx={heightPx} />}
+      {piece?.kind === 'inset' && piece.offsetPx + heightPx / 2 > TITLE_ROWS_PX + 2 && <InsetTick />}
+      {solo && slot?.abutStart && <TouchKnob />}
+      {surface.bar && <span aria-hidden="true" style={{ ...surface.bar.style, ...(piece?.kind === 'lap-bottom' ? { top: piece.overlapPx + 5 } : {}) }} className={`pointer-events-none absolute inset-y-1.5 start-1 w-[3px] rounded-full ${surface.bar.className} ${piece?.kind === 'row' && piece.index > 0 || piece?.kind === 'inset' ? 'hidden' : ''}`} />}
+      <div className={`relative flex items-center justify-between gap-2 min-w-0 w-full ${piece?.kind === 'lap-bottom' ? 'pointer-events-auto' : ''} ${sideBySide ? 'max-sm:gap-1' : ''} ${isTiny ? 'h-full' : ''}`}>
         <div className="flex items-center gap-1 min-w-0 flex-1">
           {showGrip && (
             <CardGrip
@@ -175,7 +202,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
         )}
       </div>
-      {!isCompact && <TimeBlockDetails item={item} language={language} className={`${showGrip ? 'ps-8' : surface.bar ? '' : 'max-sm:-ms-1'} ${heightPx < 50 ? 'max-sm:mt-0' : ''}`} />}
+      {!isCompact && <TimeBlockDetails item={item} language={language} timeOnly={Boolean(piece)} className={`${showGrip ? 'ps-8' : surface.bar ? '' : 'max-sm:-ms-1'} ${heightPx < 50 ? 'max-sm:mt-0' : ''}`} />}
 
       {movable && zones.resizePx > 0 && (!coarse || (heightPx >= 88 && widthPx >= 60)) && (
         <div
@@ -187,13 +214,13 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           onPointerUp={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
           onPointerCancel={(e) => { e.stopPropagation(); onPointerEnd?.(e); }}
           onTouchMove={(e) => { e.stopPropagation(); e.preventDefault(); }}
-          className={`absolute end-2 start-2 bottom-0 cursor-ns-resize touch-none flex items-end justify-center pb-0.5 ${
+          className={`pointer-events-auto absolute end-2 start-2 bottom-0 cursor-ns-resize touch-none flex items-end justify-center pb-0.5 ${
             coarse ? '' : `${isTiny ? 'h-1.5' : 'h-2.5'} after:content-[''] after:absolute after:bottom-0 after:top-auto after:start-5 after:end-0 ${
               isCompact ? 'after:h-[var(--resize-hit-h)]' : 'after:h-[22px] max-sm:after:h-[28px]'
             }`
           }`}
         >
-          <span className="h-0.5 w-8 rounded-full bg-[var(--dr-aqua)]/30 group-hover:bg-[var(--dr-aqua)]/80 transition-colors" />
+          <span className={`h-0.5 w-8 rounded-full bg-[var(--dr-aqua)]/30 group-hover:bg-[var(--dr-aqua)]/80 transition-[background-color,opacity] ${coarse ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`} />
         </div>
       )}
 
