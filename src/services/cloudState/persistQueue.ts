@@ -1,10 +1,12 @@
 /**
  * Background Firestore persistence queue.
- * Coalesces pending patches and flushes them ONE write per quiet window (default 500ms after the last change).
+ * Coalesces pending patches and flushes them ONE write per quiet window (default 500ms after the last change),
+ * and no later than 3s after the first unsent one when the changes never stop.
  * Live propagation is Spirc's job; Firestore is only the cold-start / offline catch-up store.
  */
 
 export const PERSIST_FLUSH_DELAY_MS = 500;
+export const PERSIST_MAX_WAIT_MS = 3_000;
 export const PERSIST_MAX_RETRIES = 8;
 export const PERSIST_MAX_BACKOFF_MS = 30_000;
 export const PERSIST_WRITE_TIMEOUT_MS = 10_000;
@@ -33,6 +35,10 @@ export interface PersistQueueOptions<T extends object> {
   /** later wins; default is a shallow spread. */
   merge?: (base: T, incoming: T) => T;
   delayMs?: number;
+  /** Longest a run of edits may postpone the write. */
+  maxWaitMs?: number;
+  /** Every batch that reached the server, also after its callers were told it failed. */
+  onSaved?: (batch: T) => void;
   maxRetries?: number;
   maxBackoffMs?: number;
   writeTimeoutMs?: number;
@@ -42,6 +48,7 @@ export interface PersistQueueOptions<T extends object> {
 
 export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T>): PersistQueue<T> {
   const delayMs = opts.delayMs ?? PERSIST_FLUSH_DELAY_MS;
+  const maxWaitMs = opts.maxWaitMs ?? PERSIST_MAX_WAIT_MS;
   const maxRetries = Math.max(0, opts.maxRetries ?? PERSIST_MAX_RETRIES);
   const maxBackoffMs = Math.max(delayMs, opts.maxBackoffMs ?? PERSIST_MAX_BACKOFF_MS);
   const writeTimeoutMs = Math.max(1, opts.writeTimeoutMs ?? PERSIST_WRITE_TIMEOUT_MS);
@@ -51,6 +58,7 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
   let inFlight: Promise<boolean> | null = null;
   let cancelInFlight: (() => void) | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let waitingSince: number | null = null; // first edit not yet handed to a write
   let attempts = 0; // backoff budget for the current round
   let consecutiveFailures = 0;
   let lastConfirmedSavedAt: number | null = null;
@@ -85,6 +93,7 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
     const batch = pending;
     if (!batch) return true;
     pending = null;
+    waitingSince = null;
     const batchAcknowledgements = acknowledgements;
     acknowledgements = [];
     const cycle = disposedCycle;
@@ -118,11 +127,13 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
       consecutiveFailures = 0;
       lastConfirmedSavedAt = Date.now();
       report();
+      try { opts.onSaved?.(batch); } catch (err) { console.warn('[CloudSync] save listener failed:', err); }
       settleAcknowledgements(batchAcknowledgements, true);
       return true;
     }
     // Failed or timed-out batch goes UNDER anything queued while the write was in flight (newer wins).
     pending = pending ? merge(batch, pending) : batch;
+    waitingSince = null; // an old deadline would turn every later edit into an instant write
     if (cycle !== disposedCycle) {
       settleAcknowledgements(batchAcknowledgements, false);
       return false;
@@ -161,7 +172,8 @@ export function createPersistQueue<T extends object>(opts: PersistQueueOptions<T
       pending = pending ? merge(pending, patch) : { ...patch };
       attempts = 0;
       clearTimer();
-      timer = setTimeout(() => void flush(), delayMs);
+      waitingSince ??= Date.now();
+      timer = setTimeout(() => void flush(), Math.max(0, Math.min(delayMs, waitingSince + maxWaitMs - Date.now())));
       return new Promise((resolve) => acknowledgements.push(resolve));
     },
     flush,

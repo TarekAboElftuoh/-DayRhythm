@@ -47,26 +47,29 @@ export async function persistCloudSettingsPatch(
 
   async function persist(batch: Partial<UserSettingsPayload>, immediate: boolean) {
     try {
-      const ok = await enqueueCloudSettingsSave(uid, batch, immediate);
-      if (p.account.current !== session) return;
-      if (ok) {
-        confirmSettingsWrite(uid, batch);
-        p.setFirestoreSynced(true);
-        try {
-          const present = toPlainRecord(batch);
-          const sanitized = sanitizeRhythmPayload(batch as SyncedRhythmPayload);
-          const sanitizedFull = toPlainRecord(sanitized);
-          const updatedFields: Record<string, string> = {};
-          for (const group of RHYTHM_FIELD_GROUPS) {
-            for (const key of group) {
-              if (present[key] !== undefined) updatedFields[key] = JSON.stringify(sanitizedFull[key] ?? null);
-            }
-          }
-          p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, ...updatedFields };
-        } catch { /* ignore */ }
-      }
+      await enqueueCloudSettingsSave(uid, batch, immediate, onSaved);
     } catch (err) {
       console.error('[CloudSync] enqueueCloudSettingsSave error:', err);
     }
+  }
+
+  /** Runs from the queue, so a save that lands after its caller gave up still settles the edit. */
+  function onSaved(written: Partial<UserSettingsPayload>): void {
+    // By uid: the same account may have re-hydrated since; after sign-out nothing may rewrite the outbox.
+    if (p.account.current?.uid !== uid) return;
+    confirmSettingsWrite(uid, written);
+    p.setFirestoreSynced(true);
+    try {
+      const present = toPlainRecord(written);
+      const sanitized = sanitizeRhythmPayload(written as SyncedRhythmPayload);
+      const sanitizedFull = toPlainRecord(sanitized);
+      const updatedFields: Record<string, string> = {};
+      for (const group of RHYTHM_FIELD_GROUPS) {
+        for (const key of group) {
+          if (present[key] !== undefined) updatedFields[key] = JSON.stringify(sanitizedFull[key] ?? null);
+        }
+      }
+      p.lastServerFieldsRef.current = { ...p.lastServerFieldsRef.current, ...updatedFields };
+    } catch { /* ignore */ }
   }
 }

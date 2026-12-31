@@ -14,6 +14,7 @@ import { sendEntity } from '../services/spircClient';
 import { alertRef } from './nativeCard';
 import { isActiveWaterAlert, type ActiveAlertRef } from './alertMatch';
 import { addCupToDay, dayCupIds, sameHydrationDay, toggleCupInDay, waterAlertOpId, waterSlotFromKey } from '../engines/hydration/hydrationDays';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 
 export interface LogWaterCupOptions {
   fromRemote?: boolean;
@@ -41,7 +42,7 @@ export interface UseHydrationHandlersParams {
   setPersistentAlert: React.Dispatch<React.SetStateAction<PersistentAlertItem | null>>;
   setAlarmRinging: React.Dispatch<React.SetStateAction<boolean>>;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
-  pushFullCloudBackupImmediately: () => Promise<boolean>;
+  pushFullCloudBackupImmediately: (customToken?: string, overrides?: Partial<FullDayRhythmCloudBackup>) => Promise<boolean>;
   emitCrossDeviceSync: EmitCrossDeviceSync;
 }
 
@@ -132,7 +133,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
           : {}),
       });
       // At app launch Drive isn't read yet, so uploading now could overwrite a newer backup; autosave covers it.
-      if (!deferDriveBackup) void p.pushFullCloudBackupImmediately();
+      if (!deferDriveBackup) void p.pushFullCloudBackupImmediately(undefined, { hydrationHistory: next });
       return true;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

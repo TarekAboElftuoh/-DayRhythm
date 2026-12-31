@@ -158,3 +158,35 @@ describe('persistQueue', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('persistQueue maximum wait (audit P2-6)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** An edit every 400 ms never leaves the 500 ms quiet window. */
+  async function editFor(q: ReturnType<typeof createPersistQueue<Record<string, unknown>>>, ms: number) {
+    for (let t = 0; t < ms; t += 400) {
+      void q.enqueue({ a: t });
+      await vi.advanceTimersByTimeAsync(400);
+    }
+  }
+
+  it('saves about every 3 seconds while the edits never stop', async () => {
+    const write = vi.fn().mockResolvedValue(true);
+    const q = createPersistQueue<Record<string, unknown>>({ write });
+    await editFor(q, 3_200);
+    expect(write).toHaveBeenCalledTimes(1);
+    await editFor(q, 36_800);
+    expect(write.mock.calls.length).toBeGreaterThanOrEqual(11);
+    expect(write.mock.calls.length).toBeLessThanOrEqual(14);
+  });
+
+  it('does not write on every edit once a write has failed', async () => {
+    const write = vi.fn().mockResolvedValue(false);
+    const q = createPersistQueue<Record<string, unknown>>({ write });
+    await editFor(q, 40_000);
+    expect(write.mock.calls.length).toBeGreaterThan(0);
+    expect(write.mock.calls.length).toBeLessThanOrEqual(14);
+    q.dispose();
+  });
+});

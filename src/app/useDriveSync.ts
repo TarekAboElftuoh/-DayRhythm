@@ -125,6 +125,9 @@ export function useDriveSync(p: UseDriveSyncParams) {
     ): Promise<boolean> => {
       const session = p.account?.current;
       if (!session?.ready) return false;
+      // Read before any await: a later edit's stamp must not travel with this older list.
+      const medicationsUpdatedAt = loadMedicationsUpdatedAt() || Date.now();
+      const deletedMedicationIds = loadDeletedMedicationIds();
       const token = customToken || (await getOrRefreshCalendarAccessToken());
       if (!token || p.account?.current !== session) return false;
       if (!canWriteDrive(session)) {
@@ -145,10 +148,7 @@ export function useDriveSync(p: UseDriveSyncParams) {
         updatedAtMs: Date.now(),
         lifeProfile: overrides?.lifeProfile ?? p.lifeProfile,
         medications: overrides?.medications ?? p.medications,
-        ...({
-          medicationsUpdatedAt: loadMedicationsUpdatedAt() || Date.now(),
-          deletedMedicationIds: loadDeletedMedicationIds(),
-        } as Record<string, unknown>),
+        ...({ medicationsUpdatedAt, deletedMedicationIds } as Record<string, unknown>),
         hydrationHistory: overrides?.hydrationHistory ?? p.hydrationHistory,
         creativeActivities: overrides?.creativeActivities ?? p.creativeActivities,
         habits: filterDeletedHabits(overrides?.habits ?? p.habits),

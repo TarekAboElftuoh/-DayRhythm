@@ -14,12 +14,13 @@ import { sanitizeCreativeActivityId, sanitizeCreativeActivityItem } from '../fir
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { CREATIVE_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { applyThenRun, writeStorage } from '../utils/persistedSetter';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 
 export interface UseCreativeHandlersParams {
   activeTimeZone: string;
   setCreativeActivities: React.Dispatch<React.SetStateAction<CreativeActivityItem[]>>;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
-  pushFullCloudBackupImmediately: () => Promise<boolean>;
+  pushFullCloudBackupImmediately: (customToken?: string, overrides?: Partial<FullDayRhythmCloudBackup>) => Promise<boolean>;
   handleExecuteCalendarActions: (
     actions: CalendarActionProposal[]
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[] }>;
@@ -33,7 +34,7 @@ export function useCreativeHandlers(p: UseCreativeHandlersParams) {
       applyThenRun(p.setCreativeActivities, reduce, (next) => {
         writeStorage(CREATIVE_STORAGE_KEY, JSON.stringify(next));
         void p.pushToTasksVaultImmediately({ creativeActivities: next });
-        void p.pushFullCloudBackupImmediately();
+        void p.pushFullCloudBackupImmediately(undefined, { creativeActivities: next });
       }),
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setCreativeActivities]
   );

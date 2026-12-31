@@ -27,6 +27,7 @@ import { stampMedEdits } from './medications/editStamps';
 import type { MedDayContext } from '../engines/rhythm/medDayContext';
 import { sendEntityDiff } from '../services/spircClient';
 import { MAX_TOMBSTONES } from '../utils/entityTombstones';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 export { MEDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY, MEDS_DELETED_IDS_STORAGE_KEY, loadDeletedMedicationIds, loadMedicationsUpdatedAt, loadSavedMedications };
 export interface UseMedicationActionsOptions {
   medications: MedicationItem[];
@@ -38,7 +39,7 @@ export interface UseMedicationActionsOptions {
     medicationsUpdatedAt?: number;
     deletedMedicationIds?: string[];
   }) => Promise<unknown> | void;
-  pushFullCloudBackupImmediately: () => Promise<unknown> | void;
+  pushFullCloudBackupImmediately: (customToken?: string, overrides?: Partial<FullDayRhythmCloudBackup>) => Promise<unknown> | void;
   getEffectiveUid: () => string;
   clientIdRef: MutableRefObject<string>;
   onMedicationConfirmedAlertCleanup: (medicationId: string, doseTime24?: string, fromRemote?: boolean, dateIso?: string) => void;
@@ -93,7 +94,7 @@ export function useMedicationActions({
         medicationsUpdatedAt: nowMs,
         deletedMedicationIds: mergedDeletedIds,
       });
-      void pushFullCloudBackupImmediately();
+      void pushFullCloudBackupImmediately(undefined, { medications: next });
     },
     [pushToTasksVaultImmediately, pushFullCloudBackupImmediately]
   );

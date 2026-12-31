@@ -16,6 +16,7 @@ import { dismissBlockAlert } from './dismissBlockAlert';
 import { buildTravelReset } from '../engines/schedule/travelPause';
 import type { ActiveAlertRef } from './alertMatch';
 import { sendEntity } from '../services/spircClient';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 
 export interface UseScheduleAndTravelHandlersParams {
   activeTimeZone: string;
@@ -51,7 +52,7 @@ export interface UseScheduleAndTravelHandlersParams {
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
   pushToTasksVaultRef: React.MutableRefObject<(patch?: Partial<TasksVaultPayload>) => Promise<void>>;
   saveCloudUserSettingsImmediately: (patch?: Partial<UserSettingsPayload>) => Promise<void>;
-  pushFullCloudBackupImmediately: () => Promise<boolean>;
+  pushFullCloudBackupImmediately: (customToken?: string, overrides?: Partial<FullDayRhythmCloudBackup>) => Promise<boolean>;
   emitCrossDeviceSync: EmitCrossDeviceSync;
   appendChangelog: (device: SharedChangelogEntry['device'], noteAr: string, noteEn: string) => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
@@ -158,7 +159,7 @@ export function useScheduleAndTravelHandlers(p: UseScheduleAndTravelHandlersPara
           return { ...act, loggedDates: nextDates };
         });
         void p.pushToTasksVaultImmediately({ creativeActivities: next });
-        void p.pushFullCloudBackupImmediately();
+        void p.pushFullCloudBackupImmediately(undefined, { creativeActivities: next });
         try { localStorage.setItem(CREATIVE_STORAGE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });

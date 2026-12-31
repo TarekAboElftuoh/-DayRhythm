@@ -23,6 +23,7 @@ import { sendEntityDiff } from '../services/spircClient';
 import { applyMemoryActions, mirrorMemoryRules, newMemoryRuleId } from './memoryRuleActions';
 import { getCloudMemories, removeAiMemory, saveAiMemory } from '../ai/memoryStore';
 import { applyThenRun, writeStorage } from '../utils/persistedSetter';
+import type { FullDayRhythmCloudBackup } from '../services/googleDriveStorage';
 
 export interface UseMemoryAndSleepHandlersParams {
   activeTimeZone: string;
@@ -35,7 +36,7 @@ export interface UseMemoryAndSleepHandlersParams {
   setMemories: React.Dispatch<React.SetStateAction<MemoryItem[]>>;
   setChatMessages: React.Dispatch<React.SetStateAction<PersistedChatMessage[]>>;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
-  pushFullCloudBackupImmediately: () => Promise<boolean>;
+  pushFullCloudBackupImmediately: (customToken?: string, overrides?: Partial<FullDayRhythmCloudBackup>) => Promise<boolean>;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
@@ -103,7 +104,7 @@ export function useMemoryAndSleepHandlers(p: UseMemoryAndSleepHandlersParams) {
         sendEntityDiff('memory', prev, next, (m) => m.id);
         writeStorage(MEMORIES_STORAGE_KEY, JSON.stringify(next));
         void p.pushToTasksVaultImmediately({ memories: next });
-        void p.pushFullCloudBackupImmediately();
+        void p.pushFullCloudBackupImmediately(undefined, { memories: next });
       });
     },
     [p.pushFullCloudBackupImmediately, p.pushToTasksVaultImmediately, p.setMemories]

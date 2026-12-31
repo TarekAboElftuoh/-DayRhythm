@@ -58,24 +58,34 @@ export interface SpircQueueStore {
   ) => void;
 }
 
-/** Manages persisted serverSeq cursor, LWW pending-op queue in localStorage, and native SQLite writes. */
-export function createSpircQueueStore(uid: string, opts: QueueStoreOptions): SpircQueueStore {
-  const { replayFromStart = false, canSaveCursor = () => true } = opts;
-  const lastSeqKey = serverSeqKey(uid, opts.brokerHost);
-  const pending = new Map<string, PendingEntityOp>();
-  let storedServerSeq = Number(readStore(lastSeqKey) || 0) || 0;
-  let lastServerSeq = replayFromStart ? 0 : storedServerSeq;
+function readPending(uid: string): Map<string, PendingEntityOp> {
+  const ops = new Map<string, PendingEntityOp>();
   try {
     const raw = readStore(pendingKey(uid));
     const list = raw ? (JSON.parse(raw) as PendingEntityOp[]) : [];
     if (Array.isArray(list)) {
-      for (const op of list) if (op?.entityId && op.opId) pending.set(op.entityId, op);
+      for (const op of list) if (op?.entityId && op.opId) ops.set(op.entityId, op);
     }
   } catch {
     // ignore corrupt queue
   }
+  return ops;
+}
 
-  const savePending = () => writeStore(pendingKey(uid), JSON.stringify([...pending.values()]));
+/** Manages persisted serverSeq cursor, LWW pending-op queue in localStorage, and native SQLite writes. */
+export function createSpircQueueStore(uid: string, opts: QueueStoreOptions): SpircQueueStore {
+  const { replayFromStart = false, canSaveCursor = () => true } = opts;
+  const lastSeqKey = serverSeqKey(uid, opts.brokerHost);
+  let storedServerSeq = Number(readStore(lastSeqKey) || 0) || 0;
+  let lastServerSeq = replayFromStart ? 0 : storedServerSeq;
+  const pending = readPending(uid);
+
+  // Other tabs share the stored queue: change only this op there, never write the whole in-memory map.
+  const updateStored = (change: (stored: Map<string, PendingEntityOp>) => void) => {
+    const stored = readPending(uid);
+    change(stored);
+    writeStore(pendingKey(uid), JSON.stringify([...stored.values()]));
+  };
 
   return {
     getLastServerSeq: () => lastServerSeq,
@@ -88,13 +98,16 @@ export function createSpircQueueStore(uid: string, opts: QueueStoreOptions): Spi
     },
     setPending: (op) => {
       pending.set(op.entityId, op);
-      savePending();
+      updateStored((stored) => {
+        if ((stored.get(op.entityId)?.hlc ?? 0) <= op.hlc) stored.set(op.entityId, op);
+      });
     },
     ackOp: (entityId, opId) => {
-      if (pending.get(entityId)?.opId === opId) {
-        pending.delete(entityId);
-        savePending();
-      }
+      if (pending.get(entityId)?.opId !== opId) return;
+      pending.delete(entityId);
+      updateStored((stored) => {
+        if (stored.get(entityId)?.opId === opId) stored.delete(entityId);
+      });
     },
     sortedPending: () => [...pending.values()].sort((x, y) => x.hlc - y.hlc),
     persistSqlite: (entityId, entityKind, lamportSeq, clientId, timestampMs, deleted, payload) => {
