@@ -145,13 +145,17 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
               </button>
             </>
           )}
+          {!d.calendarConnected && <GoogleSignInButton d={d} className="-my-1.5 ms-auto md:hidden" />}
         </div>
       </div>
       <div className="max-md:contents md:flex md:items-center md:gap-4">
         {!d.calendarConnected && <GoogleSignInButton d={d} className="max-md:hidden" />}
         <ChargingStatusCard d={d} />
         {(isWindowsNative() || (!isMobile && !isMobileDevice())) && (
-          <DesktopClock nowMinutes={d.nowMinutes} language={language} />
+          <DesktopClock
+            nowMinutes={d.nowMinutes} language={language} prayers={d.prayers}
+            hijriDay={todayCalendarMeta.hijriDay} isFriday={todayCalendarMeta.weekdayEn === 'Friday'}
+          />
         )}
       </div>
     </div>

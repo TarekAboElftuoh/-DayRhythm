@@ -1,61 +1,98 @@
+import { useMemo, useState, type PointerEvent } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { resolveSolarMinutes } from '../../app/autoSunThemeStore';
+import { formatDurationUi, useTr } from '../../engines/i18nLive';
 import { formatMinutes12h } from '../../engines/prayerEngine';
-import type { AppLanguage } from '../../types/dayrhythm';
+import type { AppLanguage, PrayerTimeItem } from '../../types/dayrhythm';
+import { TimeText } from '../ui/TimeText';
+import { buildHorizon, CLOCK_W, nearestMark, type PrayerMarkId } from './horizonClock';
+import { HorizonArtwork } from './HorizonArtwork';
 
-const SCALE_TICKS =
-  '[background:repeating-linear-gradient(90deg,var(--dr-hairline)_0_1px,transparent_1px_8px)] [mask-image:linear-gradient(90deg,transparent,#000_25%,#000_75%,transparent)]';
+const wrap = (min: number) => ((min % 1440) + 1440) % 1440;
 
-export function DesktopClock({ nowMinutes, language }: {
+/** The desktop clock drawn as today's sky: sun by day, moon by night, the prayers on one curve. */
+export function DesktopClock({ nowMinutes, language, prayers, hijriDay, isFriday }: {
   nowMinutes: number;
   language: AppLanguage;
+  prayers: readonly PrayerTimeItem[];
+  hijriDay: number;
+  isFriday: boolean;
 }) {
+  const tr = useTr();
   const reducedMotion = useReducedMotion();
-  const totalMin = ((Math.floor(nowMinutes) % 1440) + 1440) % 1440;
-  const isoTime = `${String(Math.floor(totalMin / 60)).padStart(2, '0')}:${String(totalMin % 60).padStart(2, '0')}`;
-  const time = formatMinutes12h(Math.floor(nowMinutes), language);
-  const [digits, period] = time.split(' ');
+  const [hotId, setHotId] = useState<PrayerMarkId | null>(null);
   const ar = language === 'ar';
+  const nowMin = wrap(Math.floor(nowMinutes));
+  const { sunriseMin, maghribMin } = resolveSolarMinutes(prayers);
+  const model = useMemo(
+    () => buildHorizon({ nowMin, sunriseMin, maghribMin, prayers, ltr: !ar }),
+    [ar, maghribMin, nowMin, prayers, sunriseMin]
+  );
+  const [digits, period] = formatMinutes12h(nowMin, language).split(' ');
+  const label = (min: number) => formatMinutes12h(min, language);
+  const nameOf = (id: PrayerMarkId) => {
+    if (id === 'dhuhr' && isFriday) return tr('الجمعة', 'Jumuah');
+    const prayer = prayers.find((p) => p.id === id);
+    return prayer ? tr(prayer.nameAr, prayer.nameEn) : '';
+  };
+  // A pointed mark can leave the drawing when day turns to night.
+  const hot = model.marks.find((mark) => mark.id === hotId);
+  const nextName = nameOf(model.next.id);
+  const solar = model.night
+    ? [[tr('غروب', 'Sunset'), maghribMin], [tr('شروق', 'Sunrise'), sunriseMin]] as const
+    : [[tr('شروق', 'Sunrise'), sunriseMin], [tr('غروب', 'Sunset'), maghribMin]] as const;
+
+  const point = (e: PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    setHotId(nearestMark(model.marks, ((e.clientX - box.left) / box.width) * CLOCK_W)?.id ?? null);
+  };
 
   return (
-    <div data-desktop-clock="" dir={ar ? 'rtl' : 'ltr'}
-      className="glass-card relative w-fit shrink-0 overflow-hidden rounded-2xl border px-6 pb-3.5 pt-4"
+    <div
+      data-desktop-clock="" dir={ar ? 'rtl' : 'ltr'} role="img" tabIndex={0}
+      aria-label={`${label(nowMin)}${nextName ? tr(`، الصلاة القادمة ${nextName} ${label(model.next.minute)}`, `, next prayer ${nextName} ${label(model.next.minute)}`) : ''}`}
+      onPointerMove={point} onPointerLeave={() => setHotId(null)}
+      onFocus={() => setHotId(model.next.id)} onBlur={() => setHotId(null)}
+      className="dr-sky-backing relative h-24 w-[276px] shrink-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--dr-aqua)]"
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-[linear-gradient(90deg,transparent,var(--glass-peak),transparent)]"
-      />
-      <div dir={ar ? 'rtl' : 'ltr'} className="flex items-baseline justify-center gap-3">
-        <time dateTime={isoTime} className="sr-only">{time}</time>
-        <bdi dir="ltr" data-clock="" aria-hidden="true" className="font-digits font-en inline-flex items-baseline leading-none tabular-nums">
-          {Array.from(digits, (digit, slot) => {
-            const isColon = digit === ':';
-            const tone = isColon
-              ? 'mx-1 -translate-y-0.5 text-[38px] font-normal text-[var(--text-muted)]'
-              : 'text-[40px] font-medium text-ink';
-            return (
-              <span key={slot} className={`grid ${tone}`}>
-                {isColon || reducedMotion ? digit : (
-                  <AnimatePresence initial={false}>
-                    <m.span key={digit} className="[grid-area:1/1]"
-                      initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: 'easeOut' }}
-                    >
-                      {digit}
-                    </m.span>
-                  </AnimatePresence>
-                )}
-              </span>
-            );
-          })}
+      <HorizonArtwork model={model} hijriDay={hijriDay} hotId={hot?.id ?? null} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-7 flex justify-center">
+        <bdi dir="ltr" data-clock="" className="inline-flex text-[27px] font-semibold leading-[34px] tabular-nums text-ink">
+          {Array.from(digits, (digit, slot) => (
+            <span key={slot} className={`grid ${digit === ':' ? 'mx-px text-[var(--dr-aqua)]' : ''}`}>
+              {digit === ':' || reducedMotion ? digit : (
+                <AnimatePresence initial={false}>
+                  <m.span key={digit} className="[grid-area:1/1]"
+                    initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: 'easeOut' }}
+                  >
+                    {digit}
+                  </m.span>
+                </AnimatePresence>
+              )}
+            </span>
+          ))}
         </bdi>
-        <span aria-hidden="true" className="rounded-md border border-[var(--dr-hairline)] px-1.5 py-1 text-[11px] font-semibold leading-none text-[var(--text-muted)]">
-          {period}
-        </span>
+        <span className={`absolute bottom-0.5 text-[13px] leading-[18px] text-[var(--text-muted)] ${ar ? 'right-[183px]' : 'left-[183px]'}`}>{period}</span>
       </div>
-      <span aria-hidden="true" className="relative mx-auto mt-3 block h-2 w-4/5">
-        <span className={`absolute inset-0 ${SCALE_TICKS}`} />
-        <span className="absolute inset-y-0 start-1/2 w-px -translate-x-1/2 bg-[var(--dr-aqua)] opacity-70" />
-      </span>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[76px] grid h-5 justify-items-center whitespace-nowrap text-xs leading-5 text-[var(--text-muted)]">
+        <AnimatePresence initial={false}>
+          <m.p
+            key={hot?.id ?? 'solar'} className="[grid-area:1/1] flex gap-3.5"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.14, ease: 'easeOut' }}
+          >
+            {hot ? (
+              <span className="text-ink">
+                <strong className="font-semibold">{nameOf(hot.id)}</strong> <TimeText value={label(hot.minute)} />
+                {' · '}
+                {hot.state === 'past' ? tr('منذ', 'since') : tr('بعد', 'in')}{' '}
+                <bdi>{formatDurationUi(wrap(hot.state === 'past' ? nowMin - hot.minute : hot.minute - nowMin))}</bdi>
+              </span>
+            ) : solar.map(([name, min]) => <span key={name}>{name} <TimeText value={label(min)} /></span>)}
+          </m.p>
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

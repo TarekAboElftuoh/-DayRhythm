@@ -3,17 +3,16 @@ import { Thermometer } from 'lucide-react';
 import type { DashboardController } from './useDashboardController';
 import { ChargingStatusCard, shouldShowChargingCard } from './ChargingStatusCard';
 import { NoticeBanner } from '../ui/NoticeBanner';
-import { GoogleSignInButton } from './GoogleSignInButton';
 import { ScreenShieldPill } from './ScreenShieldPill';
 import { useTr } from '../../engines/i18nLive';
 
 export { ChargingStatusCard, shouldShowChargingCard };
 
-/** Today-tab status: Google sign-in and standalone thermal alert when not charging. */
+/** Today-tab status: standalone thermal alert when not charging. */
 export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }) => {
   const tr = useTr();
   const {
-    calendarConnected, phoneBattery, phoneChargeLimitPct,
+    phoneBattery, phoneChargeLimitPct,
     dailyRhythmPlan, activeTimeZone,
   } = d;
   const isChargingVisible = shouldShowChargingCard(phoneBattery, phoneChargeLimitPct);
@@ -28,9 +27,6 @@ export const DashboardStatusStrip: React.FC<{ d: DashboardController }> = ({ d }
         wakeMin={dailyRhythmPlan.wakeMin}
         timeZone={activeTimeZone}
       />
-      {!calendarConnected && (
-        <GoogleSignInButton d={d} className="md:hidden" />
-      )}
 
       <NoticeBanner tone="info" show={!isChargingVisible && thermalGuard} className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">

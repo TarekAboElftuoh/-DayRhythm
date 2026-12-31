@@ -1,0 +1,73 @@
+/* Desktop horizon clock: the sky colour follows the phase, everything else uses the app's own tokens. */
+@layer components {
+  .dr-horizon {
+    --hz-sky: rgb(45 212 191);
+    --hz-run: var(--hz-sky);
+    --hz-sun: #fbbf24;
+    overflow: visible;
+  }
+
+  .dr-horizon[data-phase="day"] { --hz-run: var(--dr-aqua); }
+  .dr-horizon[data-phase="dawn"] { --hz-sky: rgb(110 130 246); }
+  .dr-horizon[data-phase="rise"] { --hz-sky: rgb(251 176 64); }
+  .dr-horizon[data-phase="sunset"] { --hz-sky: rgb(251 133 76); }
+  .dr-horizon[data-phase="dusk"] { --hz-sky: rgb(192 112 190); }
+  .dr-horizon[data-phase="night"] { --hz-sky: rgb(120 134 230); }
+  html.theme-sun .dr-horizon { --hz-sun: #d98e16; }
+
+  .dr-horizon__rail,
+  .dr-horizon__run {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .dr-horizon__rail {
+    stroke: color-mix(in srgb, var(--text-primary) 46%, var(--dr-bg-canvas));
+    stroke-width: 2;
+  }
+
+  .dr-horizon__run {
+    stroke: var(--hz-run);
+    stroke-width: 2.4;
+  }
+
+  .dr-horizon__tick {
+    stroke: var(--text-muted);
+    stroke-width: 1.2;
+    stroke-opacity: 0.9;
+  }
+
+  .dr-horizon__sun { fill: var(--hz-sun); }
+  .dr-horizon__sun[data-low] { fill: #f5813f; }
+
+  .dr-horizon__moon {
+    fill: var(--dr-bg-canvas);
+    stroke: var(--text-muted);
+    stroke-width: 1.2;
+  }
+
+  .dr-horizon__mark {
+    fill: var(--dr-bg-canvas);
+    stroke: var(--dr-aqua);
+    stroke-width: 2.1;
+    transition: stroke 150ms ease-out;
+  }
+
+  .dr-horizon__mark[data-state="past"] {
+    fill: var(--text-muted);
+    stroke: var(--dr-bg-canvas);
+    stroke-width: 1.2;
+  }
+
+  .dr-horizon__mark[data-state="next"] {
+    fill: var(--dr-aqua);
+    stroke: var(--dr-bg-canvas);
+    stroke-width: 1.5;
+  }
+
+  .dr-horizon__mark[data-hot] {
+    stroke: var(--text-primary);
+    stroke-width: 2.4;
+  }
+}
