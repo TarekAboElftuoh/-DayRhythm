@@ -1,11 +1,12 @@
 import React from 'react';
 import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'framer-motion';
-import { tr } from '../../../engines/i18nLive';
+import { useTr } from '../../../engines/i18nLive';
 
 type AnchorHintProps = { text: string; onNudge?: () => void; nudgeLabel?: string };
 
-const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = tr(' · انقل بعدها ←', ' · Move after it →') }) => {
+const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel }) => {
   const isPresent = useIsPresent();
+  const tr = useTr();
   const reducedMotion = useReducedMotion();
   const hidden = { opacity: 0, y: reducedMotion ? 0 : -4 };
   const row = 'flex min-h-11 w-full flex-wrap content-center items-center gap-x-1 text-start dr-phone-meta text-xs font-medium leading-5';
@@ -27,7 +28,7 @@ const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = tr(
           className={`${row} dr-press cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]`}
         >
           <span>{text}</span>
-          <span className="text-[var(--accent-primary)]">{nudgeLabel}</span>
+          <span className="text-[var(--accent-primary)]">{nudgeLabel ?? tr(' · انقل بعدها ←', ' · Move after it →')}</span>
         </button>
       ) : (
         <p className={row}>{text}</p>
@@ -40,6 +41,7 @@ const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = tr(
 export const AnchorWhisper: React.FC<AnchorHintProps & { show: boolean; reserve?: boolean }> = ({
   show, reserve = show, ...hint
 }) => {
+  const tr = useTr();
   if (!reserve) return null;
 
   return (

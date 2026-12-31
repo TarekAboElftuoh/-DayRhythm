@@ -9,9 +9,11 @@ import { HeroCountdownClock } from './HeroCountdownClock';
 import { HeroPrayerStrip } from './HeroPrayerStrip';
 import { FluentEmoji } from '../FluentEmoji';
 import { TimeRange, TimeText } from '../ui/TimeText';
-import { tr, formatDurationUi } from '../../engines/i18nLive';
+import { useTr, formatDurationUi } from '../../engines/i18nLive';
 
-function formatHeroPrayerLabel(title: string, prayers: readonly PrayerTimeItem[]): React.ReactNode {
+function formatHeroPrayerLabel(
+  title: string, prayers: readonly PrayerTimeItem[], tr: <T>(ar: T, en: T) => T,
+): React.ReactNode {
   const match = title.match(/^أذان\s*-\s*\d+\s*د(?:\s*·\s*(.+))?$/);
   if (!match) {
     // Prayer blocks are titled in Arabic by the engine.
@@ -23,7 +25,9 @@ function formatHeroPrayerLabel(title: string, prayers: readonly PrayerTimeItem[]
   const lead = prayer ? prayer.adhanMinutes - prayer.alarmMinutes : 0;
   const english = prayer?.nameEn ?? name;
   const label = name ? tr(`أذان ${name}`, `${english} adhan`) : tr('أذان', 'Adhan');
-  return lead > 0 ? <>{label} · {tr('قبل', 'in')} <bdi dir="ltr">{lead}</bdi> {tr('د', 'm')}</> : label;
+  if (lead <= 0) return label;
+  const minutes = <bdi dir="ltr">{lead}</bdi>;
+  return tr(<>{label} · قبل {minutes} د</>, <>{label} · {minutes}m before</>);
 }
 
 export interface FocalHeroCardProps {
@@ -54,6 +58,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
     nextAlarmBlock, nextObligatoryPrayerId, isNextBlockHappeningNow, nextAlarmDisplay,
     guestNextPrayer, heroProgressPct,
   } = props;
+  const tr = useTr();
   const heroEmoji = nextAlarmBlock?.emojiPair ?? guestNextPrayer?.prayer.emojiPair ?? null;
   const detailText = nextAlarmBlock ? nextAlarmDisplay.detail.trim() : '';
   const canComplete = Boolean(nextAlarmBlock && !nextAlarmBlock.isAnchor);
@@ -81,7 +86,7 @@ export const FocalHeroCard = React.memo(function FocalHeroCard(props: FocalHeroC
                 <div className="min-w-0 flex-1 sm:flex-initial">
                   <h2 className="dr-phone-title text-lg sm:text-xl font-semibold text-ink leading-snug break-words text-balance">
                     {nextAlarmBlock
-                      ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers)
+                      ? formatHeroPrayerLabel(nextAlarmDisplay.title, prayers, tr)
                       : guestNextPrayer
                         ? language === 'ar'
                           ? `أذان ${guestNextPrayer.prayer.nameAr}`

@@ -1,7 +1,7 @@
 import { useCallback, useId, useRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { m } from 'framer-motion';
 import { X } from 'lucide-react';
-import { tr } from '../../engines/i18nLive';
+import { useTr } from '../../engines/i18nLive';
 
 export interface GlassInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size'> {
   value: string;
@@ -21,6 +21,7 @@ export function GlassInput(
   { value, onValueChange, start, end, clearable = false, error, type = 'text', className = '', ref, ...rest }: GlassInputProps,
 ) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const tr = useTr();
   const setRefs = useCallback((node: HTMLInputElement | null) => {
     inputRef.current = node;
     if (typeof ref === 'function') ref(node);

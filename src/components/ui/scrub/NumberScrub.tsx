@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { parseTyped, stepBy } from './scrubMath';
 import { SCRUB_BORDER } from './tokens';
-import { tr } from '../../../engines/i18nLive';
+import { useTr } from '../../../engines/i18nLive';
 
 const HOLD_DELAY_MS = 400;
 const REPEAT_MS = 80;
@@ -16,6 +16,7 @@ export const NumberScrub: React.FC<{
   typedHint?: boolean;
 }> = ({ value, min, max, step = 1, unit = '', label, onChange, typedHint }) => {
   const [draft, setDraft] = useState<string | null>(null);
+  const tr = useTr();
   const cancelled = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   // Latest props for the repeat timer, which outlives the render that started it.

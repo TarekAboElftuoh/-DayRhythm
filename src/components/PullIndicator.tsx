@@ -1,10 +1,11 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { PULL_TRIGGER_PX } from '../utils/pullGesture';
-import { tr } from '../engines/i18nLive';
+import { useTr } from '../engines/i18nLive';
 
 /** Small disc under the top bar while pulling or refreshing. */
 export const PullIndicator: React.FC<{ pullPx: number; refreshing: boolean }> = ({ pullPx, refreshing }) => {
+  const tr = useTr();
   if (!refreshing && pullPx <= 0) return null;
   const progress = refreshing ? 1 : pullPx / PULL_TRIGGER_PX;
   return (
