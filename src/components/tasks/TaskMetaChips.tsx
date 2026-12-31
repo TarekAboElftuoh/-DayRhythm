@@ -4,6 +4,8 @@ import { formatTime24To12h } from '../../engines/prayer/formatting';
 import { formatPrayerAnchorAr } from '../../engines/rhythm/prayerAnchorResolver';
 import type { DayTask } from '../../types/rhythm/dayTask';
 import { overdueDays } from './taskLenses';
+import { formatDurationAr } from '../../engines/rhythm/constants';
+import { formatArabicShortDate, parseIsoUtc } from '../medications/chartHelpers';
 import { TimeText } from '../ui/TimeText';
 
 export const OverdueLabel: React.FC<{ days: number }> = ({ days }) => {
@@ -18,7 +20,7 @@ export const TaskMetaChips: React.FC<{ task: DayTask; todayIso: string; tomorrow
   const { scheduledDate: date, scheduledTime: time, durationMin } = task;
   const late = overdueDays(task, todayIso);
   const anchorLabel = task.prayerAnchor ? formatPrayerAnchorAr(task.prayerAnchor) : null;
-  const dateLabel = date === todayIso ? 'اليوم' : date === tomorrowIso ? 'غدًا' : date ? <bdi dir="ltr">{date.slice(5)}</bdi> : null;
+  const dateLabel = date === todayIso ? 'اليوم' : date === tomorrowIso ? 'غدًا' : date ? formatArabicShortDate(parseIsoUtc(date)) : null;
   return (
     <span className="mt-1 flex min-w-0 items-center gap-1 overflow-hidden dr-phone-meta text-[13px] text-[var(--text-muted)]">
       {showList && <span className="truncate rounded-full bg-ink/6 sun:bg-veil/5 px-1">{task.listId}</span>}
@@ -34,7 +36,7 @@ export const TaskMetaChips: React.FC<{ task: DayTask; todayIso: string; tomorrow
           ))}
         </span>
       )}
-      {durationMin ? <span className="shrink-0"><bdi dir="ltr" className="font-mono-tabular">{durationMin}</bdi> د</span> : null}
+      {durationMin ? <bdi dir="rtl" className="shrink-0 font-mono-tabular">{formatDurationAr(durationMin)}</bdi> : null}
       {task.recurrence && <Repeat strokeWidth={1.75} role="img" aria-label="متكررة" className="h-3 w-3 shrink-0" />}
       {task.gridVisibility === 'hidden' && (
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-ink/6 sun:bg-veil/5 px-1 text-[var(--text-muted)]">

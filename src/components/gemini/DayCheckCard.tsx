@@ -4,9 +4,15 @@ import type { DayCheck, DayInsightInput } from '../../ai/insights/dayCheck';
 import { reviewEvening, type EveningReview } from '../../ai/insights/eveningReview';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { TimeRange } from '../ui/TimeText';
+import { arCount, type ArForms } from '../../utils/arCount';
 
 const buttonClass = 'dr-press glass-btn min-h-11 min-w-11 rounded-xl px-3 text-sm font-medium text-ink';
 const listClass = 'grid gap-2 text-sm [overflow-wrap:anywhere]';
+
+const CONFLICTS: ArForms = { one: 'تعارض واحد', two: 'تعارضان', few: 'تعارضات', many: 'تعارضًا' };
+const OVERDUE: ArForms = { one: 'مهمة متأخرة', two: 'مهمتان متأخرتان', few: 'مهام متأخرة', many: 'مهمة متأخرة' };
+const LOW_STOCK: ArForms = { one: 'علاج مخزونه قليل', two: 'علاجان مخزونهما قليل', few: 'علاجات مخزونها قليل', many: 'علاجًا مخزونه قليل' };
+const FREE_GAPS: ArForms = { one: 'وقت فاضي', two: 'وقتان فاضيان', few: 'أوقات فاضية', many: 'وقتًا فاضيًا' };
 
 function Count({ value }: { value: number }) {
   return <bdi dir="ltr" className="font-mono-tabular">{value}</bdi>;
@@ -114,9 +120,9 @@ export function DayCheckCard({ check, input }: { check: DayCheck; input: DayInsi
   const scheduleOpen = panel === 'schedule';
   const reviewOpen = panel === 'review' && review?.dateIso === input.day.dateIso;
   const flags = [
-    { count: check.conflicts.length, label: 'تعارض' },
-    { count: check.overdue.length, label: 'مهام متأخرة' },
-    { count: check.lowStock.length, label: 'مخزون قليل' },
+    { count: check.conflicts.length, forms: CONFLICTS },
+    { count: check.overdue.length, forms: OVERDUE },
+    { count: check.lowStock.length, forms: LOW_STOCK },
   ].filter(({ count }) => count > 0);
 
   function toggleReview() {
@@ -136,8 +142,8 @@ export function DayCheckCard({ check, input }: { check: DayCheck; input: DayInsi
     >
       <h2 id={`${id}-heading`} className="text-sm font-semibold">يومك النهارده</h2>
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]">
-        {flags.map(({ count, label }) => <span key={label}><Count value={count} /> {label}</span>)}
-        {check.freeGaps.length ? <span><Count value={check.freeGaps.length} /> أوقات فاضية</span>
+        {flags.map(({ count, forms }) => <span key={forms.one}>{arCount(count, forms)}</span>)}
+        {check.freeGaps.length ? <span>{arCount(check.freeGaps.length, FREE_GAPS)}</span>
           : <span>مفيش وقت فاضي</span>}
       </div>
       <div className="my-2 flex flex-wrap gap-2">

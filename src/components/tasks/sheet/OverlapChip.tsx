@@ -9,7 +9,7 @@ export interface OverlapChipProps {
   onChange: (next: boolean) => void;
 }
 
-/** Pure-OLED "يسمح بالتداخل" toggle modeled on Habits LockMergeToggle. */
+/** Pure-OLED "السماح بالتداخل" toggle modeled on Habits LockMergeToggle. */
 export const OverlapChip: React.FC<OverlapChipProps> = ({ checked, onChange }) => {
   const Icon = checked ? Layers : Lock;
   return (
@@ -19,11 +19,11 @@ export const OverlapChip: React.FC<OverlapChipProps> = ({ checked, onChange }) =
         strokeWidth={1.75}
         className="w-4 h-4 shrink-0"
       />
-      <span className="min-w-0 flex-1 dr-phone-meta text-xs font-medium">يسمح بالتداخل</span>
+      <span className="min-w-0 flex-1 dr-phone-meta text-xs font-medium">السماح بالتداخل</span>
       <GlassSwitch
         checked={checked}
         size="sm"
-        ariaLabel="يسمح بالتداخل"
+        ariaLabel="السماح بالتداخل"
         onChange={(next) => {
           haptic('tick');
           onChange(next);

@@ -130,7 +130,7 @@ export const MeetingModeButton: React.FC<{
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="w-full min-h-[44px] text-[13px] text-[var(--text-muted)] hover:text-ink dr-press cursor-pointer pt-1"
+                className="-my-1.5 w-full min-h-[44px] text-[13px] text-[var(--text-muted)] hover:text-ink dr-press cursor-pointer"
               >
                 إلغاء
               </button>

@@ -132,7 +132,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
                   }));
                 }}
               />
-              <AllowOverlapRow label="السماح بالتداخل" checked={newEvAllowOverlap} onChange={setNewEvAllowOverlap} />
+              <AllowOverlapRow checked={newEvAllowOverlap} onChange={setNewEvAllowOverlap} />
               <div className={eventSheetTokens.rail}>
                 <div className="grid grid-cols-4 gap-2">
                   <ScrubTrack

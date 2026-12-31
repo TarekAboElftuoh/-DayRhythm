@@ -52,16 +52,16 @@ export const LiveAlertsSection: React.FC<{
     <section className="glass-card rounded-2xl border border-hairline p-4 space-y-4 text-ink">
       <label
         htmlFor="live-alerts-switch"
-        className="flex min-h-[44px] items-start justify-between gap-4 text-start cursor-pointer"
+        className="flex min-h-[44px] items-center justify-between gap-4 text-start cursor-pointer"
       >
         <div className="space-y-1 min-w-0">
-          <h2 id="live-alerts-label" className="text-sm font-semibold text-ink flex items-center gap-2">
+          <h2 id="live-alerts-label" className="dr-phone-body text-sm font-semibold text-ink flex items-center gap-2">
             <Smartphone strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
             <span>
               كبسولة شريط الحالة (<bdi dir="ltr">Live Alerts</bdi>)
             </span>
           </h2>
-          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+          <p className="dr-phone-meta text-xs text-[var(--text-muted)]">
             تظهر في شريط الحالة قبل الموعد بـ {leadMinutesText} أو طوال اليوم مع العدّاد وحالة الشحن
           </p>
         </div>
@@ -107,7 +107,7 @@ export const LiveAlertsSection: React.FC<{
           >
             <div className="space-y-4 pt-1">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold text-ink flex items-center gap-2">
+                <span className="dr-phone-body text-xs font-semibold text-ink flex items-center gap-2">
                   <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
                   <span>تظهر قبل الموعد</span>
                 </span>

@@ -33,6 +33,8 @@ export const TasksHeader: React.FC<{
   onToggleFilter: () => void;
   rolloverMode: TaskRolloverMode;
   onRolloverMode: (mode: TaskRolloverMode) => void;
+  /** Today's capacity: beside the tools on a phone, under the tabs on a wide card. */
+  summary?: React.ReactNode;
 }> = (p) => {
   const [searching, setSearching] = useState(() => p.query !== '');
   const [rolloverOpen, setRolloverOpen] = useState(false);
@@ -44,8 +46,8 @@ export const TasksHeader: React.FC<{
 
   return (
     <div className="@container space-y-2">
-      <div className="grid items-center gap-2 @min-[364px]:grid-cols-[minmax(0,1fr)_auto]">
-        <div role="tablist" aria-label="عرض المهام" className="grid min-w-0 grid-cols-4 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] p-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+        <div role="tablist" aria-label="عرض المهام" className="col-span-2 grid min-w-0 grid-cols-4 rounded-xl border @min-[364px]:col-span-1 border-[var(--border-locked)] bg-[var(--bg-surface)] p-1">
           {TASK_VIEWS.map((view) => {
             const on = p.view === view;
             const count = quietCount(view);
@@ -66,7 +68,7 @@ export const TasksHeader: React.FC<{
             );
           })}
         </div>
-        <div className="ms-auto flex shrink-0 gap-1">
+        <div className="col-start-2 row-start-2 ms-auto flex shrink-0 gap-1 @min-[364px]:row-start-1">
           <button type="button" aria-label="بحث" aria-expanded={searching} onClick={() => (searching ? closeSearch() : setSearching(true))} className={tool(searching)}>
             <Search strokeWidth={1.75} className="h-4 w-4" />
           </button>
@@ -77,6 +79,9 @@ export const TasksHeader: React.FC<{
           <button type="button" aria-label="ترحيل المهام المتأخرة" aria-expanded={rolloverOpen} onClick={() => setRolloverOpen((v) => !v)} className={tool(rolloverOpen)}>
             <History strokeWidth={1.75} className="h-4 w-4" />
           </button>
+        </div>
+        <div className="col-start-1 row-start-2 min-w-0 empty:hidden @min-[364px]:col-span-2">
+          <Reveal show={Boolean(p.summary)}>{p.summary}</Reveal>
         </div>
       </div>
 

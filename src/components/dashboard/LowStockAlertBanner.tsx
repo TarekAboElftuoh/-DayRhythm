@@ -4,7 +4,7 @@ import { GlassButton } from '../ui/GlassButton';
 import type { DashboardController } from './useDashboardController';
 import { NoticeBanner } from '../ui/NoticeBanner';
 import { FormSection } from '../medications/form/FormSection';
-import { AR_DAY, arCount } from '../../utils/arCount';
+import { AR_DAY, AR_DAY_AFTER, arCount } from '../../utils/arCount';
 import { EarlyReminderBanner } from './EarlyReminderBanner';
 
 export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d }) => {
@@ -42,7 +42,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
                         ·{' '}
                         {remainingDoses === 0
                           ? 'نفد المخزون'
-                          : <>يكفي نحو <bdi>{arCount(daysLeftRounded, AR_DAY)}</bdi></>}
+                          : <>يكفي نحو <bdi>{daysLeftRounded === 1 ? 'يوم' : arCount(daysLeftRounded, AR_DAY_AFTER)}</bdi></>}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">

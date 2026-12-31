@@ -14,7 +14,7 @@ interface MedRowProps {
 export function MedRow({ name, row, onOpen, onStock, onToggle }: MedRowProps) {
   const { badgeState, todayDoses, stock } = row;
   return (
-    <article dir="rtl" aria-label={name} className="min-w-0 rounded-2xl border border-hairline bg-well px-2 py-1">
+    <article dir="rtl" aria-label={name} className="min-w-0 rounded-2xl border border-hairline bg-well px-3 py-2">
       <button type="button" onClick={onOpen} aria-haspopup="dialog" aria-label={`تفاصيل ${name}`}
         className="dr-press flex min-h-11 w-full items-center justify-between gap-3 text-start">
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -24,7 +24,7 @@ export function MedRow({ name, row, onOpen, onStock, onToggle }: MedRowProps) {
         </span>
         <ChevronLeft aria-hidden="true" className="size-4 shrink-0 text-[var(--text-muted)]" />
       </button>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
         {todayDoses.length > 0 && (
           <DoseChipsToday className="min-w-0" doses={todayDoses} onToggle={onToggle} />
         )}

@@ -21,7 +21,7 @@ export const DayModesSection: React.FC<{
         type="button"
         aria-pressed={p.lowEnergyActive}
         onClick={p.onToggleLowEnergyToday}
-        className={`${chipClass(p.lowEnergyActive)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1.5! sm:px-2.5! text-[11px]! whitespace-nowrap overflow-hidden sun:border-hairline`}
+        className={`${chipClass(p.lowEnergyActive)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1.5! sm:px-2.5! whitespace-nowrap overflow-hidden sun:border-hairline`}
       >
         <span className="inline-flex items-center gap-1">
           <Leaf strokeWidth={1.75} className="size-3.5 shrink-0" />
@@ -32,7 +32,7 @@ export const DayModesSection: React.FC<{
         type="button"
         aria-pressed={p.travelActive}
         onClick={p.onOpenTravel}
-        className={`${chipClass(p.travelActive)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1.5! sm:px-2.5! text-[11px]! whitespace-nowrap overflow-hidden sun:border-hairline`}
+        className={`${chipClass(p.travelActive)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1.5! sm:px-2.5! whitespace-nowrap overflow-hidden sun:border-hairline`}
       >
         <span className="inline-flex items-center gap-1">
           <Plane strokeWidth={1.75} className="size-3.5 shrink-0" />
@@ -42,7 +42,7 @@ export const DayModesSection: React.FC<{
       <button
         type="button"
         onClick={p.onToggleLanguage}
-        className={`${chipClass(false)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1.5! sm:px-2.5! text-[11px]! whitespace-nowrap overflow-hidden sun:border-hairline`}
+        className={`${chipClass(false)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1.5! sm:px-2.5! whitespace-nowrap overflow-hidden sun:border-hairline`}
         title="تبديل اللغة"
       >
         <span className="inline-flex items-center gap-1">

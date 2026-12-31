@@ -6,6 +6,8 @@ export interface ArForms {
 }
 
 export const AR_DAY: ArForms = { one: 'يوم', two: 'يومان', few: 'أيام', many: 'يومًا' };
+/** After a verb or «نحو», where the dual is «يومين». */
+export const AR_DAY_AFTER: ArForms = { ...AR_DAY, one: 'يومًا', two: 'يومين' };
 export const AR_DOSE: ArForms = { one: 'جرعة', two: 'جرعتان', few: 'جرعات', many: 'جرعة' };
 
 /** Arabic counted noun: 1 and 2 use the bare singular/dual, 0 and others lead with the western numeral. */

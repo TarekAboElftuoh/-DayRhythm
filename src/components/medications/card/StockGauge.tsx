@@ -1,4 +1,5 @@
 import React from 'react';
+import { AR_DAY_AFTER, arCount } from '../../../utils/arCount';
 
 export interface StockGaugeProps {
   remaining: number;
@@ -29,7 +30,7 @@ export function StockGauge({ remaining, total, daysLeft, expanded = false, class
       {expanded && (
         <div className="flex items-center justify-between gap-3 dr-phone-meta text-xs">
           <span className={tone.label}>
-            متبقي <bdi dir="ltr">{remaining}/{total}</bdi> · يكفي <bdi dir="ltr">{Math.floor(daysLeft)}</bdi> يوم
+            متبقي <bdi dir="ltr">{remaining}/{total}</bdi> · يكفي <bdi dir="rtl">{arCount(Math.floor(daysLeft), AR_DAY_AFTER)}</bdi>
           </span>
         </div>
       )}

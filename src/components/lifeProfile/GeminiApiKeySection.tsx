@@ -6,12 +6,13 @@ import {
   resetGeminiApiKey,
   setGeminiApiKey,
 } from '../../services/geminiClient';
-import { flatSection, SettingsPaneLabel } from './SettingsCard';
+import { flatSection, sectionTitle, SettingsPaneLabel } from './SettingsCard';
 import { GeminiApiKeyForm, type GeminiApiKeyFormProps } from './GeminiApiKeyForm';
 
 export { GeminiApiKeyForm, type GeminiApiKeyFormProps };
 
 export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) => {
+  const pane = useContext(SettingsPaneLabel);
   const [apiKeyInput, setApiKeyInput] = useState(() => getGeminiApiKey());
   const [keyFeedback, setKeyFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [isTestingKey, setIsTestingKey] = useState(false);
@@ -83,9 +84,9 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
   };
 
   return (
-    <section className={`space-y-3 dr-phone-meta text-xs text-ink ${useContext(SettingsPaneLabel) === null ? 'glass-card rounded-2xl border border-hairline p-4' : flatSection}`}>
+    <section className={`space-y-3 dr-phone-meta text-xs text-ink ${pane === null ? 'glass-card rounded-2xl border border-hairline p-4' : flatSection}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="dr-phone-title text-sm font-semibold text-ink flex items-center gap-2">
+        <h3 className={`${sectionTitle(pane)} flex items-center gap-2`}>
           <Key strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
           <span>
             مفتاح <bdi dir="ltr">Gemini API</bdi>

@@ -89,7 +89,7 @@ export const EventEditBody: React.FC<EventEditBodyProps> = ({
 
       {/* Tier 2: immediate overlap toggle (always visible without pencil) + collapsible description */}
       <div className="space-y-2">
-        {!allDay && <AllowOverlapRow checked={allowOverlap} onChange={onAllowOverlapChange} label="السماح بالتداخل" />}
+        {!allDay && <AllowOverlapRow checked={allowOverlap} onChange={onAllowOverlapChange} />}
         <EventDescriptionRow
           value={description}
           onChange={onDescriptionChange}

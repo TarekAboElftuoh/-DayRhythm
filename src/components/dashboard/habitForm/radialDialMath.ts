@@ -58,7 +58,7 @@ export const TINTS: Record<string, string> = {
   'sun-evening-end': '#fb923c',
 };
 export const HOUR_LABELS: Array<{ h: number; t: string }> = [
-  { h: 0, t: '12ص' }, { h: 6, t: '6ص' }, { h: 12, t: '12م' }, { h: 18, t: '6م' },
+  { h: 0, t: '12 ص' }, { h: 6, t: '6 ص' }, { h: 12, t: '12 م' }, { h: 18, t: '6 م' },
 ];
 
 export type Magnet = { key: DynamicHabitAnchor; min: number };

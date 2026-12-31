@@ -4,7 +4,7 @@ import { haptic } from '../../../services/hapticBridge';
 import { GlassSwitch } from '../../ui/GlassSwitch';
 
 /**
- * "يسمح بالتداخل": on = the habit may share its time with up to two others.
+ * "السماح بالتداخل": on = the habit may share its time with up to two others.
  * The stored flag stays `lockMerge`, so the switch shows and writes its inverse.
  */
 export const LockMergeToggle: React.FC<{ locked: boolean; onChange: (next: boolean) => void; compact?: boolean; disabled?: boolean }> = ({ locked, onChange, compact, disabled }) => {
@@ -16,12 +16,12 @@ export const LockMergeToggle: React.FC<{ locked: boolean; onChange: (next: boole
       }`}
     >
       <Icon aria-hidden="true" strokeWidth={1.75} className={`h-4 w-4 shrink-0 ${locked ? 'text-[var(--text-muted)]' : 'text-[var(--dr-aqua)]'}`} />
-      <span className="min-w-0 flex-1 dr-phone-meta text-xs font-bold text-ink">يسمح بالتداخل</span>
+      <span className="min-w-0 flex-1 dr-phone-meta text-xs font-bold text-ink">السماح بالتداخل</span>
       <GlassSwitch
         checked={!locked}
         disabled={disabled}
         size="sm"
-        ariaLabel="يسمح بالتداخل"
+        ariaLabel="السماح بالتداخل"
         onChange={(next) => { haptic('tick'); onChange(!next); }}
       />
     </label>

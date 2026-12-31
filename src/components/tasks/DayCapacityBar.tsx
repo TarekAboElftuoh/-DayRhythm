@@ -22,10 +22,11 @@ export const DayCapacityBar: React.FC<DayCapacityInput> = (input) => {
         />
       </div>
       {over ? (
-        <p className="dr-phone-meta text-xs text-amber-300 sun:text-amber-700">يتجاوز المخطط الوقت المتاح بمقدار <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(overMin)}</bdi></p>
+        <p className="dr-phone-meta text-xs leading-[18px]! text-amber-300 sun:text-amber-700">يتجاوز المخطط الوقت المتاح بمقدار <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(overMin)}</bdi></p>
       ) : (
-        <p className="dr-phone-meta text-xs text-[var(--text-muted)]">
-          المتاح <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(freeMin)}</bdi> · المخطط <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(plannedMin)}</bdi>
+        <p className="flex flex-wrap gap-x-3 dr-phone-meta text-xs leading-[18px]! text-[var(--text-muted)]">
+          <span className="whitespace-nowrap">المتاح <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(freeMin)}</bdi></span>
+          <span className="whitespace-nowrap">المخطط <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(plannedMin)}</bdi></span>
         </p>
       )}
     </div>

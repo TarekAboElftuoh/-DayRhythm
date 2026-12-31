@@ -6,12 +6,12 @@ export const PersistentCountdownToggleCard: React.FC<{
   persistentEnabled: boolean;
   onUpdateDeviceSettings: (patch: Partial<OnePlusDeviceSettings>) => void;
 }> = ({ persistentEnabled, onUpdateDeviceSettings }) => (
-  <div className="pt-4 border-t border-hairline flex items-start justify-between gap-4">
+  <div className="pt-4 border-t border-hairline flex items-center justify-between gap-4">
     <div className="space-y-1">
-      <h3 id="persistent-countdown-label" className="text-sm font-bold text-ink">
+      <h3 id="persistent-countdown-label" className="dr-phone-body text-sm font-semibold text-ink">
         إشعار ثابت
       </h3>
-      <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+      <p className="dr-phone-meta text-xs text-[var(--text-muted)]">
         الموعد القادم والعدّاد في الإشعارات
       </p>
     </div>

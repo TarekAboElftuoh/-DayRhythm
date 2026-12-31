@@ -93,10 +93,7 @@ export const AlertMetaRow: React.FC<{
       </span>
     )}
     {data.time12h && (
-      <>
-        {!labelRepeatsTitle(data.sourceLabel, data.title) && <span className="text-[var(--text-muted)]">·</span>}
-        <TimeText className="font-mono-tabular font-semibold text-ink" value={data.time12h} />
-      </>
+      <TimeText className="font-mono-tabular font-semibold text-ink" value={data.time12h} />
     )}
     {countdownText && !data.isContinuous && (
       <>

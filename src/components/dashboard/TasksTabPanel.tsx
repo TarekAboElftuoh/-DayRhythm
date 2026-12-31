@@ -100,6 +100,14 @@ export const TasksTabPanel: React.FC<TasksTabPanelProps> = ({ d, onDeleteTask, o
         query={filters.query} onQuery={setQuery}
         filterRef={anchorRef} filterOpen={filterOpen} filterCount={activeFilterCount} onToggleFilter={() => setFilterOpen((v) => !v)}
         rolloverMode={rolloverMode} onRolloverMode={setRolloverMode}
+        summary={view === 'today' ? (
+          <DayCapacityBar
+            freeWindows={d.dayTimelineModel.freeWindows} placedBlocks={d.todayPlaced}
+            untimedTodayTasks={tasks.filter((t) => t.scheduledDate === today && !t.completed && !placedIds.has(t.id))}
+            nowMin={Math.max(d.nowMinutes, d.dayTimelineModel.wakeMin)}
+            wakeMin={d.dayTimelineModel.wakeMin} bedtimeMin={d.dayTimelineModel.bedtimeMin}
+          />
+        ) : null}
       />
       <AnimatePresence onExitComplete={() => { if (!filterOpen) setFilterMounted(false); }}>
       {filterOpen && (
@@ -115,15 +123,7 @@ export const TasksTabPanel: React.FC<TasksTabPanelProps> = ({ d, onDeleteTask, o
       <FormSection view={view}>
       <div className="space-y-3">
       {view === 'today' && (
-        <>
-          <DayCapacityBar
-            freeWindows={d.dayTimelineModel.freeWindows} placedBlocks={d.todayPlaced}
-            untimedTodayTasks={tasks.filter((t) => t.scheduledDate === today && !t.completed && !placedIds.has(t.id))}
-            nowMin={Math.max(d.nowMinutes, d.dayTimelineModel.wakeMin)}
-            wakeMin={d.dayTimelineModel.wakeMin} bedtimeMin={d.dayTimelineModel.bedtimeMin}
-          />
-          <RolloverTriageBar tasks={tasks} todayIso={today} tomorrowIso={tomorrow} onPatch={patch} />
-        </>
+        <RolloverTriageBar tasks={tasks} todayIso={today} tomorrowIso={tomorrow} onPatch={patch} />
       )}
 
       <TaskViewList

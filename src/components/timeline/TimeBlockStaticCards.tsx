@@ -144,7 +144,7 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
         isNow ? 'border-teal-300/40' : 'border-teal-800/70'
       }`}
     >
-      <div className="flex w-full items-center justify-between gap-1 min-w-0 overflow-hidden">
+      <div className="flex w-full items-center justify-between gap-2 min-w-0 overflow-hidden">
         <div className="flex items-center gap-1 min-w-0">
           {item.med ? <MedPillGlyph med={item.med} /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[180px]:hidden" aria-hidden="true" />}
           <FluentEmoji emoji={item.emoji} size={12} className={`shrink-0 ${item.med ? '@max-[180px]:hidden' : '@max-[140px]:hidden'}`} />
