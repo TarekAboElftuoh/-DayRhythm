@@ -175,11 +175,11 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
         bypassSanctuary?: boolean; privacyEmoji?: string; displayTitle?: string; isWakeElectrolyte?: boolean; sourceLabel?: string;
         medicationId?: string; medicationDoseTime24?: string; taskId?: string; taskListId?: string; durationMs?: number;
         description?: string; isRemoteSignal?: boolean; blockId?: string; dayTaskId?: string; habitId?: string;
-        occurrenceKey?: string; soundFamily?: SoundFamily; soundRule?: SoundRule; isTest?: boolean;
+        occurrenceKey?: string; soundFamily?: SoundFamily; soundRule?: SoundRule; isTest?: boolean; isSnoozeRepeat?: boolean;
       }
     ): boolean => {
       if (options?.occurrenceKey && isOccurrenceDismissed(options.occurrenceKey)) return false;
-      if (options?.occurrenceKey && hasFiredInSession(options.occurrenceKey)) return false;
+      if (options?.occurrenceKey && !options.isSnoozeRepeat && hasFiredInSession(options.occurrenceKey)) return false;
 
       const meta = TASK_SOUND_META[category];
       const privacyBadge = (options?.privacyEmoji || extractEmojiPair(title, meta.icon)).trim();

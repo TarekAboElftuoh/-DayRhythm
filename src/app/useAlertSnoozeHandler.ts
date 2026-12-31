@@ -45,6 +45,8 @@ export function useAlertSnoozeHandler(p: {
       minimumDoseIntervalMinutes?: PersistentAlertItem['minimumDoseIntervalMinutes'];
       remainingDoses?: PersistentAlertItem['remainingDoses'];
       doseFollowUp?: PersistentAlertItem['doseFollowUp'];
+      /** This occurrence already rang once: a repeat must pass the "already fired" check. */
+      isSnoozeRepeat?: boolean;
     }
   ) => void;
   onAfterSnooze?: (snoozed: PersistentAlertItem) => boolean;
@@ -111,6 +113,7 @@ export function useAlertSnoozeHandler(p: {
           minimumDoseIntervalMinutes: alertItem.minimumDoseIntervalMinutes,
           remainingDoses: alertItem.remainingDoses,
           doseFollowUp: alertItem.doseFollowUp,
+          isSnoozeRepeat: true,
           soundRule: alertItem.soundRule,
           soundFamily: alertItem.soundFamily ?? resolveKeyedSoundFamily(alertItem.occurrenceKey, alertItem.emoji, alertItem.title),
           // A snoozed bedtime/suhoor/wake alert must ring again, not drop into the sleep inbox.
