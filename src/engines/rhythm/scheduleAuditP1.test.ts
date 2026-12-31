@@ -27,6 +27,11 @@ it('P1-5: the sleep context keeps last evening’s events after midnight', () =>
     location: HOME_LOCATION, todayIso: '2026-06-17', timeZone: 'Africa/Cairo', adhanLeadMinutes: 15, calendarEvents,
   });
   expect(context.yesterdayExtraBusy).toEqual([[1200, 1429]]);
+  // The plan after midnight must account for that evening, not recalculate the night as free.
+  const rest = (plan: DailyRhythmPlan) => [plan.postFajrDurationMin, plan.qailulahDurationMin, plan.bedtimeMin];
+  const { yesterdayExtraBusy, ...without } = context;
+  expect(rest(planFor('2026-06-17', profile(), context))).toEqual([285, 0, 1430]);
+  expect(rest(planFor('2026-06-17', profile(), without))).toEqual([25, 95, 1322]);
 });
 
 it('P1-6: night-shift hours are never free time', () => {
@@ -67,6 +72,20 @@ describe('P1-10: a conflict suggestion is never in the past', () => {
     expect(result.hasConflict).toBe(true);
     const [h, m] = (result.suggestedTime24 ?? '').split(':').map(Number);
     expect(h * 60 + m).toBeGreaterThanOrEqual(1070);
+  });
+
+  it('keeps a recurring dose time near the asked hour, however late the form is opened', () => {
+    vi.useFakeTimers({ now: Date.parse('2026-12-31T21:00:00Z') }); // 23:00 in Cairo
+    const iso = '2026-12-31';
+    const p = profile({ currentTimeZone: 'Africa/Cairo' });
+    const busy = [{ id: 'm', startMin: 600, durationMin: 60, categoryAr: 'اجتماع', emojiPair: '📅' }];
+    const result = checkSmartScheduleConflict({
+      time24: '10:00', durationMinutes: 15, dateIso: iso, daysOfWeek: [], isOralMedication: true,
+      prayers: prayersOn(iso), plan: planFor(iso, p), profile: p, occupiedBlocks: busy as never,
+    });
+    expect(result.hasConflict).toBe(true);
+    const [h, m] = (result.suggestedTime24 ?? '').split(':').map(Number);
+    expect(Math.abs(h * 60 + m - 600)).toBeLessThanOrEqual(90);
   });
 });
 

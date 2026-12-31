@@ -57,3 +57,11 @@ it('stop everything still dismisses a ringing dose', async () => {
   await broadcastAlertDismiss('u', 'pc', 'all', 'dismiss');
   expect(alarm('med_card')).toMatchObject({ status: 'dismissed' });
 });
+
+it.each(['dismiss', 'snooze'])('%s on a dose card silences that dose only', async (action) => {
+  await ringing('med_card', 'm1');
+  await ringing('other_dose', 'm2');
+  await broadcastAlertDismiss('u', 'pc', 'med_card', action, { alertId: 'med_card' });
+  expect(alarm('med_card')).toMatchObject({ status: 'dismissed' });
+  expect(alarm('other_dose')).toMatchObject({ status: 'ringing' });
+});

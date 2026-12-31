@@ -53,6 +53,11 @@ it('marks today for a key dated today', () => {
   expect(done).toEqual({ [completedKey(todayStamp(), 'prayer_fajr')]: true });
 });
 
+it('a key with no date marks nothing', () => {
+  dismiss('dismiss', 'alert_abc123');
+  expect(done).toEqual({});
+});
+
 it.each(['block_deleted', 'event_deleted'])('%s does not mark the block done', (action) => {
   dismiss(action);
   expect(done).toEqual({});

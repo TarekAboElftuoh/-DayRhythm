@@ -164,9 +164,10 @@ export function checkSmartScheduleConflict(params: {
   const freeSlots = findFreeTimeSlotsForToday(prayers, plan, profile, occupiedBlocks, Math.min(dur, 20));
   const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const maghribMin = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
-  // On today's date a slot that has already passed is no suggestion.
+  // On today's date a passed slot is no suggestion. A dose or weekly time recurs, so the clock does not limit it.
   const zone = profile.currentTimeZone;
-  const earliestMin = params.dateIso === getDateIsoInTimeZone(zone) ? Math.ceil(getNowMinutesInTimeZone(zone) / 5) * 5 : 0;
+  const oneOff = !params.isOralMedication && !params.daysOfWeek?.length && params.dateIso === getDateIsoInTimeZone(zone);
+  const earliestMin = oneOff ? Math.ceil(getNowMinutesInTimeZone(zone) / 5) * 5 : 0;
 
   let bestStart: number | null = null;
   let bestDist = Number.POSITIVE_INFINITY;
