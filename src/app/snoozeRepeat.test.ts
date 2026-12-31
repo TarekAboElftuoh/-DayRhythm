@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { DEFAULT_LIFE_PROFILE } from '../engines/rhythm/constants';
 import { addDismissedKeys } from './alarmOccurrenceGuard';
+import { cancelSnoozeTimersForTarget, snoozeTargetMap } from './alertSnoozeTimers';
 import { useAudioAlerts } from './useAudioAlerts';
 
 // The real alert and snooze hooks together: a mocked trigger hid that the repeat was dropped.
@@ -52,6 +53,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  snoozeTargetMap.clear();
+  Reflect.deleteProperty(window, 'DayRhythmNative');
   vi.useRealTimers();
 });
 
@@ -78,4 +81,24 @@ it('still drops an ordinary duplicate ring of the same occurrence', () => {
   const { result, ring } = ringThenSnooze();
   act(() => { expect(ring()).toBe(false); });
   expect(result.current.persistentAlert).toBeNull();
+});
+
+it('hands the snooze to the phone, with no page timer beside it, and cancels it once answered', () => {
+  const native = { snoozeAlert: vi.fn(), cancelSnoozedAlert: vi.fn() };
+  Object.assign(window, { DayRhythmNative: native });
+  const { result } = ringThenSnooze();
+  expect(JSON.parse(native.snoozeAlert.mock.calls[0][0])).toMatchObject({
+    occurrenceKey: KEY, alarmId: `repeat_${KEY}`, kind: 'medication', medicationId: 'm1', minutes: 5, muted: false,
+  });
+  waitMin(6);
+  expect(result.current.persistentAlert).toBeNull();
+  expect(cancelSnoozeTimersForTarget({ medicationId: 'm1' })).toEqual([KEY]);
+  expect(native.cancelSnoozedAlert).toHaveBeenCalledWith(KEY);
+});
+
+it('keeps the page timer on an older APK without the snooze calls', () => {
+  Object.assign(window, { DayRhythmNative: { dismissAlertByKey: vi.fn() } });
+  const { result } = ringThenSnooze();
+  waitMin(5);
+  expect(result.current.persistentAlert?.occurrenceKey).toBe(KEY);
 });

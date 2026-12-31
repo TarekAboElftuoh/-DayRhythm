@@ -62,6 +62,8 @@ export interface NativeFiredAlertDetail {
   taskId?: string;
   taskListId?: string;
   blockId?: string;
+  /** A snoozed or unanswered alert ringing again under its own key. */
+  repeat?: boolean;
 }
 
 const VALID_CATEGORIES = new Set<string>([

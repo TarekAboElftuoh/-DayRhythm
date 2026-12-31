@@ -7,6 +7,7 @@ import { DOSE_LOG_DAYS, isMedActiveOn, isDoseTakenOn, medDoseKeys, skippedDoseKe
 import { computeEarliestSafeDoseAtMs, followUpOccurrenceKey, isDoseBeforeEarliestSafe } from '../../engines/rhythm/medicationSafety';
 import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';
 import { addDismissedKeys } from '../../app/alarmOccurrenceGuard';
+import { cancelNativeSnooze } from '../../app/nativeSnooze';
 import type { MedicationItem } from '../../types/dayrhythm';
 import type { MedicationActionProposal, MedicationDoseActionProposal } from '../../types/rhythm/integrations';
 import { addDaysIso } from '../../engines/schedule/travelPause';
@@ -126,7 +127,6 @@ export function useMedicationDoseActions(params: {
         showToast(`«${target.name}» متخطاة اليوم بسبب الصيام`, 'info');
         return;
       }
-
       const action = skip ? 'skip' : isTaken || isSkipped ? 'undo' : 'take';
       const takenAtMs = at.getTime();
       const input: Parameters<typeof applyDose>[1] = { dateIso, todayIso, doseKey, action, takenAtMs, skippedKeys, occurrenceKey: options?.occurrenceKey };
@@ -134,12 +134,12 @@ export function useMedicationDoseActions(params: {
       const isEarlyDose = action === 'take' && !options?.fromRemote && isDoseBeforeEarliestSafe(takenAtMs, earliestSafeAtMs);
       const change = (m: MedicationItem) => applyDose(m, input);
       if (updated === target) return;
-
       commit(id, change);
       if (action === 'undo') {
         const native = (window as Window & { DayRhythmNative?: { forgetMedicationDose?: (key: string) => void } }).DayRhythmNative;
         native?.forgetMedicationDose?.(`${dateIso}:${id}:${doseKey}`);
       } else {
+        cancelNativeSnooze(`${dateIso}:${id}:${doseKey}`);
         if (options?.occurrenceKey) addDismissedKeys([options.occurrenceKey, followUpOccurrenceKey(options.occurrenceKey)]);
         // Skip syncs with the medication list. The confirmation signal would log a taken dose remotely.
         onMedicationConfirmedAlertCleanup(id, alertDose, skip || Boolean(options?.fromRemote), dateIso);

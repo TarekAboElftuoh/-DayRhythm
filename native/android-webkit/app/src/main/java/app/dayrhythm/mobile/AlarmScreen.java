@@ -152,7 +152,7 @@ final class AlarmScreen {
     /** Pushes an unlocked-screen alarm straight into the open WebView so the mobile Glass alert card appears immediately. */
     static void deliverToForegroundWebView(
             String alarmId, String kind, String title, String body, String medId,
-            String doseTime, int snoozeMin, String fusionJson
+            String doseTime, int snoozeMin, String fusionJson, boolean repeat
     ) {
         MainActivity activity = MainActivity.activeInstance;
         if (!MainActivity.isInForeground || activity == null || activity.isFinishing()) return;
@@ -164,6 +164,7 @@ final class AlarmScreen {
                     .put("body", body != null ? body : "")
                     .put("medicationId", medId != null ? medId : "")
                     .put("doseTime24", doseTime != null ? doseTime : "")
+                    .put("repeat", repeat)
                     .put("snoozeMinutes", ExactAlarmScheduler.sanitizeSnoozeMinutes(snoozeMin));
             if (fusionJson != null && !fusionJson.isEmpty()) {
                 org.json.JSONObject f = new org.json.JSONObject(fusionJson);

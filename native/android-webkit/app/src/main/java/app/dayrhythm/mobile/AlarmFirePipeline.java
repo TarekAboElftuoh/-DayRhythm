@@ -217,7 +217,7 @@ final class AlarmFirePipeline {
             if (fullScreen && AlarmScreen.needsFallback(context)) {
                 AlarmScreen.launchAlarmCard(context, notifId, alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
             } else if (!fullScreen) {
-                AlarmScreen.deliverToForegroundWebView(alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson);
+                AlarmScreen.deliverToForegroundWebView(alarmId, kind, title, body, medId, doseTime, snoozeMin, fusionJson, snoozed);
             }
             String trigOcc = QuickActionProcessor.fusionOccurrenceKey(fusionJson);
             if (trigOcc.isEmpty() && alarmId != null) trigOcc = alarmId;

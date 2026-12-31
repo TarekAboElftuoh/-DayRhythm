@@ -188,7 +188,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
       if (!detail) return;
       const item = buildUnlockedNativeAlertItem(detail, p.activeTimeZone);
       const occ = item.occurrenceKey;
-      if (occ && (isOccurrenceDismissed(occ) || hasFiredInSession(occ))) return;
+      if (occ && (isOccurrenceDismissed(occ) || (!detail.repeat && hasFiredInSession(occ)))) return;
       if (occ) markFiredInSession(occ);
       p.setAlarmRinging(true);
       if (p.persistentAlertRef.current || queuedAlertCount() > 0) {

@@ -131,6 +131,11 @@ final class DayRhythmJsBridge {
         if (ref == null || ref.isEmpty()) return;
         AlarmWork.run(() -> ReminderAlarmReceiver.dismissFromPage(app, ref));
     }
+    /** Snooze and its cancel run on the phone's exact alarms, not on a page timer. */
+    @JavascriptInterface
+    public void snoozeAlert(String json) { AlarmWork.run(() -> BridgeAlarmCalls.snoozeFromJson(app, json)); }
+    @JavascriptInterface
+    public void cancelSnoozedAlert(String ref) { AlarmWork.run(() -> BridgeAlarmCalls.cancelSnoozed(app, ref)); }
     @JavascriptInterface
     public void dismissActiveAlerts() {
         AlarmWork.run(() -> ReminderAlarmReceiver.cancelAllActiveAlarms(app));
@@ -192,17 +197,11 @@ final class DayRhythmJsBridge {
     @JavascriptInterface
     public void openFullScreenIntentSettings() { permissions.openFullScreenIntentSettings(); }
     @JavascriptInterface
-    public void openDndSettings() {
-        permissions.openDndSettings();
-    }
+    public void openDndSettings() { permissions.openDndSettings(); }
     @JavascriptInterface
-    public void openLiveAlertSettings() {
-        permissions.openLiveAlertSettings();
-    }
+    public void openLiveAlertSettings() { permissions.openLiveAlertSettings(); }
     @JavascriptInterface
-    public void openAppSystemSettings() {
-        permissions.openAppSystemSettings();
-    }
+    public void openAppSystemSettings() { permissions.openAppSystemSettings(); }
 
     @JavascriptInterface
     public void setVibrateSoundFamilies(String familiesJson) {
@@ -226,9 +225,7 @@ final class DayRhythmJsBridge {
         WidgetBoundaryScheduler.refreshAndRearm(activity);
     }
     @JavascriptInterface
-    public String consumePendingWidgetActions() {
-        return WidgetStore.consumeJson(activity);
-    }
+    public String consumePendingWidgetActions() { return WidgetStore.consumeJson(activity); }
     @JavascriptInterface
     public void ackWidgetAction(String actionId) {
         WidgetStore.ack(activity, actionId);

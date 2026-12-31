@@ -26,6 +26,18 @@ final class BridgeAlarmCalls {
         }
     }
 
+    static void snoozeFromJson(Context context, String json) {
+        try {
+            synchronized (ExactAlarmScheduler.class) { SnoozeStore.fromPage(context, json); }
+        } catch (org.json.JSONException invalid) {
+            android.util.Log.w("BridgeAlarmCalls", "Rejected snooze payload");
+        }
+    }
+
+    static void cancelSnoozed(Context context, String ref) {
+        synchronized (ExactAlarmScheduler.class) { SnoozeStore.cancelRef(context, ref); }
+    }
+
     static void pushLiveStatusFromJson(Context context, String statusJson) {
         try {
             org.json.JSONObject obj = new org.json.JSONObject(statusJson);

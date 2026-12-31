@@ -8,7 +8,8 @@ import { cancelVibration } from '../services/hapticBridge';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
 import { isSunlightAlert, resolveSnoozeMinutes } from './alertAudioPolicy';
 import { isOccurrenceDismissed } from './alarmOccurrenceGuard';
-import { snoozeTargetMap } from './alertSnoozeTimers';
+import { snoozeTargetMap, trackNativeSnooze } from './alertSnoozeTimers';
+import { scheduleNativeSnooze } from './nativeSnooze';
 import { deferItemToday } from './todayDefer';
 import { alertRef } from './nativeCard';
 import { resolveKeyedSoundFamily } from '../engines/audio/soundRegistry';
@@ -89,7 +90,19 @@ export function useAlertSnoozeHandler(p: {
           : `⏰ تم تأجيل «${alertItem.title}» ${safeMin} دقيقة اليوم فقط`);
         return;
       }
-      const timerId = window.setTimeout(() => {
+      const target = {
+        blockId: alertItem.blockId,
+        taskId: alertItem.taskId,
+        habitId: alertItem.habitId,
+        dayTaskId: alertItem.dayTaskId,
+        medicationId: alertItem.medicationId,
+        medicationDoseTime24: alertItem.medicationDoseTime24,
+        occurrenceKey: alertItem.occurrenceKey,
+      };
+      // The phone keeps its own exact timer, which still rings when this page sleeps or closes.
+      const onPhone = scheduleNativeSnooze(alertItem, safeMin);
+      if (onPhone) trackNativeSnooze(target);
+      const timerId = onPhone ? 0 : window.setTimeout(() => {
         snoozeTargetMap.delete(timerId);
         snoozeTimersRef.current = snoozeTimersRef.current.filter((id) => id !== timerId);
         // Answered on another device while snoozed: don't ring again.
@@ -123,16 +136,10 @@ export function useAlertSnoozeHandler(p: {
             (alertItem.blockId === 'sleep_alarm' && !options?.localOnly),
         });
       }, safeMin * 60_000);
-      snoozeTargetMap.set(timerId, {
-        blockId: alertItem.blockId,
-        taskId: alertItem.taskId,
-        habitId: alertItem.habitId,
-        dayTaskId: alertItem.dayTaskId,
-        medicationId: alertItem.medicationId,
-        medicationDoseTime24: alertItem.medicationDoseTime24,
-        occurrenceKey: alertItem.occurrenceKey,
-      });
-      snoozeTimersRef.current.push(timerId);
+      if (!onPhone) {
+        snoozeTargetMap.set(timerId, target);
+        snoozeTimersRef.current.push(timerId);
+      }
       if (!options?.localOnly) {
         triggerHapticWaveform('water_cup');
         showToast(`⏰ تم تأجيل «${alertItem.title}» ${safeMin} دقيقة على أجهزتك`);

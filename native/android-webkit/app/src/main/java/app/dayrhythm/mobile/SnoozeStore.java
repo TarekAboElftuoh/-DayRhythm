@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 
-
 import org.json.JSONObject;
 
 import java.util.HashMap;
@@ -69,6 +68,41 @@ final class SnoozeStore {
         }
         ReminderAlarmReceiver.scheduleSingleExactAlarm(
                 context, code, alarmId, kind, title, body, medId, doseTime, atMs, snoozeMin, fusionJson);
+    }
+
+    /** A snooze tapped on the in-app card: this timer keeps running when the page sleeps or closes. */
+    static void fromPage(Context context, String json) throws org.json.JSONException {
+        JSONObject item = new JSONObject(json);
+        String fusion = QuickActionProcessor.fusionJsonFrom(item);
+        String key = QuickActionProcessor.fusionOccurrenceKey(fusion);
+        String kind = item.optString("kind", "general");
+        if (key.isEmpty() || MedicationDose.taken(context, kind, key)) return;
+        cancelRef(context, key);
+        // Live codes never belong to a scheduled batch, so a refresh cannot cancel this repeat.
+        int code = codeFor(AlarmIds.liveCode(context, key, kind, "", ""));
+        while (prefs(context).contains(String.valueOf(code))) code++;
+        int minutes = Math.max(1, Math.min(120, item.optInt("minutes", 5)));
+        schedule(context, code, item.optString("alarmId", key), kind, item.optString("title"), item.optString("body"),
+                item.optString("medicationId"), item.optString("doseTime24"),
+                System.currentTimeMillis() + minutes * 60_000L, ExactAlarmScheduler.sanitizeSnoozeMinutes(minutes), fusion);
+    }
+
+    /** The page says this alert is answered: its occurrence key, or `date:medication:dose` for a dose. */
+    static synchronized void cancelRef(Context context, String ref) {
+        for (Map.Entry<String, ?> entry : prefs(context).getAll().entrySet()) {
+            try {
+                JSONObject alarm = new JSONObject(String.valueOf(entry.getValue()));
+                String key = QuickActionProcessor.fusionOccurrenceKey(alarm.optString("fusion"));
+                if (names(ref, key, alarm.optString("kind"), alarm.optString("dose"))) {
+                    cancel(context, Integer.parseInt(entry.getKey()));
+                }
+            } catch (org.json.JSONException | NumberFormatException ignored) {}
+        }
+    }
+
+    static boolean names(String ref, String key, String kind, String dose) {
+        if (ref == null || ref.isEmpty() || key.isEmpty()) return false;
+        return ref.equals(key) || ("medication".equals(kind) && MedicationDose.matchesUndo(ref, key, dose));
     }
 
     /** The alarm under this id is ringing now: nothing left to restore. */

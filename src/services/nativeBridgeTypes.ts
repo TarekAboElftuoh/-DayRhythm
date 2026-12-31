@@ -110,6 +110,7 @@ export interface AndroidNativeBridge {
   setRingPrefs?: (kind: string, repeats: number, gapSec: number) => void;
   dismissActiveAlerts?: () => void;
   dismissAlertByKey?: (ref: string) => void;
+  snoozeAlert?: (payloadJson: string) => void; cancelSnoozedAlert?: (ref: string) => void;
   stopNativeAlarmSound?: () => void;
   dismissAlarm?: () => void;
   scheduleExactAlarms?: (alarmsJson: string) => void;
