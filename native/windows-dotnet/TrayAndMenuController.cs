@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Text.Json;
 using System.Windows.Forms;
 
@@ -131,6 +132,7 @@ namespace DayRhythm
         }
 
         private bool _isRestoring;
+        private FormWindowState _restoreState = FormWindowState.Normal;
 
         private void ShowAndFocusWindow()
         {
@@ -140,9 +142,12 @@ namespace DayRhythm
             {
                 if (WindowState == FormWindowState.Minimized)
                 {
-                    WindowState = FormWindowState.Normal;
+                    WindowState = _restoreState;
                 }
                 Show();
+                // Its monitor may have been unplugged while it sat in the tray.
+                if (WindowState == FormWindowState.Normal && !Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(Bounds)))
+                    CenterToScreen();
                 Activate();
                 BringToFront();
             }
@@ -201,6 +206,7 @@ namespace DayRhythm
 
         private void OnMainFormResize(object sender, EventArgs e)
         {
+            if (WindowState != FormWindowState.Minimized) _restoreState = WindowState;
             if (!_isQuitting && !_isRestoring && WindowState == FormWindowState.Minimized)
             {
                 Hide();

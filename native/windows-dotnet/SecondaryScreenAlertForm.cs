@@ -11,7 +11,7 @@ using Microsoft.Web.WebView2.WinForms;
 namespace DayRhythm
 {
     // Hosts alert.html as either a full-screen alert or a compact corner card.
-    internal sealed class SecondaryScreenAlertForm : Form
+    internal sealed partial class SecondaryScreenAlertForm : Form
     {
         private const string AlertHost = "gen-lang-client-0625331922.web.app";
         private const string AlertUrl = "https://gen-lang-client-0625331922.web.app/alert.html";
@@ -29,29 +29,6 @@ namespace DayRhythm
         private Timer _readyGuard; // closes the window when alert.html never answers
         private bool _actionDone;
         private TopmostGuard _topmostGuard;
-
-        private void Place()
-        {
-            if (!_compact)
-            {
-                Bounds = _target.Bounds;
-                return;
-            }
-            float scale = _scale;
-            Rectangle wa = _target.WorkingArea;
-            int margin = (int)Math.Round(20 * scale);
-            int w = Math.Min((int)Math.Round(420 * scale), wa.Width - 2 * margin);
-            int h = Math.Min((int)Math.Ceiling(_cardHeightCssPx * scale), wa.Height - 2 * margin);
-            Bounds = new Rectangle(wa.Right - w - margin, wa.Bottom - h - margin, w, h);
-        }
-
-        protected override void OnDpiChanged(DpiChangedEventArgs e)
-        {
-            base.OnDpiChanged(e);
-            _target = Screen.FromRectangle(e.SuggestedRectangle);
-            _scale = e.DeviceDpiNew / 96f;
-            Place();
-        }
 
         private static bool IsSunTheme(string theme) =>
             string.Equals(theme, "sun", StringComparison.OrdinalIgnoreCase);
@@ -114,18 +91,6 @@ namespace DayRhythm
                             | LayeredWindowHelper.WS_EX_NOACTIVATE;
                 return cp;
             }
-        }
-
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            _topmostGuard ??= new TopmostGuard(this);
-        }
-
-        protected override void OnHandleDestroyed(EventArgs e)
-        {
-            _topmostGuard?.Dispose(); _topmostGuard = null;
-            base.OnHandleDestroyed(e);
         }
 
         protected override void OnShown(EventArgs e)

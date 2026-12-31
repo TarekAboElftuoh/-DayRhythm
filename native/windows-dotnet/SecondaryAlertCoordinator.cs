@@ -67,6 +67,12 @@ namespace DayRhythm
                     compact: !fullScreen
                 ) { MaskPrivateText = _presence.Presenting };
                 _activeScreenAlert = form;
+                form.TargetLost += () =>
+                {
+                    if (_activeScreenAlert != form) return;
+                    QueueHeldAlert(form.Payload);
+                    CloseActiveScreenAlert(); // FormClosed resumes it as a compact card
+                };
                 form.FormClosed += (_, __) =>
                 {
                     if (_activeScreenAlert == form)
