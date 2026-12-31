@@ -16,10 +16,10 @@ export function backupRows<T>(raw: T[] | undefined, key = 'id'): T[] | null {
   return raw.length > 0 && rows.length === 0 ? null : rows;
 }
 
-/** The water merge reads every day, so one unreadable day rejects the whole week. */
+/** The water merge reads every day, so one unreadable day rejects the week. Old files lack date keys; it repairs those. */
 export function backupWeek<T>(raw: T[] | undefined): T[] | null {
-  const rows = backupRows(raw, 'dateKey');
-  return rows?.length === 7 && rows.every((day) => Array.isArray(Reflect.get(day as object, 'slots'))) ? rows : null;
+  if (!Array.isArray(raw) || raw.length !== 7) return null;
+  return raw.every((day) => isRow(day) && Array.isArray(Reflect.get(day, 'slots'))) ? raw : null;
 }
 
 export function storeQuietly(key: string, value: string): void {

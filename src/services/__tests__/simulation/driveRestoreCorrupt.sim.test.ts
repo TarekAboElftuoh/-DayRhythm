@@ -93,3 +93,12 @@ describe('corrupted and partial Drive backups', () => {
     expect(state.Medications).toEqual([]);
   });
 });
+
+describe('water history in a Drive backup', () => {
+  const logged = (dateKey: string) => ({ dateKey, labelAr: 'd', cupsLogged: 3, targetCups: 8, slots: [true, true, true, false] });
+
+  it('an old backup without date keys still merges its cups', async () => {
+    const { state } = await restore({ hydrationHistory: Array.from({ length: 7 }, () => logged('')) });
+    expect((state.HydrationHistory as Array<{ cupsLogged: number }>).at(-1)?.cupsLogged).toBe(3);
+  });
+});
