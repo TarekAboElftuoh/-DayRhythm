@@ -9,6 +9,7 @@ import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { pinExtraLabel, type ReminderPinGroup } from '../../engines/rhythm/reminderPins';
 import { FluentEmoji } from '../FluentEmoji';
+import { ownEmoji } from './kindMark';
 import type { DayYMapper } from './dayYMapper';
 import { TimeText } from '../ui/TimeText';
 
@@ -85,7 +86,7 @@ const ReminderPin: React.FC<PinHandlers & {
           dragging ? 'opacity-30' : ''
         } after:absolute after:inset-x-0 after:top-1/2 after:-translate-y-1/2 after:h-[44px] after:content-['']`}
       >
-        <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />
+        {ownEmoji(item.emoji) && <FluentEmoji emoji={item.emoji} size={12} className="shrink-0" />}
         <bdi dir="auto" className={`min-w-0 truncate dr-phone-meta font-semibold ${item.completed ? 'line-through' : ''}`}>{item.title}</bdi>
         {merged && <span className="font-bold text-[var(--dr-aqua)]"><bdi dir="ltr">{pinExtraLabel(group.items.length)}</bdi></span>}
         <span className="shrink-0 dr-grid-time font-mono-tabular text-[var(--text-muted)]"><TimeText value={time} /></span>

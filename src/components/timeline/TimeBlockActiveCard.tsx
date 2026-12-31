@@ -11,7 +11,7 @@ import { CardGrip } from './CardGrip';
 import { DockedSystemPills, DOCKED_RESERVE_PX, MED_RESERVE_PX, type DockedSystemView } from './DockedSystemPills';
 import { cardHitZones, isCoarsePointer, isInRect } from './cardHitZones';
 import { abutStyle, columnStyle, type ColumnSlot } from './timelineColumns';
-import { KindGlyph, KIND_MARKS, KIND_SURFACE } from './kindMark';
+import { KindGlyph, KIND_MARKS, KIND_SURFACE, ownEmoji } from './kindMark';
 
 export type { DockedSystemView } from './DockedSystemPills';
 
@@ -152,7 +152,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           )}
           {eventEmoji && <FluentEmoji emoji={eventEmoji} size={16} className="@max-[120px]:hidden" />}
           {!event && <KindGlyph kind={item.kind} completed={item.completed} />}
-          {!event && !isMicro && item.emoji && (
+          {!event && !isMicro && ownEmoji(item.emoji) && (
             <FluentEmoji emoji={item.emoji} size={13} className="shrink-0 @max-[340px]:hidden" />
           )}
           <bdi
@@ -175,7 +175,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
           <TimeBlockMeta item={item} language={language} compact={isCompact} micro={isMicro} />
         )}
       </div>
-      {!isCompact && <TimeBlockDetails item={item} language={language} className={`${showGrip ? 'ps-8' : 'max-sm:-ms-1'} ${heightPx < 50 ? 'max-sm:mt-0' : ''}`} />}
+      {!isCompact && <TimeBlockDetails item={item} language={language} className={`${showGrip ? 'ps-8' : surface.bar ? '' : 'max-sm:-ms-1'} ${heightPx < 50 ? 'max-sm:mt-0' : ''}`} />}
 
       {movable && zones.resizePx > 0 && (!coarse || (heightPx >= 88 && widthPx >= 60)) && (
         <div

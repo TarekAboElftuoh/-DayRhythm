@@ -6,6 +6,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { FluentEmoji } from '../FluentEmoji';
+import { ownEmoji } from './kindMark';
 import { GlassButton } from '../ui/GlassButton';
 import { Reveal } from '../ui/Reveal';
 import { TimeText } from '../ui/TimeText';
@@ -159,7 +160,7 @@ export const UnplacedRow: React.FC<{
               <GripVertical strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
             </GlassButton>
           )}
-          <FluentEmoji emoji={item.emoji} size={16} className="mt-0.5 shrink-0" />
+          {ownEmoji(item.emoji) && <FluentEmoji emoji={item.emoji} size={16} className="mt-0.5 shrink-0" />}
           <div className="min-w-0 space-y-0.5">
             <div className="dr-phone-body font-semibold text-ink text-xs line-clamp-2 break-words"><bdi>{item.title}</bdi></div>
             {reason !== PLAIN_REASON && <div className="dr-phone-meta text-xs text-amber-300 sun:text-amber-800">{reason}</div>}

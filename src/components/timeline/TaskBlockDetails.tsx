@@ -4,12 +4,10 @@ import { haptic } from '../../services/hapticBridge';
 import type { TaskPriority, TaskRecurrence } from '../../types/rhythm/dayTask';
 import { AllowOverlapRow } from '../tasks/AllowOverlapRow';
 import { useDayTaskStore } from '../tasks/DayTaskStoreContext';
+import { PRIORITY_HEX } from '../tasks/taskScrub';
 import { LinkifiedText } from '../tasks/LinkifiedText';
 
-const PRIORITY: Partial<Record<TaskPriority, { dot: string; label: string }>> = {
-  high: { dot: 'bg-amber-400', label: 'أولوية عالية' },
-  medium: { dot: 'bg-[var(--dr-aqua)]', label: 'أولوية متوسطة' },
-};
+const PRIORITY: Partial<Record<TaskPriority, string>> = { high: 'أولوية عالية', medium: 'أولوية متوسطة' };
 
 const FREQ_AR: Record<TaskRecurrence['freq'], string> = { daily: 'يومياً', weekly: 'أسبوعياً', monthly: 'شهرياً' };
 
@@ -30,8 +28,8 @@ export const TaskBlockDetails: React.FC<{ dayTaskId: string }> = ({ dayTaskId })
         <div className="flex flex-wrap items-center gap-2 text-xs text-ink">
           {priority && (
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${priority.dot}`} />
-              {priority.label}
+              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: PRIORITY_HEX[task.priority] }} />
+              {priority}
             </span>
           )}
           {task.recurrence && (

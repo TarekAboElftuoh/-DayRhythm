@@ -3,10 +3,15 @@ import { Timer } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { FocusBlockKind, FocusBlockOption } from '../../engines/focus/focusBlocks';
 import type { FocusOutcome } from '../../types/dayrhythm';
+import { arCount } from '../../utils/arCount';
+import { formatDurationAr } from '../../engines/rhythm/constants';
+import { ownEmoji } from '../timeline/kindMark';
 import { TruncatedTitle } from '../ui/TruncatedTitle';
 import { EmojiText } from '../EmojiText';
 import { EmptyState } from '../ui/EmptyState';
 import { TimeText } from '../ui/TimeText';
+
+const BLOCKS_AR = { one: 'كتلة واحدة', two: 'كتلتان', few: 'كتل', many: 'كتلة' };
 
 const KIND_LABEL_AR: Record<FocusBlockKind, string> = {
   task: 'مهمة',
@@ -45,7 +50,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
         <span className="dr-phone-meta text-xs font-semibold text-ink">ربط التركيز بكتل اليوم</span>
         <span className="font-mono-tabular dr-phone-meta text-[11px] text-[var(--text-muted)]">
-          <bdi dir="ltr">{blocks.length}</bdi> كتل اليوم
+          {arCount(blocks.length, BLOCKS_AR)}
         </span>
       </div>
 
@@ -86,12 +91,12 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
               >
                 <div className="flex items-center gap-1.5 dr-phone-body text-xs font-semibold text-ink">
                   <TruncatedTitle>
-                    <EmojiText text={`${block.emoji} ${block.title}`} size={13} />
+                    <EmojiText text={[ownEmoji(block.emoji), block.title].filter(Boolean).join(' ')} size={13} />
                   </TruncatedTitle>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 dr-phone-meta text-[11px] text-[var(--text-muted)]">
                   <span className="font-mono-tabular"><TimeText value={timeLabel} /></span>
-                  <span className="font-mono-tabular"><bdi dir="ltr">{block.durationMin}</bdi> د</span>
+                  <bdi dir="rtl" className="font-mono-tabular">{formatDurationAr(block.durationMin)}</bdi>
                   <span>{KIND_LABEL_AR[block.kind]}</span>
                   {block.result && (
                     <span className="font-mono-tabular text-[var(--dr-aqua)]">

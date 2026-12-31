@@ -13,7 +13,7 @@ import {
 } from '../../engines/lifeRhythmEngine';
 import { SPRING_SNAPPY, type TimelineRenderNode } from './types';
 import { TimelineLockedNode } from './TimelineStaticNodes';
-import { KIND_MARKS } from './kindMark';
+import { KIND_MARKS, ownEmoji } from './kindMark';
 import { TimeRange, TimeText } from '../ui/TimeText';
 
 const ROW_EXIT = { opacity: 0, scale: 0.97 };
@@ -66,7 +66,7 @@ const PlacedRow = React.memo<{
             )}
           </GlassButton>}
 
-          <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
+          {ownEmoji(item.emoji) && <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />}
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">

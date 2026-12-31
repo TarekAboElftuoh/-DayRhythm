@@ -10,6 +10,7 @@ import type { HabitDragToastState } from './types';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { FluentEmoji } from '../FluentEmoji';
+import { ownEmoji } from './kindMark';
 import { GlassButton } from '../ui/GlassButton';
 import { HabitDragToast } from './HabitDragToast';
 import { TimeRange } from '../ui/TimeText';
@@ -71,7 +72,7 @@ export const TimelineSheets: React.FC<{
                     <div key={`plan-${item.id}`} className="py-2.5 space-y-1 dr-phone-meta text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className="dr-phone-body font-semibold text-ink truncate">
-                          <FluentEmoji emoji={item.emoji} size={14} className="align-[-2px] me-1" /><bdi>{item.title}</bdi>
+                          {ownEmoji(item.emoji) && <FluentEmoji emoji={item.emoji} size={14} className="align-[-2px] me-1" />}<bdi>{item.title}</bdi>
                         </span>
                         {item.suggestedSlot && (
                           <span className="font-mono-tabular text-[var(--dr-aqua)] font-semibold shrink-0">

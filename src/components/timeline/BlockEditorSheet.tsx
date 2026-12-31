@@ -19,6 +19,7 @@ import type { RippleShiftPreset } from './timelineRipple';
 import { BlockEditorFooter } from './BlockEditorFooter';
 import { initialDraft, shouldSkipHabitSave, useBlockEditorDraft, willDetachHabitMagnet } from './useBlockEditorDraft';
 import { TaskBlockDetails } from './TaskBlockDetails';
+import { ownEmoji } from './kindMark';
 import { TaskGridVisibilityRow } from './TaskGridVisibilityRow';
 import { sheetBackdrop, sheetPanel, sheetTitle } from '../ui/sheetTokens';
 import { useDayTaskStore } from '../tasks/DayTaskStoreContext';
@@ -145,12 +146,12 @@ export const BlockEditorSheet: React.FC<{
               </EventSheetLayout>
             ) : (
               <>
-                <div className="-mt-4 flex h-11 touch-none items-center justify-center sm:hidden" aria-hidden="true" onPointerDown={(e) => dragControls.start(e)}>
+                <div className="-mt-4 -mb-5 flex h-11 touch-none items-start justify-center pt-2.5 sm:hidden" aria-hidden="true" onPointerDown={(e) => dragControls.start(e)}>
                   <div className="w-10 h-1 rounded-full bg-ink/20" />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FluentEmoji emoji={item.emoji} size={18} className="shrink-0" />
+                  <div className="flex items-start gap-2 min-w-0">
+                    {ownEmoji(item.emoji) && <FluentEmoji emoji={item.emoji} size={18} className="mt-1 shrink-0" />}
                     <div className="min-w-0">
                       <h2 id="block-editor-sheet-title" className={`${sheetTitle} line-clamp-2 break-words`}><bdi>{shown.title}</bdi></h2>
                       <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--dr-aqua)]">{timeLabel}</div>

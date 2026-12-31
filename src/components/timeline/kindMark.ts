@@ -23,6 +23,9 @@ export const KIND_MARKS: Record<Kind, KindMark> = {
   task: { Icon: Check, labelAr: 'مهمة', barClass: 'border border-[var(--dr-aqua)]' },
 };
 
+/** Engines fill ☑️ in for a task without an emoji. Drawn beside a title it reads as "done", so cards skip it. */
+export const ownEmoji = (emoji?: string): string | undefined => (emoji && emoji !== '☑️' ? emoji : undefined);
+
 export interface KindSurface {
   bgClass: string;
   borderClass: string;
