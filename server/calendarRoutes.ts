@@ -136,14 +136,18 @@ export function registerCalendarRoutes(app: Express): void {
             });
           }
         } else if ((op === 'update' || op === 'shift') && targetEventId) {
+          // As on the direct path: without both, a rename would move the event to today at 09:00.
+          const moved = Boolean(act.dateIso && act.startTime24);
           const patchRes = await cal.events.patch({
             calendarId,
             eventId: targetEventId,
             requestBody: {
               summary: act.title,
               description: act.description,
-              start: { dateTime: startDateTime, timeZone },
-              end: { dateTime: endDateTime, timeZone },
+              ...(moved && {
+                start: { dateTime: startDateTime, timeZone },
+                end: { dateTime: endDateTime, timeZone },
+              }),
             },
           });
           results.push({
@@ -152,8 +156,7 @@ export function registerCalendarRoutes(app: Express): void {
             status: 'updated',
             id: patchRes.data.id ?? targetEventId,
             htmlLink: patchRes.data.htmlLink ?? undefined,
-            start: startDateTime,
-            end: endDateTime,
+            ...(moved && { start: startDateTime, end: endDateTime }),
           });
         } else if (op === 'update' || op === 'shift') {
           // A failed update must never create a second event.
