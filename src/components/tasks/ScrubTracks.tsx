@@ -1,16 +1,19 @@
 import React, { useMemo } from 'react';
 import { m } from 'framer-motion';
 import { anchorHit, nudgeAfterAnchor, type AnchorLike } from '../../engines/rhythm/dayTaskTimeline';
-import { formatTime24To12h } from '../../engines/prayerEngine';
+import { formatMinutes12h, formatTime24To12h } from '../../engines/prayerEngine';
 import { haptic } from '../../services/hapticBridge';
 import { ScrubTrack } from '../ui/scrub/ScrubTrack';
 import { SCRUB_SPRING } from '../ui/scrub/tokens';
 import { AnchorWhisper } from '../ui/scrub/AnchorWhisper';
 import { BusyBands } from './BusyBands';
 import { sheetChip } from './sheet/taskSheetTokens';
-import { buildSleepScale, shortClockAr, sleepSegments } from './sleepScale';
+import { buildSleepScale, sleepSegments } from './sleepScale';
 import { MAX_TIME_MIN, QUICK_DATES, TIME_STEP, dateTrackIndex, minutesToTime, snapTime, timeToMinutes, type BusySpan } from './taskScrub';
 import { TimeText } from '../ui/TimeText';
+
+/** Scale ends may run past midnight. */
+const edgeClock = (min: number) => formatMinutes12h(((Math.round(min) % 1440) + 1440) % 1440, 'ar');
 
 const LAST_DATE_INDEX = QUICK_DATES.length - 1;
 
@@ -104,17 +107,17 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           {scale.wakeMin !== null && (
             <span
               className="pointer-events-none absolute bottom-1 whitespace-nowrap dr-phone-meta text-xs text-[var(--text-muted)]"
-              style={{ left: `clamp(6px, ${scale.minToFrac(scale.wakeMin) * 100}%, calc(100% - 44px))`, transform: 'translateX(6px)' }}
+              style={{ left: `clamp(6px, ${scale.minToFrac(scale.wakeMin) * 100}%, calc(100% - 54px))`, transform: 'translateX(6px)' }}
             >
-              <TimeText value={shortClockAr(scale.wakeMin)} />
+              <TimeText value={edgeClock(scale.wakeMin)} />
             </span>
           )}
           {scale.bedMin !== null && (
             <span
               className="pointer-events-none absolute bottom-1 whitespace-nowrap dr-phone-meta text-xs text-[var(--text-muted)]"
-              style={{ left: `clamp(48px, ${scale.minToFrac(scale.bedMin) * 100}%, calc(100% - 6px))`, transform: 'translateX(calc(-100% - 6px))' }}
+              style={{ left: `clamp(58px, ${scale.minToFrac(scale.bedMin) * 100}%, calc(100% - 6px))`, transform: 'translateX(calc(-100% - 6px))' }}
             >
-              <TimeText value={shortClockAr(scale.bedMin)} />
+              <TimeText value={edgeClock(scale.bedMin)} />
             </span>
           )}
           <span className="pointer-events-none absolute inset-x-0 top-1 text-center font-mono-tabular dr-phone-meta text-xs font-semibold text-[var(--dr-aqua)]">

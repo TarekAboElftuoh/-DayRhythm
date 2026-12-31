@@ -89,7 +89,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
 
       <FormSection show={open}>
             <div id="hydration-log-dropdown" className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] p-2.5 sm:p-3 space-y-3">
-              <ul className="grid grid-cols-7 gap-1 sm:gap-1.5" aria-label="سجل الترطيب لآخر 7 أيام">
+              <ul className="grid grid-cols-7 sm:gap-1.5" aria-label="سجل الترطيب لآخر 7 أيام">
                 {summary.days.map((day) => {
                   const isSelected = day.dateKey === selected.dateKey;
                   const aria = `${day.shortLabelAr}: ${day.cupsLogged} من ${day.targetCups} كوب · ${day.statusAr}`;

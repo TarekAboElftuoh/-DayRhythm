@@ -16,8 +16,9 @@ export function useBoundaryFlash(blocked: LockedInterval | null | undefined): Lo
   return flash;
 }
 
-/** Screen lines just above and just below the Now chip, as observer margins. */
-const CHIP_EDGES = ['-86% 0px -14% 0px', '-93% 0px -7% 0px'];
+/** Screen lines just above and just below the Now chip, as observer margins. It sits lower without the phone tab bar. */
+const CHIP_EDGES_PHONE = ['-86% 0px -14% 0px', '-93% 0px -7% 0px'];
+const CHIP_EDGES_WIDE = ['-92% 0px -8% 0px', '-98% 0px -2% 0px'];
 
 /** Whether the now line left the viewport, and which way it went. The chip only floats over the grid itself. */
 export function useNowVisibility(sentinel: RefObject<HTMLDivElement | null>, nowTopPx: number) {
@@ -26,8 +27,9 @@ export function useNowVisibility(sentinel: RefObject<HTMLDivElement | null>, now
   useEffect(() => {
     const grid = sentinel.current?.parentElement;
     if (!grid || typeof IntersectionObserver === 'undefined') return;
-    const crossed = CHIP_EDGES.map(() => false);
-    const observers = CHIP_EDGES.map((rootMargin, i) => new IntersectionObserver(([entry]) => {
+    const edges = window.matchMedia?.('(min-width: 768px)').matches ? CHIP_EDGES_WIDE : CHIP_EDGES_PHONE;
+    const crossed = edges.map(() => false);
+    const observers = edges.map((rootMargin, i) => new IntersectionObserver(([entry]) => {
       if (!entry) return;
       crossed[i] = entry.isIntersecting;
       setGridUnderChip(crossed.every(Boolean));
