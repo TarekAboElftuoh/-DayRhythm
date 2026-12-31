@@ -20,6 +20,11 @@ const ENTITY_ALARM = 5;
 const MAX_SOCKETS_PER_ACCOUNT = 8;
 /** Room for the frame's own fields around the largest payload. */
 const MAX_FRAME_BYTES = MAX_PAYLOAD_BYTES + 4096;
+/** Past this a frame is not even decoded, so one socket cannot make the broker parse and echo anything it likes. */
+export const MAX_DECODE_BYTES = 2 * 1024 * 1024;
+/** Longest ids a rejection echoes back. */
+const MAX_ECHO_ID_LENGTH = 4096;
+const MAX_ECHO_OP_ID_LENGTH = 256;
 
 /** When the token behind this socket runs out; 0 when unknown. */
 function socketExpiryMs(ws: WebSocket): number {
@@ -65,6 +70,7 @@ export function handleWebSocketUpgrade(ctx: DurableObjectState, selectedProtocol
  * already drops the matching op on one. The reason travels in clientId, which a NACK reader ignores.
  */
 function rejectFrame(ws: WebSocket, frame: ReturnType<typeof decodeSpircFrame>, reason: string): void {
+  if (frame.entityId.length > MAX_ECHO_ID_LENGTH || frame.opId.length > MAX_ECHO_OP_ID_LENGTH) return;
   ws.send(
     encodeSpircFrame({
       version: 2,
@@ -94,6 +100,8 @@ export function routeWebSocketMessage(
     return;
   }
 
+  // No reply and no close: a close would have an older client reconnect and resend at once.
+  if (message.byteLength > MAX_DECODE_BYTES) return;
   const bytes = new Uint8Array(message);
   let frame: ReturnType<typeof decodeSpircFrame>;
   try {

@@ -6,8 +6,7 @@ export const SPIRC_MAX_PAYLOAD_BYTES = 512 * 1024;
 export const SPIRC_MAX_ENTITY_ID_LENGTH = 256;
 
 /**
- * False for a write the broker would refuse. It is never sent or queued; the local copy stays, and the cloud
- * write path is separate from this socket.
+ * False for a write the broker would refuse. It is never sent or queued over this socket; the local copy stays.
  */
 export function fitsSpircLimits(entityId: string, payloadBytes: number): boolean {
   if (payloadBytes <= SPIRC_MAX_PAYLOAD_BYTES && entityId.length <= SPIRC_MAX_ENTITY_ID_LENGTH) return true;
