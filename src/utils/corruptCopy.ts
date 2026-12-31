@@ -39,14 +39,21 @@ function revokeListOwnership(): void {
   localStorage.setItem(STATE_KEY, JSON.stringify(bundle));
 }
 
+/** Each safety step stands alone: one failing must not skip the other. */
+function quietly(step: () => void): void {
+  try {
+    step();
+  } catch {
+    // corrupt bundle or no room: the new value still has to be saved
+  }
+}
+
 /** Call right before overwriting `key`. The first copy wins. */
 export function keepCorruptCopy(key: string): void {
-  try {
+  quietly(() => {
     const raw = localStorage.getItem(key);
     if (!isUnreadable(raw)) return;
-    if (SYNCED_LIST_KEYS.includes(key)) revokeListOwnership();
+    if (SYNCED_LIST_KEYS.includes(key)) quietly(revokeListOwnership);
     if (localStorage.getItem(CORRUPT_COPY_PREFIX + key) === null) localStorage.setItem(CORRUPT_COPY_PREFIX + key, raw);
-  } catch {
-    // no room for a copy: the new value still has to be saved
-  }
+  });
 }

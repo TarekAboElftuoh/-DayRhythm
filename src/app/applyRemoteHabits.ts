@@ -30,14 +30,16 @@ export function applyRemoteHabits(remote: object, ctx: ApplyRemoteHabitsCtx): vo
   const localAt = loadHabitsUpdatedAt();
   let next: DynamicHabit[];
   let unseen = false;
+  /** Stored only once the list it describes is on disk. */
+  let stamp: unknown;
   if (Array.isArray(meta.habits) && localAt > 0 && remoteAt > 0) {
     // Sanitized on its own: inheriting this device's days would hide what the sender has not seen.
     const incoming = meta.habits.map((habit) => sanitizeDynamicHabit(habit));
     ({ next, unseen } = mergeHabitLists(local, incoming, remoteAt >= localAt, deleted));
-    if (remoteAt >= localAt) storeHabitsUpdatedAt(remoteAt);
+    if (remoteAt >= localAt) stamp = remoteAt;
   } else {
     const fresh = Array.isArray(meta.habits) && !isStaleHabitList(meta.habitsUpdatedAt) ? meta.habits : null;
-    if (fresh) storeHabitsUpdatedAt(meta.habitsUpdatedAt);
+    if (fresh) stamp = meta.habitsUpdatedAt;
     // A stale or missing list still has to honour deletions made elsewhere.
     if (!fresh && deleted.length === 0) return;
     next = filterDeletedHabits(
@@ -50,7 +52,10 @@ export function applyRemoteHabits(remote: object, ctx: ApplyRemoteHabitsCtx): vo
     ctx.lastSyncedHabitsSigRef.current = sig;
     ctx.habitsRef.current = next;
     ctx.setHabits(next);
-    try { localStorage.setItem(ctx.HABITS_STORAGE_KEY, sig); } catch { /* ignore */ }
-  }
+    try {
+      localStorage.setItem(ctx.HABITS_STORAGE_KEY, sig);
+      storeHabitsUpdatedAt(stamp);
+    } catch { /* ignore */ }
+  } else storeHabitsUpdatedAt(stamp);
   if (unseen) announceMergedHabits(remoteAt);
 }

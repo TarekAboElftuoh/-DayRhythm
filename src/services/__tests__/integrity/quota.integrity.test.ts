@@ -6,6 +6,7 @@ import { getStorageWriteFailures } from '../../../utils/persistedSetter';
 import { hydrateDriveBackup, type HydrateDriveCtx } from '../../../app/hydrateDriveBackup';
 import { MEDS_STORAGE_KEY, MEDS_UPDATED_AT_STORAGE_KEY } from '../../../hooks/medications/storage';
 import { HABITS_UPDATED_AT_STORAGE_KEY } from '../../../utils/deletedHabits';
+import { applyRemoteHabits, type ApplyRemoteHabitsCtx } from '../../../app/applyRemoteHabits';
 import * as drive from '../../googleDriveStorage';
 
 vi.mock('../../googleDriveStorage', () => ({ loadFromGoogleDriveAppData: vi.fn(), cancelPendingDriveUploads: vi.fn() }));
@@ -79,6 +80,18 @@ describe('quota while restoring a Drive backup', () => {
     localStorage.setItem(HABITS_UPDATED_AT_STORAGE_KEY, '10');
     blocked.add('dayrhythm_habits_v1');
     await restore({ habits: [{ id: 'h1', title: 't' }], habitsUpdatedAt: 500 });
+    expect(localStorage.getItem(HABITS_UPDATED_AT_STORAGE_KEY)).toBe('10');
+  });
+});
+
+describe('quota while applying another device\'s habits', () => {
+  it('keeps the old stamp when the list could not be written', () => {
+    localStorage.setItem(HABITS_UPDATED_AT_STORAGE_KEY, '10');
+    blocked.add('dayrhythm_habits_v1');
+    applyRemoteHabits({ habits: [{ id: 'h1', title: 't' }], habitsUpdatedAt: 500 }, {
+      habitsRef: { current: [] }, lastSyncedHabitsSigRef: { current: '' }, setHabits: () => {},
+      HABITS_STORAGE_KEY: 'dayrhythm_habits_v1',
+    } as unknown as ApplyRemoteHabitsCtx);
     expect(localStorage.getItem(HABITS_UPDATED_AT_STORAGE_KEY)).toBe('10');
   });
 });

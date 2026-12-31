@@ -6,6 +6,8 @@ import { TRAVEL_STATE_STORAGE_KEY } from '../coreStorage';
 import { useAppBaseState } from '../useAppBaseState';
 import { useAppSyncCloud } from '../useAppSyncCloud';
 import { useAppSyncWorkspace } from '../useAppSyncWorkspace';
+import { useMedicationActions } from '../../hooks/useMedications';
+import { useHabitHandlers } from '../useHabitHandlers';
 import { useCreativeHandlers } from '../useCreativeHandlers';
 import { useMemoryAndSleepHandlers } from '../useMemoryAndSleepHandlers';
 import { useScheduleAndTravelHandlers } from '../useScheduleAndTravelHandlers';
@@ -25,13 +27,20 @@ function useSyncedApp() {
   });
   const { handleAddMemory, handleDeleteMemory } = useMemoryAndSleepHandlers({ ...wired, handleSelectTab: () => {} });
   const { handleImportBackupJson } = useBackupActions(wired);
+  const { handleAddMedication } = useMedicationActions({
+    ...wired, getEffectiveUid: () => wired.firebaseUser?.uid ?? '', clientIdRef: useRef('scenario'),
+    onMedicationConfirmedAlertCleanup: () => {}, triggerHapticWaveform: () => {},
+  });
+  const habitsRef = useRef(wired.habits);
+  habitsRef.current = wired.habits;
+  const { handleAddHabit } = useHabitHandlers({ ...wired, habitsRef });
   const { handleToggleComplete } = useScheduleAndTravelHandlers({
     ...wired, liveBlocks: [], TRAVEL_STATE_STORAGE_KEY, rebuildOfflineSchedule: () => {},
   });
   const gpsFirstAttemptedRef = useRef(false);
   const { handleGoogleSignOut } = useUpdatesAndSignOut({ ...wired, gpsFirstAttemptedRef });
   return { ...wired, handleAddCreativeActivity, handleAddMemory, handleDeleteMemory,
-    handleToggleComplete, handleImportBackupJson, handleGoogleSignOut };
+    handleToggleComplete, handleImportBackupJson, handleGoogleSignOut, handleAddMedication, handleAddHabit };
 }
 
 /** Never opens: live sync stays out of these scenarios, so Firestore has to carry the data. */

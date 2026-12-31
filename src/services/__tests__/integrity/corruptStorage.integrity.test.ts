@@ -52,6 +52,31 @@ describe('partial JSON in localStorage', () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).deviceSettings).toEqual({});
   });
 
+  it('a corrupt state bundle does not stop the list copy', () => {
+    localStorage.setItem(STORAGE_KEY, '{"listsOwnerUid":');
+    localStorage.setItem(MEMORIES_STORAGE_KEY, '[{"id":');
+    writeStorage(MEMORIES_STORAGE_KEY, '[]');
+    expect(copy(MEMORIES_STORAGE_KEY)).toBe('[{"id":');
+  });
+
+  it('no room for the copy still revokes list ownership and saves the new value', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ listsOwnerUid: 'u1' }));
+    localStorage.setItem(MEMORIES_STORAGE_KEY, '[{"id":');
+    const real = localStorage.setItem.bind(localStorage);
+    const read = localStorage.getItem.bind(localStorage);
+    vi.stubGlobal('localStorage', {
+      getItem: read,
+      setItem: (k: string, v: string) => {
+        if (k.startsWith(CORRUPT_COPY_PREFIX)) throw new DOMException('full', 'QuotaExceededError');
+        real(k, v);
+      },
+    });
+    writeStorage(MEMORIES_STORAGE_KEY, '[]');
+    vi.unstubAllGlobals();
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).listsOwnerUid).toBeUndefined();
+    expect(localStorage.getItem(MEMORIES_STORAGE_KEY)).toBe('[]');
+  });
+
   it('sign-out removes the copies too', () => {
     localStorage.setItem(MEMORIES_STORAGE_KEY, '[{"id":');
     writeStorage(MEMORIES_STORAGE_KEY, '[]');
