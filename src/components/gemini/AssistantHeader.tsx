@@ -31,9 +31,9 @@ export const AssistantHeader: React.FC<{
   );
 
   return (
-    <header className="shrink-0 border-b border-hairline pb-1">
+    <header className="shrink-0">
       <div className="flex items-center gap-2">
-        <h1 className="min-w-0 flex-1 truncate text-base font-bold text-ink sm:text-lg">المساعد</h1>
+        <h1 className="min-w-0 flex-1 truncate text-[26px] font-bold leading-[38px] text-ink">المساعد</h1>
         <GlassButton
           variant={panelOpen ? 'pill-active' : 'default'}
           size="icon"
@@ -44,14 +44,14 @@ export const AssistantHeader: React.FC<{
           aria-controls="assistant-context-sheet"
           className="shrink-0"
         >
-          <ToggleIcon strokeWidth={1.75} className="h-4 w-4 text-[var(--dr-aqua)]" aria-hidden="true" />
+          <ToggleIcon strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         </GlassButton>
         <GlassButton size="icon" onClick={onReset} aria-label="محادثة جديدة" title="محادثة جديدة" className="shrink-0">
           <RotateCcw strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         </GlassButton>
       </div>
       {/* Fixed height, so a status change never moves the thread. */}
-      <div className="flex min-h-11 items-center gap-2 text-xs text-[var(--text-muted)]">
+      <div className="flex min-h-11 items-center gap-2 text-[13px] text-[var(--dr-ink-soft)]">
         {!online ? <div className="flex min-w-0 items-center gap-2">{line}</div> : (
           <button
             type="button"
@@ -64,7 +64,7 @@ export const AssistantHeader: React.FC<{
           </button>
         )}
         {online && geminiStatus.status === 'offline' && (
-          <GlassButton variant="ghost" size="sm" onClick={onOpenKey} className="ms-auto shrink-0 whitespace-nowrap">
+          <GlassButton variant="ghost" size="sm" onClick={onOpenKey} className="-me-2.5 ms-auto shrink-0 whitespace-nowrap font-semibold! text-[var(--dr-ink-on-wash)]!">
             مفتاح <bdi dir="ltr">API</bdi>
           </GlassButton>
         )}

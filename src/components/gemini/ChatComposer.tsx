@@ -114,7 +114,7 @@ export const ChatComposer: React.FC<{
         e.preventDefault();
         sendDraft();
       }}
-      className="p-3 sm:p-4 border-t border-hairline bg-[var(--bg-surface)] flex shrink-0 items-end gap-2.5"
+      className="flex shrink-0 items-end gap-2 px-3 pb-3 pt-1 sm:px-4 sm:pb-4"
     >
       <textarea
         ref={textareaRef}
@@ -134,12 +134,12 @@ export const ChatComposer: React.FC<{
         }}
         placeholder={composerPlaceholder(lane)}
         aria-label="رسالتك للمساعد"
-        className="flex-1 min-w-0 min-h-[44px] max-h-[140px] resize-none rounded-2xl border border-hairline bg-[var(--bg-card)] px-4 py-2.5 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] leading-5"
+        className="flex-1 min-w-0 min-h-[44px] max-h-[140px] resize-none rounded-xl border border-hairline bg-well px-4 py-2.5 text-sm text-ink placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)] leading-5"
       />
 
       <GlassButton
         type="button"
-        variant={voice.isListening ? 'pill-active' : 'ghost'}
+        variant={voice.isListening ? 'pill-active' : 'default'}
         size="icon"
         disabled={loading || !voice.isSupported}
         onClick={toggleVoice}

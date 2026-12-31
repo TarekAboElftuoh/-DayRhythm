@@ -17,7 +17,7 @@ export const ComposerChips: React.FC<{
   onSend: (prompt: string) => void;
 }> = React.memo(({ lane, onLaneChange, loading, onSend }) => {
   return (
-    <div className="px-3 sm:px-4 py-2 border-t border-hairline flex shrink-0 items-center gap-2 overflow-x-auto snap-x scroll-px-3 bg-[var(--bg-surface)] no-scrollbar">
+    <div className="px-3 sm:px-4 py-2 border-t border-hairline flex shrink-0 items-center gap-2 overflow-x-auto snap-x scroll-px-3 no-scrollbar">
       {LANES.map(({ id, label, Icon }) => (
         <GlassButton
           key={id}
@@ -28,7 +28,7 @@ export const ComposerChips: React.FC<{
           onClick={() => onLaneChange(lane === id ? null : id)}
           className="snap-start whitespace-nowrap shrink-0"
         >
-          <Icon strokeWidth={1.75} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+          <Icon strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{label}</span>
         </GlassButton>
       ))}

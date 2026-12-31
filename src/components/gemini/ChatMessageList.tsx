@@ -16,6 +16,7 @@ import { isMemoryOnlyProposal, MemorySuggestionChips } from './MemoryChips';
 import { liveSettingValuesFromProfile } from '../../ai/memory/memoryConflicts';
 import { ChatMessageExtras } from './ChatMessageExtras';
 import { ChatEmptyState } from './ChatEmptyState';
+import { ReplyText } from './ReplyText';
 import type { AssistantMode, ChatEmptyStateProps } from './types';
 import { TimeText } from '../ui/TimeText';
 import { useStreamedRow, useStreamedText } from './streamedReply';
@@ -26,7 +27,7 @@ export { ChatEmptyState } from './ChatEmptyState';
 const StreamedText: React.FC<{ onGrow: () => void }> = ({ onGrow }) => {
   const text = useStreamedText();
   useLayoutEffect(onGrow, [text, onGrow]);
-  return cleanDisplayMessageText(text);
+  return <ReplyText text={cleanDisplayMessageText(text)} />;
 };
 
 export const ChatMessageList: React.FC<ChatEmptyStateProps & {
@@ -79,15 +80,15 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
       return (
         <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-start' : 'justify-end'}`}>
           <article
-            className={`max-w-[92%] sm:max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed transition-colors ${
+            className={`${m.role === 'user' ? 'max-w-full text-[14.5px]' : 'max-w-[92%] text-[15px]'} sm:max-w-[85%] rounded-2xl px-4 py-3 leading-relaxed transition-colors ${
               m.role === 'user'
-                ? 'bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)] text-ink'
+                ? 'border dr-chosen rounded-ss-md font-semibold text-ink'
                 : m.error
                   ? 'bg-rose-500/10 border border-rose-500/30 text-rose-200 sun:text-rose-700'
-                  : 'border border-hairline bg-[var(--dr-modal-surface)] text-ink'
+                  : 'border border-hairline bg-[var(--dr-modal-surface)] rounded-ee-md text-ink'
             }`}
           >
-            <div className="flex items-center justify-between gap-3 text-xs text-[var(--text-muted)] mb-1.5">
+            <div className="flex items-center justify-between gap-3 text-xs font-normal text-[var(--dr-ink-soft)] mb-0.5">
               <span>
                 {m.role === 'user' ? (
                   'أنت'
@@ -108,8 +109,8 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
               )}
             </div>
 
-            <div className="whitespace-pre-wrap break-words">
-              {isLive && isStreamingThis ? <StreamedText onGrow={onStreamGrow} /> : cleanDisplayMessageText(m.text)}
+            <div className="whitespace-pre-wrap break-words [text-wrap:pretty]">
+              {isLive && isStreamingThis ? <StreamedText onGrow={onStreamGrow} /> : m.role === 'model' ? <ReplyText text={cleanDisplayMessageText(m.text)} /> : cleanDisplayMessageText(m.text)}
               {isStreamingThis && (
                 <span className="inline-block w-1.5 h-3.5 align-middle me-1 bg-[var(--dr-aqua)] motion-safe:animate-pulse" aria-hidden="true" />
               )}
