@@ -8,11 +8,13 @@ export interface GlassSelectListProps<T extends string> {
   options: ReadonlyArray<{ id: T; label: string }>;
   onSelect: (id: T) => void;
   onClose: () => void;
+  /** Two columns read top to bottom, so arrow keys still walk the options in order. */
+  twoColumns?: boolean;
 }
 
 const VERTICAL: Record<string, string> = { ArrowDown: 'ArrowRight', ArrowUp: 'ArrowLeft', Home: 'Home', End: 'End' };
 
-export function GlassSelectList<T extends string>({ label, value, options, onSelect, onClose }: GlassSelectListProps<T>) {
+export function GlassSelectList<T extends string>({ label, value, options, onSelect, onClose, twoColumns }: GlassSelectListProps<T>) {
   const listRef = useRef<HTMLDivElement>(null);
   const selected = Math.max(0, options.findIndex((option) => option.id === value));
 
@@ -41,7 +43,7 @@ export function GlassSelectList<T extends string>({ label, value, options, onSel
   };
 
   return (
-    <div ref={listRef} data-dr-portal-menu role="listbox" aria-label={label} onKeyDown={handleKeyDown} dir="rtl">
+    <div ref={listRef} data-dr-portal-menu role="listbox" aria-label={label} onKeyDown={handleKeyDown} dir="rtl" className={twoColumns ? 'columns-2 gap-1 *:break-inside-avoid' : undefined}>
       {options.map((option, index) => {
         const active = option.id === value;
         return (

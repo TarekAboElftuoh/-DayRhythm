@@ -15,13 +15,15 @@ export interface GlassSelectProps<T extends string>
   onChange: (id: T) => void;
   disabled?: boolean;
   className?: string;
+  /** Lay a long list out in two columns on desktop, so no choice hides below the popover's edge. */
+  desktopTwoColumns?: boolean;
 }
 
 const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
 /** Listbox picker: anchored popover on desktop, nested bottom sheet on phones. */
 export function GlassSelect<T extends string>({
-  value, options, onChange, label, disabled, className = '',
+  value, options, onChange, label, disabled, className = '', desktopTwoColumns = false,
 }: GlassSelectProps<T>) {
   const isMobile = useIsMobileViewport();
   const [open, setOpen] = useState(false);
@@ -39,6 +41,7 @@ export function GlassSelect<T extends string>({
       label={label}
       value={value}
       options={options}
+      twoColumns={desktopTwoColumns && !isMobile}
       onClose={close}
       onSelect={(id) => { close(); if (id !== value) onChange(id); }}
     />
@@ -53,6 +56,13 @@ export function GlassSelect<T extends string>({
         aria-expanded={open}
         aria-label={`${label}: ${current}`}
         onClick={() => setOpen((v) => !v)}
+        onKeyDown={(event) => {
+          // Focus reaches the list one frame after opening; until then Escape must not close the sheet behind.
+          if (!open || event.key !== 'Escape') return;
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }}
         className={`justify-between! text-ink! ${className}`.trim()}
       >
         <span className="min-w-0 truncate">{current}</span>
@@ -90,7 +100,7 @@ export function GlassSelect<T extends string>({
           {open && <div aria-hidden="true" className="fixed inset-0 z-[64]" onClick={close} />}
           <AnimatePresence onExitComplete={() => { if (!open) setMounted(false); }}>
             {open && (
-              <div key="select-popover" ref={panelRef} className="fixed z-[65] min-w-44 max-w-72">
+              <div key="select-popover" ref={panelRef} className={`fixed z-[65] ${desktopTwoColumns ? 'w-80' : 'min-w-44 max-w-72'}`}>
                 <m.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1, transition: MODAL_ENTER }}
