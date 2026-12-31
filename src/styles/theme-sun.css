@@ -21,9 +21,10 @@
   html.theme-sun :is(.text-\[\#FF6B6B\], .text-\[var\(--dr-danger\)\]) { color: var(--dr-danger-ink); }
   html.theme-sun .text-violet-300 { color: #6d28d9; }
 
-  /* Active/selected wash text: darker ink so it clears 4.5:1 on the wash */
-  html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])) :is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\], [data-segment-label]),
-  html.theme-sun :is([class*="bg-[var(--dr-aqua)]/"], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])):is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\]) {
+  /* Active/selected wash text: darker ink so it clears 4.5:1 on the wash.
+     Exact resting wash utilities only: a hover: wash must not change the ink at rest. */
+  html.theme-sun :is(.bg-\[var\(--dr-aqua\)\]\/10, .bg-\[var\(--dr-aqua\)\]\/12, .bg-\[var\(--dr-aqua\)\]\/15, .bg-\[var\(--dr-aqua\)\]\/20, .bg-\[var\(--dr-aqua\)\]\/\[0\.05\], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])) :is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\], [data-segment-label]),
+  html.theme-sun :is(.bg-\[var\(--dr-aqua\)\]\/10, .bg-\[var\(--dr-aqua\)\]\/12, .bg-\[var\(--dr-aqua\)\]\/15, .bg-\[var\(--dr-aqua\)\]\/20, .bg-\[var\(--dr-aqua\)\]\/\[0\.05\], [aria-selected="true"], [aria-pressed="true"], [aria-current]:not([aria-current="false"], [aria-current=""])):is(.text-\[var\(--dr-aqua\)\], .text-\[var\(--dr-ink-on-wash\)\]) {
     color: var(--dr-ink-on-wash);
   }
 }
