@@ -20,7 +20,7 @@ export const SubtasksPill: React.FC<SubtasksPillProps> = ({ count, open, onToggl
       haptic('tick');
       onToggle();
     }}
-    className={open || count > 0 ? taskSheetTokens.chipOn : taskSheetTokens.ghostPill}
+    className={open || count > 0 ? taskSheetTokens.pillOn : taskSheetTokens.ghostPill}
   >
     <ListTodo strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
     <span>

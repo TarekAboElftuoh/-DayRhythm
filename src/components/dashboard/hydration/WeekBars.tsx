@@ -73,7 +73,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
             {tr('المتوسط', 'Average')} <strong className="text-ink"><bdi dir="ltr">{summary.averageCups}</bdi></strong>
           </span>
           <span className="hidden sm:inline text-[var(--text-muted)]" aria-hidden="true">·</span>
-          <strong className={`font-medium ${summary.metDays > 0 ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)]'}`}>
+          <strong className={`font-medium ${'text-[var(--dr-ink-soft)]'}`}>
             <bdi dir="ltr">{summary.metDays}/{summary.totalDays}</bdi>
           </strong>
           {summary.streakDays >= 2 && (
@@ -153,18 +153,14 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                     </span>
                   </div>
                   <div className="font-mono-tabular text-xs text-[var(--dr-ink-soft)] flex items-center gap-1.5">
-                    <strong className={TONE_NUM[selected.tone]}>
-                      <bdi dir="ltr">{selected.cupsLogged}/{selected.targetCups}</bdi>
-                    </strong>
+                    <bdi dir="ltr">{selected.cupsLogged}/{selected.targetCups}</bdi>
                     <span>{tr('كوب', 'cups')}</span>
                     <span>·</span>
                     <span>
                       <bdi dir="ltr">{selectedMl}/{selectedTargetMl}</bdi> {tr('مل', 'ml')}
                     </span>
                     <span>·</span>
-                    <strong className="text-ink">
-                      <bdi dir="ltr">{selected.pct}%</bdi>
-                    </strong>
+                    <bdi dir="ltr">{selected.pct}%</bdi>
                   </div>
                 </div>
 

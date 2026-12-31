@@ -63,7 +63,7 @@ export const AppearanceCard: React.FC<{
             )}
             <div className="min-w-0 space-y-1">
               <div className="dr-phone-body font-semibold text-ink">الشعار الحالي</div>
-              <p className="dr-phone-meta text-xs text-[var(--text-muted)] truncate">
+              <p className="truncate pb-1 -mb-1 dr-phone-meta text-xs text-[var(--text-muted)]">
                 {activeBrandLogo?.titleAr ?? 'أفق الشروق الزجاجي'}
               </p>
             </div>

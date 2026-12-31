@@ -118,7 +118,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
             onPointerUp={() => { if (prio.current && !prio.current.moved) setPriority(PRIORITY_NEXT[task.priority]); prio.current = null; }}
             onPointerCancel={() => { prio.current = null; }}
             onClick={(e) => { if (e.detail === 0) setPriority(PRIORITY_NEXT[task.priority]); }}
-            className="dr-press col-start-1 row-start-1 flex size-11 touch-none items-stretch justify-center py-2.5 cursor-ns-resize @min-[504px]:row-end-3"
+            className="dr-press col-start-1 row-start-1 flex size-11 touch-none items-stretch justify-center py-2.5 cursor-ns-resize"
           >
             <span className="w-1 rounded-full" style={{ background: PRIORITY_HEX[task.priority] }} />
           </button>
@@ -128,7 +128,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
             onClick={() => { setDeferOpen(false); onOpen(task.id); }}
             aria-haspopup="dialog"
             aria-describedby={hasActions ? metaId : undefined}
-            className="dr-press col-start-2 col-end-4 row-start-1 min-h-11 min-w-0 py-1 text-start cursor-pointer [&>span]:flex-wrap @min-[504px]:col-end-3"
+            className="dr-press col-start-2 col-end-4 row-start-1 min-h-11 min-w-0 py-1 text-start cursor-pointer [&>span]:flex-wrap"
           >
             <InkStrikeTitle completed={task.completed} multilineCapable className="dr-phone-body text-[15px] leading-6 font-bold!">
               {task.emoji && <FluentEmoji emoji={task.emoji} size={15} className="align-[-2px] me-1" />}
@@ -138,11 +138,11 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
           </button>
 
           {hasActions && (
-            <div id={metaId} className="col-start-1 col-end-3 row-start-2 min-w-0 ps-3 pb-1 [&>span]:flex-wrap @min-[504px]:col-start-2 @min-[504px]:ps-0 @min-[504px]:pb-2">
+            <div id={metaId} className="col-start-1 col-end-3 row-start-2 min-w-0 ps-3 pb-1 [&>span]:flex-wrap">
               {meta}
             </div>
           )}
-          <div className="col-start-3 col-end-5 row-start-2 flex items-center justify-end gap-1 empty:hidden @min-[504px]:col-end-4 @min-[504px]:row-end-3 @min-[504px]:row-start-1">
+          <div className="col-start-3 col-end-5 row-start-2 flex items-center justify-end gap-1 empty:hidden">
             {progress.total > 0 && (
               <button
                 type="button"
@@ -194,7 +194,7 @@ export const TaskCard: React.FC<TaskCardProps & { completionHeld?: boolean; onSc
               </button>
             )}
           </div>
-          <button type="button" onClick={toggleDone} className="dr-press col-start-4 row-start-1 flex size-12 items-center justify-center text-[var(--text-muted)] cursor-pointer @min-[504px]:row-end-3" aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}>
+          <button type="button" onClick={toggleDone} className="dr-press col-start-4 row-start-1 flex size-12 items-center justify-center text-[var(--text-muted)] cursor-pointer" aria-label={task.completed ? 'إعادة الفتح' : 'إتمام'}>
             <CompletionCheckIcon completed={task.completed} sizeClassName="h-5 w-5" />
           </button>
         </div>

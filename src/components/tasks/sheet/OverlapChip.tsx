@@ -22,7 +22,6 @@ export const OverlapChip: React.FC<OverlapChipProps> = ({ checked, onChange }) =
       <span className="min-w-0 flex-1 dr-phone-meta text-xs font-medium">السماح بالتداخل</span>
       <GlassSwitch
         checked={checked}
-        size="sm"
         ariaLabel="السماح بالتداخل"
         onChange={(next) => {
           haptic('tick');

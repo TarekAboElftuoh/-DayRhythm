@@ -10,17 +10,9 @@ export const TravelModalHeader: React.FC<{
   headerTitle: React.ReactNode;
   onClose: () => void;
 }> = ({ active, headerTitle, onClose }) => (
-  <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-hairline">
+  <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5">
     <div className="flex items-center gap-3 min-w-0">
-      <div
-        className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 ${
-          active
-            ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-            : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)]'
-        }`}
-      >
-        <Plane strokeWidth={1.75} className="w-5 h-5" />
-      </div>
+      <Plane strokeWidth={1.75} className={`size-[22px] shrink-0 ${active ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`} aria-hidden="true" />
       <div className="min-w-0">
         {headerTitle}
         <p className="dr-phone-meta text-xs text-[var(--text-muted)] mt-0.5 truncate">
@@ -42,7 +34,7 @@ export const TravelStatusBanners: React.FC<{
 }> = ({ travelState, locationNameAr, adhanLeadMinutes, onReturnNow }) => (
   <>
     {travelState.active && (
-      <div className="mt-4 rounded-2xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-4 dr-chosen rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="dr-phone-meta text-xs space-y-0.5">
           <div className="font-semibold text-[var(--dr-aqua)]">أنت الآن في وضع السفر</div>
           <div className="text-ink font-mono-tabular">

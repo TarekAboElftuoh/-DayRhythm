@@ -153,7 +153,7 @@ export const SettingsLayout: React.FC<{
 
   return (
     <>
-      <div className={`flex items-center justify-between gap-3 pb-1 ${twoPane ? '' : 'sticky -top-[9px] z-10 -mt-2 pt-2 bg-[var(--dr-modal-surface)]'}`}>
+      <div className={`flex items-center justify-between gap-3 pb-1 ${twoPane ? '' : 'sticky -top-[9px] z-10 -mt-2 border-b border-hairline pt-2 bg-[var(--dr-modal-surface)]'}`}>
         <div className="min-w-0 text-start">
           {headerTitle}
         </div>

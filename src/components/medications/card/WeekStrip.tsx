@@ -48,8 +48,8 @@ export function WeekStrip({ cells, onToggle, todayProgress, className = '' }: We
           disabled={c.state === 'off'}
           onClick={() => onToggle(c.dateIso)}
           aria-pressed={c.state === 'taken'}
-          aria-label={c.state === 'skipped' ? `${c.dayLabel} ${c.dayOfMonth} · متخطى، اضغط للتراجع` : `${c.dayLabel} ${c.dayOfMonth}`}
-          className={`dr-press flex min-h-[44px] h-14 flex-col items-center justify-center gap-0.5 rounded-xl border dr-phone-meta text-[13px] cursor-pointer disabled:cursor-default ${TONE[c.state]} ${c.isToday && c.state === 'pending' ? 'dr-chosen font-bold! text-[var(--dr-ink-on-wash)]!' : ''}`}
+          aria-label={c.state === 'skipped' ? `${c.dayLabel} ${c.dayOfMonth} · متخطى، اضغط للتراجع` : `${c.dayLabel} ${c.dayOfMonth}${c.isToday && todayProgress ? ` · ${todayProgress} جرعات` : ''}`}
+          className={`dr-press flex min-h-[44px] h-14 flex-col items-center justify-center gap-0.5 rounded-xl border dr-phone-meta text-[13px] cursor-pointer disabled:cursor-default ${c.isToday && c.state === 'pending' ? 'border-[var(--dr-control-rim)] bg-[var(--dr-aqua)]/6 font-bold! text-[var(--dr-ink-on-wash)]' : TONE[c.state]}`}
         >
           <span>{c.dayLabel}</span>
           <span className="sr-only"><bdi dir="ltr">{c.dayOfMonth}</bdi></span>

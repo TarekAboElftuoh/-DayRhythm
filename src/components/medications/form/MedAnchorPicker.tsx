@@ -145,7 +145,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
               type="button"
               disabled={!canAdd}
               onClick={() => add(anchor)}
-              className="dr-press min-h-[44px] shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border dr-chosen font-bold! text-[13px] text-[var(--dr-ink-on-wash)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="dr-press min-h-[44px] shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-btn font-semibold! text-[13px] text-[var(--dr-ink-on-wash)]! cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
               <span>{collision ? 'أضف في الموعد المقترح' : 'أضف'}</span>

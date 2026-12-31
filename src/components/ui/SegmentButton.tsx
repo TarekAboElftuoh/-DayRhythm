@@ -17,7 +17,7 @@ export function SegmentButton({ active, layoutId, className = '', children, ...r
       } ${className}`.trim()}
       {...rest}
     >
-      {active && <SegmentPill layoutId={layoutId} className="rounded-[10px]" />}
+      {active && <SegmentPill layoutId={layoutId} layoutDependency={layoutId} className="rounded-[10px]" />}
       <span className="relative inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap">{children}</span>
     </button>
   );

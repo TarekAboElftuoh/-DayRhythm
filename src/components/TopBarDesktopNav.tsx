@@ -22,15 +22,15 @@ export const TopBarDesktopNav: React.FC<TopBarDesktopNavProps> = ({
 }) => {
   const navCls = borderless
     ? 'hidden md:flex items-center gap-1 font-medium'
-    : 'hidden md:flex items-center gap-1 p-1 rounded-2xl border border-[var(--border-subtle)] bg-ink/2 font-medium';
+    : 'hidden md:flex items-center rounded-xl border border-hairline bg-well font-medium';
   const pillCls = borderless
     ? `absolute inset-0 rounded-lg ${sunMode ? 'bg-[var(--sun-accent-wash)]' : 'bg-[rgba(127,255,212,0.10)]'}`
-    : 'absolute inset-0 rounded-xl glass-pill-active';
+    : 'dr-rim absolute inset-0.5 rounded-[10px] border border-[var(--dr-control-rim)] bg-[var(--dr-aqua)]/12';
   const idleCls = borderless
     ? sunMode ? 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-veil/4' : 'text-zinc-400 hover:text-zinc-100 hover:bg-ink/4'
     : 'text-zinc-400 hover:text-zinc-100';
-  const activeCls = 'text-[var(--dr-aqua)]';
-  const sizeCls = borderless ? 'px-2 lg:px-3 text-[13px] rounded-lg' : 'px-2 lg:px-4 py-2 text-[13px] rounded-xl';
+  const activeCls = 'font-bold text-[var(--dr-ink-on-wash)]';
+  const sizeCls = borderless ? 'px-2 lg:px-3 text-[13px] rounded-lg' : 'px-3 lg:px-5 py-2 text-[13px] rounded-xl';
 
   return (
     <nav className={navCls} dir="rtl" aria-label={label}>

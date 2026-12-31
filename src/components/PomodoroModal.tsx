@@ -134,7 +134,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
         })}
       </div>
 
-      <div className={`flex items-center justify-center gap-3 ${isMobile ? 'sticky -bottom-4 z-10 -mb-4 pt-2 pb-4 bg-[var(--dr-modal-surface)]' : ''}`}>
+      <div className={`flex items-center justify-center gap-3 ${isMobile ? 'sticky -bottom-4 z-10 -mb-4 pt-2 pb-4 bg-[var(--dr-modal-surface)]' : 'sticky -bottom-5 z-10 -mb-5 bg-[var(--dr-modal-surface)] pb-5 pt-1'}`}>
         <GlassButton
           variant="primary"
           className="flex-1 min-h-[48px] text-[15px] text-on-accent!"

@@ -8,6 +8,7 @@ import { formatDurationAr } from '../../engines/rhythm/constants';
 import { ownEmoji } from '../timeline/kindMark';
 import { CHOICE_OFF, CHOICE_ON } from '../ui/choiceStyles';
 import { TruncatedTitle } from '../ui/TruncatedTitle';
+import { FluentEmoji } from '../FluentEmoji';
 import { EmojiText } from '../EmojiText';
 import { EmptyState } from '../ui/EmptyState';
 import { TimeText } from '../ui/TimeText';
@@ -50,7 +51,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
     <div className="mb-3 rounded-2xl border border-hairline bg-well p-2">
       <div className="mb-2 flex items-center justify-between gap-2 px-1">
         <span className="text-[13px] font-bold text-ink">ربط التركيز بكتل اليوم</span>
-        <span className="font-mono-tabular dr-phone-meta text-[11px] text-[var(--text-muted)]">
+        <span className="font-mono-tabular text-[13px] text-[var(--dr-ink-soft)]">
           {arCount(blocks.length, BLOCKS_AR)}
         </span>
       </div>
@@ -59,6 +60,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
         <button
           type="button"
           disabled={locked}
+          aria-pressed={isFree}
           onClick={() => onSelectBlock(null)}
           className={`dr-press flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3 py-2 text-start text-[13px] ${
             isFree
@@ -83,14 +85,17 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
               <button
                 type="button"
                 disabled={locked}
+                aria-pressed={selected}
                 onClick={() => onSelectBlock(block.blockId)}
-                className={`min-h-[44px] min-w-0 flex-1 text-start ${
+                className={`flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-start ${
                   locked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                 }`}
               >
+                {ownEmoji(block.emoji) && <FluentEmoji emoji={block.emoji!} size={20} className="shrink-0" />}
+                <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                   <TruncatedTitle>
-                    <EmojiText text={[ownEmoji(block.emoji), block.title].filter(Boolean).join(' ')} size={13} />
+                    <EmojiText text={block.title} size={13} />
                   </TruncatedTitle>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--dr-ink-soft)]">
@@ -104,6 +109,7 @@ export const FocusBlockPicker: React.FC<FocusBlockPickerProps> = ({
                       فعلي <bdi dir="ltr">{block.result.actualMinutes}</bdi> د · {OUTCOME_LABEL_AR[block.result.outcome]}
                     </span>
                   )}
+                </div>
                 </div>
               </button>
 

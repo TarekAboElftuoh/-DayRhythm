@@ -55,14 +55,13 @@ export function HabitDialArtwork({
       <HabitDialPrayerLayer arcs={magnetState.arcs} period={habitMagnet?.period} />
       {magnetState.sessions.map((session) => {
         const key = `sun-${session.id}` as const;
-        const tint = TINTS[key];
         const on = habitMagnet?.period === key || bound?.key === key || bound?.key === `${key}-end`;
         // Same minutes as the session's magnet edges: "before" is the start less any snooze.
         const start = session.startMinutes - (session.snoozeMin ?? 0);
         const end = session.endMinutes ?? session.startMinutes;
         return (
           <g key={key} opacity={on ? 1 : 0.85}>
-            <path d={ringArc(SUN_ARC_R, start, end)} fill="none" stroke={tint} strokeWidth="4" strokeLinecap="round" />
+            <path d={ringArc(SUN_ARC_R, start, end)} fill="none" stroke={TINTS['sun-noon']} strokeWidth="5.5" strokeLinecap="round" />
           </g>
         );
       })}

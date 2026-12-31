@@ -14,7 +14,7 @@ export const LowStockAlertBanner: React.FC<{ d: DashboardController }> = ({ d })
   // One medicine: title, name and buttons share one row. More: the title stands above the list.
   const single = lowStockMedications.length === 1;
   const title = (
-    <div className="flex items-center gap-2 text-sm leading-[22px] font-semibold text-ink">
+    <div className="flex items-center gap-2 text-[15px] leading-6 font-bold text-ink">
       <CircleAlert strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-warning)] shrink-0" aria-hidden="true" />
       <span>مخزون أدوية منخفض <bdi dir="ltr">({lowStockMedications.length})</bdi></span>
     </div>

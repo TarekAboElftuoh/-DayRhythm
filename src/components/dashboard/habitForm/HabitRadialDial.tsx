@@ -135,7 +135,7 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
             {placeLabel}
           </span>
           {!reminderOnly && (
-            <div className="flex items-center rounded-xl border border-hairline text-[var(--dr-control-ink)] sun:text-ink">
+            <div className="relative isolate flex items-center text-[var(--dr-ink-on-wash)] before:absolute before:inset-x-0 before:inset-y-1 before:-z-10 before:rounded-xl before:border before:border-hairline before:bg-well">
               <button type="button" aria-label="زيادة المدة" onClick={() => bumpDur(1)} className={STEP}><Plus strokeWidth={2} aria-hidden="true" /></button>
               <div
                 role="slider"

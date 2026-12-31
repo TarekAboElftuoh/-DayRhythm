@@ -9,7 +9,7 @@ export const SunlightHeaderControls: React.FC<{
   onToggle: () => void;
 }> = ({ enabled, onToggle }) => (
   <div className="flex flex-wrap items-center justify-between gap-2">
-    <h3 className="text-sm font-bold text-ink flex items-center gap-2 [&>svg]:text-[var(--dr-aqua)]">
+    <h3 className="text-sm font-bold text-ink sm:text-lg flex items-center gap-2 [&>svg]:text-[var(--dr-aqua)]">
       <SettingsTopicIcon topic="sun" />
       <span>الأشعة المفيدة</span>
     </h3>

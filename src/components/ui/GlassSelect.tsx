@@ -53,7 +53,7 @@ export function GlassSelect<T extends string>({
         aria-expanded={open}
         aria-label={`${label}: ${current}`}
         onClick={() => setOpen((v) => !v)}
-        className={`min-h-12! justify-between! text-ink! ${className}`.trim()}
+        className={`justify-between! text-ink! ${className}`.trim()}
       >
         <span className="min-w-0 truncate">{current}</span>
         <ChevronDown

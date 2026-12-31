@@ -16,7 +16,7 @@ const countLabel = (n: number): React.ReactNode => {
   return <><bdi dir="ltr">{n}</bdi> {n <= 10 ? 'مهام مُرحّلة' : 'مهمة مُرحّلة'}</>;
 };
 
-const action = 'dr-press glass-btn min-h-[44px] min-w-[44px] rounded-xl px-3 dr-phone-meta text-xs font-semibold! text-[var(--dr-ink-on-wash)] cursor-pointer';
+const action = 'dr-press glass-btn min-h-[44px] min-w-[44px] rounded-xl px-2.5 dr-phone-meta text-xs font-semibold! text-[var(--dr-ink-on-wash)] cursor-pointer';
 
 /** One calm line for tasks that rolled over; the deadline (`dueDate`) is never moved. */
 export const RolloverTriageBar: React.FC<{
@@ -49,7 +49,7 @@ export const RolloverTriageBar: React.FC<{
       <div className="flex items-center gap-1 p-1">
         <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="dr-press flex min-h-[44px] min-w-0 flex-1 items-center gap-2 px-2 text-start dr-phone-meta text-[13px] font-semibold! text-ink cursor-pointer">
           <TriangleAlert strokeWidth={1.75} className="h-4 w-4 shrink-0 text-[var(--dr-warning-ink)]" />
-          <span className="truncate">{countLabel(rolled.length)}</span>
+          <span className="line-clamp-2 min-w-0">{countLabel(rolled.length)}</span>
           <ChevronDown strokeWidth={1.75} className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
         <button type="button" onClick={moveAll} className={action}>

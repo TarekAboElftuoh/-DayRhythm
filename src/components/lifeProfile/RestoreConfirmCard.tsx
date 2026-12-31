@@ -46,7 +46,7 @@ export function RestoreConfirmCard({ fileName, preview, busy, onCancel, onConfir
         {(Object.keys(MODES) as RestoreMode[]).map((key) => (
           <button
             key={key} type="button" role="radio" aria-checked={mode === key} onClick={() => setMode(key)}
-            className={`dr-press min-h-[44px] flex-1 px-3 py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${mode === key ? 'dr-chosen font-bold! text-[var(--dr-ink-on-wash)]' : 'border-hairline text-[var(--text-muted)]'}`}
+            className={`dr-press min-h-[44px] flex-1 px-3 py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${mode === key ? 'dr-chosen font-bold! text-[var(--dr-ink-on-wash)]' : 'glass-btn font-medium!'}`}
           >
             {MODES[key].label}
           </button>

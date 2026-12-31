@@ -89,7 +89,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
         header={
           <div className="flex items-center justify-between gap-2">
             <h2 id="create-event-sheet-title" className={`${sheetTitle} flex items-center gap-2`}>
-              <Calendar strokeWidth={1.5} className="h-4 w-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+              <Calendar strokeWidth={1.75} className="size-[22px] shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
               <span>إضافة حدث</span>
             </h2>
             <ModalCloseButton onClose={closeModal} />

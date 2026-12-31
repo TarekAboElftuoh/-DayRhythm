@@ -6,6 +6,8 @@ const SURFACE = 'bg-well';
 // Shared controls inside the sheet also read the app's border and surface variables.
 const INHERITED_COLORS = '[--border-locked:var(--dr-hairline)] [--border-subtle:var(--border-locked)] [--bg-card-elevated:var(--dr-well)] sun:[--bg-card-elevated:var(--dr-modal-surface)]';
 const CHIP_BASE = 'dr-press inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-1.5 dr-phone-meta text-[13px]';
+// The six options of the sheet: icons line up at the start of each column.
+const PILL_BASE = 'dr-press inline-flex min-h-11 cursor-pointer items-center justify-start gap-2.5 rounded-xl border px-4 py-1.5 text-start text-[13px]';
 const CHIP_OFF = CHOICE_OFF;
 const CHIP_ON = CHOICE_ON;
 
@@ -21,9 +23,9 @@ export const taskSheetTokens = {
   field: `min-h-11 w-full rounded-xl border bg-transparent px-3 dr-phone-body text-sm text-ink placeholder:text-[var(--text-muted)] focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-[var(--dr-aqua)] sun:border-[var(--dr-control-boundary)] ${HAIRLINE}`,
   chip: `${CHIP_BASE} min-w-11 shrink-0 ${CHIP_OFF}`,
   chipOn: `${CHIP_BASE} min-w-11 shrink-0 ${CHIP_ON}`,
-  pill: `${CHIP_BASE} w-full min-w-0 ${CHIP_OFF}`,
-  pillOn: `${CHIP_BASE} w-full min-w-0 ${CHIP_ON}`,
-  ghostPill: `${CHIP_BASE} min-w-0 ${CHIP_OFF}`,
+  pill: `${PILL_BASE} w-full min-w-0 ${CHIP_OFF}`,
+  pillOn: `${PILL_BASE} w-full min-w-0 ${CHIP_ON}`,
+  ghostPill: `${PILL_BASE} w-full min-w-0 ${CHIP_OFF}`,
   overlapOff: `${OVERLAP} ${CHIP_OFF}`,
   overlapOn: `${OVERLAP} ${CHIP_ON}`,
   subtaskRow: `flex min-h-11 items-center border-b ${HAIRLINE}`,

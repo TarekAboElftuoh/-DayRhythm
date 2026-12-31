@@ -35,7 +35,7 @@ export interface DoseDayTrackProps {
 }
 
 const NUDGE_BTN_CLS =
-  'dr-press min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink hover:border-[var(--dr-aqua)]/40 dr-phone-meta text-xs font-medium cursor-pointer';
+  'dr-press min-h-[44px] min-w-[44px] shrink-0 px-3 rounded-xl glass-btn text-[13px] font-medium cursor-pointer';
 
 /**
  * Awake-focused 5-minute-grid scrub track (84% awake / 16% sleep cap) with locked bands,
@@ -207,7 +207,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
               haptic('click');
               onAddDose(currentTime24);
             }}
-            className="dr-press min-h-[44px] flex-1 sm:flex-initial shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border dr-chosen font-bold! text-[13px] text-[var(--dr-ink-on-wash)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="dr-press min-h-[44px] flex-1 sm:flex-initial shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl glass-btn font-semibold! text-[13px] text-[var(--dr-ink-on-wash)]! cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus strokeWidth={2} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>أضف</span>

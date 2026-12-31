@@ -24,7 +24,7 @@ export const PomodoroDial: React.FC<{
 
   return (
     <div className="mb-3 mt-2 flex flex-col items-center">
-      <div className="relative size-48 flex items-center justify-center">
+      <div className="relative size-[200px] flex items-center justify-center">
         <svg className="w-full h-full -rotate-90" viewBox="0 0 200 200" aria-hidden="true">
           <circle cx="100" cy="100" r={RADIUS} fill="var(--dr-well)" stroke={accent} strokeOpacity="0.42" strokeWidth="10" />
           {TICKS.map((t, i) => (

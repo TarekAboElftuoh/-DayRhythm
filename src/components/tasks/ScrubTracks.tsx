@@ -46,7 +46,7 @@ export const DateScrubTrack: React.FC<{ dates: string[]; value: string; onChange
             ) : (
               <span className="glass-btn absolute! inset-y-0 inset-x-0.5 rounded-xl" />
             )}
-            <span className={`relative max-w-full truncate px-0.5 whitespace-nowrap dr-phone-meta text-[11px] leading-snug ${i === index ? 'font-bold! text-[var(--dr-ink-on-wash)]' : 'font-medium text-[var(--dr-control-ink)] sun:text-ink'}`}>
+            <span className={`relative max-w-full truncate px-0.5 whitespace-nowrap text-xs leading-5 ${i === index ? 'font-bold! text-[var(--dr-ink-on-wash)]' : 'font-medium text-[var(--dr-control-ink)] sun:text-ink'}`}>
               {label}
             </span>
           </div>
@@ -106,7 +106,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           </span>
           {scale.wakeMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-1 whitespace-nowrap dr-phone-meta text-xs text-[var(--text-muted)]"
+              className={`pointer-events-none absolute whitespace-nowrap rounded-md bg-well px-1 text-xs leading-5 text-[var(--dr-ink-soft)] ${value ? 'bottom-0.5' : 'bottom-3'}`}
               style={{ left: `clamp(6px, ${scale.minToFrac(scale.wakeMin) * 100}%, calc(100% - 54px))`, transform: 'translateX(6px)' }}
             >
               <TimeText value={edgeClock(scale.wakeMin)} />
@@ -114,7 +114,7 @@ export const TimeScrubTrack: React.FC<{ value: string; onChange: (t: string) => 
           )}
           {scale.bedMin !== null && (
             <span
-              className="pointer-events-none absolute bottom-1 whitespace-nowrap dr-phone-meta text-xs text-[var(--text-muted)]"
+              className={`pointer-events-none absolute whitespace-nowrap rounded-md bg-well px-1 text-xs leading-5 text-[var(--dr-ink-soft)] ${value ? 'bottom-0.5' : 'bottom-3'}`}
               style={{ left: `clamp(58px, ${scale.minToFrac(scale.bedMin) * 100}%, calc(100% - 6px))`, transform: 'translateX(calc(-100% - 6px))' }}
             >
               <TimeText value={edgeClock(scale.bedMin)} />

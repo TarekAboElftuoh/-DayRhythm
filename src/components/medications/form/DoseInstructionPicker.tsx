@@ -165,7 +165,7 @@ export function DoseInstructionPicker({ value, onChange, onSuggestAnchor, id = '
         <input
           id={id}
           type="text"
-          dir="auto"
+          dir={noteText ? 'auto' : 'rtl'}
           autoFocus={p.note === ''}
           value={noteText}
           onChange={(e) => {

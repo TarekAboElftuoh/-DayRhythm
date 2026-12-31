@@ -20,7 +20,6 @@ export const LockMergeToggle: React.FC<{ locked: boolean; onChange: (next: boole
       <GlassSwitch
         checked={!locked}
         disabled={disabled}
-        size="sm"
         ariaLabel="السماح بالتداخل"
         onChange={(next) => { haptic('tick'); onChange(!next); }}
       />

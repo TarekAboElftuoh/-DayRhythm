@@ -116,7 +116,7 @@ export const LiveAlertsSection: React.FC<{
                       ? onUpdateDeviceSettings({ liveAlertsAlwaysOn: true })
                       : onUpdateDeviceSettings({ liveAlertsLeadMinutes: Number(id) as LiveAlertsLeadMinutes, liveAlertsAlwaysOn: false })
                   }
-                  className="min-w-24 font-mono-tabular"
+                  className="min-w-20 font-mono-tabular"
                 />
               </SettingsRow>
 

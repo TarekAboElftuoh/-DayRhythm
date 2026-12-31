@@ -20,7 +20,7 @@ export const HydrationHeader: React.FC<{
       <GlassCounter text={`${cupsLogged}/${targetCups}`} className="text-[13px] font-medium text-[var(--text-muted)]" />
     </h2>
     <div className="font-mono-tabular text-[13px] font-medium">
-      <span className={cupsLogged >= targetCups && targetCups > 0 ? 'text-[var(--dr-success)] font-bold' : 'text-[var(--dr-ink-soft)]'}>
+      <span className={cupsLogged >= targetCups && targetCups > 0 ? 'font-bold text-[var(--dr-ink-on-wash)]' : 'text-[var(--dr-ink-soft)]'}>
         <bdi dir="ltr">{totalMl} / {targetMl}</bdi> {language === 'en' ? 'ml' : 'مل'}
       </span>
     </div>

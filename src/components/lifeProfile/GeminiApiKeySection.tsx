@@ -87,7 +87,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
     <section className={`space-y-3 dr-phone-meta text-xs text-ink ${pane === null ? 'glass-card rounded-2xl border border-hairline p-4' : flatSection}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className={`${sectionTitle(pane)} flex items-center gap-2`}>
-          <Key strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
+          <Key strokeWidth={1.75} className="h-5 w-5 text-[var(--dr-aqua)]" aria-hidden="true" />
           <span>
             مفتاح <bdi dir="ltr">Gemini API</bdi>
           </span>

@@ -63,7 +63,7 @@ export const TasksHeader: React.FC<{
               >
                 {on && <SegmentPill layoutId="tasks-view-pill" layoutDependency={p.view} className="rounded-[10px]" />}
                 <SteadyLabel active={on}>{VIEW_LABEL[view]}</SteadyLabel>
-                {count > 0 && <span className="relative z-10 font-mono-tabular dr-phone-meta text-[11px]"><bdi dir="ltr">{count}</bdi></span>}
+                {count > 0 && <span className={`relative z-10 font-mono-tabular text-[13px] ${on ? 'font-bold' : ''}`}><bdi dir="ltr">{count}</bdi></span>}
               </button>
             );
           })}

@@ -5,7 +5,7 @@ import { FormSection } from './FormSection';
 import { AnimatePresence, m } from 'framer-motion';
 import { useModalMotion } from '../../ui/modalMotion';
 import { ModalCloseButton } from '../../ui/ModalCloseButton';
-import { sheetTitle } from '../../ui/sheetTokens';
+import { sheetHandle, sheetTitle } from '../../ui/sheetTokens';
 import { useBackPressHandler } from '../../../utils/useBackPressHandler';
 
 export interface MedSheetShellProps {
@@ -126,6 +126,7 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
             onClick={(e) => e.stopPropagation()}
             className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] text-ink [letter-spacing:0] overflow-hidden outline-none ${className}`.trim()}
           >
+            <div aria-hidden="true" className={`${sheetHandle} lg:hidden`} />
             <header className="shrink-0 flex items-center justify-between gap-3 px-5 pb-1 pt-3 lg:px-6">
               <div className="flex min-w-0 items-center gap-3">
                 {icon}

@@ -18,7 +18,7 @@ import { useTr } from '../../../engines/i18nLive';
 
 // The tile itself (fill, line, 40px height) is `.dr-cup` in today-cards.css, by state.
 const TILE =
-  'dr-cup group relative min-h-11 min-w-11 rounded-xl flex flex-col items-center justify-center cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
+  'dr-cup group relative min-h-11 min-w-11 pointer-fine:lg:min-w-0 rounded-xl flex flex-col items-center justify-center cursor-pointer select-none [-webkit-touch-callout:none] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)]';
 
 /** Refined cup tile grid (>=44px touch target); cups logged past a lowered target stay visible so they can be unticked. */
 export const HydrationCupGrid: React.FC<{
@@ -70,7 +70,7 @@ export const HydrationCupGrid: React.FC<{
   };
 
   return (
-    <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-8 gap-x-[11px] gap-y-0.5 lg:gap-x-1.5" dir={tr('rtl', 'ltr')}>
+    <div className="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-8 pointer-fine:lg:grid-cols-9 gap-x-[11px] gap-y-0.5 lg:gap-x-1.5" dir={tr('rtl', 'ltr')}>
       {Array.from({ length: totalTiles }, (_, idx) => {
         const filled = Boolean(slots[idx]);
         const plan = scheduledSlots[idx];

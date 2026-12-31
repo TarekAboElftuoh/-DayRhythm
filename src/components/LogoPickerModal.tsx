@@ -29,11 +29,9 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
     backdropClassName={`${sheetBackdrop} pointer-events-auto`}
     panelClassName={`border-hairline bg-[var(--dr-modal-surface)] flex w-full max-w-4xl max-h-[min(92dvh,100%)] sm:max-h-[90dvh] flex-col overflow-hidden rounded-[28px] sm:rounded-2xl border text-ink`}
   >
-    <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6 border-b border-hairline">
+    <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] shrink-0">
-          <Palette strokeWidth={1.75} className="w-5 h-5" />
-        </div>
+        <Palette strokeWidth={1.75} className="size-[22px] shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
         <div className="min-w-0">
           <h2 className="dr-phone-title text-base sm:text-lg font-bold text-ink truncate">
             شعار برنامج «إيقاع اليوم»
@@ -55,7 +53,7 @@ export const LogoPickerModal: React.FC<LogoPickerModalProps> = ({
               key={logo.id}
               className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
                 isSelected
-                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15'
+                  ? 'dr-chosen'
                   : 'border-hairline bg-[var(--dr-modal-surface)]'
               }`}
             >

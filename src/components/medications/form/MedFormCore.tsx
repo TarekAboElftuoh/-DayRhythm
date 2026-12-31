@@ -26,7 +26,7 @@ export function MedIdentity({ form, onSuggestAnchor }: {
         <label htmlFor={`${id}-name`} className="text-[13px] font-bold text-ink">اسم الدواء</label>
         <GlassInput
           id={`${id}-name`}
-          dir="auto"
+          dir={name ? 'auto' : 'rtl'}
           required
           maxLength={80}
           placeholder="اسم الدواء على العبوة"

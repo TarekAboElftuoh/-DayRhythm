@@ -85,7 +85,7 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
               ) : nextCup.kind === 'remaining' ? (
                 <span className="text-[var(--text-muted)]">{tr('أكواب غير مسجلة', 'Cups not logged')} <bdi dir="ltr">{nextCup.count}</bdi></span>
               ) : (
-                <span className="text-[var(--dr-success)] font-semibold">{tr('حققت هدف اليوم', 'Daily goal reached')}</span>
+                <span className="font-semibold text-[var(--dr-ink-on-wash)]">{tr('حققت هدف اليوم', 'Daily goal reached')}</span>
               )}
             </div>
             {(waterPaused || displayedCupsLogged > scheduledTargetCups) && (
