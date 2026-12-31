@@ -40,6 +40,13 @@ describe('repeating task lifecycle', () => {
     expect(complete(rolled, '2026-04-02').scheduledDate).toBe('2026-04-25');
   });
 
+  it('a monthly series dated before its rule day runs on that day this month', () => {
+    for (const interval of [1, 3]) {
+      const t = task('d', { recurrence: { freq: 'monthly', interval, byMonthDay: 25 }, scheduledDate: '2026-03-10', dueDate: '2026-03-10' });
+      expect(complete(t, '2026-03-10').dueDate).toBe('2026-03-25');
+    }
+  });
+
   it('a monthly series done late stays on its day of month', () => {
     const t = task('mm', { recurrence: { freq: 'monthly', interval: 1 }, scheduledDate: '2026-03-05' });
     const [rolled] = applyRollover([t], '2026-03-08');

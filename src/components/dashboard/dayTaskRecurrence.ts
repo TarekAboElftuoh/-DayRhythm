@@ -50,7 +50,7 @@ function nextWeeklySchedule(baseIso: string, afterIso: string, step: number, byW
   }
 }
 
-function nextMonthlySchedule(baseIso: string, afterIso: string, step: number, byMonthDay?: number, firstMonth = 1): string {
+function nextMonthlySchedule(baseIso: string, afterIso: string, step: number, byMonthDay?: number, firstMonth = 0): string {
   const [yStr, mStr, dStr] = baseIso.split('-');
   const baseYear = Number(yStr);
   const baseMonth = Number(mStr);
@@ -79,8 +79,8 @@ export function nextOccurrenceIso(rec: TaskRecurrence, baseIso: string, complete
     const afterIso = baseIso >= completedIso ? baseIso : completedIso;
     if (rec.freq === 'daily') next = nextDailySchedule(baseIso, afterIso, step);
     else if (rec.freq === 'weekly') next = nextWeeklySchedule(baseIso, afterIso, step, rec.byWeekday);
-    // A rolled base is not an occurrence, so that month's rule day may still be ahead.
-    else next = nextMonthlySchedule(baseIso, afterIso, step, rec.byMonthDay, baseRolled && step === 1 ? 0 : 1);
+    // This month's rule day counts if still ahead. A rolled base has lost the phase of a longer interval.
+    else next = nextMonthlySchedule(baseIso, afterIso, step, rec.byMonthDay, baseRolled && step > 1 ? 1 : 0);
   }
 
   if (rec.until && next > rec.until) return null;
