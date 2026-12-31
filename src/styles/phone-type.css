@@ -1,7 +1,23 @@
+/* Small text sits one step up; the px floors keep it there when phones set html to 15px. */
+@theme {
+  --text-xs: max(0.8125rem, 12px);
+  --text-xs--line-height: calc(1.125 / 0.8125);
+  --text-sm: max(0.875rem, 14px);
+}
+
+/* The capsule and alert windows are sized to the pixel, so they keep the default scale. */
+#capsule-root,
+#alert-root {
+  --text-xs: 0.75rem;
+  --text-xs--line-height: calc(1 / 0.75);
+  --text-sm: 0.875rem;
+}
+
 /* Opt in per element. Keep the existing type scale above the phone breakpoint. */
 @layer utilities {
   @media (max-width: 639px) {
-    .dr-phone-title { font-size: 18px; line-height: 26px; font-weight: 600; }
+    .dr-phone-title { font-size: 19px; line-height: 28px; font-weight: 700; }
+    .dr-sheet-title { font-size: 21px; line-height: 30px; }
     .dr-phone-body { font-size: 15px; line-height: 24px; font-weight: 500; }
     .dr-phone-meta { font-size: 13px; line-height: 20px; font-weight: 400; }
     .dr-grid-time bdi[dir="ltr"],
@@ -11,5 +27,6 @@
       font-weight: 400;
       font-variant-numeric: tabular-nums;
     }
+    :is(button, [role="tab"]).dr-phone-meta { font-weight: 500; }
   }
 }
