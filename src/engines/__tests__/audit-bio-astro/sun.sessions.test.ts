@@ -10,7 +10,7 @@ import { zonedMinuteToEpochMs } from '../../rhythm/zonedAlarmTime';
 import { estimateSeasonalNoonUv, noonSunElevation } from '../../sunlight/seasonalUv';
 import { sanitizeSunlightSettings } from '../../sunlight/sunlightSettings';
 import { computeDailySunlightSessions } from '../../sunlightEngine';
-import { CAIRO, CAPE_TOWN, datesOf, LONDON, OSLO, QUITO, referenceMinute, RIYADH, SYDNEY, TROMSO } from './fixtures.test-helpers';
+import { CAIRO, CAPE_TOWN, datesOf, LONDON, OSLO, QUITO, referenceMinute, referenceNoonElevation, RIYADH, SYDNEY, TROMSO } from './fixtures.test-helpers';
 
 const FAIR: SunlightSettings = { ...DEFAULT_SUNLIGHT_SETTINGS, skinTone: 'fair', exposureMode: 'face_hands' };
 const sessionsOn = (loc: typeof CAIRO, iso: string, settings = DEFAULT_SUNLIGHT_SETTINGS, weather: WeatherHydrationInfo | null = null, busy?: Array<[number, number]>) =>
@@ -46,13 +46,20 @@ describe('UV safety', () => {
     for (const loc of [CAIRO, RIYADH, singapore, SYDNEY]) {
       const worst = Math.max(...datesOf(2028).map((iso) => {
         const noon = sessionsOn(loc, iso, FAIR).find((s) => s.id === 'noon')!;
-        // Clear-sky UV for the day's own sun height (Madronich), independent of the season table.
-        const uv = 12.5 * Math.sin((noonSunElevation(iso, loc.lat) * Math.PI) / 180) ** 2.42;
+        // Clear-sky UV (Madronich 2007) at the reference sun height, not the engine's own.
+        const uv = 12.5 * Math.sin((referenceNoonElevation(loc, iso) * Math.PI) / 180) ** 2.42;
         return doseOf(uv, noon.durationMinutes);
       }));
       expect(worst, loc.id).toBeLessThan(200);
     }
   }, 30_000);
+
+  it('the engine sun height is within 1.5 degrees of the reference', () => {
+    for (const loc of [CAIRO, OSLO, SYDNEY, QUITO]) {
+      const worst = Math.max(...datesOf(2028).map((iso) => Math.abs(noonSunElevation(iso, loc.lat) - referenceNoonElevation(loc, iso))));
+      expect(worst, loc.id).toBeLessThan(1.5);
+    }
+  });
 
   it('the estimate never drops below the season table', () => {
     for (const iso of datesOf(2028)) expect(estimateSeasonalNoonUv(iso, 30)).toBeGreaterThanOrEqual(estimateSeasonalNoonUv(iso));

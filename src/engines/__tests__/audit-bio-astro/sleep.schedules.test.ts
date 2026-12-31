@@ -56,11 +56,15 @@ function problemsOn(iso: string, name: string, location: typeof CAIRO): string[]
   return out.map((o) => `${iso} ${o}`);
 }
 
+/** Clock changes of 2028 (Cairo, London and Oslo) with the evening before and the day after. */
+const DST_DATES = ['2028-04-28', '2028-10-26', '2028-10-27', '2028-03-26', '2028-10-29'].flatMap((iso) => [-1, 0, 1].map((d) => addDaysToIso(iso, d)));
+
 describe('sleep under extreme schedules, 2028', () => {
   it.each(Object.keys(SCHEDULES).flatMap((name) => [CAIRO, LONDON, OSLO, CAPE_TOWN].map((loc) => [name, loc.id, loc] as const)))(
     '%s in %s', (name, _id, loc) => {
-      // Every third day crosses all weekdays, both DST changes' weeks and both solstices.
-      const bad = datesOf(2028).filter((_, i) => i % 3 === 0).flatMap((iso) => problemsOn(iso, name, loc));
+      // Every third day covers all weekdays and both solstices; the clock changes are named.
+      const dates = new Set([...datesOf(2028).filter((_, i) => i % 3 === 0), ...DST_DATES]);
+      const bad = [...dates].flatMap((iso) => problemsOn(iso, name, loc));
       expect(bad.slice(0, 5)).toEqual([]);
     }, 30_000);
 

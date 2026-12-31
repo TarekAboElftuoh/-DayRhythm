@@ -8,6 +8,7 @@ import { DEFAULT_LIFE_PROFILE } from '../../rhythm/constants';
 import { buildDayContext } from '../../rhythm/dayContext';
 import { computeAnnualSleepForecast } from '../../rhythm/forecastAndAlerts';
 import { computeDailyRhythmPlan } from '../../rhythm/dailyPlan';
+import { resolveDailyFasting } from '../../rhythm/dailyFasting';
 import { CAIRO, CAPE_TOWN, datesOf, LONDON, SYDNEY } from './fixtures.test-helpers';
 
 const planOn = (iso: string, patch: Partial<LifeProfile> = {}, location = CAIRO, decisions = {}) =>
@@ -72,6 +73,10 @@ describe('fasting days', () => {
       expect([1, 4]).toContain(weekdayOfIso(iso));
       expect(planOn(iso, { fastingDays: [1, 4] }).plan.isFastingToday).toBe(false);
     }
+    const chosen = resolveDailyFasting({ ...DEFAULT_LIFE_PROFILE, fastingDays: [] }, {
+      todayWeekday: 4, tomorrowWeekday: 5, todayIso: '2026-05-28', tomorrowIso: '2026-05-29', fastingOverride: 'fasting',
+    });
+    expect(chosen.isFastingToday).toBe(true);
     expect(planOn('2026-06-04', { fastingDays: [1, 4] }).plan.isFastingToday).toBe(true);
   });
 

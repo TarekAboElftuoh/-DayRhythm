@@ -34,11 +34,12 @@ const covers = (windows: Array<{ startMs: number; endMs: number }>, ms: number) 
 
 describe('phone and web silence agree', () => {
   it.each([
-    ['a normal week', {}], ['fast eves', { fastingDays: [1, 4] }], ['night shifts', NIGHT_SHIFT],
-  ] as Array<[string, Partial<LifeProfile>]>)('%s', (_name, patch) => {
+    ['four normal weeks', '2027-05-01', {}], ['fast eves', '2027-05-01', { fastingDays: [1, 4] }], ['night shifts', '2027-05-01', NIGHT_SHIFT],
+    ['Ramadan from its eve', '2027-02-05', {}], ['clocks forward', '2027-04-16', {}], ['clocks back', '2027-10-15', NIGHT_SHIFT],
+  ] as Array<[string, string, Partial<LifeProfile>]>)('%s', (_name, from, patch) => {
     const bad: string[] = [];
     for (let i = 0; i < 28; i += 1) {
-      const iso = addDaysToIso('2027-05-01', i);
+      const iso = addDaysToIso(from, i);
       const s = setup(iso, patch);
       const prayer = buildPrayerSilenceWindows(s.input);
       const sleep = buildSleepSilenceWindows(s.input);

@@ -8,7 +8,7 @@ import {
   checkSolarReminders,
   checkWakeReminder,
 } from './reminderCheckers/prayerSolarCheckers';
-import { checkNapReminder, checkSleepReminder, checkSuhoorReminder } from './reminderCheckers/sleepSuhoorCheckers';
+import { checkCoreWakeReminder, checkNapReminder, checkSleepReminder, checkSuhoorReminder } from './reminderCheckers/sleepSuhoorCheckers';
 import {
   checkMedicationReminders,
   checkWaterReminders,
@@ -50,6 +50,7 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
       checkSuhoorReminder(p, ctx);
       checkSleepReminder(p, ctx);
       checkNapReminder(p, ctx);
+      checkCoreWakeReminder(p, ctx);
       checkHabitReminders(p, ctx);
       checkSolarReminders(p, ctx);
     }

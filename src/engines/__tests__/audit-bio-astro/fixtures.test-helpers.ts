@@ -73,5 +73,11 @@ export function referenceAsrAltitude(loc: GeoLocation, iso: string): number {
   return Math.atan(1 / (1 + Math.tan(Math.abs(loc.lat * rad - decl)))) / rad;
 }
 
+/** Sun height at noon from the reference position. */
+export function referenceNoonElevation(loc: GeoLocation, iso: string): number {
+  const { decl } = sunAt(Date.parse(`${iso}T12:00:00Z`));
+  return 90 - Math.abs(loc.lat - decl / rad);
+}
+
 /** Signed distance between two clock minutes, across midnight. */
 export const clockDiff = (a: number, b: number): number => ((((a - b) % 1440) + 2160) % 1440) - 720;

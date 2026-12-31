@@ -4,6 +4,7 @@ import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { hasActiveRedSunWindow, sunlightAlertMetadata } from '../sunlightKeys';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { EVENING_SUN_LEAD_MIN, eveningSunStartMin, visibleSunSessions } from '../../engines/sunlight/sunlightTimelineBlocks';
+import { daytimeCoreOf } from '../../engines/rhythm/sleepHabitWindow';
 import { SUHOOR_EMOJI, SUHOOR_TITLE_AR } from './alarmLabels';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
@@ -157,6 +158,19 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
       return combined
         ? ['⏰ منبه الاستيقاظ والسحور', `حان وقت الاستيقاظ والسحور قبل الفجر (${formatMinutes12h(min, 'ar')})`]
         : ['⏰ منبه الاستيقاظ', `حان وقت الاستيقاظ لبداية يومك (${formatMinutes12h(min, 'ar')})`];
+    });
+  }
+  // The long daytime sleep after a night shift is silent, so it needs its own wake-up.
+  const core = wakeEnabled ? daytimeCoreOf(input.dailyRhythmPlan) : undefined;
+  if (core && msForMinuteToday(core[1]) > nowMs + 1_000) {
+    alarms.push({
+      id: `wake_core_${input.todayCairoIso}`,
+      occurrenceKey: buildOccurrenceKey('wake_core', input.todayCairoIso, core[1]),
+      kind: 'event',
+      title: '⏰ منبه الاستيقاظ',
+      body: `انتهى نومك الأساسي النهاري (${formatMinutes12h(core[1], 'ar')})`,
+      triggerAtMs: msForMinuteToday(core[1]),
+      snoozeMinutes,
     });
   }
   const bedMin = input.dailyRhythmPlan.bedtimeMin;

@@ -132,7 +132,7 @@ export function useAlertSnoozeHandler(p: {
           // A snoozed bedtime/suhoor/wake alert must ring again, not drop into the sleep inbox.
           // An unanswered (localOnly) bedtime card does not: it would re-ring all night.
           bypassSanctuary:
-            /^(suhoor|wake|sleep_nap_wake)_alarm$/.test(alertItem.blockId ?? '') ||
+            /^(suhoor|wake|wake_core|sleep_nap_wake)_alarm$/.test(alertItem.blockId ?? '') ||
             (alertItem.blockId === 'sleep_alarm' && !options?.localOnly),
         });
       }, safeMin * 60_000);

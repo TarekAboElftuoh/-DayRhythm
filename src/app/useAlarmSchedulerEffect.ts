@@ -112,6 +112,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     p.includePrayerAnchors, p.lifeProfile.adhanLeadMinutes, p.lifeProfile.defaultSnoozeMinutes,
     p.lifeProfile.enableWakeAlarm, p.dailyRhythmPlan.suhoorStartMin,
     p.dailyRhythmPlan.dayStartMin, p.lifeProfile.suhoorLeadMinutes,
+    p.dailyRhythmPlan.postFajrStartMin, p.dailyRhythmPlan.postFajrDurationMin, p.dailyRhythmPlan.qailulahStartMin,
     p.liveBlocks, p.habits, p.resolvedHabits,p.medications, p.needsAuth, p.prayers, p.sunlightSessions, p.sunlightSettings.enabled,
     p.todayCairoIso, p.travelState, p.waterRemindersEnabled, p.settingsAlarmEpoch, resumeEpoch,
     p.lifeProfile.prayerDurations, p.lifeProfile.prayerSilenceMinutes, p.lifeProfile.fajrSilenceMinutes,

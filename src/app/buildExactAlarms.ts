@@ -11,7 +11,7 @@ import { sourceLabelForAlarmId } from './exactAlarms/alarmLabels';
 import { buildNextDayAlarms, tonightLateIshaId } from './exactAlarms/nextDayAlarms';
 import { buildRenewalAlarm } from './exactAlarms/renewalAlarm';
 
-import { absoluteBedtime, daytimeCoreOf, morningSleepStart } from '../engines/rhythm/sleepHabitWindow';
+import { absoluteBedtime, morningSleepStart } from '../engines/rhythm/sleepHabitWindow';
 
 export type { BuildExactAlarmsInput, ExactAlarmEntry, PrayerTimeEntry };
 
@@ -66,8 +66,6 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
   };
   const isSilencedAt = (minOfDay: number, triggerAtMs: number) => {
     if (input.sanctuaryOverrideUntilMs > triggerAtMs) return false;
-    const core = daytimeCoreOf(input.dailyRhythmPlan);
-    if (core && minOfDay >= core[0] && minOfDay < core[1]) return true;
     if (sleepDurMin > 0 && sleepDurMin < 900) {
       const plan = input.dailyRhythmPlan;
       if (plan.previousBedtimeAbsMin !== undefined) {

@@ -1,6 +1,7 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { wrap1440 } from '../../engines/rhythm/constants';
+import { daytimeCoreOf } from '../../engines/rhythm/sleepHabitWindow';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { quietSoundRule } from '../alertAudioPolicy';
 import { SUHOOR_EMOJI, SUHOOR_TITLE_AR } from '../exactAlarms/alarmLabels';
@@ -8,7 +9,7 @@ import type { SoundFamily } from '../../engines/audio/soundRegistry';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 interface NightAlert {
-  id: 'sleep' | 'suhoor' | 'sleep_nap_wake';
+  id: 'sleep' | 'suhoor' | 'sleep_nap_wake' | 'wake_core';
   category: 'sleep_suhoor' | 'general';
   min: number;
   emoji: string;
@@ -65,6 +66,22 @@ export function checkNapReminder(p: UseRemindersEffectParams, ctx: ReminderCheck
     title: 'نهاية القيلولة',
     source: 'منبه القيلولة',
     description: `انتهاء قيلولة الظهر (${qailulahDurationMin} د · ${formatMinutes12h(min, 'ar')})`,
+  });
+}
+
+/** Wake-up from the daytime core sleep after a night shift (same occurrence as the native wake_core alarm). */
+export function checkCoreWakeReminder(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
+  const core = daytimeCoreOf(p.dailyRhythmPlan);
+  if (!core || p.lifeProfile?.enableWakeAlarm === false) return;
+  fireNightAlert(p, ctx, {
+    id: 'wake_core',
+    category: 'general',
+    soundFamily: 'wake',
+    min: core[1],
+    emoji: '⏰',
+    title: 'منبه الاستيقاظ',
+    source: 'منبه الاستيقاظ',
+    description: `انتهى نومك الأساسي النهاري (${formatMinutes12h(core[1], 'ar')})`,
   });
 }
 

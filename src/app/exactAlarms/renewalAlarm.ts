@@ -8,13 +8,13 @@ const BEFORE_BED_MS = 1_800_000;
 /** `atMs` if the user is awake then, otherwise half an hour before the latest earlier bedtime. */
 function wakingTimeAtOrBefore(input: BuildExactAlarmsInput, atMs: number): number {
   const days = [
-    { iso: input.todayCairoIso, plan: input.dailyRhythmPlan, timeZone: input.activeTimeZone },
+    { iso: input.todayCairoIso, plan: input.dailyRhythmPlan },
     ...(input.tomorrow ? [input.tomorrow] : []),
     ...(input.laterAlarmDays ?? []),
   ];
   let earlier: number | undefined;
-  for (const { iso, plan, timeZone } of days) {
-    const wake = zonedMinuteToEpochMs(iso, plan.wakeMin, timeZone ?? input.activeTimeZone);
+  for (const { iso, plan } of days) {
+    const wake = zonedMinuteToEpochMs(iso, plan.wakeMin, input.activeTimeZone);
     const bed = wake + ((plan.bedtimeMin - plan.wakeMin + 1440) % 1440) * 60_000;
     if (atMs >= wake && atMs <= bed) return atMs;
     if (bed - BEFORE_BED_MS < atMs) earlier = bed - BEFORE_BED_MS;
@@ -36,7 +36,7 @@ export function buildRenewalAlarm(
 ): ExactAlarmEntry | null {
   const lastDay = input.laterAlarmDays?.at(-1) ?? input.tomorrow;
   if (!lastDay) return null;
-  let triggerAtMs = zonedMinuteToEpochMs(lastDay.iso, lastDay.plan.wakeMin + 60, lastDay.timeZone ?? input.activeTimeZone);
+  let triggerAtMs = zonedMinuteToEpochMs(lastDay.iso, lastDay.plan.wakeMin + 60, input.activeTimeZone);
   if (firstDroppedMs !== undefined && firstDroppedMs - HOUR_MS < triggerAtMs) {
     const early = wakingTimeAtOrBefore(input, firstDroppedMs - HOUR_MS);
     triggerAtMs = early > nowMs ? early : firstDroppedMs - 60_000;

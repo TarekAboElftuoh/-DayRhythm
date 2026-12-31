@@ -1,4 +1,4 @@
-import type { GeoLocation, LifeProfile, PrayerTimeItem, TravelState } from '../../types/dayrhythm';
+import type { DailyRhythmPlan, GeoLocation, LifeProfile, PrayerTimeItem, TravelState } from '../../types/dayrhythm';
 import { ishaAlarmAfterMidnight } from '../../engines/prayer/prayerWindows';
 import { buildDayContext, profileLocationOf } from '../../engines/rhythm/dayContext';
 import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
@@ -16,6 +16,8 @@ type AlarmDayInput = {
   activeTimeZone: string;
   lifeProfile: LifeProfile;
   travelState: TravelState;
+  /** The live plan: it knows tonight's events, so tomorrow's wake-up is taken from it. */
+  dailyRhythmPlan?: DailyRhythmPlan;
 };
 
 function buildAlarmDay(p: AlarmDayInput, iso: string, decisions: ReturnType<typeof loadSpecialFastDecisions>): TomorrowAlarmDay {
@@ -41,6 +43,11 @@ export function buildTomorrowAlarmDay(p: AlarmDayInput): TomorrowAlarmDay {
 export function buildAlarmHorizon(p: AlarmDayInput) {
   const decisions = loadSpecialFastDecisions();
   const days = Array.from({ length: 7 }, (_, i) => buildAlarmDay(p, addDaysIso(p.todayCairoIso, i + 1), decisions));
+  const [next] = days;
+  if (p.dailyRhythmPlan && next.timeZone === p.activeTimeZone) {
+    const { wakeMin, suhoorStartMin } = p.dailyRhythmPlan;
+    next.plan = { ...next.plan, dayStartMin: wakeMin, todaySuhoorStartMin: suhoorStartMin };
+  }
   return { tomorrow: days[0], laterAlarmDays: days.slice(1) };
 }
 
@@ -91,6 +98,8 @@ function buildFutureDayAlarms(
     isSilencedAt: (min, at) => input.sanctuaryOverrideUntilMs <= at && isAsleepAt(min),
   };
   // Last night's late Isha belongs to the place that night was spent in.
+  // Android moves doses and water with the phone's own zone, so they stay on the active clock.
+  const wallCtx = { ...nextCtx, msForMinuteToday: (min: number) => zonedMinuteToEpochMs(day.iso, min, input.activeTimeZone) };
   const lateZone = previous.timeZone ?? input.activeTimeZone;
   const lateCtx = { ...nextCtx, msForMinuteToday: (min: number) => zonedMinuteToEpochMs(day.iso, min, lateZone) };
 
@@ -100,11 +109,11 @@ function buildFutureDayAlarms(
   return [
     ...buildPrayerAndSolarAlarms({ ...next, prayers: nextPrayers }, nextCtx).filter((a) => a.id.startsWith('prayer_')),
     ...buildPrayerAndSolarAlarms({ ...next, prayers: lateIsha }, lateCtx).map((alarm) => ({ ...alarm, id: lateIshaId(day) })),
-    ...buildMedAlarms(next, nextCtx),
-    ...buildWakeAndSuhoorAlarms(next, nextCtx).filter((a) => a.id === `wake_${day.iso}` || a.id === `suhoor_${day.iso}`),
+    ...buildMedAlarms(next, wallCtx),
+    ...buildWakeAndSuhoorAlarms(next, nextCtx).filter((a) => a.id === `wake_${day.iso}` || a.id === `suhoor_${day.iso}` || a.id === `wake_core_${day.iso}`),
     ...(isTomorrow ? buildWaterAlarms({
       ...next, hydrationToday: { slots: [], cupsLogged: 0 } as unknown as BuildExactAlarmsInput['hydrationToday'],
-    }, nextCtx) : []),
+    }, wallCtx) : []),
   ];
 }
 
