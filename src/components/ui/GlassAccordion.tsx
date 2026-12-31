@@ -29,7 +29,7 @@ export function GlassAccordion({
   };
 
   return (
-    <div className={`dr-rim rounded-2xl border border-hairline bg-well ${className}`.trim()}>
+    <div className={`dr-rim rounded-2xl border bg-well transition-colors duration-200 ${isOpen ? 'border-[var(--dr-aqua)]/30' : 'border-hairline'} ${className}`.trim()}>
       <button
         id={headerId}
         type="button"

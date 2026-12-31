@@ -6,7 +6,7 @@ export const PillSegment: React.FC<{ labels: string[]; index: number; layoutId: 
   <>
     {labels.map((label, i) => (
       <div key={label} className="dr-press relative flex h-full flex-1 items-center justify-center">
-        {i === index && <SegmentPill layoutId={layoutId} />}
+        {i === index && <SegmentPill layoutId={layoutId} className="rounded-[10px]" />}
         <span data-segment-label={i === index ? '' : undefined} className={`relative whitespace-nowrap dr-phone-meta text-xs ${i === index ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)]'}`}>
           <SteadyLabel active={i === index}>{label}</SteadyLabel>
         </span>

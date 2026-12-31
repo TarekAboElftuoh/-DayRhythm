@@ -17,7 +17,7 @@ export function PillGroup<T extends string | number>({ options, value, onChange,
       toValue={(f) => Math.min(len - 1, Math.floor(f * len))}
       onChange={(i) => { if (options[i] && options[i].id !== value) { onChange(options[i].id); haptic('tick'); } }}
       aria-label={label}
-      className={`relative flex h-11 rounded-full ${className}`}
+      className={`relative flex h-11 rounded-xl ${className}`}
     >
       <div dir="rtl" className="flex h-full w-full items-center">
         <PillSegment labels={options.map((o) => o.label)} index={idx} layoutId={layoutId} />
