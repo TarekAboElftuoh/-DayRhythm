@@ -26,7 +26,7 @@ namespace DayRhythm
 
     internal static class AppConfig
     {
-        public const string GithubRepo = "TarekAboElftuoh/-DayRhythm";
+        public const string GithubRepo = "TarekAboElftuoh/DayRhythm";
         public const string AppVersion = "DAYRHYTHM_APP_VERSION";
         public const string DefaultRemoteWsUrl = "DAYRHYTHM_REMOTE_WS_URL";
 

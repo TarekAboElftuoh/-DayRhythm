@@ -34,11 +34,11 @@ describe('updateCheckService', () => {
         JSON.stringify({
           tag_name: 'v2.0.130',
           name: 'Release 2.0.130',
-          html_url: 'https://github.com/TarekAboElftuoh/-DayRhythm/releases/tag/v2.0.130',
+          html_url: 'https://github.com/TarekAboElftuoh/DayRhythm/releases/tag/v2.0.130',
           assets: [
             {
               name: 'DayRhythm-Setup.exe',
-              browser_download_url: 'https://github.com/TarekAboElftuoh/-DayRhythm/releases/download/v2.0.130/DayRhythm-Setup.exe',
+              browser_download_url: 'https://github.com/TarekAboElftuoh/DayRhythm/releases/download/v2.0.130/DayRhythm-Setup.exe',
             },
           ],
         }),
@@ -72,7 +72,7 @@ describe('updateCheckService', () => {
     const resume = checkForGitHubReleaseUpdate({ ...options, nowMs: 10_001 });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl).toHaveBeenCalledWith(
-      'https://api.github.com/repos/TarekAboElftuoh/-DayRhythm/releases/latest',
+      'https://api.github.com/repos/TarekAboElftuoh/DayRhythm/releases/latest',
       expect.any(Object),
     );
     await expect(Promise.all([startup, resume])).resolves.toEqual([null, null]);

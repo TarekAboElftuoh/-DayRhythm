@@ -35,4 +35,30 @@ describe('CI workflows', () => {
     expect(job('sign-and-publish-release')).toContain('contents: write');
     expect(read('build-windows.yml')).not.toContain('contents: write');
   });
+
+  it('has every app look for updates in the repo that publishes them', () => {
+    const source = (path: string) => readFileSync(path, 'utf8');
+    const java = 'native/android-webkit/app/src/main/java/app/dayrhythm/mobile/';
+    const pinned = [
+      /githubRepo = '([^']+)'/.exec(source('native/android-webkit/app/build.gradle'))?.[1],
+      /GithubRepo = "([^"]+)"/.exec(source('native/windows-dotnet/AppConfig.cs'))?.[1],
+      /GITHUB_REPO = '([^']+)'/.exec(source('src/services/updateCheckService.ts'))?.[1],
+    ];
+    expect(new Set(pinned)).toEqual(new Set(['TarekAboElftuoh/DayRhythm']));
+    const former = [
+      /FORMER_REPO = "([^"]+)"/.exec(source(`${java}TrustedUpdateUrl.java`))?.[1],
+      /FormerRepo = "([^"]+)"/.exec(source('native/windows-dotnet/UpdateSignatureVerifier.cs'))?.[1],
+    ];
+    expect(new Set(former)).toEqual(new Set(['TarekAboElftuoh/-DayRhythm']));
+    // On GitHub, a rename to any other name stops the release here. Forks are left alone.
+    const { GITHUB_REPOSITORY: current, GITHUB_REPOSITORY_OWNER: owner } = process.env;
+    if (owner === 'TarekAboElftuoh') expect([pinned[0], former[0]]).toContain(current);
+  });
+
+  it('never queues alarm changes behind update downloads', () => {
+    const bridge = readFileSync('native/android-webkit/app/src/main/java/app/dayrhythm/mobile/DayRhythmJsBridge.java', 'utf8');
+    expect(bridge).not.toMatch(/executor\.(execute|submit)/);
+    expect(bridge).toMatch(/AlarmWork\.run\(\(\) -> ReminderAlarmReceiver\.scheduleBatchFromJson\(app,/);
+    expect(bridge).toMatch(/AlarmWork\.run\(.*NativeMedRuleStore\.save\(app,/);
+  });
 });

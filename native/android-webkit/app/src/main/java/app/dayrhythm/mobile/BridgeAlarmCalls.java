@@ -2,7 +2,7 @@ package app.dayrhythm.mobile;
 
 import android.content.Context;
 
-/** JSON payload parsing behind the bridge's alarm and live-status calls. Run on the activity executor. */
+/** JSON payload parsing behind the bridge's alarm and live-status calls. Run on {@link AlarmWork}. */
 final class BridgeAlarmCalls {
     private BridgeAlarmCalls() {
     }

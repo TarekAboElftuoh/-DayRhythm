@@ -34,7 +34,17 @@ namespace DayRhythm
             Check(!services.DownloadAndLaunchUpdateAsync(webOnly).GetAwaiter().GetResult(), "Web OTA must never enter native installation.");
             BackgroundServices.CheckOta();
             CheckSpircFrames();
-            return "Windows Batch 2: overdue queue, locked handoff, wakeup token swap, OTA validation, rollback, promotion and the installer guard passed.";
+            CheckReleaseSources();
+            return "Windows Batch 2: overdue queue, locked handoff, wakeup token swap, OTA validation, rollback, promotion, the installer guard and release sources passed.";
+        }
+
+        private static void CheckReleaseSources()
+        {
+            const string asset = "/releases/download/v3.0.7/dayrhythm-web-ota.zip";
+            foreach (string repo in new[] { AppConfig.GithubRepo, "TarekAboElftuoh/-DayRhythm" })
+                Check(UpdateSignatureVerifier.IsTrustedReleaseAssetUrl("https://github.com/" + repo + asset, ".zip"), "Own release refused: " + repo);
+            foreach (string repo in new[] { "test/repo-evil", "someone/-DayRhythm", "x/test/repo" })
+                Check(!UpdateSignatureVerifier.IsTrustedReleaseAssetUrl("https://github.com/" + repo + asset, ".zip"), "Foreign release accepted: " + repo);
         }
 
         internal static void Assert(bool condition, string message) => Check(condition, message);

@@ -7,7 +7,8 @@ import java.util.concurrent.ExecutorService;
 /** The "DayRhythmNative" JS bridge object, reachable only through {@link NativeBridgeGate}. Entrypoints only. */
 final class DayRhythmJsBridge {
     private final MainActivity activity;
-    private final ExecutorService executor;
+    /** For {@link AlarmWork}, which outlives the activity. */
+    private final android.content.Context app;
     private final AndroidPermissionsHelper permissions;
     private final VoiceAndWidgetHandler voice;
     private final BatteryTelemetry battery;
@@ -17,12 +18,12 @@ final class DayRhythmJsBridge {
     DayRhythmJsBridge(MainActivity activity, ExecutorService executor, AndroidPermissionsHelper permissions,
                       VoiceAndWidgetHandler voice, BatteryTelemetry battery) {
         this.activity = activity;
-        this.executor = executor;
+        this.app = activity.getApplicationContext();
         this.permissions = permissions;
         this.voice = voice;
         this.battery = battery;
         this.haptics = new HapticPlayer(activity, activity::webView);
-        this.location = new PreciseLocationHelper(activity.getApplicationContext(), executor);
+        this.location = new PreciseLocationHelper(app, executor);
     }
     @JavascriptInterface
     public void requestPreciseLocation() {
@@ -52,13 +53,13 @@ final class DayRhythmJsBridge {
     }
     @JavascriptInterface
     public void triggerNativeAlarm(String title, String body, String kind, boolean continuous, int snoozeMinutes) {
-        executor.execute(() -> ReminderAlarmReceiver.triggerImmediateNativeAlarm(
-                activity, title, body, kind, continuous, snoozeMinutes));
+        AlarmWork.run(() -> ReminderAlarmReceiver.triggerImmediateNativeAlarm(
+                app, title, body, kind, continuous, snoozeMinutes));
     }
     /** Full-payload alarm: alarmId, medicationId, doseTime24, occurrenceKey + fusion fields reach native "تم" intact. */
     @JavascriptInterface
     public void triggerNativeAlarmEx(String payloadJson) {
-        executor.execute(() -> BridgeAlarmCalls.triggerFromJson(activity, payloadJson));
+        AlarmWork.run(() -> BridgeAlarmCalls.triggerFromJson(app, payloadJson));
     }
     @JavascriptInterface
     public void setRingPrefs(String kind, int repeats, float gapSec) {
@@ -103,36 +104,36 @@ final class DayRhythmJsBridge {
     @JavascriptInterface
     public void scheduleExactAlarms(String alarmsJson) {
         if (!SilencePolicy.settingsOnly(alarmsJson)) PcScheduleGate.markLocalBatch(activity);
-        executor.execute(() -> ReminderAlarmReceiver.scheduleBatchFromJson(activity, alarmsJson));
+        AlarmWork.run(() -> ReminderAlarmReceiver.scheduleBatchFromJson(app, alarmsJson));
     }
     /** Repeating rules that let Android renew doses while the page stays closed. Send before the batch. */
     @JavascriptInterface
     public void syncMedicationRules(String rulesJson) {
-        executor.execute(() -> { synchronized (ExactAlarmScheduler.class) { NativeMedRuleStore.save(activity, rulesJson); } });
+        AlarmWork.run(() -> { synchronized (ExactAlarmScheduler.class) { NativeMedRuleStore.save(app, rulesJson); } });
     }
     @JavascriptInterface
     public void scheduleFocusAlarm(String triggerAtMs, String title, String body, int snoozeMinutes) {
-        executor.execute(() -> {
+        AlarmWork.run(() -> {
             try {
                 ReminderAlarmReceiver.scheduleFocusAlarm(
-                        activity, Long.parseLong(triggerAtMs), title, body, snoozeMinutes);
+                        app, Long.parseLong(triggerAtMs), title, body, snoozeMinutes);
             } catch (Exception ignored) {
             }
         });
     }
     @JavascriptInterface
     public void cancelFocusAlarm() {
-        executor.execute(() -> ReminderAlarmReceiver.cancelFocusAlarm(activity));
+        AlarmWork.run(() -> ReminderAlarmReceiver.cancelFocusAlarm(app));
     }
     /** Closes only the alert with this occurrenceKey (or alert id, for alerts without one). */
     @JavascriptInterface
     public void dismissAlertByKey(String ref) {
         if (ref == null || ref.isEmpty()) return;
-        executor.execute(() -> ReminderAlarmReceiver.dismissFromPage(activity, ref));
+        AlarmWork.run(() -> ReminderAlarmReceiver.dismissFromPage(app, ref));
     }
     @JavascriptInterface
     public void dismissActiveAlerts() {
-        executor.execute(() -> ReminderAlarmReceiver.cancelAllActiveAlarms(activity));
+        AlarmWork.run(() -> ReminderAlarmReceiver.cancelAllActiveAlarms(app));
     }
     /** Legacy name, kept so an older web bundle inside an updated APK still works. */
     @JavascriptInterface
@@ -141,12 +142,12 @@ final class DayRhythmJsBridge {
     }
     @JavascriptInterface
     public void updateLiveStatus(String statusJson) {
-        executor.execute(() -> BridgeAlarmCalls.pushLiveStatusFromJson(activity, statusJson));
+        AlarmWork.run(() -> BridgeAlarmCalls.pushLiveStatusFromJson(app, statusJson));
     }
     @JavascriptInterface
     public void updateCapsule(String emoji, String title, String countdown, String statusLabel) {
         // Legacy 4-arg fallback mapped to persistent notification
-        executor.execute(() -> BridgeAlarmCalls.pushLegacyCapsule(activity, emoji, title, statusLabel));
+        AlarmWork.run(() -> BridgeAlarmCalls.pushLegacyCapsule(app, emoji, title, statusLabel));
     }
     @JavascriptInterface
     public String getBatterySnapshotJson() {
@@ -161,7 +162,7 @@ final class DayRhythmJsBridge {
     }
     @JavascriptInterface
     public void syncScreenShield(String json) {
-        executor.execute(() -> ScreenShieldScheduler.sync(activity, json));
+        AlarmWork.run(() -> ScreenShieldScheduler.sync(app, json));
     }
     @JavascriptInterface
     public String getScreenShieldStatus() {
@@ -170,7 +171,7 @@ final class DayRhythmJsBridge {
     @JavascriptInterface
     public void snoozeScreenShield(int minutes) {
         int safeMinutes = Math.max(1, Math.min(1440, minutes));
-        executor.execute(() -> ScreenShieldScheduler.snooze(activity, safeMinutes));
+        AlarmWork.run(() -> ScreenShieldScheduler.snooze(app, safeMinutes));
     }
     @JavascriptInterface
     public String consumePendingNativeActions() {

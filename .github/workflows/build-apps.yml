@@ -134,7 +134,6 @@ jobs:
           echo "NATIVE_REV=$NATIVE_REV" >> "$GITHUB_ENV"
           echo "NEXT_VC=$NEXT_VC" >> "$GITHUB_ENV"
           gradle assembleRelease \
-            -PGITHUB_REPO="${{ github.repository }}" \
             -PREMOTE_WS_URL="$REMOTE_WS_URL" \
             -PVERSION_CODE="$NEXT_VC" \
             -PVERSION_NAME="${{ needs.build-web-bundle.outputs.version }}" \

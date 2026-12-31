@@ -1,7 +1,7 @@
 import { APP_VERSION } from '../types/dayrhythm';
 import { isAndroidNativeApp, isMobileDevice } from './platform';
 
-export const GITHUB_REPO = 'TarekAboElftuoh/-DayRhythm';
+export const GITHUB_REPO = 'TarekAboElftuoh/DayRhythm';
 export const GITHUB_RELEASES_LATEST_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const UPDATE_CHECK_COOLDOWN_MS = 5 * 60 * 1000;
 

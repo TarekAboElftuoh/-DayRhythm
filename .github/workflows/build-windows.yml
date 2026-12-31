@@ -58,22 +58,16 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-nuget-net10-${{ hashFiles('native/windows-dotnet/**/*.csproj') }}
           restore-keys: ${{ runner.os }}-${{ runner.arch }}-nuget-net10-
 
-      - name: Inject version, GitHub repo & WebSocket config
+      - name: Inject version & WebSocket config
         shell: pwsh
         env:
           REMOTE_WS_URL: ${{ inputs.remote_ws_url }}
         run: |
-          $repoFull = "${{ github.repository }}"
-          $parts = $repoFull.Split("/")
-          $repoOwner = $parts[0]
-          $repoName = $parts[1]
           $ver = "${{ inputs.version }}"
           $wsUrl = ([string]$env:REMOTE_WS_URL).Replace('\', '\\').Replace('"', '\"').Replace("`r", '\r').Replace("`n", '\n')
 
           $cfgPath = "native/windows-dotnet/AppConfig.cs"
           $cfg = Get-Content $cfgPath -Raw
-          $cfg = $cfg.Replace("DAYRHYTHM_GITHUB_OWNER", $repoOwner)
-          $cfg = $cfg.Replace("DAYRHYTHM_GITHUB_REPO", $repoName)
           $cfg = $cfg.Replace("DAYRHYTHM_APP_VERSION", $ver)
           $cfg = $cfg.Replace("DAYRHYTHM_REMOTE_WS_URL", $wsUrl)
           Set-Content -Path $cfgPath -Value $cfg -NoNewline

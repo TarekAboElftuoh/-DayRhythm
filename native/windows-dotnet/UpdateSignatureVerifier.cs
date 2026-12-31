@@ -22,6 +22,9 @@ namespace DayRhythm
         private const long MaxZipEntryBytes = 20L * 1024 * 1024;
         private const long MaxZipTotalBytes = 64L * 1024 * 1024;
 
+        // Same repo under its former name: a release may carry either one around a rename.
+        private const string FormerRepo = "TarekAboElftuoh/-DayRhythm";
+
         /// <summary>
         /// Pinned ECDSA P-256 SubjectPublicKeyInfo (DER Base64) release-signing public keys.
         /// Matches `ota-public.pem` (prime256v1) and `update-manifest.json.sig` (Base64 ASN.1 DER SHA-256).
@@ -46,9 +49,13 @@ namespace DayRhythm
                 || lower.Contains("%2f") || lower.Contains("%5c") || lower.Contains("%00"))
                 return false;
 
-            string prefix = "/" + AppConfig.GithubRepo.Trim().ToLowerInvariant() + "/releases/download/";
-            if (!lower.StartsWith(prefix, StringComparison.Ordinal)) return false;
-            string rest = lower.Substring(prefix.Length);
+            string rest = null;
+            foreach (string repo in new[] { AppConfig.GithubRepo, FormerRepo })
+            {
+                string prefix = "/" + repo.ToLowerInvariant() + "/releases/download/";
+                if (lower.StartsWith(prefix, StringComparison.Ordinal)) rest = lower.Substring(prefix.Length);
+            }
+            if (rest == null) return false;
             int slash = rest.IndexOf('/');
             if (slash <= 0 || slash >= rest.Length - 1) return false;
             return string.IsNullOrEmpty(requiredSuffix)

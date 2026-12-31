@@ -12,11 +12,13 @@ import java.util.Locale;
  */
 final class TrustedUpdateUrl {
     private static final int MAX_REDIRECTS = 5;
+    /** Same repo under its former name: a release may carry either one around a rename. */
+    private static final String FORMER_REPO = "TarekAboElftuoh/-DayRhythm";
 
     private TrustedUpdateUrl() {
     }
 
-    /** True only for HTTPS github.com/<BuildConfig.GITHUB_REPO>/releases/download/<tag>/<asset>. */
+    /** True only for HTTPS github.com/<our repo>/releases/download/<tag>/<asset>, under either of its names. */
     static boolean isTrustedReleaseAssetUrl(String rawUrl, String requiredSuffix) {
         if (rawUrl == null) return false;
         String trimmed = rawUrl.trim();
@@ -34,17 +36,18 @@ final class TrustedUpdateUrl {
     }
 
     private static boolean isTrustedReleaseAssetPath(String rawPath, String requiredSuffix) {
-        String repo = BuildConfig.GITHUB_REPO;
-        if (repo == null || repo.trim().isEmpty() || !repo.contains("/")) return false;
         if (rawPath == null || rawPath.isEmpty()) return false;
         String lower = rawPath.toLowerCase(Locale.US);
         if (lower.contains("..") || lower.contains("\\") || lower.contains("%2e")
                 || lower.contains("%2f") || lower.contains("%5c") || lower.contains("%00")) {
             return false;
         }
-        String prefix = "/" + repo.trim().toLowerCase(Locale.US) + "/releases/download/";
-        if (!lower.startsWith(prefix)) return false;
-        String rest = lower.substring(prefix.length());
+        String rest = null;
+        for (String repo : new String[]{BuildConfig.GITHUB_REPO, FORMER_REPO}) {
+            String prefix = "/" + repo.toLowerCase(Locale.US) + "/releases/download/";
+            if (lower.startsWith(prefix)) rest = lower.substring(prefix.length());
+        }
+        if (rest == null) return false;
         int slash = rest.indexOf('/');
         if (slash <= 0 || slash >= rest.length() - 1) return false;
         if (requiredSuffix != null && !requiredSuffix.isEmpty()) {
