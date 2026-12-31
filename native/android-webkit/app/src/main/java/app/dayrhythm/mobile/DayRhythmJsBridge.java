@@ -221,6 +221,7 @@ final class DayRhythmJsBridge {
     // Home-screen widgets. Saved on the bridge thread so snapshots keep their push order.
     @JavascriptInterface
     public void syncWidgetSnapshot(String json) {
+        if (WaterSnooze.cupLogged(WidgetStore.snapshot(activity), json)) WaterSnooze.cancel(app);
         WidgetStore.saveSnapshot(activity, json);
         WidgetBoundaryScheduler.refreshAndRearm(activity);
     }

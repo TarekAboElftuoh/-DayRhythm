@@ -81,7 +81,9 @@ final class QuickActions {
             JSONObject a = base("water_add", actionId);
             a.put("source", source).put("cups", Math.max(1, Math.min(10, cups)))
                     .put("waterOpId", a.getString("actionId")).put("dateKey", today(c));
-            return push(c, a) ? a.getString("actionId") : null;
+            if (!push(c, a)) return null;
+            WaterSnooze.cancel(c);
+            return a.getString("actionId");
         } catch (JSONException e) {
             return null;
         }

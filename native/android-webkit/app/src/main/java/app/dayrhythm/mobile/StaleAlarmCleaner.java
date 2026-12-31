@@ -75,7 +75,7 @@ final class StaleAlarmCleaner {
     }
 
     static void closeStaleSlots(Context context, Predicate<String> stale) {
-        SnoozeStore.cancelStaleSlots(context, stale);
+        SnoozeStore.cancelStaleSlots(context, WaterSnooze.keeping(stale));
         for (ActiveAlertStore.Entry alert : ActiveAlertStore.all(context)) {
             if (stale.test(alert.identity.alertId)) {
                 ActiveAlertCloser.closeAlert(context, alert.notifId);
