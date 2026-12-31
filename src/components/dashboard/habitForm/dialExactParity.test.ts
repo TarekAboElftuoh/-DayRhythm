@@ -83,7 +83,7 @@ describe('dial exact parity', () => {
     }
   });
 
-  it('draws no orphan dots: only the handle and its halo are circles', () => {
+  it('draws no orphan dots: only the track and the handle are circles, with no halo', () => {
     const html = renderToStaticMarkup(h(HabitDialArtwork, {
       activeKey: 'after-dhuhr', anyFree: false, bound: null, conflicting: true,
       habitDurationMin: 30, habitMagnet: { period: 'dhuhr', edge: 'after' }, reminderOnly: false,
@@ -94,7 +94,7 @@ describe('dial exact parity', () => {
       },
     } as never));
     const circles = html.match(/<circle[^>]*>/g) ?? [];
-    expect(circles).toHaveLength(3); // track ring, handle halo, handle
+    expect(circles).toHaveLength(2); // track ring, handle
     expect(circles.filter((c) => c.includes('r="2.5"') || c.includes('r="2"'))).toHaveLength(0);
   });
 });

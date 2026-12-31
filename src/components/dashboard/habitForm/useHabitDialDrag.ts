@@ -6,7 +6,7 @@ import { setHighRefreshHint } from '../../../services/nativeBridgeTypes';
 import type { DashboardController } from '../useDashboardController';
 import { useHabitMagnets, type HabitMagnetProps } from './useHabitMagnets';
 import {
-  dialAnchorAt, dialHandle, DUR_MIN, edgeKey, holdsDialLink, parseMin, polarFromRect,
+  dialAnchorAt, dialHandle, DUR_MAX, DUR_MIN, edgeKey, holdsDialLink, parseMin, polarFromRect, pressIsForHandle,
   R_HUB, R_IN, R_OUT, SECTOR_EDGE, SNAP, to24, type HabitConflictInfo, type Magnet, type Sector,
 } from './radialDialMath';
 import {
@@ -134,6 +134,11 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
 
   const polar = (cx: number, cy: number) => polarFromRect(dialRect.current ?? dialRef.current!.getBoundingClientRect(), cx, cy);
 
+  /** Icon buttons keep their taps, but never swallow a press meant for the handle. */
+  const onIconDown = (e: React.PointerEvent) => {
+    if (anyFree || !pressIsForHandle(polarFromRect(dialRef.current!.getBoundingClientRect(), e.clientX, e.clientY), handle.min)) e.stopPropagation();
+  };
+
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     dialRect.current = dialRef.current!.getBoundingClientRect();
     const p = polar(e.clientX, e.clientY);
@@ -204,6 +209,9 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
     e.preventDefault();
     setDur(habitDurationMin + (up ? DUR_MIN : -DUR_MIN));
   };
+  /** The + and - taps: the next multiple of five, which a one-minute drag may have left. */
+  const bumpDur = (dir: 1 | -1) => setDur(Math.min(DUR_MAX, Math.max(DUR_MIN, dir > 0
+    ? Math.floor(habitDurationMin / SNAP) * SNAP + SNAP : Math.ceil(habitDurationMin / SNAP) * SNAP - SNAP)));
   const onDialKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const up = e.key === 'ArrowRight' || e.key === 'ArrowUp';
     const down = e.key === 'ArrowLeft' || e.key === 'ArrowDown';
@@ -222,7 +230,7 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
 
   return {
     magnetState, dialRef, isDragging, snapPulse, conflict, magnets, sectors, anyFree, bound, curMin,
-    displayDur, handle, activeKey, activeMeta, snapSector, jumpToSuggestion, onDown, onMove, onUp, onCancel, onDialKey,
-    onDurDown, onDurMove, onDurUp, onDurKey, selectAnyFree,
+    displayDur, handle, activeKey, activeMeta, snapSector, jumpToSuggestion, onIconDown, onDown, onMove, onUp, onCancel, onDialKey,
+    onDurDown, onDurMove, onDurUp, onDurKey, bumpDur, selectAnyFree,
   };
 }

@@ -16,7 +16,8 @@ export const DUR_MIN = 1;
 export const DUR_MAX = 180;
 export const MAGNET = 5;
 export const CONFLICT = '#f59e0b';
-export const SUN_ARC_R = R_OUT + 4;
+/** Sun sessions ride the handle's own track, so the handle visibly meets their ends. */
+export const SUN_ARC_R = R_HANDLE;
 
 export const MAGNET_KEYS: DynamicHabitAnchor[] = [
   'after-wake', 'after-fajr', 'after-dhuhr', 'after-asr', 'after-maghrib', 'after-isha', 'before-sleep',
@@ -182,4 +183,16 @@ export function polarFromRect(rect: DOMRect, cx: number, cy: number) {
   const py = ((cy - rect.top) / rect.height) * V - C;
   const deg = ((Math.atan2(px, -py) * 180) / Math.PI + 360) % 360;
   return { radius: Math.hypot(px, py), min: deg * 4 };
+}
+
+/** How far from the handle, in dial units, a press still means the handle and not the icon beside it. */
+const HANDLE_GRAB = 12;
+/**
+ * On a phone the 44px icon buttons reach over the handle track. A press on the track, or on the handle itself,
+ * belongs to the drag; only the rest of the button is a tap on that period.
+ */
+export function pressIsForHandle(press: { radius: number; min: number }, handleMin: number): boolean {
+  const a = pt(press.radius, minToDeg(press.min));
+  const b = pt(R_HANDLE, minToDeg(handleMin));
+  return press.radius > R_OUT || Math.hypot(a.x - b.x, a.y - b.y) <= HANDLE_GRAB;
 }

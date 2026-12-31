@@ -6,6 +6,7 @@ import { HabitIntervalPicker } from './HabitIntervalPicker';
 import { LEAD_DAY_OPTIONS } from '../../../engines/rhythm/habitLeadDays';
 import { GlassSelect } from '../../ui/GlassSelect';
 import { HabitReveal } from '../HabitReveal';
+import { SegmentPill, SteadyLabel } from '../../ui/SegmentedTabs';
 
 const leadDayLabel = (days: number): string =>
   days === 1 ? 'يوم واحد' : days === 2 ? 'يومين' : `${days} أيام`;
@@ -35,8 +36,8 @@ export const HabitCadencePicker: React.FC<Props> = ({
   habitIntervalDays, setHabitIntervalDays, habitIntervalStartIso,
   upcomingLeadDays, setUpcomingLeadDays,
 }) => (
-  <div className="lg:col-start-2 lg:row-start-4">
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="التكرار">
+  <div>
+    <div className="flex rounded-xl border border-hairline bg-well" role="group" aria-label="التكرار">
       {CADENCES.map((c) => (
         <button
           key={c.id}
@@ -47,13 +48,12 @@ export const HabitCadencePicker: React.FC<Props> = ({
             setHabitCadence(c.id);
             if (c.id !== 'daily') requestAnimationFrame(() => group?.scrollIntoView({ block: 'nearest' }));
           }}
-          className={`dr-press flex-1 min-w-[44px] min-h-11 px-2.5 py-2 whitespace-nowrap rounded-xl dr-phone-meta text-xs font-semibold border cursor-pointer transition-colors ${
-            habitCadence === c.id
-              ? 'bg-[var(--dr-aqua)]/15 border-[var(--dr-aqua)]/50 text-[var(--dr-ink-on-wash)]'
-              : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
+          className={`dr-press relative flex min-h-11 min-w-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl px-1 text-[13px] cursor-pointer transition-colors focus-visible:-outline-offset-2 ${
+            habitCadence === c.id ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)] hover:text-ink'
           }`}
         >
-          {c.label}
+          {habitCadence === c.id && <SegmentPill layoutId="habit-cadence" className="rounded-[10px]" />}
+          <SteadyLabel active={habitCadence === c.id}>{c.label}</SteadyLabel>
         </button>
       ))}
     </div>

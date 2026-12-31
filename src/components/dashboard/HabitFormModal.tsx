@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, Repeat } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
@@ -11,8 +11,10 @@ import { useModalMotion } from '../ui/modalMotion';
 import type { DashboardController } from './useDashboardController';
 import { HabitRadialDial } from './habitForm/HabitRadialDial';
 import { HabitCadencePicker } from './habitForm/HabitCadencePicker';
+import { HabitDiscardPrompt } from './habitForm/HabitDiscardPrompt';
 import { HabitFormFooter } from './habitForm/HabitFormFooter';
-import { HabitPauseControls } from './habitForm/HabitPauseChip';
+import { HabitFormHeading } from './habitForm/HabitFormHeading';
+import { HabitFormOptions } from './habitForm/HabitFormOptions';
 import { HabitTitleField } from './habitForm/HabitTitleField';
 import { useIsMobileViewport } from '../lifeProfile/types';
 import type { DynamicHabit } from '../../types/dayrhythm';
@@ -20,7 +22,6 @@ import type { SuhoorPolicy } from '../../types/rhythm/habits';
 import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
 import { HabitYearNote, SuhoorAsk } from '../habits/SuhoorAsk';
 import { draftHabitId, judgeHabitDraft, useHabitYearForm } from '../habits/useHabitYearForm';
-import { LockMergeToggle } from './habitForm/LockMergeToggle';
 import { FormSection } from '../medications/form/FormSection';
 import { habitCloseStep } from './habitForm/habitCloseStep';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
@@ -142,7 +143,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             onClick={(e) => e.stopPropagation()}
             onAnimationEnd={(e) => { if (e.target === panelRef.current) clearSweepOnEnd(panelRef.current, e.animationName); }}
             // Flexible mobile height so virtual keyboard does not crush the sheet.
-            className="flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-full sm:max-h-[min(88dvh,780px)] lg:h-[min(92dvh,730px)] rounded-[28px] sm:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] px-5 pt-3 pb-0 sm:p-5 lg:[--habit-dial:min(500px,calc(92dvh_-_230px))]"
+            className="flex flex-col gap-3 sm:gap-4 w-full max-w-md md:max-w-[540px] lg:max-w-[1000px] max-h-full sm:max-h-[min(88dvh,780px)] lg:h-[min(94dvh,780px)] lg:max-h-none rounded-[28px] sm:rounded-2xl border border-[var(--dr-hairline)] bg-[var(--dr-modal-surface)] text-[var(--text-primary)] px-5 pt-3 pb-0 sm:p-5 lg:[--habit-dial:calc(min(94dvh,780px)_-_308px)]"
           >
         <div className="flex items-center justify-between gap-2">
           <h2 className={`${sheetTitle} flex items-center gap-2`}>
@@ -153,7 +154,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         </div>
 
         {/* Phone: one column. PC: dial beside the controls. */}
-        <div dir="rtl" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] flex flex-col gap-3 [&>*]:shrink-0 lg:grid lg:grid-cols-[var(--habit-dial)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:content-start lg:gap-x-6 lg:gap-y-2">
+        <div dir="rtl" className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] flex flex-col gap-3 [&>*]:shrink-0 lg:grid lg:grid-cols-[var(--habit-dial)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:content-start lg:gap-x-6 lg:gap-y-2.5">
         {/* a) Top input: emoji (start) · name · crescent fasting toggle (end) */}
         <HabitTitleField
           habitTitle={habitTitle} setHabitTitle={setHabitTitle} emoji={emoji}
@@ -166,7 +167,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
         {/* b) Unified 24h smart clock: time + period + duration */}
         <HabitRadialDial
-          habitName={habitTitle.trim() || 'العادة'} habitEmoji={emoji || (isEditing ? splitLeadingEmoji(habitTitle).emoji : saved?.title.split(' ')[0] || '📌')}
+          habitName={splitLeadingEmoji(habitTitle, '').cleanTitle.trim() || habitTitle.trim() || 'العادة'} habitEmoji={emoji || (isEditing ? splitLeadingEmoji(habitTitle).emoji : saved?.title.split(' ')[0] || '📌')}
           reminderOnly={habitReminderOnly} onToggleReminder={() => setHabitReminderOnly(!habitReminderOnly)}
           habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
           habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
@@ -177,7 +178,8 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         />
 
         {/* c) Cadence chips + per-cadence picker */}
-        <div className="space-y-2 lg:col-start-2 lg:row-start-4">
+        <div className="lg:col-start-2 lg:row-start-3">
+          <HabitFormHeading icon={<Repeat strokeWidth={1.75} />}>التكرار</HabitFormHeading>
           <HabitCadencePicker
             upcomingLeadDays={upcomingLeadDays} setUpcomingLeadDays={setUpcomingLeadDays}
             habitCadence={habitCadence} setHabitCadence={setHabitCadence}
@@ -186,12 +188,12 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
             habitIntervalDays={habitIntervalDays} setHabitIntervalDays={setHabitIntervalDays} habitIntervalStartIso={habitIntervalStartIso}
             habitBiweeklyStartIso={habitBiweeklyStartIso}
           />
-          <div className="lg:hidden"><LockMergeToggle locked={habitLockMerge} onChange={setHabitLockMerge} /></div>
-          {saved && onUpdateHabit && (
-            <HabitPauseControls key={saved.id} habit={saved} today={todayCairoIso} pause={lifeProfile.habitPause}
-              onHabitDayAction={(habitDayAction) => { const patch = { ...saved, habitDayAction }; onUpdateHabit(saved.id, patch); }} />
-          )}
         </div>
+
+        <HabitFormOptions
+          locked={habitLockMerge} onLocked={setHabitLockMerge} saved={saved} today={todayCairoIso}
+          pause={lifeProfile.habitPause} onUpdateHabit={onUpdateHabit}
+        />
         </div>
 
         <FormSection view={suhoorFor && year?.suhoorDays ? 'suhoor' : 'note'}>
@@ -213,14 +215,9 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
         <FormSection view={confirmDiscard ? 'discard' : 'footer'}>
         {confirmDiscard ? (
-          <div role="alertdialog" aria-label="تجاهل التغييرات غير المحفوظة؟" className="flex flex-wrap items-center gap-2 border-t border-hairline pt-2 pb-4 sm:pb-0">
-            <p className="w-full dr-phone-meta text-xs font-medium text-ink">تجاهل التغييرات غير المحفوظة؟</p>
-            <button type="button" autoFocus onClick={() => setConfirmDiscard(false)} className="dr-press flex-1 min-h-11 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 px-3 dr-phone-meta text-xs font-semibold text-ink cursor-pointer">متابعة التعديل</button>
-            <button type="button" onClick={() => { setConfirmDiscard(false); setHabitModalOpen(false); }} className="dr-press min-h-11 rounded-xl border border-hairline bg-[var(--bg-surface)] px-4 dr-phone-meta text-xs font-medium text-ink cursor-pointer">تجاهل التغييرات</button>
-          </div>
+          <HabitDiscardPrompt onKeep={() => setConfirmDiscard(false)} onDiscard={() => { setConfirmDiscard(false); setHabitModalOpen(false); }} />
         ) : (
           <HabitFormFooter
-            aside={<LockMergeToggle compact locked={habitLockMerge} onChange={setHabitLockMerge} />}
             isEditing={isEditing}
             canSave={Boolean(habitTitle.trim()) && !blocked}
             onSaveDeferred={() => save('planned')}

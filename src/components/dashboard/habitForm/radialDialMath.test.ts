@@ -6,6 +6,7 @@ import { resolveMagnetEdge } from '../../../engines/rhythm/habitMagnet';
 import {
   dialAnchorAt, dialHandle, durationArc, EDGE_RELEASE, edgeKey, holdsDialLink, nearestEdge, pt, R_HANDLE,
   type DialEdge,
+  pressIsForHandle,
 } from './radialDialMath';
 import { buildMagnetPeriods } from './useHabitMagnets';
 
@@ -167,5 +168,15 @@ describe('buildMagnetPeriods', () => {
     const order = buildMagnetPeriods({ ...lateNight, wakeMin: 240, dayStartMin: 240 }, prayers, windows, sunSessions, 2).map((p) => p.period);
     expect(order[0]).toBe('wake');
     expect(order[order.length - 1]).toBe('sleep');
+  });
+});
+
+describe('pressIsForHandle', () => {
+  it('gives the drag every press on the track and on the handle, and leaves icon taps alone', () => {
+    expect(pressIsForHandle({ radius: 127, min: 902 }, 902)).toBe(true);
+    expect(pressIsForHandle({ radius: 118, min: 902 }, 902)).toBe(true);
+    expect(pressIsForHandle({ radius: 126, min: 940 }, 902)).toBe(true);
+    expect(pressIsForHandle({ radius: 107, min: 940 }, 902)).toBe(false);
+    expect(pressIsForHandle({ radius: 107, min: 902 }, 902)).toBe(false);
   });
 });

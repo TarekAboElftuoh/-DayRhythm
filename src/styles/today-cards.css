@@ -67,3 +67,9 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--dr-aqua) 16%, transparent), color-mix(in srgb, var(--dr-aqua) 8%, transparent));
   }
 }
+
+@layer components {
+  /* Habit dial: the time handle has a thin soft edge and no halo. */
+  .dr-dial-handle { stroke: rgb(0 0 0 / 62%); }
+  html.theme-sun .dr-dial-handle { stroke: rgb(0 0 0 / 26%); }
+}

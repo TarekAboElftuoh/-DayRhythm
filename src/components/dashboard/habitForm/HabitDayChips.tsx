@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import type { DashboardController } from '../useDashboardController';
 import { litDays, toggleDay } from '../../../engines/rhythm/dayToggle';
 import { haptic } from '../../../services/hapticBridge';
+import { CHOICE_OFF, CHOICE_ON } from './formControls';
 import { canStartHorizontalGesture } from '../../../utils/edgeGuard';
 
 /** Sat → Fri, matching the requested row; ids follow JS getDay() (0 = Sunday). */
@@ -83,10 +84,10 @@ export const HabitDayChips: React.FC<Pick<DashboardController, 'habitCadence' | 
                       paintDay(chip.id, !on);
                     }
                   }}
-                  className={`h-11 w-full min-w-0 rounded-full border flex items-center justify-center dr-phone-meta text-xs font-semibold transition-colors cursor-pointer select-none ${
+                  className={`h-11 w-full min-w-0 rounded-xl border flex items-center justify-center text-[13px] transition-colors cursor-pointer select-none ${
                     on
-                      ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-                      : 'border-[var(--dr-hairline)] bg-[var(--bg-surface)] text-[var(--text-muted)]'
+                      ? CHOICE_ON
+                      : CHOICE_OFF
                   }`}
                 >
                   {chip.label}

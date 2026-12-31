@@ -1,6 +1,7 @@
 import React from 'react';
 import { NumberScrub } from '../../ui/scrub/NumberScrub';
 import { haptic } from '../../../services/hapticBridge';
+import { CHOICE, CHOICE_OFF, CHOICE_ON } from './formControls';
 
 const QUICK = [30, 40, 60] as const;
 export const INTERVAL_MIN = 2;
@@ -21,11 +22,7 @@ export const HabitIntervalPicker: React.FC<{
           type="button"
           aria-pressed={days === n}
           onClick={() => { haptic('tick'); onChange(n); }}
-          className={`dr-press min-h-11 cursor-pointer rounded-xl border dr-phone-meta text-[13px] font-semibold ${
-            days === n
-              ? 'border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-              : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)]'
-          }`}
+          className={`${CHOICE} ${days === n ? CHOICE_ON : CHOICE_OFF}`}
         >
           <bdi dir="ltr">{n}</bdi> يوماً
         </button>

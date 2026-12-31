@@ -4,10 +4,11 @@ import { anchorSides } from '../../../engines/rhythm/anchorMatrix';
 import type { HabitMagnetSlot } from '../../../engines/rhythm/habitMagnet';
 import { haptic } from '../../../services/hapticBridge';
 import type { MagnetPeriodOption } from './useHabitMagnets';
+import { CHOICE, CHOICE_OFF, CHOICE_ON } from './formControls';
 
-const CHIP = 'dr-press shrink-0 min-h-11 min-w-11 px-3 rounded-xl border cursor-pointer dr-phone-meta text-xs font-bold';
-const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]';
-const OFF = 'border-hairline bg-well text-[var(--text-muted)]';
+const CHIP = `${CHOICE} shrink-0 px-3`;
+const ON = CHOICE_ON;
+const OFF = CHOICE_OFF;
 
 /** Anchors that come after `from` in today's day order and accept "before". */
 export const laterPeriods = (periods: MagnetPeriodOption[], from: HabitMagnetPeriod): MagnetPeriodOption[] => {
@@ -33,7 +34,7 @@ export const MagnetRangePicker: React.FC<MagnetRangePickerProps> = ({ magnet, pe
   };
   const length = magnet.untilPeriod && slot && !slot.blocked ? slot.endMin - slot.startMin : null;
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto px-3 py-0.5" dir="rtl" role="group" aria-label="ينتهي عند">
+    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar" dir="rtl" role="group" aria-label="ينتهي عند">
       <span className="shrink-0 dr-phone-meta text-[11px] text-[var(--text-muted)]">ينتهي عند</span>
       <button type="button" aria-pressed={!magnet.untilPeriod} onClick={() => set()} className={`${CHIP} ${magnet.untilPeriod ? OFF : ON}`}>بدون</button>
       {options.map((p) => (

@@ -34,11 +34,12 @@ const render = (arcs: ReturnType<typeof setup>['arcs'], sectors: ReturnType<type
   } as never));
 
 describe('dial magnet edges = drawn prayer edges', () => {
-  it('keeps the original palette, ticks and handle halo (no hatching)', () => {
+  it('keeps the original palette, ticks and a handle without a halo (no hatching)', () => {
     const { arcs, sectors } = setup(0);
     const html = render(arcs, sectors);
     for (const tint of ['#34d399', '#38bdf8', '#facc15']) expect(html).toContain(`fill="${tint}"`);
-    expect(html).toContain('r="15"');
+    expect(html).toContain('r="9"');
+    expect(html).not.toContain('r="15"');
     expect(html).not.toContain('<pattern');
     expect(html).not.toContain('url(#');
     expect(html).not.toContain('NaN');

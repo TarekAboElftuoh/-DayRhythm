@@ -42,7 +42,7 @@ export function HabitDialArtwork({
               key={`${s.key}:${s.start}:${piece.from}`}
               d={minArcPath(piece.from, piece.to)}
               fill={tint}
-              fillOpacity={on ? 0.38 : 0.13}
+              fillOpacity={on ? 0.42 : 0.22}
               stroke={on && conflicting ? CONFLICT : tint}
               strokeOpacity={on && conflicting ? 0.95 : 0.3}
               strokeWidth={on && conflicting ? 1.5 : 0.75}
@@ -61,8 +61,8 @@ export function HabitDialArtwork({
         const start = session.startMinutes - (session.snoozeMin ?? 0);
         const end = session.endMinutes ?? session.startMinutes;
         return (
-          <g key={key} opacity={on ? 1 : 0.5}>
-            <path d={ringArc(SUN_ARC_R, start, end)} fill="none" stroke={tint} strokeWidth="1.5" strokeLinecap="round" />
+          <g key={key} opacity={on ? 1 : 0.85}>
+            <path d={ringArc(SUN_ARC_R, start, end)} fill="none" stroke={tint} strokeWidth="4" strokeLinecap="round" />
           </g>
         );
       })}
@@ -81,8 +81,8 @@ export function HabitDialArtwork({
       })}
       {!anyFree && !reminderOnly && (
         <g fill="none" stroke="var(--dr-aqua)">
-          <path d={durationArc(handle.min, arcDur, handle.side)} strokeWidth="9" strokeOpacity="0.22" />
-          <path d={durationArc(handle.min, arcDur, handle.side)} strokeWidth="3" />
+          <path d={durationArc(handle.min, arcDur, handle.side)} strokeWidth="10" strokeOpacity="0.24" />
+          <path d={durationArc(handle.min, arcDur, handle.side)} strokeWidth="4" />
           {conflicting && hits.map((h) => (
             <path key={h.from} d={ringArc(R_HANDLE, h.from, h.to)} stroke={CONFLICT} strokeWidth="5" />
           ))}
@@ -93,8 +93,7 @@ export function HabitDialArtwork({
       )}
       <g opacity={anyFree ? 0.3 : 1}>
         <line x1={hl.x} y1={hl.y} x2={hp.x} y2={hp.y} stroke={handleColor} strokeOpacity="0.45" strokeWidth="1.5" />
-        {(conflicting || linked) && <circle cx={hp.x} cy={hp.y} r="15" fill={handleColor} fillOpacity={conflicting ? 0.28 : 0.18} />}
-        <circle cx={hp.x} cy={hp.y} r="9" fill={handleColor} stroke="var(--dr-dial-notch)" strokeWidth="2.5" />
+        <circle cx={hp.x} cy={hp.y} r="9" fill={handleColor} className="dr-dial-handle" strokeWidth="2" />
       </g>
     </svg>
   );

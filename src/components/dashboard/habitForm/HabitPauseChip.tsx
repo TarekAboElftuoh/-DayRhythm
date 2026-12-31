@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
-import { CirclePause } from 'lucide-react';
+import { ChevronDown, CirclePause } from 'lucide-react';
 import { CreateEventDatePicker } from '../CreateEventDatePicker';
 import { PillGroup } from '../../ui/scrub/PillGroup';
 import { haptic } from '../../../services/hapticBridge';
@@ -23,7 +23,7 @@ const DAY_LABEL = new Intl.DateTimeFormat('ar-u-nu-latn', { day: 'numeric', mont
 const dayLabel = (iso: string) => DAY_LABEL.format(new Date(`${iso}T00:00:00Z`));
 
 const BUTTON = 'dr-press min-h-11 cursor-pointer rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 text-ink transition-colors hover:border-[var(--dr-aqua)]';
-const CHIP = 'dr-press flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-start dr-phone-meta text-xs font-medium transition-colors';
+const CHIP = 'dr-press flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border px-3 text-start text-[13px] font-semibold transition-colors';
 
 /** One 44px chip for the profile-wide habit pause; the options open underneath it. */
 export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: HabitPauseControlsProps) {
@@ -39,8 +39,8 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
     ? `متوقفة · ${HABIT_PAUSE_LABELS[active.kind]} · حتى ${dayLabel(active.endDate)}`
     : state === 'skipped' ? 'تم تخطي اليوم' : 'توقف العادات';
   const chipTone = active
-    ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-    : `border-hairline bg-[var(--bg-surface)] ${state === 'skipped' ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)]'}`;
+    ? 'dr-chosen text-[var(--dr-ink-on-wash)]'
+    : `glass-btn ${state === 'skipped' ? 'text-[var(--dr-ink-on-wash)]!' : ''}`;
   const setPause = (next: HabitPause | null) => {
     onHabitDayAction({ kind: 'set-pause', pause: next });
     haptic('tick');
@@ -51,7 +51,8 @@ export function HabitPauseControls({ habit, today, pause, onHabitDayAction }: Ha
     <div dir="rtl" className="space-y-2 dr-phone-meta text-xs text-[var(--text-muted)]">
       <button type="button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((v) => !v)} className={`${CHIP} ${chipTone}`}>
         <CirclePause strokeWidth={1.75} className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 truncate">{chipText}</span>
+        <span className="min-w-0 flex-1 truncate">{chipText}</span>
+        <ChevronDown strokeWidth={1.75} className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       <div id={panelId}>
         <AnimatePresence initial={false}>

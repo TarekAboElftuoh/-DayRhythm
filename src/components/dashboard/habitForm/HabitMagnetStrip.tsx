@@ -7,14 +7,14 @@ import { formatMinutes12h } from '../../../engines/prayerEngine';
 import { haptic } from '../../../services/hapticBridge';
 import { HabitGapStrip } from '../../habits/HabitGapStrip';
 import { edgeChoice } from './habitChoiceConflict';
+import { CHOICE, CHOICE_OFF, CHOICE_ON } from './formControls';
 import { MagnetRangePicker } from './MagnetRangePicker';
 import { CALM_REVEAL_EASE, useCalmDialReveal } from './useCalmDialReveal';
 import type { MagnetPeriodOption } from './useHabitMagnets';
 import { TimeRange, TimeText } from '../../ui/TimeText';
 
-const CHIP = 'dr-press shrink-0 snap-start min-h-[44px] px-3 py-1 rounded-xl border cursor-pointer dr-phone-meta text-xs font-semibold transition-colors duration-[220ms] ease-out';
-const ON = 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]';
-const OFF = 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink';
+const CHIP = `${CHOICE} shrink-0 px-3 lg:px-1 whitespace-nowrap`;
+const SPAN = ['', 'lg:col-span-4', 'lg:col-span-3', 'lg:col-span-2', 'lg:col-span-1'];
 
 const PERIOD_EMOJI: Record<HabitMagnetPeriod, string> = {
   fajr: '🕌', dhuhr: '🕌', asr: '🕌', maghrib: '🕌', isha: '🕌',
@@ -59,10 +59,9 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
   const revealed = useCalmDialReveal({ magnet: liveMagnet, slot }, liveKey, isDragging);
   const shownMagnet = revealed.magnet;
   const shownSlot = revealed.slot;
-  const drawerTransition = { duration: reduced ? 0 : 0.28, ease: CALM_REVEAL_EASE };
   const rangeTransition = { duration: reduced ? 0 : 0.24, ease: CALM_REVEAL_EASE };
   const yOffset = reduced ? 0 : -4;
-  // Keep the picked chip visible in the phone's sideways row, without scrolling mid-drag or scrolling the modal itself.
+  // Centre the picked chip in the phone's sideways row, without scrolling mid-drag or scrolling the modal itself.
   useEffect(() => {
     if (isDragging) return;
     const row = rowRef.current;
@@ -72,8 +71,7 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
     const b = row.getBoundingClientRect();
     // Rects are measured while the sheet is still scaled in; scrollLeft is in layout px.
     const k = row.offsetWidth / b.width || 1;
-    if (a.left < b.left) row.scrollLeft += (a.left - b.left) * k;
-    else if (a.right > b.right) row.scrollLeft += (a.right - b.right) * k;
+    row.scrollLeft += (a.left + a.width / 2 - b.left - b.width / 2) * k;
   }, [picked, anyFree, isDragging]);
 
   const pick = (period: HabitMagnetPeriod) => {
@@ -98,19 +96,19 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
 
   return (
     <div className="w-full space-y-2" dir="rtl">
-      <div ref={rowRef} className="flex gap-2 overflow-x-auto px-1 py-1 scroll-px-1 snap-x sm:px-0 sm:flex-wrap sm:justify-center" role="group" aria-label="ربط بوقت" onKeyDown={walkChips}>
+      <div ref={rowRef} className="flex gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap sm:justify-center lg:grid lg:grid-cols-4" role="group" aria-label="ربط بوقت" onKeyDown={walkChips}>
         {periods.map((p) => (
           <button
             key={p.period}
             type="button"
             aria-pressed={picked === p.period}
             onClick={() => picked !== p.period && pick(p.period)}
-            className={`${CHIP} flex flex-col items-center justify-center leading-snug ${picked === p.period ? ON : OFF}`}
+            className={`${CHIP} ${picked === p.period ? CHOICE_ON : CHOICE_OFF}`}
           >
             <span>{p.labelAr}</span>
           </button>
         ))}
-        <button type="button" aria-pressed={anyFree} onClick={onAnyFree} className={`${CHIP} inline-flex items-center justify-center ${anyFree ? ON : OFF}`}>
+        <button type="button" aria-pressed={anyFree} onClick={onAnyFree} className={`${CHIP} ${SPAN[(periods.length % 4) + 1]} ${anyFree ? CHOICE_ON : CHOICE_OFF}`}>
           أي وقت
         </button>
       </div>
@@ -130,17 +128,11 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
         )}
       </AnimatePresence>
 
-      <div className={`flex flex-col items-center justify-center ${shownMagnet ? 'pt-1' : 'py-1'}`}>
+      {/* One steady row: the link strip, or the hint that says how to get it. */}
+      <div className="flex min-h-12 items-center justify-center">
         <AnimatePresence initial={false} mode="wait">
           {shownMagnet ? (
-            <m.div
-              key="magnet-gap-drawer"
-              initial={{ opacity: 0, height: 0, y: yOffset }}
-              animate={{ opacity: 1, height: 'auto', y: 0 }}
-              exit={{ opacity: 0, height: 0, y: yOffset }}
-              transition={drawerTransition}
-              className="w-full overflow-hidden flex flex-col items-center"
-            >
+            <m.div key="strip" className="w-full min-w-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={rangeTransition}>
               <HabitGapStrip
                 magnet={shownMagnet}
                 habitEmoji={habitEmoji}
@@ -151,25 +143,12 @@ export const HabitMagnetStrip: React.FC<HabitMagnetStripProps> = ({
                 blocked={Boolean(shownSlot?.blocked)}
                 sideReason={(edge) => (anchorSides(shownMagnet.period).includes(edge) ? sideReason(shownMagnet.period, edge) : 'لا تتاح هذه الجهة لهذا الوقت')}
                 onChange={onLink}
+                onDetach={onDetach}
               />
-              <button
-                type="button"
-                onClick={onDetach}
-                className="dr-press dr-phone-meta text-xs text-[var(--text-muted)] hover:text-ink underline cursor-pointer min-h-[44px] px-3 py-2 transition-colors duration-200"
-              >
-                فك الربط
-              </button>
             </m.div>
           ) : (
-            <m.p
-              key="magnet-hint"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={rangeTransition}
-              className="dr-phone-meta text-xs text-[var(--text-muted)]"
-            >
-              اختر وقتاً لربط العادة به
+            <m.p key="hint" className="text-center text-[13px] text-[var(--text-muted)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={rangeTransition}>
+              {anyFree ? 'اختر وقتًا لربط العادة به' : 'اسحب المؤشر ناحية وقت ثابت ليلتصق به'}
             </m.p>
           )}
         </AnimatePresence>

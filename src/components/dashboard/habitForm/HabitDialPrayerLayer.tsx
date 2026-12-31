@@ -30,7 +30,7 @@ export const HabitDialPrayerLayer = React.memo(function HabitDialPrayerLayer({
         const width = on ? PRAYER_LINE_W_ON : PRAYER_LINE_W;
         return (
           <g key={a.period} data-prayer-arc={a.period}>
-            <path d={minArcPath(a.from, a.to)} fill="var(--dr-dial-rim)" style={{ opacity: on ? 0.2 : 0.1, transition: fade }} />
+            <path d={minArcPath(a.from, a.to)} fill="var(--dr-aqua-secondary)" style={{ opacity: on ? 1 : 0.8, transition: fade }} />
             <g fill="none" stroke="var(--dr-dial-rim)" strokeWidth={width} style={{ opacity: on ? 1 : 0.6, transition: fade }}>
               <path d={ringArc(R_RIM, a.from, a.to)} strokeOpacity={GUARD_LINE_OPACITY} />
               {a.adhan < a.to && <path d={ringArc(R_RIM, Math.max(a.from, a.adhan), a.to)} />}

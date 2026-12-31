@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Unlink } from 'lucide-react';
 import type { HabitMagnet } from '../../types/dayrhythm';
 import type { AnchorSide } from '../../engines/rhythm/anchorMatrix';
 import { clampMagnetGap, MAGNET_GAP_MAX } from '../../engines/rhythm/habitLimits';
@@ -33,13 +34,14 @@ export interface HabitGapStripProps {
   /** Why a side cannot be used today; null when it can. */
   sideReason: (edge: AnchorSide) => string | null;
   onChange: (magnet: HabitMagnet) => void;
+  onDetach: () => void;
 }
 
-const CHIP = 'shrink-0 min-w-0 max-w-[40%] min-h-[44px] px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-xs font-bold';
+const CHIP = 'shrink-0 min-w-0 max-w-[40%] min-h-[44px] px-2.5 rounded-xl border inline-flex items-center gap-1.5 text-[13px] font-semibold';
 
 /** [ habit ] · · gap · · [ anchor ]: one strip for the side, the gap and the resulting time. */
 export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
-  magnet, habitEmoji, habitName, anchorEmoji, anchorLabelAr, resultAr, blocked, sideReason, onChange,
+  magnet, habitEmoji, habitName, anchorEmoji, anchorLabelAr, resultAr, blocked, sideReason, onChange, onDetach,
 }) => {
   const gap = magnet.offsetMin ?? 0;
   const drag = useRef<{ x: number; start: GapPosition } | null>(null);
@@ -78,28 +80,28 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
         const jump = gap === 0 && (dx > 0) !== (magnet.edge === 'before') ? FLIP_MIN + 1 : 1;
         apply(dragGap({ edge: magnet.edge, gap }, dx * jump, allowed));
       }}
-      className={`${CHIP} dr-press cursor-grab border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]`}
+      className={`${CHIP} dr-press cursor-grab dr-chosen text-[var(--dr-ink-on-wash)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]`}
     >
       <FluentEmoji emoji={habitEmoji} size={14} />
       <span className="truncate">{habitName}</span>
     </div>
   );
   const anchor = (
-    <div key="anchor" className={`${CHIP} border-hairline bg-well text-zinc-300`}>
+    <div key="anchor" className={`${CHIP} border-hairline bg-well text-ink`}>
       <FluentEmoji emoji={anchorEmoji} size={14} />
       <span className="truncate">{anchorLabelAr}</span>
     </div>
   );
   const middle = (
-    <div key="gap" className="flex-1 min-w-0 flex items-center gap-1 text-zinc-600">
-      <span aria-hidden className="flex-1 border-t border-dotted border-current" />
+    <div key="gap" className="flex-1 min-w-0 flex items-center gap-1 text-[var(--text-muted)]/60">
+      <span aria-hidden className="flex-1 border-t-2 border-dotted border-current" />
       {typing === null ? (
         <button
           type="button"
           data-nodrag
           aria-label="اكتب المسافة بالدقائق"
           onClick={() => setTyping(String(gap))}
-          className="dr-press min-h-[44px] min-w-[44px] rounded-xl font-mono-tabular text-xs font-bold text-ink cursor-text"
+          className="dr-press min-h-[44px] min-w-[44px] rounded-xl font-mono-tabular text-[13px] font-semibold text-ink cursor-text"
         >
           <bdi dir="ltr">{gap}</bdi> د
         </button>
@@ -117,15 +119,15 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
           className="w-[44px] min-h-[44px] rounded-xl border border-[var(--dr-aqua)]/50 bg-well text-center text-xs text-ink focus:outline-none"
         />
       )}
-      <span aria-hidden className="flex-1 border-t border-dotted border-current" />
+      <span aria-hidden className="flex-1 border-t-2 border-dotted border-current" />
     </div>
   );
 
   return (
-    <div className="w-full space-y-1">
+    <div className="w-full">
+      <div className="flex items-center gap-1" dir="rtl">
       <div
-        dir="rtl"
-        className="flex items-center gap-1.5 select-none"
+        className="flex min-w-0 flex-1 items-center gap-1.5 select-none"
         style={{ touchAction: 'none' }}
         onPointerDown={(e) => {
           if (!canStartHorizontalGesture(e)) return;
@@ -141,12 +143,20 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
       >
         {magnet.edge === 'before' ? [habit, middle, anchor] : [anchor, middle, habit]}
       </div>
-      <p className={`text-center text-xs font-bold ${blocked ? 'text-amber-300' : 'text-[var(--dr-aqua)]'}`} aria-live="polite">
+      <button type="button" aria-label="فك الربط" title="فك الربط" onClick={onDetach}
+        className="dr-press flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-ink">
+        <Unlink className="size-4" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      </div>
+      {/* The dial already shows the side and the time; a line appears only when something stops them. */}
+      <p className={blocked ? 'pt-1 text-center text-xs font-semibold text-[var(--dr-warning-ink)]' : 'sr-only'} aria-live="polite">
         {magnet.edge === 'before' ? 'قبل' : 'بعد'} · {resultAr}
       </p>
-      <p className="min-h-4 line-clamp-2 text-center text-[11px] text-zinc-500" title={otherReason ?? undefined}>
-        {otherReason ? `«${magnet.edge === 'before' ? 'بعد' : 'قبل'}» غير متاح: ${otherReason}` : 'اسحب عبر المرسى لتبديل الجهة'}
-      </p>
+      {otherReason && (
+        <p className="line-clamp-2 pt-1 text-center text-xs text-[var(--text-muted)]" title={otherReason}>
+          «{magnet.edge === 'before' ? 'بعد' : 'قبل'}» غير متاح: {otherReason}
+        </p>
+      )}
     </div>
   );
 };
