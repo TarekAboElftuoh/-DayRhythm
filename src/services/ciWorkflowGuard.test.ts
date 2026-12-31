@@ -6,11 +6,17 @@ const read = (name: string) => readFileSync(`.github/workflows/${name}`, 'utf8')
 const release = read('build-apps.yml');
 
 describe('CI workflows', () => {
-  it.each(['ci.yml', 'build-apps.yml', 'build-windows.yml', 'android-tests.yml'])('%s pins every action to a commit', (name) => {
+  it.each(['ci.yml', 'build-apps.yml', 'build-windows.yml', 'android-tests.yml', 'deploy-broker.yml'])('%s pins every action to a commit', (name) => {
     const uses = [...read(name).matchAll(/uses: (.+)$/gm)].map((m) => m[1]).filter((ref) => !ref.startsWith('./'));
     expect(uses.length).toBeGreaterThan(0);
     expect(uses.filter((ref) => !/^[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(ref))).toEqual([]);
   });
+
+  it.each(['ci.yml', 'build-apps.yml', 'build-windows.yml', 'android-tests.yml', 'deploy-broker.yml'])(
+    '%s leaves no token in any checkout', (name) => {
+      const text = read(name);
+      expect(text.match(/persist-credentials: false/g)).toHaveLength(text.match(/uses: actions\/checkout@/g)!.length);
+    });
 
   it('never pastes a manual input into a shell command', () => {
     const uses = release.split('\n').filter((line) => line.includes('inputs.'));
