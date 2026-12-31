@@ -21,6 +21,9 @@
   /* Aquamarine accent (dark-mode primary accent) */
   --dr-aqua: #7fffd4;
   --dr-ink-on-wash: #7fffd4;
+  /* Label on a resting button: brighter than muted text, so it reads as something to press */
+  --dr-control-ink: #dcebe8;
+  --dr-tool-radius: 12px;
   --dr-hairline: rgba(255, 255, 255, 0.1);
   /* 1px specular line along the top of buttons and selected pills */
   --dr-control-rim: color-mix(in srgb, var(--dr-aqua) 42%, transparent);
@@ -49,6 +52,13 @@
     --dr-modal-surface: #09090B;
     --dr-floating-surface: var(--dr-modal-surface);
   }
+}
+
+/* These windows keep their own compact look. */
+#capsule-root,
+#alert-root {
+  --dr-control-ink: #94b8b2;
+  --dr-tool-radius: 999px;
 }
 
 @theme inline {
