@@ -116,15 +116,15 @@ export function applyEntityDelta(
           store(MEDS_DELETED_IDS_STORAGE_KEY, deletedMeds.filter((mid) => mid !== id));
         }
       }
-      // A frame older than this device's list may only add dose logs; it never replaces the item.
+      // The copy edited last owns the item. Between equal ones, a frame older than this list may only add dose logs.
       const localAt = loadMedicationsUpdatedAt();
-      const stale = frameTs !== undefined && frameTs < localAt;
       const current = ctx.medicationsRef.current.find((m) => m.id === id);
       const incoming = deleted ? undefined : sanitizeMedicationItem({ ...payload, id });
       let merged = incoming && sanitizeMedicationItem(incoming, current);
       const both = Boolean(incoming && current && localAt > 0);
+      const lead = (incoming?.editedAtMs ?? 0) - (current?.editedAtMs ?? 0);
       if (both && incoming && current) {
-        const [base, other] = stale ? [current, incoming] : [incoming, current];
+        const [base, other] = lead < 0 || (lead === 0 && (frameTs ?? localAt) < localAt) ? [current, incoming] : [incoming, current];
         merged = mergeKeepingLocal(base, other, current, ctx.activeTimeZone);
       }
       const next = merged
@@ -133,7 +133,7 @@ export function applyEntityDelta(
       ctx.medicationsRef.current = next;
       ctx.setMedications(next);
       store(MEDS_STORAGE_KEY, next);
-      if (both && merged && incoming && hasUnseenDoses(merged, incoming)) announceMergedMeds(frameTs ?? 0);
+      if (both && merged && incoming && (lead < 0 || hasUnseenDoses(merged, incoming))) announceMergedMeds(frameTs ?? 0);
       recordFull(ctx, { medications: next });
       return true;
     }

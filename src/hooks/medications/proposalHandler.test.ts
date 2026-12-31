@@ -52,7 +52,7 @@ describe('medication proposal save paths', () => {
       const { execute, persist, saved } = setup(existing);
       await execute([action(operation, { times24: ['08:00'], totalDoses: 96, ...settings })]);
       expect(saved()).toMatchObject({ ...settings, times24: ['08:00'], totalDoses: 96 });
-      expect(persist).toHaveBeenCalledWith([saved()], undefined);
+      expect(persist).toHaveBeenCalledWith([saved()], undefined, existing);
     },
   );
 
@@ -70,7 +70,7 @@ describe('medication proposal save paths', () => {
     await execute([action('update', { medicationId: 'm2', remainingDoses: 4 })]);
     expect(persist).toHaveBeenCalledWith([initial, expect.objectContaining({
       id: 'm2', time24: '', remainingDoses: 4, doseNote: 'legacy', calendarEventId: 'event-2',
-    })], undefined);
+    })], undefined, [initial, second]);
   });
 
   it('clamps sizes and discards anchors for removed dose keys', async () => {

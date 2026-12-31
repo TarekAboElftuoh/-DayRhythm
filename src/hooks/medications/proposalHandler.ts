@@ -8,6 +8,7 @@ import type { MedicationDoseActionProposal } from '../../types/rhythm/integratio
 import { dismissActiveAlarmInCloud } from '../../services/cloudStateService';
 import type { MedicationActionProposal, MedicationExecutionResult, MedicationItem } from '../../types/dayrhythm';
 import { mergeCourseEnd } from './doseMath';
+import { stampMedEdits } from './editStamps';
 import { planDoseProposal, type useMedicationDoseActions } from './doseActions';
 
 type DoseCleanup = Pick<
@@ -19,7 +20,7 @@ export function useMedicationProposalExecutor(params: {
   activeTimeZone: string;
   getMedDayContext?: (dateIso: string) => MedDayContext;
   setMedications: Dispatch<SetStateAction<MedicationItem[]>>;
-  persistAndSyncMedications: (next: MedicationItem[], newlyDeletedIds?: string[]) => void;
+  persistAndSyncMedications: (next: MedicationItem[], newlyDeletedIds?: string[], before?: MedicationItem[]) => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
 } & DoseCleanup) {
   const {
@@ -202,8 +203,10 @@ export function useMedicationProposalExecutor(params: {
           resolve(() => results);
           return prev;
         }
+        next = stampMedEdits(prev, next, results.filter((r) => r.status === 'refilled').map((r) => r.id));
         resolve(() => {
-          persistAndSyncMedications(next, removedIds.length > 0 ? removedIds : undefined);
+          // The setter has saved the new list by now, so the old one is passed in.
+          persistAndSyncMedications(next, removedIds.length > 0 ? removedIds : undefined, prev);
           for (const effect of afterSave) effect();
           return results;
         });

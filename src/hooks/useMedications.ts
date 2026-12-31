@@ -23,6 +23,7 @@ import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, loadSavedMedication
 import { useMedicationDoseActions } from './medications/doseActions';
 import { useMedicationProposalExecutor } from './medications/proposalHandler';
 import { applyRefill } from './medications/doseMath';
+import { stampMedEdits } from './medications/editStamps';
 import type { MedDayContext } from '../engines/rhythm/medDayContext';
 import { sendEntityDiff } from '../services/spircClient';
 import { MAX_TOMBSTONES } from '../utils/entityTombstones';
@@ -65,31 +66,30 @@ export function useMedicationActions({
 }: UseMedicationActionsOptions) {
 
   const persistAndSyncMedications = useCallback(
-    (next: MedicationItem[], newlyDeletedIds?: string[]) => {
+    /** `before`: the list this change started from; storage may already hold the new one. */
+    (next: MedicationItem[], newlyDeletedIds?: string[], before?: MedicationItem[]) => {
       const nowMs = Date.now();
       const mergedDeletedIds = Array.from(
         new Set([...loadDeletedMedicationIds(), ...(newlyDeletedIds ?? [])])
       ).slice(-MAX_TOMBSTONES);
-      let prevMeds: MedicationItem[] = [];
-      try {
+      let prevMeds: MedicationItem[] = before ?? [];
+      if (!before) try {
         const rawPrev = localStorage.getItem(MEDS_STORAGE_KEY);
         const parsedPrev = rawPrev ? JSON.parse(rawPrev) : [];
         if (Array.isArray(parsedPrev)) prevMeds = parsedPrev as MedicationItem[];
       } catch {
         // ignore
       }
-      const prevById = new Map(prevMeds.map((m) => [m.id, JSON.stringify(m)] as const));
-      const stamped = next.map((m) => (prevById.get(m.id) !== JSON.stringify(m) ? { ...m, editedAtMs: nowMs } : m));
-      sendEntityDiff('med', prevMeds, stamped, (m) => m.id);
+      sendEntityDiff('med', prevMeds, next, (m) => m.id);
       try {
-        localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify(stamped));
+        localStorage.setItem(MEDS_STORAGE_KEY, JSON.stringify(next));
         localStorage.setItem(MEDS_UPDATED_AT_STORAGE_KEY, String(nowMs));
         localStorage.setItem(MEDS_DELETED_IDS_STORAGE_KEY, JSON.stringify(mergedDeletedIds));
       } catch {
         // ignore storage errors
       }
       void pushToTasksVaultImmediately({
-        medications: stamped,
+        medications: next,
         medicationsUpdatedAt: nowMs,
         deletedMedicationIds: mergedDeletedIds,
       });
@@ -118,8 +118,8 @@ export function useMedicationActions({
         sanitizeMedicationItem({ ...applyRefill(m, newDoses, mode), refillAlertDays: nextAlertDays });
 
       setMedications((prev) => {
-        const next = prev.map((m) => (m.id === id ? refill(m) : m));
-        persistAndSyncMedications(next);
+        const next = stampMedEdits(prev, prev.map((m) => (m.id === id ? refill(m) : m)));
+        persistAndSyncMedications(next, undefined, prev);
         return next;
       });
       showToast(`💊 تم تحديث مخزون «${target.name}» إلى ${refill(target).remainingDoses} جرعة`);
@@ -187,8 +187,8 @@ export function useMedicationActions({
       });
 
       setMedications((prev) => {
-        const next = [...prev, med];
-        persistAndSyncMedications(next);
+        const next = stampMedEdits(prev, [...prev, med]);
+        persistAndSyncMedications(next, undefined, prev);
         return next;
       });
       showToast(`💊 تمت إضافة «${med.name}»`);
@@ -201,7 +201,7 @@ export function useMedicationActions({
     (id: string) => {
       setMedications((prev) => {
         const next = prev.filter((m) => m.id !== id);
-        persistAndSyncMedications(next, [id]);
+        persistAndSyncMedications(next, [id], prev);
         return next;
       });
       showToast('تم حذف العلاج من القائمة اليومية', 'success');
