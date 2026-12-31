@@ -100,8 +100,8 @@ export const BlockEditorSheet: React.FC<{
           <m.div
             ref={setDialogNode} data-sweep-scope={isEvent ? undefined : 'modal'} tabIndex={-1}
             role="dialog" aria-modal="true" aria-labelledby="block-editor-sheet-title" dir="rtl"
-            initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 32, opacity: 0, scale: 0.98 }}
-            // The drag owns `y`, so this panel gets its own layer instead of one transform string.
+            initial={{ y: 40, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 32, scale: 0.98 }}
+            // The backdrop's fade covers the panel (see modalMotion). The drag owns `y`, so this panel gets its own layer instead of one transform string.
             style={{ willChange: 'transform' }} transition={SHEET_SPRING} onClick={(e) => e.stopPropagation()} onKeyDown={onDialogKeyDown}
             // Swipe-down dismiss starts from the handle only, so scrubbers and scrolling keep their gestures.
             drag="y" dragControls={dragControls} dragListener={false} dragSnapToOrigin
