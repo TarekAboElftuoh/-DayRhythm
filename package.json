@@ -21,7 +21,7 @@
     "verify": "pnpm run lint && pnpm test && pnpm run build:native"
   },
   "dependencies": {
-    "@fontsource/cairo": "^5.3.0",
+    "@fontsource/cairo": "^6.0.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@google/genai": "^3.12.0",
