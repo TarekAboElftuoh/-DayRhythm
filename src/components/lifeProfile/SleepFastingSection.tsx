@@ -53,8 +53,8 @@ export const SleepFastingSection: React.FC<{
                 aria-label={day.fullAr} title={day.fullAr}
                 className={`dr-press min-h-[44px] min-w-0 px-0 text-center rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
                   active
-                    ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-                    : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
+                    ? 'dr-chosen font-bold! text-[var(--dr-ink-on-wash)]'
+                    : 'glass-btn font-medium!'
                 }`}
               >
                 {FASTING_DAY_LETTERS[day.id]}
@@ -104,7 +104,7 @@ export const SleepFastingSection: React.FC<{
               قيلولة <TimeText value={formatMinutes12h(napStart)} /> ({napDuration} د)
             </span>
           )}
-          <span className="rounded-full border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 px-2 py-1 dr-phone-meta font-semibold text-[var(--dr-ink-on-wash)]">{modeLabel}</span>
+          <span className="font-semibold text-[var(--dr-ink-on-wash)]">{modeLabel}</span>
         </div>
       </div>
 
@@ -120,8 +120,8 @@ export const SleepFastingSection: React.FC<{
                     onClick={() => { haptic('tick'); updateDraft((p) => ({ ...p, workDayNapPolicy: id })); }}
                     className={`dr-press min-h-[44px] px-3 py-2 rounded-xl border dr-phone-meta text-xs font-semibold cursor-pointer transition-colors ${
                       active
-                        ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-                        : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
+                        ? 'dr-chosen font-bold! text-[var(--dr-ink-on-wash)]'
+                        : 'glass-btn font-medium!'
                     }`}
                   >
                     {label}

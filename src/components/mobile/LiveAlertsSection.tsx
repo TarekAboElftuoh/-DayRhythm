@@ -49,19 +49,19 @@ export const LiveAlertsSection: React.FC<{
   const leadMinutesText = formatLeadMinutesAr(deviceSettings.liveAlertsLeadMinutes);
 
   return (
-    <section className="glass-card rounded-2xl border border-hairline p-4 space-y-4 text-ink">
+    <section className="glass-card rounded-2xl border border-hairline px-4 py-1 text-ink">
       <label
         htmlFor="live-alerts-switch"
-        className="flex min-h-[44px] items-center justify-between gap-4 text-start cursor-pointer"
+        className="flex min-h-14 items-center justify-between gap-3 py-3 text-start cursor-pointer"
       >
-        <div className="space-y-1 min-w-0">
-          <h2 id="live-alerts-label" className="dr-phone-body text-sm font-semibold text-ink flex items-center gap-2">
-            <Smartphone strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+        <span aria-hidden="true" className="inline-flex w-5 shrink-0 justify-center text-[var(--dr-aqua)]"><Smartphone strokeWidth={1.75} className="size-[18px]" /></span>
+        <div className="min-w-0 flex-1">
+          <h2 id="live-alerts-label" className="dr-phone-body text-sm font-semibold! text-ink">
             <span>
               كبسولة شريط الحالة (<bdi dir="ltr">Live Alerts</bdi>)
             </span>
           </h2>
-          <p className="dr-phone-meta text-xs text-[var(--text-muted)]">
+          <p className="mt-0.5 dr-phone-meta text-[13px] leading-5 text-[var(--dr-ink-soft)]">
             تظهر في شريط الحالة قبل الموعد بـ {leadMinutesText} أو طوال اليوم مع العدّاد وحالة الشحن
           </p>
         </div>
@@ -105,12 +105,8 @@ export const LiveAlertsSection: React.FC<{
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             className="overflow-hidden"
           >
-            <div className="space-y-4 pt-1">
-              <div className="flex items-center justify-between gap-3">
-                <span className="dr-phone-body text-xs font-semibold text-ink flex items-center gap-2">
-                  <Clock strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-                  <span>تظهر قبل الموعد</span>
-                </span>
+            <div className="divide-y divide-hairline border-t border-hairline">
+              <SettingsRow icon={<Clock strokeWidth={1.75} />} label="تظهر قبل الموعد">
                 <GlassSelect
                   label="تظهر قبل الموعد"
                   value={String(alwaysOn ? 0 : deviceSettings.liveAlertsLeadMinutes)}
@@ -120,19 +116,14 @@ export const LiveAlertsSection: React.FC<{
                       ? onUpdateDeviceSettings({ liveAlertsAlwaysOn: true })
                       : onUpdateDeviceSettings({ liveAlertsLeadMinutes: Number(id) as LiveAlertsLeadMinutes, liveAlertsAlwaysOn: false })
                   }
-                  className="min-w-28 font-mono-tabular"
+                  className="min-w-24 font-mono-tabular"
                 />
-              </div>
+              </SettingsRow>
 
-              <div className="border-t border-[var(--border-locked)] pt-1">
                 <SettingsRow
                   id="live-alerts-charging-label"
-                  label={
-                    <span className="flex items-center gap-2">
-                      <BatteryCharging strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
-                      <span>إظهار كبسولة الشحن المباشرة</span>
-                    </span>
-                  }
+                  icon={<BatteryCharging strokeWidth={1.75} />}
+                  label="إظهار كبسولة الشحن المباشرة"
                   hint="تعرض نسبة البطارية والوقت المتبقي في شريط الحالة أثناء الشحن"
                 >
                   <GlassSwitch
@@ -143,7 +134,6 @@ export const LiveAlertsSection: React.FC<{
                     className="shrink-0"
                   />
                 </SettingsRow>
-              </div>
             </div>
           </m.div>
         )}

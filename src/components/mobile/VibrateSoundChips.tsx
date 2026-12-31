@@ -48,8 +48,8 @@ export const VibrateSoundChips = memo<VibrateSoundChipsProps>(({ value, onChange
               onClick={() => toggle(id)}
               className={`dr-press min-h-[44px] px-3 py-2 rounded-xl border text-xs cursor-pointer ${
                 active
-                  ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-bold'
-                  : 'border-[var(--border-locked)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--border-subtle)] hover:text-ink'
+                  ? 'dr-chosen font-bold! text-[var(--dr-ink-on-wash)]'
+                  : 'glass-btn font-medium!'
               }`}
             >
               {labelAr}

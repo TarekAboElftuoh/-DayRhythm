@@ -1,6 +1,8 @@
 import { useId, useRef, useState, type RefObject } from 'react';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
+import { CHOICE_ON } from './ui/choiceStyles';
 import { Reveal } from './ui/Reveal';
+import { SEGMENT_TRACK } from './ui/SegmentButton';
 import { haptic } from '../services/hapticBridge';
 import './ChargeLimitControl.css';
 
@@ -34,7 +36,7 @@ export function ChargeLimitControl({ value, onChange }: {
           if (getAndroidBridge()) haptic('tick');
         }}
       />
-      <p role="status" className="text-xs text-[var(--text-muted)]">
+      <p role="status" className="text-[13px] text-[var(--dr-ink-soft)]">
         <span key={value} className="charge-limit-status inline-block">
           تنبيه الشحن عند <bdi dir="ltr">{value}%</bdi>
         </span>
@@ -60,7 +62,7 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
 
   return (
     <>
-      <div role="group" aria-label="حد تنبيه شحن الهاتف" className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-2">
+      <div role="group" aria-label="حد تنبيه شحن الهاتف" className={SEGMENT_TRACK}>
         {limits.map((pct) => (
           <button
             key={pct}
@@ -77,7 +79,9 @@ export function ChargeLimitButtons({ value, confirming, confirmation, setConfirm
                 onChange(pct);
               }
             }}
-            className={`${button} relative px-1 font-mono-tabular aria-pressed:border-[var(--dr-aqua)] aria-pressed:bg-[var(--dr-aqua)]/15 aria-pressed:text-[var(--dr-aqua)] sun:aria-pressed:text-[var(--sun-accent-ink)]`}
+            className={`dr-press relative min-h-11 min-w-11 flex-1 basis-0 cursor-pointer rounded-xl border px-1 font-mono-tabular text-[13px] focus-visible:-outline-offset-2 ${
+              value === pct ? CHOICE_ON : 'border-transparent font-medium text-[var(--text-muted)] hover:text-ink'
+            }`}
           >
             {value === pct && confirmation?.percent === pct && (
               <span key={confirmation.sequence} aria-hidden="true" className="charge-limit-confirmation pointer-events-none absolute inset-0 rounded-[inherit]" />

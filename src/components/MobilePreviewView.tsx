@@ -107,15 +107,15 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
 
   return (
     <div dir="rtl" className="mx-auto max-w-[1040px] px-[28px] sm:px-6 py-4 sm:py-6 space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-locked)]">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-ink">إعدادات الهاتف</h1>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <h1 className="text-[26px] font-bold leading-[38px] text-ink">إعدادات الهاتف</h1>
+          <p className="text-[13px] text-[var(--dr-ink-soft)] [text-wrap:balance]">
             التحكم في <bdi dir="ltr">Live Alerts</bdi>، زر التنبيه، الشحن، الأدوات المصغّرة ومزامنة <bdi dir="ltr">GPS</bdi>
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+        <div className="flex items-center gap-2 text-[13px] text-[var(--dr-ink-soft)]">
           <Cloud
             strokeWidth={1.75}
             className={`w-4 h-4 ${isSynced ? 'text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}`}

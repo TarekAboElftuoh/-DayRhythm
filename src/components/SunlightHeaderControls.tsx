@@ -9,7 +9,7 @@ export const SunlightHeaderControls: React.FC<{
   onToggle: () => void;
 }> = ({ enabled, onToggle }) => (
   <div className="flex flex-wrap items-center justify-between gap-2">
-    <h3 className="text-sm font-bold text-ink flex items-center gap-2">
+    <h3 className="text-sm font-bold text-ink flex items-center gap-2 [&>svg]:text-[var(--dr-aqua)]">
       <SettingsTopicIcon topic="sun" />
       <span>الأشعة المفيدة</span>
     </h3>
@@ -19,7 +19,7 @@ export const SunlightHeaderControls: React.FC<{
         type="button"
         onClick={() => playSunlightChime('end')}
         title="تجربة نغمة انتهاء الجلسة"
-        className="dr-press min-h-11 px-2.5 py-1 rounded-full border border-hairline bg-track/30 text-zinc-300 hover:text-[var(--dr-aqua)] hover:border-[var(--dr-aqua)]/40 text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
+        className="dr-press min-h-11 px-2.5 py-1 rounded-xl glass-btn text-xs inline-flex items-center gap-1 cursor-pointer transition-colors"
       >
         <Volume2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
         <span>نغمة الانتهاء</span>

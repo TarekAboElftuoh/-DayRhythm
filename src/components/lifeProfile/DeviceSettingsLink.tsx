@@ -6,12 +6,12 @@ export const DeviceSettingsLink: React.FC<{ label: string; onOpen: () => void }>
   <button
     type="button"
     onClick={onOpen}
-    className="dr-press w-full min-h-[44px] flex items-center justify-between gap-2 border-t border-hairline py-2 text-start text-ink hover:text-[var(--dr-aqua)] transition-colors cursor-pointer"
+    className="dr-press glass-btn flex min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3.5 text-start cursor-pointer"
   >
-    <span className="flex items-center gap-2 dr-phone-meta font-semibold">
-      <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+    <span className="flex items-center gap-2 text-sm font-semibold">
+      <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
       <span>{label}</span>
     </span>
-    <ChevronLeft strokeWidth={1.75} className="w-4 h-4 text-[var(--dr-aqua)] shrink-0" aria-hidden="true" />
+    <ChevronLeft strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
   </button>
 );

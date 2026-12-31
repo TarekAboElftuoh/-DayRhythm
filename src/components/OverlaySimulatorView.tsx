@@ -55,14 +55,14 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
 
   return (
     <div dir="rtl" className="mx-auto max-w-[1040px] px-3 sm:px-6 py-4 sm:py-6 space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border-locked)]">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-ink">وضع الكمبيوتر</h1>
-          <p className="text-xs text-[var(--text-muted)] mt-1">
+          <h1 className="text-[26px] font-bold leading-[38px] text-ink">وضع الكمبيوتر</h1>
+          <p className="text-[13px] text-[var(--dr-ink-soft)] [text-wrap:balance]">
             إعدادات الكبسولة العائمة، التنبيهات، درع الشاشة والتحديثات
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-3 text-[13px] text-[var(--dr-ink-soft)]">
           <span className="inline-flex items-center gap-2">
             <Cloud
               strokeWidth={1.75}

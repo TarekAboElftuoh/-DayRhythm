@@ -112,7 +112,7 @@ export const SunlightSessionRow: React.FC<SunlightSessionRowProps> = ({
               type="button"
               onClick={() => playSunlightChime(id)}
               aria-label={`تجربة صوت ${cfg.labelAr}`}
-              className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink hover:text-[var(--dr-aqua)] hover:border-[var(--dr-aqua)]/40 text-xs font-medium inline-flex items-center gap-2 cursor-pointer transition-colors shrink-0"
+              className="dr-press min-h-[44px] px-3 py-2 rounded-xl glass-btn text-xs font-medium inline-flex items-center gap-2 cursor-pointer transition-colors shrink-0"
             >
               <Volume2 strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>تجربة الصوت</span>

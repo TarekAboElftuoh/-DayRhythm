@@ -31,7 +31,7 @@ export const PhoneWidgetsCard: React.FC = () => (
               haptic('tick');
               requestPinAndroidWidget(item.kind);
             }}
-            className="dr-press min-h-11 px-3 py-2 rounded-xl border border-[var(--border-locked)] bg-[var(--bg-surface)] text-ink hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] cursor-pointer flex items-center justify-center gap-1.5 text-xs font-semibold"
+            className="dr-press min-h-11 px-3 py-2 rounded-xl glass-btn cursor-pointer flex items-center justify-center gap-1.5 text-xs font-semibold"
           >
             <Pin strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
             <span className="truncate">{item.labelAr}</span>

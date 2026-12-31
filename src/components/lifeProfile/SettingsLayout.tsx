@@ -153,13 +153,13 @@ export const SettingsLayout: React.FC<{
 
   return (
     <>
-      <div className={`flex items-center justify-between gap-3 pb-3 border-b border-hairline ${twoPane ? '' : 'sticky -top-[9px] z-10 -mt-2 pt-2 bg-[var(--dr-modal-surface)]'}`}>
+      <div className={`flex items-center justify-between gap-3 pb-1 ${twoPane ? '' : 'sticky -top-[9px] z-10 -mt-2 pt-2 bg-[var(--dr-modal-surface)]'}`}>
         <div className="min-w-0 text-start">
           {headerTitle}
         </div>
         <ModalCloseButton onClose={onClose} />
       </div>
-      <p className={`dr-phone-meta text-xs text-[var(--text-muted)] ${twoPane ? '-mt-1' : ''}`}>
+      <p className={`dr-phone-meta text-xs text-[var(--dr-ink-soft)] ${twoPane ? '-mt-1' : ''}`}>
         تُحفظ بياناتك في حسابك، بينما يبقى المظهر واللغة على هذا الجهاز
       </p>
       {p.availableUpdate?.hasUpdate && (

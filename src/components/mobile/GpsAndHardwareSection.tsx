@@ -46,6 +46,9 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
             {phoneBattery ? (
               <>
                 <bdi dir="ltr">{phoneBattery.levelPct}%</bdi> · {batteryEtaText}
+                <span aria-hidden="true" className="mt-2 mb-1 block h-2 overflow-hidden rounded-full bg-track">
+                  <span className="block h-full rounded-full bg-[var(--dr-aqua)]" style={{ width: `${Math.min(100, Math.max(0, phoneBattery.levelPct))}%` }} />
+                </span>
               </>
             ) : (
               'لا تتوفر قراءة البطارية حالياً'

@@ -106,7 +106,7 @@ export const GeminiApiKeyForm: React.FC<GeminiApiKeyFormProps> = ({
           type="button"
           onClick={onTest}
           disabled={isBusy}
-          className="dr-press min-h-[44px] px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/30 text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/10 cursor-pointer dr-phone-meta text-xs disabled:opacity-50 transition-colors"
+          className="dr-press min-h-[44px] px-4 py-2 rounded-xl glass-btn text-[var(--dr-ink-on-wash)] cursor-pointer dr-phone-meta text-xs disabled:opacity-50 transition-colors"
         >
           {isBusy ? 'جارٍ الفحص...' : 'فحص الاتصال'}
         </button>

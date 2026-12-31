@@ -56,19 +56,19 @@ export const AlertsSoundSection: React.FC<{
       <div className="space-y-2 text-start">
         <div className="flex flex-wrap items-center justify-between gap-2 dr-phone-meta text-xs">
           <span className="dr-phone-body font-semibold text-ink">مدة التأجيل الافتراضية</span>
-          <span className="font-mono-tabular text-[var(--dr-aqua)]">{draft.defaultSnoozeMinutes ?? 5} د</span>
+          <span className="font-mono-tabular font-bold text-[var(--dr-ink-on-wash)]">{draft.defaultSnoozeMinutes ?? 5} د</span>
         </div>
         <PillGroup
           layoutId="sched-snooze-pill"
           label="مدة التأجيل"
-          options={([5, 10, 15] as const).map((m) => ({ id: m, label: `${m} دقائق` }))}
+          options={([5, 10, 15] as const).map((m) => ({ id: m, label: `${m} ${m === 15 ? 'دقيقة' : 'دقائق'}` }))}
           value={draft.defaultSnoozeMinutes ?? 5}
           onChange={(mins) => updateDraft((p) => ({ ...p, defaultSnoozeMinutes: mins }))}
         />
       </div>
 
       {soundRepeats && onUpdateSoundRepeat && (
-        <div className="pt-2 border-t border-hairline">
+        <div>
           <GlassAccordion title="إعدادات الرنين والتكرار" className="text-start">
               <GlassSlider
                 label="الفاصل بين الرنات"

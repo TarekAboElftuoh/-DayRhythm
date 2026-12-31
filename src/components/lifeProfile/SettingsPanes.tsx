@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { SettingsPaneLabel } from './SettingsCard';
+import { CHOICE_ON } from '../ui/choiceStyles';
 import { GlassAccordion } from '../ui/GlassAccordion';
 import { SettingsTopicIcon, type SettingsTopic } from '../settings/SettingsTopicIcon';
 
@@ -59,18 +60,19 @@ export const SettingsPanes: React.FC<{ sections: SettingsPane[]; twoPane: boolea
 
   return (
     <div className="flex-1 min-h-0 flex gap-4">
-      <nav aria-label="أقسام الإعدادات" className="w-44 shrink-0 overflow-y-auto space-y-1">
+      <nav aria-label="أقسام الإعدادات" className="w-48 shrink-0 overflow-y-auto space-y-1">
         {sections.map((s) => (
           <button
             key={s.id}
             type="button"
             aria-current={s.id === activeId ? 'true' : undefined}
             onClick={() => { setActiveId(s.id); paneRef.current?.scrollTo(0, 0); }}
-            className={`dr-press w-full min-h-[44px] px-3 rounded-xl text-start text-[13px] font-semibold cursor-pointer transition-colors ${
-              s.id === activeId ? 'bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]' : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-ink'
+            className={`dr-press w-full flex min-h-12 items-center gap-2.5 px-3 rounded-xl border text-start text-sm cursor-pointer [&>svg]:text-[var(--dr-aqua)] transition-colors ${
+              s.id === activeId ? CHOICE_ON : 'border-transparent font-semibold text-[var(--dr-ink-soft)] hover:text-ink'
             }`}
           >
-            {s.label}
+            {SECTION_TOPICS[s.id] && <SettingsTopicIcon topic={SECTION_TOPICS[s.id]} />}
+            <span>{s.label}</span>
           </button>
         ))}
       </nav>

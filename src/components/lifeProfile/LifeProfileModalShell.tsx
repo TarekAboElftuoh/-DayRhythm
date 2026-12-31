@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Drawer } from 'vaul';
 import { SlidersHorizontal } from 'lucide-react';
 import { keepOpenUnlessOverlayTap } from '../travel/constants';
+import { TITLE_ICON } from '../ui/choiceStyles';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { sheetTitle } from '../ui/sheetTokens';
 
@@ -39,8 +40,8 @@ export const LifeProfileModalShell: React.FC<{
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />
             </div>
             {renderFormContent(
-              <Drawer.Title className={`${sheetTitle} flex items-center gap-2`}>
-                <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+              <Drawer.Title className={`${sheetTitle} flex items-center gap-2.5`}>
+                <SlidersHorizontal strokeWidth={1.75} className={TITLE_ICON} aria-hidden="true" />
                 <span>الإعدادات</span>
               </Drawer.Title>,
               true
@@ -61,8 +62,8 @@ export const LifeProfileModalShell: React.FC<{
       panelClassName="w-full max-w-3xl flex items-center justify-center rounded-2xl overflow-hidden"
     >
       {renderFormContent(
-        <h2 className={`${sheetTitle} flex items-center gap-2`}>
-          <SlidersHorizontal strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+        <h2 className={`${sheetTitle} flex items-center gap-2.5`}>
+          <SlidersHorizontal strokeWidth={1.75} className={TITLE_ICON} aria-hidden="true" />
           <span>الإعدادات</span>
         </h2>,
         false

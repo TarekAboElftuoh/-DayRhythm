@@ -183,7 +183,7 @@ export const PhoneShieldCard: React.FC<PhoneShieldCardProps> = ({
                             ? 'تعذر نسخ أمر ADB'
                             : 'نسخ أمر ADB'
                       }
-                      className="dr-press flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg border border-hairline bg-[var(--bg-surface)] text-ink transition-colors duration-150 hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)]"
+                      className="dr-press flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg glass-btn transition-colors duration-150"
                     >
                       {copyState === 'copied' ? (
                         <Check strokeWidth={2} className="h-4 w-4 text-[var(--dr-aqua)]" aria-hidden="true" />

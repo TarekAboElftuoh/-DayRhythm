@@ -71,7 +71,7 @@ export const AppearanceCard: React.FC<{
           <button
             type="button"
             onClick={onOpenLogoPicker}
-            className="dr-press min-h-[44px] px-4 py-2 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink dr-phone-meta text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] transition-colors cursor-pointer whitespace-nowrap"
+            className="dr-press min-h-[44px] px-4 py-2 rounded-xl glass-btn dr-phone-meta text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             تغيير الشعار
           </button>

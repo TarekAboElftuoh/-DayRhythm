@@ -45,10 +45,10 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
   };
 
   const pillClass = (active: boolean) =>
-    `dr-press min-h-[44px] min-w-0 px-1.5 py-2 rounded-xl border dr-phone-meta text-xs font-medium cursor-pointer transition-colors truncate ${
+    `dr-press min-h-[44px] min-w-0 px-0.5 py-2 rounded-xl border dr-phone-meta text-xs font-medium cursor-pointer transition-colors truncate ${
       active
-        ? 'border-[var(--dr-aqua)]/55 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
-        : 'border-hairline bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-ink'
+        ? 'dr-chosen font-bold! text-[var(--dr-ink-on-wash)]'
+        : 'glass-btn font-medium!'
     }`;
 
   return (

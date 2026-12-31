@@ -25,7 +25,7 @@ export const LocationSection: React.FC<{
         </div>
         <button
           type="button" onClick={() => void onDetectGpsLocation()} disabled={isDetectingGps}
-          className="dr-press min-h-[44px] px-3 py-2 rounded-xl bg-[var(--dr-aqua)]/15 border border-[var(--dr-aqua)]/40 text-[var(--dr-aqua)] dr-phone-meta font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+          className="dr-press min-h-[44px] px-3 py-2 rounded-xl glass-btn text-[var(--dr-ink-on-wash)] dr-phone-meta font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
         >
           <MapPin strokeWidth={1.75} className="w-4 h-4 shrink-0" />
           <span>{isDetectingGps ? 'جارٍ التحديد...' : 'تحديث الموقع'}</span>

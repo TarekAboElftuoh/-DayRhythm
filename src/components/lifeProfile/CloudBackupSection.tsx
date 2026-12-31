@@ -100,7 +100,7 @@ export const CloudBackupSection: React.FC<{
                     }
                   } finally { setIsSyncingDriveLocal(false); }
                 }}
-                className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+                className="dr-press min-h-[44px] px-3 py-2 rounded-xl glass-btn text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 <RefreshCw strokeWidth={1.75} className={`w-4 h-4 ${isSyncingGoogleDrive || isSyncingDriveLocal ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>{isSyncingGoogleDrive || isSyncingDriveLocal ? 'جارٍ المزامنة...' : 'مزامنة الآن'}</span>
@@ -155,7 +155,7 @@ export const CloudBackupSection: React.FC<{
                       );
                     });
                   }}
-                  className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold hover:bg-[var(--dr-aqua)]/25 flex items-center gap-2 cursor-pointer transition-colors"
+                  className="dr-press min-h-[44px] px-3 py-2 rounded-xl glass-btn text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <Download strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                   <span>تصدير نسخة</span>
@@ -166,7 +166,7 @@ export const CloudBackupSection: React.FC<{
                   <input ref={backupFileInputRef} type="file" accept=".json,application/json" onChange={handleSelectBackupFile} className="hidden" />
                   <button
                     type="button" onClick={() => backupFileInputRef.current?.click()}
-                    className="dr-press min-h-[44px] px-3 py-2 rounded-xl border border-hairline bg-[var(--bg-surface)] text-ink dr-phone-meta text-xs font-semibold hover:border-[var(--dr-aqua)]/50 hover:text-[var(--dr-aqua)] flex items-center gap-2 cursor-pointer transition-colors"
+                    className="dr-press min-h-[44px] px-3 py-2 rounded-xl glass-btn dr-phone-meta text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors"
                   >
                     <Upload strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                     <span>استرجاع نسخة</span>

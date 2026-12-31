@@ -21,10 +21,10 @@ export const DayModesSection: React.FC<{
         type="button"
         aria-pressed={p.lowEnergyActive}
         onClick={p.onToggleLowEnergyToday}
-        className={`${chipClass(p.lowEnergyActive)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1.5! sm:px-2.5! whitespace-nowrap overflow-hidden sun:border-hairline`}
+        className={`${chipClass(p.lowEnergyActive)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1! sm:px-2.5! whitespace-nowrap overflow-hidden`}
       >
         <span className="inline-flex items-center gap-1">
-          <Leaf strokeWidth={1.75} className="size-3.5 shrink-0" />
+          <Leaf strokeWidth={1.75} className="size-4 shrink-0" />
           <span>يوم هادئ</span>
         </span>
       </button>
@@ -32,21 +32,21 @@ export const DayModesSection: React.FC<{
         type="button"
         aria-pressed={p.travelActive}
         onClick={p.onOpenTravel}
-        className={`${chipClass(p.travelActive)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1.5! sm:px-2.5! whitespace-nowrap overflow-hidden sun:border-hairline`}
+        className={`${chipClass(p.travelActive)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1! sm:px-2.5! whitespace-nowrap overflow-hidden`}
       >
         <span className="inline-flex items-center gap-1">
-          <Plane strokeWidth={1.75} className="size-3.5 shrink-0" />
+          <Plane strokeWidth={1.75} className="size-4 shrink-0" />
           <span>{p.travelActive ? 'في السفر' : 'وضع السفر'}</span>
         </span>
       </button>
       <button
         type="button"
         onClick={p.onToggleLanguage}
-        className={`${chipClass(false)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1.5! sm:px-2.5! whitespace-nowrap overflow-hidden sun:border-hairline`}
+        className={`${chipClass(false)} w-full min-h-[44px]! min-w-0 flex items-center justify-center px-1! sm:px-2.5! whitespace-nowrap overflow-hidden`}
         title="تبديل اللغة"
       >
         <span className="inline-flex items-center gap-1">
-          <Globe strokeWidth={1.75} className="size-3.5 shrink-0" />
+          <Globe strokeWidth={1.75} className="size-4 shrink-0" />
           {p.language === 'ar' ? <span lang="en" dir="ltr">English</span> : <span>العربية</span>}
         </span>
       </button>

@@ -66,7 +66,7 @@ export const WaterBodySection: React.FC<{
               <button
                 type="button"
                 onClick={() => void reminders.onRequestPermission()}
-                className="dr-press min-h-[44px] px-3 rounded-xl border border-[var(--dr-aqua)]/35 bg-[var(--dr-aqua)]/10 dr-phone-meta text-xs font-medium text-[var(--dr-aqua)] cursor-pointer"
+                className="dr-press min-h-[44px] px-3 rounded-xl glass-btn text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-medium cursor-pointer"
               >
                 الإشعارات
               </button>
