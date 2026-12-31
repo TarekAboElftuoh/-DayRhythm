@@ -1,6 +1,5 @@
 import React from 'react';
 import { Pencil, Trash2, ExternalLink } from 'lucide-react';
-import { m, useReducedMotion } from 'framer-motion';
 import type { GoogleCalendarEventItem } from '../../types/dayrhythm';
 import { calendarEventsToBlocks } from '../../engines/rhythm/calendarEventBlocks';
 import { applyLocalMoves } from '../../engines/rhythm/localMoves';
@@ -20,7 +19,6 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
   const {
     language, calendarConnected, calendarUserEmail, activeTimeZone, todayCairoIso, setConfirmDeleteGoogleEv, tomorrowCairoIso, nonRoutineUpcomingEvents, getEventCairoDateIso, formatCairoDayHeading, resolveCalendarEventText,
   } = d;
-  const reduced = useReducedMotion();
   const [editing, setEditing] = React.useState<{
     event: GoogleCalendarEventItem; item: DayTimelinePlacedItem; date: string;
   } | null>(null);
@@ -52,8 +50,7 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
   };
 
   return (
-    <m.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}
-      className="mt-4 divide-y divide-[var(--border-subtle)] sun:divide-hairline">
+    <div className="mt-4 divide-y divide-[var(--border-subtle)] sun:divide-hairline">
       {nonRoutineUpcomingEvents.map((event) => {
         const { title, detail } = resolveCalendarEventText(event);
         const date = getEventCairoDateIso(event.start);
@@ -138,6 +135,6 @@ export const TomorrowSpecialTimeline: React.FC<{ d: DashboardController }> = ({ 
           setEditing(null);
         }}
       />
-    </m.div>
+    </div>
   );
 };

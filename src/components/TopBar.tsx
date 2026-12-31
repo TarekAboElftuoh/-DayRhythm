@@ -154,7 +154,10 @@ export const TopBar: React.FC<TopBarProps> = ({
       )}
 
       {/* Mobile Bottom Thumb-Zone Navigation (hidden while soft keyboard is open) */}
-      <nav
+      <m.nav
+        // Fixed nav: without both props a page scroll throws the pill off screen and springs it back (Motion 15 needs the pair).
+        layoutRoot
+        layoutScroll
         aria-label={navLabel}
         inert={isMobileKeyboardOpen}
         className={`md:hidden fixed bottom-0 inset-x-0 z-40 isolate border-t glass-elevated glass-bar glass-bar--bottom px-[28px] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate] duration-200 ease-out motion-reduce:transition-none ${
@@ -190,7 +193,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             );
           })}
         </div>
-      </nav>
+      </m.nav>
     </>
   );
 };

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
 import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'framer-motion';
 // Reserve the Assistant shell during the first lazy load.
 import '../components/GeminiAssistantView.css';
@@ -7,12 +7,20 @@ import { AppDashboardTab } from './AppDashboardTab';
 import { Skeleton } from '../components/ui/Skeleton';
 import type { AppControllerModel } from './useAppController';
 import { UndoHost } from '../components/ui/UndoPill';
-import { AppAssistantTab } from './AppAssistantTab';
+import { AppAssistantTab, preloadAssistant } from './AppAssistantTab';
+import { preloadable } from '../components/ui/preloadable';
+import { runWhenIdle } from '../components/ui/useDeferredSheet';
+import { resolveNavPlatform } from '../services/platform';
+import { useTabScroll } from './useTabScroll';
 
-const MobilePreviewView = lazy(() => import('../components/MobilePreviewView').then((m) => ({ default: m.MobilePreviewView })));
-const OverlaySimulatorView = lazy(() => import('../components/OverlaySimulatorView').then((m) => ({ default: m.OverlaySimulatorView })));
+const importPhone = () => import('../components/MobilePreviewView').then((m) => ({ default: m.MobilePreviewView }));
+const importOverlay = () => import('../components/OverlaySimulatorView').then((m) => ({ default: m.OverlaySimulatorView }));
+const { Component: MobilePreviewView, preload: preloadPhone } = preloadable(importPhone);
+const { Component: OverlaySimulatorView, preload: preloadOverlay } = preloadable(importOverlay);
 
-// Only the current panel sets the scroll height. Exits share its origin.
+// Only the current panel sets the scroll height. The leaving one stays where it was on screen (--dr-tab-shift).
+// It fades out above the new panel, which is opaque at once: two half-faded panels would dip to black.
+const LEAVING = 'pointer-events-none absolute inset-x-0 top-[var(--dr-tab-shift,0px)] z-30 overflow-clip';
 function TabPanel({ active, children, className = '' }: React.PropsWithChildren<{
   active?: boolean;
   className?: string;
@@ -38,12 +46,12 @@ function TabPanel({ active, children, className = '' }: React.PropsWithChildren<
       inert={!visible}
       aria-hidden={!visible}
       className={visible ? className : active === false
-        ? 'pointer-events-none absolute inset-x-0 top-0 flex flex-col h-[var(--chat-height)] overflow-clip'
-        : 'pointer-events-none absolute inset-0 overflow-clip'}
-      initial={{ opacity: 0 }}
+        ? `${LEAVING} flex flex-col h-[var(--chat-height)]`
+        : `${LEAVING} bottom-0`}
+      initial={false}
       animate={{ opacity: active === false ? 0 : 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: reduced ? 0 : 0.19, ease: 'easeOut' }}
+      transition={{ duration: reduced || visible ? 0 : 0.16, ease: 'easeOut' }}
     >
       {children}
     </m.div>
@@ -62,8 +70,16 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     capsulePrefs, handleUpdateCapsulePrefs, hasOpenedAssistantRef,
   } = a;
 
+  const tabsRef = useTabScroll(activeTab);
+  // A first visit must not flash a skeleton.
+  React.useEffect(() => runWhenIdle(() => {
+    for (const load of [preloadAssistant, resolveNavPlatform() === 'mobile' ? preloadPhone : preloadOverlay]) {
+      void load().catch(() => undefined);
+    }
+  }), []);
+
   return (
-    <div className="relative min-w-0">
+    <div ref={tabsRef} className="relative flex min-w-0 flex-col">
         <UndoHost />
         <AnimatePresence mode="sync" initial={false}>
         {activeTab === 'dashboard' && (

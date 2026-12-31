@@ -1,11 +1,14 @@
-import React, { lazy } from 'react';
+import React from 'react';
+import { preloadable } from '../components/ui/preloadable';
 import { isRolloverMode } from '../utils/rolloverMode';
 import { useCurrentMinuteTick } from './stores/clockStore';
 import { useSyncStatus } from './stores/syncStatusStore';
 import { useAiRuntimeActions } from './useAiRuntimeActions';
 import type { AppControllerModel } from './useAppController';
 
-const GeminiAssistantView = lazy(() => import('../components/GeminiAssistantView').then((m) => ({ default: m.GeminiAssistantView })));
+const importAssistant = () => import('../components/GeminiAssistantView').then((m) => ({ default: m.GeminiAssistantView }));
+const { Component: GeminiAssistantView, preload: preloadAssistant } = preloadable(importAssistant);
+export { preloadAssistant };
 
 /** The assistant and the live state it sends. Refreshes each minute while open: the timer and day check read the clock. */
 export const AppAssistantTab: React.FC<{ a: AppControllerModel; isActive: boolean }> = ({ a, isActive }) => {

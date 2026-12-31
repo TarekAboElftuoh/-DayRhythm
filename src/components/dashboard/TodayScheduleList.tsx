@@ -1,6 +1,5 @@
 import { shiftTasksToday } from '../../engines/rhythm/deferToday';
 import React, { Suspense, lazy, useState } from 'react';
-import { m, useReducedMotion } from 'framer-motion';
 import { CalendarDays, FlaskConical, X } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
 import { ScheduleViewTools } from './ScheduleToolbarSlot';
@@ -24,7 +23,6 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     language, prayers, blocks, onToggleComplete, onDeleteBlock, lifeProfile, dailyRhythmPlan, onTriggerTaskAlert, onToggleHabitToday, onToggleHabitLockMerge, todayCairoIso, isSyncingAutoPlace, setConfirmDeleteGoogleEv, nowMinutes, dayTimelineModel, handleConfirmAutoPlace, handleCommitHabitMove, handleCommitTimelineItemMove, handleMoveTimelineItemToUnplaced, handlePostponeUnplaced,
     timelineFilter, restoreTimelineItem, dayTasks, onDeleteDayTask, calendarConnected, handleUpdateEventDetails,
   } = d;
-  const reduced = useReducedMotion();
   const picker = useFreeGapPicker(nowMinutes);
   const [medBlockId, setMedBlockId] = useState<string | null>(null);
   const mountFreeGapSheet = useDeferredSheet(loadFreeGapSheet, picker.slot !== null);
@@ -59,7 +57,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
   return (
     <MedDoseToggleContext.Provider value={d.onToggleMedication}>
     <MedDoseSheetContext.Provider value={setMedBlockId}>
-    <m.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+    <div>
     <DayTimelineView
       listOnly={timelineFilter === 'done'}
       renderToolbar={(tools) => (
@@ -129,7 +127,7 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
       onPostponeUnplaced={handlePostponeUnplaced}
       onSelectFreeGap={picker.openGap}
     />
-    </m.div>
+    </div>
     {mountFreeGapSheet && (
       <Suspense fallback={null}>
         <FreeGapActionSheet d={d} dateIso={todayCairoIso} slot={picker.slot} onClose={picker.closeGap} />
