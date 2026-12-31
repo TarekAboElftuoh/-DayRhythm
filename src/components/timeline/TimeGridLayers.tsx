@@ -127,7 +127,7 @@ export const TimeGridHourLines = React.memo(function TimeGridHourLines({
           <div
             key={hour}
             style={{ top: `${top}px`, height: `${h}px` }}
-            className={`pointer-events-none absolute inset-x-0 ${hideHourLine ? '' : 'border-t border-hairline'}`}
+            className={`pointer-events-none absolute inset-x-1 ${hideHourLine ? '' : 'border-t border-hairline'}`}
           >
             {showHalfHour && (
               <div style={{ top: `${yMap.minToY(hourMin + 30) - top}px` }} className="absolute inset-x-0 border-t border-dashed border-hairline" />

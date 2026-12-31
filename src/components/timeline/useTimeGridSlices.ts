@@ -148,7 +148,7 @@ export function useTimeGridSlices({
     [bgSlices, gapSlices, activeSlices]
   );
 
-  const { cardPieces, columnSlots, systemCards, more, hidden, reserve, dockedSystemsByKey } = usePuzzleLayout(activeSlices, sizedActiveSlices, visibleBgSlices, clampedNow);
+  const { cardPieces, columnSlots, systemCards, more, hidden, reserve, dockedSystemsByKey } = usePuzzleLayout(activeSlices, sizedActiveSlices, visibleBgSlices, clampedNow, lockedSlices);
 
   // Adaptive ruler inside the expanded range: ≥4h hourly + :30 minors, 1.5–4h hourly + 15/30 minors,
   // shorter gaps every 5 min with 15-min labels. Aligned to the clock, not to the range's start.

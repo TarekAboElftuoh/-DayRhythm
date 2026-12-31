@@ -23,6 +23,7 @@ import {
 import { FOCUS_DOM_KEY, useTimeGridFocus, type GridFocusAnchorCallbacks } from './useTimeGridFocus';
 import { useBoundaryFlash, useNowVisibility } from './useTimeGridIndicators';
 import { useGridScale } from './useGridScale';
+import { SYSTEM_PILL_PX } from './collapseGapSystemSlices';
 import { useGridScrollAnchor } from './useGridScrollAnchor';
 import { isBackgroundLockedBlock, useTimeGridSlices } from './useTimeGridSlices';
 import { useTimeGridDragBridge } from './useTimeGridDragBridge';
@@ -127,6 +128,8 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
     return () => cancelAnimationFrame(id);
   }, [focusRange]);
 
+  // A two-line row counts as two pills, so a free-gap label steps below both lines.
+  const pillTops = useMemo(() => systemCards.flatMap(({ slice }) => (slice.heightPx > SYSTEM_PILL_PX ? [slice.topPx, slice.topPx + SYSTEM_PILL_PX] : [slice.topPx])), [systemCards]);
   const foldedRanges = useMemo(() => gapSlices.filter((s) => s.data.folded), [gapSlices]);
 
   return (
@@ -169,7 +172,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 language={language} systemCount={gapSystemCounts.get(slice.key) ?? 0} onSelectGap={toggleGap}
                 nowMin={isCurrent ? clampedNow : undefined}
                 // 20px = the system pill height; the label starts below the now line and any pill on it.
-                labelOffsetPx={freeLabelOffset(isCurrent ? nowTopPx - slice.topPx + 8 : 0, systemCards.map((b) => b.slice.topPx - slice.topPx), 20, slice.heightPx < STACKED_CONTENT_PX ? 20 : STACKED_CONTENT_PX)}
+                labelOffsetPx={freeLabelOffset(isCurrent ? nowTopPx - slice.topPx + 8 : 0, pillTops.map((top) => top - slice.topPx), 20, slice.heightPx < STACKED_CONTENT_PX ? 20 : STACKED_CONTENT_PX)}
               />
             );
           })}
@@ -181,7 +184,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
                 gap={focusRange} topPx={focusTopPx} heightPx={focusHeightPx} language={language}
                 dataGapKey={FOCUS_DOM_KEY} expanded onSelectGap={selectFocusedGap}
                 nowMin={isFocusCurrent ? clampedNow : undefined}
-                labelOffsetPx={freeLabelOffset(isFocusCurrent ? nowTopPx - focusTopPx + 8 : 0, systemCards.map((b) => b.slice.topPx - focusTopPx), 20, STACKED_CONTENT_PX)}
+                labelOffsetPx={freeLabelOffset(isFocusCurrent ? nowTopPx - focusTopPx + 8 : 0, pillTops.map((top) => top - focusTopPx), 20, STACKED_CONTENT_PX)}
               />
             );
           })()}

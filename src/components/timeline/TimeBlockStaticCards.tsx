@@ -147,6 +147,8 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
   const time = <TimeText value={formatMinutes12h(item.startMin, language)} />;
   // Tall enough beside a card for the time under the name, like the card itself.
   const twoLines = heightPx >= 40;
+  // In a shared row the emoji leads and the check closes the row, as in the list.
+  const sideMed = Boolean(row && item.med && twoLines);
 
   // Non-blocking system item: a quiet line at its start minute, or a piece of a shared row. Pointer-events stay
   // off, so it never blocks anything; a medication keeps its own 44px target above the cards.
@@ -159,10 +161,10 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
       }`}
     >
       {row?.seam && <SeamEdge seam={row.seam} heightPx={heightPx} />}
-      <div className="relative flex w-full items-center justify-between gap-2 min-w-0 overflow-hidden">
+      <div className={`relative flex w-full items-center justify-between min-w-0 overflow-hidden ${row ? 'gap-1' : 'gap-2'}`}>
         <div className="flex items-center gap-1.5 min-w-0">
-          {item.med ? <MedPillGlyph med={item.med} /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[180px]:hidden" aria-hidden="true" />}
-          <FluentEmoji emoji={item.emoji} size={12} className={`shrink-0 ${item.med ? '@max-[180px]:hidden' : '@max-[100px]:hidden'}`} />
+          {item.med ? !sideMed && <MedPillGlyph med={item.med} /> : <Lock strokeWidth={1.75} className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)] @max-[180px]:hidden" aria-hidden="true" />}
+          <FluentEmoji emoji={item.emoji} size={12} className={`shrink-0 ${item.med && !sideMed ? '@max-[180px]:hidden' : '@max-[90px]:hidden'}`} />
           <span className="flex min-w-0 flex-col">
             {item.title === 'الشمس الحمراء' ? (
               <span className="truncate text-xs font-medium leading-4 text-ink">
@@ -180,6 +182,7 @@ export const BackgroundTimeBlockCard = React.memo(function BackgroundTimeBlockCa
             {time}
           </span>
         )}
+        {sideMed && item.med && <MedPillGlyph med={item.med} />}
       </div>
       {item.med && <MedPillButton blockId={item.id} label={item.title} />}
     </div>
