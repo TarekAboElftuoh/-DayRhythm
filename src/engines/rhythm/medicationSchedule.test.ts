@@ -48,7 +48,8 @@ describe('resolveMedicationDosesForDay', () => {
     { anchor: { ref: 'dhuhr', edge: 'after', offsetMin: 10 }, minute: 760, time24: '12:40' },
     { anchor: { ref: 'wake', edge: 'after', offsetMin: 10 }, minute: 370, time24: '06:10' },
     { anchor: { ref: 'sleep', edge: 'before', offsetMin: 15 }, minute: 1435, time24: '23:55' },
-    { anchor: { ref: 'sleep', edge: 'before', offsetMin: 10 }, minute: 0, time24: '00:00' },
+    // Bedtime 00:10: the dose stays on its own evening instead of the start of the same date.
+    { anchor: { ref: 'sleep', edge: 'before', offsetMin: 10 }, minute: 1435, time24: '23:55' },
   ])('resolves $anchor.ref $anchor.edge to $time24 with the saved key', ({ anchor, minute, time24 }) => {
     const { doses } = resolveMedicationDosesForDay(anchored(anchor), dayContext());
     expect(doses).toEqual([{

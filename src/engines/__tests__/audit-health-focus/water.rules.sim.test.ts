@@ -37,6 +37,8 @@ describe('water settings', () => {
       expect(patch(raw).errors, JSON.stringify(raw)).toHaveLength(1);
     }
     expect(patch({ dailyWaterTargetMl: 8000, cupSizeMl: 250 }).errors).toEqual([]);
+    expect(patch({ cupSizeMl: 100 }, { ...DEFAULT_LIFE_PROFILE, dailyWaterTargetMl: 8000 }).errors).toHaveLength(1);
+    expect(patch({ cupSizeMl: 100 }).errors).toEqual([]);
     expect(sanitizeLifeProfile({ ...DEFAULT_LIFE_PROFILE, cupSizeMl: 2000 }).cupSizeMl).toBe(1000);
   });
 

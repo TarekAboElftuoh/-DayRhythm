@@ -18,7 +18,7 @@ const BODIES: Partial<LifeProfile>[] = [
   { cupSizeMl: 50 },
   { cupSizeMl: 2000 },
 ];
-const PATTERNS: Partial<LifeProfile>[] = [{}, { fastingDays: [1, 4] }, { bedtime24: '01:30' }, { sleepTargetMinutes: 180 }, { sleepTargetMinutes: 720 }];
+const PATTERNS: Partial<LifeProfile>[] = [{}, { fastingDays: [1, 4] }, { workEnabled: true, workStart24: '16:00', workEnd24: '00:30', workDays: [0, 1, 2, 3, 4, 5, 6] }, { sleepTargetMinutes: 180 }, { sleepTargetMinutes: 720 }];
 const STARTS = ['2026-02-10', '2026-04-20', '2026-06-15', '2026-10-25', '2026-12-20'];
 
 function* days() {

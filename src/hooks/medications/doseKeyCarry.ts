@@ -10,19 +10,20 @@ const minuteOf = (key: string): number => {
 };
 const byMinute = (a: string, b: string) => minuteOf(a) - minuteOf(b);
 
-/** Old key -> new key. Same count on both sides: in clock order. Otherwise only handled doses, each to the nearest new time. */
-function renamedKeys(before: string[], after: string[], handled: Set<string>): Map<string, string> {
+/**
+ * Old key -> new key, only where the edit clearly moved that dose: each is the other's nearest, and closer than half
+ * the usual gap between doses. Anything unclear stays due, because a dose that rings again can be skipped and a silenced one is lost.
+ */
+function renamedKeys(before: string[], after: string[]): Map<string, string> {
   const gone = before.filter((k) => !after.includes(k)).sort(byMinute);
   const fresh = after.filter((k) => !before.includes(k)).sort(byMinute);
-  if (gone.length === fresh.length) return new Map(gone.map((k, i) => [k, fresh[i]]));
-  const out = new Map<string, string>();
-  for (const key of gone.filter((k) => handled.has(k))) {
-    const [near] = [...fresh].sort((a, b) => Math.abs(minuteOf(a) - minuteOf(key)) - Math.abs(minuteOf(b) - minuteOf(key)));
-    if (near === undefined) break;
-    out.set(key, near);
-    fresh.splice(fresh.indexOf(near), 1);
-  }
-  return out;
+  const apart = (a: string, b: string) => Math.abs(minuteOf(a) - minuteOf(b));
+  const nearest = (key: string, list: string[]) => [...list].sort((a, b) => apart(a, key) - apart(b, key))[0];
+  const limit = 1440 / after.length / 2;
+  return new Map(gone.flatMap((old): [string, string][] => {
+    const key = nearest(old, fresh);
+    return key !== undefined && nearest(key, gone) === old && apart(old, key) <= limit ? [[old, key]] : [];
+  }));
 }
 
 export function carryTodayDoses(before: MedicationItem, after: MedicationItem, todayIso: string, nowMs = Date.now()): MedicationItem {
@@ -33,7 +34,7 @@ export function carryTodayDoses(before: MedicationItem, after: MedicationItem, t
   // One dose a day: whatever was logged, also under an older time, is that dose.
   const entries = (log[todayIso] ?? []).map((e) => (oldKeys.length === 1 ? oldKeys[0] + (e.endsWith(UNCHARGED) ? UNCHARGED : '') : e));
   const skips = before.skippedDoseLog?.[todayIso] ?? [];
-  const renamed = renamedKeys(oldKeys, newKeys, new Set([...entries.map(doseKeyOf), ...skips]));
+  const renamed = renamedKeys(oldKeys, newKeys);
   const nameOf = (key: string) => renamed.get(key) ?? key;
   const today = entries.map((e) => nameOf(doseKeyOf(e)) + (e.endsWith(UNCHARGED) ? UNCHARGED : ''));
 

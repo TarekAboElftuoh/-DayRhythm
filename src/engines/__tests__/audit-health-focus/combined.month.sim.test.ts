@@ -40,7 +40,7 @@ describe('a month of everything at once', () => {
     ['spring clock change', '2026-04-10', {}],
     ['autumn clock change', '2026-10-15', { fastingDays: [1, 4] }],
     ['Ramadan', '2027-02-05', {}],
-    ['late nights', '2026-07-01', { bedtime24: '01:00' }],
+    ['evening shift', '2026-07-01', { workEnabled: true, workStart24: '16:00', workEnd24: '00:30', workDays: [0, 1, 2, 3, 4, 5, 6] }],
   ])('%s', (_name, startIso, profilePatch) => {
     const rnd = seeded(startIso.length + startIso.charCodeAt(6));
     let med = {

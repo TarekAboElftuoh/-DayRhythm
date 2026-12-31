@@ -18,7 +18,7 @@ import { getWindowsWebView } from '../services/nativeBridgeTypes';
 import { getPomodoroTickRemaining, setPomodoroTickState } from './pomodoroTickStore';
 import { collectTodayFocusBlocks } from '../engines/focus/focusBlocks';
 import { isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
-import { getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { getMinuteTick } from './stores/clockStore';
 import { remainingAtSanctuaryStart } from '../engines/focus/focusTransitions';
 import { pauseFocusPomodoro } from '../engines/focus/focusSession';
 import {
@@ -103,7 +103,7 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
     if (live <= 0) return; // Already over: the clock completes it.
     const nowMs = Date.now();
     const rem = remainingAtSanctuaryStart(cur, live, {
-      nowMs, nowMin: getNowMinutesInTimeZone(p.lifeProfile.currentTimeZone), dateKey: p.todayIso, prayers: p.prayers,
+      nowMs, nowMin: getMinuteTick(), dateKey: p.todayIso, prayers: p.prayers,
       prayerProfile: p.lifeProfile, bedtimeMin: p.dailyRhythmPlan.bedtimeMin, wakeMin: p.dailyRhythmPlan.dayStartMin,
     });
     const next = pauseFocusPomodoro(cur, rem, nowMs);

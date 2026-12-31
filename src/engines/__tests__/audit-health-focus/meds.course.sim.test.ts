@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { applyDose, applyRefill, toggleDay } from '../../../hooks/medications/doseMath';
 import { doseEntriesOn, isDoseTakenOn, medDoseKeys } from '../../rhythm/medDayContext';
 import { computeEarliestSafeDoseAtMs } from '../../rhythm/medicationSafety';
+import { resolveScheduledMedAnchorMinutes } from '../../rhythm/medAnchorEdge';
 import { computeMedicationDaysLeft } from '../../rhythm/medicationSchedule';
 import { addDaysIso } from '../../hydration/hydrationDays';
 import type { MedicationItem } from '../../../types/dayrhythm';
-import { seeded } from '../simulation/fixtures.test-helpers';
+import { dayOf, seeded } from '../simulation/fixtures.test-helpers';
 
 const START = '2026-04-10';
 /** Intervals as the form saves them: clock times on one day. */
@@ -66,7 +67,24 @@ describe('medication course simulation', () => {
         const wd = new Date(`${addDaysIso(START, d)}T00:00:00Z`).getUTCDay();
         if (!days || days.includes(wd)) stock -= times.length;
       }
-      expect(Math.abs(left - d), `${times.length} a day on ${days}`).toBeLessThanOrEqual(7);
+      if (days) expect(Math.abs(left - d), `${times.length} a day on ${days}`).toBeLessThanOrEqual(7);
+      else expect(Math.ceil(left)).toBe(d);
+    }
+  });
+
+  it('a dose before sleep keeps about a day between rings all year, at every sleep target', () => {
+    const start = Date.parse('2026-01-01T00:00:00Z') / 60_000;
+    for (const patch of [{ sleepTargetMinutes: 240 }, { sleepTargetMinutes: 270 }, { sleepTargetMinutes: 450 },
+      { workEnabled: true, workStart24: '16:00', workEnd24: '00:30', workDays: [0, 1, 3] }]) {
+      let last = -Infinity;
+      for (let d = 0; d < 365; d++) {
+        const { plan, prayers, profile } = dayOf(addDaysIso('2026-01-01', d), patch);
+        const minute = resolveScheduledMedAnchorMinutes({ ref: 'sleep', edge: 'before', offsetMin: 15 }, { prayers, plan, profile })!;
+        const at = start + d * 1440 + minute;
+        expect(at - last, `${JSON.stringify(patch)} day ${d}`).toBeGreaterThan(20 * 60);
+        if (d) expect(at - last, `${JSON.stringify(patch)} day ${d}`).toBeLessThan(30 * 60);
+        last = at;
+      }
     }
   });
 

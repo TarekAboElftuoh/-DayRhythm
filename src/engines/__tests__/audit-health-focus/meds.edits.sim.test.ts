@@ -56,7 +56,7 @@ describe('changing dose times', () => {
     [['08:00', '20:00'], ['20:00', '09:00'], '08:00', '09:00'],
     [['08:00', '20:00'], ['09:00', '21:00'], '08:00', '09:00'],
     [['08:00'], ['09:00', '21:00'], '08:00', '09:00'],
-    [['08:00', '14:00', '20:00'], ['08:00', '19:00'], '14:00', '19:00'],
+    [['08:00', '14:00', '20:00'], ['08:00', '19:00'], '20:00', '19:00'],
   ])('%j -> %j: the dose taken today does not ring again', (from, to, taken, moved) => {
     const m = take(med(from), TODAY, taken);
     const e = carryTodayDoses(m, retime(m, to), TODAY);
@@ -68,6 +68,17 @@ describe('changing dose times', () => {
     expect(isDoseTakenOn(mergeMedDoses(e, m, TODAY), TODAY, moved)).toBe(true);
     const back = applyDose(e, { dateIso: TODAY, todayIso: TODAY, doseKey: moved, action: 'undo' });
     expect(back.remainingDoses).toBe(60);
+  });
+
+  it.each([
+    [['08:00', '14:00'], ['14:00', '20:00'], '08:00', '20:00'],
+    [['08:00', '14:00', '20:00'], ['08:00', '19:00'], '14:00', '19:00'],
+    [['06:00', '12:00', '18:00'], ['12:00', '18:00', '23:00'], '06:00', '23:00'],
+  ])('%j -> %j: a dose still due tonight is never silenced', (from, to, taken, due) => {
+    const m = take(med(from), TODAY, taken);
+    const e = carryTodayDoses(m, retime(m, to), TODAY);
+    expect(isDoseTakenOn(e, TODAY, due)).toBe(false);
+    expect(isDayComplete(e, TODAY)).toBe(false);
   });
 
   it('adding a dose to a finished day asks only for the new one; an untouched schedule is returned as is', () => {

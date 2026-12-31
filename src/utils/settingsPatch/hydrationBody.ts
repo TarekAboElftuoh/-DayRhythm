@@ -42,6 +42,8 @@ export function applyHydrationBodySection(ctx: SettingsValidationCtx): void {
       ctx.errors.push('حجم الكوب يجب أن يكون رقماً بالملليلتر.');
     } else if (val < 100 || val > 1000) {
       ctx.errors.push('حجم الكوب يجب أن يكون بين 100 و1000 مل.');
+    } else if (wanted === undefined && (ctx.currentProfile.dailyWaterTargetMl || 0) > MAX_DAILY_CUPS * val) {
+      ctx.errors.push(`هدفك ${ctx.currentProfile.dailyWaterTargetMl} مل يحتاج أكثر من ${MAX_DAILY_CUPS} كوباً بحجم ${val} مل.`);
     } else {
       const ml = Math.round(val);
       ctx.profilePatch.cupSizeMl = ml;

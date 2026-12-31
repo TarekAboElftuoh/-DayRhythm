@@ -19,6 +19,8 @@ type Edge = MedDoseAnchor['edge'];
 
 const DAY_MIN = 1440;
 const STEP = 5;
+/** 23:55, the last dose minute of a day. */
+const LAST_DOSE_MIN = DAY_MIN - STEP;
 const BOTH: readonly Edge[] = ['before', 'after'];
 const lastGridBefore = (min: number) => (Math.ceil(min / STEP) - 1) * STEP;
 const firstSafeOffset = (buffer: number) => (Math.floor(buffer / STEP) + 1) * STEP;
@@ -42,7 +44,12 @@ export function resolveMedAnchorMinutes(anchor: MedDoseAnchor, ctx: MedAnchorCon
   if (!allowedMedAnchorEdges(ref).includes(edge) || !Number.isFinite(offsetMin)) return null;
   const { plan } = ctx;
   if (ref === 'wake') return toGrid(plan.dayStartMin + offsetMin);
-  if (ref === 'sleep') return toGrid(plan.bedtimeMin - offsetMin);
+  if (ref === 'sleep') {
+    // A bedtime after midnight belongs to this evening. Left on the clock it would ring at the start of the day, minutes
+    // after last night's 23:55 dose, on every night the bedtime crosses midnight.
+    const bed = plan.bedtimeMin < DAY_MIN / 2 ? plan.bedtimeMin + DAY_MIN : plan.bedtimeMin;
+    return Math.min(LAST_DOSE_MIN, Math.round((bed - offsetMin) / STEP) * STEP);
+  }
   return resolvePrayerAnchorMinutes(
     { ref, edge, offsetMin },
     { prayers: ctx.prayers, profile: ctx.profile, weekday: plan.weekday },
