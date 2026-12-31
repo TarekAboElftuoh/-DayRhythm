@@ -43,9 +43,9 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     habitLockMerge, setHabitLockMerge, upcomingLeadDays, setUpcomingLeadDays,
   } = d;
   const isMobile = useIsMobileViewport();
-  // Phones fade only: scaling a tall sheet while it lays out reads as a shake.
+  // Phones fade only (with the backdrop): scaling a tall sheet while it lays out reads as a shake.
   const motion = useModalMotion();
-  const panelMotion = isMobile ? motion.backdrop : motion.panel;
+  const panelMotion = isMobile ? {} : motion.panel;
   const isEditing = Boolean(editingHabitId);
   const saved = habitList.find((h) => h.id === editingHabitId);
   const emoji = useHabitEmoji(habitTitle, habitModalOpen, saved?.title);

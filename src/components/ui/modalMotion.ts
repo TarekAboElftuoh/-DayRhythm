@@ -15,24 +15,27 @@ const FADE_OUT = { opacity: 0, transition: MODAL_EXIT };
  */
 export const slide = (y: number, scale = 1) => `translateY(${y}px) scale(${scale})`;
 
-/** Backdrop + panel motion props. Reduced motion: opacity only, no scale/translate. */
+/**
+ * Backdrop + panel motion props. The panel sits inside the backdrop, whose fade already covers it: a second fade on the
+ * panel made it vanish before the scrim did, a dark hole on every close. Reduced motion: that fade only.
+ */
 export function useModalMotion() {
   const reduce = useReducedMotion();
   return {
     backdrop: { initial: { opacity: 0 }, animate: FADE_IN, exit: FADE_OUT },
     sheet: reduce
-      ? { initial: { opacity: 0 }, animate: FADE_IN, exit: FADE_OUT }
+      ? {}
       : {
-          initial: { opacity: 0, transform: slide(36) },
-          animate: { opacity: 1, transform: slide(0), transition: SCRUB_SPRING },
-          exit: { opacity: 0, transform: slide(20), transition: MODAL_EXIT },
+          initial: { transform: slide(36) },
+          animate: { transform: slide(0), transition: SCRUB_SPRING },
+          exit: { transform: slide(20), transition: MODAL_EXIT },
         },
     panel: reduce
-      ? { initial: { opacity: 0 }, animate: FADE_IN, exit: FADE_OUT }
+      ? {}
       : {
-          initial: { opacity: 0, transform: slide(8, 0.96) },
-          animate: { opacity: 1, transform: slide(0), transition: MODAL_ENTER },
-          exit: { opacity: 0, transform: slide(4, 0.98), transition: MODAL_EXIT },
+          initial: { transform: slide(8, 0.96) },
+          animate: { transform: slide(0), transition: MODAL_ENTER },
+          exit: { transform: slide(4, 0.98), transition: MODAL_EXIT },
         },
   };
 }

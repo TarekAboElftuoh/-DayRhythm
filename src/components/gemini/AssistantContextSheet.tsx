@@ -97,14 +97,14 @@ export const AssistantContextSheet: React.FC<AssistantContextSheetProps> = ({
     ? motion.sheet
     : isDesktop
       ? {
-          initial: { opacity: 0, transform: 'translateX(-24px)' },
-          animate: { opacity: 1, transform: 'translateX(0px)', transition: MODAL_ENTER },
-          exit: { opacity: 0, transform: 'translateX(-16px)', transition: MODAL_EXIT },
+          initial: { transform: 'translateX(-24px)' },
+          animate: { transform: 'translateX(0px)', transition: MODAL_ENTER },
+          exit: { transform: 'translateX(-16px)', transition: MODAL_EXIT },
         }
       : {
-          initial: { opacity: 0, transform: slide(28) },
-          animate: { opacity: 1, transform: slide(0), transition: MODAL_ENTER },
-          exit: { opacity: 0, transform: slide(18), transition: MODAL_EXIT },
+          initial: { transform: slide(28) },
+          animate: { transform: slide(0), transition: MODAL_ENTER },
+          exit: { transform: slide(18), transition: MODAL_EXIT },
         };
 
   return createPortal(
