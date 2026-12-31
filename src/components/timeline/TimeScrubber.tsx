@@ -17,6 +17,8 @@ const LABEL_PX = 62; // an hour label with its gap
 const SCRUB_SPRING = { type: 'spring' as const, stiffness: 420, damping: 42, mass: 0.8 };
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
+/** Ruler offset, from the centre needle, that puts a minute under it. */
+const toX = (min: number) => -min * PX_PER_MIN;
 const snapStart = (m: number) => Math.max(0, Math.min(MAX_START, Math.round(m / STEP) * STEP));
 
 export interface Span {
@@ -53,9 +55,10 @@ export const TimeScrubber = React.memo(function TimeScrubber({
   onScrubbing?: (scrubbing: boolean) => void;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const vwRef = useRef(320);
   const [vw, setVw] = useState(320);
-  const x = useMotionValue(0);
+  // Measured from the centre, so the ruler is on its time from the first frame at any width.
+  // Starting elsewhere and springing there threw it up to 4,000px past on every open.
+  const x = useMotionValue(toX(startMin));
   const dragControls = useDragControls();
   const draggingRef = useRef(false);
   const liveRef = useRef(startMin);
@@ -63,9 +66,7 @@ export const TimeScrubber = React.memo(function TimeScrubber({
   const onScrubbingRef = useRef(onScrubbing);
   const wheelAccRef = useRef(0);
 
-  // Minute m sits at screen x = vw/2 - m * PX_PER_MIN.
-  const toX = (min: number) => vwRef.current / 2 - min * PX_PER_MIN;
-  const minuteAtCentre = () => snapStart((vwRef.current / 2 - x.get()) / PX_PER_MIN);
+  const minuteAtCentre = () => snapStart(-x.get() / PX_PER_MIN);
 
   useEffect(() => {
     liveRef.current = startMin;
@@ -84,21 +85,19 @@ export const TimeScrubber = React.memo(function TimeScrubber({
     const el = viewportRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      vwRef.current = entry.contentRect.width;
-      setVw(entry.contentRect.width);
+      if (entry) setVw(entry.contentRect.width);
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  // Follow external changes (suggestion, reopen) without fighting an active drag.
+  // Follow external changes (a suggestion) without fighting an active drag.
   useEffect(() => {
     if (draggingRef.current) return;
     const ctrl = animate(x, toX(startMin), SCRUB_SPRING);
     return () => ctrl.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startMin, vw]);
+  }, [startMin]);
 
   // Dedupe by value: a tick fires only when the snapped minute actually changes.
   const commit = (next: number) => {
@@ -169,7 +168,7 @@ export const TimeScrubber = React.memo(function TimeScrubber({
           animate(x, toX(snapped), SCRUB_SPRING);
           commit(snapped);
         }}
-        className="absolute inset-y-0 left-0 h-full touch-pan-y"
+        className="absolute inset-y-0 left-1/2 h-full touch-pan-y"
       >
         {locked.map((sp, i) => (
           <div

@@ -1,5 +1,5 @@
 /** Draft state for BlockEditorSheet: start/duration, back-press close, conflict check and ripple preview. */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { DailyRhythmPlan, DynamicHabit, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { formatMinutes24h } from '../../engines/prayerEngine';
 import { checkSmartScheduleConflict, type DayTimelineModel, type DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
@@ -76,11 +76,15 @@ export function useBlockEditorDraft(p: {
 
   useBackPressHandler(item !== null, () => { if (!isSaving) onClose(); }, 'sheet');
 
-  useEffect(() => {
-    if (!item) return;
-    const draft = initialDraft(item);
-    setStartMin(draft.startMin); setDurationMin(draft.durationMin);
-  }, [item]);
+  // Set while rendering, not after paint: the sheet's first frame must already show this item's time.
+  const [draftedItem, setDraftedItem] = useState<DayTimelinePlacedItem | null>(null);
+  if (item !== draftedItem) {
+    setDraftedItem(item);
+    if (item) {
+      const draft = initialDraft(item);
+      setStartMin(draft.startMin); setDurationMin(draft.durationMin);
+    }
+  }
 
   // Read live habit state from model so in-place toggles (like lockMerge) reflect immediately while the sheet stays open.
   const liveHabit = useMemo(
