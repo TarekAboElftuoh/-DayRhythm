@@ -17,10 +17,12 @@ export function sanitizeMedicationProposal(raw: unknown): MedicationActionPropos
   const anchorMap = Array.isArray(anchors)
     ? Object.fromEntries(entries.flatMap((entry) => (
       entry && typeof entry === 'object' && 'time24' in entry && typeof entry.time24 === 'string'
-        ? [[entry.time24, entry]]
+        ? [[padClock(entry.time24), entry]]
         : []
     )))
-    : anchors;
+    : anchors && typeof anchors === 'object'
+      ? Object.fromEntries(Object.entries(anchors).map(([time, entry]) => [padClock(time), entry]))
+      : anchors;
   const times = 'times24' in raw && Array.isArray(raw.times24)
     ? raw.times24.filter((time): time is string => typeof time === 'string').map(padClock).filter(Boolean).slice(0, 6)
     : [];

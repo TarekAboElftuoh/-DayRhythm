@@ -34,7 +34,7 @@ export function resolveCalendarActionTargets(
   const norm = (s: string | undefined) => (s || '').replace(/\s+/g, ' ').trim();
   return actions.map((act) => {
     // The writer would clamp "25:00" or turn "noon" into 09:00: refuse the whole card instead.
-    if (act.startTime24 && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(act.startTime24)) {
+    if (act.operation !== 'delete' && act.startTime24 && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(act.startTime24)) {
       throw new Error(`وقت غير صالح «${act.startTime24}» — حدّد الساعة والدقيقة`);
     }
     if (act.operation !== 'delete' && act.operation !== 'update' && act.operation !== 'shift') {

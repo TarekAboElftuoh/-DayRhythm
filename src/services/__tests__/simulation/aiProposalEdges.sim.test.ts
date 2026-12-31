@@ -94,3 +94,18 @@ describe('AI tasks, memory, creative and calendar edges', () => {
     expect(() => resolveCalendarActionTargets([{ operation: 'create', title: 'x', startTime24 } as never], [])).toThrow();
   });
 });
+
+describe('AI dose anchors and deletes', () => {
+  it.each([
+    ['list', [{ time24: '9:00', ref: 'wake', edge: 'after', offsetMin: 15 }]],
+    ['map', { '9:00': { ref: 'wake', edge: 'after', offsetMin: 15 } }],
+  ])('a one-digit hour keeps its anchor (%s)', async (_shape, doseAnchors) => {
+    const { meds } = await runMeds([{ operation: 'update', name: 'Med', times24: ['9:00'], doseAnchors }]);
+    expect(meds[0].doseAnchors).toEqual({ '09:00': { ref: 'wake', edge: 'after', offsetMin: 15 } });
+  });
+
+  it('a delete is not refused for a time it never uses', () => {
+    const events = [{ id: 'e1', summary: 'x', start: '2026-12-31T10:00:00' }] as never[];
+    expect(() => resolveCalendarActionTargets([{ operation: 'delete', title: 'x', eventId: 'e1', startTime24: 'noon' } as never], events)).not.toThrow();
+  });
+});
