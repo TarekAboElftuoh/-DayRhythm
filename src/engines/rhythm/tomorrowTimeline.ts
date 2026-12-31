@@ -3,12 +3,11 @@ import type {
   LifeProfile, MedicationItem, PrayerTimeItem, SunlightSettings, TravelState,
 } from '../../types/dayrhythm';
 import type { SpecialFastDecisions } from '../../utils/specialFastDecisions';
-import { calendarHardBlocks, calendarTailBlocks } from '../sunlight/calendarHardBlocks';
 import { buildSunlightTimelineBlocks } from '../sunlight/sunlightTimelineBlocks';
 import { FRIDAY_WEEKDAY, weekdayOfIso } from '../prayer/prayerWindows';
 import { filterTravelPausedHabits, isTravelActiveOn } from '../schedule/travelPause';
 import { calendarEventsToBlocks } from './calendarEventBlocks';
-import { addDaysToIso, buildDayContext } from './dayContext';
+import { buildDayContext, eventBusyAround } from './dayContext';
 import { isMedActiveOn } from './medDayContext';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
 import { gridTasks, selectTimedDayTasksOn, selectUntimedDayTasksOn, type DayTaskLike } from './dayTaskTimeline';
@@ -52,14 +51,7 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
     specialFastDecisions: input.specialFastDecisions,
     sunSettings: input.sunSettings,
     travelState: input.travelState,
-    eventBusy: [
-      ...calendarHardBlocks(calendarEvents, tomorrowIso, timeZone),
-      ...calendarTailBlocks(calendarEvents, tomorrowIso, timeZone),
-    ],
-    yesterdayEventBusy: [
-      ...calendarHardBlocks(calendarEvents, addDaysToIso(tomorrowIso, -1), timeZone),
-      ...calendarTailBlocks(calendarEvents, addDaysToIso(tomorrowIso, -1), timeZone),
-    ],
+    ...eventBusyAround(calendarEvents, tomorrowIso, timeZone),
   });
   const away = isTravelActiveOn(input.travelState, tomorrowIso) ? input.travelState : undefined;
 

@@ -7,7 +7,7 @@ import { pendingMedDoses } from './snapshotMeds';
 const hhmm = (min: number) =>
   `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.round(min) % 60).padStart(2, '0')}`;
 
-const tzOf = (c: SnapshotContext) => c.payload.settingsSnapshot?.lifeProfile?.currentTimeZone || DEFAULT_TZ;
+const tzOf = (c: SnapshotContext) => c.payload.localReadState?.day?.timeZone || c.payload.settingsSnapshot?.lifeProfile?.currentTimeZone || DEFAULT_TZ;
 
 function localParts(date: Date, tz: string): { hm: string; weekday: number } {
   const f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short' });
@@ -24,6 +24,8 @@ function hmToMin(hm: string): number {
 registerSnapshotSlice('time', (c) => ({ date: c.todayIso, now: localParts(c.now, tzOf(c)).hm, tz: tzOf(c) }), 0);
 
 registerSnapshotSlice('location', (c) => {
+  const away = c.payload.settingsSnapshot?.travelState?.active ? c.payload.localReadState?.day?.location.nameAr : undefined;
+  if (away) return { city: away };
   const lp = c.payload.settingsSnapshot?.lifeProfile;
   // Prayer times are already computed, so the model never needs coordinates.
   return lp?.currentCityName ? { city: lp.currentCityName } : undefined;
@@ -34,12 +36,15 @@ registerSnapshotSlice('prayers', (c) => {
   if (!lp) return undefined;
   const loc = { id: 'active', nameAr: lp.currentCityName, nameEn: lp.currentCityName, lat: lp.currentLat, lng: lp.currentLng, tzOffsetHours: 2, timeZone: tzOf(c) };
   const nowMin = hmToMin(localParts(c.now, tzOf(c)).hm);
-  const list = calculateEgyptianPrayerTimes(loc, c.now, lp.adhanLeadMinutes);
+  const list = c.payload.localReadState?.day?.prayers ?? calculateEgyptianPrayerTimes(loc, c.now, lp.adhanLeadMinutes);
   const next = list.find((p) => p.id !== 'sunrise' && p.adhanMinutes > nowMin);
   return { adhan: Object.fromEntries(list.map((p) => [p.id, hhmm(p.adhanMinutes)])), next: next?.id };
 }, 2);
 
 registerSnapshotSlice('fasting', (c) => {
+  // The plan knows Ramadan, today's override and Arafah/Ashura; the weekday list does not.
+  const plan = c.payload.localReadState?.day?.plan;
+  if (plan) return { today: plan.isFastingToday, tomorrow: plan.isFastingTomorrow };
   const days = c.payload.settingsSnapshot?.lifeProfile?.fastingDays;
   if (!Array.isArray(days)) return undefined;
   const wd = localParts(c.now, tzOf(c)).weekday;

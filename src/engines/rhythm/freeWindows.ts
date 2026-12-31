@@ -17,6 +17,7 @@ import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { isSystemBlockId } from './timelineTypes';
 import { parseTime24Minutes } from './parseTime24';
+import { absoluteBedtime } from './sleepHabitWindow';
 import { workSpansFor } from './workSpans';
 
 export { parseTime24Minutes };
@@ -66,7 +67,8 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
   const minGap = Math.max(1, Math.round(input.minGapMinutes ?? 20));
 
   const dayStart = clamp(dayDawnMin(plan), 0, 1439);
-  const dayEnd = plan.bedtimeMin > dayStart ? clamp(plan.bedtimeMin, 0, 1440) : 1440;
+  // A bedtime after midnight ends this day at 24:00, even when its clock time is later than today's wake.
+  const dayEnd = clamp(absoluteBedtime(plan), 0, 1440);
   if (dayEnd <= dayStart + minGap) return [];
 
   const busy: Array<[number, number]> = [];

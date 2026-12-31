@@ -1,4 +1,4 @@
-import { visibleRecoveryRest } from './timelineMagnets';
+import { reserveRange, visibleRecoveryRest } from './timelineMagnets';
 import { clampHabitDuration } from './habitLimits';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import type { FreeWindow, ScheduleBlock } from '../../types/dayrhythm';
@@ -6,17 +6,28 @@ import { filterOutLegacyMedicationEvents } from './medicationCalendarFilter';
 import { computeFreeWindows } from './freeWindows';
 import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIntervals';
 import { isFastingWakeDuplicate } from './dawnGuard';
+import { absoluteBedtime, dayWindDown } from './sleepHabitWindow';
 import { habitHardIntervals } from './anchorMatrix';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
-import { findNearestFreeSlot } from './timelineHelpers';
+import { findNearestFreeSlot } from './nearestFreeSlot';
 import { placeDayTasks, POINT_TASK_SPAN_MIN } from './dayTaskPlacement';
 import { placeTimelineHabits } from './timelineHabits';
 import { flexibleAddedToday, trimWindowsBefore } from './habitAddedToday';
 import { classifyScientificTaskEnergy, isSystemBlockId, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
+import { DRAWN_EVENT_MIN } from './eventOnDate';
 import { getEventOverlap } from './eventOverlapPrefs';
 
 const MIN_DURATION_MIN = 5;
+/** A 🕌 calendar event this close to an adhan or its alert is a copy of that prayer (same rule as "القادم"). */
+const PRAYER_COPY_MIN = 25;
+
+const eventKey = (id: string | undefined, calendarId?: string) => `${calendarId ?? 'primary'}|${id}`;
+
+/** The user's own mosque event (a lesson, a visit), not a calendar copy of a prayer. */
+const isStandaloneMosqueEvent = (blk: ScheduleBlock, prayers: BuildDayTimelineInput['prayers']): boolean =>
+  blk.source === 'google_calendar' && !prayers.some((p) => p.isObligatory &&
+    Math.min(Math.abs(blk.startMin - p.adhanMinutes), Math.abs(blk.startMin - p.alarmMinutes)) <= PRAYER_COPY_MIN);
 
 export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimelineModel {
   const {
@@ -36,22 +47,21 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   lockedBlocks.push(...buildSystemBackgroundBlocks(prayers, plan, blocks, medications, weekday, lockedBlocks, { dateIso: todayIso, profile }));
   lockedBlocks.sort((a, b) => a.startMin - b.startMin);
 
-  const bedtime = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
-  const windDownStartMin =
-    plan.seasonalSleep?.windDownStartMin ?? Math.max(plan.wakeMin, bedtime - 55);
+  const windDownStartMin = dayWindDown(plan);
 
   const placedBlocks: DayTimelinePlacedItem[] = [];
   const unplacedBlocks: DayTimelineUnplacedItem[] = [];
   const validFixedBlocks: ScheduleBlock[] = [];
   const deepWorkRanges: Array<[number, number]> = [];
+  const blockEventKeys = new Set(blocks.filter((b) => b.googleEventId).map((b) => eventKey(b.googleEventId, b.googleCalendarId)));
 
   // 1. Evaluate movable ScheduleBlocks, retaining a running event that overlaps a prayer guard.
   for (const blk of blocks) {
-    if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || blk.isAnchor) continue;
+    if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || (blk.isAnchor && !isStandaloneMosqueEvent(blk, prayers))) continue;
     if (isFastingWakeDuplicate(blk, plan)) continue;
     // System items are non-blocking: they never collide, never split free windows, never get unplaced.
     const isSystem = isSystemBlockId(blk.id);
-    const dur = isSystem ? Math.max(0, Math.round(blk.durationMin ?? 30)) : Math.max(MIN_DURATION_MIN, Math.round(blk.durationMin || 30));
+    const dur = isSystem ? Math.max(0, Math.round(blk.durationMin ?? 30)) : Math.max(MIN_DURATION_MIN, Math.round(blk.durationMin || DRAWN_EVENT_MIN));
     // Completed items never go back to "تحتاج توظيف"; they stay in المنتهي.
     const endMin = blk.startMin + dur;
     const collision = isSystem ? null : findLockedCollision(blk.startMin, endMin, collisionIntervals);
@@ -75,7 +85,8 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
       });
       continue;
     }
-    if (!isSystem) validFixedBlocks.push(blk);
+    // Free time sees the length drawn on the grid.
+    if (!isSystem) validFixedBlocks.push({ ...blk, durationMin: dur });
     const energy = classifyScientificTaskEnergy(blk.categoryAr);
     if (energy === 'deep_focus') {
       deepWorkRanges.push([blk.startMin, endMin]);
@@ -108,11 +119,13 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
     plan,
     profile,
     occupiedBlocks: validFixedBlocks,
-    calendarEvents: filterOutLegacyMedicationEvents(calendarEvents),
+    // An event already given as a block counts where the block is now: moved, or waiting in the tray.
+    calendarEvents: filterOutLegacyMedicationEvents(calendarEvents).filter((ev) => !blockEventKeys.has(eventKey(ev.id, ev.calendarId))),
     todayIso,
     timeZone,
-    // A shorter habit must still see the short gaps it fits in.
-    minGapMinutes: habits.reduce((min, h) => (h.status === 'active' && !h.reminderOnly ? Math.min(min, clampHabitDuration(h.durationMin || 30)) : min), 15),
+    // A shorter habit or task must still see the short gaps it fits in.
+    minGapMinutes: Math.min(15, ...habits.filter((h) => h.status === 'active' && !h.reminderOnly).map((h) => clampHabitDuration(h.durationMin || 30)),
+      ...[...(input.dayTasks ?? []), ...(input.untimedDayTasks ?? [])].map((t) => Math.max(POINT_TASK_SPAN_MIN, t.durationMin ?? 0))),
   });
   const remaining: FreeWindow[] = freeWindows.map((w) => ({ ...w }));
 
@@ -150,8 +163,14 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   const roundUpTo5 = (m: number) => Math.ceil(m / 5) * 5;
   const earliestMin = roundUpTo5(Math.max(nowMin ?? plan.dayStartMin, plan.dayStartMin));
   const suggestionPool: FreeWindow[] = remaining.map((w) => ({ ...w }));
+  // Creative cards yield to habits, but nothing new is suggested under one that is showing.
+  for (const p of placedBlocks) if (p.scheduleBlock?.source === 'creative') reserveRange(suggestionPool, p.startMin, p.endMin, prayers, plan);
   for (const item of unplacedBlocks) {
     const itemEnergy = classifyScientificTaskEnergy(item.title);
+    // Placed, a deep-focus habit keeps 15 min clear on both sides: do not suggest one that would push a flexible habit out.
+    const buffered = item.habit && itemEnergy === 'deep_focus';
+    const pool = buffered ? suggestionPool.map((w) => ({ ...w })) : suggestionPool;
+    if (buffered) for (const p of placedBlocks) if (p.kind === 'habit' && !p.completed) reserveRange(pool, p.startMin - 15, p.endMin + 15, prayers, plan);
     item.suggestedSlot = findNearestFreeSlot({
       // A point task (0 min) searches for its grid span; its stored length stays untouched.
       durationMin: item.habit?.reminderOnly ? 1 : item.dayTaskId ? Math.max(POINT_TASK_SPAN_MIN, item.durationMin) : item.durationMin,
@@ -159,13 +178,14 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
       earliestMin,
       latestEndMin:
         itemEnergy === 'deep_focus' ? windDownStartMin
-          : itemEnergy === 'exercise' ? Math.max(plan.wakeMin, bedtime - 120)
+          : itemEnergy === 'exercise' ? Math.max(plan.wakeMin, absoluteBedtime(plan) - 120)
           : undefined,
-      remainingWindows: suggestionPool,
+      remainingWindows: pool,
       prayers,
       plan,
-      claim: !item.habit?.reminderOnly,
+      claim: !item.habit?.reminderOnly && !buffered,
     });
+    if (buffered && item.suggestedSlot) reserveRange(suggestionPool, item.suggestedSlot.startMin, item.suggestedSlot.endMin, prayers, plan);
   }
 
   placedBlocks.sort((a, b) => a.startMin - b.startMin);

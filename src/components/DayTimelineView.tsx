@@ -90,13 +90,13 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
 
   const handleCommitBlockChange = useCallback(async (
     item: DayTimelinePlacedItem,
-    next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent'; anchorOverride?: DayTimelinePlacedItem['anchor'] }
+    next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent'; anchorOverride?: DayTimelinePlacedItem['anchor']; restore?: true }
   ) => {
     const { startMin, durationMin, mode } = exactSlot(item, next);
     // A new start drops any snooze still aimed at the old one (drag, sheet save, nudge, ripple, undo).
     if (startMin !== item.startMin) cancelSnoozeTimersForTarget({ blockId: item.scheduleBlockId ?? item.id, dayTaskId: item.dayTaskId });
     if (item.kind === 'habit' && item.habit && onCommitHabitMove) {
-      await onCommitHabitMove(item.habit, next.scope, { startMin, durationMin, mode, suggestedAnchor: next.anchorOverride ?? mapMinutesToHabitAnchor(startMin, prayers, plan) });
+      await onCommitHabitMove(item.habit, next.scope, { startMin, durationMin, mode, ...(next.restore && { restore: next.restore }), suggestedAnchor: next.anchorOverride ?? mapMinutesToHabitAnchor(startMin, prayers, plan) });
     } else if ((item.kind === 'task' || item.kind === 'event') && onCommitItemMove) {
       await onCommitItemMove(
         { kind: item.kind, title: item.title, durationMin, scheduleBlock: item.scheduleBlock, dayTaskId: item.dayTaskId },
@@ -121,11 +121,11 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
     rippleToast.clear();
     if (entry.type === 'drop') { await onMoveToUnplaced?.(entry.item); return; }
     if (entry.type === 'unplace') {
-      await handleCommitBlockChange(entry.item, { startMin: entry.prevStartMin, durationMin: entry.prevDurationMin, scope: 'today', anchorOverride: entry.prevAnchor });
+      await handleCommitBlockChange(entry.item, { startMin: entry.prevStartMin, durationMin: entry.prevDurationMin, scope: 'today', anchorOverride: entry.prevAnchor, restore: true });
       return;
     }
     entry.undoTasks?.();
-    await Promise.all(entry.changes.map((c) => handleCommitBlockChange(c.item, { startMin: c.prevStartMin, durationMin: c.prevDurationMin, scope: 'today', anchorOverride: c.prevAnchor })));
+    await Promise.all(entry.changes.map((c) => handleCommitBlockChange(c.item, { startMin: c.prevStartMin, durationMin: c.prevDurationMin, scope: 'today', anchorOverride: c.prevAnchor, restore: true })));
   }, [rippleToast.clear, handleCommitBlockChange, onMoveToUnplaced]);
 
   const { gridHandleRef, placeableItems, externalDrag, trayProps, startExternalDrag } = useUnplacedTrayLayer({

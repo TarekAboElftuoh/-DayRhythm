@@ -63,7 +63,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const editTask = sheet?.mode === 'edit' ? (d.dayTasks.tasks.find((t) => t.id === sheet.id) ?? null) : null;
   const sheetOpen = sheet !== null && (sheet.mode === 'add' || Boolean(editTask));
   const mountTaskSheet = useDeferredSheet(loadTaskSheet, sheetOpen);
-  const dates = useQuickDates(d.activeTimeZone, d.todayCairoIso);
+  const dates = useQuickDates(d.todayCairoIso);
   const taskPrayerCtx = useMemo(
     () => ({ prayers: d.prayers, profile: d.lifeProfile, weekday: weekdayOfIso(d.todayCairoIso) }),
     [d.prayers, d.lifeProfile, d.todayCairoIso],

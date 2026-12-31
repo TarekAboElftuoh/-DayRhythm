@@ -9,6 +9,7 @@ import { weekdayOfIso } from '../prayer/prayerWindows';
 import { isTravelActiveOn } from '../schedule/travelPause';
 import { computeDailySunlightSessions } from '../sunlightEngine';
 import { localNoon } from '../prayer/localNoon';
+import { calendarHardBlocks, calendarTailBlocks, type TimedEvent } from '../sunlight/calendarHardBlocks';
 import { buildSunlightHardBlocks, recoverySleepBlocks } from '../sunlight/hardBlockShift';
 import { gateSunSessions } from './anchorMatrix';
 import { computeDailyRhythmPlan } from './dailyPlan';
@@ -28,10 +29,21 @@ export interface DayContextInput {
   eventBusy?: Array<[number, number]>;
   /** The same for the day before: a late evening moves this morning's recovery sleep. */
   yesterdayEventBusy?: Array<[number, number]>;
+  /** The day after: an event past midnight moves this evening's bedtime. */
+  tomorrowEventBusy?: Array<[number, number]>;
 }
 
 export const addDaysToIso = (iso: string, days: number): string =>
   new Date(Date.parse(`${iso}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** The calendar inputs of `buildDayContext`: fixed events of the date and of the days on both sides. */
+export function eventBusyAround(events: TimedEvent[], iso: string, timeZone: string) {
+  const on = (days: number): Array<[number, number]> => {
+    const date = addDaysToIso(iso, days);
+    return [...calendarHardBlocks(events, date, timeZone), ...calendarTailBlocks(events, date, timeZone)];
+  };
+  return { eventBusy: on(0), yesterdayEventBusy: on(-1), tomorrowEventBusy: on(1) };
+}
 
 /** The user's own city, as the screens use it when not travelling. */
 export const profileLocationOf = (profile: LifeProfile): GeoLocation => ({
@@ -80,6 +92,7 @@ export function buildDayContext(input: DayContextInput) {
     tomorrowPrayers: prayersOn(1),
     extraBusy: eventBusy,
     yesterdayExtraBusy: input.yesterdayEventBusy,
+    tomorrowExtraBusy: input.tomorrowEventBusy,
     sunGate: paused.has('sunlight') ? undefined : sunGateFrom(input.sunSettings),
   });
 

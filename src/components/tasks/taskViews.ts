@@ -1,6 +1,7 @@
 import type { DayTask, TaskPriority } from '../../types/rhythm/dayTask';
 import { isExpiredCompleted } from '../dashboard/dayTaskPurge';
 import { addDaysIso } from '../dashboard/dayTaskRecurrence';
+import { getActiveTimeZone, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { ARCHIVE_LIST } from '../rituals/ritualWindow';
 
 /** Pure task view selectors, sorters, tab cue logic, and Arabic timestamp formatting. */
@@ -21,17 +22,9 @@ const AR_MONTHS = [
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
 ] as const;
 
-function localIsoOfMs(ms: number): string {
-  const d = new Date(ms);
-  const y = String(d.getFullYear()).padStart(4, '0');
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
 function isCompletedToday(t: DayTask, todayIso: string): boolean {
   if (!t.completed) return false;
-  return t.completedAt !== undefined ? localIsoOfMs(t.completedAt) === todayIso : t.scheduledDate === todayIso;
+  return t.completedAt !== undefined ? getDateIsoInTimeZone(getActiveTimeZone(), new Date(t.completedAt)) === todayIso : t.scheduledDate === todayIso;
 }
 
 /** Returns `createdAt` if positive, else decodes `t_<base36>` timestamp if after 2020-01-01, else null. */

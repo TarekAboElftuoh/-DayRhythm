@@ -35,10 +35,11 @@ export function buildProtectedAndFreeWindowsBlock(payload: ChatRequestPayload, t
       tzOffsetHours: 2,
       timeZone: tz,
     };
-    const prayersToday = calculateEgyptianPrayerTimes(location, new Date(), lp.adhanLeadMinutes);
+    const shownDay = payload.localReadState?.day;
+    const prayersToday = shownDay?.prayers ?? calculateEgyptianPrayerTimes(location, new Date(), lp.adhanLeadMinutes);
     const wdParsed = new Date(`${todayCairo}T12:00:00Z`).getUTCDay();
     const todayWeekday = Number.isNaN(wdParsed) ? new Date().getDay() : wdParsed;
-    const planToday = computeDailyRhythmPlan(lp, prayersToday, {
+    const planToday = shownDay?.plan ?? computeDailyRhythmPlan(lp, prayersToday, {
       ...sleepContextFor({
         location, todayIso: todayCairo, timeZone: tz, adhanLeadMinutes: lp.adhanLeadMinutes,
         calendarEvents: payload.calendarEvents, travelState: payload.settingsSnapshot.travelState,

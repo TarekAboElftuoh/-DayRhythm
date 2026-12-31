@@ -1,7 +1,7 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { wrap1440 } from '../../engines/rhythm/constants';
-import { daytimeCoreOf } from '../../engines/rhythm/sleepHabitWindow';
+import { bedtimesFrom, daytimeCoreOf } from '../../engines/rhythm/sleepHabitWindow';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { quietSoundRule } from '../alertAudioPolicy';
 import { SUHOOR_EMOJI, SUHOOR_TITLE_AR } from '../exactAlarms/alarmLabels';
@@ -38,19 +38,20 @@ function fireNightAlert(p: UseRemindersEffectParams, ctx: ReminderCheckCtx, a: N
   if (fired !== false) p.firedReminderKeysRef.current.add(key);
 }
 
-/** Bedtime reminder at the scheduled night-sleep start. */
+/** Bedtime reminder at the night-sleep start: last night's when it falls after midnight, and tonight's. */
 export function checkSleepReminder(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
-  if (p.dailyRhythmPlan.nightDurationMin === 0) return; // a skipped night has no bedtime
-  const min = ((p.dailyRhythmPlan.bedtimeMin % 1440) + 1440) % 1440;
-  fireNightAlert(p, ctx, {
-    id: 'sleep',
-    category: 'sleep_suhoor',
-    min,
-    emoji: '😴',
-    title: 'حان وقت النوم',
-    source: 'منبه النوم',
-    description: `موعد النوم الليلي (${formatMinutes12h(min, 'ar')})`,
-  });
+  for (const min of bedtimesFrom(p.dailyRhythmPlan)) {
+    if (min >= 1440) continue;
+    fireNightAlert(p, ctx, {
+      id: 'sleep',
+      category: 'sleep_suhoor',
+      min,
+      emoji: '😴',
+      title: 'حان وقت النوم',
+      source: 'منبه النوم',
+      description: `موعد النوم الليلي (${formatMinutes12h(min, 'ar')})`,
+    });
+  }
 }
 
 /** Post-Dhuhr nap wake-up (same occurrence as the native sleep_nap_wake alarm). */

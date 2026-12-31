@@ -127,6 +127,8 @@ export function resolveTargetDaySchedule(params: ResolveTargetDayScheduleParams)
     ...params.future,
     tomorrowIso: params.targetDateIso,
     location,
+    // The day after a trip is lived on the home clock.
+    timeZone: location.timeZone || params.future.timeZone,
   });
   return {
     prayers: built.prayers,
@@ -150,7 +152,7 @@ export function evaluateEventSlotConflict(params: ResolveTargetDayScheduleParams
   const occupiedBlocks = buildOccupiedScheduleBlocks(day.placedBlocks, { allowOverlap: params.allowOverlap });
   const conflict = checkSmartScheduleConflict({
     time24: params.time24,
-    durationMinutes: Math.max(0, Math.min(480, Math.round(params.durationMinutes))),
+    durationMinutes: Math.max(0, Math.min(1440, Math.round(params.durationMinutes))),
     dateIso: params.targetDateIso,
     prayers: day.prayers,
     plan: day.plan,

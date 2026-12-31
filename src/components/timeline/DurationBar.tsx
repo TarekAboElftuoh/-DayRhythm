@@ -36,7 +36,7 @@ export const DurationBar = React.memo(function DurationBar({
   };
 
   // sqrt keeps short durations visibly filled while the full 8h still reaches the end.
-  const fillRatio = Math.sqrt(value / DUR_MAX);
+  const fillRatio = Math.min(1, Math.sqrt(value / DUR_MAX));
 
   return (
     <div
@@ -45,7 +45,7 @@ export const DurationBar = React.memo(function DurationBar({
       tabIndex={0}
       aria-label="المدة"
       aria-valuemin={DUR_MIN}
-      aria-valuemax={DUR_MAX}
+      aria-valuemax={Math.max(DUR_MAX, value)}
       aria-valuenow={value}
       aria-valuetext={formatDurationAr(value)}
       onPointerDown={(e) => {

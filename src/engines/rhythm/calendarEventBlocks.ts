@@ -31,7 +31,9 @@ export function calendarEventsToBlocks(
       if (isTail) {
         durationMin = endInfo!.minutesSinceMidnight;
       } else if (!startInfo.isAllDay && endInfo && endInfo.dateIso === startInfo.dateIso) {
-        const diff = endInfo.minutesSinceMidnight - startInfo.minutesSinceMidnight;
+        const wall = endInfo.minutesSinceMidnight - startInfo.minutesSinceMidnight;
+        // Across the repeated autumn hour the clock runs backwards: use the real length.
+        const diff = wall > 0 ? wall : Math.round((Date.parse(ev.end!) - Date.parse(ev.start)) / 60_000);
         durationMin = diff <= 1 ? 0 : diff;
       } else if (!startInfo.isAllDay && ev.start && ev.end) {
         const diff = Math.round((new Date(ev.end).getTime() - new Date(ev.start).getTime()) / 60_000);

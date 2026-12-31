@@ -51,7 +51,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   const { fullModel, model: rawModel, prayers, plan } = useMemo(() => {
     const location = resolveProfileLocationOn(travelState, lifeProfile, tomorrowCairoIso);
     const built = buildTomorrowTimeline({
-      tomorrowIso: tomorrowCairoIso, location, timeZone: activeTimeZone, profile: lifeProfile, habits, medications,
+      tomorrowIso: tomorrowCairoIso, location, timeZone: location.timeZone || activeTimeZone, profile: lifeProfile, habits, medications,
       calendarEvents, dayTasks: dayTasks.tasks, rolloverMode: dayTasks.rolloverMode, specialFastDecisions: decisions, sunSettings: sunlightSettings, travelState,
       localMoves: { starts: autoPlacedBlockStarts, durations: autoPlacedBlockDurations, details: localEventDetails, unplaced: unplacedLocalBlockIds },
     });

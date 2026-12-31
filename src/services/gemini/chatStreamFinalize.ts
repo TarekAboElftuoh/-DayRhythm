@@ -40,12 +40,14 @@ export function finalizeChatStreamResult(params: {
 
   let pendingProposal = rawProposal;
   let guardRefusalNote: string | null = null;
+  const shownDay = payload.localReadState?.day;
 
   if (rawProposal && payload.settingsSnapshot?.lifeProfile) {
     const guardResult = validateGeminiScheduleProposal(rawProposal, {
       lifeProfile: payload.settingsSnapshot.lifeProfile,
       freeWindows: payload.freeWindows ?? payload.settingsSnapshot.freeWindows,
-      calendarEvents: payload.calendarEvents,
+      calendarEvents: payload.localReadState?.calendarEvents ?? payload.calendarEvents,
+      ...(shownDay && { plan: shownDay.plan, prayers: shownDay.prayers, todayIso: shownDay.dateIso, timeZone: shownDay.timeZone }),
       travelState: payload.settingsSnapshot.travelState,
     });
     pendingProposal = guardResult.filteredProposal;

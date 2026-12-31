@@ -45,7 +45,7 @@ export interface DayTimelineViewProps {
   onCommitHabitMove?: (
     habit: DynamicHabit,
     scope: 'today' | 'permanent',
-    slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor; mode?: DragMode }
+    slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor; mode?: DragMode; restore?: true }
   ) => Promise<void> | void;
   onCommitItemMove?: (
     item: {

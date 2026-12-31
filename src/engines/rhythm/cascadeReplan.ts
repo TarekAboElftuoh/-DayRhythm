@@ -7,6 +7,7 @@ import { formatMinutes24h } from '../prayer/formatting';
 import type { DayTaskSchedulePatch } from './dayTaskTimeline';
 import { isBackgroundPlacedItem } from './occupiedSchedule';
 import { clampCascadeShift } from './cascadeShift';
+import { isReminderItem } from './reminderPins';
 import { isBlockingAnchor, type DayTimelineLockedBlock, type DayTimelinePlacedItem } from './timelineTypes';
 
 export const DEFAULT_CASCADE_STEP_MIN = 5;
@@ -71,7 +72,7 @@ const isLiveMagnetHabit = (item: DayTimelinePlacedItem): boolean =>
 
 /** True for upcoming items that may shift during a guilt-free cascade (never prayers, sleep, fixed events or magnets). */
 export function isFlexibleCascadeItem(item: DayTimelinePlacedItem): boolean {
-  if (item.completed || isBackgroundPlacedItem(item) || isLiveMagnetHabit(item)) return false;
+  if (item.completed || isBackgroundPlacedItem(item) || isReminderItem(item) || isLiveMagnetHabit(item)) return false;
   if (item.kind === 'event') {
     const b = item.scheduleBlock;
     if (b?.isHardBlock || b?.isAnchor || b?.travelGroup === 'A_FIXED' || b?.isMidnightTail) return false;
@@ -99,7 +100,7 @@ function buildObstacles(input: CascadeReplanInput, fromMin: number, stepMin: num
     out.push({ start: bedtimeMin, end: MINUTES_PER_DAY, label: 'النوم الليلي' });
   }
   for (const p of input.placedBlocks) {
-    if (isBackgroundPlacedItem(p) || (isFlexibleCascadeItem(p) && p.startMin >= fromMin)) continue;
+    if (isBackgroundPlacedItem(p) || isReminderItem(p) || (isFlexibleCascadeItem(p) && p.startMin >= fromMin)) continue;
     const end = Math.min(MINUTES_PER_DAY, p.startMin + footDuration(p, stepMin));
     if (end > fromMin) out.push({ start: p.startMin, end, label: p.title });
   }

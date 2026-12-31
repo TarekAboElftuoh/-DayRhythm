@@ -1,3 +1,5 @@
+import { resolvePrayerWindows } from '../engines/prayer/prayerWindows';
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import type {
   DailyRhythmPlan, DayTask, LifeProfile, MedicationItem, PrayerTimeItem, ResolvedHabitPlacement, ScheduleBlock, TaskPriority, TravelState,
 } from '../types/dayrhythm';
@@ -67,6 +69,8 @@ export interface BuildWidgetSnapshotInput {
   dailyRhythmPlan: Pick<DailyRhythmPlan, 'bedtimeMin' | 'bedtimeAbsMin' | 'sunriseMin' | 'maghribMin'>
     & Partial<Pick<DailyRhythmPlan, 'isFastingToday' | 'dayStartMin' | 'todaySuhoorStartMin' | 'fastingPauseLiftedIso'>> & { habitPause?: HabitPause };
   tasks: readonly DayTask[];
+  /** What the app put on today's schedule. Without it the timeline falls back to the stored times. */
+  timedTasks?: readonly TimedDayTask[];
   resolvedHabits: readonly ResolvedHabitPlacement[];
   liveBlocks: readonly ScheduleBlock[];
   capsuleTimerState?: WidgetCapsuleLike | null;
@@ -108,16 +112,20 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
   const neutralHabitIds = new Set(habits.filter((h) => h.state === 'paused' || h.state === 'skipped').map((h) => h.id));
   const timeline = buildWidgetTimeline({
     liveBlocks: input.liveBlocks, resolvedHabits: input.resolvedHabits,
-    tasks: input.tasks, todayIso, timeZone, nowMs, sleepEpochMs, neutralHabitIds,
+    tasks: input.tasks, timedTasks: input.timedTasks, todayIso, timeZone, nowMs, sleepEpochMs, neutralHabitIds,
   });
 
   const obligatory = input.prayers.filter(isObligatoryPrayer);
-  const nextPrayerId = obligatory.find((p) => p.adhanMinutes >= nowMin)?.id ?? obligatory[0]?.id ?? null;
+  // An Isha after midnight is tonight's once last night's has passed.
+  const minuteOf = new Map(resolvePrayerWindows(obligatory, input.lifeProfile, undefined)
+    .map((w) => [w.prayer.id, w.startMin >= 1440 && w.prayer.adhanMinutes >= nowMin ? w.prayer.adhanMinutes : w.startMin]));
+  const ahead = obligatory.filter((p) => minuteOf.get(p.id)! >= nowMin).sort((a, b) => minuteOf.get(a.id)! - minuteOf.get(b.id)!);
+  const nextPrayerId = ahead[0]?.id ?? obligatory[0]?.id ?? null;
   const prayers: WidgetPrayerItem[] = obligatory.map((p) => ({
     id: p.id, nameAr: p.nameAr, adhanMinutes: p.adhanMinutes,
-    epochMs: zonedMinuteToEpochMs(todayIso, p.adhanMinutes, timeZone),
+    epochMs: zonedMinuteToEpochMs(todayIso, minuteOf.get(p.id)!, timeZone),
     time12h: formatMinutes12h(p.adhanMinutes, 'ar'),
-    isNext: p.id === nextPrayerId, isPassed: p.adhanMinutes < nowMin,
+    isNext: p.id === nextPrayerId, isPassed: minuteOf.get(p.id)! < nowMin,
   }));
 
   const cap = input.capsuleTimerState;

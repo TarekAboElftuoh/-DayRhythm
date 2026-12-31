@@ -14,7 +14,7 @@ import {
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
   getDateIsoInTimeZone, getNowMinutesInTimeZone,
 } from '../prayerEngine';
-import { computeFreeWindows, parseTime24Minutes } from './freeWindows';
+import { nearestGridStart } from './nearestFreeSlot';
 import { foldSpan, prayerSpans } from '../prayer/prayerSpans';
 import { weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveWeekdayFromIso } from './habitAnchors';
@@ -53,7 +53,7 @@ export function checkSmartScheduleConflict(params: {
   }
   const startMin = Math.min(1439, Math.max(0, Number(m[1]) * 60 + Number(m[2])));
   const isZeroDuration = params.durationMinutes === 0;
-  const dur = isZeroDuration ? 0 : Math.max(5, Math.min(480, Math.round(params.durationMinutes ?? 15)));
+  const dur = isZeroDuration ? 0 : Math.max(5, Math.min(1440, Math.round(params.durationMinutes ?? 15)));
   const endMin = startMin + dur;
   const warnings: string[] = [];
 
@@ -172,19 +172,18 @@ export function checkSmartScheduleConflict(params: {
   let bestStart: number | null = null;
   let bestDist = Number.POSITIVE_INFINITY;
 
+  // A point event still needs a free minute, or it lands on the edge of what it clashed with.
+  const need = Math.max(1, dur);
   for (const slot of freeSlots) {
-    if (slot.durationMin < dur) continue;
+    if (slot.durationMin < need) continue;
     const from = Math.max(slot.startMin, earliestMin);
-    if (from > slot.endMin - dur) continue;
-    let candidate = Math.max(from, Math.min(startMin, slot.endMin - dur));
+    let candidate = nearestGridStart(from, slot.endMin - need, startMin);
+    if (candidate === null) continue;
     if (params.isOralMedication && hitsFastingDay) {
       if (candidate >= fajrMin && candidate < maghribMin) {
         // Prefer after Maghrib if fasting conflict exists
-        if (slot.endMin - dur >= maghribMin + 15) {
-          candidate = Math.max(from, maghribMin + 15);
-        } else {
-          continue;
-        }
+        candidate = nearestGridStart(Math.max(from, maghribMin + 15), slot.endMin - need, startMin);
+        if (candidate === null) continue;
       }
     }
     const dist = Math.abs(candidate - startMin);
@@ -196,7 +195,7 @@ export function checkSmartScheduleConflict(params: {
 
   // Fallback suggestion right after Maghrib for oral meds during fasting if no slot matched
   if (bestStart === null && params.isOralMedication && maghribMin + 25 >= earliestMin) {
-    bestStart = wrap1440(maghribMin + 25);
+    bestStart = wrap1440(Math.ceil((maghribMin + 25) / 5) * 5);
   }
 
   const suggestedTime24 = bestStart !== null ? formatMinutes24h(bestStart) : null;

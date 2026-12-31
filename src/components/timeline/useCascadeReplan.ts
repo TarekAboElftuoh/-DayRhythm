@@ -20,7 +20,7 @@ interface UseCascadeReplanParams {
   tomorrowIso?: string;
   commitBlockChange: (
     item: DayTimelinePlacedItem,
-    next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent'; anchorOverride?: DayTimelinePlacedItem['anchor'] },
+    next: { startMin: number; durationMin: number; mode?: DragMode; scope: 'today' | 'permanent'; anchorOverride?: DayTimelinePlacedItem['anchor']; restore?: true },
   ) => Promise<void>;
   onMoveToUnplaced?: (item: DayTimelinePlacedItem) => Promise<void> | void;
   onBatchPatchDayTasks?: (entries: ReadonlyArray<{ readonly id: string; readonly changes: DayTaskSchedulePatch }>) => (() => void) | void;
@@ -126,6 +126,7 @@ export function useCascadeReplan({
           durationMin: e.prevDurationMin,
           scope: 'today',
           anchorOverride: e.prevAnchor,
+          restore: true,
         }));
       }
       await Promise.all(ops);

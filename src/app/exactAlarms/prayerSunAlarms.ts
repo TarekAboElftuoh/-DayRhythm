@@ -4,7 +4,7 @@ import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { hasActiveRedSunWindow, sunlightAlertMetadata } from '../sunlightKeys';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { EVENING_SUN_LEAD_MIN, eveningSunStartMin, visibleSunSessions } from '../../engines/sunlight/sunlightTimelineBlocks';
-import { daytimeCoreOf } from '../../engines/rhythm/sleepHabitWindow';
+import { bedtimesFrom, civilMinute, daytimeCoreOf } from '../../engines/rhythm/sleepHabitWindow';
 import { SUHOOR_EMOJI, SUHOOR_TITLE_AR } from './alarmLabels';
 import type { AlarmBuildCtx, BuildExactAlarmsInput, ExactAlarmEntry } from './types';
 
@@ -135,17 +135,15 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
   const suhoorMin = input.dailyRhythmPlan.isFastingToday && rawSuhoorMin < fajrMin ? rawSuhoorMin : null;
   const isCombinedSuhoor = wakeEnabled && suhoorMin === wakeMin;
 
-  /** Queues today's minute, or once passed `rollMin` tomorrow; no sleep filter, so bedtime is not self-silenced. */
-  const pushNext = (prefix: string, todayMin: number, rollMin: number, text: (min: number, rolled: boolean) => [string, string]) => {
-    const todayMs = msForMinuteToday(todayMin);
-    const rolled = todayMs <= nowMs + 1_000;
-    const triggerAtMs = rolled ? msForMinuteToday(rollMin + 1440) : todayMs;
-    if (triggerAtMs <= nowMs + 1_000) return;
-    const iso = rolled ? addDaysIso(input.todayCairoIso, 1) : input.todayCairoIso;
-    const min = rolled ? rollMin : todayMin;
-    const [title, body] = text(min, rolled);
+  /** Queues the first minute still ahead (1440+ is tomorrow); no sleep filter, so bedtime is not self-silenced. */
+  const pushNext = (prefix: string, minutes: number[], text: (min: number, rolled: boolean) => [string, string]) => {
+    const next = minutes.find((m) => msForMinuteToday(m) > nowMs + 1_000);
+    if (next === undefined) return;
+    const { occurrenceIso: iso, minute: min } = civilMinute(input.todayCairoIso, next);
+    const triggerAtMs = msForMinuteToday(next);
+    const [title, body] = text(min, next >= 1440);
     // The web bedtime checker keys on the wrapped minute-of-day.
-    const occurrenceKey = buildOccurrenceKey(prefix, iso, ((min % 1440) + 1440) % 1440);
+    const occurrenceKey = buildOccurrenceKey(prefix, iso, min);
     // Bedtime is vibrate-only; the wake alarm rings.
     const muted = prefix === 'sleep' ? { muted: true } : {};
     alarms.push({ id: `${prefix}_${iso}`, kind: 'event', title, body, triggerAtMs, snoozeMinutes, occurrenceKey, ...muted });
@@ -153,7 +151,7 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
 
   if (wakeEnabled) {
     // Tomorrow's wake is its own minute: the Suhoor one when tomorrow is a fast.
-    pushNext('wake', wakeMin, input.dailyRhythmPlan.wakeMin, (min, rolled) => {
+    pushNext('wake', [wakeMin, 1440 + input.dailyRhythmPlan.wakeMin], (min, rolled) => {
       const combined = rolled ? input.dailyRhythmPlan.suhoorStartMin === min : isCombinedSuhoor;
       return combined
         ? ['⏰ منبه الاستيقاظ والسحور', `حان وقت الاستيقاظ والسحور قبل الفجر (${formatMinutes12h(min, 'ar')})`]
@@ -173,9 +171,9 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
       snoozeMinutes,
     });
   }
-  const bedMin = input.dailyRhythmPlan.bedtimeMin;
-  // A skipped night (night shift, all-night event) has no bedtime to announce.
-  if (input.dailyRhythmPlan.nightDurationMin !== 0) pushNext('sleep', bedMin, bedMin, () => ['😴 حان وقت النوم', `موعد النوم الليلي (${formatMinutes12h(bedMin, 'ar')})`]);
+  const bedtimes = bedtimesFrom(input.dailyRhythmPlan);
+  const nextNights = bedtimesFrom(input.tomorrow?.plan ?? { ...input.dailyRhythmPlan, previousBedtimeAbsMin: undefined }).map((m) => m + 1440);
+  pushNext('sleep', [...bedtimes, ...nextNights], (min) => ['😴 حان وقت النوم', `موعد النوم الليلي (${formatMinutes12h(min, 'ar')})`]);
 
   // Suhoor never rolls over: tomorrow may not be a fasting day.
   if (suhoorMin !== null && !isCombinedSuhoor) {

@@ -9,7 +9,7 @@ import type {
   TravelState,
 } from '../../types/dayrhythm';
 import type { ComputedSunlightSession } from '../sunlightEngine';
-import { FRIDAY_WEEKDAY, resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
+import { FRIDAY_WEEKDAY, ishaAlarmAfterMidnight, resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { cleanCalendarText } from '../../services/api/blockDisplay';
 import { isDoneOn } from '../../utils/completedStore';
 import { isDoseInDueWindow } from './doseDueWindow';
@@ -41,15 +41,16 @@ export function buildPrayerBlocks(args: {
             (gb.emojiPair.includes('🕌') && Math.abs(gb.startMin - pr.alarmMinutes) <= 25)
         )
     )
-    .map(({ prayer: pr, durationMin }) => ({ pr, endMin: pr.adhanMinutes + durationMin }))
-    .map(({ pr, endMin }) => ({
+    // Lead plus window: the alert of a post-midnight Isha may still ring before midnight.
+    .map(({ prayer: pr, durationMin }) => ({ pr, spanMin: durationMin + ((pr.adhanMinutes - pr.alarmMinutes + 1440) % 1440) }))
+    .map(({ pr, spanMin }) => ({
       id: `prayer_${pr.id}`,
       emojiPair: pr.emojiPair,
       categoryAr: lead > 0 ? `أذان -${lead} د · ${pr.nameAr}` : `أذان ${pr.nameAr}`,
       categoryEn: lead > 0 ? `-${lead}m Adhan · ${pr.nameEn}` : `Adhan · ${pr.nameEn}`,
       startMin: pr.alarmMinutes,
-      durationMin: endMin - pr.alarmMinutes,
-      minDurationMin: endMin - pr.alarmMinutes,
+      durationMin: spanMin,
+      minDurationMin: spanMin,
       isAnchor: true,
       isFridayRitual: weekday === FRIDAY_WEEKDAY && pr.id === 'dhuhr',
       travelGroup: 'ANCHOR' as const,
@@ -136,6 +137,10 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
   const calm = lifeProfile.lowEnergyDateKey === today;
   const paused = (c: TravelDeferrableCategory) => travelState.active && (travelState.deferredCategories?.includes(c) ?? false);
 
+  // London in July: the 00:17 on today's list was last night's, and tonight's is still to come.
+  const isha = prayers.find((p) => p.id === 'isha');
+  const lateIsha = Boolean(isha && ishaAlarmAfterMidnight(isha, prayers));
+
   const scheduled = [...blocks, ...missingPrayerBlocks(input.knownBlocks ?? blocks, prayers, lifeProfile, today)]
     .filter((b) => {
       if (b.completed || b.deleted || b.isAllDay || b.reflowStatus === 'postponed_travel') return false;
@@ -146,7 +151,7 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
       if (kind !== 'sun') return true;
       return !paused('sunlight');
     })
-    .map((block): UpNextItem => ({ kind: blockKind(block), block }));
+    .map((block): UpNextItem => ({ kind: blockKind(block), block: lateIsha && block.id === 'prayer_isha' && block.startMin + block.durationMin <= nowMin ? { ...block, startMin: block.startMin + 1440 } : block }));
 
   const items: UpNextItem[] = [
     ...scheduled,

@@ -112,7 +112,7 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
     p.showToast(
       next
         ? 'يستمر التنبيه حتى تفصل الشاحن أو توقفه يدويًا'
-        : 'يتوقف تنبيه الشحن تلقائيًا بعد دقيقتين'
+        : 'يتوقف تنبيه الشحن تلقائيًا بعد دقيقة'
     );
     p.updateAppSettings({ smartChargeKeepUntilUnplugged: next });
     // eslint-disable-next-line react-hooks/exhaustive-deps

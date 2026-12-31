@@ -1,6 +1,7 @@
 import { clampHabitDuration } from './habitLimits';
 import { clamp } from './constants';
 import { getFreeWindowPeriodLabelAr } from './freeWindows';
+import { absoluteBedtime, dayWindDown } from './sleepHabitWindow';
 import {
   CreativeActivityItem, CreativeActivityPlacement, CreativeCadence, DailyRhythmPlan,
   DynamicHabit, DynamicHabitAnchor, FreeTimeSlot, FreeWindow, GeoLocation,
@@ -95,9 +96,8 @@ export function pickScientificFreeSlot(params: {
   const sunrise = prayers.find((p) => p.id === 'sunrise')?.adhanMinutes ?? plan.sunriseMin;
   const dhuhr = prayers.find((p) => p.id === 'dhuhr')?.adhanMinutes ?? 12 * 60;
   const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? plan.maghribMin;
-  const bedtime = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
-  const windDownStart = plan.seasonalSleep?.windDownStartMin ?? Math.max(plan.wakeMin, bedtime - 55);
-  const exerciseCutoff = Math.max(plan.wakeMin, bedtime - 120);
+  const windDownStart = dayWindDown(plan);
+  const exerciseCutoff = Math.max(plan.wakeMin, absoluteBedtime(plan) - 120);
   const fastingDipStart = maghrib - 120;
   const focusBuffer = energy === 'deep_focus' ? 15 : 0;
 
@@ -198,57 +198,3 @@ export function pickScientificFreeSlot(params: {
     scientificNoteAr: bestNote,
   };
 }
-
-/**
- * Nearest valid slot for one unplaced item: the start closest to `targetStartMin` (earlier or later)
- * that fits the full duration inside a free window, never before `earliestMin`. Searches every
- * window of the day, so a full neighbourhood falls through to the nearest gap elsewhere.
- * Returns null when nothing fits (the UI then locks auto-place for that item).
- */
-export function findNearestFreeSlot(params: {
-  durationMin: number;
-  targetStartMin: number;
-  earliestMin: number;
-  /** Hard ceiling for the slot's end (wind-down for deep focus, pre-bedtime cutoff for exercise). */
-  latestEndMin?: number;
-  remainingWindows: FreeWindow[];
-  prayers: PrayerTimeItem[];
-  plan: DailyRhythmPlan;
-  claim?: boolean;
-}): DayTimelineSuggestedSlot | null {
-  const { targetStartMin, earliestMin, latestEndMin, remainingWindows, prayers, plan } = params;
-  const dur = Math.max(1, Math.round(params.durationMin || 30));
-  let bestDist = Infinity;
-  let bestIdx = -1;
-  let bestStart = 0;
-  for (let i = 0; i < remainingWindows.length; i++) {
-    const win = remainingWindows[i];
-    const lo = Math.max(win.startMin, earliestMin);
-    const hi = Math.min(win.endMin, latestEndMin ?? Infinity) - dur;
-    if (hi < lo) continue;
-    const start = Math.min(hi, Math.max(lo, targetStartMin));
-    const dist = Math.abs(start - targetStartMin);
-    if (dist < bestDist) {
-      bestDist = dist;
-      bestIdx = i;
-      bestStart = start;
-    }
-  }
-  if (bestIdx === -1) return null;
-  if (params.claim) claimFreeInterval(remainingWindows, bestIdx, bestStart, dur, prayers, plan, 0);
-  return {
-    startMin: bestStart,
-    endMin: bestStart + dur,
-    time24: formatMinutes24h(bestStart),
-    windowLabel: getFreeWindowPeriodLabelAr(bestStart, prayers, plan),
-    suggestedAnchor: mapMinutesToHabitAnchor(bestStart, prayers, plan),
-    scientificNoteAr: bestDist === 0 ? 'الوقت المطلوب متاح' : `أقرب نافذة متاحة (${bestDist} د من الموعد)`,
-  };
-}
-
-/**
- * Builds the 24h vertical day timeline (Wake -> Bedtime) with:
- * - Locked immutable blocks (5 prayers, Suhoor on fasting days, Seasonal Sleep, active Recovery Naps)
- * - Placed movable habits/tasks/events inside valid non-locked slots
- * - `unplacedBlocks` ("تحتاج توظيف") for ANY item colliding with a locked block or unable to fit its anchor
- */

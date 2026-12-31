@@ -12,13 +12,13 @@ export function applyBatteryAndModesSection(ctx: SettingsValidationCtx): void {
   if (ctx.sanitizedRaw.phoneChargeLimitPct !== undefined) {
     const val = ctx.sanitizedRaw.phoneChargeLimitPct;
     if (!H.isFiniteNumber(val)) {
-      ctx.errors.push('حد شحن البطارية يجب أن يكون رقماً بين 50% و100%.');
+      ctx.errors.push('حد شحن البطارية يجب أن يكون رقماً بين 60% و100%.');
     } else {
       const rounded = Math.round(val);
-      const clamped = Math.max(50, Math.min(100, rounded));
+      const clamped = Math.max(60, Math.min(100, rounded));
       if (clamped !== rounded) {
         ctx.warnings.push(
-          `تم تعديل حد الشحن من ${rounded}% إلى ${clamped}% (النطاق المسموح 50%–100%).`
+          `تم تعديل حد الشحن من ${rounded}% إلى ${clamped}% (النطاق المسموح 60%–100%).`
         );
       }
       ctx.appSettingsPatch.phoneChargeLimitPct = clamped;

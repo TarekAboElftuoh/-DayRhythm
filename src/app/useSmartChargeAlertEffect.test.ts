@@ -65,4 +65,16 @@ describe('useSmartChargeAlertEffect', () => {
       expect.objectContaining({ id: expect.stringMatching(/^charge_/) }),
     );
   });
+
+  it('"until unplugged" starts again after a silence cuts it; a one-off alert does not', () => {
+    for (const [keep, rings] of [[true, 2], [false, 1]] as const) {
+      startAlert.mockClear();
+      const params = { ...makeParams(), smartChargeKeepUntilUnplugged: keep, activeSanctuary: awake };
+      useSmartChargeAlertEffect(params);
+      useSmartChargeAlertEffect({ ...params, smartChargeAudioActive: true, activeSanctuary: sleep });
+      useSmartChargeAlertEffect(params);
+      useSmartChargeAlertEffect(params);
+      expect(startAlert, `keep ${keep}`).toHaveBeenCalledTimes(rings);
+    }
+  });
 });

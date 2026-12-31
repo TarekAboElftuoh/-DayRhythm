@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Calendar } from 'lucide-react';
-import { formatTime24To12h, getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { formatTime24To12h } from '../../engines/prayerEngine';
+import { addDaysToIso } from '../../engines/rhythm/dayContext';
 import { useAutoEmoji } from '../../hooks/useAutoEmoji';
 import { getDefaultCreatedDescription } from '../../utils/eventDefaultDescription';
 import { CreateEventDatePicker } from './CreateEventDatePicker';
@@ -61,9 +62,8 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
     closeModal();
   };
 
-  const getOffsetDate = (daysAhead: number) => getDateIsoInTimeZone(activeTimeZone, new Date(Date.now() + daysAhead * 86_400_000));
   const datePresets = [
-    { label: 'اليوم', iso: todayCairoIso }, { label: 'غداً', iso: getOffsetDate(1) }, { label: 'بعد غد', iso: getOffsetDate(2) },
+    { label: 'اليوم', iso: todayCairoIso }, { label: 'غداً', iso: addDaysToIso(todayCairoIso, 1) }, { label: 'بعد غد', iso: addDaysToIso(todayCairoIso, 2) },
   ];
   const datePresetIdx = datePresets.findIndex((x) => x.iso === newEvDate);
   const [hh, mm] = newEventTime24.split(':').map(Number);

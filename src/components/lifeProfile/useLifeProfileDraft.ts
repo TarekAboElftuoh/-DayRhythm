@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LifeProfile } from '../../types/dayrhythm';
-import { NUMERIC_FIELD_BOUNDS, clampNumericProfileField, type NumericProfileKey } from './types';
-import { changedKeys, isDraftDirty, mergeIncomingProfile } from './draftState';
+import { changedKeys, committedProfile, isDraftDirty, mergeIncomingProfile } from './draftState';
 
 /** Settings draft: keeps user-edited fields while cloud updates refresh the untouched ones. */
 export function useLifeProfileDraft(profile: LifeProfile, onSaveProfile: (next: LifeProfile) => void) {
@@ -28,14 +27,7 @@ export function useLifeProfileDraft(profile: LifeProfile, onSaveProfile: (next: 
   };
 
   const commitDraft = () => {
-    const next: LifeProfile = {
-      ...draft,
-      sleepStrategy: draft.sleepStrategy || 'night_only_strict',
-      sanctuarySilenceMode: draft.sanctuarySilenceMode ?? 'silent_inbox',
-    };
-    for (const key of Object.keys(NUMERIC_FIELD_BOUNDS) as NumericProfileKey[]) {
-      next[key] = clampNumericProfileField(key, next[key]);
-    }
+    const next = committedProfile(draft, touchedRef.current);
     touchedRef.current.clear();
     setDraft(next);
     onSaveProfile(next);

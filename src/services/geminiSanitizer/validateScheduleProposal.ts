@@ -9,7 +9,8 @@ import { magnetGap, normalizeHabitOffset } from '../../engines/rhythm/habitPraye
 import { getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { createGuardDayContext } from './guardDayContext';
 import { parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardResult, type GeminiScheduleGuardViolation } from './guardTypes';
-import { checkProposedSlotConstraints, getAnchorBoundsForGuard } from './guardConstraints';
+import { getAnchorBoundsForGuard } from './guardAnchorBounds';
+import { checkProposedSlotConstraints } from './guardConstraints';
 import { hasProposalPayload } from './proposalPayload';
 
 export function validateGeminiScheduleProposal(

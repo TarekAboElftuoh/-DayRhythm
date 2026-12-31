@@ -180,6 +180,7 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
 
   const alarms: MinuteEffectsInput['alarms'] = {
     location: activeLocation,
+    calendarEvents,
     activeTimeZone,
     todayCairoIso,
     lifeProfile,

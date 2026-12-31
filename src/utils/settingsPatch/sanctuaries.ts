@@ -134,9 +134,9 @@ export function applySanctuariesSection(ctx: SettingsValidationCtx): void {
             afterDisplay: 'رنين مستمر',
           });
         } else if (H.isFiniteNumber(val)) {
-          const clamped = Math.max(1, Math.min(10, Math.round(val)));
+          const clamped = Math.max(1, Math.min(4, Math.round(val)));
           if (clamped !== Math.round(val)) {
-            ctx.warnings.push(`تم ضبط تكرار رنين ${C.SOUND_CATEGORY_LABELS_AR[soundCat]} إلى ${clamped} (النطاق 1–10).`);
+            ctx.warnings.push(`تم ضبط تكرار رنين ${C.SOUND_CATEGORY_LABELS_AR[soundCat]} إلى ${clamped} (النطاق 1–4، أو رنين مستمر).`);
           }
           repeatsOut[soundCat] = clamped;
           ctx.diffs.push({

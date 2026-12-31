@@ -24,6 +24,7 @@ import {
 import { trueNowMs } from '../engines/trueClock';
 import {
   computeCreativePlacements,
+  creativeFreeSlots,
   computeFreeWindows,
   resolveHabitsForDay,
 } from '../engines/lifeRhythmEngine';
@@ -126,12 +127,6 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
     [prayers, dailyRhythmPlan, lifeProfile, baseLiveBlocks]
   );
 
-  const creativePlacements: CreativeActivityPlacement[] = useMinuteDerived(useCallback(
-    (nowMin: number) =>
-      lowEnergyActive ? [] : computeCreativePlacements(creativeActivities, freeSlotsToday, todayCairoIso, nowMin),
-    [lowEnergyActive, creativeActivities, freeSlotsToday, todayCairoIso]
-  ));
-
   const resolvedHabits: ResolvedHabitPlacement[] = useMemo(
     () =>
       resolveHabitsForDay({
@@ -150,6 +145,18 @@ export function useAppScheduleDerived(p: UseAppScheduleDerivedParams) {
       }),
     [habits, travelState, prayers, dailyRhythmPlan, baseLiveBlocks, timedDayTasks, calendarEvents, lifeProfile, todayCairoIso, activeTimeZone, sunlightSessions]
   );
+
+  const creativeSlots = useMemo(
+    () => creativeFreeSlots({
+      prayers, plan: dailyRhythmPlan, profile: lifeProfile, occupiedBlocks: baseLiveBlocks, timed: timedDayTasks, habits: resolvedHabits,
+    }),
+    [prayers, dailyRhythmPlan, lifeProfile, baseLiveBlocks, timedDayTasks, resolvedHabits]
+  );
+  const creativePlacements: CreativeActivityPlacement[] = useMinuteDerived(useCallback(
+    (nowMin: number) =>
+      lowEnergyActive ? [] : computeCreativePlacements(creativeActivities, creativeSlots, todayCairoIso, nowMin),
+    [lowEnergyActive, creativeActivities, creativeSlots, todayCairoIso]
+  ));
 
   const localMoves = useSyncExternalStore(subscribeLocalBlockMoves, localBlockMovesSnapshot);
   const liveBlocks: ScheduleBlock[] = useMemo(() => {

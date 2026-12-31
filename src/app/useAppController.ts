@@ -155,7 +155,8 @@ export function useAppController() {
   // Not memoized on purpose: the effects take the newest handlers on every root render.
   const widget: MinuteEffectsInput['widget'] = {
     sunMode, todayIso: todayCairoIso, timeZone: activeTimeZone, prayers, dailyRhythmPlan,
-    dayTasks, habits, resolvedHabits, liveBlocks, handleToggleHabitToday,
+    dayTasks, timedTasks: b.timedDayTasks.filter((t) => t.completed || b.ringableDayTasks.includes(t)),
+    habits, resolvedHabits, liveBlocks, handleToggleHabitToday,
     hydrationToday, hydrationLoaded: hydrationHistory.length > 0,
     medications, lifeProfile, travelState, nextMedicationQuick,
     handleLogWaterCup, handleToggleMedication, onToggleQuiet: handleToggleQuiet, showToast,

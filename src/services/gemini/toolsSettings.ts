@@ -65,7 +65,7 @@ export const GEMINI_SETTINGS_TOOLS = [
                 heightCm: { type: 'NUMBER', description: 'الطول بالسنتيمتر (100 إلى 240).' },
                 sanctuarySilenceMode: { type: 'STRING', enum: ['silent_inbox', 'silent_notif', 'vibrate_notif', 'hide_all'], description: 'شكل الإشعارات أثناء صمت الصلاة والنوم. لا يوقف الصمت.' },
                 defaultSnoozeMinutes: { type: 'INTEGER', description: '5 أو 10 أو 15 دقيقة.' },
-                phoneChargeLimitPct: { type: 'INTEGER', description: 'حد شحن البطارية (50 إلى 100).' },
+                phoneChargeLimitPct: { type: 'INTEGER', description: 'حد شحن البطارية (60 إلى 100).' },
                 chargeAlertEnabled: { type: 'BOOLEAN' },
                 chargeAlertKeepUntilUnplugged: { type: 'BOOLEAN' },
                 quietMode: { type: 'STRING', enum: ['normal', 'mute_audio', 'vibrate_only', 'silent_all'] },
@@ -101,6 +101,7 @@ export const GEMINI_SETTINGS_TOOLS = [
                 persistentCountdownNotif: { type: 'BOOLEAN' },
                 soundRepeats: {
                   type: 'OBJECT',
+                  description: 'عدد مرات الرنين لكل فئة، من 1 إلى 4.',
                   properties: {
                     water: { type: 'INTEGER' },
                     medication: { type: 'INTEGER' },

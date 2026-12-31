@@ -2,6 +2,7 @@ import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engine
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { isLiveMagnetHabit } from './dragDisplacement';
 import { MINUTES_PER_DAY, normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
+import { isReminderItem } from '../../engines/rhythm/reminderPins';
 import { isBackgroundTimelineItem } from './types';
 
 export interface RippleShiftChange {
@@ -39,8 +40,8 @@ function placeForwardAvoidingLocked(
 }
 
 /**
- * Shifts all subsequent non-locked user blocks on the same day by `+shiftMin`
- * (aligned to `stepMin`), jumping cleanly over locked prayer/sleep anchors.
+ * Shifts all subsequent non-locked user blocks on the same day by `+shiftMin` (aligned to `stepMin`), jumping
+ * over prayer/sleep anchors and over cards that stay. A card with no room left stays too, so none lands on it.
  */
 export function rippleShiftFollowingBlocks(params: {
   anchorItem: Pick<DayTimelinePlacedItem, 'id' | 'startMin'>;
@@ -51,36 +52,46 @@ export function rippleShiftFollowingBlocks(params: {
 }): RippleShiftChange[] {
   const { anchorItem, placedBlocks, lockedBlocks, shiftMin = 15, stepMin = 5 } = params;
   const locked = normalizeLockedIntervals(lockedBlocks.filter(isBlockingAnchor));
+  const footOf = (p: DayTimelinePlacedItem) => Math.max(stepMin, snapUpToStep(p.durationMin, stepMin));
 
-  const following = placedBlocks
-    .filter((p) => p.id !== anchorItem.id && !isBackgroundTimelineItem(p) && !isLiveMagnetHabit(p) && p.startMin >= anchorItem.startMin)
+  const endOf = (p: DayTimelinePlacedItem) => p.startMin + (p.durationMin || stepMin);
+
+  const solid = placedBlocks.filter((p) => !isBackgroundTimelineItem(p) && !isReminderItem(p));
+  const following = solid
+    .filter((p) => p.id !== anchorItem.id && !p.completed && !isLiveMagnetHabit(p) && p.startMin >= anchorItem.startMin)
     .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
 
-  const changes: RippleShiftChange[] = [];
-  let prevOrigEnd = -1;
-  let prevNewEnd = -1;
+  // Each pass can only add to `stuck`, so this ends after at most one pass per card.
+  const stuck = new Set<string>();
+  for (;;) {
+    const moving = following.filter((p) => !stuck.has(p.id));
+    const staying = solid.filter((p) => !moving.includes(p));
+    const changes: RippleShiftChange[] = [];
+    let prevOrigEnd = -1;
+    let prevNewEnd = -1;
+    let blocked: string | null = null;
 
-  for (const item of following) {
-    const isPoint = Boolean(item.dayTaskId && item.durationMin === 0);
-    const footDur = isPoint ? stepMin : Math.max(stepMin, snapToStep(item.durationMin, stepMin));
-    const baseTarget = snapToStep(item.startMin + shiftMin, stepMin);
-    const minStart = item.startMin >= prevOrigEnd ? Math.max(baseTarget, prevNewEnd) : baseTarget;
-    const nextStart = placeForwardAvoidingLocked(minStart, footDur, locked, stepMin);
-
-    if (nextStart !== null && nextStart !== item.startMin) {
-      changes.push({
-        item,
-        prevStartMin: item.startMin,
-        nextStartMin: nextStart,
-        durationMin: item.durationMin,
-      });
-      prevOrigEnd = Math.max(prevOrigEnd, item.startMin + footDur);
+    for (const item of moving) {
+      const footDur = footOf(item);
+      const origEnd = endOf(item);
+      const baseTarget = snapToStep(item.startMin + shiftMin, stepMin);
+      const minStart = item.startMin >= prevOrigEnd ? Math.max(baseTarget, prevNewEnd) : baseTarget;
+      // Cards that already shared time with this one may keep doing so.
+      const walls = staying
+        .filter((p) => p.startMin >= origEnd || endOf(p) <= item.startMin)
+        .map((p) => ({ start: p.startMin, end: p.startMin + footOf(p) }));
+      const nextStart = placeForwardAvoidingLocked(minStart, footDur, [...locked, ...walls], stepMin);
+      if (nextStart === null) {
+        blocked = item.id;
+        break;
+      }
+      if (nextStart !== item.startMin) {
+        changes.push({ item, prevStartMin: item.startMin, nextStartMin: nextStart, durationMin: item.durationMin });
+      }
+      prevOrigEnd = Math.max(prevOrigEnd, origEnd);
       prevNewEnd = Math.max(prevNewEnd, nextStart + footDur);
-    } else {
-      prevOrigEnd = Math.max(prevOrigEnd, item.startMin + footDur);
-      prevNewEnd = Math.max(prevNewEnd, item.startMin + footDur);
     }
+    if (!blocked) return changes;
+    stuck.add(blocked);
   }
-
-  return changes;
 }

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { buildChatTools } from '../../ai/registry';
 import { PROPOSE_TASK_ACTIONS_TOOL } from './toolsTasks';
 
-const BASELINE_DIGEST_WITH_READ = '2e84efe5ae3b9d9d45a421a33dc96f0a801aa40639d0407db8c91dfeac5bf62d';
-const BASELINE_DIGEST_WITHOUT_READ = 'f2e709972f0d12077f0cd6933c02cdf497b9e4bb8c4b5cf561eb384d0ea3b4dc';
+const BASELINE_DIGEST_WITH_READ = 'c1a73a8b6e7678becb4d841383ad9ebd03311e80fec65c10058035d8e7d1bb38';
+const BASELINE_DIGEST_WITHOUT_READ = 'c704c85defaaf4e39bfcca498b10c08655567963c370b3adb489014458dc9352';
 
 const EXPECTED_NAMES_WITH_READ = [
   'propose_calendar_actions',

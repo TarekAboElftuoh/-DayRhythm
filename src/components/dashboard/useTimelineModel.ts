@@ -14,6 +14,7 @@ import { useMinuteClock } from './HeroCountdownClock';
 import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask, type UntimedDayTask } from '../../engines/lifeRhythmEngine';
 import { eventOverlapSnapshot, subscribeEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
 import { applyLocalMoves, type LocalEventDetails } from '../../engines/rhythm/localMoves';
+import { blocksInDayWindow, hasEnded } from './dayWindow';
 import { advanceReopenedKeys, type ReopenedKeys } from './reopenedKeys';
 import { eventDateIso, resolveCalendarEventText } from './calendarEventText';
 import { buildRoutineEventTest, selectNonRoutineUpcomingEvents } from './upcomingEvents';
@@ -67,10 +68,6 @@ export function useTimelineModel({
 
   const nowMinutes = useMinuteClock(activeTimeZone);
 
-  // Pre-wake starts belong to the next biological day.
-  const effectiveStartMin = (b: ScheduleBlock): number =>
-    b.startMin < wakeMin ? b.startMin + 1440 : b.startMin;
-
   const isBlockFinishedOrPassed = (b: ScheduleBlock): boolean => {
     if (reopenedKeys[b.id]) return false;
     // Completed ("تم") items move to المنتهي immediately, regardless of their scheduled time.
@@ -78,8 +75,7 @@ export function useTimelineModel({
     if (b.isAllDay) return false;
     if (b.dateIso && b.dateIso > todayCairoIso) return false;
     if (b.dateIso && b.dateIso < todayCairoIso) return true;
-    const eStart = effectiveStartMin(b);
-    return eStart + Math.max(1, b.durationMin) <= nowMinutes;
+    return hasEnded(b.startMin, b.durationMin, nowMinutes);
   };
 
   const effectiveBlocksForTimeline = useMemo(
@@ -91,8 +87,8 @@ export function useTimelineModel({
   // Biological day: starts at Wake-Up (not midnight). Pre-wake items belong to last night.
   const wakeMin = dailyRhythmPlan.dayStartMin;
   const dayWindowBlocks = useMemo(
-    () => effectiveActiveBlocks.filter((b) => b.isAllDay || b.startMin >= wakeMin),
-    [effectiveActiveBlocks, wakeMin]
+    () => blocksInDayWindow(effectiveActiveBlocks, nowMinutes, wakeMin),
+    [effectiveActiveBlocks, nowMinutes, wakeMin]
   );
 
   const finishedTodayBlocks = useMemo(
@@ -193,8 +189,7 @@ export function useTimelineModel({
       if (reopenedKeys[timelineKeyOf(p)]) return false;
       if (p.completed) return true;
       if (nowMinutes < wakeMin) return false;
-      const eff = p.startMin < wakeMin ? p.startMin + 1440 : p.startMin;
-      return eff + Math.max(1, p.durationMin) <= nowMinutes;
+      return hasEnded(p.startMin, p.durationMin, nowMinutes);
     };
     if (timelineFilter === 'done') {
       return {

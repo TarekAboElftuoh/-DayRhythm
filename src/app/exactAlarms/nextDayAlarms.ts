@@ -1,6 +1,8 @@
-import type { DailyRhythmPlan, GeoLocation, LifeProfile, PrayerTimeItem, TravelState } from '../../types/dayrhythm';
+import type {
+  DailyRhythmPlan, GeoLocation, GoogleCalendarEventItem, LifeProfile, PrayerTimeItem, SunlightSettings, TravelState,
+} from '../../types/dayrhythm';
 import { ishaAlarmAfterMidnight } from '../../engines/prayer/prayerWindows';
-import { buildDayContext, profileLocationOf } from '../../engines/rhythm/dayContext';
+import { buildDayContext, eventBusyAround, profileLocationOf } from '../../engines/rhythm/dayContext';
 import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
 import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
 import { isTravelActiveOn } from '../../engines/schedule/travelPause';
@@ -18,12 +20,16 @@ type AlarmDayInput = {
   travelState: TravelState;
   /** The live plan: it knows tonight's events, so tomorrow's wake-up is taken from it. */
   dailyRhythmPlan?: DailyRhythmPlan;
+  /** Events and sun sessions move the rest of the coming days. */
+  calendarEvents?: GoogleCalendarEventItem[];
+  sunlightSettings?: SunlightSettings;
 };
 
 function buildAlarmDay(p: AlarmDayInput, iso: string, decisions: ReturnType<typeof loadSpecialFastDecisions>): TomorrowAlarmDay {
   // From the return date on the user is home: that day's prayers and clock are the home ones.
   const home = p.travelState.active && !isTravelActiveOn(p.travelState, iso) ? profileLocationOf(p.lifeProfile) : null;
   const timeZone = home?.timeZone ?? p.activeTimeZone;
+  const calendarPaused = isTravelActiveOn(p.travelState, iso) && p.travelState.deferredCategories?.includes('calendar');
   const { prayers, plan } = buildDayContext({
     iso,
     location: home ?? p.location,
@@ -31,6 +37,8 @@ function buildAlarmDay(p: AlarmDayInput, iso: string, decisions: ReturnType<type
     profile: p.lifeProfile,
     travelState: p.travelState,
     specialFastDecisions: decisions,
+    sunSettings: p.sunlightSettings?.sessions ? p.sunlightSettings : undefined,
+    ...eventBusyAround(calendarPaused ? [] : p.calendarEvents ?? [], iso, timeZone),
   });
   return { iso, prayers, plan, timeZone };
 }

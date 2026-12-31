@@ -5,7 +5,9 @@ import type {
 } from '../../types/dayrhythm';
 import type { DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import type { DragMode } from '../../engines/rhythm/resizeClamp';
+import { savedEventMinutes } from '../../engines/rhythm/eventOnDate';
 import { buildHabitMovePatch } from '../../engines/rhythm/habitMovePatch';
+import { habitRestorePatch } from '../../engines/rhythm/habitRestorePatch';
 import {
   dayTaskAutoPlacePatch, dayTaskMovePatch, dayTaskPostponePatch, dayTaskUnplacePatch, type DayTaskSchedulePatch,
 } from '../../engines/rhythm/dayTaskTimeline';
@@ -55,7 +57,7 @@ export function useTimelineMoves({
     actions: CalendarActionProposal[], options?: { silent?: true }
   ) => Promise<{ googleSynced: boolean; results: CalendarExecutionResult[]; queued?: boolean }>;
 }) {
-  // Local moves are keyed by date, so editing one day never shifts the same block on another.
+  // Keyed by date, so editing one day never shifts the same block on another.
   const keyOf = (id: string) => localMoveKey(targetDate, id);
 
   // A delayed acknowledgement may only clear the values written for that request.
@@ -77,8 +79,7 @@ export function useTimelineMoves({
     try {
       const calendarUpdates: CalendarActionProposal[] = [];
       const calendarBlockIds: string[] = [];
-      const localBlockMoves: Record<string, number> = {};
-      const localBlockDurations: Record<string, number> = {};
+      const [localBlockMoves, localBlockDurations]: Array<Record<string, number>> = [{}, {}];
 
       for (const item of items) {
         if (!item.suggestedSlot) continue;
@@ -104,7 +105,7 @@ export function useTimelineMoves({
               preserveTitle: true,
               dateIso: targetDate,
               startTime24: item.suggestedSlot.time24,
-              durationMinutes: item.durationMin,
+              durationMinutes: savedEventMinutes(item.scheduleBlock, item.durationMin),
             });
           }
           localBlockMoves[keyOf(item.scheduleBlock.id)] = item.suggestedSlot.startMin;
@@ -131,10 +132,9 @@ export function useTimelineMoves({
   const handleCommitHabitMove = async (
     habit: DynamicHabit,
     scope: 'today' | 'permanent',
-    slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor; mode?: DragMode }
+    slot: { startMin: number; durationMin: number; suggestedAnchor: DynamicHabitAnchor; mode?: DragMode; restore?: true }
   ) => {
-    if (!onUpdateHabit) return;
-    onUpdateHabit(habit.id, buildHabitMovePatch(habit, scope, slot, targetDate));
+    onUpdateHabit?.(habit.id, slot.restore ? habitRestorePatch(habit) : buildHabitMovePatch(habit, scope, slot, targetDate));
   };
 
   const syncCalendarMoves = async (
@@ -175,7 +175,7 @@ export function useTimelineMoves({
     try {
       await syncCalendarMoves([{
         operation: 'update', eventId: block.googleEventId, calendarId: block.googleCalendarId,
-        title: item.title, preserveTitle: true, dateIso: targetDate, startTime24: slot.time24, durationMinutes: item.durationMin,
+        title: item.title, preserveTitle: true, dateIso: targetDate, startTime24: slot.time24, durationMinutes: savedEventMinutes(block, item.durationMin),
       }], [block.id], { [key]: slot.startMin }, { [key]: item.durationMin });
     } finally {
       setIsSyncingAutoPlace(false);

@@ -1,3 +1,5 @@
+import { gridTaskPatch } from '../../engines/rhythm/deferToday';
+import type { DayTaskSchedulePatch } from '../../engines/rhythm/dayTaskTimeline';
 import { busySpans } from '../tasks/taskScrub';
 import { isBackgroundTimelineItem } from '../timeline/types';
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -90,7 +92,7 @@ export function useDashboardController(props: DashboardViewProps) {
   const moveDeps = {
     calendarConnected: props.calendarConnected, setIsSyncingAutoPlace,
     setAutoPlacedBlockStarts, setAutoPlacedBlockDurations, setUnplacedLocalBlockIds, onUpdateHabit: props.onUpdateHabit,
-    onExecuteCalendarActions: props.onExecuteCalendarActions, onPatchDayTask: dayTasks.patch, showToast: props.showToast,
+    onExecuteCalendarActions: props.onExecuteCalendarActions, onPatchDayTask: (id: string, changes: DayTaskSchedulePatch) => dayTasks.patch(id, gridTaskPatch(allDayTasks.find((t) => t.id === id), changes)), showToast: props.showToast,
     getDayTaskDurationMin: (id: string) => allDayTasks.find((t) => t.id === id)?.durationMin,
   };
   const timelineMoves = useTimelineMoves({ ...moveDeps, targetDate: todayCairoIso });

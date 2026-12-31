@@ -10,8 +10,9 @@ import {
 } from '../../types/dayrhythm';
 import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
-  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
+  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo, getActiveTimeZone,
 } from '../prayerEngine';
+import { isEventOnDate } from './eventOnDate';
 
 /**
  * Computes annual summer shortest vs winter longest night (Isha+20m → Fajr-15m) at the user's coordinates
@@ -110,7 +111,8 @@ export function countCreativeSessionsInPeriod(
 export function analyzeTomorrowAlert(
   calendarEvents: GoogleCalendarEventItem[],
   tomorrowIso: string,
-  tomorrowWeekday: number
+  tomorrowWeekday: number,
+  timeZone: string = getActiveTimeZone()
 ): TomorrowAlertInfo | null {
   if (!tomorrowIso || !Array.isArray(calendarEvents) || calendarEvents.length === 0) {
     return null;
@@ -128,8 +130,7 @@ export function analyzeTomorrowAlert(
   const weekdayAr = dayNameMap[tomorrowWeekday] ?? 'غداً';
 
   const tomorrowEvents = calendarEvents.filter((ev) => {
-    const startDate = String(ev.start ?? '').slice(0, 10);
-    if (startDate !== tomorrowIso) return false;
+    if (!isEventOnDate(ev, tomorrowIso, timeZone)) return false;
     const summary = String(ev.summary ?? '').toLowerCase();
     // Skip automated routine water/prayer mirrors so only real commitments trigger alerts
     if (/💧|كوب ماء|water cup|أذان|صلاة الفجر|صلاة الظهر|صلاة العصر|صلاة المغرب|صلاة العشاء/.test(summary)) {
@@ -164,8 +165,7 @@ export function analyzeTomorrowAlert(
       if (!Number.isNaN(startDt.getTime()) && !Number.isNaN(endDt.getTime())) {
         const mins = Math.max(15, Math.min(720, Math.round((endDt.getTime() - startDt.getTime()) / 60_000)));
         totalMinutes += mins;
-        const startMin = startDt.getHours() * 60 + startDt.getMinutes();
-        timeLabel = formatMinutes12h(startMin);
+        timeLabel = formatMinutes12h(parseIsoToTimeZoneInfo(ev.start, timeZone).minutesSinceMidnight);
       }
     }
 

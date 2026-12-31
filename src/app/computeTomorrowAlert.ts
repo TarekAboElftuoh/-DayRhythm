@@ -1,5 +1,7 @@
 import type { GoogleCalendarEventItem, TomorrowAlertInfo } from '../types/dayrhythm';
 import { analyzeTomorrowAlert } from '../engines/lifeRhythmEngine';
+import { getActiveTimeZone, parseIsoToTimeZoneInfo } from '../engines/prayerEngine';
+import { isEventOnDate } from '../engines/rhythm/eventOnDate';
 import { cleanCalendarText } from '../services/api/blockDisplay';
 
 const ROUTINE_KEYWORDS =
@@ -14,7 +16,8 @@ export function computeTomorrowAlert(
   calendarEvents: GoogleCalendarEventItem[],
   tomorrowIso: string,
   tomorrowW: number,
-  specialFastTomorrow: { id: string; emoji: string; nameAr: string } | null
+  specialFastTomorrow: { id: string; emoji: string; nameAr: string } | null,
+  timeZone: string = getActiveTimeZone()
 ): TomorrowAlertInfo | null {
   const normalizeEvSig = (ev: GoogleCalendarEventItem): string => {
     const cleaned = cleanCalendarText(ev.summary || '').toLowerCase();
@@ -23,8 +26,8 @@ export function computeTomorrowAlert(
 
   const sigDays = new Map<string, Set<string>>();
   for (const ev of calendarEvents) {
-    const dIso = String(ev.start ?? '').slice(0, 10);
-    if (!dIso) continue;
+    if (!ev.start) continue;
+    const dIso = parseIsoToTimeZoneInfo(ev.start, timeZone).dateIso;
     const sig = normalizeEvSig(ev);
     if (!sig) continue;
     if (!sigDays.has(sig)) sigDays.set(sig, new Set());
@@ -32,8 +35,7 @@ export function computeTomorrowAlert(
   }
 
   const nonRoutineTomorrowEvents = calendarEvents.filter((ev) => {
-    const dIso = String(ev.start ?? '').slice(0, 10);
-    if (dIso !== tomorrowIso) return false;
+    if (!isEventOnDate(ev, tomorrowIso, timeZone)) return false;
     if (ev.isRecurring || ev.recurringEventId) return false;
     const sig = normalizeEvSig(ev);
     const text = `${ev.summary ?? ''} ${ev.description ?? ''} ${ev.location ?? ''}`;
@@ -43,7 +45,7 @@ export function computeTomorrowAlert(
     return true;
   });
 
-  const base = analyzeTomorrowAlert(nonRoutineTomorrowEvents, tomorrowIso, tomorrowW);
+  const base = analyzeTomorrowAlert(nonRoutineTomorrowEvents, tomorrowIso, tomorrowW, timeZone);
   if (!specialFastTomorrow || specialFastTomorrow.id === 'ramadan') return base;
   const headline = `${specialFastTomorrow.emoji} غدًا ${specialFastTomorrow.nameAr} — صيام سُنّة`;
   const detail = 'عُدّلت مواعيد السحور وشرب الماء تلقائيًا للصيام';

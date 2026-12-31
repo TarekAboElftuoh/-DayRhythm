@@ -1,3 +1,4 @@
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import type { DayTask, ResolvedHabitPlacement, ScheduleBlock, TaskPriority } from '../types/dayrhythm';
 import { formatMinutes12h, formatTime24To12h } from '../engines/prayerEngine';
 import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
@@ -76,6 +77,7 @@ export function buildWidgetTimeline(params: {
   liveBlocks: readonly ScheduleBlock[];
   resolvedHabits: readonly ResolvedHabitPlacement[];
   tasks: readonly DayTask[];
+  timedTasks?: readonly TimedDayTask[];
   todayIso: string;
   timeZone: string;
   nowMs: number;
@@ -123,10 +125,12 @@ export function buildWidgetTimeline(params: {
     });
   }
 
-  for (const t of tasks) {
-    if (t.deleted || t.scheduledDate !== todayIso || t.gridVisibility === 'hidden') continue;
-    const startMin = parseHhMm(t.scheduledTime);
-    if (startMin === null) continue;
+  const timed = params.timedTasks ?? tasks.flatMap((t) => {
+    const startMin = t.deleted || t.scheduledDate !== todayIso ? null : parseHhMm(t.scheduledTime);
+    return startMin === null ? [] : [{ ...t, startMin }];
+  });
+  for (const { startMin, ...t } of timed) {
+    if (t.gridVisibility === 'hidden') continue;
     const durationMin = Math.max(0, t.durationMin ?? 0);
     pushItem({
       id: `task_${t.id}`, kind: 'task', title: t.title, emoji: t.emoji || '☑️', startMin, durationMin,

@@ -49,6 +49,8 @@ export function useSmartChargeAlertEffect(p: UseSmartChargeAlertEffectParams): v
       stopSmartChargeCompleteAlert();
       p.setSmartChargeAudioActive(false);
       removeQueuedAlerts((i) => i.id.startsWith('charge_'));
+      // "Until unplugged" is not over: it starts again when the silence ends.
+      if (p.smartChargeKeepUntilUnplugged) p.phoneChargeNotifiedCycleRef.current = false;
     }
 
     if (

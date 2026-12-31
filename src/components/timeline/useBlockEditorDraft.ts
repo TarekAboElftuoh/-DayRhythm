@@ -7,7 +7,7 @@ import { haptic } from '../../services/hapticBridge';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { POINT_TASK_SPAN_MIN } from '../../engines/rhythm/dayTaskPlacement';
 import { buildOccupiedScheduleBlocks } from '../../engines/rhythm/occupiedSchedule';
-import { DAY_MIN, DUR_MAX, toSpans } from './TimeScrubber';
+import { DAY_MIN, toSpans } from './TimeScrubber';
 import { QUICK_DEFER_PRESETS } from '../../engines/rhythm/cascadeShift';
 import { rippleShiftFollowingBlocks } from './timelineRipple';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
@@ -18,11 +18,11 @@ type DraftItem = Pick<DayTimelinePlacedItem, 'startMin' | 'durationMin' | 'dayTa
 export const isPointItem = (item: DraftItem): boolean =>
   item.habit?.reminderOnly === true || (Boolean(item.dayTaskId) && !item.durationMin);
 
-/** Opening values. A point item keeps duration 0, so saving it never invents a length. */
+/** Opening values. A point item keeps duration 0 and a long one its full length, so saving never changes either. */
 export function initialDraft(item: DraftItem): { startMin: number; durationMin: number } {
   return {
     startMin: ((Math.round(item.startMin) % DAY_MIN) + DAY_MIN) % DAY_MIN,
-    durationMin: isPointItem(item) ? 0 : Math.max(1, Math.min(DUR_MAX, Math.round(item.durationMin))),
+    durationMin: isPointItem(item) ? 0 : Math.max(1, Math.round(item.durationMin)),
   };
 }
 

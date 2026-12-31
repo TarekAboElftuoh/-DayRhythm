@@ -53,7 +53,7 @@ export function buildLifeProfileGeminiSummary(
 
   const sleepPolicyText =
     profile.sleepStrategy === 'night_only_strict'
-      ? 'النوم الليلي فقط (ممنوع النوم النهاري/القيلولة · حضور الشروق والغروب إلزامي)'
+      ? 'النوم الليلي أولاً (لا نوم نهاري إلا الراحة أو القيلولة التعويضية التي يحددها جدول اليوم · حضور الشروق والغروب إلزامي)'
       : profile.sleepStrategy === 'anchor_early_bed'
         ? 'نوم ليلي مبكر متواصل'
         : 'نوم مرتكز + قيلولة';

@@ -1,3 +1,4 @@
+import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import { useEffect, useRef } from 'react';
 import type {
   DailyRhythmPlan,
@@ -53,6 +54,7 @@ export interface WidgetBridgeStepDeps extends DrainWidgetActionsDeps {
     & Partial<Pick<DailyRhythmPlan, 'isFastingToday' | 'dayStartMin' | 'todaySuhoorStartMin'>>
     & { habitPause?: HabitPause };
   resolvedHabits: ResolvedHabitPlacement[];
+  timedTasks?: readonly TimedDayTask[];
   liveBlocks: ScheduleBlock[];
   capsuleTimerState?: WidgetCapsuleLike | null;
   hydration?: { count: number; goal: number; dateIso?: string } | null;
@@ -70,7 +72,7 @@ export function syncWidgetBridgeStep(deps: WidgetBridgeStepDeps): { drained: num
 
   const snapshot = buildWidgetSnapshot({
     nowMs: deps.nowMs, todayIso: deps.todayIso, timeZone: deps.timeZone, sunMode: deps.sunMode, autoSun: deps.autoSun,
-    prayers: deps.prayers, dailyRhythmPlan: deps.dailyRhythmPlan, tasks: deps.tasks,
+    prayers: deps.prayers, dailyRhythmPlan: deps.dailyRhythmPlan, tasks: deps.tasks, timedTasks: deps.timedTasks,
     resolvedHabits: deps.resolvedHabits, liveBlocks: deps.liveBlocks, capsuleTimerState: deps.capsuleTimerState,
     hydration: deps.hydration, medications: deps.medications, lifeProfile: deps.lifeProfile, travelState: deps.travelState,
   });
@@ -95,6 +97,8 @@ export interface UseWidgetBridgeEffectParams {
   prayers: PrayerTimeItem[];
   dailyRhythmPlan: DailyRhythmPlan;
   dayTasks: DayTaskStoreApi;
+  /** Today's scheduled tasks, without the ones waiting in the tray. */
+  timedTasks?: readonly TimedDayTask[];
   habits: DynamicHabit[];
   resolvedHabits: ResolvedHabitPlacement[];
   liveBlocks: ScheduleBlock[];
@@ -127,7 +131,7 @@ export function useWidgetBridgeEffect(p: UseWidgetBridgeEffectParams): void {
       ? { count: cur.hydrationToday.cupsLogged, goal: cur.hydrationToday.targetCups, dateIso: cur.hydrationToday.dateKey || cur.todayIso }
       : null;
     syncWidgetBridgeStep({
-      bridge, tasks: cur.dayTasks.tasks, patchTask: cur.dayTasks.patch, upsertTask: cur.dayTasks.upsert,
+      bridge, tasks: cur.dayTasks.tasks, timedTasks: cur.timedTasks, patchTask: cur.dayTasks.patch, upsertTask: cur.dayTasks.upsert,
       habits: cur.habits, toggleHabitToday: cur.handleToggleHabitToday,
       todayIso: cur.todayIso, timeZone: cur.timeZone, sunMode: cur.sunMode, autoSun: cur.autoSun,
       prayers: cur.prayers, dailyRhythmPlan: cur.dailyRhythmPlan,

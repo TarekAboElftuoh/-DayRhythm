@@ -107,15 +107,15 @@ describe('settingsPatchValidator', () => {
     expect(medDiff?.afterDisplay).toContain('بعد المغرب');
   });
 
-  it('clamps phoneChargeLimitPct to 50-100 and rejects out-of-range sleep hours with Arabic messages', () => {
+  it('clamps phoneChargeLimitPct to 60-100 and rejects out-of-range sleep hours with Arabic messages', () => {
     const lowCharge = validateAndNormalizeSettingsPatch(
       BASE_CONTEXT.lifeProfile!,
       { phoneChargeLimitPct: 20 },
       BASE_CONTEXT
     );
     expect(lowCharge.valid).toBe(true);
-    expect(lowCharge.appSettingsPatch.phoneChargeLimitPct).toBe(50);
-    expect(lowCharge.warnings.some((w) => w.includes('50%–100%'))).toBe(true);
+    expect(lowCharge.appSettingsPatch.phoneChargeLimitPct).toBe(60);
+    expect(lowCharge.warnings.some((w) => w.includes('60%–100%'))).toBe(true);
 
     const highCharge = validateAndNormalizeSettingsPatch(
       BASE_CONTEXT.lifeProfile!,

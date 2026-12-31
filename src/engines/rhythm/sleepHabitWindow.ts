@@ -13,6 +13,29 @@ export const absoluteBedtime = (p: Night): number =>
 export const morningSleepStart = (p: Night): number =>
   Math.max(0, (p.previousBedtimeAbsMin ?? absoluteBedtime(p)) - DAY);
 
+/** Tonight's bedtime for today's planning: a bed after midnight ends the day at 24:00. */
+export const dayBedtime = (p: Night): number => Math.min(DAY, absoluteBedtime(p));
+
+/** Start of tonight's wind-down on today's axis. It is stored wrapped: 00:45 before a 01:30 bed belongs to tonight. */
+export function dayWindDown(p: Night & Pick<DailyRhythmPlan, 'seasonalSleep'>): number {
+  const stored = p.seasonalSleep?.windDownStartMin;
+  if (stored === undefined) return Math.max(p.wakeMin, dayBedtime(p) - 55);
+  return stored <= absoluteBedtime(p) - DAY ? DAY : stored;
+}
+
+/**
+ * Bedtimes on today's axis, earliest first: last night's when it falls after midnight, then tonight's (1440+ = after
+ * midnight). A skipped night (night shift, all-night event) puts bed on the wake-up minute and has no bedtime.
+ */
+export function bedtimesFrom(p: Night & Pick<DailyRhythmPlan, 'dayStartMin'>): number[] {
+  const tonight = absoluteBedtime(p);
+  const last = (p.previousBedtimeAbsMin ?? tonight) - DAY;
+  return [
+    ...(last >= 0 && last < (p.dayStartMin ?? p.wakeMin) ? [last] : []),
+    ...(tonight >= DAY + p.wakeMin ? [] : [tonight]),
+  ];
+}
+
 /** Today's two sleep slices: this morning's tail and tonight's start. `plan.wakeMin` belongs to tomorrow. */
 export interface SleepNight {
   morningStartMin: number;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
-import type { GeoLocation } from '../types/dayrhythm';
+import type { GeoLocation, GoogleCalendarEventItem } from '../types/dayrhythm';
 import { syncScheduledAlarmsToCloud } from '../services/cloudState/liveSignals';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { cancelSnoozeTimersForTarget } from './alertSnoozeTimers';
@@ -16,6 +16,8 @@ export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
   firebaseUser: User | null;
   /** Where tomorrow's prayers are computed. */
   location: GeoLocation;
+  /** Shape the sleep of the days ahead. */
+  calendarEvents?: GoogleCalendarEventItem[];
   needsAuth: boolean;
   settingsAlarmEpoch: number;
   clientIdRef: React.MutableRefObject<string>;
@@ -104,7 +106,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    p.location, p.lifeProfile, p.dailyRhythmPlan.isFastingTomorrow,
+    p.location, p.calendarEvents, p.lifeProfile, p.dailyRhythmPlan.isFastingTomorrow,
     p.activeTimeZone, p.dailyRhythmPlan.bedtimeMin, p.dailyRhythmPlan.wakeMin, p.dailyRhythmPlan.cupSizeMl,
     p.dailyRhythmPlan.hydrationSlots, p.dailyRhythmPlan.isFastingToday, p.targetCups, p.quietMode,
     p.quietUntilTs, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs, p.lowEnergyActive,

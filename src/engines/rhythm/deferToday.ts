@@ -64,6 +64,14 @@ export function todayOnlyTaskPatch(task: DayTask, changes: DayTaskSchedulePatch,
   };
 }
 
+/** A drag, "to tray" or auto-place gives the task its own time, so its live prayer link must not win over it. */
+export function gridTaskPatch(task: DayTask | undefined, changes: DayTaskSchedulePatch): Partial<DayTask> {
+  const date = changes.scheduledDate ?? task?.scheduledDate;
+  // Moving to another day keeps the link: it finds that day's prayer.
+  if (!task?.prayerAnchor || !date || date !== task.scheduledDate) return changes;
+  return todayOnlyTaskPatch(task, { ...changes, scheduledDate: date }, date);
+}
+
 export const deferTaskPatch = (task: DayTask, todayIso: string, startMin: number): Partial<DayTask> =>
   todayOnlyTaskPatch(task, { scheduledDate: todayIso, scheduledTime: formatMinutes24h(startMin), rolledOver: undefined }, todayIso);
 

@@ -1,5 +1,6 @@
 /** Pure Settings-draft rules: which fields the user touched, merging, dirtiness, sleep goal. */
 import type { LifeProfile } from '../../types/dayrhythm';
+import { NUMERIC_FIELD_BOUNDS, clampNumericProfileField, type NumericProfileKey } from './types';
 
 export type TouchedKeys = ReadonlySet<keyof LifeProfile>;
 
@@ -18,6 +19,19 @@ export function mergeIncomingProfile(draft: LifeProfile, incoming: LifeProfile, 
 /** Dirty only when an edited field really differs from what is saved. */
 export function isDraftDirty(draft: LifeProfile, saved: LifeProfile, touched: TouchedKeys): boolean {
   return [...touched].some((k) => JSON.stringify(draft[k]) !== JSON.stringify(saved[k]));
+}
+
+/** What Save writes. Only edited numbers are brought into the form's range: a value set elsewhere stays as it was. */
+export function committedProfile(draft: LifeProfile, touched: TouchedKeys): LifeProfile {
+  const next: LifeProfile = {
+    ...draft,
+    sleepStrategy: draft.sleepStrategy || 'night_only_strict',
+    sanctuarySilenceMode: draft.sanctuarySilenceMode ?? 'silent_inbox',
+  };
+  for (const key of Object.keys(NUMERIC_FIELD_BOUNDS) as NumericProfileKey[]) {
+    if (touched.has(key) || !Number.isFinite(next[key])) next[key] = clampNumericProfileField(key, next[key]);
+  }
+  return next;
 }
 
 export const SLEEP_HOURS_MIN = 4;

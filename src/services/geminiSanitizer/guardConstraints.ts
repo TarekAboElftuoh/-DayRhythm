@@ -1,41 +1,12 @@
 import { prayerPreBuffer } from '../../engines/prayer/prayerGuard';
-import { getSunAnchorWindow, isSunAnchor, isSunEndAnchor } from '../../engines/rhythm/sunAnchors';
-import type {
-  AppSettingsPatch,
-  CalendarActionProposal,
-  CreativeActivityActionProposal,
-  DailyRhythmPlan,
-  DynamicHabitAnchor,
-  FreeWindow,
-  HabitActionProposal,
-  LifeProfile,
-  MedicationActionProposal,
-  MemoryActionProposal,
-  PendingProposal,
-  PrayerTimeItem,
-  ScheduleBlock,
-  SettingsPatchProposal,
-  SettingsSnapshotContext,
-  TaskActionProposal,
-} from '../../types/dayrhythm';
-import {
-  DEFAULT_LIFE_PROFILE,
-  classifyScientificTaskEnergy,
-  computeDailyRhythmPlan,
-  computeFreeWindows,
-  pickScientificFreeSlot,
-} from '../../engines/lifeRhythmEngine';
-import {
-  calculateEgyptianPrayerTimes,
-  formatMinutes12h,
-  getCairoNowMinutes,
-  getCairoTodayIso,
-} from '../../engines/prayerEngine';
-import { FRIDAY_WEEKDAY, resolvePrayerWindow, resolvePrayerWindows } from '../../engines/prayer/prayerWindows';
-import { dayDawnMin, pushPastDawnBlocks, resolveSuhoorStartMin } from '../../engines/rhythm/dawnGuard';
-import { validateAndNormalizeSettingsPatch } from '../../utils/settingsPatchValidator';
+import type { DailyRhythmPlan, FreeWindow, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
+import { classifyScientificTaskEnergy, pickScientificFreeSlot } from '../../engines/lifeRhythmEngine';
+import { formatMinutes12h } from '../../engines/prayerEngine';
+import { resolvePrayerWindows } from '../../engines/prayer/prayerWindows';
+import { resolveSuhoorStartMin } from '../../engines/rhythm/dawnGuard';
+import { absoluteBedtime, dayBedtime, dayWindDown, sleepNightOf } from '../../engines/rhythm/sleepHabitWindow';
 
-import { formatMinutes24Str, parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardViolation } from './guardTypes';
+import { formatMinutes24Str, wrapMinutes1440, type GeminiScheduleGuardViolation } from './guardTypes';
 
 export function checkProposedSlotConstraints(params: {
   calendarEvent?: boolean;
@@ -50,7 +21,7 @@ export function checkProposedSlotConstraints(params: {
 }): GeminiScheduleGuardViolation | null {
   const { title, startMin, durationMin, prayers, plan, profile, remainingWindows, deepWorkRanges } =
     params;
-  const dur = Math.max(10, Math.min(480, Math.round(durationMin || 30)));
+  const dur = Math.max(5, Math.min(480, Math.round(durationMin || 30)));
   const endMin = startMin + dur;
   const requestedTime24 = formatMinutes24Str(startMin);
 
@@ -94,16 +65,12 @@ export function checkProposedSlotConstraints(params: {
     }
   }
 
-  // 2. Hard Guard: Seasonal Night Sleep (handles midnight wrap)
+  // 2. Hard Guard: Seasonal Night Sleep
   const bed = wrapMinutes1440(plan.bedtimeMin);
   const wake = wrapMinutes1440(plan.wakeMin);
-  const dawn = wrapMinutes1440(dayDawnMin(plan));
-  const isInsideSleep = (m: number): boolean => {
-    const w = wrapMinutes1440(m);
-    if (bed > wake) return w >= bed || w < dawn;
-    return w >= bed && w < dawn;
-  };
-  if (isInsideSleep(startMin) || isInsideSleep(endMin - 1)) {
+  const night = sleepNightOf(plan);
+  // This morning's sleep and tonight's, each by its own bedtime, as on the grid.
+  if ((startMin < night.dawnMin && endMin > night.morningStartMin) || endMin > night.tonightMin) {
     const alt = suggestAlt();
     return {
       kind: 'sleep',
@@ -176,9 +143,8 @@ export function checkProposedSlotConstraints(params: {
 
   // 5. Circadian & Energy Logic
   const energy = classifyScientificTaskEnergy(title);
-  const effectiveBed = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
-  const windDownStart =
-    plan.seasonalSleep?.windDownStartMin ?? Math.max(plan.wakeMin, effectiveBed - 55);
+  const effectiveBed = dayBedtime(plan);
+  const windDownStart = dayWindDown(plan);
   const maghribMin = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? plan.maghribMin;
 
   if (energy === 'deep_focus') {
@@ -222,7 +188,7 @@ export function checkProposedSlotConstraints(params: {
       };
     }
   } else if (energy === 'exercise') {
-    const exerciseCutoff = Math.max(plan.wakeMin, effectiveBed - 120);
+    const exerciseCutoff = Math.max(plan.wakeMin, absoluteBedtime(plan) - 120);
     if (startMin < effectiveBed && endMin > exerciseCutoff) {
       const alt = suggestAlt();
       return {
@@ -240,60 +206,3 @@ export function checkProposedSlotConstraints(params: {
 
   return null;
 }
-
-export function getAnchorBoundsForGuard(
-  anchor: DynamicHabitAnchor,
-  prayers: PrayerTimeItem[],
-  plan: DailyRhythmPlan,
-  profile: LifeProfile
-): { start: number; end: number } | null {
-  if (anchor === 'any-free-slot') return null;
-  const fajr = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
-  const sunrise = prayers.find((p) => p.id === 'sunrise')?.adhanMinutes ?? plan.sunriseMin;
-  const dhuhr = prayers.find((p) => p.id === 'dhuhr')?.adhanMinutes ?? 12 * 60;
-  const asr = prayers.find((p) => p.id === 'asr')?.adhanMinutes ?? 15 * 60 + 15;
-  const maghrib = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? plan.maghribMin;
-  const isha = prayers.find((p) => p.id === 'isha')?.adhanMinutes ?? 19 * 60 + 30;
-  const pre = prayerPreBuffer(profile);
-  const endOf = (id: PrayerTimeItem['id'], adhanMinutes: number, next?: number) =>
-    resolvePrayerWindow({ id, adhanMinutes }, profile, plan.weekday === FRIDAY_WEEKDAY, next).endMin;
-  const dhuhrEnd = endOf('dhuhr', dhuhr, asr);
-  const asrEnd = endOf('asr', asr, maghrib);
-  const bed = plan.bedtimeMin > plan.wakeMin ? plan.bedtimeMin : 1440;
-
-  if (isSunAnchor(anchor) || isSunEndAnchor(anchor)) {
-    const w = getSunAnchorWindow(anchor, { sunrise, dhuhr, asr, maghrib, preBuffer: pre, postBuffer: dhuhrEnd - dhuhr, dhuhrEnd, asrEnd });
-    return { start: w.start, end: w.end };
-  }
-
-  switch (anchor) {
-    case 'after-wake': {
-      const start = pushPastDawnBlocks(dayDawnMin(plan), 15, prayers, plan, profile);
-      return { start, end: start + 90 };
-    }
-    case 'before-sleep':
-      return { start: Math.max(plan.wakeMin, bed - 60), end: bed - 5 };
-    case 'after-fajr':
-      return { start: endOf('fajr', fajr, dhuhr), end: sunrise };
-    case 'sunrise-light':
-      return { start: sunrise + 15, end: Math.min(dhuhr - pre, sunrise + 75) };
-    case 'duha':
-      return { start: sunrise + 30, end: dhuhr - pre };
-    case 'after-dhuhr':
-      return { start: dhuhrEnd, end: asr - pre };
-    case 'after-asr':
-      return { start: asrEnd, end: maghrib - pre };
-    case 'pre-maghrib':
-      return { start: Math.max(asrEnd, maghrib - 75), end: maghrib - pre };
-    case 'after-maghrib':
-      return { start: endOf('maghrib', maghrib, isha), end: isha - pre };
-    case 'after-isha':
-      return { start: endOf('isha', isha), end: bed };
-  }
-}
-
-/**
- * Programmatic Hard-Guard validator for Gemini scheduling proposals.
- * Rejects any calendar action, timed task, or habit placement colliding with
- * Prayers, Seasonal Sleep, Suhoor, Recovery Naps, or violating circadian/energy rules.
- */
