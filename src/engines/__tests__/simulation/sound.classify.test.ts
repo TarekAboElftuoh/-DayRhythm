@@ -20,6 +20,9 @@ describe('calendar titles get the right sound', () => {
     for (const t of ['مذاكرة', 'المذاكرة', 'الشغل', 'code review', 'working']) {
       expect(classifyTaskSound(t), t).toBe('focus_work');
     }
+    for (const t of ['workouts', 'تمشية']) expect(classifyTaskSound(t), t).toBe('walk_health');
+    for (const t of ['homework', 'coursework']) expect(classifyTaskSound(t), t).toBe('focus_work');
+    for (const t of ['medical checkup', 'multivitamin']) expect(classifyTaskSound(t), t).toBe('medication');
     for (const t of ['القيلولة', 'للنوم', 'استيقاظ']) expect(classifyTaskSound(t), t).toBe('sleep_suhoor');
     for (const t of ['الاجتماع', 'مكالمة', 'meetings']) expect(classifyTaskSound(t), t).toBe('meeting_event');
   });

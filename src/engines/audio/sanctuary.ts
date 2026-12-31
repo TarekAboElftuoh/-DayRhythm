@@ -10,10 +10,10 @@ const english = (words: string): RegExp => new RegExp(`\\b(?:${words})\\b`);
 const WORDS = {
   prayer: [arabic('صلا[ةهت]|صلوات|أذان|اذان|فجر|ظهر|عصر|مغرب|جمعة'), english('fajr|dhuhr|asr|maghrib|isha|prayers?')],
   water: [arabic('ماء|مايه|مياه|كوب'), english('water|hydrat\\w*')],
-  medication: [arabic('علاج|دواء|فيتامين|يقطين|مكمل|جرعة'), english('med|meds|medicines?|medications?|vitamins?|supplements?|oil')],
+  medication: [arabic('علاج|دواء|فيتامين|يقطين|مكمل|جرعة'), english('med|meds|medical|medicines?|medications?|(?:multi)?vitamins?|supplements?|oil')],
   sleep: [arabic('نوم|سحور|قيلولة|استيقاظ|صحي'), english('sleep\\w*|suhoor|nap|bed|bedtime|wake\\w*')],
-  walk: [arabic('مشي|رياضة|تمرين|جيم'), english('walk\\w*|run|running|workout|gym')],
-  focus: [arabic('مذاكر|كورس|تطبيق|شغل|عمل'), english('devops|linux|docker|kubernetes|k8s|study\\w*|courses?|code|coding|work\\w*')],
+  walk: [arabic('مشي|تمشي[ةه]|رياضة|تمرين|جيم'), english('walk\\w*|run|running|workouts?|gym')],
+  focus: [arabic('مذاكر|كورس|تطبيق|شغل|عمل'), english('devops|linux|docker|kubernetes|k8s|study\\w*|courses?|coursework|homework|code|coding|work\\w*')],
   meeting: [arabic('اجتماع|مكالمة|مقابلة|لقاء'), english('meetings?|calls?|sync|interviews?')],
 };
 const says = (kind: keyof typeof WORDS, text: string): boolean => WORDS[kind].some((re) => re.test(text));
