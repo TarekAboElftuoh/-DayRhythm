@@ -9,6 +9,8 @@ import { buildOccurrenceKey, hasFiredInSession, isOccurrenceDismissed } from '..
 import { wakeHydrationAlertCopy } from '../wakeHydrationAlertCopy';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
+const WATER_REPEAT_MIN = 30;
+
 /** Checks unlogged hydration slots (skipping odd slots in low-energy mode and deferred travel). */
 export function checkWaterReminders(p: UseRemindersEffectParams, ctx: ReminderCheckCtx): void {
   const deferWater = p.travelState.active && (p.travelState.deferredCategories?.includes('water') ?? false);
@@ -18,9 +20,12 @@ export function checkWaterReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     if (slot.silent || p.hydrationToday?.slots[idx]) return;
     if (p.lowEnergyActive && idx % 2 === 1) return;
     const occurrenceKey = buildOccurrenceKey(`water_${slot.cupIndex}`, ctx.todayIso, slot.timeMinutes);
-    // With its time: an unlogged cup the plan moved later rings again, as the native alarm does.
-    const key = `water:${occurrenceKey}`;
-    if (p.firedReminderKeysRef.current.has(key)) return;
+    // With its time: an unlogged cup moved well later (a fast chosen mid-day) rings again, as the native alarm does.
+    // A small shift, such as a late weather update, does not.
+    const prefix = `${ctx.todayIso}:water:${slot.cupIndex}:`;
+    const key = prefix + slot.timeMinutes;
+    const rang = [...p.firedReminderKeysRef.current].filter((k) => k.startsWith(prefix)).map((k) => Number(k.slice(prefix.length)));
+    if (rang.some((minute) => slot.timeMinutes - minute < WATER_REPEAT_MIN)) return;
     if (!ctx.canFireScheduled(occurrenceKey, slot.timeMinutes, 4)) return;
     const wakeCopy = slot.kind === 'wake_electrolyte'
       ? wakeHydrationAlertCopy(p.dailyRhythmPlan.isFastingToday)

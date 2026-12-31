@@ -105,5 +105,10 @@ describe('water day', () => {
       .map((a) => (a.triggerAtMs - 1_001) / 60_000);
     expect(native.length).toBeGreaterThan(2);
     expect(run(fast.plan, 660, 1440)).toEqual(native);
+    // A plan that slips by ten minutes does not ring the same cups twice.
+    fired.current.clear();
+    const [first] = run(normal.plan, 0, normal.plan.hydrationSlots[0].timeMinutes + 1);
+    const slipped = { ...normal.plan, hydrationSlots: normal.plan.hydrationSlots.map((s) => ({ ...s, timeMinutes: s.timeMinutes + 10 })) };
+    expect(run(slipped, first + 1, first + 11)).toEqual([]);
   });
 });
