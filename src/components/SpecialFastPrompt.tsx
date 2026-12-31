@@ -62,7 +62,7 @@ export const SpecialFastPrompt: React.FC<{ todayCairoIso: string; activeTimeZone
       dir="rtl"
       ariaLabel={`صيام يوم ${name}`}
       backdropClassName="fixed inset-0 z-[300] flex items-center justify-center bg-[var(--backdrop-scrim)] px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))]"
-      panelClassName="w-full max-w-sm rounded-2xl border bg-[var(--dr-modal-surface)] border-hairline p-5 text-center text-ink"
+      panelClassName="w-full max-w-sm overflow-clip rounded-2xl border bg-[var(--dr-modal-surface)] border-hairline p-5 text-center text-ink"
     >
       {target && (
         <>

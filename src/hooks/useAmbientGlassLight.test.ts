@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  classifyGlassTier, isAmbientGlassEligible, pickNextAmbientTarget,
+  classifyGlassTier, isAmbientGlassEligible, maxTiltDeg, pickNextAmbientTarget,
   sampleAmbientDelayMs, samplePassParams, type AmbientCandidate,
 } from './useAmbientGlassLight';
 import { MockEl, asEl } from './ambientGlassTestDom';
@@ -17,6 +17,15 @@ describe('useAmbientGlassLight', () => {
       expect(d).toBeGreaterThanOrEqual(2400);
       expect(d).toBeLessThanOrEqual(6800);
     }
+  });
+
+  it('caps the tilt so the light never reaches the side edges of its box', () => {
+    for (const [w, h] of [[305, 120], [305, 647], [305, 1600], [900, 300]]) {
+      const tan = Math.tan((maxTiltDeg(w, h) * Math.PI) / 180);
+      // Half the light band (28% of the gradient line) plus how far the tilt carries it at the top edge.
+      expect(0.28 * (w + h * tan) + (h / 2) * tan).toBeLessThanOrEqual(w / 2 + 1);
+    }
+    expect(maxTiltDeg(900, 300)).toBeGreaterThan(30);
   });
 
   it('classifies all 4 tiers, param ranges, and 85%/15% direction split', () => {

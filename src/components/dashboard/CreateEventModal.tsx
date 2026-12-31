@@ -81,7 +81,7 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
       isOpen={newEventModalOpen} ariaLabel="إضافة حدث"
       onClose={closeModal} onEscape={handleBackOrEsc} onBack={handleBackOrEsc}
       backdropClassName={dashSheetBackdrop}
-      panelClassName="flex w-full max-w-md max-h-full rounded-[28px] sm:rounded-2xl"
+      panelClassName="flex w-full max-w-md max-h-full overflow-clip rounded-[28px] sm:rounded-2xl"
     >
       <EventSheetLayout
         titleId="create-event-sheet-title"

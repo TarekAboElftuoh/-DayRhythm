@@ -29,7 +29,7 @@ export const GeminiKeyModal: React.FC<{
     isOpen={open}
     onClose={onClose}
     backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop-scrim)] p-4"
-    panelClassName="w-full max-w-lg rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] p-5 sm:p-6 text-ink shadow-2xl space-y-4"
+    panelClassName="w-full max-w-lg overflow-clip rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] p-5 sm:p-6 text-ink shadow-2xl space-y-4"
   >
     <div className="flex items-center justify-between gap-3 border-b border-hairline pb-3">
       <div className="flex items-center gap-2">

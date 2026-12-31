@@ -71,7 +71,7 @@
   }
 
   [data-sweep="run"]::after {
-    background: linear-gradient(105deg, transparent 24%, var(--dr-sweep-tint) 46%, var(--dr-sweep-peak) 52%, var(--dr-sweep-tint) 58%, transparent 76%);
+    background: linear-gradient(var(--dr-sweep-angle, 105deg), transparent 24%, var(--dr-sweep-tint) 46%, var(--dr-sweep-peak) 52%, var(--dr-sweep-tint) 58%, transparent 76%);
     animation: dr-sweep var(--dr-sweep-dur) var(--dr-sweep-ease) 1 forwards;
   }
 
@@ -83,7 +83,9 @@
   }
 
   /* Modal open glide: slower, symmetric ease; scoped to the pseudo so inner GlassButtons keep 600ms */
+  /* 98deg, not 105: on a sheet twice as tall as wide the wider tilt pushes the light past the box and cuts it with a hard edge. */
   [data-sweep-scope="modal"][data-sweep="run"]::after {
+    --dr-sweep-angle: 98deg;
     animation-duration: var(--dr-sweep-modal-dur);
     animation-timing-function: var(--dr-sweep-modal-ease);
   }
