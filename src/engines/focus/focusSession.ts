@@ -180,6 +180,8 @@ export function completeFocusPomodoro(
 ): FocusCompletionTransition {
   const rem = Math.max(0, Math.round(remainingSeconds));
   const session = prev.focusSession;
+  // Already finished (a late "finish" during the break): its result and cycle stand.
+  if (session?.phase === 'finished') return { next: prev, writeBack: null };
   const ts = safeNow(nowMs, session?.startedAtMs ?? 1);
   const actualMinutes = computeElapsedMinutes(session, rem, prev.totalSeconds, true);
   const finishedSession: FocusSession | null = session
