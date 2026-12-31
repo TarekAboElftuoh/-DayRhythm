@@ -46,6 +46,8 @@ export interface SpircQueueStore {
   advanceServerSeq: (seq: number) => void;
   setPending: (op: PendingEntityOp) => void;
   ackOp: (entityId: string, opId: string) => void;
+  /** Forgets a queued write that a newer, unsendable one replaced. */
+  supersede: (entityId: string, hlc: number) => void;
   sortedPending: () => PendingEntityOp[];
   persistSqlite: (
     entityId: string,
@@ -107,6 +109,12 @@ export function createSpircQueueStore(uid: string, opts: QueueStoreOptions): Spi
       pending.delete(entityId);
       updateStored((stored) => {
         if (stored.get(entityId)?.opId === opId) stored.delete(entityId);
+      });
+    },
+    supersede: (entityId, hlc) => {
+      pending.delete(entityId);
+      updateStored((stored) => {
+        if ((stored.get(entityId)?.hlc ?? 0) <= hlc) stored.delete(entityId);
       });
     },
     sortedPending: () => [...pending.values()].sort((x, y) => x.hlc - y.hlc),

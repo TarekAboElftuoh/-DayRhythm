@@ -13,6 +13,7 @@ import {
   type SpircEntityName,
 } from './codec';
 import { createApplyCursor } from './applyCursor';
+import { encodeOp, fitsSpircLimits, replayPending } from './outbound';
 import { EntityVersionMap, OpIdRing, clampFutureStamp, createHlc, createOpId, stampToMs } from './hlc';
 import { createSpircQueueStore, type PendingEntityOp } from './pendingQueue';
 import { spircBrokerHost, type SpircAuthToken } from './wsAuth';
@@ -52,20 +53,6 @@ export function connectSpircCluster(
   const cursor = createApplyCursor(store.advanceServerSeq);
   const isOwnEcho = (frame: SpircFrame) => frame.clientId === clientId &&
     !(fromZero && (frame.opId === 'catchup' || frame.opId === 'sync_snapshot'));
-
-  const encodeOp = (op: PendingEntityOp): Uint8Array =>
-    encodeSpircFrame({
-      version: 2,
-      action: op.deleted ? SPIRC_ACTION.DELETE_TOMBSTONE : SPIRC_ACTION.UPSERT,
-      entityKind: op.entityKind,
-      entityId: op.entityId,
-      clientId,
-      opId: op.opId,
-      lamportSeq: op.hlc,
-      timestampMs: op.timestampMs,
-      deleted: op.deleted,
-      payload: op.deleted ? new Uint8Array(0) : textEncoder.encode(op.payloadJson),
-    });
 
   /** Inbound v2 entity frame (live, CATCHUP row, or NACK winner): HLC merge, stale reject, then deliver. */
   const handleEntityFrame = (frame: SpircFrame, skipDedupe = false) => {
@@ -160,7 +147,7 @@ export function connectSpircCluster(
         serverSeq: store.getLastServerSeq(),
       });
       transport.sendBytes(req);
-      for (const op of store.sortedPending()) transport.sendBytes(encodeOp(op));
+      replayPending(store, clientId, transport.sendBytes);
     },
   });
 
@@ -172,7 +159,7 @@ export function connectSpircCluster(
       if (!isTransient(action, entityKind)) {
         store.persistSqlite(entityId, entityKind, lamportSeq, clientId, Date.now(), false, payloadObj);
       }
-      if (!transport.isOpen()) return false;
+      if (!transport.isOpen() || !fitsSpircLimits(entityId, jsonBytes.length)) return false;
       const bytes = encodeSpircFrame({
         version: 1,
         action,
@@ -201,9 +188,12 @@ export function connectSpircCluster(
         payloadJson: deleted ? '{}' : JSON.stringify(obj),
       };
       versions.accept(entityId, stamp, clientId);
-      store.setPending(op);
+      const payload = textEncoder.encode(deleted ? '' : op.payloadJson);
+      const fits = fitsSpircLimits(entityId, payload.length);
+      if (fits) store.setPending(op);
+      else store.supersede(entityId, stamp);
       store.persistSqlite(entityId, op.entityKind, stamp, clientId, op.timestampMs, deleted, deleted ? {} : obj);
-      return transport.sendBytes(encodeOp(op));
+      return fits && transport.sendBytes(encodeOp(op, clientId, payload));
     },
     sendDismissAlarm: (alertId = 'all', action = 'dismiss', extra) => {
       lamportSeq = Math.max(lamportSeq + 1, Date.now());

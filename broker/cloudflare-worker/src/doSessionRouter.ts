@@ -60,6 +60,27 @@ export function handleWebSocketUpgrade(ctx: DurableObjectState, selectedProtocol
   return new Response(null, { status: 101, webSocket: client, headers });
 }
 
+/**
+ * Tells the sender its write will never be stored, so it stops replaying it. An empty-payload NACK: every client
+ * already drops the matching op on one. The reason travels in clientId, which a NACK reader ignores.
+ */
+function rejectFrame(ws: WebSocket, frame: ReturnType<typeof decodeSpircFrame>, reason: string): void {
+  ws.send(
+    encodeSpircFrame({
+      version: 2,
+      action: SPIRC_NACK,
+      entityKind: frame.entityKind,
+      entityId: frame.entityId,
+      clientId: reason,
+      opId: frame.opId,
+      lamportSeq: frame.lamportSeq,
+      timestampMs: Date.now(),
+      deleted: false,
+      payload: new Uint8Array(0),
+    })
+  );
+}
+
 /** Routes incoming WebSocket messages: catchup, full sync, LWW writes, ACKs, and peer broadcast. */
 export function routeWebSocketMessage(
   ctx: DurableObjectState,
@@ -73,7 +94,6 @@ export function routeWebSocketMessage(
     return;
   }
 
-  if (message.byteLength > MAX_FRAME_BYTES) return;
   const bytes = new Uint8Array(message);
   let frame: ReturnType<typeof decodeSpircFrame>;
   try {
@@ -82,7 +102,11 @@ export function routeWebSocketMessage(
     ws.close(1003, 'Malformed frame');
     return;
   }
-  if (frame.entityId.length > MAX_ENTITY_ID_LENGTH || (frame.payload?.length ?? 0) > MAX_PAYLOAD_BYTES) return;
+  const tooLarge = message.byteLength > MAX_FRAME_BYTES || (frame.payload?.length ?? 0) > MAX_PAYLOAD_BYTES;
+  if (tooLarge || frame.entityId.length > MAX_ENTITY_ID_LENGTH) {
+    rejectFrame(ws, frame, tooLarge ? 'reject:too_large' : 'reject:id_too_long');
+    return;
+  }
 
   if (frame.action === SPIRC_CATCHUP) {
     const rows = storage.getCatchupRows(frame.serverSeq ?? 0);
