@@ -50,13 +50,13 @@ function nextWeeklySchedule(baseIso: string, afterIso: string, step: number, byW
   }
 }
 
-function nextMonthlySchedule(baseIso: string, afterIso: string, step: number, byMonthDay?: number): string {
+function nextMonthlySchedule(baseIso: string, afterIso: string, step: number, byMonthDay?: number, firstMonth = 1): string {
   const [yStr, mStr, dStr] = baseIso.split('-');
   const baseYear = Number(yStr);
   const baseMonth = Number(mStr);
   const anchorDay = byMonthDay ?? Number(dStr);
 
-  for (let k = 1; ; k++) {
+  for (let k = firstMonth; ; k++) {
     const totalMonths = (baseYear * 12 + (baseMonth - 1)) + k * step;
     const targetYear = Math.floor(totalMonths / 12);
     const targetMonth = (totalMonths % 12) + 1;
@@ -67,7 +67,7 @@ function nextMonthlySchedule(baseIso: string, afterIso: string, step: number, by
 }
 
 /** Next occurrence YYYY-MM-DD, or null if `rec.until` is passed. */
-export function nextOccurrenceIso(rec: TaskRecurrence, baseIso: string, completedIso: string): string | null {
+export function nextOccurrenceIso(rec: TaskRecurrence, baseIso: string, completedIso: string, baseRolled = false): string | null {
   const step = Math.max(1, Math.floor(rec.interval || 1));
   let next: string;
 
@@ -79,7 +79,8 @@ export function nextOccurrenceIso(rec: TaskRecurrence, baseIso: string, complete
     const afterIso = baseIso >= completedIso ? baseIso : completedIso;
     if (rec.freq === 'daily') next = nextDailySchedule(baseIso, afterIso, step);
     else if (rec.freq === 'weekly') next = nextWeeklySchedule(baseIso, afterIso, step, rec.byWeekday);
-    else next = nextMonthlySchedule(baseIso, afterIso, step, rec.byMonthDay);
+    // A rolled base is not an occurrence, so that month's rule day may still be ahead.
+    else next = nextMonthlySchedule(baseIso, afterIso, step, rec.byMonthDay, baseRolled && step === 1 ? 0 : 1);
   }
 
   if (rec.until && next > rec.until) return null;
@@ -109,7 +110,7 @@ export function spawnNextInstance(
 ): DayTask | null {
   if (!done.recurrence) return null;
   const baseDate = done.dueDate ?? done.scheduledDate ?? completedIso;
-  const nextDate = nextOccurrenceIso(done.recurrence, baseDate, completedIso);
+  const nextDate = nextOccurrenceIso(done.recurrence, baseDate, completedIso, Boolean(done.rolledOver && !done.dueDate));
   if (!nextDate) return null;
 
   const seriesId = done.seriesId ?? done.id;

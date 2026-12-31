@@ -34,6 +34,12 @@ describe('repeating task lifecycle', () => {
     expect(complete(rolled, '2026-03-04').scheduledDate).toBe('2026-03-09');
   });
 
+  it('a monthly series rolled into the next month does not skip it', () => {
+    const t = task('r', { recurrence: { freq: 'monthly', interval: 1, byMonthDay: 25 }, scheduledDate: '2026-03-25' });
+    const [rolled] = applyRollover([t], '2026-04-02');
+    expect(complete(rolled, '2026-04-02').scheduledDate).toBe('2026-04-25');
+  });
+
   it('a monthly series done late stays on its day of month', () => {
     const t = task('mm', { recurrence: { freq: 'monthly', interval: 1 }, scheduledDate: '2026-03-05' });
     const [rolled] = applyRollover([t], '2026-03-08');
