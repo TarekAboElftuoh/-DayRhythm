@@ -28,7 +28,11 @@
 @layer base {
   /* An open drawer locks the page with `overflow: hidden`, which turns body into a scroller and throws every sticky
      header off screen. `clip` keeps them in place; the drawer's own touch and wheel blockers still hold the page. */
-  body[data-scroll-locked] { overflow: clip !important; }
+  body[data-scroll-locked] {
+    overflow: clip !important;
+    /* The lock also sets `relative`, which throws away and redraws the full-page layer on every open and close. */
+    position: static !important;
+  }
 
   /* In the background nothing may ask for a frame (see utils/appPowerLifecycle.ts). */
   html[data-app-bg],

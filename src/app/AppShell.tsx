@@ -87,13 +87,14 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     };
   }, [borderless]);
 
+  // app-root, main and the tab wrapper are always flex columns: a `display` change here rebuilds every layer in the app.
   return (
     <ErrorBoundary>
     <div
       className={
         borderless
           ? 'app-root h-[100dvh] flex flex-col overflow-hidden sun:bg-[var(--bg-canvas)] text-zinc-100'
-          : 'app-root min-h-[100dvh] overflow-x-clip sun:bg-[var(--bg-canvas)] text-zinc-100'
+          : 'app-root min-h-[100dvh] flex flex-col overflow-x-clip sun:bg-[var(--bg-canvas)] text-zinc-100'
       }
     >
       <div aria-hidden="true" className="dr-sky" data-still={activeTab !== 'dashboard'}>
@@ -131,7 +132,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
       <Toast message={toastMessage} tone={toastTone} onDismiss={() => showToast('')} />
       <SpecialFastPrompt todayCairoIso={todayCairoIso} activeTimeZone={activeTimeZone} />
 
-      <main className={borderless ? `flex-1 min-h-0 overflow-y-auto overflow-x-clip ${mainPadClass}` : mainPadClass} onScroll={borderless ? onMainScroll : undefined}>
+      <main className={`flex flex-col ${borderless ? 'flex-1 min-h-0 overflow-y-auto overflow-x-clip' : ''} ${mainPadClass}`} onScroll={borderless ? onMainScroll : undefined}>
         <AppShellBanners a={a} />
 
         <AppMainTabs a={a} />
