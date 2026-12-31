@@ -100,6 +100,10 @@ describe('no-flicker guards: motion', () => {
     expect(read('components/timeline/useBlockEditorDraft.ts')).not.toContain('useEffect');
   });
 
+  it('has the event sheet ready before a free gap hands over to it', () => {
+    expect(read('components/DashboardView.tsx')).toMatch(/runWhenIdle\(\(\) => \{\s*for \(const load of \[preloadCreateEvent, preloadHabitForm\]\)/);
+  });
+
   it('gives a tab its new height at once', () => {
     expect(read('components/dashboard/ScheduleAndTasksCard.tsx')).toContain("(isSplit ? 'split' : 'single')");
   });

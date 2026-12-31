@@ -11,20 +11,28 @@ import { LowStockAlertBanner } from './dashboard/LowStockAlertBanner';
 import { FocalHeroCard } from './dashboard/FocalHeroCard';
 import { ScheduleAndTasksCard } from './dashboard/ScheduleAndTasksCard';
 import { useExitLinger } from '../hooks/useExitLinger';
+import { preloadable } from './ui/preloadable';
+import { runWhenIdle } from './ui/useDeferredSheet';
 import { useScheduleSplit } from './dashboard/useScheduleSplit';
 import { HabitsSection } from './dashboard/HabitsSection';
 import { CreativeAndGmailSection } from './dashboard/CreativeAndGmailSection';
 import { HydrationCard } from './dashboard/HydrationCard';
 import { MedicationsCard } from './dashboard/MedicationsCard';
-const CreateEventModal = lazy(() => import('./dashboard/CreateEventModal').then((m) => ({ default: m.CreateEventModal })));
+const importCreateEvent = () => import('./dashboard/CreateEventModal').then((m) => ({ default: m.CreateEventModal }));
+const importHabitForm = () => import('./dashboard/HabitFormModal').then((m) => ({ default: m.HabitFormModal }));
+const { Component: CreateEventModal, preload: preloadCreateEvent } = preloadable(importCreateEvent);
+const { Component: HabitFormModal, preload: preloadHabitForm } = preloadable(importHabitForm);
 const ConfirmActionModals = lazy(() => import('./dashboard/ConfirmActionModals').then((m) => ({ default: m.ConfirmActionModals })));
 const DeleteMedModal = lazy(() => import('./dashboard/DeleteMedModal').then((m) => ({ default: m.DeleteMedModal })));
-const HabitFormModal = lazy(() => import('./dashboard/HabitFormModal').then((m) => ({ default: m.HabitFormModal })));
 
 export const DashboardView: React.FC<DashboardViewProps> = (props) => {
   const d = useDashboardController(props);
   const split = useScheduleSplit();
   const { habitList, openEditHabitModal } = d;
+  // A sheet that opens from another one must be ready, or the page lights up between the two.
+  useEffect(() => runWhenIdle(() => {
+    for (const load of [preloadCreateEvent, preloadHabitForm]) void load().catch(() => undefined);
+  }), []);
   useEffect(() => {
     const onEdit = (ev: Event) => {
       const habit = habitList.find((h) => h.id === (ev as CustomEvent<{ habitId?: string }>).detail?.habitId);
