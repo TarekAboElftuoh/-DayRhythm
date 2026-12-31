@@ -16,6 +16,24 @@ export interface SpecialFastDay {
   emoji: string;
 }
 
+/** Hijri day and month of a civil date. The date is already local, so it is read in UTC: no zone can shift it. */
+function hijriDayMonth(dateIso: string): { day: number; month: number } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return null;
+  try {
+    const parts = fastDayFormat('UTC').formatToParts(new Date(`${dateIso}T12:00:00Z`));
+    const read = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+    return { day: read('day'), month: read('month') };
+  } catch {
+    return null; // Intl without the islamic calendar: no special days
+  }
+}
+
+/** Both Eids and the three Tashreeq days, when fasting is not allowed (Umm al-Qura dates). */
+export function isFastingProhibited(dateIso: string): boolean {
+  const h = hijriDayMonth(dateIso);
+  return Boolean(h && ((h.month === 10 && h.day === 1) || (h.month === 12 && h.day >= 10 && h.day <= 13)));
+}
+
 /**
  * Detects Islamic fasting days from the Hijri date (Umm al-Qura calendar):
  *   Ramadan (month 9), White Days (13, 14, 15 except 13 Dhu al-Hijjah),
@@ -25,23 +43,15 @@ export interface SpecialFastDay {
  */
 export function getSpecialFastDay(
   dateIso: string,
-  timeZone = DEFAULT_TZ,
+  _timeZone?: string,
   _options?: { whiteDaysEnabled?: boolean }
 ): SpecialFastDay | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return null;
-  // Noon UTC keeps the calendar date stable across time zones.
-  const date = new Date(`${dateIso}T12:00:00Z`);
-  try {
-    const parts = fastDayFormat(timeZone || DEFAULT_TZ).formatToParts(date);
-    const day = Number(parts.find((p) => p.type === 'day')?.value);
-    const month = Number(parts.find((p) => p.type === 'month')?.value);
-    if (month === 9) return { id: 'ramadan', nameAr: 'شهر رمضان', emoji: '🌙' };
-    if (month === 12 && day === 9) return { id: 'arafah', nameAr: 'يوم عرفة', emoji: '🕋' };
-    if (month === 1 && day === 10) return { id: 'ashura', nameAr: 'يوم عاشوراء', emoji: '🌙' };
-    // White Days intentionally never detected: no auto-activation and no suggestion.
-  } catch {
-    // Intl without the islamic calendar: no special days
-  }
+  const h = hijriDayMonth(dateIso);
+  if (!h) return null;
+  if (h.month === 9) return { id: 'ramadan', nameAr: 'شهر رمضان', emoji: '🌙' };
+  if (h.month === 12 && h.day === 9) return { id: 'arafah', nameAr: 'يوم عرفة', emoji: '🕋' };
+  if (h.month === 1 && h.day === 10) return { id: 'ashura', nameAr: 'يوم عاشوراء', emoji: '🌙' };
+  // White Days intentionally never detected: no auto-activation and no suggestion.
   return null;
 }
 

@@ -9,6 +9,8 @@ export interface DailyFastingOptions {
   tomorrowIso?: string;
   timeZone?: string;
   fastingOverride?: 'auto' | 'fasting' | 'normal';
+  /** The user's own answer for tomorrow; today's override never carries over. */
+  fastingOverrideTomorrow?: 'auto' | 'fasting' | 'normal';
   /** Arabic name of a special fast today/tomorrow (Ramadan / White Days / Arafah / Ashura), if any. */
   specialFastTodayAr?: string | null;
   specialFastTomorrowAr?: string | null;
@@ -80,6 +82,7 @@ export function resolveDailyFasting(profile: LifeProfile, options: DailyFastingO
     isWhiteDay: options.isWhiteDayTomorrow,
     isRamadan: isRamadanTomorrow,
     whiteDaysEnabled,
+    fastingOverride: options.fastingOverrideTomorrow,
   });
 
   const fastingReasonAr = isFastingToday

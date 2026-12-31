@@ -35,6 +35,7 @@ export function computeDailyRhythmPlan(
   const rules = sleepRulesFor({
     targetSleepMin: profile.sleepTargetMinutes || undefined,
     suhoorLeadMinutes: profile.suhoorLeadMinutes,
+    wakeLeadMinutes: profile.wakeLeadBeforeFajrMinutes,
     workDayNapPolicy: profile.workDayNapPolicy,
     sunnahNapMin: profile.sunnahNapMin,
     sleepStrategy: profile.sleepStrategy,
@@ -73,6 +74,7 @@ export function computeDailyRhythmPlan(
     isFastingTomorrow,
     suhoorStartMin,
     fastingLeadMin,
+    normalWakeLeadMin: rules.normalWakeLeadMin,
   });
 
   const recovery = applySleepDebtRecovery({

@@ -1,6 +1,6 @@
 import { formatMinutes12h } from '../prayerEngine';
 import { durationForward, formatDurationAr, wrap1440 } from './constants';
-import { SEASONAL_SLEEP_CONSTANTS, type toSeasonalPlan } from './seasonalSleep';
+import type { toSeasonalPlan } from './seasonalSleep';
 
 export interface SleepPlanCopyInput {
   solvedSleep: ReturnType<typeof toSeasonalPlan>;
@@ -12,6 +12,8 @@ export interface SleepPlanCopyInput {
   isFastingTomorrow: boolean;
   suhoorStartMin: number | null;
   fastingLeadMin: number;
+  /** Wake lead before Fajr on a normal morning. */
+  normalWakeLeadMin: number;
 }
 
 export interface SleepPlanCopyResult {
@@ -32,6 +34,7 @@ export function buildSleepPlanCopy(input: SleepPlanCopyInput): SleepPlanCopyResu
     isFastingTomorrow,
     suhoorStartMin,
     fastingLeadMin,
+    normalWakeLeadMin,
   } = input;
   const bedtimeMin = solvedSleep.bedtimeMin;
   const wakeMin = solvedSleep.wakeTimeMin;
@@ -49,7 +52,7 @@ export function buildSleepPlanCopy(input: SleepPlanCopyInput): SleepPlanCopyResu
   let autoAdaptationProposalAr: string | null = null;
   let sleepAdviceAr = '';
 
-  const normalWakeMin = wrap1440(tomorrowFajrMin - SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN);
+  const normalWakeMin = wrap1440(tomorrowFajrMin - normalWakeLeadMin);
   const idealNormalBed = wrap1440(normalWakeMin - solvedSleep.targetSleepMin - sleepLatency);
   const restLabelAr = nextPostFajrIsCore ? 'نوم أساسي نهاري' : 'تعويض بعد الفجر';
   const restText = nextPostFajrSleepMin > 0 ? ` + ${restLabelAr} (${nextPostFajrSleepMin} د)` : '';
@@ -60,7 +63,7 @@ export function buildSleepPlanCopy(input: SleepPlanCopyInput): SleepPlanCopyResu
       eveningStudyTrimMin =
         shiftEarlier > 0 && shiftEarlier < 180
           ? shiftEarlier
-          : fastingLeadMin - SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN;
+          : Math.max(0, fastingLeadMin - normalWakeLeadMin);
       autoAdaptationProposalAr = `ليلة سحور غداً: تقديم النوم الليلي إلى ${formatMinutes12h(bedtimeMin)} وتقليل المذاكرة المسائية تلقائياً بـ ${eveningStudyTrimMin} د حتى تستيقظ للسحور (${formatMinutes12h(suhoorStartMin)}) بـ ${formatDurationAr(solvedSleep.targetSleepMin)} نوم ليلي كامل.`;
       sleepAdviceAr = `نوم ليلي متكامل (${formatDurationAr(solvedSleep.targetSleepMin)}) قبل سحور غداً بـ ${fastingLeadMin} د${nextNapDurationMin > 0 ? '' : ' — بدون قيلولة'}.`;
     } else {
@@ -78,7 +81,7 @@ export function buildSleepPlanCopy(input: SleepPlanCopyInput): SleepPlanCopyResu
     const napText = nextNapDurationMin > 0 ? ` + قيلولة ${nextNapDurationMin} د` : '';
     conflictWarningAr = `الليل القصير (${formatDurationAr(solvedSleep.availableNightMin)})${restText}${napText}.`;
     autoAdaptationProposalAr = `بروتوكول الليل القصير: نوم ليلي (${formatMinutes12h(bedtimeMin)} – ${formatMinutes12h(wakeMin)})${nextPostFajrStartMin !== null && nextPostFajrEndMin !== null ? ` + ${restLabelAr} (${formatMinutes12h(nextPostFajrStartMin)} – ${formatMinutes12h(nextPostFajrEndMin)})` : ''}${napText}.`;
-    sleepAdviceAr = `نوم ليلي (${formatDurationAr(solvedSleep.availableNightMin)})${restText}${napText}.`;
+    sleepAdviceAr = `نوم ليلي (${formatDurationAr(solvedSleep.nightSleepMin)})${restText}${napText}.`;
   }
   if (tonightConflictWarningAr) {
     conflictWarningAr = [conflictWarningAr, tonightConflictWarningAr].filter(Boolean).join(' ');

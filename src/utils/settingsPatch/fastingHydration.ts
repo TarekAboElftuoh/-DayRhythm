@@ -85,6 +85,9 @@ export function applyFastingHydrationSection(ctx: SettingsValidationCtx): void {
   if (ctx.sanitizedRaw.fastingWhiteDays !== undefined) {
     if (typeof ctx.sanitizedRaw.fastingWhiteDays !== 'boolean') {
       ctx.errors.push('تفعيل صيام الأيام البيض يجب أن يكون true أو false.');
+    } else if (ctx.sanitizedRaw.fastingWhiteDays) {
+      // White Days never start by themselves (see dailyFasting.ts): a yes here would change nothing.
+      ctx.errors.push('صيام الأيام البيض لا يعمل تلقائياً. فعّل صيام اليوم نفسه عند حلوله.');
     } else {
       const prev = ctx.currentProfile.fastingWhiteDays !== false;
       ctx.profilePatch.fastingWhiteDays = ctx.sanitizedRaw.fastingWhiteDays;

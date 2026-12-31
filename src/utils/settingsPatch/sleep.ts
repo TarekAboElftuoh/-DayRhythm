@@ -37,18 +37,8 @@ export function applySleepSection(ctx: SettingsValidationCtx): void {
         ctx.affectsAlarms = true;
       }
     } else if (typeof rawBedtime === 'string' && H.isValidTime24(rawBedtime.trim())) {
-      const cleanBed = rawBedtime.trim();
-      ctx.profilePatch.bedtime24 = cleanBed;
-      ctx.normalizedPatch.bedtime24 = cleanBed;
-      if ((ctx.currentProfile.bedtime24 ?? '') !== cleanBed) {
-        ctx.diffs.push({
-          key: 'bedtime24',
-          labelAr: 'وقت النوم المفضّل',
-          beforeDisplay: H.formatTime24Ar(ctx.currentProfile.bedtime24),
-          afterDisplay: H.formatTime24Ar(cleanBed),
-        });
-        ctx.affectsAlarms = true;
-      }
+      // The plan sets bedtime from Fajr, Isha and the sleep target: accepting a fixed one would change nothing.
+      ctx.errors.push('وقت النوم يُحسب تلقائياً من الفجر والعشاء وهدف النوم، ولا يمكن تثبيته. غيّر هدف ساعات النوم أو مدة الاستيقاظ قبل الفجر.');
     } else {
       ctx.errors.push('وقت النوم يجب أن يكون بصيغة HH:MM (مثال: 22:30).');
     }
@@ -58,8 +48,8 @@ export function applySleepSection(ctx: SettingsValidationCtx): void {
     const val = ctx.sanitizedRaw.sleepTargetHours;
     if (!H.isFiniteNumber(val)) {
       ctx.errors.push('هدف ساعات النوم يجب أن يكون رقماً صحيحاً.');
-    } else if (val < 3 || val > 14) {
-      ctx.errors.push('هدف ساعات النوم يجب أن يكون بين 3 و14 ساعة.');
+    } else if (val < 3 || val > 12) {
+      ctx.errors.push('هدف ساعات النوم يجب أن يكون بين 3 و12 ساعة.');
     } else {
       const mins = Math.round(val * 60);
       ctx.profilePatch.sleepTargetMinutes = mins;
@@ -79,8 +69,8 @@ export function applySleepSection(ctx: SettingsValidationCtx): void {
     const val = ctx.sanitizedRaw.sleepTargetMinutes;
     if (!H.isFiniteNumber(val)) {
       ctx.errors.push('هدف النوم بالدقائق يجب أن يكون رقماً.');
-    } else if (val < 180 || val > 840) {
-      ctx.errors.push('هدف النوم بالدقائق يجب أن يكون بين 180 (3 ساعات) و840 (14 ساعة).');
+    } else if (val < 180 || val > 720) {
+      ctx.errors.push('هدف النوم بالدقائق يجب أن يكون بين 180 (3 ساعات) و720 (12 ساعة).');
     } else {
       const mins = Math.round(val);
       ctx.profilePatch.sleepTargetMinutes = mins;

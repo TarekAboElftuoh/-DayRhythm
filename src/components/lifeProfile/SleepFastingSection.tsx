@@ -148,7 +148,7 @@ export const SleepFastingSection: React.FC<{
       </GlassAccordion>
 
       <p className="text-[var(--text-muted)] leading-relaxed text-start">
-        الاستيقاظ قبل الفجر بـ {SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN} د (و{fastingWakeLeadMin(draft.suhoorLeadMinutes)} د للصيام)، مع قيلولة تعويضية عند قصر الليل
+        الاستيقاظ قبل الفجر بـ {draft.wakeLeadBeforeFajrMinutes ?? SEASONAL_SLEEP_CONSTANTS.NORMAL_WAKE_BEFORE_FAJR_MIN} د (و{fastingWakeLeadMin(draft.suhoorLeadMinutes)} د للصيام)، مع قيلولة تعويضية عند قصر الليل
       </p>
     </SettingsCard>
   );

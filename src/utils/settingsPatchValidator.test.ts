@@ -38,7 +38,7 @@ describe('settingsPatchValidator', () => {
         phoneChargeLimitPct: 85,
         addFastingDays: [6],
         sleepTargetHours: 8,
-        bedtime: '22:30',
+        bedtime: '',
         wakeLeadBeforeFajrMinutes: 20,
         suhoorLeadMinutes: 50,
         dailyWaterTargetLiters: 3.5,
@@ -77,7 +77,7 @@ describe('settingsPatchValidator', () => {
 
     expect(result.profilePatch.fastingDays).toEqual([1, 4, 6]);
     expect(result.profilePatch.sleepTargetMinutes).toBe(480);
-    expect(result.profilePatch.bedtime24).toBe('22:30');
+    expect(result.profilePatch.bedtime24).toBe('');
     expect(result.profilePatch.wakeLeadBeforeFajrMinutes).toBe(20);
     expect(result.profilePatch.suhoorLeadMinutes).toBe(50);
     expect(result.profilePatch.dailyWaterTargetMl).toBe(3500);
@@ -135,7 +135,7 @@ describe('settingsPatchValidator', () => {
     expect(badSleep.hasChanges).toBe(false);
     expect(badSleep.profilePatch.sleepTargetMinutes).toBeUndefined();
     expect(badSleep.profilePatch.bedtime24).toBeUndefined();
-    expect(badSleep.errors.some((e) => e.includes('3 و14 ساعة'))).toBe(true);
+    expect(badSleep.errors.some((e) => e.includes('3 و12 ساعة'))).toBe(true);
     expect(badSleep.errors.some((e) => e.includes('HH:MM'))).toBe(true);
 
     const tooShortSleep = validateAndNormalizeSettingsPatch(
@@ -144,7 +144,7 @@ describe('settingsPatchValidator', () => {
       BASE_CONTEXT
     );
     expect(tooShortSleep.valid).toBe(false);
-    expect(tooShortSleep.errors.some((e) => e.includes('3 و14 ساعة'))).toBe(true);
+    expect(tooShortSleep.errors.some((e) => e.includes('3 و12 ساعة'))).toBe(true);
   });
 
   it('strictly strips blocklisted keys like geminiApiKey, tokens, firebaseConfig, uid, and autoExecuteChat', () => {

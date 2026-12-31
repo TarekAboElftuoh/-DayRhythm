@@ -73,6 +73,7 @@ export function buildDayContext(input: DayContextInput) {
     timeZone,
     // Today's manual fasting toggle never carries over to another day.
     fastingOverride: decisions[iso] === 'normal' ? 'normal' : 'auto',
+    fastingOverrideTomorrow: decisions[dayAfterIso] === 'normal' ? 'normal' : 'auto',
     specialFastTodayAr: specialFastAr(iso),
     specialFastTomorrowAr: specialFastAr(dayAfterIso),
     yesterdayPrayers: prayersOn(-1),

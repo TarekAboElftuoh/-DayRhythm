@@ -1,5 +1,6 @@
 import { DEFAULT_TZ } from './defaultTimeZone';
 import { getDateIsoInTimeZone } from './formatting';
+import { normalizeLead } from './prayerGuard';
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 import { GeoLocation, PrayerTimeItem } from '../../types/dayrhythm';
@@ -158,7 +159,7 @@ export function calculateEgyptianPrayerTimes(
   date: Date = new Date(),
   adhanLeadMinutes = 0
 ): PrayerTimeItem[] {
-  const lead = Math.max(0, Math.min(30, Math.round(adhanLeadMinutes)));
+  const lead = normalizeLead(adhanLeadMinutes);
   const jd = julianDay(date, location.timeZone) - location.lng / (15 * 24);
   const D = jd - 2451545.0;
 

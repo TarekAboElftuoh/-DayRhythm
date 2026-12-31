@@ -119,6 +119,9 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
       180,
       DEFAULT_LIFE_PROFILE.suhoorLeadMinutes
     ),
+    ...(typeof raw?.wakeLeadBeforeFajrMinutes === 'number' && Number.isFinite(raw.wakeLeadBeforeFajrMinutes)
+      ? { wakeLeadBeforeFajrMinutes: clampInt(raw.wakeLeadBeforeFajrMinutes, 0, 180, 15) }
+      : {}),
     sleepTargetMinutes: clampInt(
       raw?.sleepTargetMinutes,
       180,

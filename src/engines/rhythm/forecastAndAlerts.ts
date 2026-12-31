@@ -26,8 +26,10 @@ export function computeAnnualSleepForecast(location: GeoLocation): {
   winterIshaMin: number;
 } {
   const year = new Date().getFullYear();
-  const summerSolstice = new Date(Date.UTC(year, 5, 21, 12, 0, 0));
-  const winterSolstice = new Date(Date.UTC(year, 11, 21, 12, 0, 0));
+  // South of the equator June is winter.
+  const [summerMonth, winterMonth] = location.lat < 0 ? [11, 5] : [5, 11];
+  const summerSolstice = new Date(Date.UTC(year, summerMonth, 21, 12, 0, 0));
+  const winterSolstice = new Date(Date.UTC(year, winterMonth, 21, 12, 0, 0));
   const sPrayers = calculateEgyptianPrayerTimes(location, summerSolstice);
   const wPrayers = calculateEgyptianPrayerTimes(location, winterSolstice);
 

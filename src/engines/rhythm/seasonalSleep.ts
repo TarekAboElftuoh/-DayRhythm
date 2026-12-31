@@ -1,5 +1,6 @@
 import type { PrayerTimeItem, SeasonalSleepPlan } from '../../types/dayrhythm';
 import { getSpecialFastDay } from '../prayerEngine';
+import { isFastingProhibited } from '../prayer/calendarMeta';
 import { clamp, DEFAULT_LIFE_PROFILE, wrap1440 } from './constants';
 import { buildDayAnchors } from './sleepSolver/buildDayAnchors';
 import { DEFAULT_SLEEP_RULES, type SleepDayPlan, type SleepRules } from './sleepSolver/solverTypes';
@@ -37,11 +38,14 @@ export interface SeasonalSleepSolverInput {
   sleepStrategy?: SleepRules['sleepStrategy'];
 }
 
+const finiteOr = (n: number | undefined, fallback: number): number =>
+  typeof n === 'number' && Number.isFinite(n) ? n : fallback;
+
 /** Minutes before Fajr to wake on a fasting day, with a 25-minute Suhoor floor. */
 export const fastingWakeLeadMin = (suhoorLeadMinutes?: number): number =>
   Math.max(
     SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_FLOOR_MIN,
-    suhoorLeadMinutes ?? SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN
+    finiteOr(suhoorLeadMinutes, SEASONAL_SLEEP_CONSTANTS.FASTING_WAKE_BEFORE_FAJR_MIN)
   );
 
 /** Solver rules for one night: the user's target, Suhoor lead (fasting only) and nap choices. */
@@ -51,12 +55,15 @@ export function sleepRulesFor(input: Partial<Pick<SleepRules,
 >> & {
   targetSleepMin?: number;
   suhoorLeadMinutes?: number;
+  /** The user's wake lead before Fajr on a normal morning. */
+  wakeLeadMinutes?: number;
 }): SleepRules {
-  const { targetSleepMin, suhoorLeadMinutes, ...overrides } = input;
+  const { targetSleepMin, suhoorLeadMinutes, wakeLeadMinutes, ...overrides } = input;
   return {
     ...DEFAULT_SLEEP_RULES,
     ...overrides,
-    targetSleepMin: clamp(Math.round(targetSleepMin ?? DEFAULT_SLEEP_RULES.targetSleepMin), 180, 720),
+    targetSleepMin: clamp(Math.round(finiteOr(targetSleepMin, DEFAULT_SLEEP_RULES.targetSleepMin)), 180, 720),
+    normalWakeLeadMin: clamp(Math.round(finiteOr(wakeLeadMinutes, DEFAULT_SLEEP_RULES.normalWakeLeadMin)), 0, 180),
     fastingWakeLeadMin: fastingWakeLeadMin(suhoorLeadMinutes),
     workDayNapPolicy: input.workDayNapPolicy ?? DEFAULT_SLEEP_RULES.workDayNapPolicy,
     sunnahNapMin: input.sunnahNapMin ?? DEFAULT_SLEEP_RULES.sunnahNapMin,
@@ -134,10 +141,12 @@ export interface FastingDayInput {
 export function isFastingDay(input: FastingDayInput): boolean {
   if (input.fastingOverride === 'fasting') return true;
   if (input.fastingOverride === 'normal') return false;
+  if (input.isRamadan) return true;
+  // Eid and Tashreeq: a weekly fasting day never starts a fast by itself.
+  if (input.dateIso && isFastingProhibited(input.dateIso)) return false;
   if (Array.isArray(input.fastingDays) && input.fastingDays.includes(input.weekday)) {
     return true;
   }
-  if (input.isRamadan) return true;
   // White Days never auto-activate. Arafah/Ashura only count when the caller passes them
   // explicitly (after the user's yes); date detection alone only auto-activates Ramadan.
   if (input.specialFastAr !== undefined) {

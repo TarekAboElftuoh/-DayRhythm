@@ -60,10 +60,13 @@ export function buildSeasonalSleepGuidance(params: {
     short_summer_night: 'بروتوكول الليل القصير',
   };
 
-  const windDownStartMin =
+  // On the evening axis: a bedtime past midnight is 1440+, never "early this morning". Readers compare it
+  // with today's minutes, so it stops at midnight instead of wrapping to a small number.
+  const bedAbsMin = bedtimeMin <= wakeMin ? bedtimeMin + 1440 : bedtimeMin;
+  const windDownStartMin = Math.min(1440,
     seasonalPhase === 'short_summer_night' || seasonalPhase === 'transitional_tight'
-      ? Math.max(wrap1440(maghrib + 15), wrap1440(bedtimeMin - 45))
-      : wrap1440(bedtimeMin - 35);
+      ? Math.max(maghrib + 15, bedAbsMin - 45)
+      : bedAbsMin - 35);
 
   const nsdrWindowAr =
     qailulahStartMin !== null

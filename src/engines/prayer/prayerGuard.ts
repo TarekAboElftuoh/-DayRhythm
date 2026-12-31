@@ -1,6 +1,6 @@
 import type { LifeProfile } from '../../types/rhythm/profile';
 
-/** Normalized pre-adhan alert lead in minutes (0..30). Mirror of astronomy.ts without importing it. */
+/** Normalized pre-adhan alert lead in minutes (0..30). */
 export const normalizeLead = (n?: number): number =>
   Math.max(0, Math.min(30, Math.round(Number.isFinite(n) ? n! : 0)));
 

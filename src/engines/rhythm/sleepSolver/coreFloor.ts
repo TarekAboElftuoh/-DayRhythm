@@ -20,7 +20,8 @@ function findCore(
 }
 
 export function enforceCoreFloor(day: DayAnchors, rules: SleepRules, nightCredit: number) {
-  const floor = rules.coreFloorMin ?? SLEEP_TIMING.coreFloorMin;
+  // A target under the floor is the user's own choice: never force more sleep than they asked for.
+  const floor = Math.min(rules.coreFloorMin ?? SLEEP_TIMING.coreFloorMin, rules.targetSleepMin);
   const coreShortfallMin = Math.max(0, floor - nightCredit);
   if (coreShortfallMin === 0) {
     return { core: null, coreFeasible: true, coreShortfallMin: 0 };

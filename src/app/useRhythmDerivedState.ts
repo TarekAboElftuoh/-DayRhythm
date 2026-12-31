@@ -164,10 +164,9 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
       computeDailyRhythmPlan(p.lifeProfile, prayers, {
         todayWeekday: tomorrowInfo.todayW,
         tomorrowWeekday: tomorrowInfo.tomorrowW,
-        todayIso: todayCairoIso,
-        tomorrowIso: tomorrowInfo.tomorrowIso,
-        timeZone: activeTimeZone,
+        todayIso: todayCairoIso, tomorrowIso: tomorrowInfo.tomorrowIso, timeZone: activeTimeZone,
         fastingOverride: effectiveFastingOverride,
+        fastingOverrideTomorrow: specialFastDecisions[tomorrowInfo.tomorrowIso] === 'normal' ? 'normal' : 'auto',
         heatBonusMl: weatherInfo?.heatBonusMl ?? 0,
         specialFastTodayAr: specialFastToday?.nameAr ?? null,
         specialFastTomorrowAr: specialFastTomorrow?.nameAr ?? null,
@@ -182,7 +181,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     [
       tomorrowInfo.todayW, tomorrowInfo.tomorrowW, todayCairoIso, tomorrowInfo.tomorrowIso,
       activeTimeZone, effectiveFastingOverride, p.lifeProfile, prayers, weatherInfo?.heatBonusMl,
-      specialFastToday, specialFastTomorrow, sleepContext, sunGate?.morningMin, sunGate?.noon,
+      specialFastToday, specialFastTomorrow, specialFastDecisions, sleepContext, sunGate?.morningMin, sunGate?.noon,
     ]
   );
 

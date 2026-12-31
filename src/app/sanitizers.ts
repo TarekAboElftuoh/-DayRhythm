@@ -43,28 +43,18 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
   )
     ? (rawMode as SanctuarySilenceMode)
     : 'silent_inbox';
-  const sleepTargetMinutes =
-    typeof raw?.sleepTargetMinutes === 'number' && Number.isFinite(raw.sleepTargetMinutes)
-      ? Math.max(180, Math.min(840, Math.round(raw.sleepTargetMinutes)))
-      : base.sleepTargetMinutes;
   const bedtime24 =
     typeof raw?.bedtime24 === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.bedtime24.trim())
       ? raw.bedtime24.trim()
       : raw?.bedtime24 === ''
         ? ''
         : undefined;
-  const wakeLeadBeforeFajrMinutes =
-    typeof raw?.wakeLeadBeforeFajrMinutes === 'number' && Number.isFinite(raw.wakeLeadBeforeFajrMinutes)
-      ? Math.max(0, Math.min(180, Math.round(raw.wakeLeadBeforeFajrMinutes)))
-      : undefined;
   const fastingWhiteDays =
     typeof raw?.fastingWhiteDays === 'boolean' ? raw.fastingWhiteDays : undefined;
 
   return {
     ...base,
-    sleepTargetMinutes,
     ...(bedtime24 !== undefined ? { bedtime24 } : {}),
-    ...(wakeLeadBeforeFajrMinutes !== undefined ? { wakeLeadBeforeFajrMinutes } : {}),
     ...(fastingWhiteDays !== undefined ? { fastingWhiteDays } : {}),
     sanctuarySilenceMode,
     schemaVersion: SCHEMA_VERSION,
