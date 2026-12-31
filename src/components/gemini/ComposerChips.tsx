@@ -40,7 +40,7 @@ export const ComposerChips: React.FC<{
           ))
         : QUICK_ACTION_CHIPS.map((chip) => (
             <GlassButton key={chip.label} variant="pill" size="sm" disabled={loading} onClick={() => onSend(chip.prompt)} className="snap-start whitespace-nowrap shrink-0">
-              <FluentEmoji emoji={chip.emoji} size={14} className="shrink-0" />
+              <FluentEmoji emoji={chip.emoji} size={16} className="shrink-0" />
               <span>{chip.label}</span>
             </GlassButton>
           ))}

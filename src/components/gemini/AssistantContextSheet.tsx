@@ -132,7 +132,7 @@ export const AssistantContextSheet: React.FC<AssistantContextSheetProps> = ({
             <div className={`${sheetHandle} lg:hidden`} aria-hidden="true" />
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-5 py-2.5">
               <h2 id="assistant-context-title" className={`${sheetTitle} flex min-w-0 items-center gap-2`}>
-                <BookOpen strokeWidth={1.75} className="size-4 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
+                <BookOpen strokeWidth={1.75} className="size-[22px] shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
                 <span>الذاكرة والنهارده</span>
               </h2>
               <ModalCloseButton onClose={onClose} />

@@ -27,7 +27,7 @@ export { ChatEmptyState } from './ChatEmptyState';
 const StreamedText: React.FC<{ onGrow: () => void }> = ({ onGrow }) => {
   const text = useStreamedText();
   useLayoutEffect(onGrow, [text, onGrow]);
-  return <ReplyText text={cleanDisplayMessageText(text)} />;
+  return <ReplyText text={cleanDisplayMessageText(text)} typing />;
 };
 
 export const ChatMessageList: React.FC<ChatEmptyStateProps & {
@@ -110,10 +110,7 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
             </div>
 
             <div className="whitespace-pre-wrap break-words [text-wrap:pretty]">
-              {isLive && isStreamingThis ? <StreamedText onGrow={onStreamGrow} /> : m.role === 'model' ? <ReplyText text={cleanDisplayMessageText(m.text)} /> : cleanDisplayMessageText(m.text)}
-              {isStreamingThis && (
-                <span className="inline-block w-1.5 h-3.5 align-middle me-1 bg-[var(--dr-aqua)] motion-safe:animate-pulse" aria-hidden="true" />
-              )}
+              {isLive && isStreamingThis ? <StreamedText onGrow={onStreamGrow} /> : m.role === 'model' ? <ReplyText text={cleanDisplayMessageText(m.text)} typing={isStreamingThis} /> : cleanDisplayMessageText(m.text)}
             </div>
 
             {m.error && m.retryPrompt && (
