@@ -22,7 +22,7 @@ const VARIANT_CLASSES: Record<GlassButtonVariant, string> = {
   danger: 'glass-btn glass-btn--danger font-medium',
   success: 'glass-btn glass-btn--success font-medium',
   pill: 'glass-pill font-medium',
-  'pill-active': 'glass-pill glass-pill-active font-bold text-ink sun:text-[var(--dr-ink-on-wash)]',
+  'pill-active': 'glass-pill glass-pill-active font-bold text-[var(--dr-ink-on-wash)]',
 };
 
 const SIZE_CLASSES: Record<GlassButtonSize, string> = {
