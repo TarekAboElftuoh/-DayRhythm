@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { FocusSanctuaryConflict } from '../../engines/focus/focusSanctuary';
 import type { FocusOutcome, FocusSession } from '../../types/dayrhythm';
+import { CHOICE_OFF, CHOICE_ON } from '../ui/choiceStyles';
 import { TruncatedTitle } from '../ui/TruncatedTitle';
 import { GlassButton } from '../ui/GlassButton';
 import { TimeText } from '../ui/TimeText';
@@ -26,8 +27,8 @@ export const FocusSanctuaryBanner: React.FC<FocusSanctuaryBannerProps> = ({
 }) => {
   const resumeLabel = formatMinutes12h(conflict.resumeAfterMin, 'ar');
   return (
-    <div className="mb-4 rounded-2xl border border-amber-400/35 bg-amber-400/[0.08] p-3 dr-phone-meta text-xs text-ink">
-      <div className="font-semibold text-amber-300 sun:text-amber-700">
+    <div className="mb-3 rounded-2xl border border-[var(--dr-warning)]/30 bg-[var(--dr-warning)]/8 p-3 dr-phone-meta text-xs text-ink">
+      <div className="text-[13px] font-bold text-[var(--dr-warning-ink)]">
         {conflict.minutesUntilStart === 0
           ? `${conflict.labelAr} نشطة الآن`
           : <>تتعارض الجلسة مع {conflict.labelAr} (بعد <bdi dir="ltr">{conflict.minutesUntilStart}</bdi> د)</>}
@@ -48,7 +49,7 @@ export const FocusSanctuaryBanner: React.FC<FocusSanctuaryBannerProps> = ({
         <button
           type="button"
           onClick={onStartAfter}
-          className="dr-press min-h-[44px] flex-1 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 dr-phone-meta text-xs font-medium text-ink hover:border-ink/25 sun:hover:border-[var(--sun-hairline-strong)] cursor-pointer"
+          className="dr-press glass-btn min-h-[44px] flex-1 rounded-xl px-3 py-2 text-[13px] font-medium cursor-pointer"
         >
           البدء بعد <TimeText value={resumeLabel} />
         </button>
@@ -70,7 +71,7 @@ export const FocusActiveStrip: React.FC<FocusActiveStripProps> = ({
   onExtend5,
   onComplete,
 }) => (
-  <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 dr-phone-meta text-xs">
+  <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-hairline bg-well px-3 py-2 dr-phone-meta text-xs">
     <div className="min-w-0">
       <TruncatedTitle className="font-semibold text-ink">{session.title}</TruncatedTitle>
       <div className="font-mono-tabular dr-phone-meta text-[11px] text-[var(--text-muted)]">
@@ -81,7 +82,7 @@ export const FocusActiveStrip: React.FC<FocusActiveStripProps> = ({
       <button
         type="button"
         onClick={onExtend5}
-        className="dr-press flex min-h-[44px] items-center gap-1 rounded-xl border border-hairline px-2.5 dr-phone-meta text-xs font-semibold text-ink hover:border-[var(--dr-aqua)] cursor-pointer"
+        className="dr-press flex min-h-[44px] items-center gap-1 rounded-xl glass-btn px-2.5 text-[13px] font-semibold cursor-pointer"
         aria-label="إضافة 5 دقائق"
       >
         <Plus className="h-3.5 w-3.5" />
@@ -103,7 +104,7 @@ interface FocusOutcomeStripProps {
 }
 
 export const FocusOutcomeStrip: React.FC<FocusOutcomeStripProps> = ({ session, onSelectOutcome }) => (
-  <div className="mb-4 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-3 dr-phone-meta text-xs">
+  <div className="mb-3 rounded-2xl border border-hairline bg-well p-3 dr-phone-meta text-xs">
     <div className="flex items-center justify-between gap-2">
       <TruncatedTitle className="font-semibold text-ink">{session.title}</TruncatedTitle>
       <span className="font-mono-tabular shrink-0 dr-phone-meta text-[11px] text-[var(--dr-aqua)]">
@@ -118,10 +119,8 @@ export const FocusOutcomeStrip: React.FC<FocusOutcomeStripProps> = ({ session, o
             key={opt.value}
             type="button"
             onClick={() => onSelectOutcome(opt.value)}
-            className={`dr-press min-h-[44px] rounded-xl border px-2 dr-phone-meta text-xs font-semibold cursor-pointer ${
-              active
-                ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)]'
-                : 'border-hairline text-[var(--text-muted)] hover:text-ink'
+            className={`dr-press min-h-[44px] rounded-xl border px-2 text-[13px] cursor-pointer ${
+              active ? CHOICE_ON : CHOICE_OFF
             }`}
           >
             {opt.labelAr}

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Play, Pause, RotateCcw, Timer } from 'lucide-react';
 import { Drawer } from 'vaul';
 import { PcModalFrame } from './ui/PcModalFrame';
+import { TITLE_ICON } from './ui/choiceStyles';
+import { SEGMENT_TRACK, SegmentButton } from './ui/SegmentButton';
 import { GlassButton } from './ui/GlassButton';
 import { ModalCloseButton } from './ui/ModalCloseButton';
 import { sheetTitle } from './ui/sheetTokens';
@@ -69,14 +71,12 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
 
   const renderBody = (headerTitle: React.ReactNode) => (
     <>
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-hairline">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 text-start">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] shrink-0">
-            <Timer strokeWidth={1.75} className="w-5 h-5" aria-hidden="true" />
-          </div>
+          <Timer strokeWidth={1.75} className={TITLE_ICON} aria-hidden="true" />
           <div className="min-w-0">
             {headerTitle}
-            <p className="dr-phone-meta text-xs text-[var(--text-muted)] mt-1 truncate">
+            <p className="dr-phone-meta text-xs text-[var(--dr-ink-soft)] truncate">
               {isFocus
                 ? <>جلسة تركيز تليها استراحة <bdi dir="ltr">{breakMinutes}</bdi> دقائق</>
                 : <>استراحة <bdi dir="ltr">{breakMinutes}</bdi> دقائق قبل الجلسة التالية</>}
@@ -123,13 +123,13 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
           onToggleAutoStart={focus.toggleAutoStart}
         />
       )}
-      <div className="grid grid-cols-3 gap-2 mb-3 p-1 rounded-2xl border border-hairline bg-[var(--bg-surface)]">
+      <div className={`${SEGMENT_TRACK} mb-3`}>
         {([{ min: 25, label: 'د قياسي' }, { min: 50, label: 'د ممتد' }, { min: 5, label: 'د استراحة' }] as const).map((p) => {
           const active = p.min === 5 ? !isFocus : state.presetMinutes === p.min && isFocus;
           return (
-            <GlassButton key={p.min} variant={active ? 'pill-active' : 'pill'} size="sm" aria-pressed={active} className="min-h-[44px]" onClick={() => { setPendingConflict(null); onSelectPreset(p.min); }}>
+            <SegmentButton key={p.min} active={active} layoutId="focus-preset-pill" aria-pressed={active} onClick={() => { setPendingConflict(null); onSelectPreset(p.min); }}>
               <span className="font-mono-tabular"><bdi dir="ltr">{p.min}</bdi> {p.label}</span>
-            </GlassButton>
+            </SegmentButton>
           );
         })}
       </div>
@@ -137,7 +137,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
       <div className={`flex items-center justify-center gap-3 ${isMobile ? 'sticky -bottom-4 z-10 -mb-4 pt-2 pb-4 bg-[var(--dr-modal-surface)]' : ''}`}>
         <GlassButton
           variant="primary"
-          className="flex-1 min-h-[44px] text-on-accent!"
+          className="flex-1 min-h-[48px] text-[15px] text-on-accent!"
           onClick={handlePrimaryPlayPause}
           style={{ backgroundColor: accentHex }}
         >
@@ -147,7 +147,7 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
             <><Play className="w-4 h-4" /> {isFocus ? 'بدء التركيز' : 'بدء الاستراحة'}</>
           )}
         </GlassButton>
-        <GlassButton size="icon" className="min-h-[44px] min-w-[44px]" onClick={() => { setPendingConflict(null); onReset(); }} title="إعادة ضبط" aria-label="إعادة ضبط">
+        <GlassButton size="icon" className="size-12" onClick={() => { setPendingConflict(null); onReset(); }} title="إعادة ضبط" aria-label="إعادة ضبط">
           <RotateCcw className="w-4 h-4" />
         </GlassButton>
       </div>
