@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, m } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { GlassButton } from '../ui/GlassButton';
-import { useModalMotion } from '../ui/modalMotion';
+import { slide, useModalMotion } from '../ui/modalMotion';
 
 // Portaled to <body>, outside the drawer's transform; pointer-events-auto because modal drawers disable them.
 const secondary = 'dr-press flex-1 min-h-[44px] rounded-xl border border-hairline bg-[var(--bg-surface)] dr-phone-meta text-xs font-semibold text-[var(--text-muted)] hover:text-ink cursor-pointer';
@@ -12,16 +12,17 @@ export const SettingsDirtyBar: React.FC<{
   show: boolean;
   onCancel: () => void;
   onSave: () => void;
-}> = ({ show, onCancel, onSave }) =>
-  createPortal(
+}> = ({ show, onCancel, onSave }) => {
+  const away = useReducedMotion() ? slide(0) : slide(16, 0.98);
+  return createPortal(
     <AnimatePresence>
       {show && (
         <m.div
           key="settings-dirty-bar"
           dir="rtl"
-          initial={{ opacity: 0, y: 16, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 16, scale: 0.98 }}
+          initial={{ opacity: 0, transform: away }}
+          animate={{ opacity: 1, transform: slide(0) }}
+          exit={{ opacity: 0, transform: away }}
           transition={{ duration: 0.18, ease: 'easeOut' }}
           className="pointer-events-auto fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--dr-alert-space,0px))] z-[60] mx-auto max-w-md flex items-center gap-2 glass-card rounded-2xl border p-2"
         >
@@ -32,6 +33,7 @@ export const SettingsDirtyBar: React.FC<{
     </AnimatePresence>,
     document.body
   );
+};
 
 /** Asked on close while dirty: nothing is saved without a choice. */
 export const SettingsClosePrompt: React.FC<{

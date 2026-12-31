@@ -55,6 +55,22 @@ describe('wall-clock pomodoro', () => {
     expect(livePomodoroRemaining(res.next, T0 + 27 * MIN)).toBe(180);
   });
 
+  it('wakes once a minute while hidden, still ends on time, and is right at once on return', () => {
+    setPomodoroTickState(running());
+    const onExpire = vi.fn();
+    const stop = runPomodoroClock(onExpire);
+    Object.assign(page, { hidden: true });
+    page.dispatchEvent(new Event('visibilitychange'));
+    const wakes = vi.spyOn(globalThis, 'setTimeout');
+    vi.advanceTimersByTime(10 * MIN);
+    expect(wakes.mock.calls.length).toBeLessThanOrEqual(11);
+    wakes.mockRestore();
+    expect(getPomodoroTickRemaining(1500)).toBe(900);
+    vi.advanceTimersByTime(15 * MIN);
+    expect(onExpire.mock.calls).toEqual([[T0 + 25 * MIN]]);
+    stop();
+  });
+
   it('drops a late completion when sync cancels the clock first', () => {
     setPomodoroTickState(running());
     const onExpire = vi.fn();

@@ -7,7 +7,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { FluentEmoji } from '../FluentEmoji';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
-import { SCRUB_SPRING } from '../ui/scrub/tokens';
+import { useModalMotion } from '../ui/modalMotion';
 import { sheetBackdrop, sheetPanel, sheetTitle } from '../ui/sheetTokens';
 import { TimeText } from '../ui/TimeText';
 import { ownEmoji } from './kindMark';
@@ -28,6 +28,7 @@ export const PuzzleMore: React.FC<{
   const close = () => setOpenKey(null);
   const panelRef = useSheetSweep(Boolean(group));
   useBackPressHandler(Boolean(group), close, 'sheet');
+  const motion = useModalMotion();
   const ar = language === 'ar';
 
   return (
@@ -53,7 +54,7 @@ export const PuzzleMore: React.FC<{
             >
               <m.div
                 ref={panelRef} data-sweep-scope="modal" role="dialog" aria-modal="true" aria-labelledby="puzzle-more-title"
-                initial={{ y: 36, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 28, opacity: 0 }} transition={SCRUB_SPRING}
+                {...motion.sheet}
                 className={sheetPanel}
               >
                 <header className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-5 py-3">

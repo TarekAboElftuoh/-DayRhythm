@@ -7,6 +7,7 @@ import {
   type FocusIdleReturnPromptState,
 } from '../../engines/focus/focusIdlePresence';
 import { haptic } from '../../services/hapticBridge';
+import { slide } from '../ui/modalMotion';
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { GlassButton } from '../ui/GlassButton';
 import { floatingGlassSurface } from '../ui/sheetTokens';
@@ -43,7 +44,7 @@ export const FocusIdleReturnPrompt: React.FC<FocusIdleReturnPromptProps> = ({
     <AnimatePresence>
     {prompt && <m.div
       key="focus-idle-return"
-      initial={{ opacity: 0, y: reduced ? 0 : 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduced ? 0 : 16 }}
+      initial={{ opacity: 0, transform: slide(reduced ? 0 : 16) }} animate={{ opacity: 1, transform: slide(0) }} exit={{ opacity: 0, transform: slide(reduced ? 0 : 16) }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       role="dialog"
       aria-modal="false"

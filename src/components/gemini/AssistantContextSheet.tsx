@@ -13,7 +13,7 @@ import type {
 import { useBackPressHandler } from '../../utils/useBackPressHandler';
 import { useSheetSweep } from '../timeline/useSheetSweep';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
-import { MODAL_ENTER, MODAL_EXIT, useModalMotion } from '../ui/modalMotion';
+import { MODAL_ENTER, MODAL_EXIT, slide, useModalMotion } from '../ui/modalMotion';
 import { sheetHandle, sheetTitle } from '../ui/sheetTokens';
 import { liveSettingValuesFromProfile } from '../../ai/memory/memoryConflicts';
 import { MemoryChips } from './MemoryChips';
@@ -97,14 +97,14 @@ export const AssistantContextSheet: React.FC<AssistantContextSheetProps> = ({
     ? motion.sheet
     : isDesktop
       ? {
-          initial: { opacity: 0, x: -24 },
-          animate: { opacity: 1, x: 0, transition: MODAL_ENTER },
-          exit: { opacity: 0, x: -16, transition: MODAL_EXIT },
+          initial: { opacity: 0, transform: 'translateX(-24px)' },
+          animate: { opacity: 1, transform: 'translateX(0px)', transition: MODAL_ENTER },
+          exit: { opacity: 0, transform: 'translateX(-16px)', transition: MODAL_EXIT },
         }
       : {
-          initial: { opacity: 0, y: 28 },
-          animate: { opacity: 1, y: 0, transition: MODAL_ENTER },
-          exit: { opacity: 0, y: 18, transition: MODAL_EXIT },
+          initial: { opacity: 0, transform: slide(28) },
+          animate: { opacity: 1, transform: slide(0), transition: MODAL_ENTER },
+          exit: { opacity: 0, transform: slide(18), transition: MODAL_EXIT },
         };
 
   return createPortal(

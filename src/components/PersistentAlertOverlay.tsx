@@ -7,6 +7,7 @@ import { SoundRepeatSetting, TaskSoundCategory } from '../types/dayrhythm';
 import { getAndroidBridge, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
 import type { SoundFamily } from '../engines/audio/soundRegistry';
 import { cancelVibration, vibratePattern } from '../services/hapticBridge';
+import { slide } from './ui/modalMotion';
 import { AlertCard } from './AlertCard';
 import { useAlertSpace } from '../hooks/useAlertSpace';
 import { shouldAutoSnooze, type SoundRule } from '../app/alertAudioPolicy';
@@ -169,9 +170,9 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
   const motionProps = prefersReduced
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.14 } }
     : {
-        initial: { opacity: 0, y: 14, scale: 0.98 },
-        animate: { opacity: 1, y: 0, scale: 1 },
-        exit: { opacity: 0, y: 10, scale: 0.98 },
+        initial: { opacity: 0, transform: slide(14, 0.98) },
+        animate: { opacity: 1, transform: slide(0) },
+        exit: { opacity: 0, transform: slide(10, 0.98) },
         transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const },
       };
 
@@ -181,7 +182,7 @@ export const PersistentAlertOverlay: React.FC<PersistentAlertOverlayProps> = ({
       ref={setHost}
       className={[
         'fixed z-[310] grid pointer-events-none inset-x-[28px] bottom-[calc(4.75rem+env(safe-area-inset-bottom))]',
-        'transition-[bottom] duration-200 ease-out motion-reduce:transition-none',
+        '[&:not(:empty)]:transition-[bottom] duration-200 ease-out motion-reduce:transition-none',
         'max-md:[body:has([aria-modal=true])_&]:bottom-[max(1rem,env(safe-area-inset-bottom))]',
         'md:inset-x-auto md:bottom-5 md:end-5 md:w-[392px]',
       ].join(' ')}

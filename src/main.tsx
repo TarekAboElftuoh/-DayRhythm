@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { LazyMotion, MotionConfig, domMax } from 'framer-motion';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { startAppPowerLifecycle } from './utils/appPowerLifecycle';
 import { applySafeModeIfRequested } from './utils/safeMode';
 import { guardDeveloperModeInput, isDeveloperMode, subscribeDeveloperMode } from './utils/developerMode';
 // Fonts ship inside the app (work offline and don't block the first paint on a slow network).
@@ -68,6 +69,7 @@ async function boot() {
   const rootEl = document.getElementById('root');
   if (!rootEl) return;
   installAppShellGuards();
+  startAppPowerLifecycle();
   applySafeModeIfRequested();
 
   if (resolveSurface(window.location.search) === 'quick') {

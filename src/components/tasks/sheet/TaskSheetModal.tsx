@@ -72,7 +72,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
     returnFocus.current = null;
     if (!isOpen) return;
     initial.current = snapshot(task ? draftFromTask(task) : emptyDraft(lists, seed));
-    if (focusSchedule) body.current?.querySelector<HTMLElement>('[role="slider"]')?.focus();
+    if (focusSchedule) body.current?.querySelector<HTMLElement>('[role="slider"]')?.focus({ preventScroll: true });
   }, [isOpen, task?.id, seed?.scheduledDate, seed?.scheduledTime]);
 
   useLayoutEffect(() => {
@@ -80,7 +80,7 @@ export const TaskSheetModal: React.FC<TaskSheetModalProps> = ({
     const prev = returnFocus.current;
     returnFocus.current = null;
     if (prev.isConnected && prev !== document.body) prev.focus({ preventScroll: true });
-    else body.current?.querySelector('input')?.focus();
+    else body.current?.querySelector('input')?.focus({ preventScroll: true });
   }, [confirmDiscard, isOpen]);
 
   const requestClose = () => {

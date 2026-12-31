@@ -7,11 +7,14 @@ import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTyp
  *
  * - VT path (browsers with View Transitions): reveals the new theme with a
  *   curtain sweep over the previous snapshot.
- * - Fast CSS path (fallback / reduced motion / hidden tab):
+ * - Fast CSS path (fallback / reduced motion):
  *   flips `theme-sun` immediately for a 1-frame CSS variable swap and defers
  *   React commit + native bridge sync until after paint.
  *
- * Returns true when the View Transition path was used.
+ * - Instant path (hidden page, or `instant` on return to the app): everything lands in one step,
+ *   so the first frame the user sees is already the final theme.
+ *
+ * Returns true when no extra wave overlay is needed.
  */
 
 let sequence = 0;
@@ -62,7 +65,7 @@ export function syncWindowsTheme(nextSun: boolean) {
   }
 }
 
-function syncNativeThemeChrome(nextSun: boolean) {
+export function syncNativeThemeChrome(nextSun: boolean) {
   try {
     getAndroidBridge()?.setThemeChrome?.(nextSun);
   } catch {
@@ -79,6 +82,7 @@ export function applyThemeSwitch(
   nextSun: boolean,
   commit: () => void,
   reducedMotion: boolean,
+  instant = false,
 ): boolean {
   const rootEl = document.documentElement;
   const id = ++sequence;
@@ -102,9 +106,18 @@ export function applyThemeSwitch(
     startViewTransition?: (callback: () => void) => { finished: Promise<void> };
   };
 
+  const hidden = document.visibilityState === 'hidden';
+  if (hidden || instant) {
+    rootEl.classList.remove('theme-sweeping', 'theme-sweep-to-sun', 'theme-sweep-to-night', 'theme-anim');
+    rootEl.classList.toggle('theme-sun', nextSun);
+    if (hidden) commit();
+    else flushSync(commit);
+    syncNativeThemeChrome(nextSun);
+    return true;
+  }
+
   if (
     reducedMotion ||
-    document.visibilityState === 'hidden' ||
     typeof docWithVT.startViewTransition !== 'function'
   ) {
     rootEl.classList.remove('theme-sweeping', 'theme-sweep-to-sun', 'theme-sweep-to-night');

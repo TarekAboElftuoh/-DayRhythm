@@ -27,6 +27,8 @@ export function getPomodoroTickRemaining(fallbackSec: number): number {
 
 const LATE_MS = 5_000;
 const SYNC_GRACE_MS = 3_000;
+/** Unseen, the clock only has to catch the end. One wake a minute also survives a sleeping PC. */
+const HIDDEN_WAKE_MS = 60_000;
 
 /** Repaints on each second boundary and at once on return; calls `onExpire` one time. A late expiry waits for sync first. */
 export function runPomodoroClock(onExpire: (endsAtMs: number) => void): () => void {
@@ -39,7 +41,8 @@ export function runPomodoroClock(onExpire: (endsAtMs: number) => void): () => vo
     if (done) return;
     clearTimeout(timer);
     const left = secondsUntil(endsAtMs, totalSeconds, Date.now());
-    publish(left);
+    const hidden = document.hidden === true;
+    if (!hidden || left <= 0) publish(left);
     if (left <= 0) {
       expireAtMs ??= Date.now() - endsAtMs > LATE_MS ? Date.now() + SYNC_GRACE_MS : Date.now();
       if (Date.now() < expireAtMs) {
@@ -50,7 +53,8 @@ export function runPomodoroClock(onExpire: (endsAtMs: number) => void): () => vo
       onExpire(endsAtMs);
       return;
     }
-    timer = setTimeout(tick, (endsAtMs - Date.now()) % 1000 || 1000);
+    const leftMs = endsAtMs - Date.now();
+    timer = setTimeout(tick, hidden ? Math.min(leftMs, HIDDEN_WAKE_MS) : leftMs % 1000 || 1000);
   };
   window.addEventListener('focus', tick);
   document.addEventListener('visibilitychange', tick);

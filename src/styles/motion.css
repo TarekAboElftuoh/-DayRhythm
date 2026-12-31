@@ -20,8 +20,21 @@
 }
 
 @layer components {
-  /* Vaul drops the last slide-out frame before it unmounts, so a closed drawer could flash open for one frame. */
-  .dr-drawer-exit[data-state='closed'] { animation-fill-mode: forwards !important; }
+  /* Vaul drops the last slide-out frame before it unmounts, so a closed drawer could flash open for one frame.
+     Matched by attribute: no drawer can forget it. */
+  :is([data-vaul-drawer], [data-vaul-overlay])[data-state='closed'] { animation-fill-mode: forwards !important; }
+}
+
+@layer base {
+  /* An open drawer locks the page with `overflow: hidden`, which turns body into a scroller and throws every sticky
+     header off screen. `clip` keeps them in place; the drawer's own touch and wheel blockers still hold the page. */
+  body[data-scroll-locked] { overflow: clip !important; }
+
+  /* In the background nothing may ask for a frame (see utils/appPowerLifecycle.ts). */
+  html[data-app-bg],
+  html[data-app-bg] *,
+  html[data-app-bg] *::before,
+  html[data-app-bg] *::after { animation-play-state: paused !important; }
 }
 
 @keyframes sync-breathe-core {

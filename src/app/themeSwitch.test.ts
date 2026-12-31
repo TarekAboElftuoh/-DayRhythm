@@ -82,4 +82,15 @@ describe('themeSwitch', () => {
     expect(setThemeChrome).toHaveBeenCalledWith(false);
     expect(classes.has('theme-sun')).toBe(false);
   });
+
+  it.each([['hidden', false], ['visible', true]] as const)('lands in one step on a %s page returning to the app', (visibility, instant) => {
+    const startViewTransition = vi.fn();
+    Object.assign(document, { visibilityState: visibility, startViewTransition });
+    const commit = vi.fn();
+    expect(applyThemeSwitch(true, commit, false, instant)).toBe(true);
+    expect(classes).toEqual(new Set(['theme-sun']));
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(setThemeChrome).toHaveBeenCalledWith(true);
+    expect(startViewTransition).not.toHaveBeenCalled();
+  });
 });

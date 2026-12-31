@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import { applyThemeSwitch, prefersReducedMotion, setThemeColorMeta, syncWindowsTheme } from './themeSwitch';
+import { applyThemeSwitch, prefersReducedMotion, setThemeColorMeta, syncNativeThemeChrome, syncWindowsTheme } from './themeSwitch';
 import type { AppSyncSettings } from '../firebase/typesAndDefaults';
 import type { DailyRhythmPlan, PrayerTimeItem } from '../types/dayrhythm';
 import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
@@ -44,7 +44,6 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   const sunModeRef = useRef(sunMode);
   sunModeRef.current = sunMode;
   const prevAutoSunRef = useRef(autoSunEnabled);
-  const ambientPausedRef = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('theme-sun', sunMode);
@@ -52,8 +51,11 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     syncWindowsTheme(sunMode);
   }, [sunMode]);
 
+  // The Android window starts from its saved theme; confirm it once so it never sits black behind a light page.
+  useEffect(() => syncNativeThemeChrome(sunModeRef.current), []);
+
   const applySmoothTheme = useCallback(
-    (nextSun: boolean, persistAndSync = true) => {
+    (nextSun: boolean, persistAndSync = true, instant = false) => {
       sunModeRef.current = nextSun;
       if (themeWaveTimerRef.current !== null) {
         window.clearTimeout(themeWaveTimerRef.current);
@@ -63,6 +65,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
         nextSun,
         () => (persistAndSync ? updateAppSettings({ sunMode: nextSun }) : setSunMode(nextSun)),
         prefersReducedMotion(),
+        instant,
       );
       if (usedViewTransition || prefersReducedMotion()) return;
       setThemeWaveDirection(nextSun ? 'sun' : 'night');
@@ -85,7 +88,7 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     }
     prevAutoSunRef.current = true;
     let timerId: number | null = null;
-    const syncSolarTheme = () => {
+    const syncSolarTheme = (instant = false) => {
       if (timerId !== null) { window.clearTimeout(timerId); timerId = null; }
       const nowMs = trueNowMs();
       const liveTodayIso = getDateIsoInTimeZone(activeTimeZone, new Date(nowMs)) || todayCairoIso;
@@ -93,13 +96,13 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
       if (!override) clearAutoSunOverride();
       const nowMin = getNowMinutesInTimeZone(activeTimeZone, new Date(nowMs));
       const desiredSun = override ? override.sunMode : resolveSolarSunMode(nowMin, sunriseMin, maghribMin);
-      if (sunModeRef.current !== desiredSun) applySmoothTheme(desiredSun, false);
+      if (sunModeRef.current !== desiredSun) applySmoothTheme(desiredSun, false, instant);
       const waitMs = msUntilNextSolarBoundary({
         todayIso: liveTodayIso, timeZone: activeTimeZone, sunriseMin, maghribMin, nowMs,
       });
-      timerId = window.setTimeout(syncSolarTheme, Math.max(250, Math.min(waitMs + 50, MAX_TIMEOUT_MS)));
+      timerId = window.setTimeout(() => syncSolarTheme(), Math.max(250, Math.min(waitMs + 50, MAX_TIMEOUT_MS)));
     };
-    const onVisibility = () => { if (document.visibilityState === 'visible') syncSolarTheme(); };
+    const onVisibility = () => { if (document.visibilityState === 'visible') syncSolarTheme(true); };
     syncSolarTheme();
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
@@ -109,7 +112,6 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
   }, [activeTimeZone, appSettingsRef, applySmoothTheme, autoSunEnabled, maghribMin, sunriseMin, todayCairoIso]);
 
   const handleToggleSunMode = useCallback(() => {
-    ambientPausedRef.current = true;
     const nextSun = !sunModeRef.current;
     if (autoSunEnabled) {
       const nowMs = trueNowMs();
@@ -123,15 +125,6 @@ export function useThemeAndReactiveSync(p: UseThemeAndReactiveSyncParams) {
     }
     applySmoothTheme(nextSun, true);
   }, [activeTimeZone, applySmoothTheme, autoSunEnabled, maghribMin, sunriseMin, todayCairoIso]);
-
-  useEffect(() => {
-    const onAmbientTheme = () => {
-      // Auto-Sun uses solar boundaries when ON; manual sunMode stays authoritative when OFF.
-      if (autoSunEnabled || ambientPausedRef.current || !autoSunEnabled) return;
-    };
-    window.addEventListener('dayrhythm:ambient-theme', onAmbientTheme);
-    return () => window.removeEventListener('dayrhythm:ambient-theme', onAmbientTheme);
-  }, [autoSunEnabled]);
 
   useEffect(() => {
     const onQuota = (ev: Event) => {

@@ -11,7 +11,7 @@ import { openEventAt } from '../dashboard/openEventAt';
 import type { DashboardController } from '../dashboard/useDashboardController';
 import type { GapSlot } from '../dashboard/useFreeGapPicker';
 import { useTaskCreateHost } from '../tasks/TaskEditorHostContext';
-import { SCRUB_SPRING } from '../ui/scrub/tokens';
+import { useModalMotion } from '../ui/modalMotion';
 import { sheetBackdrop, sheetPanel, sheetTitle } from '../ui/sheetTokens';
 import { TimeText } from '../ui/TimeText';
 
@@ -41,11 +41,12 @@ export const FreeGapActionSheet: React.FC<Props> = ({ d, dateIso, slot, onClose 
   const open = slot !== null;
   const panelRef = useSheetSweep(open);
   const pressOnScrim = useRef(false);
+  const motion = useModalMotion();
   useBackPressHandler(open, onClose, 'sheet');
 
   useEffect(() => {
     if (!open) return undefined;
-    panelRef.current?.focus();
+    panelRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -65,8 +66,7 @@ export const FreeGapActionSheet: React.FC<Props> = ({ d, dateIso, slot, onClose 
         >
           <m.div
             ref={panelRef} data-sweep-scope="modal" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="free-gap-sheet-title"
-            initial={{ y: 36, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 28, opacity: 0 }}
-            transition={SCRUB_SPRING} className={`${sheetPanel} outline-none`}
+            {...motion.sheet} className={`${sheetPanel} outline-none`}
           >
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-hairline px-5 py-3">
               <div className="min-w-0">
