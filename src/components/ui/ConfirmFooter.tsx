@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { GlassActionButton, type GlassActionButtonProps, type GlassActionStatus } from './GlassActionButton';
 import { GlassButton } from './GlassButton';
+import { tr } from '../../engines/i18nLive';
 
 export interface ConfirmFooterProps {
   onCancel: () => void;
@@ -15,7 +16,7 @@ export interface ConfirmFooterProps {
 
 /** Confirm-dialog footer: Cancel first (right in RTL), then the explicit verb. */
 export function ConfirmFooter({
-  onCancel, cancelLabel = 'إلغاء', onConfirm, labels, status = 'idle', tone, disabled,
+  onCancel, cancelLabel = tr('إلغاء', 'Cancel'), onConfirm, labels, status = 'idle', tone, disabled,
 }: ConfirmFooterProps) {
   return (
     <div className="flex items-center gap-2">

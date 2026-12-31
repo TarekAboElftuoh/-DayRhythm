@@ -1,6 +1,7 @@
 import { useCallback, useId, useRef, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { m } from 'framer-motion';
 import { X } from 'lucide-react';
+import { tr } from '../../engines/i18nLive';
 
 export interface GlassInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size'> {
   value: string;
@@ -51,7 +52,7 @@ export function GlassInput(
         {showClear && (
           <button
             type="button"
-            aria-label="مسح"
+            aria-label={tr('مسح', 'Clear')}
             // Keeps focus in the field, so the soft keyboard stays open.
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => { onValueChange(''); inputRef.current?.focus(); }}

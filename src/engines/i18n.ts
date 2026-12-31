@@ -22,7 +22,7 @@ export const UI_STRINGS = {
     themeSwitchLight: 'الوضع النهاري',
   },
   en: {
-    brand: 'DayRhythm · إيقاع اليوم',
+    brand: 'DayRhythm',
     navDashboard: 'Today Dashboard',
     navMobile: 'Mobile & Widgets',
     navOverlay: 'PC Overlay',

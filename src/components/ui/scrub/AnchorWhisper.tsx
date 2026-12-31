@@ -1,9 +1,10 @@
 import React from 'react';
 import { AnimatePresence, m, useIsPresent, useReducedMotion } from 'framer-motion';
+import { tr } from '../../../engines/i18nLive';
 
 type AnchorHintProps = { text: string; onNudge?: () => void; nudgeLabel?: string };
 
-const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = ' · انقل بعدها ←' }) => {
+const AnchorHint: React.FC<AnchorHintProps> = ({ text, onNudge, nudgeLabel = tr(' · انقل بعدها ←', ' · Move after it →') }) => {
   const isPresent = useIsPresent();
   const reducedMotion = useReducedMotion();
   const hidden = { opacity: 0, y: reducedMotion ? 0 : -4 };
@@ -42,7 +43,7 @@ export const AnchorWhisper: React.FC<AnchorHintProps & { show: boolean; reserve?
   if (!reserve) return null;
 
   return (
-    <div dir="rtl" className="min-h-11">
+    <div dir={tr('rtl', 'ltr')} className="min-h-11">
       <span role="status" className="sr-only">{show ? hint.text : ''}</span>
       <AnimatePresence>
         {show && <AnchorHint key="anchor-whisper" {...hint} />}

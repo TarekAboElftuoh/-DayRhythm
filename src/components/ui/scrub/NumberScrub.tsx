@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { parseTyped, stepBy } from './scrubMath';
 import { SCRUB_BORDER } from './tokens';
+import { tr } from '../../../engines/i18nLive';
 
 const HOLD_DELAY_MS = 400;
 const REPEAT_MS = 80;
@@ -48,7 +49,7 @@ export const NumberScrub: React.FC<{
   const button = (dir: 1 | -1) => (
     <button
       type="button"
-      aria-label={`${dir > 0 ? 'زيادة' : 'إنقاص'} ${label ?? ''}`.trim()}
+      aria-label={`${dir > 0 ? tr('زيادة', 'Increase') : tr('إنقاص', 'Decrease')} ${label ?? ''}`.trim()}
       disabled={dir > 0 ? value >= max : value <= min}
       className={BTN_CLS}
       onPointerDown={(e) => { if (e.button === 0) start(dir); }}
@@ -74,7 +75,7 @@ export const NumberScrub: React.FC<{
           onClick={() => { cancelled.current = false; setDraft(String(value)); }}
           className="dr-press h-full min-w-0 flex-1 font-mono-tabular dr-phone-body text-sm font-bold text-[var(--dr-aqua)] cursor-text"
         >
-          <span dir="rtl"><bdi dir="ltr">{value}</bdi>{unit && <span className="ms-1 dr-phone-meta text-[13px] font-medium text-[var(--text-muted)]">{unit}</span>}</span>
+          <span dir={tr('rtl', 'ltr')}><bdi dir="ltr">{value}</bdi>{unit && <span className="ms-1 dr-phone-meta text-[13px] font-medium text-[var(--text-muted)]">{unit}</span>}</span>
           {typedHint && <Pencil aria-hidden="true" strokeWidth={1.75} className="ms-1 inline h-3 w-3 text-[var(--text-muted)]" />}
         </button>
       ) : (

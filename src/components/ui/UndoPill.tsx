@@ -6,6 +6,7 @@ import { FluentEmoji } from '../FluentEmoji';
 import { clearUndoOffer, readUndoOffer, subscribeUndoOffer } from './undoStore';
 import { shouldDismiss } from './swipeDismiss';
 import { canStartHorizontalGesture } from '../../utils/edgeGuard';
+import { tr } from '../../engines/i18nLive';
 
 const UNDO_MS = 8000;
 const DOCK_ID = 'dr-undo-dock';
@@ -82,7 +83,7 @@ export const UndoPill: React.FC<{
     <AnimatePresence mode="wait">
       {visibleId && (
         <m.button
-          key={visibleId} type="button" dir="rtl"
+          key={visibleId} type="button" dir={tr('rtl', 'ltr')}
           onClick={() => {
             if (draggingRef.current || performance.now() < suppressTapUntilRef.current) return;
             onUndo();
@@ -102,9 +103,9 @@ export const UndoPill: React.FC<{
           className="dr-press glass-elevated pointer-events-auto flex h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border border-hairline px-4 text-xs font-medium text-ink"
         >
           {emoji && <FluentEmoji emoji={emoji} size={16} className="shrink-0" />}
-          <bdi dir="rtl" className="min-w-0 truncate">{label}</bdi>
+          <bdi dir={tr('rtl', 'ltr')} className="min-w-0 truncate">{label}</bdi>
           <span className="flex shrink-0 items-center gap-1 font-bold text-[var(--dr-aqua)]">
-            <Undo2 strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />تراجع
+            <Undo2 strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />{tr('تراجع', 'Undo')}
           </span>
         </m.button>
       )}
