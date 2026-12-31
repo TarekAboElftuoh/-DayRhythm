@@ -169,8 +169,8 @@
   html.win-borderless.theme-sun *::-webkit-scrollbar-thumb:hover { background-color: rgba(11, 110, 88, 0.50); }
 
   /* Keep scroll chaining inside lists/panels so a long drag can't pull the whole page */
-  [class*="overflow-y-auto"],
-  [class*="overflow-auto"] {
+  .overflow-y-auto,
+  .overflow-auto {
     overscroll-behavior: contain;
   }
 
