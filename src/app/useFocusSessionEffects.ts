@@ -152,7 +152,7 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
   const focusController = useFocusActions({
     blocks, dateKey: p.todayIso, prayers: p.prayers,
     lifeProfile: p.lifeProfile, bedtimeMin: p.dailyRhythmPlan.bedtimeMin,
-    wakeMin: p.dailyRhythmPlan.wakeMin, activeSanctuary: p.activeSanctuary,
+    wakeMin: p.dailyRhythmPlan.dayStartMin ?? p.dailyRhythmPlan.wakeMin, activeSanctuary: p.activeSanctuary,
     pomodoroRef, sanctuaryRef, setPomodoro: p.setPomodoro, syncPomodoro,
     recordFocusWriteBack, updateLifeProfileLocal: p.updateLifeProfileLocal, showToast: p.showToast,
     onSessionStarted: idlePresence.markPcSessionStarted,
@@ -165,7 +165,7 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
   // Runs every minute in AppMinuteEffects.
   const focusAutoStart = {
     blocks, activeSanctuaryType: p.activeSanctuary.type, todayIso: p.todayIso, prayers: p.prayers, lifeProfile: p.lifeProfile,
-    bedtimeMin: p.dailyRhythmPlan.bedtimeMin, wakeMin: p.dailyRhythmPlan.wakeMin, pomodoroRef,
+    bedtimeMin: p.dailyRhythmPlan.bedtimeMin, wakeMin: p.dailyRhythmPlan.dayStartMin ?? p.dailyRhythmPlan.wakeMin, pomodoroRef,
     markPcSessionStarted: idlePresence.markPcSessionStarted, setPomodoro: p.setPomodoro, syncPomodoro, showToast: p.showToast,
   };
 
