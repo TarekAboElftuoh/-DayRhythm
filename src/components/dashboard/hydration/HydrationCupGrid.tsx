@@ -27,7 +27,6 @@ export const HydrationCupGrid: React.FC<{
   scheduledSlots: DailyRhythmPlan['hydrationSlots'];
   onToggleWaterSlot: (index: number) => void;
   nextIndex?: number;
-  isFastingToday?: boolean;
   isHistorical?: boolean;
 } & CupRules> = ({
   language,
@@ -38,7 +37,6 @@ export const HydrationCupGrid: React.FC<{
   nowMinutes,
   lowEnergyActive,
   waterPaused,
-  isFastingToday = false,
   isHistorical = false,
 }) => {
   const tr = useTr();
@@ -84,7 +82,7 @@ export const HydrationCupGrid: React.FC<{
         });
         const isWakeElectrolyte = plan?.kind === 'wake_electrolyte';
         const label = isWakeElectrolyte
-          ? plan.silent || isFastingToday
+          ? plan.silent
             ? tr('كوب الإفطار', 'Iftar cup')
             : tr('كوب الاستيقاظ', 'Wake-up cup')
           : tr(`كوب ${idx + 1}`, `Cup ${idx + 1}`);

@@ -120,9 +120,10 @@ export function useHeroAndWater({
   const targetMl = scheduledTargetCups * dailyRhythmPlan.cupSizeMl;
   const waterPct = Math.min(100, Math.round((displayedCupsLogged / Math.max(1, scheduledTargetCups)) * 100));
 
+  const calmDay = lifeProfile.lowEnergyDateKey === todayCairoIso;
   const nextCup = useMemo(
-    () => resolveNextCup(dailyRhythmPlan.hydrationSlots, hydrationToday.slots, nowMinutes),
-    [dailyRhythmPlan.hydrationSlots, hydrationToday.slots, nowMinutes]
+    () => resolveNextCup(dailyRhythmPlan.hydrationSlots, hydrationToday.slots, nowMinutes, calmDay),
+    [dailyRhythmPlan.hydrationSlots, hydrationToday.slots, nowMinutes, calmDay]
   );
 
   return {

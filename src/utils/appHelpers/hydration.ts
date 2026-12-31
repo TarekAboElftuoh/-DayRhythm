@@ -24,6 +24,7 @@ import {
   getTimeZoneOffsetString,
   parseIsoToTimeZoneInfo,
 } from '../../engines/prayerEngine';
+import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { clearGeminiClientCache } from '../../services/api/cache';
 import { sanitizePersistedChats } from '../../services/api/chatMessages';
 import {
@@ -33,34 +34,13 @@ import {
   withRealDateKeys,
 } from '../../engines/hydration/hydrationDays';
 
+const WEEKDAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
 export function getLast7DayLabels(timeZone = DEFAULT_TZ): string[] {
-  const now = new Date();
-  const map: Record<string, string> = {
-    Sun: 'الأحد',
-    Mon: 'الإثنين',
-    Tue: 'الثلاثاء',
-    Wed: 'الأربعاء',
-    Thu: 'الخميس',
-    Fri: 'الجمعة',
-    Sat: 'السبت',
-  };
-  return Array.from({ length: 7 }, (_, i) => {
-    if (i === 6) return 'اليوم';
-    const d = new Date(now.getTime() - (6 - i) * 86_400_000);
-    let weekdayEn = '';
-    try {
-      weekdayEn = new Intl.DateTimeFormat('en-US', {
-        timeZone,
-        weekday: 'short',
-      }).format(d);
-    } catch {
-      weekdayEn = new Intl.DateTimeFormat('en-US', {
-        timeZone: DEFAULT_TZ,
-        weekday: 'short',
-      }).format(d);
-    }
-    return map[weekdayEn] ?? 'يوم';
-  });
+  const todayIso = getDateIsoInTimeZone(timeZone);
+  // From the dates themselves: stepping back 24 hours lands on the wrong day when the clocks change.
+  return Array.from({ length: 7 }, (_, i) =>
+    i === 6 ? 'اليوم' : WEEKDAYS_AR[weekdayOfIso(addDaysIso(todayIso, i - 6)) ?? 0]);
 }
 
 export function buildInitialHydrationHistory(

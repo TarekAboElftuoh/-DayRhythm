@@ -18,7 +18,8 @@ export function checkWaterReminders(p: UseRemindersEffectParams, ctx: ReminderCh
     if (slot.silent || p.hydrationToday?.slots[idx]) return;
     if (p.lowEnergyActive && idx % 2 === 1) return;
     const occurrenceKey = buildOccurrenceKey(`water_${slot.cupIndex}`, ctx.todayIso, slot.timeMinutes);
-    const key = `${ctx.todayIso}:water:${slot.cupIndex}`;
+    // With its time: an unlogged cup the plan moved later rings again, as the native alarm does.
+    const key = `water:${occurrenceKey}`;
     if (p.firedReminderKeysRef.current.has(key)) return;
     if (!ctx.canFireScheduled(occurrenceKey, slot.timeMinutes, 4)) return;
     const wakeCopy = slot.kind === 'wake_electrolyte'

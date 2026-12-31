@@ -70,7 +70,9 @@ export function useNativeLiveStatusEffect(p: UseNativeLiveStatusEffectParams): v
     const calmDay = p.lifeProfile.lowEnergyDateKey === getDateIsoInTimeZone(p.activeTimeZone);
     let description = '';
     if (p.capsuleTimerState.sourceKind === 'water' && p.hydrationToday) {
-      const nextCupNum = Math.min(p.targetCups, p.hydrationToday.cupsLogged + 1);
+      // The cup in the title, not the count of logged ones: a missed cup stays missed.
+      const titleCup = Number(/\d+/.exec(p.capsuleTimerState.title)?.[0]);
+      const nextCupNum = titleCup || Math.min(p.targetCups, p.hydrationToday.cupsLogged + 1);
       description = `الكوب ${nextCupNum} من ${p.targetCups} · ${p.dailyRhythmPlan.cupSizeMl} مل`;
     } else if (p.capsuleTimerState.sourceKind === 'medication') {
       const matchedMed = p.medications.find((m) => p.capsuleTimerState.title.includes(m.name));

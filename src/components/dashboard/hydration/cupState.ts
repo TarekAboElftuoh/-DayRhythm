@@ -30,11 +30,11 @@ export type NextCup =
   | { kind: 'remaining'; count: number }
   | { kind: 'done' };
 
-/** A cup whose time has passed is never offered as the upcoming one. */
-export function resolveNextCup(scheduled: Slot[], logged: Logged, nowMinutes: number): NextCup {
+/** A cup whose time has passed is never offered as the upcoming one, nor one a calm day keeps silent. */
+export function resolveNextCup(scheduled: Slot[], logged: Logged, nowMinutes: number, calmDay = false): NextCup {
   const open = scheduled.filter((_, idx) => !logged[idx]);
   if (open.length === 0) return { kind: 'done' };
-  const slot = open.find((s) => s.timeMinutes >= nowMinutes);
+  const slot = scheduled.find((s, idx) => !logged[idx] && s.timeMinutes >= nowMinutes && !(calmDay && idx % 2 === 1));
   return slot ? { kind: 'next', slot } : { kind: 'remaining', count: open.length };
 }
 

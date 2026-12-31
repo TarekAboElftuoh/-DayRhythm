@@ -92,6 +92,9 @@ export function formatDurationAr(totalMinutes: number): string {
   return `${h} س ${m} د`;
 }
 
+/** More reminders than this stop being a plan; the schedule reports what does not fit. */
+export const MAX_DAILY_CUPS = 40;
+
 export function computeScientificHydration(
   profile: LifeProfile,
   isFastingToday: boolean,
@@ -113,7 +116,7 @@ export function computeScientificHydration(
     profile.dailyWaterTargetMl > 0
   ) {
     const explicitMl = clamp(Math.round(profile.dailyWaterTargetMl), 1000, 8000);
-    const explicitCups = clamp(Math.round(explicitMl / cupMl), 1, 40);
+    const explicitCups = clamp(Math.round(explicitMl / cupMl), 1, MAX_DAILY_CUPS);
     const targetMl = explicitCups * cupMl;
     return {
       normalTargetMl: targetMl,
@@ -148,7 +151,7 @@ export function computeScientificHydration(
     3300
   );
 
-  const normalTargetCups = clamp(Math.round(normalTargetMl / cupMl), 2, 40);
+  const normalTargetCups = clamp(Math.round(normalTargetMl / cupMl), 2, MAX_DAILY_CUPS);
   const fastingTargetCups = clamp(
     Math.round(fastingMinTargetMl / cupMl),
     2,

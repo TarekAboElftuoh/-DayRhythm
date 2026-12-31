@@ -22,7 +22,7 @@ const PATTERNS: Partial<LifeProfile>[] = [{}, { fastingDays: [1, 4] }, { bedtime
 const STARTS = ['2026-02-10', '2026-04-20', '2026-06-15', '2026-10-25', '2026-12-20'];
 
 function* days() {
-  for (const start of STARTS) for (let i = 0; i < 30; i += 3) yield addDaysIso(start, i);
+  for (const start of STARTS) for (let i = 0; i < 30; i++) yield addDaysIso(start, i);
 }
 
 describe('water plan simulation', () => {

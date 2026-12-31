@@ -102,7 +102,8 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
     Number.isFinite(raw.dailyWaterTargetMl) &&
     raw.dailyWaterTargetMl > 0
       ? clampInt(raw.dailyWaterTargetMl, 1000, 8000, 2500)
-      : undefined;
+      // 0 = chosen automatic: kept, so it overwrites an older cloud value.
+      : raw?.dailyWaterTargetMl === 0 ? 0 : undefined;
 
   return {
     ...profileWaveOneFields(raw),
@@ -110,7 +111,7 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
     heightCm: !raw?.heightCm
       ? DEFAULT_LIFE_PROFILE.heightCm
       : clampFloat(raw?.heightCm, 100, 240, DEFAULT_LIFE_PROFILE.heightCm),
-    cupSizeMl: clampInt(raw?.cupSizeMl, 50, 2000, DEFAULT_LIFE_PROFILE.cupSizeMl),
+    cupSizeMl: clampInt(raw?.cupSizeMl, 100, 1000, DEFAULT_LIFE_PROFILE.cupSizeMl),
     ...(dailyWaterTargetMl !== undefined ? { dailyWaterTargetMl } : {}),
     fastingDays: sanitizeWeekdayList(raw?.fastingDays, DEFAULT_LIFE_PROFILE.fastingDays),
     suhoorLeadMinutes: clampInt(

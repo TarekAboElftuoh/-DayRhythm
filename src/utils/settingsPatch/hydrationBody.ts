@@ -1,51 +1,38 @@
 import * as H from './helpers';
 import type { SettingsValidationCtx } from './helpers';
+import { MAX_DAILY_CUPS } from '../../engines/rhythm/constants';
+
+const targetLabel = (ml: number | undefined): string =>
+  ml ? `${(ml / 1000).toFixed(1)} لتر (${ml} مل)` : 'تلقائي حسب الوزن';
+
+function setWaterTarget(ctx: SettingsValidationCtx, ml: number): void {
+  const before = ctx.currentProfile.dailyWaterTargetMl;
+  ctx.profilePatch.dailyWaterTargetMl = ml;
+  ctx.normalizedPatch.dailyWaterTargetMl = ml;
+  if ((before || 0) === ml) return;
+  ctx.diffs.push({ key: 'dailyWaterTargetMl', labelAr: 'هدف الماء اليومي', beforeDisplay: targetLabel(before), afterDisplay: targetLabel(ml) });
+  ctx.affectsAlarms = true;
+}
 
 /** Hydration target and body measurements. */
 export function applyHydrationBodySection(ctx: SettingsValidationCtx): void {
   // --- Hydration & Body ---
-  if (ctx.sanitizedRaw.dailyWaterTargetLiters !== undefined) {
-    const val = ctx.sanitizedRaw.dailyWaterTargetLiters;
-    if (!H.isFiniteNumber(val)) {
-      ctx.errors.push('هدف الماء باللتر يجب أن يكون رقماً.');
-    } else if (val < 1 || val > 8) {
-      ctx.errors.push('هدف الماء اليومي يجب أن يكون بين 1 و8 لتر.');
-    } else {
-      const ml = Math.round(val * 1000);
-      const prevMl = ctx.currentProfile.dailyWaterTargetMl;
-      ctx.profilePatch.dailyWaterTargetMl = ml;
-      ctx.normalizedPatch.dailyWaterTargetLiters = Math.round(val * 100) / 100;
-      ctx.normalizedPatch.dailyWaterTargetMl = ml;
-      if (prevMl !== ml) {
-        ctx.diffs.push({
-          key: 'dailyWaterTargetMl',
-          labelAr: 'هدف الماء اليومي',
-          beforeDisplay: prevMl ? `${(prevMl / 1000).toFixed(1)} لتر (${prevMl} مل)` : 'تلقائي حسب الوزن',
-          afterDisplay: `${(ml / 1000).toFixed(1)} لتر (${ml} مل)`,
-        });
-        ctx.affectsAlarms = true;
-      }
-    }
-  } else if (ctx.sanitizedRaw.dailyWaterTargetMl !== undefined) {
-    const val = ctx.sanitizedRaw.dailyWaterTargetMl;
-    if (!H.isFiniteNumber(val)) {
-      ctx.errors.push('هدف الماء بالملليلتر يجب أن يكون رقماً.');
-    } else if (val < 1000 || val > 8000) {
-      ctx.errors.push('هدف الماء اليومي يجب أن يكون بين 1000 و8000 مل.');
-    } else {
-      const ml = Math.round(val);
-      const prevMl = ctx.currentProfile.dailyWaterTargetMl;
-      ctx.profilePatch.dailyWaterTargetMl = ml;
-      ctx.normalizedPatch.dailyWaterTargetMl = ml;
-      if (prevMl !== ml) {
-        ctx.diffs.push({
-          key: 'dailyWaterTargetMl',
-          labelAr: 'هدف الماء اليومي',
-          beforeDisplay: prevMl ? `${prevMl} مل` : 'تلقائي حسب الوزن',
-          afterDisplay: `${ml} مل`,
-        });
-        ctx.affectsAlarms = true;
-      }
+  // Null or 0 returns to the automatic target. It is saved as 0, because a removed field would come back from the cloud.
+  const { dailyWaterTargetLiters: liters, dailyWaterTargetMl: rawMl } = ctx.sanitizedRaw;
+  const inLiters = liters !== undefined;
+  const wanted = inLiters ? liters : rawMl;
+  if (wanted === null || wanted === 0) {
+    setWaterTarget(ctx, 0);
+  } else if (wanted !== undefined) {
+    const ml = H.isFiniteNumber(wanted) ? Math.round(inLiters ? wanted * 1000 : wanted) : NaN;
+    const cupMl = H.isFiniteNumber(ctx.sanitizedRaw.cupSizeMl) ? ctx.sanitizedRaw.cupSizeMl : ctx.currentProfile.cupSizeMl;
+    if (!Number.isFinite(ml)) ctx.errors.push(`هدف الماء ${inLiters ? 'باللتر' : 'بالملليلتر'} يجب أن يكون رقماً.`);
+    else if (ml < 1000 || ml > 8000) ctx.errors.push(`هدف الماء اليومي يجب أن يكون بين ${inLiters ? '1 و8 لتر' : '1000 و8000 مل'}.`);
+    // The day holds 40 cups at most: a bigger target would silently shrink.
+    else if (ml > MAX_DAILY_CUPS * cupMl) ctx.errors.push(`هدف ${ml} مل يحتاج أكثر من ${MAX_DAILY_CUPS} كوباً بحجم ${cupMl} مل. كبّر حجم الكوب أولاً.`);
+    else {
+      setWaterTarget(ctx, ml);
+      if (inLiters) ctx.normalizedPatch.dailyWaterTargetLiters = Math.round(ml / 10) / 100;
     }
   }
 
@@ -53,8 +40,8 @@ export function applyHydrationBodySection(ctx: SettingsValidationCtx): void {
     const val = ctx.sanitizedRaw.cupSizeMl;
     if (!H.isFiniteNumber(val)) {
       ctx.errors.push('حجم الكوب يجب أن يكون رقماً بالملليلتر.');
-    } else if (val < 50 || val > 2000) {
-      ctx.errors.push('حجم الكوب يجب أن يكون بين 50 و2000 مل.');
+    } else if (val < 100 || val > 1000) {
+      ctx.errors.push('حجم الكوب يجب أن يكون بين 100 و1000 مل.');
     } else {
       const ml = Math.round(val);
       ctx.profilePatch.cupSizeMl = ml;

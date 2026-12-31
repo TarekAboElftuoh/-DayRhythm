@@ -22,6 +22,19 @@ export function sanitizeHydrationAction(raw: unknown): HydrationActionProposal |
   return null;
 }
 
+/** The cup logged last. Tap ids carry their time (`w_<base36 ms>_..`); without one on every cup, the last position. */
+export function newestCupIndex(day: HydrationDayLog | undefined): number {
+  if (!day) return -1;
+  const at = day.slots.map((filled, i) => {
+    if (!filled) return -Infinity;
+    const ms = parseInt(/^w_(?:ai_)?([0-9a-z]{8,9})_/.exec(day.slotOpIds?.[i] ?? '')?.[1] ?? '', 36);
+    return ms > 1.5e12 && ms < 4e12 ? ms : NaN;
+  });
+  if (at.some(Number.isNaN)) return day.slots.lastIndexOf(true);
+  const newest = Math.max(...at);
+  return newest === -Infinity ? -1 : at.lastIndexOf(newest);
+}
+
 export interface HydrationDeps {
   /** Must read the live ref: each write is visible to the next item. */
   history: () => HydrationDayLog[];
@@ -57,7 +70,7 @@ export function executeHydrationActions(items: readonly unknown[], deps: Hydrati
         if (ok === false) throw new Error('تعذر حفظ كوب الماء');
       }
     } else if (action.operation === 'undo_last') {
-      const index = today()?.slots.lastIndexOf(true) ?? -1;
+      const index = newestCupIndex(today());
       if (index < 0) throw new Error('لا يوجد كوب مسجل للتراجع عنه');
       deps.toggleSlot(index);
     } else if (Boolean(today()?.slots[action.slotIndex]) !== action.done) {

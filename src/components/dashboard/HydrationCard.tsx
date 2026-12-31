@@ -129,7 +129,6 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
             nowMinutes={nowMinutes}
             lowEnergyActive={lowEnergyActive}
             waterPaused={waterPaused}
-            isFastingToday={isFastingToday}
           />
         </div>
 
