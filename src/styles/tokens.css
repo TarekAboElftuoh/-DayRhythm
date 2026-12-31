@@ -24,6 +24,8 @@
   /* Label on a resting button: brighter than muted text, so it reads as something to press */
   --dr-control-ink: #dcebe8;
   --dr-tool-radius: 12px;
+  /* Facts worth reading next to a title: between primary and muted */
+  --dr-ink-soft: #b9d2cd;
   --dr-hairline: rgba(255, 255, 255, 0.1);
   /* 1px specular line along the top of buttons and selected pills */
   --dr-control-rim: color-mix(in srgb, var(--dr-aqua) 42%, transparent);
