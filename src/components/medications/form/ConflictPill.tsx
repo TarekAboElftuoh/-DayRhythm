@@ -80,7 +80,7 @@ function ConflictDetails({ conflicts, onApply, onAskGemini, className }: Conflic
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`dr-press flex min-h-[44px] w-full items-center gap-2 rounded-full border bg-[var(--bg-surface)] px-4 text-start dr-phone-body text-sm cursor-pointer ${tone}`}
+        className={`dr-press flex min-h-[44px] w-full items-center gap-2 rounded-xl border bg-[var(--bg-surface)] px-4 text-start dr-phone-body text-sm cursor-pointer ${tone}`}
       >
         <span className="min-w-0 flex-1 truncate">{first.message}</span>
         {extra > 0 && <bdi dir="ltr" className="shrink-0 dr-phone-meta text-xs tabular-nums">+{extra}</bdi>}

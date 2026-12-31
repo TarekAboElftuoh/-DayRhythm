@@ -21,8 +21,8 @@ export function FastingPolicyPicker({ form }: { form: MedDraftForm }) {
   }, { ...fastingContext, isFastingToday: true });
 
   return (
-    <section aria-label="أيام الصيام" className="grid gap-3 rounded-2xl border border-hairline bg-well p-4">
-      <h3 className="dr-phone-body text-sm font-semibold">أيام الصيام</h3>
+    <section aria-label="أيام الصيام" className="grid gap-3 rounded-xl border border-hairline bg-well p-3">
+      <h3 className="text-[13px] font-bold text-ink">أيام الصيام</h3>
       <div className="min-w-0">
       <div role="group" aria-label="سياسة الصيام" className="flex flex-wrap gap-2">
         {options.map(([policy, label]) => (

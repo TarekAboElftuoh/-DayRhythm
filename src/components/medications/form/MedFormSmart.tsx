@@ -24,7 +24,7 @@ export function MedFormSmart({ form, focusStock }: { form: MedDraftForm; focusSt
   const courseEnd = draft.courseEndSource ? draft.courseEndDate
     : estimateCourseEnd(draft.remainingDoses, draft.times24.length, draft.daysOfWeek, form.todayIso);
   return (
-    <div ref={region} className="min-w-0 rounded-xl border border-hairline bg-well p-3">
+    <div ref={region} className="min-w-0 rounded-xl border border-hairline bg-well px-3 py-1 has-[[aria-checked=true]]:pb-3">
       <StockStepper value={stock} packSize={draft.packSize} stripSize={draft.stripSize}
         onChangePackSize={size => form.changeField('packSize', size)}
         onChangeStripSize={size => form.changeField('stripSize', size)}

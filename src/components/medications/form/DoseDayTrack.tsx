@@ -124,7 +124,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
         }}
         aria-label="اختيار وقت الجرعة على مدار اليوم"
         aria-valuetext={currentTime12}
-        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-full border border-hairline bg-[var(--bg-surface)]"
+        className="relative h-11 w-full cursor-pointer overflow-hidden rounded-xl border border-hairline bg-[var(--bg-surface)]"
       >
         <span
           aria-hidden="true"
@@ -207,7 +207,7 @@ export const DoseDayTrack: React.FC<DoseDayTrackProps> = ({
               haptic('click');
               onAddDose(currentTime24);
             }}
-            className="dr-press min-h-[44px] flex-1 sm:flex-initial shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="dr-press min-h-[44px] flex-1 sm:flex-initial shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border dr-chosen font-bold! text-[13px] text-[var(--dr-ink-on-wash)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus strokeWidth={2} className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>أضف</span>

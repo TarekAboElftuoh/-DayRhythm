@@ -11,6 +11,8 @@ import { useBackPressHandler } from '../../../utils/useBackPressHandler';
 export interface MedSheetShellProps {
   open: boolean;
   title: string;
+  /** Bare topic icon before the title. */
+  icon?: React.ReactNode;
   subtitle?: React.ReactNode;
   onClose: () => void;
   isSaving?: boolean;
@@ -32,6 +34,7 @@ export interface MedSheetShellProps {
 export const MedSheetShell: React.FC<MedSheetShellProps> = ({
   open,
   title,
+  icon,
   subtitle,
   onClose,
   isSaving = false,
@@ -123,16 +126,19 @@ export const MedSheetShell: React.FC<MedSheetShellProps> = ({
             onClick={(e) => e.stopPropagation()}
             className={`flex flex-col w-full lg:max-w-[880px] max-h-[min(92dvh,100%)] rounded-[28px] lg:rounded-2xl border border-hairline bg-[var(--dr-modal-surface)] text-ink [letter-spacing:0] overflow-hidden outline-none ${className}`.trim()}
           >
-            <header className="shrink-0 flex items-center justify-between gap-3 px-5 py-2 lg:px-6 border-b border-hairline">
-              <div className="min-w-0">
+            <header className="shrink-0 flex items-center justify-between gap-3 px-5 pb-1 pt-3 lg:px-6">
+              <div className="flex min-w-0 items-center gap-3">
+                {icon}
+                <div className="min-w-0">
                 <h2 id={titleId} className={`${sheetTitle} [overflow-wrap:anywhere]`}>
                   {title}
                 </h2>
                 {subtitle && (
-                  <div className="dr-phone-meta text-xs text-[var(--text-muted)] [overflow-wrap:anywhere] mt-1">
+                  <div className="dr-phone-meta text-xs text-[var(--dr-ink-soft)] [overflow-wrap:anywhere]">
                     {subtitle}
                   </div>
                 )}
+                </div>
               </div>
               <ModalCloseButton onClose={() => void attemptClose()} />
             </header>

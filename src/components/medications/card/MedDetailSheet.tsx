@@ -1,4 +1,6 @@
 import React from 'react';
+import { Pill } from 'lucide-react';
+import { TITLE_ICON } from '../../ui/choiceStyles';
 import type { MedicationItem } from '../../../types/dayrhythm';
 import { addDaysUtc, formatArabicShortDate, parseIsoUtc } from '../chartHelpers';
 import { MedSheetShell } from '../form/MedSheetShell';
@@ -22,10 +24,14 @@ export const MedDetailSheet: React.FC<{
   detail: MedRowDetailProps;
 }> = ({ open, name, subtitle, onClose, med, todayIso, detail }) => {
   const buyLabel = detail.buyLabel ?? (med ? buyLabelFor(med, detail.stock, todayIso ?? '') : undefined);
+  // A short note ("every 8 hours") reads with the dose count; a long one keeps its own line below.
+  const note = detail.note?.trim() ?? '';
+  const inline = note.length > 0 && note.length <= 28;
   return (
-    <MedSheetShell open={open} title={name} subtitle={subtitle} onClose={onClose} className="lg:max-w-md!">
+    <MedSheetShell open={open} title={name} subtitle={inline ? <>{subtitle} · <bdi>{note}</bdi></> : subtitle}
+      icon={<Pill className={TITLE_ICON} strokeWidth={1.75} aria-hidden="true" />} onClose={onClose} className="lg:max-w-md!">
       <div className="lg:col-span-2 min-w-0">
-        <MedRowDetail {...detail} buyLabel={buyLabel} className="border-t-0 px-0! py-0!" />
+        <MedRowDetail {...detail} note={inline ? undefined : detail.note} buyLabel={buyLabel} className="border-t-0 px-0! py-0!" />
       </div>
     </MedSheetShell>
   );

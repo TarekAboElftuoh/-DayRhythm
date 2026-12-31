@@ -23,7 +23,7 @@ export function MedIdentity({ form, onSuggestAnchor }: {
   return (
     <div className="grid gap-3">
       <div className="flex flex-col gap-2">
-        <label htmlFor={`${id}-name`} className="dr-phone-body text-sm font-medium">اسم الدواء</label>
+        <label htmlFor={`${id}-name`} className="text-[13px] font-bold text-ink">اسم الدواء</label>
         <GlassInput
           id={`${id}-name`}
           dir="auto"
@@ -102,7 +102,7 @@ export function MedFormCore({ form, mode, setMode, onOpenAssistantWithPrompt }: 
         />
         </div>
         <div className="grid gap-2">
-          <span className="dr-phone-body text-sm font-medium">أقل فاصل حسب الوصفة</span>
+          <span className="text-[13px] font-bold text-ink">أقل فاصل حسب الوصفة</span>
           <div className="min-w-0">
           <NumberScrub min={0} max={2880} step={5} value={Number(form.draft.minimumDoseIntervalMinutes) || 0}
             label="الفاصل بين الجرعات" unit="دقيقة" onChange={n => form.changeField('minimumDoseIntervalMinutes', n ? String(n) : '')} />
@@ -113,7 +113,7 @@ export function MedFormCore({ form, mode, setMode, onOpenAssistantWithPrompt }: 
       <div className="grid min-w-0 gap-4">
         <div className="grid gap-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="dr-phone-body text-sm font-medium">أيام التكرار</h3>
+            <h3 className="text-[13px] font-bold text-ink">أيام التكرار</h3>
             <GlassButton size="sm" aria-pressed={!daysOfWeek.length} variant={!daysOfWeek.length ? 'pill-active' : 'pill'}
               onClick={() => form.changeField('daysOfWeek', [])}>كل يوم</GlassButton>
           </div>

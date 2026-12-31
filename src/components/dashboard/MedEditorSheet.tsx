@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, useIsPresent } from 'framer-motion';
 import { CalendarClock, Pill } from 'lucide-react';
 import type { MedAnchorMode } from '../medications/form/MedAnchorPicker';
-import { GlassButton } from '../ui/GlassButton';
+import { TITLE_ICON } from '../ui/choiceStyles';
+import { SEGMENT_TRACK, SegmentButton } from '../ui/SegmentButton';
 import { haptic } from '../../services/hapticBridge';
 import type {
   DailyRhythmPlan, LifeProfile, MedicationActionProposal, MedicationItem, PrayerTimeItem, ScheduleBlock,
@@ -54,17 +55,19 @@ const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem; focusSt
   return (
     <MedSheetShell
       open={present}
+      icon={<Pill className={TITLE_ICON} strokeWidth={1.75} aria-hidden="true" />}
       title={med ? 'تعديل علاج' : 'إضافة علاج'}
       subtitle={med && <bdi>{med.name}</bdi>}
       pageKey={step}
       navigation={(
-        <nav aria-label="خطوات إعداد العلاج" className="grid grid-cols-2 gap-2">
+        <nav aria-label="خطوات إعداد العلاج" className={SEGMENT_TRACK}>
           {([
             ['medicine', 'الدواء والمخزون', Pill], ['schedule', 'الجدول', CalendarClock],
           ] as const).map(([key, label, Icon]) => (
-            <GlassButton key={key} size="sm" aria-current={step === key ? 'step' : undefined}
-              variant={step === key ? 'pill-active' : 'pill'} onClick={() => selectStep(key)}
-              icon={<Icon className="size-4" />}>{label}</GlassButton>
+            <SegmentButton key={key} active={step === key} layoutId="med-step-pill"
+              aria-current={step === key ? 'step' : undefined} onClick={() => selectStep(key)}>
+              <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{label}
+            </SegmentButton>
           ))}
         </nav>
       )}

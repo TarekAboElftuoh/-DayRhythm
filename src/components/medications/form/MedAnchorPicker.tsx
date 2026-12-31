@@ -96,7 +96,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
           </p>
         )
       ) : (
-        <div className="space-y-3 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-3">
+        <div className="space-y-3 rounded-xl border border-hairline bg-[var(--bg-surface)] p-3">
           <div className="min-w-0">
           <MedAnchorChipControls
             mode={mode}
@@ -145,7 +145,7 @@ export const MedAnchorPicker: React.FC<MedAnchorPickerProps> = ({
               type="button"
               disabled={!canAdd}
               onClick={() => add(anchor)}
-              className="dr-press min-h-[44px] shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--dr-aqua)]/50 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] dr-phone-meta text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="dr-press min-h-[44px] shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border dr-chosen font-bold! text-[13px] text-[var(--dr-ink-on-wash)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus strokeWidth={2} className="w-4 h-4 shrink-0" />
               <span>{collision ? 'أضف في الموعد المقترح' : 'أضف'}</span>

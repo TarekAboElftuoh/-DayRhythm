@@ -7,23 +7,23 @@ import { resolveCupVisualState } from './cupState';
 import { buildHydrationWeekSummary, type HydrationDayTone } from './hydrationLogModel';
 import { useTr } from '../../../engines/i18nLive';
 
-const TONE_BADGE: Record<HydrationDayTone, string> = {
-  exceeded: 'border-[var(--dr-success)]/50 bg-[var(--dr-success)]/12 text-[var(--dr-success)]',
-  met: 'border-[var(--dr-success)]/45 bg-[var(--dr-success)]/10 text-[var(--dr-success)]',
-  partial: 'border-[var(--dr-aqua)]/45 bg-[var(--dr-aqua)]/10 text-[var(--dr-ink-on-wash)]',
-  empty: 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]',
+const TONE_WORD: Record<HydrationDayTone, string> = {
+  exceeded: 'text-[var(--dr-ink-on-wash)]',
+  met: 'text-[var(--dr-ink-on-wash)]',
+  partial: 'text-[var(--dr-ink-on-wash)]',
+  empty: 'text-[var(--text-muted)]',
 };
 
 const TONE_BAR: Record<HydrationDayTone, string> = {
-  exceeded: 'bg-[var(--dr-success)]',
-  met: 'bg-[var(--dr-success)]',
-  partial: 'bg-[var(--dr-aqua)]',
+  exceeded: 'bg-[var(--dr-aqua)]',
+  met: 'bg-[var(--dr-aqua)]',
+  partial: 'bg-[var(--dr-aqua)]/55',
   empty: 'bg-transparent',
 };
 
 const TONE_NUM: Record<HydrationDayTone, string> = {
-  exceeded: 'text-[var(--dr-success)]',
-  met: 'text-[var(--dr-success)]',
+  exceeded: 'text-[var(--dr-ink-on-wash)]',
+  met: 'text-[var(--dr-ink-on-wash)]',
   partial: 'text-ink',
   empty: 'text-[var(--text-muted)]',
 };
@@ -73,11 +73,11 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
             {tr('المتوسط', 'Average')} <strong className="text-ink"><bdi dir="ltr">{summary.averageCups}</bdi></strong>
           </span>
           <span className="hidden sm:inline text-[var(--text-muted)]" aria-hidden="true">·</span>
-          <strong className={`font-medium ${summary.metDays > 0 ? 'text-[var(--dr-success)]' : 'text-[var(--text-muted)]'}`}>
+          <strong className={`font-medium ${summary.metDays > 0 ? 'text-[var(--dr-ink-on-wash)]' : 'text-[var(--text-muted)]'}`}>
             <bdi dir="ltr">{summary.metDays}/{summary.totalDays}</bdi>
           </strong>
           {summary.streakDays >= 2 && (
-            <span className="inline-flex items-center gap-0.5 text-[var(--dr-success)] font-semibold">
+            <span className="inline-flex items-center gap-0.5 text-[var(--dr-ink-on-wash)] font-semibold">
               <Flame className="w-3 h-3 shrink-0" aria-hidden="true" />
               <bdi dir="ltr">{summary.streakDays}</bdi>
             </span>
@@ -91,8 +91,8 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
       </button>
 
       <FormSection show={open}>
-            <div id="hydration-log-dropdown" className="mt-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-locked)] p-2.5 sm:p-3 space-y-3">
-              <ul className="grid grid-cols-7 sm:gap-1.5" aria-label={tr('سجل الترطيب لآخر 7 أيام', 'Hydration log, last 7 days')}>
+            <div id="hydration-log-dropdown" className="mt-2 space-y-3">
+              <ul className="grid grid-cols-7 rounded-xl border border-hairline bg-well py-1 sm:gap-1 sm:p-1.5" aria-label={tr('سجل الترطيب لآخر 7 أيام', 'Hydration log, last 7 days')}>
                 {summary.days.map((day) => {
                   const isSelected = day.dateKey === selected.dateKey;
                   const aria = tr(`${day.shortLabelAr}: ${day.cupsLogged} من ${day.targetCups} كوب · ${day.statusAr}`, `${day.shortLabelAr}: ${day.cupsLogged} of ${day.targetCups} cups · ${day.statusAr}`);
@@ -105,24 +105,24 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                         onClick={() => setSelectedKey(day.dateKey)}
                         className={`dr-press w-full min-h-[44px] py-1.5 px-0.5 rounded-xl border flex flex-col items-center gap-1.5 cursor-pointer transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dr-aqua)] ${
                           isSelected
-                            ? 'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/10'
+                            ? 'dr-chosen'
                             : 'border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)]/60'
                         }`}
                       >
-                        <span className={`font-mono-tabular text-xs font-bold leading-none ${TONE_NUM[day.tone]}`}>
+                        <span className={`font-mono-tabular text-sm font-bold leading-none ${TONE_NUM[day.tone]}`}>
                           <bdi dir="ltr">{day.cupsLogged}</bdi>
                         </span>
 
                         <span
                           aria-hidden="true"
-                          className="relative block h-14 sm:h-16 w-full max-w-[24px] overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                          className="relative block h-14 sm:h-16 w-full max-w-[22px] overflow-hidden rounded-[7px] bg-ink/8"
                         >
                           <span
                             className={`absolute inset-x-0 bottom-0 rounded-t-[4px] transition-[height] duration-300 ease-out motion-reduce:transition-none ${TONE_BAR[day.tone]}`}
                             style={{ height: `${day.barHeightPct}%` }}
                           />
                           <span
-                            className="absolute inset-x-0 border-t border-dashed border-ink/55"
+                            className="absolute inset-x-0 border-t border-dashed border-ink/30"
                             style={{ bottom: `${day.goalLinePct}%` }}
                           />
                         </span>
@@ -130,7 +130,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                         <span
                           className={`w-full truncate text-center text-[11px] leading-tight ${
                             day.isToday
-                              ? 'font-bold text-[var(--dr-aqua)]'
+                              ? 'font-bold text-[var(--dr-ink-on-wash)]'
                               : isSelected
                                 ? 'font-semibold text-ink'
                                 : 'text-[var(--text-muted)]'
@@ -144,15 +144,15 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                 })}
               </ul>
 
-              <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2" aria-live="polite">
+              <div className="space-y-2" aria-live="polite">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-bold text-[var(--text-primary)]">{selected.isToday ? tr('اليوم', 'Today') : selected.labelAr}</span>
-                    <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${TONE_BADGE[selected.tone]}`}>
+                    <span className="text-[15px] font-bold text-ink">{selected.isToday ? tr('اليوم', 'Today') : selected.labelAr}</span>
+                    <span className={`text-[13px] font-medium ${TONE_WORD[selected.tone]}`}>
                       {selected.statusAr}
                     </span>
                   </div>
-                  <div className="font-mono-tabular text-[11px] text-[var(--text-muted)] flex items-center gap-1.5">
+                  <div className="font-mono-tabular text-xs text-[var(--dr-ink-soft)] flex items-center gap-1.5">
                     <strong className={TONE_NUM[selected.tone]}>
                       <bdi dir="ltr">{selected.cupsLogged}/{selected.targetCups}</bdi>
                     </strong>
@@ -168,7 +168,7 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1" role="group" aria-label={tr('تفاصيل أكواب اليوم المحدد', 'Cups of the selected day')}>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(22px,1fr))] gap-1 sm:gap-1.5" role="group" aria-label={tr('تفاصيل أكواب اليوم المحدد', 'Cups of the selected day')}>
                   {Array.from({ length: selectedTotalSlots }, (_, idx) => {
                     const state = resolveCupVisualState({
                       scheduled: [],
@@ -182,16 +182,16 @@ export const WeekBars: React.FC<{ history: HydrationDayLog[]; cupSizeMl?: number
                       <span
                         key={idx}
                         title={tr(`كوب ${idx + 1}`, `Cup ${idx + 1}`)}
-                        className={`inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-md border font-mono-tabular text-[11px] leading-none ${
+                        className={`inline-flex items-center justify-center h-6 px-1 rounded-[7px] border font-mono-tabular text-xs leading-none ${
                           state === 'logged'
-                            ? 'border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/20 text-[var(--dr-ink-on-wash)]'
+                            ? 'dr-chosen text-[var(--dr-ink-on-wash)]'
                             : state === 'logged-extra'
-                              ? 'border-dashed border-[var(--dr-success)] bg-[var(--dr-success)]/15 text-[var(--dr-success)]'
-                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]/70'
+                              ? 'border-dashed border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)]'
+                              : 'border-hairline bg-well text-[var(--text-muted)]'
                         }`}
                       >
                         {state === 'logged' ? (
-                          <Check className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden="true" />
+                          <Check className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />
                         ) : (
                           <bdi dir="ltr">{state === 'logged-extra' ? `+${idx + 1 - selected.targetCups}` : idx + 1}</bdi>
                         )}

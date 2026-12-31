@@ -1,3 +1,5 @@
+import { CHOICE_OFF, CHOICE_ON } from '../../ui/choiceStyles';
+import { SEGMENT_TRACK, SegmentButton } from '../../ui/SegmentButton';
 import React from 'react';
 import { PRAYER_DURATION_LABELS_AR } from '../../../engines/prayer/prayerWindows';
 import { haptic } from '../../../services/hapticBridge';
@@ -16,10 +18,8 @@ export const PRAYERS: readonly PrayerRef[] = ['fajr', 'dhuhr', 'asr', 'maghrib',
 export const OFFSETS = [5, 10, 15, 20, 30, 45, 60] as const;
 export const REF_LABEL = { ...PRAYER_DURATION_LABELS_AR, sleep: 'النوم', wake: 'الاستيقاظ' };
 
-export const ACTIVE_CLS =
-  'border-[var(--dr-aqua)]/60 bg-[var(--dr-aqua)]/15 text-[var(--dr-ink-on-wash)] font-semibold';
-export const IDLE_CLS =
-  'border-hairline bg-[var(--bg-surface)] text-ink hover:border-[var(--dr-aqua)]/40';
+export const ACTIVE_CLS = CHOICE_ON;
+export const IDLE_CLS = CHOICE_OFF;
 
 export const AnchorModeTabs: React.FC<{
   mode: MedAnchorMode;
@@ -28,24 +28,22 @@ export const AnchorModeTabs: React.FC<{
   <div
     role="tablist"
     aria-label="طريقة تحديد وقت الجرعة"
-    className="grid grid-cols-4 gap-2 rounded-2xl border border-hairline bg-[var(--bg-surface)] p-1"
+    className={SEGMENT_TRACK}
   >
     {MODES.map((m) => {
       const active = mode === m.id;
       return (
-        <button
+        <SegmentButton
           key={m.id}
-          type="button"
+          active={active}
+          layoutId="med-anchor-mode"
           role="tab"
           data-anchor-mode={m.id}
           aria-selected={active}
           onClick={() => onSelect(m.id)}
-          className={`dr-press min-h-[44px] min-w-[44px] rounded-xl border dr-phone-meta text-xs cursor-pointer ${
-            active ? ACTIVE_CLS : 'border-transparent text-[var(--text-muted)] hover:text-ink'
-          }`}
         >
           {m.labelAr}
-        </button>
+        </SegmentButton>
       );
     })}
   </div>

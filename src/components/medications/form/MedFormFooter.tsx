@@ -30,17 +30,18 @@ export function MedFormFooter({ form, step, selectStep, onSave, editable, onOpen
   const isFinal = step === 'schedule' || form.mode === 'edit';
   const issue = step === 'medicine' && !isFinal ? medicationIdentityIssue(form.draft) : form.issue;
   return (
-    <div className="min-w-0">
-      <FormSection show={!!issue || !editable} view={issue}><p role="status" className={`pb-2 dr-phone-meta text-xs ${form.draft.name.trim() || !editable ? 'text-[var(--dr-warning-ink)]' : 'text-[var(--text-muted)]'}`}>
+    <div className="flex flex-wrap items-center gap-x-2">
+      <div className="min-w-0 flex-1 basis-28">
+      <FormSection show={!!issue || !editable} view={issue}><p role="status" className={`py-1 dr-phone-meta text-xs ${form.draft.name.trim() || !editable ? 'text-[var(--dr-warning-ink)]' : 'text-[var(--text-muted)]'}`}>
         {editable ? issue.split(/(\d+)/).map((part, i) => i % 2 ? <bdi key={i} dir="ltr">{part}</bdi> : part) : 'التعديل غير متاح'}
       </p></FormSection>
-      <div className="flex items-center gap-2">
-        <GlassButton size="sm" variant="ghost" onClick={() => onOpenAssistantWithPrompt(getMedGeminiPrompt(form))}>
+      </div>
+      <div className="ms-auto flex items-center gap-2">
+        <GlassButton size="sm" onClick={() => onOpenAssistantWithPrompt(getMedGeminiPrompt(form))}>
           اسأل <bdi dir="ltr">Gemini</bdi>
         </GlassButton>
-        <GlassButton size="sm" className={step === 'medicine' ? 'invisible' : undefined}
-          onClick={() => selectStep('medicine')}>السابق</GlassButton>
-        <GlassButton className="ms-auto" variant="primary" disabled={!!issue || !editable}
+        {step !== 'medicine' && <GlassButton size="sm" onClick={() => selectStep('medicine')}>السابق</GlassButton>}
+        <GlassButton variant="primary" disabled={!!issue || !editable}
           onClick={isFinal ? onSave : () => selectStep('schedule')}>
           {isFinal ? 'حفظ' : 'التالي'}
         </GlassButton>

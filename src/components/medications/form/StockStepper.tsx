@@ -1,6 +1,6 @@
 import { FormSection } from './FormSection';
 import React, { useState } from 'react';
-import { Settings2 } from 'lucide-react';
+import { Package, Settings2 } from 'lucide-react';
 import { haptic } from '../../../services/hapticBridge';
 import { GlassSwitch } from '../../ui/GlassSwitch';
 import { NumberScrub } from '../../ui/scrub/NumberScrub';
@@ -24,7 +24,7 @@ export interface StockStepperProps {
   className?: string;
 }
 
-const CHIP = 'dr-press min-h-[44px] min-w-[44px] inline-flex flex-col items-center justify-center rounded-xl border border-hairline bg-well px-1.5 py-1 dr-phone-meta text-xs font-semibold text-ink hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+const CHIP = 'dr-press min-h-[44px] min-w-[44px] inline-flex flex-col items-center justify-center rounded-xl glass-btn px-1.5 py-1 dr-phone-meta text-xs font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
 
 /** Stock stepper: `NumberScrub`, one quick-add row (-1, +1, strip, pack), custom sizes via gear, `تتبّع المخزون` switch. */
 export const StockStepper: React.FC<StockStepperProps> = ({
@@ -50,7 +50,8 @@ export const StockStepper: React.FC<StockStepperProps> = ({
   return (
     <div dir="rtl" className={`min-w-0 ${className}`.trim()}>
       <div className="flex min-h-11 items-center justify-between gap-3">
-        <span className="dr-phone-meta text-xs font-medium text-[var(--text-muted)]">
+        <span className="flex items-center gap-2 text-[13px] font-bold text-ink">
+          <Package strokeWidth={1.75} className="h-4 w-4 shrink-0 text-[var(--dr-ink-soft)]" aria-hidden="true" />
           تتبّع المخزون
         </span>
         <GlassSwitch
@@ -108,7 +109,7 @@ export const StockStepper: React.FC<StockStepperProps> = ({
           </div>
 
           <FormSection show={sizesOpen && canEditSizes}>
-            <div className="mt-2 space-y-2 rounded-2xl border border-hairline p-3">
+            <div className="mt-2 space-y-2 rounded-xl border border-hairline p-3">
               {onChangePackSize && (
                 <NumberScrub value={packSize} min={1} max={MAX_PACK} unit="علبة" label="حجم العلبة" onChange={onChangePackSize} />
               )}
