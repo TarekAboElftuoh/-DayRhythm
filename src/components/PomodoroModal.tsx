@@ -160,11 +160,11 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
     return (
       <Drawer.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-[var(--backdrop-scrim)]" />
+          <Drawer.Overlay className="dr-drawer-exit fixed inset-0 z-50 bg-[var(--backdrop-scrim)]" />
           <Drawer.Content
             dir="rtl" aria-describedby={undefined} aria-label="مؤقت التركيز" aria-modal="true"
             onPointerDownOutside={keepOpenUnlessOverlayTap}
-            className={`${surfaceClass} fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom)-var(--dr-alert-space,0px))] flex-col overflow-clip rounded-[28px] border outline-none`}
+            className={`dr-drawer-exit ${surfaceClass} fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom)-var(--dr-alert-space,0px))] flex-col overflow-clip rounded-[28px] border outline-none`}
           >
             <div className="pt-2 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />

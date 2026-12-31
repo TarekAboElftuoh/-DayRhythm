@@ -24,7 +24,7 @@ export const LifeProfileModalShell: React.FC<{
       <Drawer.Root open={isOpen} dismissible={dismissible} onOpenChange={(open) => { if (!open) onClose(); }} direction="bottom">
         <Drawer.Portal>
           <Drawer.Overlay
-            className="fixed inset-0 z-50 bg-[var(--backdrop-scrim)]"
+            className="dr-drawer-exit fixed inset-0 z-50 bg-[var(--backdrop-scrim)]"
             onClick={dismissible ? undefined : onClose}
           />
           <Drawer.Content
@@ -33,7 +33,7 @@ export const LifeProfileModalShell: React.FC<{
             aria-modal="true"
             onPointerDownOutside={keepOpenUnlessOverlayTap}
             aria-label="الإعدادات"
-            className={`bg-[var(--dr-modal-surface)] border-hairline fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom)-var(--dr-alert-space,0px))] md:max-w-2xl md:mx-auto flex-col overflow-clip rounded-[28px] border text-ink outline-none`}
+            className={`dr-drawer-exit bg-[var(--dr-modal-surface)] border-hairline fixed inset-x-2 bottom-[calc(8px+env(safe-area-inset-bottom)+var(--dr-alert-space,0px))] z-50 flex max-h-[calc(92dvh-8px-env(safe-area-inset-bottom)-var(--dr-alert-space,0px))] md:max-w-2xl md:mx-auto flex-col overflow-clip rounded-[28px] border text-ink outline-none`}
           >
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
               <Drawer.Handle className="h-1 w-9 rounded-full bg-[var(--text-muted)]/40" />

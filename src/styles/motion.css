@@ -19,6 +19,11 @@
   }
 }
 
+@layer components {
+  /* Vaul drops the last slide-out frame before it unmounts, so a closed drawer could flash open for one frame. */
+  .dr-drawer-exit[data-state='closed'] { animation-fill-mode: forwards !important; }
+}
+
 @keyframes sync-breathe-core {
   0%, 100% { transform: scale(1); opacity: 0.92; }
   50% { transform: scale(1.18); opacity: 1; }
