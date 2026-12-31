@@ -6,13 +6,13 @@
     isolation: isolate;
     --btn-fill: linear-gradient(180deg, rgba(127, 255, 212, 0.06), rgba(127, 255, 212, 0.015));
     background: var(--btn-fill);
-    border: 1px solid rgba(127, 255, 212, 0.12);
-    color: #94b8b2;
+    border: 1px solid rgba(127, 255, 212, 0.14);
+    color: var(--dr-control-ink);
     transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .glass-pill {
-    border-radius: 999px;
+    border-radius: var(--dr-tool-radius);
   }
 
   /* Resting page buttons get the card pane, so a star never shines through a control */
