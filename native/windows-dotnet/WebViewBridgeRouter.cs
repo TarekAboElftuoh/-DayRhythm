@@ -129,7 +129,7 @@ namespace DayRhythm
                     }
                 }
             }
-            catch (Exception ex) { Debug.WriteLine("[MainForm] web message handling failed: " + ex.Message); }
+            catch (Exception ex) { Program.WriteCrashLog("bridge " + SafeLog.MessageType(args.WebMessageAsJson), ex); }
         }
 
         private bool TryRouteScreenShield(string type, JsonElement message)

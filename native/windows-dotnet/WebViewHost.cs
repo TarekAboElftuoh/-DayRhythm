@@ -83,15 +83,7 @@ namespace DayRhythm
             if (!CanDispatchUi || view != _webView) return;
             _webView.CoreWebView2.ProcessFailed += OnWebViewProcessFailed;
             _webView.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
-            _webView.CoreWebView2.PermissionRequested += (_, args) =>
-            {
-                if (args.PermissionKind == CoreWebView2PermissionKind.Microphone)
-                    args.State = IsAppMessageSource(args.Uri)
-                        ? CoreWebView2PermissionState.Allow
-                        : CoreWebView2PermissionState.Deny;
-                else if (IsAppMessageSource(args.Uri))
-                    args.State = CoreWebView2PermissionState.Allow;
-            };
+            _webView.CoreWebView2.PermissionRequested += WebViewGuards.OnAppPermission;
             _webView.CoreWebView2.NewWindowRequested += OnNewWindowRequested;
             _webView.CoreWebView2.LaunchingExternalUriScheme += (_, args) => args.Cancel = true;
             ulong? appNavigationId = null;

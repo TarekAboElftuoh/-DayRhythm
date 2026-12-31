@@ -23,6 +23,7 @@ namespace DayRhythm
         private static string StatePath => Path.Combine(AppConfig.GetDataDir(), "ota_state.json");
         private static string GetOtaReleasesRoot() => Path.Combine(AppConfig.GetDataDir(), "ota_releases");
 
+        // Null: the file is there but cannot be read right now. Try later, and never save over it.
         private static OtaState ReadOtaState()
         {
             if (File.Exists(StatePath))
@@ -31,7 +32,7 @@ namespace DayRhythm
                 catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
                 {
                     Debug.WriteLine("[OTA] State read failed: " + ex.Message);
-                    return new(null, null, false, null);
+                    return ex is JsonException ? new(null, null, false, null) : null;
                 }
             }
 
@@ -78,7 +79,7 @@ namespace DayRhythm
         {
             lock (OtaLock)
             {
-                var release = ReadOtaState().Active;
+                var release = ReadOtaState()?.Active;
                 return IsUsableOta(release) ? release : null;
             }
         }
@@ -93,7 +94,7 @@ namespace DayRhythm
             lock (OtaLock)
             {
                 var state = ReadOtaState();
-                return string.Equals(state.RejectedTag, tag, StringComparison.OrdinalIgnoreCase)
+                return state == null || string.Equals(state.RejectedTag, tag, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(state.Pending?.Tag, tag, StringComparison.OrdinalIgnoreCase);
             }
         }
@@ -104,7 +105,7 @@ namespace DayRhythm
             {
                 token.ThrowIfCancellationRequested();
                 var state = ReadOtaState();
-                if (state.Pending != null || string.Equals(state.RejectedTag, release.Tag, StringComparison.OrdinalIgnoreCase)
+                if (state == null || state.Pending != null || string.Equals(state.RejectedTag, release.Tag, StringComparison.OrdinalIgnoreCase)
                     || !IsVersionNewer(release.Version, state.Active?.Version ?? AppConfig.GetVersionString())) return false;
                 SaveOtaState(state with { Pending = release, BootStarted = false });
                 return true;
@@ -116,7 +117,7 @@ namespace DayRhythm
             lock (OtaLock)
             {
                 var state = ReadOtaState();
-                if (state.Pending == null) return null;
+                if (state?.Pending == null) return null;
                 if (state.BootStarted || !IsUsableOta(state.Pending) || !IsValidWebBundle(state.Pending.DirectoryPath))
                 {
                     SaveOtaState(state with { Pending = null, BootStarted = false, RejectedTag = state.Pending.Tag });
@@ -132,7 +133,7 @@ namespace DayRhythm
             lock (OtaLock)
             {
                 var state = ReadOtaState();
-                if (!state.BootStarted || state.Pending != release) return false;
+                if (state is not { BootStarted: true } || state.Pending != release) return false;
                 if (!ready)
                 {
                     SaveOtaState(state with { Pending = null, BootStarted = false, RejectedTag = release.Tag });

@@ -102,6 +102,7 @@ namespace DayRhythm
                 s.IsZoomControlEnabled = false;
                 s.AreBrowserAcceleratorKeysEnabled = false;
                 _web.CoreWebView2.ProcessFailed += onProcessFailed;
+                WebViewGuards.LockDown(_web.CoreWebView2);
                 _web.CoreWebView2.WebMessageReceived += OnWebMessage;
                 _web.CoreWebView2.NavigationCompleted += (_, args) =>
                 {

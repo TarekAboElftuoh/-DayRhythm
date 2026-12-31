@@ -115,7 +115,7 @@ namespace DayRhythm
             var token = ShutdownToken;
             string manifestUrl = !string.IsNullOrEmpty(info.ManifestUrl) ? info.ManifestUrl : UpdateSignatureVerifier.GetSiblingAssetUrl(info.WebOtaZipUrl, "update-manifest.json");
             string manifestSigUrl = !string.IsNullOrEmpty(info.ManifestSigUrl) ? info.ManifestSigUrl : UpdateSignatureVerifier.GetSiblingAssetUrl(info.WebOtaZipUrl, "update-manifest.json.sig");
-            string expectedSha256 = await UpdateSignatureVerifier.VerifyAndGetExpectedSha256Async(
+            var (expectedSha256, expectedSize) = await UpdateSignatureVerifier.VerifyAndGetExpectedSha256Async(
                 _http, manifestUrl, manifestSigUrl, info.Tag, "dayrhythm-web-ota.zip", token).ConfigureAwait(false);
             if (string.IsNullOrEmpty(expectedSha256)) return null;
 
@@ -131,7 +131,7 @@ namespace DayRhythm
             {
                 Directory.CreateDirectory(dataDir);
                 Directory.CreateDirectory(releasesRoot);
-                await DownloadFileAsync(info.WebOtaZipUrl, tmpZip, TimeSpan.FromMinutes(2), "DayRhythm-Windows/" + GetEffectiveLocalVersion(), token).ConfigureAwait(false);
+                await DownloadFileAsync(info.WebOtaZipUrl, tmpZip, expectedSize, TimeSpan.FromMinutes(2), "DayRhythm-Windows/" + GetEffectiveLocalVersion(), token).ConfigureAwait(false);
                 if (!UpdateSignatureVerifier.VerifyFileSha256(tmpZip, expectedSha256)) return null;
                 UpdateSignatureVerifier.ExtractZipSafely(tmpZip, targetDir);
                 if (!IsValidWebBundle(targetDir)) return null;
@@ -151,7 +151,7 @@ namespace DayRhythm
             }
         }
 
-        private static async Task DownloadFileAsync(string url, string destPath, TimeSpan timeout, string userAgent, CancellationToken token)
+        private static async Task DownloadFileAsync(string url, string destPath, long size, TimeSpan timeout, string userAgent, CancellationToken token)
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(timeout);
@@ -161,7 +161,16 @@ namespace DayRhythm
             resp.EnsureSuccessStatusCode();
             using Stream src = await resp.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
             using FileStream dst = new FileStream(destPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            await src.CopyToAsync(dst, deadline.Token).ConfigureAwait(false);
+            await CopyUpToAsync(src, dst, size, deadline.Token).ConfigureAwait(false);
+        }
+
+        // Stops at the signed size, so a wrong file cannot fill the disk before the hash check.
+        internal static async Task CopyUpToAsync(Stream src, Stream dst, long size, CancellationToken token)
+        {
+            var buffer = new byte[81920];
+            long total = 0;
+            for (int n; (n = await src.ReadAsync(buffer, token).ConfigureAwait(false)) > 0; await dst.WriteAsync(buffer.AsMemory(0, n), token).ConfigureAwait(false))
+                if ((total += n) > size) throw new InvalidDataException("Download is larger than the signed size");
         }
 
         private static string SanitizePathSegment(string raw)
@@ -183,7 +192,7 @@ namespace DayRhythm
                 : UpdateSignatureVerifier.GetAssetFileName(info.DownloadUrl);
             string manifestUrl = !string.IsNullOrEmpty(info.ManifestUrl) ? info.ManifestUrl : UpdateSignatureVerifier.GetSiblingAssetUrl(info.DownloadUrl, "update-manifest.json");
             string manifestSigUrl = !string.IsNullOrEmpty(info.ManifestSigUrl) ? info.ManifestSigUrl : UpdateSignatureVerifier.GetSiblingAssetUrl(info.DownloadUrl, "update-manifest.json.sig");
-            string expectedSha256 = await UpdateSignatureVerifier.VerifyAndGetExpectedSha256Async(
+            var (expectedSha256, expectedSize) = await UpdateSignatureVerifier.VerifyAndGetExpectedSha256Async(
                 _http, manifestUrl, manifestSigUrl, info.Tag, assetName, token).ConfigureAwait(false);
             if (string.IsNullOrEmpty(expectedSha256)) return false;
 
@@ -193,7 +202,7 @@ namespace DayRhythm
             try
             {
                 Directory.CreateDirectory(directory);
-                await DownloadFileAsync(info.DownloadUrl, targetFile, TimeSpan.FromMinutes(5), "DayRhythm-Windows/" + AppConfig.GetVersionString(), token).ConfigureAwait(false);
+                await DownloadFileAsync(info.DownloadUrl, targetFile, expectedSize, TimeSpan.FromMinutes(5), "DayRhythm-Windows/" + AppConfig.GetVersionString(), token).ConfigureAwait(false);
                 using var readLock = File.Open(targetFile, FileMode.Open, FileAccess.Read, FileShare.Read);
                 if (!UpdateSignatureVerifier.VerifyFileSha256(targetFile, expectedSha256)) return false;
                 while (quiet?.Invoke() == false) await Task.Delay(TimeSpan.FromMinutes(1), token).ConfigureAwait(false);

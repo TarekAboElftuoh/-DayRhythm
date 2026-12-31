@@ -76,7 +76,7 @@ namespace DayRhythm
             return slash > 0 ? assetUrl.Substring(0, slash + 1) + siblingName : "";
         }
 
-        internal static async Task<string> VerifyAndGetExpectedSha256Async(
+        internal static async Task<(string Sha256, long Size)> VerifyAndGetExpectedSha256Async(
             HttpClient http,
             string manifestUrl,
             string manifestSigUrl,
@@ -84,35 +84,36 @@ namespace DayRhythm
             string assetName,
             CancellationToken token)
         {
-            if (PinnedSpkiPublicKeysBase64.Length == 0) return null;
-            if (string.IsNullOrWhiteSpace(expectedTag) || string.IsNullOrWhiteSpace(assetName)) return null;
-            if (!IsTrustedReleaseAssetUrl(manifestUrl, "update-manifest.json")) return null;
-            if (!IsTrustedReleaseAssetUrl(manifestSigUrl, "update-manifest.json.sig")) return null;
+            if (PinnedSpkiPublicKeysBase64.Length == 0) return default;
+            if (string.IsNullOrWhiteSpace(expectedTag) || string.IsNullOrWhiteSpace(assetName)) return default;
+            if (!IsTrustedReleaseAssetUrl(manifestUrl, "update-manifest.json")) return default;
+            if (!IsTrustedReleaseAssetUrl(manifestSigUrl, "update-manifest.json.sig")) return default;
 
             try
             {
                 byte[] manifestBytes = await DownloadBoundedBytesAsync(http, manifestUrl, MaxManifestBytes, token).ConfigureAwait(false);
                 byte[] sigTextBytes = await DownloadBoundedBytesAsync(http, manifestSigUrl, MaxSignatureBytes, token).ConfigureAwait(false);
-                if (manifestBytes == null || sigTextBytes == null) return null;
+                if (manifestBytes == null || sigTextBytes == null) return default;
 
                 string sigB64 = Encoding.UTF8.GetString(sigTextBytes).Trim();
                 byte[] sigDer = Convert.FromBase64String(sigB64);
-                if (!VerifySignatureWithPinnedKeys(manifestBytes, sigDer)) return null;
+                if (!VerifySignatureWithPinnedKeys(manifestBytes, sigDer)) return default;
 
                 using (JsonDocument doc = JsonDocument.Parse(manifestBytes))
                 {
                     JsonElement root = doc.RootElement;
                     string tag = root.TryGetProperty("tag", out JsonElement tEl) ? (tEl.GetString() ?? "").Trim() : "";
-                    if (!string.Equals(tag, expectedTag.Trim(), StringComparison.OrdinalIgnoreCase)) return null;
-                    if (!root.TryGetProperty("assets", out JsonElement assets) || assets.ValueKind != JsonValueKind.Object) return null;
-                    if (!assets.TryGetProperty(assetName, out JsonElement entry) || entry.ValueKind != JsonValueKind.Object) return null;
+                    if (!string.Equals(tag, expectedTag.Trim(), StringComparison.OrdinalIgnoreCase)) return default;
+                    if (!root.TryGetProperty("assets", out JsonElement assets) || assets.ValueKind != JsonValueKind.Object) return default;
+                    if (!assets.TryGetProperty(assetName, out JsonElement entry) || entry.ValueKind != JsonValueKind.Object) return default;
                     string sha = entry.TryGetProperty("sha256", out JsonElement sEl) ? (sEl.GetString() ?? "").Trim().ToLowerInvariant() : "";
-                    return IsValidSha256Hex(sha) ? sha : null;
+                    long size = entry.TryGetProperty("size", out JsonElement zEl) && zEl.TryGetInt64(out long z) ? z : 0;
+                    return IsValidSha256Hex(sha) && size > 0 ? (sha, size) : default;
                 }
             }
             catch
             {
-                return null;
+                return default;
             }
         }
 

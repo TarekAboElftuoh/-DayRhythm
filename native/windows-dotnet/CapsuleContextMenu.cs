@@ -18,16 +18,18 @@ namespace DayRhythm
         private ToolStripMenuItem _sizeLgItem;
         private Timer _menuDismissTimer;
 
+        // Shared: a font per menu leaked on every WebView recovery.
+        private static readonly Font MenuFont = new Font("Segoe UI", 9.2f, FontStyle.Regular, GraphicsUnit.Point);
+
         private void BuildContextMenu()
         {
-            Font menuFont = new Font("Segoe UI", 9.2f, FontStyle.Regular, GraphicsUnit.Point);
             _contextMenu = new ContextMenuStrip
             {
                 RightToLeft = RightToLeft.Yes,
                 Renderer = new DayRhythmMenuRenderer(),
                 BackColor = Color.Black,
                 ForeColor = Color.FromArgb(228, 228, 231),
-                Font = menuFont,
+                Font = MenuFont,
                 ShowImageMargin = true,
                 Padding = new Padding(2, 4, 2, 4),
             };
@@ -55,12 +57,13 @@ namespace DayRhythm
             _contextMenu.Items.Add(new ToolStripSeparator());
             _contextMenu.Items.Add(CreateShimmerItem());
             _contextMenu.Items.Add(new ToolStripSeparator());
-            if (Screen.AllScreens.Length > 1)
-            {
-                _contextMenu.Items.Add(moveSecondaryItem);
-                _contextMenu.Items.Add(movePrimaryItem);
-                _contextMenu.Items.Add(new ToolStripSeparator());
-            }
+            var monitorSeparator = new ToolStripSeparator();
+            _contextMenu.Items.Add(moveSecondaryItem);
+            _contextMenu.Items.Add(movePrimaryItem);
+            _contextMenu.Items.Add(monitorSeparator);
+            // Asked on every open: a second screen may be plugged in after start.
+            _contextMenu.Opening += (_, __) => moveSecondaryItem.Visible =
+                movePrimaryItem.Visible = monitorSeparator.Visible = Screen.AllScreens.Length > 1;
             _contextMenu.Items.Add(hideItem);
             SyncMenuCheckmarks();
         }

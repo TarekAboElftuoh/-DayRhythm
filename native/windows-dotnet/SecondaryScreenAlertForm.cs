@@ -155,7 +155,7 @@ namespace DayRhythm
             s.IsStatusBarEnabled = false;
             s.IsZoomControlEnabled = false;
             _web.CoreWebView2.SetVirtualHostNameToFolderMapping(AlertHost, wwwDir, CoreWebView2HostResourceAccessKind.Allow);
-            _web.CoreWebView2.ProcessFailed += onProcessFailed;
+            _web.CoreWebView2.ProcessFailed += onProcessFailed; WebViewGuards.LockDown(_web.CoreWebView2);
             _web.CoreWebView2.WebMessageReceived += OnWebMessage;
             _web.CoreWebView2.NavigationCompleted += (_, e) => { if (!e.IsSuccess) onUnavailable(); };
             // The page requests its data with "alert-ready" once its listener is attached.

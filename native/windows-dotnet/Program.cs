@@ -62,7 +62,7 @@ namespace DayRhythm
 
                 dir ??= AppDomain.CurrentDomain.BaseDirectory;
                 string logPath = Path.Combine(dir, "crash.log");
-                File.AppendAllText(logPath, $"[{DateTime.UtcNow:O}] {kind}: {error}\n");
+                SafeLog.Append(logPath, $"[{DateTime.UtcNow:O}] {kind}: {SafeLog.Describe(error)}\n");
             }
             catch { }
         }
