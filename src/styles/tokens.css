@@ -5,7 +5,6 @@
  */
 :root {
   --dr-bg-canvas: #000000;
-  --dr-bg-surface: rgba(0, 0, 0, 0.75);
   --dr-modal-surface: #000000;
   --dr-floating-surface: var(--bg-surface);
   --grid-past-veil: rgba(0, 0, 0, 0.28);
@@ -16,12 +15,6 @@
   --backdrop-scrim: rgba(0, 0, 0, 0.82);
   --dr-modal-footer-surface: var(--dr-modal-surface);
   --dr-modal-footer-border: var(--dr-hairline);
-  --dr-bg-card: rgba(5, 20, 20, 0.65);
-  --dr-bg-card-elevated: rgba(5, 20, 20, 0.82);
-  --dr-bg-locked: rgba(5, 20, 20, 0.5);
-  --dr-border-subtle: rgba(127, 255, 212, 0.18);
-  --dr-border-active: rgba(127, 255, 212, 0.38);
-  --dr-border-locked: rgba(127, 255, 212, 0.1);
   --dr-text-primary: #ffffff;
   --dr-text-muted: #94b8b2;
 
@@ -43,11 +36,9 @@
 
   /* Status: warning */
   --dr-warning: #fbbf24;
-  --dr-warning-soft: #fde68a;
 
   /* Status: danger */
   --dr-danger: #fb7185;
-  --dr-danger-soft: #fda4af;
   --dr-success-ink: var(--dr-success);
   --dr-warning-ink: var(--dr-warning);
   --dr-danger-ink: var(--dr-danger);
