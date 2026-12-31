@@ -25,6 +25,9 @@ export interface TaskRecurrence {
   until?: string;
 }
 
+/** Day a repeating task with no deadline was planned on; valid while it still sits where rollover put it. */
+export interface SeriesPhase { date: string; movedTo: string }
+
 /** Time a repeating task had before a today-only defer. Ignored once `scheduledTime` differs from `movedTo` ('' = left untimed). */
 export interface DeferredFrom { movedTo: string; scheduledTime?: string; prayerAnchor?: PrayerAnchor | null }
 
@@ -61,6 +64,7 @@ export interface DayTask {
   /** Epoch ms; set on completed false→true, cleared on reopen. */
   completedAt?: number;
   rolledOver?: boolean;
+  seriesPhase?: SeriesPhase;
   /** Absent means 'grid' (never stored as 'grid' so legacy docs stay byte-identical). */
   gridVisibility?: 'system' | 'hidden';
   emoji?: string;

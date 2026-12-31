@@ -27,3 +27,20 @@ describe('calendar titles get the right sound', () => {
     for (const t of ['الاجتماع', 'مكالمة', 'meetings']) expect(classifyTaskSound(t), t).toBe('meeting_event');
   });
 });
+
+describe('back pain is not the Dhuhr prayer', () => {
+  it.each(['ألم الظهر', 'وجع الظهر', 'آلام أسفل الظهر', 'وجع في الظهر', 'الألم في ظهري', 'تمارين الظهر'])(
+    '%s never counts as prayer',
+    (title) => expect(classifyTaskSound(title)).not.toBe('prayer'),
+  );
+
+  it.each(['الظهر', 'صلاة الظهر', 'أذان الظهر', 'صلاة الظهر رغم ألم الظهر', 'مسكن ألم بعد الظهر'])(
+    '%s stays prayer',
+    (title) => expect(classifyTaskSound(title)).toBe('prayer'),
+  );
+
+  it('keeps the medication match for a back-pain medicine', () => {
+    expect(classifyTaskSound('دواء ألم الظهر')).toBe('medication');
+    expect(classifyTaskSound('ألم الظهر')).toBe('general');
+  });
+});

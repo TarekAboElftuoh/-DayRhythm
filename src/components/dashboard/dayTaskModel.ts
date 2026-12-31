@@ -2,7 +2,7 @@ import type { DayTask, DayTaskDoc, Subtask, TaskPriority, TaskRecurrence, TaskRo
 import { sanitizePrayerAnchor } from '../../utils/waveOneSyncFields';
 import { endTodayDefer, sanitizeDeferredFrom } from '../../engines/rhythm/deferToday';
 import { DEFAULT_LISTS, normalizeListName } from '../../utils/dayTaskLists';
-import { pinSeriesDay } from './dayTaskRecurrence';
+import { keepSeriesPhase, pinSeriesDay, sanitizeSeriesPhase } from './dayTaskRecurrence';
 import { ARCHIVE_LIST } from '../rituals/ritualWindow';
 
 export { DEFAULT_LISTS, normalizeListName };
@@ -95,6 +95,8 @@ export function migrateDayTask(raw: object, fallbackId: string): DayTask {
   if (recurrence) t.recurrence = recurrence;
   const deferredFrom = recurrence && sanitizeDeferredFrom(field(raw, 'deferredFrom'));
   if (deferredFrom) t.deferredFrom = deferredFrom;
+  const seriesPhase = recurrence && sanitizeSeriesPhase(field(raw, 'seriesPhase'));
+  if (seriesPhase) t.seriesPhase = seriesPhase;
   if (seriesId) t.seriesId = seriesId;
   if (seq !== undefined && Number.isInteger(seq) && seq >= 0) t.seq = seq;
   if (actualDurationMin) t.actualDurationMin = actualDurationMin;
@@ -128,6 +130,7 @@ export function toDoc(t: DayTask): DayTaskDoc {
   if (t.allowOverlap) out.allowOverlap = true;
   if (t.recurrence) out.recurrence = { ...t.recurrence };
   if (t.recurrence && t.deferredFrom) out.deferredFrom = { ...t.deferredFrom };
+  if (t.recurrence && t.seriesPhase) out.seriesPhase = { ...t.seriesPhase };
   if (t.seriesId) out.seriesId = t.seriesId;
   if (t.seq !== undefined) out.seq = t.seq;
   if (t.actualDurationMin && t.actualDurationMin > 0) out.actualDurationMin = t.actualDurationMin;
@@ -162,7 +165,7 @@ export const schedulePatch = (date?: string, time?: string): Pick<DayTask, 'sche
 /** Incomplete live tasks scheduled before today, moved to today (caller stamps + persists). `dueDate` stays. */
 export const rolloverScheduled = (all: readonly DayTask[], todayIso: string, mode: TaskRolloverMode = 'tray'): DayTask[] =>
   all.filter((t) => !t.deleted && !t.completed && t.scheduledDate && t.scheduledDate < todayIso)
-    .map((t) => ({ ...endTodayDefer(pinSeriesDay(t)), scheduledDate: todayIso, rolledOver: true, ...(mode === 'unschedule' && { scheduledTime: undefined }) }));
+    .map((t) => ({ ...endTodayDefer(keepSeriesPhase(pinSeriesDay(t), todayIso)), scheduledDate: todayIso, rolledOver: true, ...(mode === 'unschedule' && { scheduledTime: undefined }) }));
 
 /**
  * Day rollover is derived, not a user edit: `updatedAtMs` stays and nothing is written to the cloud, so a

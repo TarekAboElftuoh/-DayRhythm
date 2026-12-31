@@ -16,6 +16,8 @@ const WORDS = {
   focus: [arabic('مذاكر|كورس|تطبيق|شغل|عمل'), english('devops|linux|docker|kubernetes|k8s|study\\w*|courses?|coursework|homework|code|coding|work\\w*')],
   meeting: [arabic('اجتماع|مكالمة|مقابلة|لقاء'), english('meetings?|calls?|sync|interviews?')],
 };
+/** ظهر is also "back": drop back-pain and back-exercise phrases before looking for Dhuhr. */
+const BACK_PHRASE = /(?<![\p{L}\p{M}])[وف]?(?:[بك]?ال|لل|[بلك])?(?:ألم|الم|آلام|الام|وجع|أوجاع|اوجاع|تمارين|تمرين)(?:\s+(?:في|فى|أسفل|اسفل|أعلى|اعلى))*\s+(?:[بل])?(?:ال)?ظهر[يهك]?(?:ا)?(?![\p{L}\p{M}])/gu;
 const says = (kind: keyof typeof WORDS, text: string): boolean => WORDS[kind].some((re) => re.test(text));
 
 export const TASK_SOUND_META: Record<
@@ -81,7 +83,7 @@ export function classifyTaskSound(
     isAnchor ||
     text.includes('🕌') ||
     (!isMeal && text.includes('العشاء')) ||
-    says('prayer', text)
+    says('prayer', text.replace(BACK_PHRASE, ' '))
   ) {
     return 'prayer';
   }

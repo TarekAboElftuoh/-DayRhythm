@@ -1,4 +1,4 @@
-import type { DayTask, TaskRecurrence } from '../../types/rhythm/dayTask';
+import type { DayTask, SeriesPhase, TaskRecurrence } from '../../types/rhythm/dayTask';
 import { seriesTime } from '../../engines/rhythm/deferToday';
 
 /** Pure DayTask recurrence engine. Deterministic across devices; no I/O. */
@@ -97,6 +97,25 @@ export function pinSeriesDay(t: DayTask): DayTask {
   return t;
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function sanitizeSeriesPhase(raw: unknown): SeriesPhase | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { date, movedTo } = raw as Partial<Record<keyof SeriesPhase, unknown>>;
+  return typeof date === 'string' && ISO_DAY.test(date) && typeof movedTo === 'string' && ISO_DAY.test(movedTo)
+    ? { date, movedTo } : undefined;
+}
+
+/** The planned day, unless the user has since moved the task elsewhere. */
+const phaseDay = (t: DayTask): string | undefined =>
+  t.seriesPhase && t.seriesPhase.movedTo === t.scheduledDate ? t.seriesPhase.date : undefined;
+
+/** Rollover is about to overwrite the date a no-deadline series counts from; keep it. */
+export function keepSeriesPhase(t: DayTask, todayIso: string): DayTask {
+  const date = t.recurrence && !t.dueDate ? phaseDay(t) ?? t.scheduledDate : undefined;
+  return date ? { ...t, seriesPhase: { date, movedTo: todayIso } } : t;
+}
+
 /**
  * Spawn the next instance of a completed recurring task.
  * Checks ALL rows (including tombstones) so deleting the next instance prevents resurrection;
@@ -109,8 +128,11 @@ export function spawnNextInstance(
   now: number,
 ): DayTask | null {
   if (!done.recurrence) return null;
-  const baseDate = done.dueDate ?? done.scheduledDate ?? completedIso;
-  const nextDate = nextOccurrenceIso(done.recurrence, baseDate, completedIso, Boolean(done.rolledOver && !done.dueDate));
+  const planned = done.dueDate ? undefined : phaseDay(done);
+  const baseDate = done.dueDate ?? planned ?? done.scheduledDate ?? completedIso;
+  // Rows rolled before the phase was stored only have the day they rolled to.
+  const phaseLost = Boolean(done.rolledOver && !done.dueDate && !planned);
+  const nextDate = nextOccurrenceIso(done.recurrence, baseDate, completedIso, phaseLost);
   if (!nextDate) return null;
 
   const seriesId = done.seriesId ?? done.id;
