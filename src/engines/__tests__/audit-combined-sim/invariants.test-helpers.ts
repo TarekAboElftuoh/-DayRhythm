@@ -1,6 +1,6 @@
 /** Rules every built day must keep. Each returns readable problems, so a failing seed explains itself. */
 import { buildLockedIntervalsAndBlocks, findLockedCollision } from '../../rhythm/timelineIntervals';
-import type { DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../rhythm/timelineTypes';
+import { isSystemBlockId, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from '../../rhythm/timelineTypes';
 import type { BuiltDay, World } from './world.test-helpers';
 
 export type Span = { id: string; start: number; end: number };
@@ -33,7 +33,7 @@ export function conservationProblems(w: World, day: DayParts): string[] {
     const wanted = t.completed && !day.timed.some((x) => x.id === t.id) ? 0 : 1;
     if (n !== wanted) out.push(`task ${t.id} shown ${n}x, wanted ${wanted}`);
   }
-  for (const b of day.blocks) {
+  for (const b of day.blocks.filter((x) => !isSystemBlockId(x.id))) {
     const n = count((p) => p.scheduleBlock?.id === b.id);
     if (!b.isAllDay && n !== 1) out.push(`event ${b.id} shown ${n}x`);
   }

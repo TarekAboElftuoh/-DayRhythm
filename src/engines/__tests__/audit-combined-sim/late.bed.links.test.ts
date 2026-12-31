@@ -21,6 +21,17 @@ describe('late bedtime', () => {
   });
 });
 
+describe('deep work before a bed after midnight', () => {
+  it('still finds a place in the day', () => {
+    const seasonalSleep = { ...d.plan.seasonalSleep!, windDownStartMin: 55 };
+    const plan = { ...d.plan, bedtimeMin: 90, bedtimeAbsMin: 1530, seasonalSleep };
+    const [study] = buildDayTimelineModel({
+      prayers: d.prayers, plan, profile: d.profile, todayIso: ISO, nowMin: 600, untimedDayTasks: [{ id: 's', title: 'مذاكرة', durationMin: 60, requestedStartMin: null }],
+    }).unplacedBlocks;
+    expect(study.suggestedSlot?.startMin).toBeGreaterThanOrEqual(600);
+  });
+});
+
 describe('prayer-linked task', () => {
   const ctx = { prayers: d.prayers, profile: d.profile, weekday: d.weekday };
   const linked = task('a', { scheduledDate: ISO, prayerAnchor: { ref: 'dhuhr', edge: 'after', offsetMin: 45 }, durationMin: 20 });

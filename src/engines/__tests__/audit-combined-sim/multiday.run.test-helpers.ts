@@ -6,7 +6,7 @@ import { spawnNextInstance } from '../../../components/dashboard/dayTaskRecurren
 import { applyDose } from '../../../hooks/medications/doseMath';
 import { sanitizeDynamicHabit } from '../../../firebase/habitSanitizers';
 import { sanitizeMedicationItem } from '../../../firebase/medSanitizers';
-import { sanitizeLifeProfile } from '../../../app/sanitizers';
+import { sanitizeLifeProfile, sanitizeTravelState } from '../../../app/sanitizers';
 import { classifyAlertRole, policySilences, silenceStateOf } from '../../../app/silencePolicy';
 import { evaluateAudioSanctuary } from '../../audio/sanctuary';
 import { addDaysToIso } from '../../rhythm/dayContext';
@@ -16,7 +16,7 @@ import { collectUpNextItems } from '../../rhythm/upNextCandidates';
 import { rankUpNext } from '../../rhythm/upNextRank';
 import { seeded, task } from '../simulation/fixtures.test-helpers';
 import { badNumbers, conservationProblems, freeWindowProblems, suggestionProblems, wallProblems } from './invariants.test-helpers';
-import { liveOneDay, noTravel, pcRings, phoneAlarms, type LivedDay } from './multiday.test-helpers';
+import { liveOneDay, noTravel, pcRings, phoneAlarms, type FullWorld, type LivedDay } from './multiday.test-helpers';
 import { CITIES, eventOn, hhmm, type World } from './world.test-helpers';
 
 export const DAYS = 21;
@@ -59,22 +59,41 @@ export function startWorld(seed: number, city: keyof typeof CITIES, iso: string,
   return { seed, iso, location, timeZone, profile, tasks, habits, meds, events, nowMin: 0 };
 }
 
+const ringsOf = (phone: ReturnType<typeof phoneAlarms>, id: string) => phone.filter((a) => a.id.includes(`_${id}_`)).length;
+
 /** What each screen and device says about one day must be the same story. */
-function contradictions(w: World, day: LivedDay, promised: Map<string, number>): { problems: string[]; promise: Map<string, number>; rang: number } {
+function contradictions(w: FullWorld, day: LivedDay, promised: Map<string, number>, homecoming: boolean): { problems: string[]; promise: Map<string, number>; rang: number } {
   const problems = [
     ...badNumbers(day.plan, 'plan'), ...badNumbers(day.model), ...conservationProblems({ ...w, tasks: w.tasks.filter((t) => t.scheduledDate === w.iso) }, day), ...wallProblems(w, day),
     ...freeWindowProblems(w, day), ...suggestionProblems(w, day),
   ];
   const phone = phoneAlarms(w, day);
-  const today = new Map(phone.filter((a) => a.minute >= 0 && a.minute < 1440).map((a) => [a.key, a.minute]));
+  // Sun alerts do not come from the PC checkers; the phone's own list is checked against the sessions below.
+  // On the last evening away, home's next morning already falls inside today's clock; it carries tomorrow's date.
+  const homeTomorrow = addDaysToIso(w.iso, 1);
+  const todays = phone.filter((a) => a.minute >= 0 && a.minute < 1440 && !a.key.includes(homeTomorrow));
+  const today = new Map(todays.filter((a) => !a.id.startsWith('sunlight_')).map((a) => [a.key, a.minute]));
+  const sunRings = todays.filter((a) => a.id.startsWith('sunlight_start_')).map((a) => a.minute).sort((a, b) => a - b);
+  const sunBlocks = day.blocks.filter((b) => b.id.startsWith('sunlight_')).map((b) => b.startMin).sort((a, b) => a - b);
+  if (sunRings.join() !== sunBlocks.join()) problems.push(`sun rings ${sunRings}, grid ${sunBlocks}`);
+  day.plan.hydrationSlots.forEach((slot, i) => {
+    if (w.cups?.[i] && [...today.keys()].some((k) => k.startsWith(`water_${slot.cupIndex}_`))) problems.push(`cup ${slot.cupIndex} rings after it was drunk`);
+  });
+  for (const c of day.creative) {
+    if (ringsOf(phone, c.id) !== 1) problems.push(`${c.id} rings ${ringsOf(phone, c.id)}x`);
+    const over = [...day.timed.map((t) => [t.id, t.startMin, t.startMin + (t.durationMin || 5)] as const), ...day.resolvedHabits.flatMap((h) => (h.slot && h.slot.endMin > h.slot.startMin ? [[h.habit.id, h.slot.startMin, h.slot.endMin] as const] : []))]
+      .filter(([, s, e]) => c.startMin < e && s < c.startMin + c.durationMin);
+    if (over.length) problems.push(`${c.id} covers ${over.map(([id]) => id)}`);
+  }
   const pc = new Map(pcRings(w, day).filter((r) => r.minute > 0 && !/followup/i.test(r.key)).map((r) => [r.key, r.minute]));
   const night = sleepNightOf(day.plan);
   const asleep = (m: number) => (m >= night.morningStartMin && m < night.dawnMin) || m >= night.tonightMin
     || Boolean(night.coreMin && m >= night.coreMin[0] && m < night.coreMin[1]);
   for (const [key, minute] of pc) if (today.get(key) !== minute && !asleep(minute)) problems.push(`pc rings ${key}@${minute}, phone ${today.get(key)}`);
   for (const [key, minute] of today) if (minute > 0 && pc.get(key) !== minute) problems.push(`phone rings ${key}@${minute}, pc ${pc.get(key)}`);
-  // Yesterday's promise for today (prayers, doses, wake) is kept.
-  for (const [key, minute] of promised) if (/^(prayer|med|wake)_/.test(key) && today.get(key) !== minute) problems.push(`promised ${key}@${minute}, now ${today.get(key)}`);
+  // Yesterday's promise for today (prayers, doses, wake) is kept. Coming home, Android moves the doses itself.
+  const at = new Map(todays.map((a) => [a.key, a.triggerAtMs]));
+  for (const [key, ms] of promised) if ((homecoming ? /^(prayer|wake)_/ : /^(prayer|med|wake)_/).test(key) && at.get(key) !== ms) problems.push(`promised ${key}@${ms}, now ${at.get(key)}`);
 
   // Nothing done, waiting in the tray or off today rings.
   const onGrid = new Map(day.model.placedBlocks.filter((p) => p.dayTaskId && !p.completed).map((p) => [`daytask_${p.dayTaskId}`, p.startMin]));
@@ -97,17 +116,19 @@ function contradictions(w: World, day: LivedDay, promised: Map<string, number>):
   for (let m = 5; m < 1440; m += 95) {
     const { main, ordered } = rankUpNext(collectUpNextItems({
       nowMin: m, todayCairoIso: w.iso, activeTimeZone: w.timeZone, blocks: day.blocks, prayers: day.prayers, dailyRhythmPlan: day.plan,
-      lifeProfile: w.profile, travelState: noTravel, medications: w.meds, dayTasks: day.ringable,
+      lifeProfile: w.profile, travelState: w.travel ?? noTravel, medications: w.meds, dayTasks: day.ringable,
     }), m);
     // After Isha the list may be empty until the wake-up is near.
     if (!main) { if (m < day.prayers.find((p) => p.id === 'isha')!.alarmMinutes) problems.push(`nothing next at ${m}`); continue; }
     if (ordered.some((i) => i.block.startMin < main.block.startMin)) problems.push(`next at ${m} is not the earliest`);
     if (ordered.some((i) => i.kind === 'task' && !onGrid.has(i.block.id))) problems.push(`next at ${m} lists a task that is not on the grid`);
   }
-  return { problems, promise: new Map(phone.filter((a) => a.minute >= 1440 && a.minute < 2880).map((a) => [a.key, a.minute - 1440])), rang: pc.size };
+  return { problems, promise: new Map(phone.filter((a) => a.key.includes(homeTomorrow)).map((a) => [a.key, a.triggerAtMs])), rang: pc.size };
 }
 
-export function live(first: World) {
+export interface Trip { city: keyof typeof CITIES; from: number; until: number }
+
+export function live(first: FullWorld, trip?: Trip) {
   let w = first;
   let promise = new Map<string, number>();
   const rnd = seeded(first.seed + 99);
@@ -118,14 +139,21 @@ export function live(first: World) {
   const taken = w.meds.map(() => 0);
   for (let d = 0; d < DAYS; d++) {
     const iso = addDaysToIso(first.iso, d);
-    w = { ...w, iso, tasks: applyRollover(w.tasks, iso) };
+    const away = trip && d >= trip.from && d < trip.until;
+    const location = away ? CITIES[trip.city] : first.location;
+    w = {
+      ...w, iso, tasks: applyRollover(w.tasks, iso), location, timeZone: location.timeZone!,
+      ...(trip && { travel: away ? sanitizeTravelState({ active: true, location, returnDate: addDaysToIso(first.iso, trip.until) }) : noTravel }),
+      ...(first.cups && { cups: Array.from({ length: 12 }, () => rnd() < 0.3) }),
+    };
+    if (d === trip?.from) promise = new Map(); // the trip was not known yesterday
     if (w.tasks.some((t) => !t.completed && t.scheduledDate && t.scheduledDate < iso)) problems.push(`${iso}: a task stayed in the past`);
     for (const series of ['daily', 'every3', 'weekly', 'monthly', 'prayer']) {
       const open = w.tasks.filter((t) => (t.seriesId ?? t.id) === series && !t.completed);
       if (open.length !== 1) problems.push(`${iso}: ${series} has ${open.length} open copies`);
     }
     const day = liveOneDay(w);
-    const seen = contradictions(w, day, promise);
+    const seen = contradictions(w, day, promise, d === trip?.until);
     problems.push(...seen.problems.map((p) => `${w.location.id} ${iso}: ${p}`));
     promise = seen.promise;
     rang += seen.rang;
@@ -139,6 +167,7 @@ export function live(first: World) {
     }
     w = {
       ...w,
+      creative: w.creative?.map((c) => (rnd() < 0.3 ? { ...c, loggedDates: [...c.loggedDates, iso] } : c)),
       habits: w.habits.map((h) => (rnd() < 0.5 ? { ...h, completedDates: [...h.completedDates, iso] } : h)),
       meds: w.meds.map((m, i) => medDoseKeys(m).reduce((cur, doseKey) => {
         const wanted = (!m.daysOfWeek?.length || m.daysOfWeek.includes(day.weekday)) && rnd() < 0.85;
