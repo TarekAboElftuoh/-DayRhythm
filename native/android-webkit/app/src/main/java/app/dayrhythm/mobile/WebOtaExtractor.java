@@ -113,6 +113,17 @@ final class WebOtaExtractor {
         }
     }
 
+    /** Downloaded, but no page has started on it yet: it waits for the next launch. */
+    static boolean isStaged(Context context) {
+        return isStaged(context.getSharedPreferences(MainActivity.PREFS_NAME, 0));
+    }
+
+    static boolean isStaged(SharedPreferences prefs) {
+        String trial = prefs.getString(TRIAL, "");
+        return sameTrial(trial, trial, prefs.getString(GitHubUpdater.KEY_OTA_ACTIVE_DIR, ""))
+                && !trial.equals(prefs.getString(BOOTING, ""));
+    }
+
     static boolean sameTrial(String loaded, String trial, String active) {
         return !loaded.isEmpty() && loaded.equals(trial) && trial.equals(active);
     }

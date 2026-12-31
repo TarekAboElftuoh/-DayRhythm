@@ -112,6 +112,15 @@ final class VoiceAndWidgetHandler {
     void checkForUpdates() {
         dispatchUpdateStatusToWebView("checking", GitHubUpdater.getEffectiveLocalVersion(activity), "");
         executor.execute(() -> {
+            // Asked for by hand: a downloaded update that waits for the next launch may start now.
+            if (WebOtaExtractor.isStaged(activity)) {
+                dispatchUpdateStatusToWebView("applied", GitHubUpdater.getEffectiveLocalVersion(activity), "");
+                activity.runOnUiThread(() -> {
+                    updates.hideBanner();
+                    updates.reloadFreshBundle("?ota=");
+                });
+                return;
+            }
             GitHubUpdater.UpdateInfo info = GitHubUpdater.checkLatestRelease(activity);
             if (info != null && (info.hasUpdate || info.apkNeeded)) {
                 if (!info.apkNeeded && info.hasUpdate && info.webOtaZipUrl != null && !info.webOtaZipUrl.isEmpty()) {

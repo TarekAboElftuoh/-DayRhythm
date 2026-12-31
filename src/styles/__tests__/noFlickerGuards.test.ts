@@ -75,6 +75,12 @@ describe('no-flicker guards: Android host', () => {
     expect(main).toMatch(/isInForeground = false;[\s\S]*applyHighRefreshHint\(this, false\)/);
   });
 
+  it('keeps a downloaded web update for the next launch instead of reloading in use', () => {
+    const auto = java('UpdateBannerController.java').split('void checkUpdatesOnResume()')[1].split('private void ')[0];
+    expect(auto).toContain('downloadAndApplyWebOta');
+    expect(auto).not.toMatch(/reloadFreshBundle|\.loadUrl|clearCache/);
+  });
+
   it('opens on the saved theme colour, not on black', () => {
     const install = java('MainWebViewFactory.java');
     expect(install).not.toContain('Color.BLACK');

@@ -147,14 +147,14 @@ final class UpdateBannerController {
                 activity.runOnUiThread(() -> autoDownloadApk(info.latestTag, info.apkDownloadUrl));
                 return;
             }
-            if (!info.hasUpdate) return;
+            // One waiting web update is enough: a newer one is fetched after the next launch.
+            if (!info.hasUpdate || WebOtaExtractor.isStaged(activity)) return;
             if (info.webOtaZipUrl != null && !info.webOtaZipUrl.isEmpty()
                     && GitHubUpdater.downloadAndApplyWebOta(activity, info.webOtaZipUrl, info.latestTag)) {
                 activity.runOnUiThread(() -> {
                     hideBanner();
-                    Toast.makeText(activity, "🚀 تم تطبيق التحديث الفوري تلقائياً (" + info.latestTag + ") ✓",
-                            Toast.LENGTH_LONG).show();
-                    reloadFreshBundle("?hot=");
+                    // Never reload under the user: the page keeps its own bundle until the app starts again.
+                    Toast.makeText(activity, "التحديث جاهز، هيشتغل لما تقفل التطبيق وتفتحه", Toast.LENGTH_LONG).show();
                 });
                 return;
             }
@@ -196,6 +196,7 @@ final class UpdateBannerController {
 
     private void startPendingUpdateDownload() {
         if (pendingOtaZipUrl != null && !pendingOtaZipUrl.isEmpty()) {
+            if (WebOtaExtractor.isStaged(activity)) { hideBanner(); reloadFreshBundle("?ota="); return; }
             final String zipUrl = pendingOtaZipUrl;
             final String tag = pendingUpdateTag;
             Toast.makeText(activity, "جاري تطبيق التحديث الفوري " + tag + "...", Toast.LENGTH_SHORT).show();

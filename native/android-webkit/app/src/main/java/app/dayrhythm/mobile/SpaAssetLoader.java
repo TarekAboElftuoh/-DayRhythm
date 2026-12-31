@@ -36,7 +36,18 @@ final class SpaAssetLoader {
                 }
             }
         }
-        bundle = GitHubUpdater.hasNewerOtaVersion(context) ? GitHubUpdater.getOtaWwwDir(context) : null;
+        bundle = current(context);
+    }
+
+    /** The quick overlay stays on the running release until the main page has started the waiting one safely. */
+    private static File current(Context context) {
+        if (!GitHubUpdater.hasNewerOtaVersion(context)) return null;
+        if (context instanceof MainActivity || !WebOtaExtractor.isStaged(context)) return GitHubUpdater.getOtaWwwDir(context);
+        var prefs = context.getSharedPreferences(MainActivity.PREFS_NAME, 0);
+        String name = prefs.getString("ota_previous", "");
+        if (name.isEmpty() || !GitHubUpdater.isVersionNewer(prefs.getString("ota_previous_ver", ""), BuildConfig.VERSION_NAME)) return null;
+        File previous = new File(new File(context.getFilesDir(), GitHubUpdater.OTA_RELEASES_ROOT), name);
+        return new File(previous, "index.html").isFile() ? previous : null;
     }
 
     private void watch(MainActivity activity, String candidate) {
@@ -64,7 +75,7 @@ final class SpaAssetLoader {
 
     static WebViewAssetLoader build(Context context) {
         SpaAssetLoader loader = context instanceof MainActivity activity ? activity.assetsLoader : new SpaAssetLoader();
-        loader.bundle = GitHubUpdater.hasNewerOtaVersion(context) ? GitHubUpdater.getOtaWwwDir(context) : null;
+        loader.bundle = current(context);
         return new WebViewAssetLoader.Builder()
                 .setDomain(MainActivity.APP_HOST)
                 .addPathHandler("/", path -> {
