@@ -7,9 +7,9 @@ import type { GeminiRoute } from './modelRouter';
 export * from './modelRouter';
 
 /**
- * Build-time default key. Never hard-code a key here: this repository is public.
- * Set it as the GitHub Actions secret `GEMINI_API_KEY` (the workflow passes it as
- * VITE_GEMINI_API_KEY), or paste a key in the app's «مفتاح Gemini» settings (stored only on the device).
+ * Build-time default key, empty in released builds. Never hard-code a key here (this repository is public)
+ * and never pass one to a release build: Vite writes VITE_GEMINI_API_KEY into the public bundle, so the
+ * workflow does not set it. Users paste their own key in the app's «مفتاح Gemini» settings (stored only on the device).
  */
 export const DEFAULT_GEMINI_API_KEY: string = (
   (import.meta.env?.VITE_GEMINI_API_KEY as string | undefined) || ''

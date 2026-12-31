@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import { getAndroidBridge, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
@@ -11,25 +11,22 @@ import type {
 } from '../types/dayrhythm';
 import type { PersistentAlertItem } from '../components/PersistentAlertOverlay';
 import { stopContinuousAlert, TASK_SOUND_META } from '../engines/audioEngine';
-import { triggerHapticWaveform } from '../engines/hapticsEngine';
 import { formatNow12hInTimeZone } from '../engines/prayerEngine';
 import { auth } from '../firebase/core';
 import { cleanCalendarText } from '../services/api/blockDisplay';
-import { commitAlertDone } from './commitAlertDone';
 import { hasFiredInSession, isOccurrenceDismissed, markFiredInSession } from './alarmOccurrenceGuard';
 import { handleSanctuaryAlert } from './handleSanctuaryAlert';
 import { presentAudioAlert } from './presentAudioAlert';
 import { ACTIVE_UID_STORAGE_KEY } from '../utils/appHelpers/storage';
 import { extractEmojiPair } from '../utils/appHelpers/misc';
 import { stopNativeAlerts } from '../utils/deviceHelpers';
-import { cancelSnoozeTimersForTarget, useAlertSnoozeHandler } from './useAlertSnoozeHandler';
+import { useAlertSnoozeHandler } from './useAlertSnoozeHandler';
 import { resolveAlertRepeatCount, resolveDefaultAlertSourceLabel, type SoundRule } from './alertAudioPolicy';
 import { resolveKeyedSoundFamily, type SoundFamily } from '../engines/audio/soundRegistry';
-import { enqueueAlert, queuedAlertCount, removeQueuedAlerts, type QueuedAlertEntry } from './alertQueue';
+import { enqueueAlert, queuedAlertCount, type QueuedAlertEntry } from './alertQueue';
 import { useAlertQueuePromotion } from './useAlertQueuePromotion';
 import { alertRef, useNativeCardSync } from './nativeCard';
-import { closeTestAlert } from './testAlertClose';
-import { acknowledgeClosedCard } from '../utils/acknowledgedBlocks';
+import { useAlertAcknowledge } from './useAlertAcknowledge';
 
 export interface UseAudioAlertsParams {
   activeAudioAlert: { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
@@ -95,78 +92,11 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
     setAlarmRinging(false);
   }, [setActiveAudioAlert, setAlarmRinging, setPersistentAlert]);
 
-  const handleAcknowledgeAudioAlert = useCallback((opts?: { occurrenceKey?: string; completeLocal?: () => void }) => {
-    const current = persistentAlertRef.current;
-    const explicitKey = typeof opts?.occurrenceKey === 'string' && opts.occurrenceKey ? opts.occurrenceKey : undefined;
-    const completeLocal = typeof opts?.completeLocal === 'function' ? opts.completeLocal : undefined;
-    if (current?.isTest && (!explicitKey || current.occurrenceKey === explicitKey)) {
-      closeTestAlert(current, { setActiveAudioAlert, setPersistentAlert, setAlarmRinging, persistentAlertRef, activeOccurrenceKeyRef });
-      return;
-    }
-    const effectiveUid = getEffectiveUid();
-    const clientId = clientIdRef.current;
-
-    // Late dismissal for a card no longer shown: record it, leave the displayed card alone.
-    if (explicitKey && current && current.occurrenceKey !== explicitKey) {
-      removeQueuedAlerts((i) => i.occurrenceKey === explicitKey);
-      commitAlertDone({
-        occurrenceKey: explicitKey, alertId: explicitKey, effectiveUid, clientId, completeLocal,
-        closeUi: () => emitCrossDeviceSync('alarm_dismiss', 'dismiss', undefined, { alertId: explicitKey, occurrenceKey: explicitKey }),
-      });
-      return;
-    }
-
-    stopContinuousAlert();
-    stopNativeAlerts(explicitKey || alertRef(current));
-    const hadAlert = Boolean(activeAudioAlert || current || alarmRinging);
-    const title = activeAudioAlert?.title || current?.title || 'التنبيه';
-    const alertId = current?.id || activeAudioAlert?.id || 'all';
-    const dismissedBlockId = current?.blockId;
-    const occurrenceKey = explicitKey || current?.occurrenceKey || activeOccurrenceKeyRef.current;
-    activeOccurrenceKeyRef.current = undefined;
-
-    commitAlertDone({
-      occurrenceKey, alertId, effectiveUid, clientId, completeLocal,
-      closeUi: () => {
-        if (dismissedBlockId || current?.taskId) {
-          cancelSnoozeTimersForTarget({ blockId: dismissedBlockId, taskId: current?.taskId }, snoozeTimersRef);
-        }
-        // Closing only silences this occurrence. Completion is completeLocal's job, so no blockId is broadcast.
-        if (dismissedBlockId) acknowledgeClosedCard(acknowledgedBlockIdsRef.current, dismissedBlockId, occurrenceKey);
-
-        persistentAlertRef.current = null;
-        emitCrossDeviceSync('alarm_dismiss', 'dismiss', undefined, { alertId, occurrenceKey });
-        setActiveAudioAlert(null);
-        setPersistentAlert(null);
-        setAlarmRinging(false);
-      },
-    });
-    triggerHapticWaveform('shake_undo');
-    if (hadAlert) showToast(`✓ تم تأكيد تنبيه «${title}»`, 'success');
-  }, [
-    acknowledgedBlockIdsRef, activeAudioAlert, alarmRinging, emitCrossDeviceSync, getEffectiveUid,
-    setActiveAudioAlert, setAlarmRinging, setPersistentAlert, showToast, snoozeTimersRef, clientIdRef,
-  ]);
-
-  useEffect(() => {
-    if (!activeAudioAlert || activeAudioAlert.isContinuous || activeAudioAlert.category === 'water') return;
-    const id = window.setTimeout(() => setActiveAudioAlert(null), 12_000);
-    return () => window.clearTimeout(id);
-  }, [activeAudioAlert, setActiveAudioAlert]);
-
-  useEffect(() => {
-    if (!activeAudioAlert || typeof window === 'undefined') return;
-    const onMotion = (e: DeviceMotionEvent) => {
-      const acc = e.accelerationIncludingGravity;
-      if (!acc) return;
-      const gx = (acc.x ?? 0) / 9.81;
-      const gy = (acc.y ?? 0) / 9.81;
-      const gz = (acc.z ?? 0) / 9.81;
-      if (Math.sqrt(gx * gx + gy * gy + gz * gz) > 2.5) handleAcknowledgeAudioAlert();
-    };
-    window.addEventListener('devicemotion', onMotion);
-    return () => window.removeEventListener('devicemotion', onMotion);
-  }, [activeAudioAlert, handleAcknowledgeAudioAlert]);
+  const handleAcknowledgeAudioAlert = useAlertAcknowledge({
+    activeAudioAlert, alarmRinging, persistentAlertRef, activeOccurrenceKeyRef, getEffectiveUid, clientIdRef,
+    acknowledgedBlockIdsRef, snoozeTimersRef, setActiveAudioAlert, setPersistentAlert, setAlarmRinging,
+    emitCrossDeviceSync, showToast,
+  });
 
   const triggerTaskAlert = useCallback(
     (
