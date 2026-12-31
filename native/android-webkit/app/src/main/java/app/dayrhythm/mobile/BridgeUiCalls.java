@@ -18,6 +18,7 @@ final class BridgeUiCalls {
             webView.setBackgroundColor(c);
             if (webView.getParent() instanceof View) ((View) webView.getParent()).setBackgroundColor(c);
         }
+        activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(c));
         activity.getWindow().setStatusBarColor(c);
         activity.getWindow().setNavigationBarColor(c);
         View dv = activity.getWindow().getDecorView();

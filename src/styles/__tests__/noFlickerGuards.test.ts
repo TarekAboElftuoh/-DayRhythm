@@ -51,6 +51,10 @@ describe('no-flicker guards: motion', () => {
     expect(jsDriven).toEqual([]);
   });
 
+  it('never animates the edge offsets of a fixed surface', () => {
+    expect(offenders(/transition-\[[^\]]*\b(?:top|bottom|left|right|inset)\b/)).toEqual([]);
+  });
+
   it('has no endless JS animation that the background pause cannot reach', () => {
     expect(offenders(/repeat:\s*Infinity|iterations:\s*Infinity|useAnimationFrame/)).toEqual([]);
   });
@@ -74,6 +78,8 @@ describe('no-flicker guards: Android host', () => {
   it('opens on the saved theme colour, not on black', () => {
     const install = java('MainWebViewFactory.java');
     expect(install).not.toContain('Color.BLACK');
+    expect(install).toMatch(/setBackgroundDrawable\([^;]*theme\.root/);
+    expect(java('BridgeUiCalls.java')).toMatch(/setBackgroundDrawable\(/);
     expect(install.match(/setBackgroundColor\(theme\.root\)/g)).toHaveLength(2);
   });
 });

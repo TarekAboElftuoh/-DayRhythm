@@ -39,6 +39,7 @@ final class MainWebViewFactory {
         // The saved theme from the first frame: a black window behind the light page flashes on resize and resume.
         AlarmGlassTheme theme = AlarmGlassTheme.load(activity);
         theme.applySystemBars(activity.getWindow());
+        activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(theme.root));
         root.setBackgroundColor(theme.root);
 
         WebView webView = new WebView(activity);
