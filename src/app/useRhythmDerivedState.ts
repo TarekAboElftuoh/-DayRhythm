@@ -174,6 +174,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
         yesterdayPrayers: sleepContext.yesterdayPrayers,
         tomorrowPrayers: sleepContext.tomorrowPrayers,
         extraBusy: sleepContext.extraBusy,
+        yesterdayExtraBusy: sleepContext.yesterdayExtraBusy,
         tomorrowExtraBusy: sleepContext.tomorrowExtraBusy,
         sunGate,
       }),

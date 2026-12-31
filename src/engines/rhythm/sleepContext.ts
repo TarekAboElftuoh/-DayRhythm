@@ -26,6 +26,7 @@ export function sleepContextFor(input: {
   const prayersOn = (days: number) =>
     calculateEgyptianPrayerTimes(input.location, localNoon(isoAt(days), input.location.timeZone), input.adhanLeadMinutes);
   const events = input.calendarEvents ?? [];
+  const yesterdayIso = isoAt(-1);
   const tomorrowIso = isoAt(1);
   return {
     tomorrowIso,
@@ -34,6 +35,11 @@ export function sleepContextFor(input: {
     extraBusy: [
       ...calendarHardBlocks(events, input.todayIso, input.timeZone),
       ...calendarTailBlocks(events, input.todayIso, input.timeZone),
+    ],
+    // Last evening still shapes this morning's recovery sleep once midnight has passed.
+    yesterdayExtraBusy: [
+      ...calendarHardBlocks(events, yesterdayIso, input.timeZone),
+      ...calendarTailBlocks(events, yesterdayIso, input.timeZone),
     ],
     // Tomorrow's morning: the tail of tonight's events plus anything that starts after midnight.
     tomorrowExtraBusy: [

@@ -29,6 +29,7 @@ import { enqueueAlert, queuedAlertCount, removeQueuedAlerts, type QueuedAlertEnt
 import { useAlertQueuePromotion } from './useAlertQueuePromotion';
 import { alertRef, useNativeCardSync } from './nativeCard';
 import { closeTestAlert } from './testAlertClose';
+import { acknowledgeClosedCard } from '../utils/acknowledgedBlocks';
 
 export interface UseAudioAlertsParams {
   activeAudioAlert: { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
@@ -131,7 +132,7 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
           cancelSnoozeTimersForTarget({ blockId: dismissedBlockId, taskId: current?.taskId }, snoozeTimersRef);
         }
         // Closing only silences this occurrence. Completion is completeLocal's job, so no blockId is broadcast.
-        if (dismissedBlockId) acknowledgedBlockIdsRef.current.add(dismissedBlockId);
+        if (dismissedBlockId) acknowledgeClosedCard(acknowledgedBlockIdsRef.current, dismissedBlockId, occurrenceKey);
 
         persistentAlertRef.current = null;
         emitCrossDeviceSync('alarm_dismiss', 'dismiss', undefined, { alertId, occurrenceKey });

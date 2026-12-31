@@ -8,6 +8,7 @@ import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { calendarAlertText } from '../calendarAlertText';
 import { buildOccurrenceKey, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
 import { hasMagnetRung, noteMagnetAlarm } from '../magnetRingLedger';
+import { isAcknowledged } from '../../utils/acknowledgedBlocks';
 import type { ReminderCheckCtx, UseRemindersEffectParams } from './types';
 
 /** Checks live timeline blocks (calendar events & scheduled blocks). */
@@ -23,7 +24,7 @@ export function checkLiveBlockReminders(p: UseRemindersEffectParams, ctx: Remind
       block.id.startsWith('habit_') ||
       (deferCalendar && block.source === 'google_calendar') ||
       (p.lowEnergyActive && !block.isAnchor && block.source !== 'google_calendar') ||
-      p.acknowledgedBlockIdsRef.current.has(block.id)
+      isAcknowledged(p.acknowledgedBlockIdsRef.current, block.id, block.startMin)
     ) return;
     const occurrenceKey = buildOccurrenceKey(block.id, ctx.todayIso, block.startMin);
     const key = `${ctx.todayIso}:event:${block.id}:${block.startMin}`;

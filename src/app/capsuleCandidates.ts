@@ -1,3 +1,4 @@
+import { isAcknowledged } from '../utils/acknowledgedBlocks';
 import type {
   DailyRhythmPlan,
   HydrationDayLog,
@@ -42,7 +43,7 @@ export function findNextScheduleBlock(args: {
   let next: ScheduleBlock | null = null;
   const missing = missingPrayerBlocks(args.liveBlocks, args.prayers, args.lifeProfile, args.todayCairoIso);
   for (const block of [...args.liveBlocks, ...missing]) {
-    if (block.completed || block.deleted || block.isAllDay || args.acknowledgedBlockIds.has(block.id)) continue;
+    if (block.completed || block.deleted || block.isAllDay || isAcknowledged(args.acknowledgedBlockIds, block.id, block.startMin)) continue;
     if (args.calmDay && isCalmDaySuppressedBlock(block)) continue;
     if (block.startMin * 60 <= args.nowSecOfDay) continue;
     if (!next || compareUpNext({ kind: blockKind(block), block }, { kind: blockKind(next), block: next }) < 0) next = block;

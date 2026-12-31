@@ -26,6 +26,8 @@ export interface DayContextInput {
   travelState?: TravelState;
   /** Fixed calendar events of the date as [start, end] minutes. */
   eventBusy?: Array<[number, number]>;
+  /** The same for the day before: a late evening moves this morning's recovery sleep. */
+  yesterdayEventBusy?: Array<[number, number]>;
 }
 
 export const addDaysToIso = (iso: string, days: number): string =>
@@ -76,6 +78,7 @@ export function buildDayContext(input: DayContextInput) {
     yesterdayPrayers: prayersOn(-1),
     tomorrowPrayers: prayersOn(1),
     extraBusy: eventBusy,
+    yesterdayExtraBusy: input.yesterdayEventBusy,
     sunGate: paused.has('sunlight') ? undefined : sunGateFrom(input.sunSettings),
   });
 

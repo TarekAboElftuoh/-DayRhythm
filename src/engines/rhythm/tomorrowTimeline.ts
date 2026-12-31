@@ -8,7 +8,7 @@ import { buildSunlightTimelineBlocks } from '../sunlight/sunlightTimelineBlocks'
 import { FRIDAY_WEEKDAY, weekdayOfIso } from '../prayer/prayerWindows';
 import { filterTravelPausedHabits, isTravelActiveOn } from '../schedule/travelPause';
 import { calendarEventsToBlocks } from './calendarEventBlocks';
-import { buildDayContext } from './dayContext';
+import { addDaysToIso, buildDayContext } from './dayContext';
 import { isMedActiveOn } from './medDayContext';
 import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
 import { gridTasks, selectTimedDayTasksOn, selectUntimedDayTasksOn, type DayTaskLike } from './dayTaskTimeline';
@@ -55,6 +55,10 @@ export function buildTomorrowTimeline(input: BuildTomorrowTimelineInput): Tomorr
     eventBusy: [
       ...calendarHardBlocks(calendarEvents, tomorrowIso, timeZone),
       ...calendarTailBlocks(calendarEvents, tomorrowIso, timeZone),
+    ],
+    yesterdayEventBusy: [
+      ...calendarHardBlocks(calendarEvents, addDaysToIso(tomorrowIso, -1), timeZone),
+      ...calendarTailBlocks(calendarEvents, addDaysToIso(tomorrowIso, -1), timeZone),
     ],
   });
   const away = isTravelActiveOn(input.travelState, tomorrowIso) ? input.travelState : undefined;

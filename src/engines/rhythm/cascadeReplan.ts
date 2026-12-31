@@ -80,7 +80,7 @@ export function isFlexibleCascadeItem(item: DayTimelinePlacedItem): boolean {
 }
 
 const footDuration = (item: DayTimelinePlacedItem, stepMin: number): number =>
-  item.dayTaskId && item.durationMin === 0 ? stepMin : Math.max(stepMin, snapNearest(item.durationMin, stepMin));
+  item.dayTaskId && item.durationMin === 0 ? stepMin : Math.max(stepMin, snapUp(item.durationMin, stepMin));
 
 function buildObstacles(input: CascadeReplanInput, fromMin: number, stepMin: number): ObstacleInterval[] {
   const out: ObstacleInterval[] = [];

@@ -17,6 +17,7 @@ import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
 import { isSystemBlockId } from './timelineTypes';
 import { parseTime24Minutes } from './parseTime24';
+import { workSpansFor } from './workSpans';
 
 export { parseTime24Minutes };
 
@@ -102,14 +103,8 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
     busy.push([plan.qailulahStartMin, plan.qailulahStartMin + plan.qailulahDurationMin]);
   }
 
-  // 5. Active fixed work hours if enabled today
-  if (plan.isWorkDayToday && profile?.workEnabled && profile.workStart24 && profile.workEnd24) {
-    const ws = parseTime24Minutes(profile.workStart24, 9 * 60);
-    const we = parseTime24Minutes(profile.workEnd24, 17 * 60);
-    if (we > ws) {
-      busy.push([ws, we]);
-    }
-  }
+  // 5. Fixed work hours, including a night shift's morning tail
+  if (profile) busy.push(...workSpansFor(profile, weekday));
 
   // 6. Fixed scheduled blocks (excluding auto-placed creative blocks, prayer anchors, deleted & all-day)
   for (const blk of occupiedBlocks) {

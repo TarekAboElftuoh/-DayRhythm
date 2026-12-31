@@ -12,6 +12,7 @@ import {
 import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
+  getDateIsoInTimeZone, getNowMinutesInTimeZone,
 } from '../prayerEngine';
 import { computeFreeWindows, parseTime24Minutes } from './freeWindows';
 import { foldSpan, prayerSpans } from '../prayer/prayerSpans';
@@ -163,18 +164,23 @@ export function checkSmartScheduleConflict(params: {
   const freeSlots = findFreeTimeSlotsForToday(prayers, plan, profile, occupiedBlocks, Math.min(dur, 20));
   const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const maghribMin = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
+  // On today's date a slot that has already passed is no suggestion.
+  const zone = profile.currentTimeZone;
+  const earliestMin = params.dateIso === getDateIsoInTimeZone(zone) ? Math.ceil(getNowMinutesInTimeZone(zone) / 5) * 5 : 0;
 
   let bestStart: number | null = null;
   let bestDist = Number.POSITIVE_INFINITY;
 
   for (const slot of freeSlots) {
     if (slot.durationMin < dur) continue;
-    let candidate = Math.max(slot.startMin, Math.min(startMin, slot.endMin - dur));
+    const from = Math.max(slot.startMin, earliestMin);
+    if (from > slot.endMin - dur) continue;
+    let candidate = Math.max(from, Math.min(startMin, slot.endMin - dur));
     if (params.isOralMedication && hitsFastingDay) {
       if (candidate >= fajrMin && candidate < maghribMin) {
         // Prefer after Maghrib if fasting conflict exists
         if (slot.endMin - dur >= maghribMin + 15) {
-          candidate = Math.max(slot.startMin, maghribMin + 15);
+          candidate = Math.max(from, maghribMin + 15);
         } else {
           continue;
         }
@@ -188,7 +194,7 @@ export function checkSmartScheduleConflict(params: {
   }
 
   // Fallback suggestion right after Maghrib for oral meds during fasting if no slot matched
-  if (bestStart === null && params.isOralMedication) {
+  if (bestStart === null && params.isOralMedication && maghribMin + 25 >= earliestMin) {
     bestStart = wrap1440(maghribMin + 25);
   }
 

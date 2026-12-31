@@ -1,7 +1,7 @@
 import type { LifeProfile, SunlightSettings } from '../../../types/rhythm/profile';
 import type { PrayerTimeItem } from '../../../types/dayrhythm';
 import { resolvePrayerWindows } from '../../prayer/prayerWindows';
-import { parseTime24Minutes } from '../parseTime24';
+import { workHoursFor, workSpansFor } from '../workSpans';
 import type { DayAnchors, Span } from './solverTypes';
 import { offsetAt } from './elapsedTime';
 
@@ -56,16 +56,9 @@ export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
   const isha = at('isha', 1140);
   const ishaMin = isha < 720 ? isha + 1440 : isha;
 
-  const workStart = parseTime24Minutes(profile.workStart24, -1);
-  const workEnd = parseTime24Minutes(profile.workEnd24, -1);
-  const hasWork = profile.workEnabled && weekday !== undefined && workStart >= 0 && workEnd >= 0 && workStart !== workEnd;
-  const isWorkDay = hasWork && profile.workDays.includes(weekday);
-  const overnight = workStart > workEnd;
-  const workBusy: Span[] = [];
-  if (hasWork && overnight && workEnd > 0 && profile.workDays.includes((weekday + 6) % 7)) {
-    workBusy.push([0, workEnd]);
-  }
-  if (isWorkDay) workBusy.push([workStart, overnight ? 1440 : workEnd]);
+  const hours = weekday === undefined ? null : workHoursFor(profile);
+  const isWorkDay = hours !== null && profile.workDays.includes(weekday!);
+  const workBusy: Span[] = workSpansFor(profile, weekday);
 
   const morningSunEndMin = sunGate?.morningMin ? sunriseMin + 15 + sunGate.morningMin : null;
   const sunBusy: Span[] = [];
@@ -89,8 +82,8 @@ export function buildDayAnchors(input: BuildDayAnchorsInput): DayAnchors {
     isFasting: input.isFasting,
     isRamadan: input.isRamadan,
     isWorkDay,
-    overnightShift: hasWork && overnight,
-    workEndMin: isWorkDay ? workEnd : 0,
+    overnightShift: Boolean(hours?.overnight),
+    workEndMin: isWorkDay ? hours.end : 0,
     prayerBusy: windows.map((w): Span => [w.prayer.adhanMinutes, w.prayer.adhanMinutes + w.durationMin]),
     workBusy,
     eventBusy: (input.extraBusy ?? []).map(([s, e]): Span => [s, e + 1]),

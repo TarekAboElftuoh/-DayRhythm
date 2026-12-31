@@ -18,6 +18,7 @@ import {
 } from '../types/dayrhythm';
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { calendarHardBlocks } from '../engines/sunlight/calendarHardBlocks';
+import { createAcknowledgedSet } from '../utils/acknowledgedBlocks';
 import { gateSunSessions } from '../engines/rhythm/anchorMatrix';
 import { registerHabitYearEnv } from '../engines/rhythm/habitYearCheck';
 import { profileLocationOf } from '../engines/rhythm/dayContext';
@@ -145,7 +146,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
   );
   const firedReminderKeysRef = useRef<Set<string>>(new Set());
-  const acknowledgedBlockIdsRef = useRef<Set<string>>(new Set());
+  const acknowledgedBlockIdsRef = useRef<Set<string>>(createAcknowledgedSet());
 
   const [memories, rawSetMemories] = useState<MemoryItem[]>(loadSavedMemories);
   const [setMemories] = useState(() => persistedSetter(rawSetMemories, saveJson(MEMORIES_STORAGE_KEY)));

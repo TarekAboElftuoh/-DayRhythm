@@ -27,6 +27,8 @@ export function isBackgroundPlacedItem(item: DayTimelinePlacedItem): boolean {
   const sid = item.sourceId || item.scheduleBlockId || '';
   if (isSystemBlockId(sid)) return true;
   if (item.emoji === '💧' || item.emoji === '🥤' || item.emoji === '💊') return true;
+  // A calendar event is the user's own wording: only the emoji the app puts on its reminders counts.
+  if (item.googleEventId) return /^\s*(💧|🥤|💊)/u.test(item.title || '');
   return BG_TITLE_RE.test(item.title || '');
 }
 

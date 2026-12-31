@@ -1,3 +1,4 @@
+import { isAcknowledged } from '../../utils/acknowledgedBlocks';
 import type {
   DailyRhythmPlan,
   LifeProfile,
@@ -179,7 +180,7 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
 
   const seen = new Set<string>();
   return items.filter((i) => {
-    if (ack?.has(i.block.id) || seen.has(i.block.id)) return false;
+    if ((ack && isAcknowledged(ack, i.block.id, i.block.startMin)) || seen.has(i.block.id)) return false;
     seen.add(i.block.id);
     return true;
   });
