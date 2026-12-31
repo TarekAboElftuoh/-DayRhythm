@@ -22,6 +22,8 @@ function readDay({ dateIso }: Record<string, unknown>, { payload, now }: ReadToo
   const all = payload.localReadState?.dayTasks;
   if (!all || !('tasks' in result) || !result.tasks) return result;
   const byId = new Map(all.map((t) => [t.id, t]));
+  const onDay = new Set(result.tasks.map((t) => t.id));
+  const other = all.filter((t) => !t.completed && t.listId !== ARCHIVE_LIST && !onDay.has(t.id));
   return {
     ...result,
     // `at` already reflects the rollover mode, so the raw stored time is not repeated.
@@ -31,7 +33,8 @@ function readDay({ dateIso }: Record<string, unknown>, { payload, now }: ReadToo
       const { time: _time, ...details } = taskDetails(full);
       return { ...details, ...row };
     }),
-    openTasks: selectWireTasks(all.filter((t) => !t.completed && t.listId !== ARCHIVE_LIST)),
+    // The requested day's tasks are already above; the id doubles as the list name and every row is open.
+    openTasks: selectWireTasks(other).map(({ taskListTitle: _title, status: _status, ...row }) => row),
     taskLists: [...new Set([...DEFAULT_LISTS, ...loadLists(), ...all.filter((t) => !t.deleted).map((t) => t.listId)])].filter((l) => l !== ARCHIVE_LIST),
   };
 }

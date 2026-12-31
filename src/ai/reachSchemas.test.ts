@@ -159,7 +159,8 @@ describe('rich task context', () => {
     const result = await runDirectAction({ name: 'get_day', args: { dateIso: '2026-12-23' } }, context);
     expect(result).toMatchObject({
       tasks: [{ id: 'timed', at: '15:00', notes: 'ملاحظة' }],
-      openTasks: [{ id: 'timed' }, { id: 'undated' }],
+      // The day's own task is in `tasks`, so it is not repeated.
+      openTasks: [{ id: 'undated' }],
       taskLists: ['عام', 'شغل'],
     });
   });

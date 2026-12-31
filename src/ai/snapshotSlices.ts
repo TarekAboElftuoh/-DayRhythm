@@ -25,7 +25,8 @@ registerSnapshotSlice('time', (c) => ({ date: c.todayIso, now: localParts(c.now,
 
 registerSnapshotSlice('location', (c) => {
   const lp = c.payload.settingsSnapshot?.lifeProfile;
-  return lp ? { city: lp.currentCityName, lat: lp.currentLat, lng: lp.currentLng } : undefined;
+  // Prayer times are already computed, so the model never needs coordinates.
+  return lp?.currentCityName ? { city: lp.currentCityName } : undefined;
 }, 1);
 
 registerSnapshotSlice('prayers', (c) => {
@@ -74,7 +75,11 @@ registerSnapshotSlice('weather', ({ payload, now }) => {
   if (!day || !weather) return undefined;
   const hour = Math.floor(getNowMinutesInTimeZone(day.timeZone, now) / 60);
   const point = weather.hourly?.find((item) => item.hour === hour);
-  return { tempC: weather.currentTempC, uvIndex: point?.uvIndex ?? null, cloudCover: point?.cloudCover ?? null };
+  return {
+    tempC: weather.currentTempC,
+    ...(point?.uvIndex != null && { uvIndex: point.uvIndex }),
+    ...(point?.cloudCover != null && { cloudCover: point.cloudCover }),
+  };
 }, 5);
 
 registerSnapshotSlice('water', ({ payload, now }) => {
@@ -85,10 +90,11 @@ registerSnapshotSlice('water', ({ payload, now }) => {
 registerSnapshotSlice('sync', ({ payload }) => {
   const sync = payload.localReadState?.day?.sync;
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const status = sync?.status === 'revoked' ? 'revoked' : offline ? 'offline' : sync?.status ?? 'online';
   return {
-    status: sync?.status === 'revoked' ? 'revoked' : offline ? 'offline' : sync?.status ?? 'online',
-    lastSyncedAt: sync?.lastSyncedAt ?? null,
-    pendingQueueCount: sync?.pendingQueueCount ?? 0,
+    status,
+    ...(sync?.lastSyncedAt && { lastSyncedAt: sync.lastSyncedAt }),
+    ...(sync?.pendingQueueCount && { pendingQueueCount: sync.pendingQueueCount }),
   };
 }, 5);
 
