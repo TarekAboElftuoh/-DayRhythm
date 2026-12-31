@@ -3,7 +3,7 @@ import { keyDate } from '../utils/completedStore';
 import { sanitizeDynamicHabit } from '../firebase/habitSanitizers';
 import { sanitizeMedicationItem } from '../firebase/medSanitizers';
 import { sanitizeMemoryItem } from '../firebase/memoriesRepo';
-import { mergeRemoteDay } from '../engines/hydration/hydrationRemoteDays';
+import { applyWaterDelta } from './applyWaterDelta';
 import { parseEntityId } from '../services/spirc/codec';
 import { addDeletedHabitIds, clearDeletedHabitIds, loadDeletedHabitIds, loadHabitsUpdatedAt } from '../utils/deletedHabits';
 import { hasUnseenHabit, mergeHabit } from '../utils/habitMerge';
@@ -154,31 +154,22 @@ export function applyEntityDelta(
     }
     case 'water': {
       if (deleted) return true;
-      const dateKey = id;
-      const prevHistory = ctx.hydrationHistoryRef.current;
-      const idx = prevHistory.findIndex((d) => d.dateKey === dateKey);
-      if (idx < 0) return true; // only days present in the local 7-day window
-      const cur = prevHistory[idx];
-      // Cups only: this device's plan owns the target.
-      const nextDay = mergeRemoteDay(cur, {
-        cupsLogged: Number(payload.cupsLogged) || 0,
-        slotOpIds: payload.slotOpIds as string[] | undefined,
-        removedOpIds: payload.removedOpIds as string[] | undefined,
-        updatedAtMs: Number(payload.hydrationUpdatedAtMs ?? payload.updatedAtMs) || 0,
-      });
-      if (nextDay === cur) return true;
-      const next = prevHistory.map((d, i) => (i === idx ? nextDay : d));
+      const prev = ctx.hydrationHistoryRef.current;
+      const next = applyWaterDelta(prev, id, payload, ctx.activeTimeZone);
+      if (next === prev) return true;
+      const day = next.find((d) => d.dateKey === id);
+      if (!day) return true;
       ctx.hydrationHistoryRef.current = next;
       ctx.setHydrationHistory(next);
       recordFull(
         ctx,
         {
-          hydrationDateKey: dateKey,
-          cupsLogged: nextDay.cupsLogged,
-          targetCups: nextDay.targetCups,
-          hydrationSlotOpIds: nextDay.slotOpIds,
-          hydrationRemovedOpIds: nextDay.removedOpIds,
-          hydrationUpdatedAtMs: nextDay.hydrationUpdatedAtMs,
+          hydrationDateKey: id,
+          cupsLogged: day.cupsLogged,
+          targetCups: day.targetCups,
+          hydrationSlotOpIds: day.slotOpIds,
+          hydrationRemovedOpIds: day.removedOpIds,
+          hydrationUpdatedAtMs: day.hydrationUpdatedAtMs,
         },
         []
       );
