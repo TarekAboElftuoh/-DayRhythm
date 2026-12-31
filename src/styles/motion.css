@@ -5,23 +5,18 @@
   }
 }
 
-@keyframes alarm-shake {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  20% { transform: translate3d(-4px, 1px, 0); }
-  40% { transform: translate3d(4px, -1px, 0); }
-  60% { transform: translate3d(-3px, -1px, 0); }
-  80% { transform: translate3d(3px, 1px, 0); }
-}
-
-@keyframes alarm-pulse-ring {
-  0%, 100% { opacity: 0.92; }
-  50% { opacity: 0.55; }
-}
-
 @layer components {
-  .animate-alarm-shake { animation: alarm-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite; }
+  /* The Now chip steps aside for alerts, toasts and undo pills, during their exits too. */
+  [data-now-chip] { transition: opacity 150ms ease-out; }
 
-  .animate-alarm-pulse { animation: alarm-pulse-ring 1.4s ease-in-out infinite; }
+  :is(html[style*="--dr-alert-h:"] body, body:has([data-dr-toast], #dr-undo-dock:not(:empty):not([inert]))) [data-now-chip] {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-now-chip] { transition: none; }
+  }
 }
 
 @keyframes sync-breathe-core {
@@ -53,9 +48,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .app-root,
-    .animate-alarm-shake,
-    .animate-alarm-pulse {
+    .app-root {
       animation: none !important;
       transition: none !important;
     }

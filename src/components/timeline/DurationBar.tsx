@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { m } from 'framer-motion';
 import type { AppLanguage } from '../../types/dayrhythm';
+import { canStartHorizontalGesture } from '../../utils/edgeGuard';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { formatDurationAr } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
@@ -48,6 +49,7 @@ export const DurationBar = React.memo(function DurationBar({
       aria-valuenow={value}
       aria-valuetext={formatDurationAr(value)}
       onPointerDown={(e) => {
+        if (!canStartHorizontalGesture(e)) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         dragRef.current = { x0: e.clientX, v0: value };
       }}

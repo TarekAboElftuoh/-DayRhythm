@@ -55,8 +55,6 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
       <ContextBar d={d} />
       <DashboardStatusStrip d={d} />
       <PriorityAlertsStrip d={d} />
-      <LowStockAlertBanner d={d} />
-      <DashboardRituals d={d} />
       <FocalHeroCard
         language={d.language}
         prayers={d.prayers}
@@ -75,6 +73,9 @@ export const DashboardView: React.FC<DashboardViewProps> = (props) => {
         guestNextPrayer={d.guestNextPrayer}
         heroProgressPct={d.heroProgressPct}
       />
+      {/* Above the hero: only what needs an answer now. Planning notices wait below it. */}
+      <LowStockAlertBanner d={d} />
+      <DashboardRituals d={d} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start">
         {/* Phones flatten both columns (contents) so the order-* classes interleave the cards. */}

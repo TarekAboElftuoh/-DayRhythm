@@ -196,7 +196,7 @@ export function TimeGridDragPreview({
   return (
     <>
     {wallMin !== null && (
-      <div aria-hidden="true" style={{ top: `${yMap.minToY(wallMin) - 1}px` }} className="pointer-events-none absolute inset-x-1 z-50 h-0.5 animate-pulse bg-[var(--dr-aqua)]" />
+      <div aria-hidden="true" style={{ top: `${yMap.minToY(wallMin) - 1}px` }} className="pointer-events-none absolute inset-x-1 z-50 h-0.5 motion-safe:animate-pulse bg-[var(--dr-aqua)]" />
     )}
     <div
       style={{ top: `${topPx}px`, height: `${previewH}px`, maxHeight: `${previewH}px` }}

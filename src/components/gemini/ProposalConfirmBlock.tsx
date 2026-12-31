@@ -13,6 +13,7 @@ import { ProposalActionLists } from './ProposalActionLists';
 import { NON_UNDOABLE_NOTE_AR, ProposalFooterActions, ProposalRow, ProposalSettingsDiffPanel } from './ProposalConfirmParts';
 import { countSelectableRows, selectProposal, SETTINGS_ROW, toggleRow } from './proposalSelection';
 import { hasUndoableProposalAction } from './proposalUndoability';
+import { getUndoEntry, subscribeUndo } from '../../app/aiUndoLog';
 import { saveCorrectionMemory } from '../../ai/memoryStore';
 import { extractMemorySuggestion, refuseMemorySuggestion } from '../../ai/memory/suggestions';
 
@@ -86,6 +87,9 @@ export const ProposalConfirmBlock: React.FC<{
       displayedDiffs.length === 0 &&
       countProposalItems(selected, 0) === 0);
 
+  const readUndo = () => getUndoEntry(msgId);
+  const undoEntry = React.useSyncExternalStore(subscribeUndo, readUndo, readUndo);
+  const undone = proposal.status === 'confirmed' && undoEntry?.state === 'done' && undoEntry.undone === undoEntry.total;
   const reduced = !!useReducedMotion();
   const collapseMotion = {
     initial: { height: 0, opacity: 0 },
@@ -103,15 +107,15 @@ export const ProposalConfirmBlock: React.FC<{
         </span>
         <span
           className={`inline-flex items-center gap-1 text-xs font-medium ${
-            proposal.status === 'confirmed'
+            proposal.status === 'confirmed' && !undone
               ? 'text-[var(--dr-success)]'
               : 'text-[var(--text-muted)]'
           }`}
         >
-          {proposal.status === 'confirmed' && (
+          {proposal.status === 'confirmed' && !undone && (
             <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           )}
-          {proposal.status === 'confirmed'
+          {undone ? 'تم التراجع' : proposal.status === 'confirmed'
             ? hasSettingsInput
               ? 'تم التطبيق'
               : 'تم التنفيذ'

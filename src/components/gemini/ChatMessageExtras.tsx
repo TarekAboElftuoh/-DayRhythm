@@ -72,7 +72,7 @@ const SuggestionRationaleLine: React.FC<{
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((v) => !v)}
-        className="dr-press dr-press--chip inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1.5 rounded-lg px-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
+        className="dr-press dr-press--chip inline-flex min-h-[44px] pointer-fine:sm:min-h-[30px] items-center gap-1.5 rounded-lg px-2 text-[11px] text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer transition-colors"
       >
         {isSuggestion ? (
           <HelpCircle strokeWidth={1.75} className="size-3.5 shrink-0 text-[var(--dr-aqua)]" aria-hidden="true" />
@@ -181,7 +181,7 @@ export const ChatMessageExtras: React.FC<{
               href={gmapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-3.5 py-1.5 text-xs font-semibold text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 transition-colors"
+              className="min-h-[44px] pointer-fine:sm:min-h-[34px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--dr-aqua)] bg-[var(--dr-aqua)]/15 px-3.5 py-1.5 text-xs font-semibold text-[var(--dr-aqua)] hover:bg-[var(--dr-aqua)]/20 transition-colors"
             >
               <MapPin strokeWidth={1.75} className="w-4 h-4 shrink-0" />
               <span>{isMosque ? 'افتح أقرب مسجد على خرائط جوجل' : 'افتح على خرائط جوجل (شارعك)'}</span>

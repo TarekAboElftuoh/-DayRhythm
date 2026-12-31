@@ -61,7 +61,7 @@ export const MemorySuggestionChip: React.FC<MemorySuggestionChipProps> = ({
             {...enterAnim}
             className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-[var(--bg-surface)] px-3 py-2 text-xs"
           >
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 grow basis-full space-y-1 sm:basis-0">
               {prompts.map((line, idx) => (
                 <p key={idx} className="leading-snug text-ink break-words">
                   <bdi>{line}</bdi>
@@ -85,7 +85,7 @@ export const MemorySuggestionChip: React.FC<MemorySuggestionChipProps> = ({
                 size="sm"
                 disabled={isBusy}
                 onClick={onAccept}
-                className="min-h-[44px] sm:min-h-[34px] px-3 text-xs"
+                className="min-h-[44px] pointer-fine:sm:min-h-[34px] px-3 text-xs"
               >
                 {isBusy ? (
                   <LoaderCircle strokeWidth={1.75} className="size-3.5 animate-spin" aria-hidden="true" />
@@ -101,7 +101,7 @@ export const MemorySuggestionChip: React.FC<MemorySuggestionChipProps> = ({
                 size="sm"
                 disabled={isBusy}
                 onClick={onDismiss}
-                className="min-h-[44px] sm:min-h-[34px] px-2.5 text-xs text-[var(--text-muted)]"
+                className="min-h-[44px] pointer-fine:sm:min-h-[34px] px-2.5 text-xs text-[var(--text-muted)]"
               >
                 <X strokeWidth={1.75} className="size-3.5" aria-hidden="true" />
                 <span>{dismissLabel}</span>

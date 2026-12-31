@@ -19,7 +19,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
     medications, todayCairoIso, cardSurface, medAdherenceSummary, medEditor,
     openAddMed, openEditMed, closeMedEditor, last7CairoDays, nowMinutes, travelState,
     prayers, dailyRhythmPlan, lifeProfile, activeBlocks, medFajrMin, medMaghribMin,
-    onToggleMedication, setPendingDeleteMed, setDeleteMedStep, setDeleteMedConfirmed,
+    onToggleMedication, setPendingDeleteMed,
   } = d;
 
   const fallbackCtx = useMemo(
@@ -27,11 +27,7 @@ export const MedicationsCard: React.FC<{ d: DashboardController }> = ({ d }) => 
     [dailyRhythmPlan.isFastingToday, medFajrMin, medMaghribMin]
   );
 
-  const requestDelete = (med: (typeof medications)[number]) => {
-    setPendingDeleteMed(med);
-    setDeleteMedStep(1);
-    setDeleteMedConfirmed(false);
-  };
+  const requestDelete = (med: (typeof medications)[number]) => setPendingDeleteMed(med);
 
   const mountMedEditor = useDeferredSheet(loadMedEditor, medEditor !== null);
   const historyId = useId();

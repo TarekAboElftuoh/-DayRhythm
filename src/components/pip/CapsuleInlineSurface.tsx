@@ -113,7 +113,7 @@ export const CapsuleInlineSurface: React.FC<CapsuleInlineSurfaceProps> = ({
           {activePrimaryClock ? (
             <bdi
               dir={/^\d/.test(activePrimaryClock) ? 'ltr' : 'rtl'}
-              className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[#FF6B6B]' : activePrimary.isNow ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]'}`}
+              className={`${sizeTokens.clockCls} ${activePrimaryUrgent ? 'text-[var(--dr-danger)]' : activePrimary.isNow ? 'text-[var(--dr-success)]' : 'text-[var(--dr-aqua)]'}`}
             >
               {activePrimaryClock}
             </bdi>

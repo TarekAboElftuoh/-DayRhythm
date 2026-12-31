@@ -10,6 +10,12 @@
 
   html.theme-sun .dr-sky { display: none; }
 
+  /* The sky moves only where it is watched: on Today, with nothing open above it. */
+  .dr-sky[data-still="true"] .dr-sky__stars,
+  body:has(:is([aria-modal="true"], [data-vaul-drawer][data-state="open"])) .dr-sky__stars {
+    animation-play-state: paused;
+  }
+
   /* A centered square wider than the diagonal covers every rotation angle. */
   .dr-sky__stars {
     --sky-d: calc(142vmax + 8px);

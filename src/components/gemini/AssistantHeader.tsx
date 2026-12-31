@@ -7,7 +7,7 @@ import { engineStatus, type EngineTone } from './engineCopy';
 
 const TONE_DOT: Record<EngineTone, string> = {
   ok: 'bg-[var(--dr-success)]',
-  busy: 'bg-amber-400 animate-pulse',
+  busy: 'bg-amber-400 motion-safe:animate-pulse',
   off: 'bg-[var(--dr-danger)]',
 };
 

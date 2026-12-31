@@ -118,7 +118,7 @@ export const CloudBackupSection: React.FC<{
             <p className="flex items-start gap-2"><TriangleAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-amber-300 sun:text-amber-700" /><span>{driveSyncNotice}</span></p>
             {driveEnableUrl && (
               <div>
-                <a href={driveEnableUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 sun:text-emerald-700 dr-phone-meta font-semibold text-xs hover:bg-emerald-500/30 transition-colors">
+                <a href={driveEnableUrl} target="_blank" rel="noopener noreferrer" className="min-h-[44px] pointer-fine:sm:min-h-[36px] inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 sun:text-emerald-700 dr-phone-meta font-semibold text-xs hover:bg-emerald-500/30 transition-colors">
                   <span>تفعيل <bdi dir="ltr">Google Drive API</bdi></span>
                   <ExternalLink strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
                 </a>

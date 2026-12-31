@@ -5,6 +5,7 @@ import { useScreenShield } from '../../hooks/useScreenShield';
 import { haptic } from '../../services/hapticBridge';
 import { Reveal } from '../ui/Reveal';
 import { GlassSwitch } from '../ui/GlassSwitch';
+import { DeviceSettingsLink } from './DeviceSettingsLink';
 import { SettingsCard, settingsRow } from './SettingsCard';
 import { TimeText } from '../ui/TimeText';
 
@@ -20,7 +21,9 @@ export const ScreenShieldSettingsCard: React.FC<{
   bedtimeMin: number;
   wakeMin: number;
   timeZone: string;
-}> = ({ bedtimeMin, wakeMin, timeZone }) => {
+  /** Opens the phone / Windows page, which holds this device's own shield options. */
+  onOpenDeviceTab: () => void;
+}> = ({ bedtimeMin, wakeMin, timeZone, onOpenDeviceTab }) => {
   const { prefs, payload, state, updatePrefs, clearSnooze } = useScreenShield({
     bedtimeMin,
     wakeMin,
@@ -31,7 +34,7 @@ export const ScreenShieldSettingsCard: React.FC<{
     <SettingsCard title="درع الشاشة قبل النوم" topic="shield">
       <label
         htmlFor="screen-shield-enabled-switch"
-        className={`${settingsRow} text-start cursor-pointer`}
+        className={`${settingsRow} border-b-0 text-start cursor-pointer`}
       >
         <div className="min-w-0 space-y-1">
           <span id="screen-shield-enabled-label" className="text-ink dr-phone-body font-semibold block">
@@ -52,8 +55,8 @@ export const ScreenShieldSettingsCard: React.FC<{
         />
       </label>
 
-      <Reveal show={prefs.enabled} className="-mt-3">
-        <div className="space-y-3 pt-3">
+      <Reveal show={prefs.enabled} className="mb-0">
+        <div className="space-y-3 pb-3">
           <div className="space-y-2 py-1 text-start">
             {payload.stages.map((s) => (
               <div key={s.stage} className="flex items-center justify-between gap-2 text-ink">
@@ -85,6 +88,7 @@ export const ScreenShieldSettingsCard: React.FC<{
           )}
         </div>
       </Reveal>
+      <DeviceSettingsLink label="خيارات الدرع على هذا الجهاز" onOpen={onOpenDeviceTab} />
     </SettingsCard>
   );
 };

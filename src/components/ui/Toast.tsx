@@ -126,24 +126,6 @@ export function Toast(props: ToastProps) {
   // Keep the last message mounted while it exits so the card fades out instead of vanishing.
   return createPortal(
     <>
-      <style>{`
-        @layer components {
-          /* The Now chip is a sibling portal. Keep its space clear during feedback exits too. */
-          body > div:has(> button:is([aria-label="Jump to now"], [aria-label="الانتقال إلى الآن"])) {
-            transition: opacity 150ms ease-out;
-          }
-          :is(html[style*="--dr-alert-h:"] body, body:has([data-dr-toast], #dr-undo-dock:not(:empty):not([inert])))
-            > div:has(> button:is([aria-label="Jump to now"], [aria-label="الانتقال إلى الآن"])) {
-            opacity: 0;
-            visibility: hidden;
-          }
-          @media (prefers-reduced-motion: reduce) {
-            body > div:has(> button:is([aria-label="Jump to now"], [aria-label="الانتقال إلى الآن"])) {
-              transition: none;
-            }
-          }
-        }
-      `}</style>
       <AnimatePresence mode="wait">
         {props.message && <ToastContent key={props.message} {...props} />}
       </AnimatePresence>

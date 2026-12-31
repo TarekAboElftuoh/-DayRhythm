@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { SettingsPaneLabel } from './SettingsCard';
 import { GlassAccordion } from '../ui/GlassAccordion';
 import { SettingsTopicIcon, type SettingsTopic } from '../settings/SettingsTopicIcon';
 
@@ -36,7 +37,7 @@ export const SettingsPanes: React.FC<{ sections: SettingsPane[]; twoPane: boolea
               icon={topic ? <SettingsTopicIcon topic={topic} /> : undefined}
               defaultOpen={idx === 0}
             >
-              {s.node}
+              <SettingsPaneLabel value={s.label}>{s.node}</SettingsPaneLabel>
             </GlassAccordion>
           );
         })}

@@ -111,7 +111,7 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
             <div className="whitespace-pre-wrap break-words">
               {isLive && isStreamingThis ? <StreamedText onGrow={onStreamGrow} /> : cleanDisplayMessageText(m.text)}
               {isStreamingThis && (
-                <span className="inline-block w-1.5 h-3.5 align-middle me-1 bg-[var(--dr-aqua)] animate-pulse" aria-hidden="true" />
+                <span className="inline-block w-1.5 h-3.5 align-middle me-1 bg-[var(--dr-aqua)] motion-safe:animate-pulse" aria-hidden="true" />
               )}
             </div>
 
@@ -137,7 +137,7 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
                   type="button"
                   disabled={loading}
                   onClick={() => onRetryMessage(m.retryPrompt, m.mode)}
-                  className="dr-press dr-press--chip inline-flex min-h-[44px] sm:min-h-0 px-2 sm:px-0 items-center gap-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40"
+                  className="dr-press dr-press--chip inline-flex min-h-[44px] pointer-fine:sm:min-h-0 px-2 sm:px-0 items-center gap-1 rounded-lg text-xs text-[var(--text-muted)] hover:text-[var(--dr-aqua)] cursor-pointer disabled:opacity-40"
                   title="توليد رد جديد وتجاوز الذاكرة المؤقتة"
                 >
                   <RefreshCw strokeWidth={1.75} className="w-3.5 h-3.5" aria-hidden="true" />
@@ -149,7 +149,7 @@ export const ChatMessageList: React.FC<ChatEmptyStateProps & {
             {m.executionLinks && m.executionLinks.length > 0 && (
               <div className="mt-2.5 pt-2 border-t border-hairline flex flex-wrap gap-2">
                 {m.executionLinks.map((lnk, i) => (
-                  <a key={i} href={lnk.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] sm:min-h-0 max-w-full items-center gap-1.5 text-xs text-[var(--dr-success)] hover:underline">
+                  <a key={i} href={lnk.htmlLink} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] pointer-fine:sm:min-h-0 max-w-full items-center gap-1.5 text-xs text-[var(--dr-success)] hover:underline">
                     <span className="min-w-0 [overflow-wrap:anywhere]">فتح «<bdi>{lnk.title}</bdi>» في <bdi dir="ltr">Google Calendar</bdi></span>
                     <ExternalLink strokeWidth={1.75} className="w-4 h-4 shrink-0" aria-hidden="true" />
                   </a>

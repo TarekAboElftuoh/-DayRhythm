@@ -21,7 +21,7 @@ export const JumpToNowChip: React.FC<JumpToNowChipProps> = ({
   const Icon = direction === 'up' ? ArrowUp : direction === 'down' ? ArrowDown : null;
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div dir="rtl" className="pointer-events-none fixed inset-x-0 bottom-[calc(64px+max(8px,env(safe-area-inset-bottom))+var(--dr-alert-space,0px))] z-40 flex justify-center md:bottom-[calc(16px+var(--dr-alert-h,0px))]">
+    <div dir="rtl" data-now-chip="" className="pointer-events-none fixed inset-x-0 bottom-[calc(64px+max(8px,env(safe-area-inset-bottom))+var(--dr-alert-space,0px))] z-40 flex justify-center md:bottom-[calc(16px+var(--dr-alert-h,0px))]">
       <AnimatePresence>
         {visible && (
           <m.button

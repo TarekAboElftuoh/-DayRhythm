@@ -98,7 +98,7 @@ export const CapsuleDualTaskSegment: React.FC<{
           dir={/^\d/.test(activeTaskClock) ? 'ltr' : 'rtl'}
           className={`${clockCls} ${
             activeTaskUrgent
-              ? 'text-[#FF6B6B]'
+              ? 'text-[var(--dr-danger)]'
               : activeTask.isNow
                 ? 'text-[var(--dr-success)]'
                 : taskEmoji === '💧'

@@ -8,6 +8,7 @@ import type { BackgroundGridItem } from './types';
 import { MedDoseSheetContext, MedPillButton, MedPillGlyph } from './MedDoseButtons';
 import { DOSE_COLLISION_NOTE_AR } from '../../engines/rhythm/medicationSchedule';
 import { columnStyle, type ColumnSlot } from './timelineColumns';
+import { alignOffNowLine } from './alignOffNowLine';
 import { FluentEmoji } from '../FluentEmoji';
 import { compactRange, WAKE_BLOCK_ID } from './timeGridLayout';
 import { TimeRange, TimeText } from '../ui/TimeText';
@@ -26,6 +27,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   language,
   isNow,
   isBlockedFlash = false,
+  nowOffsetPx,
 }: {
   block: DayTimelineLockedBlock;
   slot?: ColumnSlot;
@@ -37,12 +39,14 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
   language: AppLanguage;
   isNow: boolean;
   isBlockedFlash?: boolean;
+  nowOffsetPx?: number;
 }) {
   const isWake = block.id === WAKE_BLOCK_ID;
   // The wake marker is a point in time: start time only, no lock or duration.
   const isUltraTiny = isWake || heightPx < 24;
   const isTall = heightPx >= 54;
   const isSleep = block.kind === 'sleep';
+  const align = alignOffNowLine(heightPx, isNow ? nowOffsetPx : undefined);
   const isSuhoor = block.kind === 'suhoor';
   const isLane = (slot?.cols ?? 1) > 1;
   const segStart = sliceStartMin ?? block.startMin;
@@ -66,7 +70,7 @@ export const LockedTimeBlockCard = React.memo(function LockedTimeBlockCard({
       }}
       title={isLane ? title : undefined}
       aria-label={`${title} (${rangeText})`}
-      className={`@container pointer-events-none select-none absolute z-20 flex flex-col justify-center rounded-lg border bg-well px-2 overflow-hidden transition-colors duration-200 ${
+      className={`@container pointer-events-none select-none absolute z-20 flex flex-col ${align} rounded-lg border bg-well px-2 overflow-hidden transition-colors duration-200 ${
         isBlockedFlash
           ? 'border-amber-300/90 ring-2 ring-amber-400/40'
           : isNow ? 'border-[var(--dr-aqua)]' : 'border-hairline'

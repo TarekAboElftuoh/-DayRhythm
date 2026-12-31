@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { Key } from 'lucide-react';
 import {
   checkGeminiStatus,
@@ -6,6 +6,7 @@ import {
   resetGeminiApiKey,
   setGeminiApiKey,
 } from '../../services/geminiClient';
+import { flatSection, SettingsPaneLabel } from './SettingsCard';
 import { GeminiApiKeyForm, type GeminiApiKeyFormProps } from './GeminiApiKeyForm';
 
 export { GeminiApiKeyForm, type GeminiApiKeyFormProps };
@@ -82,7 +83,7 @@ export const GeminiApiKeySection: React.FC<{ isOpen: boolean }> = ({ isOpen }) =
   };
 
   return (
-    <section className="glass-card rounded-2xl border border-hairline p-4 space-y-3 dr-phone-meta text-xs text-ink">
+    <section className={`space-y-3 dr-phone-meta text-xs text-ink ${useContext(SettingsPaneLabel) === null ? 'glass-card rounded-2xl border border-hairline p-4' : flatSection}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="dr-phone-title text-sm font-semibold text-ink flex items-center gap-2">
           <Key strokeWidth={1.75} className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />

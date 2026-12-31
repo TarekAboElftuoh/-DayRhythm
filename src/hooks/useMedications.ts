@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import {
   DEFAULT_MEDICATIONS,
@@ -63,7 +63,6 @@ export function useMedicationActions({
   getMedDayContext,
   triggerHapticWaveform,
 }: UseMedicationActionsOptions) {
-  const lowStockProactiveNotifiedKeyRef = useRef<string>('');
 
   const persistAndSyncMedications = useCallback(
     (next: MedicationItem[], newlyDeletedIds?: string[]) => {
@@ -98,39 +97,6 @@ export function useMedicationActions({
     },
     [pushToTasksVaultImmediately, pushFullCloudBackupImmediately]
   );
-
-  // Proactive 3-Day Low-Stock Medication Reminder (notifies once per day when any tracked medication is <= 3 days left)
-  useEffect(() => {
-    if (medications.length === 0) return;
-    const todayIso = getDateIsoInTimeZone(activeTimeZone);
-    const lowMeds = medications.filter((m) => {
-      if (typeof m.remainingDoses !== 'number' || m.remainingDoses < 0) return false;
-      const dosesPerScheduledDay = Math.max(
-        1,
-        m.times24 && m.times24.length > 0 ? m.times24.length : 1
-      );
-      const daysPerWeek = m.daysOfWeek && m.daysOfWeek.length > 0 ? m.daysOfWeek.length : 7;
-      const dailyRate = Math.max(0.14, (dosesPerScheduledDay * daysPerWeek) / 7);
-      const alertLeadDays = Math.max(1, Math.min(14, m.refillAlertDays ?? 3));
-      return m.remainingDoses / dailyRate <= alertLeadDays;
-    });
-
-    if (lowMeds.length === 0) return;
-    const dedupKey = `${todayIso}:${lowMeds.map((m) => `${m.id}=${m.remainingDoses}`).join(',')}`;
-    if (lowStockProactiveNotifiedKeyRef.current === dedupKey) return;
-    lowStockProactiveNotifiedKeyRef.current = dedupKey;
-
-    const namesSummary = lowMeds
-      .slice(0, 2)
-      .map((m) => `«${m.name}» (${m.remainingDoses} جرعة)`)
-      .join(' و');
-    const extraCount = lowMeds.length > 2 ? ` +${lowMeds.length - 2}` : '';
-
-    showToast(
-      `💊 مخزون ${namesSummary}${extraCount} ينتهي خلال 3 أيام`
-    );
-  }, [activeTimeZone, medications, showToast]);
-
 
   const { handleToggleMedication, handleToggleMedicationDate } = useMedicationDoseActions({
     activeTimeZone, medications, setMedications, persistAndSyncMedications, getMedDayContext,

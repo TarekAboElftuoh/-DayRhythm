@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { canStartHorizontalGesture } from '../../utils/edgeGuard';
 import { haptic } from '../../services/hapticBridge';
 import { eventSheetBorder, eventSheetSurface } from '../eventSheet/eventSheetTokens';
 
@@ -31,12 +32,12 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
   };
 
   const sideBtn =
-    'dr-press dr-press--chip flex min-h-[44px] w-11 sm:min-h-[34px] sm:w-9 shrink-0 items-center justify-center text-base font-bold text-[var(--text-muted)] hover:text-ink cursor-pointer disabled:opacity-30 disabled:cursor-default';
+    'dr-press dr-press--chip flex min-h-[44px] w-11 pointer-fine:sm:min-h-[34px] sm:w-9 shrink-0 items-center justify-center text-base font-bold text-[var(--text-muted)] hover:text-ink cursor-pointer disabled:opacity-30 disabled:cursor-default';
 
   return (
     <div
       dir="ltr"
-      className={`flex min-h-[44px] sm:min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-xl border select-none ${eventSheetBorder} ${eventSheetSurface}`}
+      className={`flex min-h-[44px] pointer-fine:sm:min-h-[34px] flex-[1.6] items-stretch overflow-hidden rounded-xl border select-none ${eventSheetBorder} ${eventSheetSurface}`}
     >
       <button
         type="button"
@@ -56,6 +57,7 @@ export const DurationStepper: React.FC<{ value: number; onChange: (v: number) =>
         aria-valuenow={value}
         aria-valuetext={formatDuration(value)}
         onPointerDown={(e) => {
+          if (!canStartHorizontalGesture(e)) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           dragRef.current = { startX: e.clientX, startVal: value };
         }}

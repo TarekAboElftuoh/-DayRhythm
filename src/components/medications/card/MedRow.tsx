@@ -19,7 +19,8 @@ export function MedRow({ name, row, onOpen, onStock, onToggle }: MedRowProps) {
         className="dr-press dr-press--flat flex min-h-11 w-full items-center justify-between gap-3 text-start">
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
           <bdi className="text-sm font-medium leading-6 text-ink [overflow-wrap:anywhere]">{name}</bdi>
-          <MedBadge state={badgeState} />
+          {/* The refill button below already says it. */}
+          {badgeState !== 'low-stock' && <MedBadge state={badgeState} />}
         </span>
         <ChevronLeft aria-hidden="true" className="size-4 shrink-0 text-[var(--text-muted)]" />
       </button>

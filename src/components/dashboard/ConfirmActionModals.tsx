@@ -7,6 +7,7 @@ import { FluentEmoji } from '../FluentEmoji';
 import { PcModalFrame } from '../ui/PcModalFrame';
 import { ConfirmFooter } from '../ui/ConfirmFooter';
 import { dashSheetBackdrop, sheetTitle } from '../ui/sheetTokens';
+import { formatShortDateAr } from '../../utils/shortDateAr';
 import { TimeRange, TimeText } from '../ui/TimeText';
 
 const PANEL =
@@ -125,7 +126,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 {pendingGmailEventConfirm.suggestedAction.title}
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
-                <bdi dir="ltr">{pendingGmailEventConfirm.dateIso}</bdi> ·{' '}
+                {formatShortDateAr(pendingGmailEventConfirm.dateIso ?? todayCairoIso, Number(todayCairoIso.slice(0, 4)))} ·{' '}
                 <TimeText value={formatTime24To12h(pendingGmailEventConfirm.startTime24, language)} /> (
                 <bdi dir="ltr">{pendingGmailEventConfirm.durationMinutes ?? 45}</bdi> دقيقة)
               </div>
@@ -164,7 +165,7 @@ export const ConfirmActionModals: React.FC<{ d: DashboardController }> = ({ d })
                 {pendingCreativeCalendarConfirm.activity.name}
               </div>
               <div className="font-mono-tabular text-[var(--dr-aqua)]">
-                اليوم (<bdi dir="ltr">{todayCairoIso}</bdi>) ·{' '}
+                اليوم ·{' '}
                 <TimeRange from={formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.startMin, language)} to={formatMinutes12h(pendingCreativeCalendarConfirm.suggestedSlot.endMin, language)} /> (
                 <bdi dir="ltr">{pendingCreativeCalendarConfirm.activity.sessionMinutes}</bdi> دقيقة)
               </div>

@@ -1,3 +1,4 @@
+import { canStartHorizontalGesture } from '../../../utils/edgeGuard';
 import React, { useRef } from 'react';
 import { haptic } from '../../../services/hapticBridge';
 import { ARABIC_WEEKDAYS } from '../../../engines/lifeRhythmEngine';
@@ -24,6 +25,7 @@ export const DayPaintRow: React.FC<{
       aria-label="أيام الأسبوع"
       className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1 touch-none select-none"
       onPointerDown={(e) => {
+        if (!canStartHorizontalGesture(e)) return;
         const id = cellAt(e.clientX, e.clientY);
         if (id === null) return;
         const on = !days.includes(id);

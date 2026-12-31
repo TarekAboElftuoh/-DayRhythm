@@ -186,7 +186,7 @@ export const ProposalFooterActions: React.FC<{
               size="md"
               disabled={confirmDisabled}
               onClick={onConfirmClick}
-              className="flex-1 sm:min-h-[40px] text-xs"
+              className="flex-1 pointer-fine:sm:min-h-[40px] text-xs"
             >
               {isExecuting ? (
                 <LoaderCircle strokeWidth={1.75} className="w-4 h-4 animate-spin" aria-hidden="true" />
@@ -200,7 +200,7 @@ export const ProposalFooterActions: React.FC<{
             <button
               type="button"
               onClick={onCancelClick}
-              className="dr-press min-h-[44px] sm:min-h-[40px] py-2 px-4 rounded-xl border border-hairline bg-[var(--bg-surface)] text-xs text-[var(--text-muted)] hover:text-ink hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] flex items-center gap-1 cursor-pointer"
+              className="dr-press min-h-[44px] pointer-fine:sm:min-h-[40px] py-2 px-4 rounded-xl border border-hairline bg-[var(--bg-surface)] text-xs text-[var(--text-muted)] hover:text-ink hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] flex items-center gap-1 cursor-pointer"
             >
               <X strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
               <span>{isMemorySuggestion ? 'لأ' : 'إلغاء'}</span>
@@ -218,7 +218,7 @@ export const ProposalFooterActions: React.FC<{
               type="button"
               disabled={correctionSaved}
               onClick={onSaveCorrection}
-              className="dr-press dr-press--chip inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] cursor-pointer disabled:opacity-60"
+              className="dr-press dr-press--chip inline-flex items-center gap-1.5 min-h-[44px] pointer-fine:sm:min-h-[40px] px-3 py-1.5 rounded-xl border border-[var(--dr-aqua)]/30 text-xs text-[var(--dr-aqua)] hover:bg-ink/10 sun:hover:bg-[var(--sun-hover)] cursor-pointer disabled:opacity-60"
             >
               {correctionSaved && <Check strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
               <span>{correctionSaved ? 'تم الحفظ' : 'لا تقترح هذا مرة أخرى'}</span>

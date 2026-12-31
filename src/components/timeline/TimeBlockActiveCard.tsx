@@ -5,6 +5,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { TimeBlockDetails, TimeBlockMeta } from './TimeBlockMeta';
 import type { DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
+import { alignOffNowLine } from './alignOffNowLine';
 import { FluentEmoji } from '../FluentEmoji';
 import { CardGrip } from './CardGrip';
 import { DockedSystemPills, DOCKED_RESERVE_PX, MED_RESERVE_PX, type DockedSystemView } from './DockedSystemPills';
@@ -63,8 +64,7 @@ export const ActiveTimeBlockCard = React.memo(function ActiveTimeBlockCard({
   // Pill tier (the 20px floor of <15-min slices): one fully rounded compact row.
   const isPill = heightPx <= 20;
   // Tall current card: move the text off the now line when the line would cross it.
-  const crossed = heightPx >= 88 && nowOffsetPx !== undefined && Math.abs(nowOffsetPx - heightPx / 2) < 24;
-  const align = !crossed ? 'justify-center' : nowOffsetPx < heightPx / 2 ? 'justify-end pb-3' : 'justify-start pt-2';
+  const align = alignOffNowLine(heightPx, nowOffsetPx);
   const movable = Boolean(onMovePointerDown);
   // Side-by-side blocks: on phones tighten chrome and allow 2-line titles when height permits.
   const sideBySide = (slot?.cols ?? 1) >= 2;

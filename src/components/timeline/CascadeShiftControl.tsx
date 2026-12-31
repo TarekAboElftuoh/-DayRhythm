@@ -35,7 +35,7 @@ export const CascadeShiftControl: React.FC<CascadeShiftControlProps> = ({ shiftM
         label="مدة الإزاحة"
         valueText={formatDurationAr(shiftMin)}
         rtl
-        className="sun:[&>div>div:first-child]:bg-[#0A7A61]/70 sun:[&>div>div:last-child]:bg-[#0A7A61]"
+        className="sun:[&>div>div:first-child]:bg-[var(--dr-aqua)]/70 sun:[&>div>div:last-child]:bg-[var(--dr-aqua)]"
       />
       <div className="flex justify-between px-2.5 dr-phone-meta text-xs text-[var(--text-muted)]" aria-hidden="true">
         <span><bdi dir="ltr">{CASCADE_SHIFT_MIN}</bdi> د</span>

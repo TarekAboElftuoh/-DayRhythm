@@ -190,7 +190,7 @@ export const TimeGrid: React.FC<TimeGridProps> = ({
             <TimeBlockCard
               key={slice.key} variant="locked" block={slice.data} topPx={slice.topPx} heightPx={slice.heightPx}
               sliceStartMin={slice.startMin} sliceEndMin={slice.endMin} isContinuation={slice.key.endsWith('-p2')}
-              language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin}
+              language={language} isNow={clampedNow >= slice.startMin && clampedNow < slice.endMin} nowOffsetPx={nowTopPx - slice.topPx}
               isBlockedFlash={Boolean(flashInterval && slice.startMin < flashInterval.end && flashInterval.start < slice.endMin)}
             />
           ))}

@@ -148,7 +148,7 @@ export function DayCheckCard({ check, input }: { check: DayCheck; input: DayInsi
           aria-controls={`${id}-schedule`}
           onClick={() => setPanel(scheduleOpen ? null : 'schedule')}
         >
-          رتّبها
+          التفاصيل
         </button>
         <button
           type="button"

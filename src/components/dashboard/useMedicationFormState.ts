@@ -28,8 +28,6 @@ export function useMedicationFormState({
   const closeMedEditor = () => setMedEditor(null);
 
   const [pendingDeleteMed, setPendingDeleteMed] = useState<MedicationItem | null>(null);
-  const [deleteMedStep, setDeleteMedStep] = useState<1 | 2>(1);
-  const [deleteMedConfirmed, setDeleteMedConfirmed] = useState(false);
 
   const [purchaseMedId, setPurchaseMedId] = useState<string | null>(null);
   const [purchaseAddDoses, setPurchaseAddDoses] = useState<string>('30');
@@ -52,7 +50,7 @@ export function useMedicationFormState({
 
   return {
     medEditor, openAddMed, openEditMed, closeMedEditor,
-    pendingDeleteMed, setPendingDeleteMed, deleteMedStep, setDeleteMedStep, deleteMedConfirmed, setDeleteMedConfirmed,
+    pendingDeleteMed, setPendingDeleteMed,
     purchaseMedId, setPurchaseMedId, purchaseAddDoses, setPurchaseAddDoses, purchaseMode, setPurchaseMode,
     purchaseAlertDays, setPurchaseAlertDays, openPurchaseRestockForm, medLockedIntervals,
   };

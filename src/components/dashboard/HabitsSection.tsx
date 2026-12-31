@@ -98,7 +98,7 @@ export const HabitsSection = React.memo(function HabitsSection({
                 onClick={() => setShowPlannedHabits((v) => !v)}
                 aria-pressed={showPlannedHabits}
               >
-                مؤجلة (<bdi dir="ltr">{plannedHabits.length}</bdi>)
+                <span>مؤجلة (<bdi dir="ltr">{plannedHabits.length}</bdi>)</span>
               </GlassButton>
             )}
             <div className="flex items-center">

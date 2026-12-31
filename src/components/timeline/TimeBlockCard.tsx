@@ -22,6 +22,7 @@ type TimeBlockCardProps =
       language: AppLanguage;
       isNow: boolean;
       isBlockedFlash?: boolean;
+      nowOffsetPx?: number;
     }
   | {
       variant: 'background';
@@ -71,6 +72,7 @@ export const TimeBlockCard = React.memo(function TimeBlockCard(props: TimeBlockC
         language={props.language}
         isNow={props.isNow}
         isBlockedFlash={props.isBlockedFlash}
+        nowOffsetPx={props.nowOffsetPx}
       />
     );
   }

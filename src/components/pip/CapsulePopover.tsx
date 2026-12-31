@@ -142,7 +142,7 @@ export const CapsulePopover: React.FC<{
                   dir="ltr"
                   className={`font-mono-tabular text-xs font-semibold shrink-0 ${
                     item.isUrgent
-                      ? 'text-[#FF6B6B] sun:text-rose-700'
+                      ? 'text-[var(--dr-danger)] sun:text-rose-700'
                       : item.isNow
                         ? 'text-[var(--dr-success)] sun:text-emerald-700'
                         : item.emoji === '💧'

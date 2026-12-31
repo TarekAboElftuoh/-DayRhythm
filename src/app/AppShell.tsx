@@ -96,7 +96,7 @@ export const AppShell: React.FC<{ a: AppControllerModel }> = ({ a }) => {
           : 'app-root min-h-[100dvh] overflow-x-clip sun:bg-[var(--bg-canvas)] text-zinc-100'
       }
     >
-      <div aria-hidden="true" className="dr-sky">
+      <div aria-hidden="true" className="dr-sky" data-still={activeTab !== 'dashboard'}>
         <i className="dr-sky__stars dr-sky__stars--far" />
         <i className="dr-sky__stars dr-sky__stars--near" />
         <i className="dr-sky__stars dr-sky__stars--bright" />

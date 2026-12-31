@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import {
   DEFAULT_SUNLIGHT_SETTINGS,
   type SunlightSessionId,
   type SunlightSettings,
 } from '../types/dayrhythm';
+import { flatSection, SettingsPaneLabel } from './lifeProfile/SettingsCard';
 import { NumberScrub } from './ui/scrub/NumberScrub';
 import { haptic } from '../services/hapticBridge';
 import { SunlightHeaderControls } from './SunlightHeaderControls';
@@ -53,7 +54,7 @@ export const SunlightSettingsSection: React.FC<SunlightSettingsSectionProps> = (
   return (
     <section
       dir="rtl"
-      className="min-w-0 overflow-x-clip rounded-2xl border border-hairline bg-[var(--bg-surface)] p-4 space-y-3 dr-phone-meta text-xs text-start"
+      className={`min-w-0 overflow-x-clip space-y-3 dr-phone-meta text-xs text-start ${useContext(SettingsPaneLabel) === null ? 'rounded-2xl border border-hairline bg-[var(--bg-surface)] p-4' : flatSection}`}
     >
       <SunlightHeaderControls
         enabled={settings.enabled}

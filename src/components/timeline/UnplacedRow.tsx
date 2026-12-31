@@ -1,18 +1,18 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
-import { CalendarClock, GripVertical, Lock, Pencil, X } from 'lucide-react';
+import { CalendarArrowDown, CalendarClock, Ellipsis, GripVertical, Pencil, X } from 'lucide-react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { haptic } from '../../services/hapticBridge';
 import { FluentEmoji } from '../FluentEmoji';
 import { GlassButton } from '../ui/GlassButton';
+import { Reveal } from '../ui/Reveal';
 import { TimeText } from '../ui/TimeText';
 
 const POSTPONE_DAYS = 14;
 type Pane = 'auto' | 'postpone' | 'cancel';
-const ACTION_LAYOUT =
-  'min-h-[52px]! min-w-11 min-h-11 flex-col gap-1! px-1! py-2! font-semibold aria-pressed:ring-1 aria-pressed:ring-current';
+const PLAIN_REASON = 'مهمة بدون وقت';
 
 function addDaysIso(iso: string, days: number): string {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -49,6 +49,8 @@ export const UnplacedRow: React.FC<{
   item, language, todayIso, isSyncingAutoPlace, isDragging = false,
   onStartItemDrag, onAutoPlaceItem, onEditItem, onCancelItem, onPostponeItem,
 }) => {
+  const moreId = useId();
+  const [moreOpen, setMoreOpen] = useState(false);
   const [pane, setPane] = useState<Pane | null>(null);
   const [postponeMode, setPostponeMode] = useState<'choose' | 'date'>('choose');
   const [postponeIso, setPostponeIso] = useState<string | null>(null);
@@ -123,6 +125,20 @@ export const UnplacedRow: React.FC<{
     );
   }
 
+  const reason = item.conflictReasonAr.replace(/[.۔]+$/, '');
+  const postponeButton = (className: string) => (
+    <GlassButton size="sm" onClick={() => openPane('postpone')} disabled={isSyncingAutoPlace} aria-pressed={pane === 'postpone'} className={`font-semibold ${className}`}>
+      <CalendarArrowDown strokeWidth={1.75} className="w-4 h-4" />
+      <span>ترحيل</span>
+    </GlassButton>
+  );
+  const editButton = (className: string) => (
+    <GlassButton size="sm" onClick={() => { haptic('tick'); onEditItem(item); }} disabled={isSyncingAutoPlace} className={`font-semibold ${className}`}>
+      <Pencil strokeWidth={1.75} className="w-4 h-4" />
+      <span>تعديل</span>
+    </GlassButton>
+  );
+
   return (
     <div className={`py-3 space-y-2.5 transition-opacity ${isDragging ? 'opacity-45' : ''}`}>
       <div
@@ -144,48 +160,46 @@ export const UnplacedRow: React.FC<{
             </GlassButton>
           )}
           <FluentEmoji emoji={item.emoji} size={16} className="mt-0.5 shrink-0" />
-          <div className="min-w-0">
-            <div className="dr-phone-body font-semibold text-ink text-xs truncate"><bdi>{item.title}</bdi></div>
-            <div className="dr-phone-meta text-xs text-amber-300 sun:text-amber-800 mt-0.5">{item.conflictReasonAr.replace(/[.۔]+$/, '')}</div>
+          <div className="min-w-0 space-y-0.5">
+            <div className="dr-phone-body font-semibold text-ink text-xs line-clamp-2 break-words"><bdi>{item.title}</bdi></div>
+            {reason !== PLAIN_REASON && <div className="dr-phone-meta text-xs text-amber-300 sun:text-amber-800">{reason}</div>}
+            <div className="font-mono-tabular dr-phone-meta text-xs text-[var(--text-muted)]">
+              {slot ? <>المقترح <TimeText className="font-medium text-[var(--dr-aqua)]" value={formatMinutes12h(slot.startMin, language)} /></> : 'لا وقت متاح اليوم'}
+            </div>
           </div>
-        </div>
-        <div className="font-mono-tabular dr-phone-meta text-xs shrink-0">
-          {slot ? (
-            <span className="inline-flex items-center gap-1 rounded-xl border border-[var(--dr-aqua)]/25 bg-[var(--dr-aqua)]/10 px-2 py-1 text-[var(--dr-aqua)] font-medium">
-              <span>المقترح</span>
-              <TimeText value={formatMinutes12h(slot.startMin, language)} />
-            </span>
-          ) : (
-            <span className="text-[var(--text-muted)]">لا وقت متاح اليوم</span>
-          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-2">
+      <div className="flex gap-2">
+        {autoLocked ? (postponeLocked ? editButton('flex-1') : postponeButton('flex-1')) : (
+          <GlassButton
+            size="sm" onClick={() => openPane('auto')} disabled={isSyncingAutoPlace}
+            aria-pressed={pane === 'auto'} className="flex-1 font-semibold text-[var(--dr-aqua)]"
+          >
+            <CalendarClock strokeWidth={1.75} className="w-4 h-4" />
+            <span>جدولة</span>
+          </GlassButton>
+        )}
         <GlassButton
-          variant="primary" size="sm" onClick={() => openPane('auto')} disabled={autoLocked || isSyncingAutoPlace}
-          aria-pressed={pane === 'auto'} title={autoLocked ? 'لا يوجد وقت كافٍ اليوم' : undefined}
-          className={ACTION_LAYOUT}
+          size="sm" aria-expanded={moreOpen} aria-controls={moreId} disabled={isSyncingAutoPlace}
+          onClick={() => { haptic('tick'); setMoreOpen((v) => !v); if (moreOpen) closePane(); }}
         >
-          {autoLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <CalendarClock strokeWidth={1.75} className="w-4 h-4" />}
-          <span>جدولة</span>
+          <Ellipsis strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+          <span>المزيد</span>
         </GlassButton>
-        <GlassButton
-          variant="default" size="sm" onClick={() => openPane('postpone')} disabled={postponeLocked || isSyncingAutoPlace}
-          aria-pressed={pane === 'postpone'} title={postponeLocked ? 'ترحيل الأحداث غير متاح: وقتها الأصلي غير محفوظ' : undefined}
-          className={ACTION_LAYOUT}
-        >
-          {postponeLocked ? <Lock strokeWidth={1.75} className="w-4 h-4" /> : <CalendarClock strokeWidth={1.75} className="w-4 h-4" />}
-          <span>ترحيل</span>
-        </GlassButton>
-        <GlassButton variant="default" size="sm" onClick={() => { haptic('tick'); onEditItem(item); }} disabled={isSyncingAutoPlace} className={ACTION_LAYOUT}>
-          <Pencil strokeWidth={1.75} className="w-4 h-4" />
-          <span>تعديل</span>
-        </GlassButton>
-        <GlassButton variant="danger" size="sm" onClick={() => openPane('cancel')} disabled={isSyncingAutoPlace} aria-pressed={pane === 'cancel'} className={ACTION_LAYOUT}>
-          <X strokeWidth={1.75} className="w-4 h-4" />
-          <span>إلغاء</span>
-        </GlassButton>
+      </div>
+
+      <div id={moreId} className="-mt-2.5">
+        <Reveal show={moreOpen}>
+          <div className="flex gap-2 pt-2.5">
+            {!autoLocked && !postponeLocked && postponeButton('flex-1')}
+            {!(autoLocked && postponeLocked) && editButton('flex-1')}
+            <GlassButton variant="danger" size="sm" onClick={() => openPane('cancel')} disabled={isSyncingAutoPlace} aria-pressed={pane === 'cancel'} className="flex-1 font-semibold">
+              <X strokeWidth={1.75} className="w-4 h-4" />
+              <span>إلغاء</span>
+            </GlassButton>
+          </div>
+        </Reveal>
       </div>
 
       <AnimatePresence initial={false}>

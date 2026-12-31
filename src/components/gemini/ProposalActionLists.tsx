@@ -12,6 +12,8 @@ import { ProposalLine, ProposalRow } from './ProposalConfirmParts';
 import type { ProposalSelection } from './proposalSelection';
 import { runtimeActionKeys } from '../../services/geminiSanitizer/proposalPayload';
 
+const DELETE_TONE = 'text-rose-400 sun:text-rose-600 font-bold';
+
 type PendingProposal = NonNullable<PersistedChatMessage['pendingProposal']>;
 
 export const ProposalActionLists: React.FC<{
@@ -26,6 +28,7 @@ export const ProposalActionLists: React.FC<{
           <ProposalRow key={`cal-${idx}`} className="py-1.5" list="actions" index={idx} selection={selection}>
             <ProposalLine
               icon={<Calendar strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" aria-hidden="true" />}
+              detailClass={act.operation === 'delete' ? DELETE_TONE : undefined}
               detail={act.operation === 'delete' ? (
                 'حذف من التقويم'
               ) : act.operation === 'update' || act.operation === 'shift' ? (
@@ -61,7 +64,7 @@ export const ProposalActionLists: React.FC<{
             <ProposalRow key={`med-${idx}`} className="py-1.5" list="medicationActions" index={idx} selection={selection}>
               <ProposalLine
                 icon={<Pill strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-success)]" aria-hidden="true" />}
-                detailClass={mAct.operation === 'remove' ? 'text-rose-400 sun:text-rose-600 font-bold' : 'text-[var(--dr-success)]'}
+                detailClass={mAct.operation === 'remove' ? DELETE_TONE : 'text-[var(--dr-success)]'}
                 detail={<>
                   {mAct.operation === 'remove' ? (
                     'حذف نهائي'
@@ -104,7 +107,7 @@ export const ProposalActionLists: React.FC<{
               ) : (
                 <Palette strokeWidth={1.75} className="w-3.5 h-3.5 text-cyan-300 sun:text-cyan-700" aria-hidden="true" />
               )}
-              detailClass="text-cyan-300 sun:text-cyan-700"
+              detailClass={cAct.operation === 'remove' ? DELETE_TONE : 'text-cyan-300 sun:text-cyan-700'}
               detail={cAct.operation === 'remove' ? 'حذف نشاط' : (
                 <><bdi dir="ltr">{cAct.goalCount ?? cAct.weeklyGoalSessions ?? 3}×</bdi> · <bdi dir="ltr">{cAct.sessionMinutes ?? 30}</bdi> د</>
               )}
@@ -143,6 +146,7 @@ export const ProposalActionLists: React.FC<{
                 ) : (
                   <Sparkles strokeWidth={1.75} className="w-3.5 h-3.5 text-[var(--dr-aqua)]" aria-hidden="true" />
                 )}
+                detailClass={hAct.operation === 'remove' ? DELETE_TONE : undefined}
                 detail={<>{opLabel}{hAct.durationMin ? <> · <bdi dir="ltr">{hAct.durationMin}</bdi> د</> : null}</>}
               >
                 <bdi>{hAct.title}</bdi>
@@ -160,7 +164,7 @@ export const ProposalActionLists: React.FC<{
           <ProposalRow key={`task-${idx}`} className="py-1.5 space-y-0.5" list="taskActions" index={idx} selection={selection}>
             <ProposalLine
               icon={<SquareCheckBig strokeWidth={1.75} className="w-3.5 h-3.5 text-indigo-300 sun:text-indigo-700" aria-hidden="true" />}
-              detailClass="text-indigo-300 sun:text-indigo-700"
+              detailClass={tAct.operation === 'delete' ? DELETE_TONE : 'text-indigo-300 sun:text-indigo-700'}
               detail={tAct.operation === 'delete' ? 'حذف مهمة' : tAct.operation === 'complete' ? 'تحديد كمكتملة' : tAct.operation === 'reopen' ? 'إعادة فتح' : tAct.operation === 'update' ? 'تعديل مهمة' : 'إضافة مهمة'}
             >
               <bdi>{tAct.title}</bdi>

@@ -24,7 +24,7 @@ export const WaterBodySection: React.FC<{
     <SettingsCard title="الماء والجسم" topic="water">
       <div className="grid grid-cols-1 sm:grid-cols-3 sm:items-end gap-3 text-start">
         <div className="space-y-2">
-          <span className="flex sm:min-h-[36px] items-center text-[var(--text-muted)]">الوزن (كجم)</span>
+          <span className="flex pointer-fine:sm:min-h-[36px] items-center text-[var(--text-muted)]">الوزن (كجم)</span>
           <NumberScrub label="الوزن" value={draft.weightKg} min={weight.min} max={weight.max} step={0.1} typedHint onChange={set('weightKg')} />
         </div>
         <div className="space-y-2">
@@ -45,7 +45,7 @@ export const WaterBodySection: React.FC<{
           </div>
         </div>
         <div className="space-y-2">
-          <span className="flex sm:min-h-[36px] items-center text-[var(--text-muted)]">حجم الكوب (مل)</span>
+          <span className="flex pointer-fine:sm:min-h-[36px] items-center text-[var(--text-muted)]">حجم الكوب (مل)</span>
           <NumberScrub label="حجم الكوب" value={draft.cupSizeMl} min={100} max={1000} step={1} unit="مل" onChange={set('cupSizeMl')} />
         </div>
       </div>

@@ -44,7 +44,7 @@ export const ScreenShieldPill: React.FC<{
             haptic('tick');
             clearSnooze();
           }}
-          className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold inline-flex items-center gap-2 dr-press dr-press--chip cursor-pointer hover:bg-[var(--dr-aqua)]/25"
+          className="min-h-[44px] pointer-fine:sm:min-h-[36px] px-3 rounded-xl border border-[var(--dr-aqua)]/40 bg-[var(--dr-aqua)]/15 text-[var(--dr-aqua)] font-semibold inline-flex items-center gap-2 dr-press dr-press--chip cursor-pointer hover:bg-[var(--dr-aqua)]/25"
         >
           <RotateCcw strokeWidth={1.75} className="w-4 h-4 shrink-0" />
           <span>استئناف الدرع</span>
@@ -76,7 +76,7 @@ export const ScreenShieldPill: React.FC<{
           haptic('tick');
           snoozeOneHour();
         }}
-        className="min-h-[44px] sm:min-h-[36px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink font-semibold dr-press dr-press--chip cursor-pointer hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)]"
+        className="min-h-[44px] pointer-fine:sm:min-h-[36px] px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-ink font-semibold dr-press dr-press--chip cursor-pointer hover:border-[var(--dr-aqua)]/45 hover:text-[var(--dr-aqua)]"
       >
         تعليق لمدة ساعة
       </button>

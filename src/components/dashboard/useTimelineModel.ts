@@ -12,10 +12,10 @@ import type {
 import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { useMinuteClock } from './HeroCountdownClock';
 import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask, type UntimedDayTask } from '../../engines/lifeRhythmEngine';
-import { cleanCalendarText } from '../../services/apiClient';
 import { eventOverlapSnapshot, subscribeEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
 import { applyLocalMoves, type LocalEventDetails } from '../../engines/rhythm/localMoves';
 import { advanceReopenedKeys, type ReopenedKeys } from './reopenedKeys';
+import { eventDateIso, resolveCalendarEventText } from './calendarEventText';
 import { buildRoutineEventTest, selectNonRoutineUpcomingEvents } from './upcomingEvents';
 
 export function useTimelineModel({
@@ -107,7 +107,6 @@ export function useTimelineModel({
       const finishedSet = new Set(finishedTodayBlocks);
       return dayWindowBlocks.filter((b) => !finishedSet.has(b));
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [dayWindowBlocks, finishedTodayBlocks, nowMinutes, wakeMin]
   );
 
@@ -120,12 +119,7 @@ export function useTimelineModel({
     return h === 0 ? `${m} د` : m === 0 ? `${h} س` : `${h} س ${m} د`;
   };
 
-  const getEventCairoDateIso = (isoStr: string): string => {
-    if (!isoStr) return '';
-    if (/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr;
-    const d = new Date(isoStr);
-    return Number.isNaN(d.getTime()) ? isoStr.slice(0, 10) : getDateIsoInTimeZone(activeTimeZone, d);
-  };
+  const getEventCairoDateIso = (isoStr: string): string => eventDateIso(isoStr, activeTimeZone);
 
   const formatCairoDayHeading = (dateIso: string): string => {
     const d = new Date(`${dateIso}T12:00:00Z`);
@@ -133,20 +127,6 @@ export function useTimelineModel({
     return new Intl.DateTimeFormat(language === 'ar' ? 'ar-EG' : 'en-US', {
       timeZone: activeTimeZone, weekday: 'long', day: 'numeric', month: 'short', numberingSystem: 'latn',
     }).format(d);
-  };
-
-  const resolveCalendarEventText = (ev: GoogleCalendarEventItem): { title: string; detail: string } => {
-    const rawSummary = (ev.summary || '').trim();
-    const cleanedDesc = cleanCalendarText(ev.description);
-    const descLines = cleanedDesc.split('\n').map((line) => line.trim()).filter(Boolean);
-    const strippedSummary = rawSummary.replace(/\p{Extended_Pictographic}/gu, '').replace(/[\uFE0F\u200D\u20E3·\-–—|•]+/g, ' ').trim();
-    if (strippedSummary.length > 0) {
-      return { title: rawSummary, detail: descLines.length > 0 && descLines[0] !== rawSummary ? descLines.join(' · ') : '' };
-    }
-    if (descLines.length > 0) {
-      return { title: `${rawSummary ? `${rawSummary} ` : ''}${descLines[0]}`.trim(), detail: descLines.slice(1).join(' · ') };
-    }
-    return { title: rawSummary || 'موعد', detail: '' };
   };
 
   const tomorrowCairoIso = useMemo(() => {
