@@ -25,7 +25,9 @@ export interface QuickAction {
 export const QUICK_ACTION_RECEIPT_KEY = 'dr.nativeQuickActionReceipts';
 
 export function readQuickActionReceipts(): string[] {
-  const data: unknown = JSON.parse(localStorage.getItem(QUICK_ACTION_RECEIPT_KEY) ?? '[]');
+  let data: unknown;
+  // A corrupt list must not fail every later Done tap: an action applied twice is checked against saved state.
+  try { data = JSON.parse(localStorage.getItem(QUICK_ACTION_RECEIPT_KEY) ?? '[]'); } catch { return []; }
   return Array.isArray(data) ? data.filter((id): id is string => typeof id === 'string') : [];
 }
 
