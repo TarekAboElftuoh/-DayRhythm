@@ -84,6 +84,22 @@ describe('no-flicker guards: motion', () => {
     expect(twice).toEqual([]);
   });
 
+  it('slides a sheet on the phone without growing it, and keeps its light inside the rounded corners', () => {
+    expect(read('components/ui/modalMotion.ts')).toContain('phone ? [slide(20), slide(12)]');
+    expect(read('components/timeline/BlockEditorSheet.tsx')).not.toMatch(/initial=\{\{[^}]*scale/);
+    expect(read('styles/horizon-sweep.css')).toMatch(/\[data-sweep-scope="modal"\]\[data-sweep="run"\]::after\s*\{\s*--dr-sweep-angle: 98deg/);
+    const leaky = files.filter((f) => f.endsWith('.tsx'))
+      .flatMap((f) => [...read(f).matchAll(/panelClassName="([^"]*)"/g)].filter(([, c]) => /rounded/.test(c) && !/overflow-/.test(c)).map(() => f));
+    expect(leaky).toEqual([]);
+  });
+
+  it('opens the time ruler on its time instead of flying there from midnight', () => {
+    const ruler = read('components/timeline/TimeScrubber.tsx');
+    expect(ruler).toContain('useMotionValue(toX(startMin))');
+    expect(ruler).toContain('absolute inset-y-0 left-1/2');
+    expect(read('components/timeline/useBlockEditorDraft.ts')).not.toContain('useEffect');
+  });
+
   it('gives a tab its new height at once', () => {
     expect(read('components/dashboard/ScheduleAndTasksCard.tsx')).toContain("(isSplit ? 'split' : 'single')");
   });

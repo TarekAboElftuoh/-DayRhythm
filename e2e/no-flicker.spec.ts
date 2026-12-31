@@ -183,6 +183,45 @@ for (const screen of SCREENS) {
       expect(spots.length, spots.join(' ')).toBeLessThanOrEqual(3);
     });
 
+    test('a sheet keeps its size and its rows in place while it opens and closes', async ({ page }) => {
+      await gotoDashboard(page);
+      const openers = [
+        page.getByRole('button', { name: 'أضف أول علاج' }),
+        page.getByRole('button', { name: 'أضف أول عادة' }),
+        page.getByRole('button', { name: 'إضافة مهمة' }).first(),
+      ];
+      for (const opener of openers) {
+        await opener.scrollIntoViewIfNeeded();
+        await settle(page);
+        await page.evaluate(() => {
+          const w = window as Window & { __sizes?: Set<string>; __stop?: boolean };
+          const sizes = (w.__sizes = new Set<string>());
+          w.__stop = false;
+          const step = () => {
+            if (w.__stop) return;
+            const panel = document.querySelector<HTMLElement>('[data-sweep-scope="modal"]');
+            if (panel) {
+              const box = panel.getBoundingClientRect();
+              const heading = panel.querySelector('h2, input')?.getBoundingClientRect();
+              sizes.add(`${Math.round(box.width)} ${Math.round((heading?.top ?? 0) - box.top)}`);
+            }
+            requestAnimationFrame(step);
+          };
+          step();
+        });
+        await opener.click();
+        await expect(page.getByRole('dialog').first()).toBeVisible();
+        await settle(page);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog').first()).toBeHidden();
+        const sizes = await page.evaluate(() => [...Object.assign(window as Window & { __sizes?: Set<string> }, { __stop: true }).__sizes!]);
+        expect(sizes.length, sizes.join(' | ')).toBeGreaterThan(0);
+        const spread = (i: number) => { const n = sizes.map((v) => Number(v.split(' ')[i])); return Math.max(...n) - Math.min(...n); };
+        expect(spread(0), sizes.join(' | ')).toBe(0);
+        expect(spread(1), sizes.join(' | ')).toBeLessThanOrEqual(1);
+      }
+    });
+
     test('no sheet or drawer goes darker than where it starts or lands', async ({ page }) => {
       await gotoDashboard(page);
       const add = page.getByRole('button', { name: 'أضف أول علاج' });
