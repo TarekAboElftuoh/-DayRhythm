@@ -150,6 +150,9 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
     p.setAlarmRinging(false);
   };
 
+  /** The list as of now: a tap after midnight can arrive before the history has rolled. */
+  const currentDays = () => rollOverHydrationHistoryIfNeeded(p.hydrationHistoryRef.current, p.targetCups, p.activeTimeZone);
+
   /** Today's key; stays on the newest entry if the clock date moved back. */
   const waterDayKey = () => {
     const todayIso = getDateIsoInTimeZone(p.activeTimeZone, new Date(trueNowMs()));
@@ -173,8 +176,8 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       const known = p.hydrationHistoryRef.current.some((day) =>
         day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId)
         || (alertOpId !== undefined && (day.slotOpIds?.includes(alertOpId) || day.removedOpIds?.includes(alertOpId))));
-      const targetDay = p.hydrationHistoryRef.current.find((d) => d.dateKey === todayIso)
-        ?? (!options?.dateKey ? p.hydrationHistoryRef.current[p.hydrationHistoryRef.current.length - 1] : undefined);
+      const days = currentDays();
+      const targetDay = days.find((d) => d.dateKey === todayIso) ?? (!options?.dateKey ? days[days.length - 1] : undefined);
       // Keyed water alert "تم" targets one specific cup slot: never spill over into another empty cup if already filled.
       const alertSlotAlreadyFilled = Boolean(
         options?.alertKey && slotIndex !== undefined && targetDay?.slots[slotIndex] === true
@@ -212,7 +215,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
 
   const handleToggleWaterSlot = (index: number) => {
     const todayIso = waterDayKey();
-    const currentToday = p.hydrationHistoryRef.current[p.hydrationHistoryRef.current.length - 1];
+    const currentToday = currentDays().at(-1);
     const becomingActive = currentToday ? !currentToday.slots[index] : true;
     const newOpId = `w_${Date.now().toString(36)}_${p.clientIdRef.current.slice(-4)}_${index}`;
 
