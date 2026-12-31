@@ -20,6 +20,16 @@ const SECTION_TOPICS: Record<string, SettingsTopic> = {
   account: 'account',
 };
 
+/** Once a section has parted open (200 ms), bring it up when its content is below the fold. */
+function revealSection(id: string) {
+  window.setTimeout(() => {
+    const el = document.getElementById(id);
+    if (!el || el.getBoundingClientRect().bottom <= window.innerHeight) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }, 220);
+}
+
 /** Phone: collapsible sections with first open. PC: section list beside the content. */
 export const SettingsPanes: React.FC<{ sections: SettingsPane[]; twoPane: boolean }> = ({ sections, twoPane }) => {
   const [activeId, setActiveId] = useState(sections[0]?.id);
@@ -31,14 +41,16 @@ export const SettingsPanes: React.FC<{ sections: SettingsPane[]; twoPane: boolea
         {sections.map((s, idx) => {
           const topic = SECTION_TOPICS[s.id];
           return (
+            <div key={s.id} id={`settings-section-${s.id}`} className="scroll-mt-16">
             <GlassAccordion
-              key={s.id}
               title={s.label}
               icon={topic ? <SettingsTopicIcon topic={topic} /> : undefined}
               defaultOpen={idx === 0}
+              onOpenChange={(open) => { if (open) revealSection(`settings-section-${s.id}`); }}
             >
               <SettingsPaneLabel value={s.label}>{s.node}</SettingsPaneLabel>
             </GlassAccordion>
+            </div>
           );
         })}
       </div>

@@ -21,6 +21,7 @@ import { useShowSystemEvents, useTimelineViewMode } from './timeline/useTimeline
 import { TimelineNodes } from './timeline/TimelineNodes';
 import { useHabitDragToast } from './timeline/useHabitDragToast';
 import { useDeferredSheet } from './ui/useDeferredSheet';
+import { useHeightEase } from './ui/useHeightEase';
 import type { TimelineUndoEntry } from './timeline/useTimeGridKeyboard';
 import { useTimelineKeyboardActions } from './timeline/useTimelineKeyboardActions';
 import { CalendarDays } from 'lucide-react';
@@ -57,6 +58,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   } = props;
   const [viewMode, setViewMode] = useTimelineViewMode(listOnly);
   const mode = listOnly ? 'list' : viewMode;
+  const bodyRef = useHeightEase<HTMLDivElement>(viewMode); // the card around it eases tab changes
   const [showBackgroundEvents, setShowBackgroundEvents] = useShowSystemEvents();
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<DayTimelinePlacedItem | null>(null);
@@ -170,7 +172,7 @@ export const DayTimelineView: React.FC<DayTimelineViewProps & { listOnly?: boole
   return (
     <>
       {renderToolbar ? renderToolbar(tools) : tools}
-      <div className="mt-4 space-y-4" dir="rtl">
+      <div ref={bodyRef} className="mt-4 space-y-4" dir="rtl">
         {endOfDayNotice}
         {!listOnly && <UnplacedTray {...trayProps} />}
         {mode === 'grid' ? (

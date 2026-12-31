@@ -17,6 +17,7 @@ export function useHeightEase<T extends HTMLElement>(view: string): RefObject<T 
     const from = running.current ? box.getBoundingClientRect().height : last.current;
     running.current?.cancel();
     running.current = null;
+    let frame = 0;
     const settle = (start: number | null, duration: number) => {
       const to = box.offsetHeight;
       last.current = to;
@@ -33,10 +34,21 @@ export function useHeightEase<T extends HTMLElement>(view: string): RefObject<T 
         settle(to, 160);
       };
     };
-    settle(from, 280);
+    if (reduced || from === null) settle(from, 280);
+    else {
+      // Lists finish laying out after this effect: hold the old height for one frame, then measure the real target.
+      const hold = box.animate({ height: [`${from}px`, `${from}px`], overflow: ['clip', 'clip'] }, 1000);
+      running.current = hold;
+      frame = requestAnimationFrame(() => {
+        if (running.current !== hold) return;
+        hold.cancel();
+        running.current = null;
+        settle(from, 280);
+      });
+    }
     const observer = new ResizeObserver(() => { if (!running.current) last.current = box.offsetHeight; });
     observer.observe(box);
-    return () => observer.disconnect();
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, [view, reduced]);
 
   useLayoutEffect(() => () => running.current?.cancel(), []);

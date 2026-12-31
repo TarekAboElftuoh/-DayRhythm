@@ -4,7 +4,8 @@ import { AnimatePresence, m } from 'framer-motion';
 import type { AppLanguage } from '../../types/dayrhythm';
 import type { DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { UnplacedRow } from './UnplacedRow';
-import { UnplacedTraySummary } from './UnplacedTraySummary';
+import { Reveal } from '../ui/Reveal';
+import { NoSuggestedTimeNote, UnplacedTraySummary } from './UnplacedTraySummary';
 import { SPRING_SNAPPY } from './types';
 
 export const UnplacedTray: React.FC<{
@@ -40,9 +41,8 @@ export const UnplacedTray: React.FC<{
             expanded={expanded} listId={listId} onToggle={() => setExpanded((value) => !value)}
             onOpenAutoPlaceSheet={onOpenAutoPlaceSheet} isSyncingAutoPlace={isSyncingAutoPlace}
           />
-          <div id={listId} hidden={!expanded}>
-            {expanded && (
-              <>
+          <div id={listId}>
+            <Reveal show={expanded}>
                 <p className="mt-2 dr-phone-meta text-xs text-[var(--text-muted)]">
                   {onStartItemDrag ? 'اسحب العنصر إلى الجدول أو اختر إجراءً' : 'اختر إجراءً لكل عنصر'}
                 </p>
@@ -56,8 +56,8 @@ export const UnplacedTray: React.FC<{
                     />
                   ))}
                 </div>
-              </>
-            )}
+                <NoSuggestedTimeNote count={unplacedBlocks.length - placeableCount} />
+            </Reveal>
           </div>
         </m.section>
       )}

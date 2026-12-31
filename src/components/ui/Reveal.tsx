@@ -9,7 +9,8 @@ function RevealBody({ className, children }: { className: string; children: Reac
       inert={!present}
       className={`min-w-0 flow-root overflow-clip ${className}`.trim()}
       initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-      transition={{ duration: reduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+      // Same curve as useHeightEase, so tall panels part evenly instead of jumping at the start.
+      transition={{ duration: reduced ? 0 : 0.26, ease: [0.25, 0.1, 0.25, 1] }}
     >
       {children}
     </m.div>
