@@ -181,7 +181,12 @@ export function completeFocusPomodoro(
   const rem = Math.max(0, Math.round(remainingSeconds));
   const session = prev.focusSession;
   // Already finished (a late "finish" during the break): its result and cycle stand.
-  if (session?.phase === 'finished') return { next: prev, writeBack: null };
+  if (session?.phase === 'finished') {
+    const next: PomodoroState = prev.phase === 'break'
+      ? { ...prev, phase: 'focus', remainingSeconds: 0, isRunning: false, endsAtMs: null }
+      : prev;
+    return { next, writeBack: null };
+  }
   const ts = safeNow(nowMs, session?.startedAtMs ?? 1);
   const actualMinutes = computeElapsedMinutes(session, rem, prev.totalSeconds, true);
   const finishedSession: FocusSession | null = session

@@ -21,11 +21,13 @@ describe('focus lifecycle', () => {
     expect(done.writeBack?.result.actualMinutes).toBe(50);
   });
 
-  it('"finish" during the break leaves the finished result alone', () => {
+  it('"finish" during the break stops it and keeps the finished result', () => {
     const s = startFocusPomodoro(idle, { title: 'x', plannedMinutes: 25, block, nowMs: T0 });
     const inBreak = settleExpiredPomodoro(s, s.endsAtMs!, s.endsAtMs!).next;
     const again = completeFocusPomodoro(inBreak, 200, 'partial', s.endsAtMs! + 100_000);
     expect(again.writeBack).toBeNull();
-    expect(again.next).toBe(inBreak);
+    expect(again.next).toMatchObject({ phase: 'focus', isRunning: false, endsAtMs: null, remainingSeconds: 0 });
+    expect(again.next.completedCycles).toBe(1);
+    expect(again.next.focusSession).toBe(inBreak.focusSession);
   });
 });
