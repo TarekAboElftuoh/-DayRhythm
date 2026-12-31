@@ -159,7 +159,9 @@ namespace DayRhythm
             if (_isQuitting) return;
             if (payload?.IsSafetyAlert == true) // the card could not show, so say it from the tray
                 ShowTrayBalloon("إيقاع اليوم", payload.ForAlertWebView(_presence.Presenting).title);
-            CloseUnavailableAlert(payload);
+            // The page only closes its card on "unavailable", so a dose comes back in five minutes instead.
+            if (payload?.IsMedicationAlert == true) _ = DispatchAlertSnoozedAsync(payload, 5, 5, localOnly: true);
+            else CloseUnavailableAlert(payload);
             PostToUi(ResumeHeldAlert);
         }
 

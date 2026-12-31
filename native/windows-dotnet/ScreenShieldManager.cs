@@ -169,6 +169,8 @@ namespace DayRhythm
             }
 
             bool hardwareSupported = _brightness.Apply(effect.Brightness);
+            // The software dim covers every screen, so undo a partial hardware dim first. HDR can block software.
+            if (!hardwareSupported && advancedColor != true) _brightness.Restore();
             float softwareDim = hardwareSupported ? 1f :
                 Math.Clamp(effect.Brightness / 100f, 0.35f, 1f);
             bool softwareApplied = _magnifier.Apply(effect.Kelvin, softwareDim, effect.Grayscale);

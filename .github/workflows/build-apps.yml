@@ -73,7 +73,7 @@ jobs:
 
   build-android-apk:
     name: Build & Upload Android APK
-    environment: release # required reviewers are set in the repo settings
+    environment: release # no approval until the owner adds required reviewers
     needs: [check-inputs, android-safety-tests, build-web-bundle]
     runs-on: ubuntu-latest
     outputs:
@@ -192,7 +192,7 @@ jobs:
     permissions:
       contents: write
     # No `if:` on purpose: nothing is released unless every build and its tests succeeded.
-    environment: release # required reviewers are set in the repo settings
+    environment: release # no approval until the owner adds required reviewers
     needs: [build-web-bundle, build-android-apk, build-windows-exe]
     # One publish at a time. queue: max keeps every waiting run; the default drops the older one.
     concurrency:

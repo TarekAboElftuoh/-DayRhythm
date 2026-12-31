@@ -19,6 +19,10 @@ describe('windows host resilience', () => {
     expect(load.indexOf('_autoClose.Start()')).toBeLessThan(load.indexOf('await '));
   });
 
+  it('brings a dose back when its alert window cannot show', () => {
+    expect(read('SecondaryAlertCoordinator')).toContain('DispatchAlertSnoozedAsync(payload, 5, 5, localOnly: true)');
+  });
+
   // Native audit P1-11.
   it('reports a page that cannot start', () => {
     expect(read('WebViewHost')).toContain('ReportWebViewFailure(ex, ++failures);');
@@ -28,6 +32,6 @@ describe('windows host resilience', () => {
   // Native audit P1-12.
   it('dims a monitor that appeared later and falls back per monitor', () => {
     expect(read('ScreenShieldBrightness')).toContain('_original.Ddc[id] = current;');
-    expect(read('ScreenShieldManager')).toContain('float softwareDim = hardwareSupported ? 1f :');
+    expect(read('ScreenShieldManager')).toContain('if (!hardwareSupported && advancedColor != true) _brightness.Restore();');
   });
 });
