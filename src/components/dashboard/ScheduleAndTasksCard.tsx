@@ -10,6 +10,7 @@ import { DayTaskStoreProvider } from '../tasks/DayTaskStoreContext';
 import { TaskCreateHostProvider, TaskEditorHostProvider, type OpenTaskCreator } from '../tasks/TaskEditorHostContext';
 import type { TaskSheetSeed } from '../tasks/taskSheetDraft';
 import { UndoPill } from '../ui/UndoPill';
+import { useHeightEase } from '../ui/useHeightEase';
 import { runWhenIdle, useDeferredSheet } from '../ui/useDeferredSheet';
 import { useQuickDates } from '../tasks/sheet/useQuickDates';
 import { GridDragBridgeProvider } from '../timeline/GridDragBridge';
@@ -42,6 +43,7 @@ interface Props {
 export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
   const { cardSurface, scheduleCardMode, setScheduleCardMode, timelineFilter } = d;
   const { canSplit, isSplit, panel, toggleSplit, finishClose } = split;
+  const paneRef = useHeightEase<HTMLDivElement>(isSplit ? `split-${timelineFilter}` : scheduleCardMode === 'tasks' ? 'tasks' : timelineFilter);
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const [sheet, setSheet] = useState<SheetState>(null);
   const [undo, setUndo] = useState<DayTask | null>(null);
@@ -97,7 +99,7 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
             <TaskEditorHostProvider value={openEdit}>
               <GridDragBridgeProvider>
                 <div dir={isSplit ? 'rtl' : undefined} className={isSplit ? 'flex items-start gap-4' : undefined}>
-                  <div className={isSplit ? 'min-w-0 flex-1' : undefined}>
+                  <div ref={paneRef} className={isSplit ? 'min-w-0 flex-1' : undefined}>
                     {isSplit || scheduleCardMode === 'schedule'
                       ? schedule
                       : <Suspense fallback={dayFallback}><TasksTabPanel d={d} onDeleteTask={deleteWithUndo} /></Suspense>}

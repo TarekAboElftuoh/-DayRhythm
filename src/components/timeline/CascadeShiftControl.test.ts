@@ -50,9 +50,11 @@ it('renders named 44px mobile toolbar actions and keeps their desktop text', () 
     showBackgroundEvents: true, onToggleBackground: vi.fn(), unplacedCount: 2, onOpenAutoPlace: vi.fn(),
     canCascade: true, onOpenCascade: vi.fn(),
   }));
-  expect(html).toMatch(/aria-label="إزاحة المواعيد المرنة"[^>]*h-11 w-11/);
-  expect(html).toMatch(/aria-label="مواعيد النظام" aria-pressed="true"[^>]*h-11 w-11/);
-  expect(html).toContain('class="hidden sm:inline">إزاحة</span>');
+  expect(html).toMatch(/aria-label="إزاحة المواعيد المرنة"[^>]*h-11 min-w-11/);
+  expect(html).toMatch(/aria-label="مواعيد النظام" aria-pressed="true"[^>]*h-11 min-w-11/);
+  // Phones show the label too: an icon alone does not say what it does.
+  expect(html).toContain('<span>إزاحة</span>');
+  expect(html).toContain('class="sm:hidden">النظام</span>');
   expect(html).toContain('class="hidden sm:inline">مواعيد النظام</span>');
   expect(html).not.toContain('تحتاج توظيف');
 });

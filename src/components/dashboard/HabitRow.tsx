@@ -59,7 +59,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
           />
         </GlassButton>
         <div className="min-w-0 flex-1">
-          <InkStrikeTitle completed={completedToday} className="text-[13px] leading-5 font-medium">
+          <InkStrikeTitle completed={completedToday} multilineCapable className="text-[13px] leading-5 font-medium">
             <EmojiText text={habit.title} size={14} />
           </InkStrikeTitle>
           <div className="mt-0.5 flex items-center gap-x-2 overflow-hidden whitespace-nowrap text-[11px] leading-4 text-[var(--text-muted)] [&>*]:shrink-0">

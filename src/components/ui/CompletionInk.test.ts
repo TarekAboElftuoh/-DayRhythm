@@ -46,7 +46,8 @@ describe('P8 completion ink stroke', () => {
       expect(src).not.toContain('key={String(');
     }
 
-    expect(habitSrc).not.toContain('multilineCapable');
+    // Both rows wrap: a cut name cannot be read on touch.
+    expect(habitSrc).toContain('multilineCapable');
     expect(taskSrc).toContain('multilineCapable');
   });
 });

@@ -19,7 +19,7 @@ export interface TimelineFilterBarProps {
   onOpenCascade?: () => void;
 }
 
-const toolbarButton = 'dr-press dr-press--chip glass-pill inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap dr-phone-meta text-xs cursor-pointer sm:w-auto sm:px-3 sm:py-1';
+const toolbarButton = 'dr-press glass-pill inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 dr-phone-meta text-xs cursor-pointer sm:gap-2 sm:px-3 sm:py-1';
 
 export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
   listOnly, embedded, viewMode, language, onViewModeChange,
@@ -36,7 +36,7 @@ export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
         className={`${toolbarButton} font-semibold text-[var(--dr-aqua)]`}
       >
         <FastForward strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden sm:inline">إزاحة</span>
+        <span>إزاحة</span>
       </button>
     )}
     <button
@@ -48,6 +48,7 @@ export const TimelineFilterBar: React.FC<TimelineFilterBarProps> = ({
     >
       <Layers strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
       <span className="hidden sm:inline">{language === 'ar' ? 'مواعيد النظام' : 'System items'}</span>
+      <span className="sm:hidden">{language === 'ar' ? 'النظام' : 'System'}</span>
     </button>
   </div>
 );
