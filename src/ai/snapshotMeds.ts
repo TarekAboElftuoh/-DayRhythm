@@ -1,3 +1,4 @@
+import { doseAxisMin } from '../engines/rhythm/lateDose';
 import { buildMedDayContext, type MedDayContext } from '../engines/rhythm/medDayContext';
 import { resolveMedicationDosesForDay } from '../engines/rhythm/medicationSchedule';
 import type { SnapshotContext } from './liveSnapshot';
@@ -35,7 +36,7 @@ export function pendingMedDoses(c: SnapshotContext, weekday: number, nowMin: num
       const local = dayCtx ? localMeds.find((x) => x.id === m.id) : undefined;
       if (dayCtx && local) {
         const doses = resolveMedicationDosesForDay(local, dayCtx).doses.filter((d) => !taken.has(d.originalTime24));
-        return { id: m.id, name: m.name, due: doses.map((d) => d.effectiveTime24), late: doses.some((d) => d.effectiveMin < nowMin) };
+        return { id: m.id, name: m.name, due: doses.map((d) => d.effectiveTime24), late: doses.some((d) => doseAxisMin(d) < nowMin) };
       }
       const times = m.times24?.length ? m.times24 : m.time24 ? [m.time24] : [];
       const pending = times.filter((t) => !taken.has(t));

@@ -12,6 +12,8 @@ import { resolvePrayerAnchorMinutes } from './prayerAnchorResolver';
 export interface MedAnchorContext {
   prayers: ReadonlyArray<Pick<PrayerTimeItem, 'id' | 'adhanMinutes' | 'isObligatory'>>;
   plan: Pick<DailyRhythmPlan, 'dayStartMin' | 'bedtimeMin' | 'weekday'>;
+  /** Last night's bedtime in minutes from yesterday's midnight. Lazy: only a "before sleep" dose needs it. */
+  lastNightBedAbs?: () => number | undefined;
   profile?: PrayerWindowProfile & Partial<{ adhanLeadMinutes: number }>;
 }
 
@@ -19,8 +21,6 @@ type Edge = MedDoseAnchor['edge'];
 
 const DAY_MIN = 1440;
 const STEP = 5;
-/** 23:55, the last dose minute of a day. */
-const LAST_DOSE_MIN = DAY_MIN - STEP;
 const BOTH: readonly Edge[] = ['before', 'after'];
 const lastGridBefore = (min: number) => (Math.ceil(min / STEP) - 1) * STEP;
 const firstSafeOffset = (buffer: number) => (Math.floor(buffer / STEP) + 1) * STEP;
@@ -44,12 +44,7 @@ export function resolveMedAnchorMinutes(anchor: MedDoseAnchor, ctx: MedAnchorCon
   if (!allowedMedAnchorEdges(ref).includes(edge) || !Number.isFinite(offsetMin)) return null;
   const { plan } = ctx;
   if (ref === 'wake') return toGrid(plan.dayStartMin + offsetMin);
-  if (ref === 'sleep') {
-    // A bedtime after midnight belongs to this evening. Left on the clock it would ring at the start of the day, minutes
-    // after last night's 23:55 dose, on every night the bedtime crosses midnight.
-    const bed = plan.bedtimeMin < DAY_MIN / 2 ? plan.bedtimeMin + DAY_MIN : plan.bedtimeMin;
-    return Math.min(LAST_DOSE_MIN, Math.round((bed - offsetMin) / STEP) * STEP);
-  }
+  if (ref === 'sleep') return toGrid(plan.bedtimeMin - offsetMin);
   return resolvePrayerAnchorMinutes(
     { ref, edge, offsetMin },
     { prayers: ctx.prayers, profile: ctx.profile, weekday: plan.weekday },
@@ -107,6 +102,18 @@ export function resolveScheduledMedAnchorMinutes(anchor: MedDoseAnchor, ctx: Med
   const minute = resolveMedAnchorMinutes(anchor, ctx);
   if (minute === null || (anchor.ref !== 'wake' && anchor.ref !== 'sleep')) return minute;
   return resolveMedPrayerCollision(minute, ctx)?.resolvedMin ?? minute;
+}
+
+/** Which night a "before sleep" dose falls in, for bedtimes after midnight (see lateDose.ts). */
+export function sleepDoseNight(anchor: MedDoseAnchor, ctx: MedAnchorContext): { nextDay?: true; lastNightMin?: number } {
+  if (anchor.ref !== 'sleep') return {};
+  const { bedtimeMin } = ctx.plan;
+  const lastBed = ctx.lastNightBedAbs?.();
+  const crosses = (bedAbs: number) => Math.round((bedAbs - anchor.offsetMin) / STEP) * STEP >= DAY_MIN;
+  const tonight = bedtimeMin < DAY_MIN / 2 ? bedtimeMin + DAY_MIN : bedtimeMin;
+  const lastNightMin = lastBed !== undefined && crosses(lastBed)
+    ? resolveScheduledMedAnchorMinutes(anchor, { ...ctx, plan: { ...ctx.plan, bedtimeMin: lastBed - DAY_MIN } }) : null;
+  return { ...(crosses(tonight) ? { nextDay: true } : {}), ...(lastNightMin !== null ? { lastNightMin } : {}) };
 }
 
 /** Encode the adjacent edge using offsets that survive dose anchor storage. */

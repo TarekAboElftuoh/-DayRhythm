@@ -1,5 +1,7 @@
 import { computeMedicationDaysLeft, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
-import { doseTimingNoteAr, wasDoseDeferredByFasting } from '../../engines/rhythm/medicationSchedule';
+import { rememberEvening } from '../../engines/rhythm/eveningBedtime';
+import { doseAxisMin } from '../../engines/rhythm/lateDose';
+import { doseTimingNoteAr, wasDoseDeferredByFasting, type ResolvedMedicationDose } from '../../engines/rhythm/medicationSchedule';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn, medDoseKeys } from '../../engines/rhythm/medDayContext';
 import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from '../../engines/rhythm/medicationSafety';
 import { zonedMinuteToEpochMs } from '../../engines/rhythm/zonedAlarmTime';
@@ -46,19 +48,20 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
   const dayCtx = buildMedDayContext({
     dateIso: ctx.todayIso, prayers: p.prayers, plan: p.dailyRhythmPlan, profile: p.lifeProfile,
   });
+  rememberEvening(ctx.todayIso, p.dailyRhythmPlan);
   const fastingBrokenToday = Boolean(p.dailyRhythmPlan.autoFastToday && !p.dailyRhythmPlan.isFastingToday);
   const nowMs = Date.now();
 
   p.medications.forEach((med) => {
-    if (!isMedActiveOn(med, ctx.todayIso, p.travelState)) return;
+    const activeToday = isMedActiveOn(med, ctx.todayIso, p.travelState);
     const isMulti = medDoseKeys(med).length > 1;
 
-    resolveMedicationDosesForDay(med, dayCtx).doses.forEach((dose) => {
-      if (isDoseTakenOn(med, ctx.todayIso, dose.originalTime24)) return;
+    const ringDose = (dose: ResolvedMedicationDose, dayIso: string, ringMin: number) => {
+      if (isDoseTakenOn(med, dayIso, dose.originalTime24)) return;
 
-      const occurrenceKey = medOccurrenceKey(med.id, dose, ctx.todayIso);
-      const scheduledAtMs = zonedMinuteToEpochMs(ctx.todayIso, dose.effectiveMin, p.activeTimeZone);
-      const followUpMin = dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES;
+      const occurrenceKey = medOccurrenceKey(med.id, dose, dayIso);
+      const scheduledAtMs = zonedMinuteToEpochMs(ctx.todayIso, ringMin, p.activeTimeZone);
+      const followUpMin = ringMin + MEDICATION_FOLLOW_UP_MINUTES;
       const inSanctuaryFollowUp = () =>
         isMinuteInSanctuary({
           minOfDay: followUpMin,
@@ -71,19 +74,19 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
         med,
         occurrenceKey,
         scheduledAtMs,
-        dateIso: ctx.todayIso,
+        dateIso: dayIso,
         doseKey: dose.originalTime24,
         isSanctuaryAt: inSanctuaryFollowUp,
       });
       const safety = buildNativeMedicationSafetyFields({ med, scheduledAtMs, doseFollowUp });
-      const key = `${ctx.todayIso}:med:${med.id}:${dose.effectiveTime24}:${dose.originalTime24}`;
+      const key = `${dayIso}:med:${med.id}:${dose.effectiveTime24}:${dose.originalTime24}`;
       const catchUpDue =
         fastingBrokenToday &&
         scheduledAtMs <= nowMs &&
-        wasDoseDeferredByFasting(med, dose.effectiveMin, dayCtx.fajrMin, dayCtx.maghribMin) &&
+        wasDoseDeferredByFasting(med, ringMin, dayCtx.fajrMin, dayCtx.maghribMin) &&
         !hasFiredInSession(occurrenceKey) &&
         !isOccurrenceDismissed(occurrenceKey);
-      if (!p.firedReminderKeysRef.current.has(key) && (ctx.canFireScheduled(occurrenceKey, dose.effectiveMin, 4) || catchUpDue)) {
+      if (!p.firedReminderKeysRef.current.has(key) && (ctx.canFireScheduled(occurrenceKey, ringMin, 4) || catchUpDue)) {
         const fired = p.triggerTaskAlert('💊', 'medication', {
           privacyEmoji: '💊',
           displayTitle: `موعد الجرعة: ${med.name}`,
@@ -93,7 +96,7 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
           medicationDoseTime24: isMulti ? dose.originalTime24 : undefined,
           occurrenceKey,
           ...safety,
-          ...(dayCtx.isAsleepAt(dose.effectiveMin) ? { bypassSanctuary: true, soundRule: 'vibrate' as const } : {}),
+          ...(dayCtx.isAsleepAt(ringMin) ? { bypassSanctuary: true, soundRule: 'vibrate' as const } : {}),
         });
         if (fired !== false) p.firedReminderKeysRef.current.add(key);
         return;
@@ -101,7 +104,7 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
 
       // Single 30-min follow-up for an unlogged dose (suppressed during prayer/sleep sanctuary — D2).
       if (doseFollowUp && followUpMin < 1440 && !inSanctuaryFollowUp()) {
-        const followKey = `${ctx.todayIso}:med_followup:${med.id}:${dose.originalTime24}`;
+        const followKey = `${dayIso}:med_followup:${med.id}:${dose.originalTime24}`;
         if (!p.firedReminderKeysRef.current.has(followKey) && ctx.canFireScheduled(doseFollowUp.occurrenceKey, followUpMin, 4)) {
           const followSafety = buildNativeMedicationSafetyFields({ med, scheduledAtMs: doseFollowUp.dueAtMs, doseFollowUp: null });
           const fired = p.triggerTaskAlert('💊', 'medication', {
@@ -116,13 +119,22 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
           if (fired !== false) p.firedReminderKeysRef.current.add(followKey);
         }
       }
-    });
+    };
+    if (activeToday) for (const dose of resolveMedicationDosesForDay(med, dayCtx).doses) ringDose(dose, ctx.todayIso, doseAxisMin(dose));
 
     // Midnight-crossing follow-ups for yesterday's 23:30-23:59 unlogged doses.
     const yesterdayIso = addDaysIso(ctx.todayIso, -1);
     if (isMedActiveOn(med, yesterdayIso, p.travelState)) {
+      // Before a bedtime after midnight: last night's dose itself rings on this date.
+      const late = resolveMedicationDosesForDay(med, { ...dayCtx, dateIso: yesterdayIso }).doses;
+      const lateKeys = new Set<string>();
+      for (const dose of late) if (dose.lastNightMin !== undefined) {
+        lateKeys.add(dose.originalTime24);
+        ringDose(dose, yesterdayIso, dose.lastNightMin);
+      }
       const yCtx = buildMedDayContext({ dateIso: yesterdayIso, prayers: p.prayers, plan: p.dailyRhythmPlan, profile: p.lifeProfile });
       resolveMedicationDosesForDay(med, yCtx).doses.forEach((dose) => {
+        if (dose.nextDay || lateKeys.has(dose.originalTime24)) return;
         const followUpAxis = dose.effectiveMin + MEDICATION_FOLLOW_UP_MINUTES;
         if (followUpAxis < 1440 || isDoseTakenOn(med, yesterdayIso, dose.originalTime24)) return;
         const wrappedMin = followUpAxis - 1440;

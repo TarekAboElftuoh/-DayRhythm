@@ -4,6 +4,7 @@ import { FRIDAY_WEEKDAY, resolvePrayerWindow, weekdayOfIso } from '../prayer/pra
 import { addDaysIso, isTravelActiveOn } from '../schedule/travelPause';
 import { wrap1440 } from './constants';
 import { resolveMedicationDosesForDay, type ResolveMedicationDosesOptions } from './medicationSchedule';
+import { lastNightBedAbs } from './eveningBedtime';
 import { isFastingDay } from './seasonalSleep';
 
 /** Dose key of a medication that has no clock time. */
@@ -54,6 +55,7 @@ export function buildMedDayContext(p: {
     anchorCtx: {
       prayers: p.prayers,
       plan: { dayStartMin: rise, bedtimeMin: bed, weekday: weekday ?? p.plan.weekday },
+      lastNightBedAbs: () => lastNightBedAbs(p.dateIso, p.plan, p.profile),
       profile: p.profile,
     },
     isAsleepAt: (min) => hasSleep && wrap1440(min - bed) < sleepLen,

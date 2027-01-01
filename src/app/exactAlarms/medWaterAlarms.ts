@@ -1,5 +1,6 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { buildMedicationAlarmEntries } from '../../engines/lifeRhythmEngine';
+import { rememberEvening } from '../../engines/rhythm/eveningBedtime';
 import { buildMedDayContext } from '../../engines/rhythm/medDayContext';
 import { buildOccurrenceKey, hasFiredInSession, isOccurrenceDismissed } from '../alarmOccurrenceGuard';
 import { wakeHydrationAlertCopy } from '../wakeHydrationAlertCopy';
@@ -39,10 +40,11 @@ export function buildWaterAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
 }
 
 /** Builds medication dose alarms adjusted for fasting and travel deferrals. */
-export function buildMedAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx): ExactAlarmEntry[] {
+export function buildMedAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx, carryLastNight = false): ExactAlarmEntry[] {
   const dayCtx = buildMedDayContext({
     dateIso: input.todayCairoIso, prayers: input.prayers, plan: input.dailyRhythmPlan, profile: input.lifeProfile,
   });
+  if (carryLastNight) rememberEvening(input.todayCairoIso, input.dailyRhythmPlan);
   const fastingBrokenToday = Boolean(input.dailyRhythmPlan.autoFastToday && !input.dailyRhythmPlan.isFastingToday);
   return buildMedicationAlarmEntries({
     ...dayCtx,
@@ -52,6 +54,7 @@ export function buildMedAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx)
     snoozeMinutes: ctx.snoozeMinutes,
     travelState: input.travelState,
     fastingBrokenToday,
+    carryLastNight,
     isOccurrenceSuppressed: (key) => hasFiredInSession(key) || isOccurrenceDismissed(key),
     msForMinuteToday: ctx.msForMinuteToday,
     isSilencedAt: (min, triggerAtMs) => input.sanctuaryOverrideUntilMs <= triggerAtMs && dayCtx.isAsleepAt(min),

@@ -1,7 +1,8 @@
 import { hasPrayerMutation } from '../../ai/actions/day';
 import { getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
-import { DOSE_LOG_DAYS, isMedActiveOn, medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
+import { doseAxisMin, doseDateAt } from '../../engines/rhythm/lateDose';
+import { DOSE_LOG_DAYS, isDoseTakenOn, isMedActiveOn, medDoseKeys, skippedDoseKeys, type MedDayContext } from '../../engines/rhythm/medDayContext';
 import { computeEarliestSafeDoseAtMs, isDoseBeforeEarliestSafe } from '../../engines/rhythm/medicationSafety';
 import { addDaysIso } from '../../engines/schedule/travelPause';
 import type { MedicationItem } from '../../types/dayrhythm';
@@ -11,8 +12,25 @@ import { applyDose, applyRefill, pickDoseKey } from './doseMath';
 /** When each dose is really due that day, after anchors and fasting. Undefined without a day context. */
 export function dueMinuteOf(med: MedicationItem, ctx?: MedDayContext): ((key: string) => number) | undefined {
   if (!ctx) return undefined;
-  const due = new Map(resolveMedicationDosesForDay(med, ctx).doses.map((d) => [d.originalTime24, d.effectiveMin]));
+  const due = new Map(resolveMedicationDosesForDay(med, ctx).doses.map((d) => [d.originalTime24, doseAxisMin(d)]));
   return (key) => due.get(key) ?? 0;
+}
+
+/**
+ * Last night's "before sleep" dose, tapped after midnight: the named dose, or without a name the one still open.
+ * Undefined when the tap means today.
+ */
+export function lastNightDose(
+  med: MedicationItem, todayIso: string, nowMin: number, ctx?: MedDayContext, doseKey?: string,
+): { dateIso: string; doseKey: string } | undefined {
+  if (!ctx) return undefined;
+  for (const dose of resolveMedicationDosesForDay(med, { ...ctx, dateIso: undefined }).doses) {
+    const key = dose.originalTime24;
+    const dateIso = doseDateAt(med, dose, todayIso, nowMin);
+    if (dateIso === todayIso || (doseKey !== undefined && doseKey !== key)) continue;
+    if (doseKey === undefined && (isDoseTakenOn(med, dateIso, key) || med.skippedDoseLog?.[dateIso]?.includes(key))) continue;
+    return { dateIso, doseKey: key };
+  }
 }
 
 export function changeDose(target: MedicationItem, input: Parameters<typeof applyDose>[1]) {
@@ -32,7 +50,11 @@ export function planDoseProposal(
     if (!Number.isSafeInteger(packs) || packs < 1 || !target.packSize || target.packSize < 1) return unchanged;
     return { updated: applyRefill(target, packs * target.packSize, 'add'), alerts };
   }
-  const dateIso = act.dateIso === undefined ? todayIso : act.dateIso;
+  const nowMin = getNowMinutesInTimeZone(zone, at);
+  const only = act.operation === 'mark_taken' && Array.isArray(act.times24) ? act.times24 : act.time24 !== undefined ? [act.time24] : [];
+  const night = act.dateIso === undefined && only.length < 2
+    ? lastNightDose(target, todayIso, nowMin, context?.(todayIso), only[0] ?? (medDoseKeys(target).length === 1 ? medDoseKeys(target)[0] : undefined)) : undefined;
+  const dateIso = night?.dateIso ?? (act.dateIso === undefined ? todayIso : act.dateIso);
   if (typeof dateIso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateIso)
     || !Number.isFinite(Date.parse(dateIso)) || new Date(dateIso).toISOString().slice(0, 10) !== dateIso
     || dateIso > todayIso || dateIso < addDaysIso(todayIso, 1 - DOSE_LOG_DAYS)) return unchanged;
@@ -42,11 +64,11 @@ export function planDoseProposal(
   const keys = medDoseKeys(target);
   const ctx = context?.(dateIso);
   const skippedKeys = skippedDoseKeys(target, ctx);
-  const past = dateIso !== todayIso;
+  const past = dateIso !== todayIso && !night;
   if (act.operation === 'mark_taken' && act.times24 !== undefined && !Array.isArray(act.times24)) return unchanged;
   const named = act.operation === 'mark_taken' && act.times24?.length ? act.times24 : act.time24 !== undefined ? [act.time24] : [];
-  const due = keys.length === 1 ? keys[0] : action === 'take' && !past
-    ? pickDoseKey(target, todayIso, getNowMinutesInTimeZone(zone, at), skippedKeys, dueMinuteOf(target, ctx)) : undefined;
+  const due = night ? night.doseKey : keys.length === 1 ? keys[0] : action === 'take' && !past
+    ? pickDoseKey(target, todayIso, nowMin, skippedKeys, dueMinuteOf(target, ctx)) : undefined;
   const selected = named.length ? named : due ? [due] : [];
   if (!Array.isArray(selected) || selected.some(k => !keys.includes(k))) return unchanged;
   let updated = target;

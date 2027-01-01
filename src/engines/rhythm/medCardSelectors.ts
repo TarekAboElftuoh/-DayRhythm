@@ -3,6 +3,7 @@ import { formatMinutes12h, formatTime24To12h } from '../prayer/formatting';
 import { weekdayOfIso } from '../prayer/prayerWindows';
 import { addDaysIso } from '../schedule/travelPause';
 import { isDoseInDueWindow } from './doseDueWindow';
+import { doseAxisMin, doseDateAt } from './lateDose';
 import { ARABIC_WEEKDAYS } from './constants';
 import { isDoseTakenOn, isMedActiveOn, medDoseKeys, NO_TIME_DOSE_KEY } from './medDayContext';
 import {
@@ -16,6 +17,8 @@ export interface NextMedicationDose {
   id: string;
   name: string;
   doseTime24?: string;
+  /** Set when the dose belongs to last night, not today. */
+  dateIso?: string;
   timeLabel?: string;
   isFastingMoved: boolean;
 }
@@ -39,14 +42,18 @@ export function selectNextDoses(
     }
     const resolved = resolveMedicationDosesForDay(med, medDay);
     for (const dose of resolved.doses) {
-      if (!isDoseInDueWindow(dose.effectiveMin, nowTickMin) || isDoseTakenOn(med, medDay.dateIso, dose.originalTime24)) continue;
+      const dateIso = doseDateAt(med, dose, medDay.dateIso, nowTickMin, travelState);
+      const ringMin = dateIso === medDay.dateIso ? doseAxisMin(dose) : dose.lastNightMin;
+      if (ringMin === undefined || !isDoseInDueWindow(ringMin, nowTickMin)) continue;
+      if (isDoseTakenOn(med, dateIso, dose.originalTime24) || med.skippedDoseLog?.[dateIso]?.includes(dose.originalTime24)) continue;
       candidates.push({
-        sortMin: dose.effectiveMin,
+        sortMin: ringMin,
         dose: {
           id: med.id,
           name: med.name,
           doseTime24: dose.originalTime24,
-          timeLabel: formatMinutes12h(dose.effectiveMin, 'ar'),
+          ...(dateIso !== medDay.dateIso ? { dateIso } : {}),
+          timeLabel: formatMinutes12h(ringMin % 1440, 'ar'),
           isFastingMoved: dose.wasShifted,
         },
       });

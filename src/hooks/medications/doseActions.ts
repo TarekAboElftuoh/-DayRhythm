@@ -10,7 +10,7 @@ import { addDismissedKeys } from '../../app/alarmOccurrenceGuard';
 import { cancelNativeSnooze } from '../../app/nativeSnooze';
 import type { MedicationItem } from '../../types/dayrhythm';
 import { applyDose, confirmDateFor, isDayComplete, lastTakenDoseKey, pickDoseKey, toggleDay } from './doseMath';
-import { changeDose, dueMinuteOf } from './planDose';
+import { changeDose, dueMinuteOf, lastNightDose } from './planDose';
 
 /** A second tap on the same control within this time is the same tap. */
 const DOUBLE_TAP_MS = 400;
@@ -100,14 +100,15 @@ export function useMedicationDoseActions(params: {
       }
 
       const ownDate = options?.dateIso && options.dateIso <= todayIso ? options.dateIso : undefined;
-      const dateIso = ownDate ?? (ensureTaken || skip ? confirmDateFor(target, namedKey, atIso, nowMin) : todayIso);
+      const night = ownDate || atIso !== todayIso ? undefined : lastNightDose(target, todayIso, nowMin, getMedDayContext?.(todayIso), namedKey);
+      const dateIso = ownDate ?? night?.dateIso ?? (ensureTaken || skip ? confirmDateFor(target, namedKey, atIso, nowMin) : todayIso);
       // A real alarm can bypass a fasting skip. A manual skip stays in effect until undone.
       const skippedKeys = ensureTaken ? [] : skippedDoseKeys(target, getMedDayContext?.(dateIso));
       const tapKey = `${id}|${dateIso}|${doseTime24 ?? ''}`;
       if (!skip && (!ensureTaken || !namedKey) && isDoubleTap(tapKey)) return;
 
       const dueMin = dateIso < atIso ? 1439 : nowMin;
-      const openKey = namedKey ?? pickDoseKey(target, dateIso, dueMin, skippedKeys, dueMinuteOf(target, getMedDayContext?.(dateIso)));
+      const openKey = namedKey ?? night?.doseKey ?? pickDoseKey(target, dateIso, dueMin, skippedKeys, dueMinuteOf(target, getMedDayContext?.(dateIso)));
       const doseKey = openKey ?? lastTakenDoseKey(target, dateIso) ?? target.skippedDoseLog?.[dateIso]?.find((k) => keys.includes(k));
       const isTaken = Boolean(doseKey) && isDoseTakenOn(target, dateIso, doseKey);
       const isSkipped = Boolean(doseKey && target.skippedDoseLog?.[dateIso]?.includes(doseKey));

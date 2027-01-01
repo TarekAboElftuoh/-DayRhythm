@@ -1,3 +1,4 @@
+import { medDateFromAlert } from '../engines/rhythm/medDayContext';
 import type { TimedDayTask } from '../engines/rhythm/dayTaskTimeline';
 import { useEffect, useRef } from 'react';
 import type {
@@ -142,12 +143,12 @@ export function useWidgetBridgeEffect(p: UseWidgetBridgeEffectParams): void {
         ? (opts) => (cur.hydrationLoaded === false ? false : cur.handleLogWaterCup?.(opts) === true)
         : undefined,
       confirmMedication: cur.handleToggleMedication
-        ? ({ medicationId, doseTime24, undo, tappedAtMs }) => {
+        ? ({ medicationId, doseTime24, occurrenceKey, undo, tappedAtMs }) => {
             const targetId = medicationId || cur.nextMedicationQuick?.id;
             if (!targetId) return false;
             cur.handleToggleMedication?.(targetId, doseTime24 || cur.nextMedicationQuick?.doseTime24, {
               ensureTaken: !undo,
-              dateIso: cur.todayIso,
+              dateIso: medDateFromAlert({ occurrenceKey }) ?? cur.todayIso,
               atMs: tappedAtMs,
             });
             return true;

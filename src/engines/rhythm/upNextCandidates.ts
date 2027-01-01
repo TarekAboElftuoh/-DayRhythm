@@ -1,3 +1,4 @@
+import { doseAxisMin, doseDateAt } from './lateDose';
 import { isAcknowledged } from '../../utils/acknowledgedBlocks';
 import type {
   DailyRhythmPlan,
@@ -169,10 +170,12 @@ export function collectUpNextItems(input: UpNextInput): UpNextItem[] {
   for (const med of medications) {
     if (!isMedActiveOn(med, today, travelState)) continue;
     for (const dose of resolveMedicationDosesForDay(med, medDay).doses) {
-      if (!isDoseInDueWindow(dose.effectiveMin, nowMin) || isDoseTakenOn(med, today, dose.originalTime24)) continue;
-      const key = medOccurrenceKey(med.id, dose, today);
+      const doseDay = doseDateAt(med, dose, today, nowMin, travelState);
+      const ringMin = doseDay === today ? doseAxisMin(dose) : dose.lastNightMin;
+      if (ringMin === undefined || !isDoseInDueWindow(ringMin, nowMin) || isDoseTakenOn(med, doseDay, dose.originalTime24)) continue;
+      const key = medOccurrenceKey(med.id, dose, doseDay);
       if (isDismissed?.(key) || isDismissed?.(followUpOccurrenceKey(key))) continue;
-      items.push(point('dose', `dose_${med.id}_${dose.originalTime24}`, '💊', med.name, dose.effectiveMin, today));
+      items.push(point('dose', `dose_${med.id}_${dose.originalTime24}`, '💊', med.name, ringMin, today));
     }
   }
 

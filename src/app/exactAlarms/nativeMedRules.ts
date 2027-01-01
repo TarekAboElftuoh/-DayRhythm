@@ -45,7 +45,8 @@ function dosesOn(input: BuildExactAlarmsInput, day: TomorrowAlarmDay, med: Medic
     todayIso: day.iso,
     nowMs: -60_000,
     snoozeMinutes: 5,
-    msForMinuteToday: (min) => min * 60_000,
+    // A rule names one civil date, so a dose due after midnight is planned at 23:55 of its evening until the app opens.
+    msForMinuteToday: (min) => Math.min(min, 1435) * 60_000,
     isSilencedAt: (min) => ctx.isAsleepAt(min),
   }).map((alarm) => {
     const keyDate = alarm.occurrenceKey.lastIndexOf(`_${day.iso}_`) + 1;

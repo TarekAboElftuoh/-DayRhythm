@@ -43,13 +43,16 @@ function anchored(anchor: MedDoseAnchor): MedicationItem {
 }
 
 describe('resolveMedicationDosesForDay', () => {
+  it('follows a 00:10 bedtime past midnight, on the next date of the same evening', () => {
+    const { doses } = resolveMedicationDosesForDay(anchored({ ref: 'sleep', edge: 'before', offsetMin: 10 }), dayContext());
+    expect(doses).toMatchObject([{ effectiveMin: 0, effectiveTime24: '00:00', nextDay: true }]);
+  });
+
   it.each<{ anchor: MedDoseAnchor; minute: number; time24: string }>([
     { anchor: { ref: 'dhuhr', edge: 'before', offsetMin: 5 }, minute: 715, time24: '11:55' },
     { anchor: { ref: 'dhuhr', edge: 'after', offsetMin: 10 }, minute: 760, time24: '12:40' },
     { anchor: { ref: 'wake', edge: 'after', offsetMin: 10 }, minute: 370, time24: '06:10' },
     { anchor: { ref: 'sleep', edge: 'before', offsetMin: 15 }, minute: 1435, time24: '23:55' },
-    // Bedtime 00:10: the dose stays on its own evening instead of the start of the same date.
-    { anchor: { ref: 'sleep', edge: 'before', offsetMin: 10 }, minute: 1435, time24: '23:55' },
   ])('resolves $anchor.ref $anchor.edge to $time24 with the saved key', ({ anchor, minute, time24 }) => {
     const { doses } = resolveMedicationDosesForDay(anchored(anchor), dayContext());
     expect(doses).toEqual([{

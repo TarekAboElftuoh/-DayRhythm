@@ -58,10 +58,10 @@ export async function persistQuickAction(
     const status = applyUnifiedQuickActionWithStatus(item, {
       upsertTask: p.onUpsertDayTask, todayIso,
       logWaterCup: (opts) => p.handleLogWaterCup(opts),
-      confirmMedication: ({ medicationId, doseTime24, undo, tappedAtMs }) => {
+      confirmMedication: ({ medicationId, doseTime24, occurrenceKey, undo, tappedAtMs }) => {
         const targetId = medicationId || p.nextMedicationQuick?.id;
         if (!targetId) return false;
-        p.handleToggleMedication(targetId, doseTime24 || p.nextMedicationQuick?.doseTime24, { ensureTaken: !undo, dateIso: todayIso, atMs: tappedAtMs });
+        p.handleToggleMedication(targetId, doseTime24 || p.nextMedicationQuick?.doseTime24, { ensureTaken: !undo, dateIso: medDateFromAlert({ occurrenceKey }) ?? todayIso, atMs: tappedAtMs });
         return true;
       },
       requireEarlyDoseConfirm: (detail) => routeEarlyDoseConfirmation(detail, p.showToast, p.activeTimeZone),

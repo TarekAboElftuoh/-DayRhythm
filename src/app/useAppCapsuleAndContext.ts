@@ -105,7 +105,7 @@ export function useAppCapsuleAndContext(p: UseAppCapsuleAndContextParams) {
   const nextMedicationQuick = useMinuteDerived(useCallback((nowMin: number) => {
     const medDay = buildMedDayContext({ dateIso: todayCairoIso, prayers, plan: dailyRhythmPlan, profile: lifeProfile });
     const next = selectNextDoses(medications, medDay, nowMin, travelState)[0];
-    return next ? { id: next.id, name: next.name, doseTime24: next.doseTime24, timeLabel: next.timeLabel } : null;
+    return next ? { id: next.id, name: next.name, doseTime24: next.doseTime24, dateIso: next.dateIso, timeLabel: next.timeLabel } : null;
   }, [dailyRhythmPlan, lifeProfile, medications, prayers, todayCairoIso, travelState]));
 
   const hasDailyWirdHabit = useMemo(() => {

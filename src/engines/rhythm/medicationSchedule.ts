@@ -12,7 +12,7 @@ import {
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
 import { closeDosePairs, DOSE_SPACING_NOTE_AR, hasConsecutiveDays } from './doseSpacing';
-import { resolveScheduledMedAnchorMinutes, type MedAnchorContext } from './medAnchorEdge';
+import { resolveScheduledMedAnchorMinutes, sleepDoseNight, type MedAnchorContext } from './medAnchorEdge';
 
 export function computeMedicationDaysLeft(
   remainingDoses: number,
@@ -43,6 +43,10 @@ export interface ResolvedMedicationDose {
   effectiveMin: number;
   wasShifted: boolean;
   shiftTarget: 'before-fajr' | 'after-maghrib' | null;
+  /** Before a bedtime after midnight: rings on the next civil date, logged on this one. */
+  nextDay?: true;
+  /** Last night's own ring of this dose, when it falls on this date after midnight. */
+  lastNightMin?: number;
   /** Another dose of this medication lands on the same minute. */
   collides: boolean;
   /** Fasting or an anchor put it closer to another dose than the user's own interval. */
@@ -105,7 +109,8 @@ export function resolveMedicationDosesForDay(
     const anchor = med.doseAnchors?.[doseKey];
     const anchorMin = anchor && options.anchorCtx ? resolveScheduledMedAnchorMinutes(anchor, options.anchorCtx) : null;
     const scheduledMin = anchorMin ?? (Number(m[1]) * 60 + Number(m[2]));
-    const inFastingWindow =
+    const night = anchor && options.anchorCtx ? sleepDoseNight(anchor, options.anchorCtx) : {};
+    const inFastingWindow = !night.nextDay &&
       options.isFastingToday && scheduledMin >= options.fajrMin && scheduledMin < options.maghribMin;
 
     if (!inFastingWindow || policy === 'unchanged') {
@@ -115,6 +120,7 @@ export function resolveMedicationDosesForDay(
         effectiveMin: scheduledMin,
         wasShifted: false,
         shiftTarget: null,
+        ...night,
       });
       continue;
     }
@@ -151,12 +157,14 @@ export function resolveMedicationDosesForDay(
       effectiveMin: targetMin,
       wasShifted: true,
       shiftTarget,
+      ...night,
     });
   }
 
+  const axis = (d: Pick<ResolvedMedicationDose, 'effectiveMin' | 'nextDay'>) => d.effectiveMin + (d.nextDay ? 1440 : 0);
   const perMinute = new Map<number, number>();
-  for (const d of doses) perMinute.set(d.effectiveMin, (perMinute.get(d.effectiveMin) ?? 0) + 1);
-  const close = new Set(closeDosePairs(doses.map((d) => d.effectiveMin), med.minimumDoseIntervalMinutes, hasConsecutiveDays(med.daysOfWeek))
+  for (const d of doses) perMinute.set(axis(d), (perMinute.get(axis(d)) ?? 0) + 1);
+  const close = new Set(closeDosePairs(doses.map(axis), med.minimumDoseIntervalMinutes, hasConsecutiveDays(med.daysOfWeek))
     .map((pair) => pair.to));
   // Count collisions before removing manual skips so sibling alarm identities stay stable.
   const skipped = options.dateIso ? med.skippedDoseLog?.[options.dateIso] : undefined;
@@ -164,7 +172,7 @@ export function resolveMedicationDosesForDay(
   return {
     med,
     policy,
-    doses: pending.map((d) => ({ ...d, collides: (perMinute.get(d.effectiveMin) ?? 0) > 1, ...(close.has(d.effectiveMin) ? { tooClose: true as const } : {}) })),
+    doses: pending.map((d) => ({ ...d, collides: (perMinute.get(axis(d)) ?? 0) > 1, ...(close.has(d.effectiveMin) ? { tooClose: true as const } : {}) })),
     skippedCount: fastingSkippedCount + doses.length - pending.length,
     fastingSkippedCount,
   };

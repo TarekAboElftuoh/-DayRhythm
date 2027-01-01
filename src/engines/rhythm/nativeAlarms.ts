@@ -14,6 +14,7 @@ import { buildOccurrenceKey } from './occurrenceKey';
 import type { NativeMedicationSafetyFields } from '../../services/nativeBridgeTypes';
 import { MEDICATION_FOLLOW_UP_MINUTES } from '../../types/rhythm/waveOne';
 import { wrap1440 } from './constants';
+import { doseAxisMin } from './lateDose';
 import { addDaysIso } from '../schedule/travelPause';
 import { isDoseTakenOn, isMedActiveOn, medDoseKeys } from './medDayContext';
 import { buildNativeMedicationSafetyFields, isMinuteInSanctuary, planMedicationDoseFollowUp } from './medicationSafety';
@@ -55,25 +56,29 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
   /** True when today was an auto-fasting day switched to normal mid-day. */
   fastingBrokenToday?: boolean;
   /** Optional guard so a mid-day fast-break catch-up alarm fires at most once. */
+  /** Today's own build: also holds last night's dose that rings after midnight. Later days leave it to the day before. */
+  carryLastNight?: boolean;
   isOccurrenceSuppressed?: (occurrenceKey: string) => boolean;
   msForMinuteToday: (targetMin: number) => number;
   isSilencedAt: (minOfDay: number, triggerAtMs: number) => boolean;
 }): NativeMedicationAlarmEntry[] {
   const alarms: NativeMedicationAlarmEntry[] = [];
 
-  for (const med of params.medications) {
-    if (!isMedActiveOn(med, params.todayIso, params.travelState)) continue;
+  // `dayIso` owns the doses; `minuteOf` is when they ring, counted from today's midnight.
+  const addDay = (dayIso: string, minuteOf: (dose: ResolvedMedicationDose) => number | undefined) => { for (const med of params.medications) {
+    if (!isMedActiveOn(med, dayIso, params.travelState)) continue;
     const isMulti = medDoseKeys(med).length > 1;
 
-    for (const dose of resolveMedicationDosesForDay(med, { ...params, dateIso: params.todayIso }).doses) {
-      if (isDoseTakenOn(med, params.todayIso, dose.originalTime24)) continue;
-      const occurrenceKey = medOccurrenceKey(med.id, dose, params.todayIso);
-      const scheduledAtMs = params.msForMinuteToday(dose.effectiveMin);
+    for (const dose of resolveMedicationDosesForDay(med, { ...params, dateIso: dayIso }).doses) {
+      const ringMin = minuteOf(dose);
+      if (ringMin === undefined || isDoseTakenOn(med, dayIso, dose.originalTime24)) continue;
+      const occurrenceKey = medOccurrenceKey(med.id, dose, dayIso);
+      const scheduledAtMs = params.msForMinuteToday(ringMin);
       const needsCatchUp =
         scheduledAtMs <= params.nowMs + 1_000 &&
         !params.isFastingToday &&
         Boolean(params.fastingBrokenToday) &&
-        wasDoseDeferredByFasting(med, dose.effectiveMin, params.fajrMin, params.maghribMin) &&
+        wasDoseDeferredByFasting(med, ringMin, params.fajrMin, params.maghribMin) &&
         !(params.isOccurrenceSuppressed?.(occurrenceKey) ?? false);
       if (scheduledAtMs <= params.nowMs + 1_000 && !needsCatchUp) continue;
       const triggerAtMs = needsCatchUp ? params.nowMs + 5_000 : scheduledAtMs;
@@ -87,14 +92,14 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
         ? `anchor_${dose.originalTime24}`
         : `${dose.effectiveTime24}${dose.collides ? `_${dose.originalTime24}` : ''}`;
       // Counted from the real ring: a catch-up after a broken fast rings later than its dose time.
-      const followUpAxisMin = dose.effectiveMin + Math.round((triggerAtMs - scheduledAtMs) / 60_000) + MEDICATION_FOLLOW_UP_MINUTES;
+      const followUpAxisMin = ringMin + Math.round((triggerAtMs - scheduledAtMs) / 60_000) + MEDICATION_FOLLOW_UP_MINUTES;
       const followUpMin = wrap1440(followUpAxisMin);
       const followUpDateIso = followUpAxisMin >= 1440 ? addDaysIso(params.todayIso, 1) : params.todayIso;
       const doseFollowUp = planMedicationDoseFollowUp({
         med,
         occurrenceKey,
         scheduledAtMs: triggerAtMs,
-        dateIso: params.todayIso,
+        dateIso: dayIso,
         doseKey: dose.originalTime24,
         isSanctuaryAt: (dueAtMs) =>
           params.isSilencedAt(followUpAxisMin, dueAtMs) ||
@@ -107,20 +112,23 @@ export function buildMedicationAlarmEntries(params: ResolveMedicationDosesOption
       });
       const safety = buildNativeMedicationSafetyFields({ med, scheduledAtMs: triggerAtMs, doseFollowUp });
       alarms.push({
-        id: `med_${params.todayIso}_${med.id}_${alarmDoseId}`,
+        id: `med_${dayIso}_${med.id}_${alarmDoseId}`,
         occurrenceKey,
         kind: 'medication',
         title: `💊 موعد الجرعة: ${med.name}`,
-        body: `${med.doseNote ? `${med.doseNote} · ` : ''}${formatMinutes12h(dose.effectiveMin, 'ar')}${fastingSuffix}${collisionSuffix}${stockLine}`,
+        body: `${med.doseNote ? `${med.doseNote} · ` : ''}${formatMinutes12h(ringMin % 1440, 'ar')}${fastingSuffix}${collisionSuffix}${stockLine}`,
         triggerAtMs,
         snoozeMinutes: params.snoozeMinutes,
         medicationId: med.id,
         doseTime24: isMulti ? dose.originalTime24 : '',
         ...safety,
-        ...(params.isSilencedAt(dose.effectiveMin, triggerAtMs) ? { muted: true } : {}),
+        ...(params.isSilencedAt(ringMin, triggerAtMs) ? { muted: true } : {}),
       });
     }
-  }
+  } };
+  addDay(params.todayIso, doseAxisMin);
+  // After midnight, last night's late dose may still be ahead.
+  if (params.carryLastNight) addDay(addDaysIso(params.todayIso, -1), (dose) => dose.lastNightMin);
 
   return alarms;
 }

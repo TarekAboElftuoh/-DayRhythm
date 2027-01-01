@@ -36,7 +36,7 @@ export interface UseAndroidQuickActionsEffectParams {
   activeTimeZone: string;
   firebaseUser: User | null;
   authUser: User | null;
-  nextMedicationQuick: { id: string; name: string; doseTime24?: string; timeLabel?: string } | null;
+  nextMedicationQuick: { id: string; name: string; doseTime24?: string; dateIso?: string; timeLabel?: string } | null;
   clientIdRef: React.MutableRefObject<string>;
   persistentAlertRef: React.RefObject<(ActiveAlertRef & Pick<PersistentAlertItem, 'habitId' | 'isTest'>) | null>;
   handleLogWaterCup: (opts?: LogWaterCupOptions) => boolean | void;
@@ -136,7 +136,7 @@ export function useAndroidQuickActionsEffect(p: UseAndroidQuickActionsEffectPara
     flushAndroidPendingActions();
     const onWaterConfirmed = () => p.handleLogWaterCup();
     const onQuickMedConfirm = () => {
-      if (p.nextMedicationQuick) p.handleToggleMedication(p.nextMedicationQuick.id, p.nextMedicationQuick.doseTime24, { ensureTaken: true, dateIso: getDateIsoInTimeZone(p.activeTimeZone) });
+      if (p.nextMedicationQuick) p.handleToggleMedication(p.nextMedicationQuick.id, p.nextMedicationQuick.doseTime24, { ensureTaken: true, dateIso: p.nextMedicationQuick.dateIso ?? getDateIsoInTimeZone(p.activeTimeZone) });
       else p.showToast('✓ لا توجد جرعات علاج متبقية اليوم', 'success');
     };
     const onAlertSnoozed = (ev: Event) => {

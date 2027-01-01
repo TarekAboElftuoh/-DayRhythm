@@ -100,7 +100,7 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
   const alarms: ExactAlarmEntry[] = [
     ...buildPrayerAndSolarAlarms(input, ctx),
     ...buildWaterAlarms(input, ctx),
-    ...buildMedAlarms(input, ctx),
+    ...buildMedAlarms(input, ctx, true),
     ...calendarBatch.alarms,
     ...habitBatch.alarms,
     ...buildSunlightAlarms(input, ctx, sunlightDeferred),

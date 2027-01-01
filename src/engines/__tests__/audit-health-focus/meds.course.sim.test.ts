@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { applyDose, applyRefill, toggleDay } from '../../../hooks/medications/doseMath';
 import { doseEntriesOn, isDoseTakenOn, medDoseKeys } from '../../rhythm/medDayContext';
 import { computeEarliestSafeDoseAtMs } from '../../rhythm/medicationSafety';
-import { resolveScheduledMedAnchorMinutes } from '../../rhythm/medAnchorEdge';
+import { resolveScheduledMedAnchorMinutes, sleepDoseNight } from '../../rhythm/medAnchorEdge';
 import { computeMedicationDaysLeft } from '../../rhythm/medicationSchedule';
 import { addDaysIso } from '../../hydration/hydrationDays';
 import type { MedicationItem } from '../../../types/dayrhythm';
@@ -79,9 +79,13 @@ describe('medication course simulation', () => {
       let last = -Infinity;
       for (let d = 0; d < 365; d++) {
         const { plan, prayers, profile } = dayOf(addDaysIso('2026-01-01', d), patch);
-        const minute = resolveScheduledMedAnchorMinutes({ ref: 'sleep', edge: 'before', offsetMin: 15 }, { prayers, plan, profile })!;
-        const at = start + d * 1440 + minute;
-        expect(at - last, `${JSON.stringify(patch)} day ${d}`).toBeGreaterThan(20 * 60);
+        const anchor = { ref: 'sleep', edge: 'before', offsetMin: 15 } as const;
+        const minute = resolveScheduledMedAnchorMinutes(anchor, { prayers, plan, profile })!;
+        const at = start + d * 1440 + minute + (sleepDoseNight(anchor, { prayers, plan, profile }).nextDay ? 1440 : 0);
+        // It follows the real bedtime, before or after midnight.
+        const bed = start + d * 1440 + plan.bedtimeMin + (plan.bedtimeMin < 720 ? 1440 : 0);
+        expect(Math.abs(bed - 15 - at), `${JSON.stringify(patch)} day ${d}`).toBeLessThanOrEqual(25);
+        expect(at - last, `${JSON.stringify(patch)} day ${d}`).toBeGreaterThan(18 * 60);
         if (d) expect(at - last, `${JSON.stringify(patch)} day ${d}`).toBeLessThan(30 * 60);
         last = at;
       }

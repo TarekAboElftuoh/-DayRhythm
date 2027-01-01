@@ -6,7 +6,9 @@ import type {
   TravelState,
 } from '../types/dayrhythm';
 import type { WidgetNextDoseSummary } from '../types/rhythm/waveTwo';
-import { formatMinutes12h } from '../engines/prayerEngine';
+import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { lastNightBedAbs } from '../engines/rhythm/eveningBedtime';
+import { doseAxisMin, doseDateAt } from '../engines/rhythm/lateDose';
 import { FRIDAY_WEEKDAY, resolvePrayerWindow, weekdayOfIso } from '../engines/prayer/prayerWindows';
 import { prayerPreBuffer } from '../engines/prayer/prayerGuard';
 import { zonedMinuteToEpochMs } from '../engines/rhythm/zonedAlarmTime';
@@ -27,7 +29,7 @@ export interface DeriveWidgetNextDoseInput {
   medications: readonly MedicationItem[];
   prayers: readonly PrayerTimeItem[];
   dailyRhythmPlan: Pick<DailyRhythmPlan, 'bedtimeMin' | 'sunriseMin' | 'maghribMin'>
-    & Partial<Pick<DailyRhythmPlan, 'isFastingToday' | 'dayStartMin' | 'todaySuhoorStartMin'>>;
+    & Partial<Pick<DailyRhythmPlan, 'isFastingToday' | 'dayStartMin' | 'todaySuhoorStartMin' | 'previousBedtimeAbsMin'>>;
   lifeProfile?: LifeProfile;
   travelState?: TravelState;
   todayIso: string;
@@ -65,6 +67,7 @@ function buildDoseOptions(input: DeriveWidgetNextDoseInput): ResolveMedicationDo
         weekday,
       },
       profile: input.lifeProfile,
+      lastNightBedAbs: () => lastNightBedAbs(input.todayIso, input.dailyRhythmPlan, input.lifeProfile),
     },
   };
 }
@@ -86,6 +89,8 @@ function latestTakenAtMsOn(med: MedicationItem, dateIso: string, doseKey: string
 export function deriveWidgetNextDose(input: DeriveWidgetNextDoseInput): WidgetNextDoseSummary | null {
   if (!input.medications.length) return null;
   const doseOpts = buildDoseOptions(input);
+
+  const nowMin = getNowMinutesInTimeZone(input.timeZone);
 
   const untakenTimed: Array<{ sortMin: number; base: Omit<WidgetNextDoseSummary, 'remainingDoses' | 'taken' | 'canUndo'> }> = [];
   const untakenUntimed: Array<Omit<WidgetNextDoseSummary, 'remainingDoses' | 'taken' | 'canUndo'>> = [];
@@ -115,9 +120,11 @@ export function deriveWidgetNextDose(input: DeriveWidgetNextDoseInput): WidgetNe
 
     const resolved = resolveMedicationDosesForDay(med, doseOpts);
     for (const dose of resolved.doses) {
-      const taken = isDoseTakenOn(med, input.todayIso, dose.originalTime24);
-      const occurrenceKey = medOccurrenceKey(med.id, dose, input.todayIso);
-      const scheduledAtMs = zonedMinuteToEpochMs(input.todayIso, dose.effectiveMin, input.timeZone);
+      const doseDay = doseDateAt(med, dose, input.todayIso, nowMin, input.travelState);
+      const sortMin = doseDay === input.todayIso ? doseAxisMin(dose) : dose.lastNightMin ?? dose.effectiveMin;
+      const taken = isDoseTakenOn(med, doseDay, dose.originalTime24);
+      const occurrenceKey = medOccurrenceKey(med.id, dose, doseDay);
+      const scheduledAtMs = zonedMinuteToEpochMs(input.todayIso, sortMin, input.timeZone);
       const base = {
         medicationId: med.id,
         name: med.name,
@@ -128,12 +135,12 @@ export function deriveWidgetNextDose(input: DeriveWidgetNextDoseInput): WidgetNe
       };
       if (taken) {
         takenToday.push({
-          sortMs: latestTakenAtMsOn(med, input.todayIso, dose.originalTime24),
-          sortMin: dose.effectiveMin,
+          sortMs: latestTakenAtMsOn(med, doseDay, dose.originalTime24),
+          sortMin,
           base,
         });
       } else {
-        untakenTimed.push({ sortMin: dose.effectiveMin, base });
+        untakenTimed.push({ sortMin, base });
       }
     }
   }
