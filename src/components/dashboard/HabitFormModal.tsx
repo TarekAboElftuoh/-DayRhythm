@@ -5,7 +5,7 @@ import { CircleCheck, Repeat } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
-import { claimSubmit, habitSaveTitle, hasHabitName, suggestionFields } from './habitForm/habitSubmit';
+import { biweeklyWeekStartOf, claimSubmit, habitSaveTitle, hasHabitName, suggestionFields } from './habitForm/habitSubmit';
 import { TITLE_ICON } from '../ui/choiceStyles';
 import { dashSheetBackdrop, sheetHandle, sheetTitle } from '../ui/sheetTokens';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
@@ -63,7 +63,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     upcomingLeadDays,
     anchor: habitAnchor, magnet: habitMagnet, durationMin: habitDurationMin, rangeMin: rangeSlot && !rangeSlot.blocked ? rangeSlot.endMin - rangeSlot.startMin : undefined, daysOfWeek: habitDaysOfWeek,
     skipOnFasting: habitSkipOnFasting, cadence: habitCadence, dayOfMonth: habitDayOfMonth, intervalDays: habitIntervalDays, intervalStartIso: habitIntervalStartIso,
-    biweeklyStartIso: habitBiweeklyStartIso, fixedTime24: habitFixedTime24, reminderOnly: habitReminderOnly, lockMerge: habitLockMerge,
+    biweeklyStartIso: habitBiweeklyStartIso, biweeklyWeekStart: biweeklyWeekStartOf(saved), fixedTime24: habitFixedTime24, reminderOnly: habitReminderOnly, lockMerge: habitLockMerge,
   });
   const draft: DynamicHabit = {
     ...scheduleFields, id: draftHabitId(editingHabitId), title: habitTitle, status: 'active', completedDates: [],

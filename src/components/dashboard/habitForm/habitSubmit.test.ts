@@ -1,9 +1,10 @@
 import { createElement } from 'react';
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { plan, prayers } from '../../../engines/rhythm/magnetFixtures.test-helpers';
 import { HabitFormFooter } from './HabitFormFooter';
-import { claimSubmit, habitSaveTitle, hasHabitName, rangedDurationMin, suggestionFields } from './habitSubmit';
+import { biweeklyWeekStartOf, claimSubmit, habitSaveTitle, hasHabitName, rangedDurationMin, suggestionFields } from './habitSubmit';
 
 describe('habitSaveTitle', () => {
   it('keeps an emoji the user typed in place of the saved one, without adding a second', () => {
@@ -24,6 +25,19 @@ describe('hasHabitName', () => {
     expect(hasHabitName('📚')).toBe(false);
     expect(hasHabitName('   ')).toBe(false);
     expect(hasHabitName('📚 قراءة')).toBe(true);
+  });
+});
+
+describe('biweeklyWeekStartOf', () => {
+  const habit = { id: 'h', title: 't', status: 'active', anchor: 'duha', durationMin: 15, completedDates: [], cadence: 'biweekly' } as const;
+  it('keeps an older biweekly habit on its Sunday weeks, and starts new ones on Saturday', () => {
+    expect(biweeklyWeekStartOf(habit as never)).toBe(0);
+    expect(biweeklyWeekStartOf({ ...habit, biweeklyWeekStart: 6 } as never)).toBe(6);
+    expect(biweeklyWeekStartOf({ ...habit, cadence: 'weekly' } as never)).toBe(6);
+    expect(biweeklyWeekStartOf(undefined)).toBe(6);
+  });
+  it('is sent by the form', () => {
+    expect(readFileSync('src/components/dashboard/HabitFormModal.tsx', 'utf8')).toContain('biweeklyWeekStart: biweeklyWeekStartOf(saved)');
   });
 });
 

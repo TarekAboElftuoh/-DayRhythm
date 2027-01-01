@@ -3,6 +3,10 @@ import { magnetBackupAnchor } from '../../../engines/rhythm/habitMagnet';
 import { splitLeadingEmoji } from '../../../services/api/blockDisplay';
 import { dialAnchorAt, parseMin } from './radialDialMath';
 
+/** A saved biweekly habit keeps its week start (none stored = Sunday); a new one starts on Saturday. */
+export const biweeklyWeekStartOf = (saved: DynamicHabit | undefined): 0 | 6 =>
+  saved?.cadence === 'biweekly' ? (saved.biweeklyWeekStart ?? 0) : 6;
+
 /** An emoji alone is not a name. */
 export const hasHabitName = (title: string): boolean => Boolean(splitLeadingEmoji(title, '').cleanTitle);
 
