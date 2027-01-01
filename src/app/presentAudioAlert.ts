@@ -9,7 +9,7 @@ import { registerActiveAlarm } from '../services/cloudState/alarms';
 import { resolveFluentEmoji } from '../utils/fluentEmojiResolver';
 import { loadCapsulePrefs } from '../components/pip/types';
 import { resolveSoundFamily } from '../engines/audio/soundRegistry';
-import { isAlertSoundMuted } from './alertAudioPolicy';
+import { isAlertSoundMuted, nativeRingKind } from './alertAudioPolicy';
 import { dedupeAlertBody, labelRepeatsTitle } from '../components/alertNameDedupe';
 import { getActiveNativeTheme } from './bridgePayloads';
 import { parseDayTaskAlarmId } from '../engines/rhythm/dayTaskTimeline';
@@ -48,6 +48,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   const isNativeWin = Boolean(wv?.postMessage);
   const isContinuous = repeatCount === 'continuous';
   const ringPauseSeconds = lifeProfile.ringPauseSeconds ?? 2;
+  const nativeKind = nativeRingKind(item);
   // Silent = capsule set to silent, or quiet/prayer rules. Carried on the item so a replay stays muted.
   const ruleMuted = isAlertSoundMuted(item, p.sanctuary);
   // ruleMuted travels to other devices; the capsule's own silent setting stays on this one.
@@ -92,7 +93,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
   try {
     // Honor configured ring count (0 = continuous) + gap on the native Android alarm path.
     androidNative?.setRingPrefs?.(
-      item.category,
+      nativeKind,
       repeatCount === 'continuous' ? 0 : Number(repeatCount) || 1,
       Math.min(6, Math.max(1, ringPauseSeconds))
     );
@@ -115,7 +116,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
       androidNative.triggerNativeAlarmEx(JSON.stringify({
         title: nativeTitle,
         body: nativeBody,
-        kind: item.category,
+        kind: nativeKind,
         continuous: nativeContinuous,
         snoozeMinutes: defaultSnooze,
         alarmId: item.occurrenceKey || item.id,
@@ -132,7 +133,7 @@ export function presentAudioAlert(p: PresentAlertParams): void {
         ...medSafety,
       }));
     } else {
-      androidNative?.triggerNativeAlarm?.(nativeTitle, nativeBody, item.category, nativeContinuous, defaultSnooze);
+      androidNative?.triggerNativeAlarm?.(nativeTitle, nativeBody, nativeKind, nativeContinuous, defaultSnooze);
     }
   } catch { /* ignore */ }
 

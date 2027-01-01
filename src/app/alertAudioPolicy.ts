@@ -20,6 +20,20 @@ export function isSunlightAlert(a: SunlightAlertTraits): boolean {
   return a.category !== 'walk_health' && SUN_FAMILIES.has(a.soundFamily ?? '');
 }
 
+/** Wake-up and Suhoor cards: they ring by the "نوم وسحور واستيقاظ" setting whatever their category. A nap does not. */
+const ringsAsWake = (a: { occurrenceKey?: string; blockId?: string }, category: TaskSoundCategory): boolean =>
+  classifyAlertRole(a.occurrenceKey ?? a.blockId, category) === 'wake';
+
+/**
+ * Android counts rings per alarm kind, and 'event' belongs to meetings. It treats 'calendar' exactly like 'event'
+ * (same card, and both keep their moment when the phone changes zone), so wake-up and Suhoor use it for their own count.
+ */
+export const WAKE_NATIVE_KIND = 'calendar';
+
+/** Kind a card is shown and counted under on Android. */
+export const nativeRingKind = (a: { category: TaskSoundCategory; occurrenceKey?: string; blockId?: string }): string =>
+  ringsAsWake(a, a.category) ? WAKE_NATIVE_KIND : a.category;
+
 /** Repeat setting for a category, falling back to the built-in default. Sunlight alerts always ring once. */
 export function resolveAlertRepeatCount(
   lifeProfile: LifeProfile,
@@ -27,11 +41,14 @@ export function resolveAlertRepeatCount(
   alert?: SunlightAlertTraits
 ): SoundRepeatSetting {
   if (alert && isSunlightAlert({ ...alert, category })) return 1;
-  return (lifeProfile.soundRepeats ?? DEFAULT_SOUND_REPEATS)[category] ?? DEFAULT_SOUND_REPEATS[category] ?? 1;
+  const setting = alert && ringsAsWake(alert, category) ? 'sleep_suhoor' : category;
+  return (lifeProfile.soundRepeats ?? DEFAULT_SOUND_REPEATS)[setting] ?? DEFAULT_SOUND_REPEATS[setting] ?? 1;
 }
 
 /** Scheduled native alarms use their own kind names; each follows a task sound category. */
-const NATIVE_KIND_ALIASES: Record<string, TaskSoundCategory> = { event: 'meeting_event', task: 'general', habit: 'general' };
+const NATIVE_KIND_ALIASES: Record<string, TaskSoundCategory> = {
+  event: 'meeting_event', task: 'general', habit: 'general', [WAKE_NATIVE_KIND]: 'sleep_suhoor',
+};
 
 /** [native kind, ring count] pairs for DayRhythmNative.setRingPrefs (0 = continuous). */
 export function nativeRingPrefs(soundRepeats: LifeProfile['soundRepeats']): [string, number][] {

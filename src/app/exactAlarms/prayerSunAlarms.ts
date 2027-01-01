@@ -1,5 +1,6 @@
 import { formatMinutes12h } from '../../engines/prayerEngine';
 import { buildSleepAlarmEntries } from '../../engines/rhythm/nativeAlarms';
+import { WAKE_NATIVE_KIND } from '../alertAudioPolicy';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
 import { hasActiveRedSunWindow, sunlightAlertMetadata } from '../sunlightKeys';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
@@ -146,7 +147,7 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
     const occurrenceKey = buildOccurrenceKey(prefix, iso, min);
     // Bedtime is vibrate-only; the wake alarm rings.
     const muted = prefix === 'sleep' ? { muted: true } : {};
-    alarms.push({ id: `${prefix}_${iso}`, kind: 'event', title, body, triggerAtMs, snoozeMinutes, occurrenceKey, ...muted });
+    alarms.push({ id: `${prefix}_${iso}`, kind: prefix === 'wake' ? WAKE_NATIVE_KIND : 'event', title, body, triggerAtMs, snoozeMinutes, occurrenceKey, ...muted });
   };
 
   if (wakeEnabled) {
@@ -164,7 +165,7 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
     alarms.push({
       id: `wake_core_${input.todayCairoIso}`,
       occurrenceKey: buildOccurrenceKey('wake_core', input.todayCairoIso, core[1]),
-      kind: 'event',
+      kind: WAKE_NATIVE_KIND,
       title: '⏰ منبه الاستيقاظ',
       body: `انتهى نومك الأساسي النهاري (${formatMinutes12h(core[1], 'ar')})`,
       triggerAtMs: msForMinuteToday(core[1]),
@@ -182,7 +183,7 @@ export function buildWakeAndSuhoorAlarms(input: BuildExactAlarmsInput, ctx: Alar
       alarms.push({
         id: `suhoor_${input.todayCairoIso}`,
         occurrenceKey: buildOccurrenceKey('suhoor', input.todayCairoIso, suhoorMin),
-        kind: 'event',
+        kind: WAKE_NATIVE_KIND,
         title: `${SUHOOR_EMOJI} ${SUHOOR_TITLE_AR}`,
         body: `حان وقت الاستيقاظ للسحور (${formatMinutes12h(suhoorMin, 'ar')})`,
         triggerAtMs,

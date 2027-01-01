@@ -16,7 +16,7 @@ import { absoluteBedtime, morningSleepStart } from '../engines/rhythm/sleepHabit
 export type { BuildExactAlarmsInput, ExactAlarmEntry, PrayerTimeEntry };
 
 const KIND_FAMILY: Record<ExactAlarmEntry['kind'], SoundFamily> = {
-  prayer: 'prayer', water: 'water', medication: 'medication', event: 'meeting', task: 'general', habit: 'habit_done',
+  prayer: 'prayer', water: 'water', medication: 'medication', event: 'meeting', calendar: 'wake', task: 'general', habit: 'habit_done',
 };
 
 /** Mirrors ExactAlarmScheduler.MAX_BATCH_ITEMS (Android itself allows 500). */
@@ -116,7 +116,7 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
     !(a.kind === 'prayer' && input.adhanOverrideSilent);
 
   // Same item name within one minute is one alarm, whatever its id or source (two names in one alert).
-  const NAMED_KINDS = new Set<ExactAlarmEntry['kind']>(['event', 'habit', 'prayer']);
+  const NAMED_KINDS = new Set<ExactAlarmEntry['kind']>(['event', 'calendar', 'habit', 'prayer']);
   const normTitle = (t: string) => t.replace(/[\u2066-\u2069\u200E\u200F\uFE0F\u200D]/g, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim().toLowerCase();
   const seenIds = new Set<string>();
   const seenKeys = new Set<string>();

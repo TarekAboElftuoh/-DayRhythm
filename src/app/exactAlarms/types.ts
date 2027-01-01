@@ -19,7 +19,8 @@ export type PrayerTimeEntry = ReturnType<typeof calculateEgyptianPrayerTimes>[nu
 
 export interface ExactAlarmEntry extends NativeMedicationSafetyFields {
   id: string;
-  kind: 'prayer' | 'water' | 'medication' | 'event' | 'task' | 'habit';
+  /** 'calendar' = wake-up and Suhoor: an event to Android, with a ring count of its own. */
+  kind: 'prayer' | 'water' | 'medication' | 'event' | 'calendar' | 'task' | 'habit';
   title: string;
   body: string;
   triggerAtMs: number;

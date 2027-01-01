@@ -178,6 +178,7 @@ describe('nativeRingPrefs', () => {
     expect(prefs.get('event')).toBe(3);
     expect(prefs.get('task')).toBe(1);
     expect(prefs.get('habit')).toBe(1);
-    expect(prefs.size).toBe(12);
+    expect(prefs.get('calendar')).toBe(0); // wake-up and Suhoor
+    expect(prefs.size).toBe(13);
   });
 });
