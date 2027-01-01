@@ -29,6 +29,8 @@ export interface DayContextInput {
   eventBusy?: Array<[number, number]>;
   /** The same for the day before: a late evening moves this morning's recovery sleep. */
   yesterdayEventBusy?: Array<[number, number]>;
+  /** Two days back: it still limits how far last night could move. */
+  dayBeforeEventBusy?: Array<[number, number]>;
   /** The day after: an event past midnight moves this evening's bedtime. */
   tomorrowEventBusy?: Array<[number, number]>;
   /** Weather heat bonus (ml) carried into tomorrow's queued water alarms. */
@@ -44,7 +46,7 @@ export function eventBusyAround(events: TimedEvent[], iso: string, timeZone: str
     const date = addDaysToIso(iso, days);
     return [...calendarHardBlocks(events, date, timeZone), ...calendarTailBlocks(events, date, timeZone)];
   };
-  return { eventBusy: on(0), yesterdayEventBusy: on(-1), tomorrowEventBusy: on(1) };
+  return { eventBusy: on(0), yesterdayEventBusy: on(-1), dayBeforeEventBusy: on(-2), tomorrowEventBusy: on(1) };
 }
 
 /** The user's own city, as the screens use it when not travelling. */
@@ -90,10 +92,13 @@ export function buildDayContext(input: DayContextInput) {
     fastingOverrideTomorrow: decisions[dayAfterIso] === 'normal' ? 'normal' : 'auto',
     specialFastTodayAr: specialFastAr(iso),
     specialFastTomorrowAr: specialFastAr(dayAfterIso),
+    specialFastYesterdayAr: specialFastAr(addDaysToIso(iso, -1)),
+    dayBeforePrayers: prayersOn(-2),
     yesterdayPrayers: prayersOn(-1),
     tomorrowPrayers: prayersOn(1),
     extraBusy: eventBusy,
     yesterdayExtraBusy: input.yesterdayEventBusy,
+    dayBeforeExtraBusy: input.dayBeforeEventBusy,
     tomorrowExtraBusy: input.tomorrowEventBusy,
     ...(input.heatBonusMl ? { heatBonusMl: input.heatBonusMl } : {}),
     sunGate: paused.has('sunlight') ? undefined : sunGateFrom(input.sunSettings),

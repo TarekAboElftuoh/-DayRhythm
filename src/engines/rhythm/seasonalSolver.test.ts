@@ -120,10 +120,10 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(ramadanSummer.earliestBedtimeMin).toBe(23 * 60 + 5); // Isha + 90m
     expect(ramadanSummer.wakeTimeMin).toBe(3 * 60 + 23); // Fajr - 45m
     expect(ramadanSummer.availableNightMin).toBe(258);
-    // Night credit 243m < 270m core floor -> a consolidated 270m core block (largest rung within 45m of the 207m gap) replaces recovery + nap
+    // Night credit 243m < 270m core floor -> a consolidated core block, capped to the 207m gap, replaces recovery + nap
     expect(ramadanSummer.postFajrStartMin).toBe(5 * 60 + 8); // Fajr window (40m) + 20m post-Fajr delay
     expect(ramadanSummer.postFajrIsCore).toBe(true);
-    expect(ramadanSummer.postFajrDurationMin).toBe(285); // 270m sleep + 15m latency
+    expect(ramadanSummer.postFajrDurationMin).toBe(222); // 207m sleep + 15m latency
     expect(ramadanSummer.postDhuhrNapDurationMin).toBe(0);
     expect(ramadanSummer.postDhuhrNapStartMin).toBeNull();
   });
@@ -183,7 +183,7 @@ describe('Phase 1: Seasonal Sleep Solver, Mon/Thu Defaults & Hidden-Until-Ramada
     expect(ramadanPlan.isRamadan).toBe(true);
     expect(ramadanPlan.sleepMode).toBe('short_night');
     expect(ramadanPlan.qailulahDurationMin).toBe(0); // core block absorbs the nap
-    expect(ramadanPlan.postFajrDurationMin).toBe(285);
+    expect(ramadanPlan.postFajrDurationMin).toBe(222);
 
     // Free slots exclude Post-Fajr recovery & Post-Dhuhr nap
     const freeSlots = findFreeTimeSlotsForToday(summerPrayers, ramadanPlan, DEFAULT_LIFE_PROFILE, []);

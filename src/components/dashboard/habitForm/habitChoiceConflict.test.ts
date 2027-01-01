@@ -13,7 +13,6 @@ const loc = (id: string, lat: number, lng: number, timeZone: string): GeoLocatio
   id, nameAr: id, nameEn: id, lat, lng, timeZone, tzOffsetHours: getTimeZoneUtcOffsetHours(timeZone),
 });
 const MANSOURA = loc('mansoura', 31.0409, 31.3785, 'Africa/Cairo');
-const LONDON = loc('london', 51.5074, -0.1278, 'Europe/London');
 
 const base: HabitChoice = {
   magnet: null,
@@ -91,16 +90,15 @@ describe('checkHabitChoiceConflict', () => {
     expect(hitRest.warnings[0]).toMatch(/راحة|القيلولة|النوم|الفجر/);
   });
 
-  it('London 2026-05-17 01:25 has no sleep warning; 2026-05-19 00:00 hits wrapped Isha', () => {
-    const may17 = buildDayContext({ iso: '2026-05-17', location: LONDON, timeZone: LONDON.timeZone!, profile: DEFAULT_LIFE_PROFILE });
-    expect(checkHabitChoiceConflict({
-      ...base, todayIso: may17.iso, prayers: may17.prayers, plan: may17.plan, fixedTime24: '01:25', durationMin: 15,
-    }).hasConflict).toBe(false);
-
-    const may19 = buildDayContext({ iso: '2026-05-19', location: LONDON, timeZone: LONDON.timeZone!, profile: DEFAULT_LIFE_PROFILE });
-    const hitIsha = checkHabitChoiceConflict({
-      ...base, todayIso: may19.iso, prayers: may19.prayers, plan: may19.plan, fixedTime24: '00:00', durationMin: 15,
+  it('a bedtime past midnight: no sleep warning before it, and 00:35 hits the wrapped Isha', () => {
+    // Far west of its zone, so Isha (00:30) and bedtime (01:00) both fall past midnight in June.
+    const coruna = loc('coruna', 43.37, -8.4, 'Europe/Madrid');
+    const june = buildDayContext({ iso: '2026-06-21', location: coruna, timeZone: coruna.timeZone!, profile: DEFAULT_LIFE_PROFILE });
+    const ask = (fixedTime24: string) => checkHabitChoiceConflict({
+      ...base, todayIso: june.iso, prayers: june.prayers, plan: june.plan, fixedTime24, durationMin: 15,
     });
+    expect(ask('00:00').hasConflict).toBe(false);
+    const hitIsha = ask('00:35');
     expect(hitIsha.hasConflict).toBe(true);
     expect(hitIsha.warnings[0]).toContain('العشاء');
   });

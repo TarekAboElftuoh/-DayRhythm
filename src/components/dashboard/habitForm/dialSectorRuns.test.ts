@@ -77,9 +77,10 @@ describe('dial sector runs: disjoint, wrap-joined, single primary, wrapped Isha 
     expect(win!.end).toBeGreaterThan(win!.start);
   });
 
-  it('London 2026-07-27 (bed past midnight): before-sleep run ends at 1440 and contains engine window end', () => {
-    const london = CITIES[1];
-    const ctx = buildDayContext({ iso: '2026-07-27', location: london, timeZone: london.timeZone!, profile: DEFAULT_LIFE_PROFILE });
+  it('A Coruña 2026-07-27 (bed past midnight): before-sleep run ends at 1440 and contains engine window end', () => {
+    // Far west of its zone, so the night starts after midnight.
+    const coruna = { ...CITIES[1], lat: 43.37, lng: -8.4, timeZone: 'Europe/Madrid' };
+    const ctx = buildDayContext({ iso: '2026-07-27', location: coruna, timeZone: coruna.timeZone!, profile: DEFAULT_LIFE_PROFILE });
     const runs = buildDialSectorRuns(ctx.prayers, ctx.plan);
     const beforeSleep = runs.find((r) => r.key === 'before-sleep');
     const win = getHabitAnchorWindow('before-sleep', ctx.prayers, ctx.plan, DEFAULT_LIFE_PROFILE);

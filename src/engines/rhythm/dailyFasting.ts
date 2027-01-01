@@ -14,6 +14,8 @@ export interface DailyFastingOptions {
   /** Arabic name of a special fast today/tomorrow (Ramadan / White Days / Arafah / Ashura), if any. */
   specialFastTodayAr?: string | null;
   specialFastTomorrowAr?: string | null;
+  /** The same for yesterday: it decides when last night's Fajr wake was. */
+  specialFastYesterdayAr?: string | null;
   isWhiteDayToday?: boolean;
   isWhiteDayTomorrow?: boolean;
   isRamadanToday?: boolean;
@@ -100,4 +102,17 @@ export function resolveDailyFasting(profile: LifeProfile, options: DailyFastingO
       : 'يوم عادي';
 
   return { isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow, fastingReasonAr, autoFastToday };
+}
+
+/** Yesterday as its own morning saw it; today's manual toggle never reaches back. */
+export function yesterdayFasting(profile: LifeProfile, options: DailyFastingOptions) {
+  const iso = options.todayIso
+    ? new Date(Date.parse(`${options.todayIso}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+    : undefined;
+  const weekday = (options.todayWeekday + 6) % 7;
+  const { isFastingToday, isRamadanToday } = resolveDailyFasting(profile, {
+    todayWeekday: weekday, tomorrowWeekday: options.todayWeekday, todayIso: iso, timeZone: options.timeZone,
+    specialFastTodayAr: options.specialFastYesterdayAr,
+  });
+  return { isFastingYesterday: isFastingToday, isRamadanYesterday: isRamadanToday };
 }

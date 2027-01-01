@@ -43,9 +43,8 @@ function fitLadder(
 export function placeNap(
   day: DayAnchors, rules: SleepRules, needMin: number, nextBedAbs: number, core: SleepBlock | null
 ): SleepBlock | null {
-  const sunnah = (rules.sleepStrategy ?? SLEEP_TIMING.sleepStrategy) === 'night_only_strict' ? 0 : rules.sunnahNapMin;
   const recovery = needMin > LIGHT_DEFICIT_MIN ? FULL_NAP_MIN : needMin >= MIN_REST_MIN ? LIGHT_NAP_MIN : 0;
-  let desired = Math.max(plannedNapCredit(rules), recovery) || sunnah;
+  let desired = Math.max(plannedNapCredit(rules), recovery) || rules.sunnahNapMin;
   if (desired < MIN_REST_MIN) return null;
   if (day.isWorkDay) {
     if (rules.workDayNapPolicy === 'skip') return null;

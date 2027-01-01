@@ -42,7 +42,7 @@ describe('UTC+13/+14', () => {
     sleepContextFor({ location, todayIso: '2026-01-15', timeZone: location.timeZone, adhanLeadMinutes: 0 });
     const days = vi.mocked(calculateEgyptianPrayerTimes).mock.calls
       .map(([, date]) => getDateIsoInTimeZone(location.timeZone, date));
-    expect(days).toEqual(['2026-01-14', '2026-01-16']);
+    expect(days).toEqual(['2026-01-13', '2026-01-14', '2026-01-16']);
   });
 });
 

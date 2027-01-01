@@ -97,6 +97,7 @@ export interface PlanAnchorsInput {
   prayers: PrayerTimeItem[];
   /** Neighbor days' prayers; today's stand in when absent. */
   yesterdayPrayers?: PrayerTimeItem[];
+  dayBeforePrayers?: PrayerTimeItem[];
   tomorrowPrayers?: PrayerTimeItem[];
   todayWeekday: number;
   tomorrowWeekday: number;
@@ -107,25 +108,34 @@ export interface PlanAnchorsInput {
   /** Today's fixed calendar events. */
   extraBusy?: Array<[number, number]>;
   yesterdayExtraBusy?: Array<[number, number]>;
+  dayBeforeExtraBusy?: Array<[number, number]>;
   /** Tomorrow's early events, including the tail of tonight's cross-midnight ones. */
   tomorrowExtraBusy?: Array<[number, number]>;
   isFastingToday: boolean;
   isFastingTomorrow: boolean;
   isRamadanToday: boolean;
   isRamadanTomorrow: boolean;
+  isFastingYesterday?: boolean;
+  isRamadanYesterday?: boolean;
 }
 
-/** Yesterday, today and tomorrow. Without a neighbor's prayers its date is today's, so no DST shift. */
+/** The two days before, today and tomorrow. Without a neighbor's prayers its date is today's, so no DST shift. */
 export function buildPlanAnchors(p: PlanAnchorsInput) {
   const { profile, prayers, todayIso, timeZone, sunGate } = p;
   const shared = { profile, timeZone, sunGate };
-  const yesterdayIso = p.yesterdayPrayers && todayIso
-    ? new Date(Date.parse(`${todayIso}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+  const daysBack = (days: number) => p.yesterdayPrayers && todayIso
+    ? new Date(Date.parse(`${todayIso}T12:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
     : todayIso;
   return {
+    // Only shapes last night's continuity limit, so its own fasting never matters.
+    dayBefore: buildDayAnchors({
+      ...shared, prayers: p.dayBeforePrayers ?? p.yesterdayPrayers ?? prayers, dateIso: daysBack(2),
+      weekday: (p.todayWeekday + 5) % 7, isFasting: false, isRamadan: false,
+      extraBusy: p.dayBeforeExtraBusy,
+    }),
     yesterday: buildDayAnchors({
-      ...shared, prayers: p.yesterdayPrayers ?? prayers, dateIso: yesterdayIso,
-      weekday: (p.todayWeekday + 6) % 7, isFasting: false, isRamadan: false,
+      ...shared, prayers: p.yesterdayPrayers ?? prayers, dateIso: daysBack(1),
+      weekday: (p.todayWeekday + 6) % 7, isFasting: p.isFastingYesterday ?? false, isRamadan: p.isRamadanYesterday ?? false,
       extraBusy: p.yesterdayExtraBusy,
     }),
     today: buildDayAnchors({

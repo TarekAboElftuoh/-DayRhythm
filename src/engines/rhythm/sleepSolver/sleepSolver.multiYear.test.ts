@@ -170,7 +170,7 @@ describe('sleep solver 2026–2030', () => {
     const eve = anchors('2027-06-16', { ramadan: true });
     const day = anchors('2027-06-17', { ramadan: true });
     expect(day.isWorkDay).toBe(true);
-    const nap = (workDayNapPolicy: SleepRules['workDayNapPolicy']) => solveSleepDay(eve, day, rules({ workDayNapPolicy })).nap;
+    const nap = (workDayNapPolicy: SleepRules['workDayNapPolicy']) => solveSleepDay(eve, day, rules({ workDayNapPolicy, coreFloorMin: 0 })).nap; // naps only, no core
     expect(nap('nap_25')).toMatchObject({ durationMin: 30, sleepMin: 25 });
     expect(nap('nap_25')!.startMin).toBeLessThan(day.workEndMin);
     expect(nap('skip')).toBeNull();
@@ -208,7 +208,7 @@ describe('sleep solver 2026–2030', () => {
     const { night, rest, nap, coreFeasible, coreShortfallMin, conflictWarningAr } =
       solveSleepDay(anchors('2027-06-20', { loc }), day, rules());
     if (coreFeasible) {
-      expect(Math.max(night.sleepMin, rest?.isCore ? rest.sleepMin : 0)).toBeGreaterThanOrEqual(270);
+      expect(night.sleepMin + (rest?.isCore ? rest.sleepMin : 0)).toBeGreaterThanOrEqual(270); // the core is capped to the need
     } else {
       expect(coreShortfallMin).toBeGreaterThan(0);
       expect(conflictWarningAr).toBeTruthy();
@@ -269,7 +269,7 @@ describe('sleep solver 2026–2030', () => {
     expect(new Set(plans.map((plan) => plan.bedtimeMin)).size).toBe(3);
     expect(plans[0].bedtimeMin).toBeLessThan(plans[1].bedtimeMin);
     expect(wrap1440(plans[2].bedtimeMin - plans[1].bedtimeMin)).toBe(25);
-    expect(plans.map((plan) => plan.qailulahSleepMin)).toEqual([25, 0, 25]);
+    expect(plans.map((plan) => plan.qailulahSleepMin)).toEqual([25, 25, 25]); // the Sunnah nap works under every strategy
     expect({ prayers, profile }).toEqual(snapshot);
   });
 

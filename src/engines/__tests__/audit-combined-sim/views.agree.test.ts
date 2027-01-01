@@ -21,7 +21,8 @@ import { buildDay, CITIES, makeWorld, overlapsAny } from './world.test-helpers';
 
 const TZ = 'Africa/Cairo';
 const travelOff = sanitizeTravelState({});
-const london = CITIES.london;
+/** Far west of its zone: in June Isha falls after midnight. */
+const coruna = { ...CITIES.london, lat: 43.37, lng: -8.4, timeZone: 'Europe/Madrid' };
 
 describe('tomorrow card', () => {
   const flight = (start: string, end: string, patch = {}) => ({ id: 'f', summary: 'رحلة طيران', description: '', start, end, ...patch }) as GoogleCalendarEventItem;
@@ -42,10 +43,10 @@ describe('tomorrow card', () => {
 });
 
 describe('Isha after midnight', () => {
-  const profile = sanitizeLifeProfile({ currentTimeZone: london.timeZone!, currentLat: london.lat, currentLng: london.lng });
-  const day = liveDay({ iso: '2026-07-20', location: london, timeZone: london.timeZone!, profile });
+  const profile = sanitizeLifeProfile({ currentTimeZone: coruna.timeZone!, currentLat: coruna.lat, currentLng: coruna.lng });
+  const day = liveDay({ iso: '2026-07-20', location: coruna, timeZone: coruna.timeZone!, profile });
   const nextAt = (nowMin: number) => rankUpNext(collectUpNextItems({
-    nowMin, todayCairoIso: day.iso, activeTimeZone: london.timeZone!, blocks: [], prayers: day.prayers,
+    nowMin, todayCairoIso: day.iso, activeTimeZone: coruna.timeZone!, blocks: [], prayers: day.prayers,
     dailyRhythmPlan: day.plan, lifeProfile: profile, travelState: travelOff, medications: [],
   }), nowMin).main;
 
@@ -53,13 +54,13 @@ describe('Isha after midnight', () => {
     const isha = day.prayers.find((p) => p.id === 'isha')!;
     expect(isha.adhanMinutes).toBeLessThan(60);
     expect(nextAt(2)?.block).toMatchObject({ id: 'prayer_isha', startMin: isha.alarmMinutes });
-    expect(nextAt(1330)?.block).toMatchObject({ id: 'prayer_isha', startMin: isha.alarmMinutes + 1440 });
+    expect(nextAt(1350)?.block).toMatchObject({ id: 'prayer_isha', startMin: isha.alarmMinutes + 1440 });
     const widget = buildWidgetSnapshot({
-      nowMs: zonedMinuteToEpochMs(day.iso, 1330, london.timeZone!), todayIso: day.iso, timeZone: london.timeZone!, sunMode: false, autoSun: false,
+      nowMs: zonedMinuteToEpochMs(day.iso, 1350, coruna.timeZone!), todayIso: day.iso, timeZone: coruna.timeZone!, sunMode: false, autoSun: false,
       prayers: day.prayers, dailyRhythmPlan: day.plan, tasks: [], resolvedHabits: [], liveBlocks: [],
     });
     expect(widget.prayers.find((p) => p.isNext)).toMatchObject({
-      id: 'isha', isPassed: false, epochMs: zonedMinuteToEpochMs(day.iso, isha.adhanMinutes + 1440, london.timeZone!),
+      id: 'isha', isPassed: false, epochMs: zonedMinuteToEpochMs(day.iso, isha.adhanMinutes + 1440, coruna.timeZone!),
     });
   });
 });

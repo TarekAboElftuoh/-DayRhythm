@@ -31,8 +31,10 @@ export function sleepContextFor(input: {
   const events = paused ? [] : input.calendarEvents ?? [];
   const yesterdayIso = isoAt(-1);
   const tomorrowIso = isoAt(1);
+  const dayBeforeIso = isoAt(-2);
   return {
     tomorrowIso,
+    dayBeforePrayers: prayersOn(-2),
     yesterdayPrayers: prayersOn(-1),
     tomorrowPrayers: prayersOn(1),
     extraBusy: [
@@ -43,6 +45,10 @@ export function sleepContextFor(input: {
     yesterdayExtraBusy: [
       ...calendarHardBlocks(events, yesterdayIso, input.timeZone),
       ...calendarTailBlocks(events, yesterdayIso, input.timeZone),
+    ],
+    dayBeforeExtraBusy: [
+      ...calendarHardBlocks(events, dayBeforeIso, input.timeZone),
+      ...calendarTailBlocks(events, dayBeforeIso, input.timeZone),
     ],
     // Tomorrow's morning: the tail of tonight's events plus anything that starts after midnight.
     tomorrowExtraBusy: [

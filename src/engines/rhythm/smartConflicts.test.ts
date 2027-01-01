@@ -109,28 +109,24 @@ describe('checkSmartScheduleConflict', () => {
     const LONDON = loc('london', 51.5074, -0.1278, 'Europe/London');
     const MANSOURA = loc('mansoura', 31.0409, 31.3785, 'Africa/Cairo');
 
-    it('London 2026-05-17 01:25 event has no sleep warning; 2026-05-16 01:00 has sleep warning', () => {
-      const may17 = buildDayContext({ iso: '2026-05-17', location: LONDON, timeZone: LONDON.timeZone!, profile: DEFAULT_LIFE_PROFILE });
-      const res17 = checkSmartScheduleConflict({
-        time24: '01:25', durationMinutes: 15, dateIso: may17.iso,
-        prayers: may17.prayers, plan: may17.plan, profile: DEFAULT_LIFE_PROFILE, occupiedBlocks: [],
+    // Far west of its zone, so Isha (00:30) and bedtime (01:00) both fall past midnight in June.
+    const CORUNA = loc('coruna', 43.37, -8.4, 'Europe/Madrid');
+    const june = () => buildDayContext({ iso: '2026-06-21', location: CORUNA, timeZone: CORUNA.timeZone!, profile: DEFAULT_LIFE_PROFILE });
+    const ask = (time24: string) => {
+      const day = june();
+      return checkSmartScheduleConflict({
+        time24, durationMinutes: 15, dateIso: day.iso,
+        prayers: day.prayers, plan: day.plan, profile: DEFAULT_LIFE_PROFILE, occupiedBlocks: [],
       });
-      expect(res17.warnings.some((w) => w.includes('النوم'))).toBe(false);
+    };
 
-      const may16 = buildDayContext({ iso: '2026-05-16', location: LONDON, timeZone: LONDON.timeZone!, profile: DEFAULT_LIFE_PROFILE });
-      const res16 = checkSmartScheduleConflict({
-        time24: '01:00', durationMinutes: 15, dateIso: may16.iso,
-        prayers: may16.prayers, plan: may16.plan, profile: DEFAULT_LIFE_PROFILE, occupiedBlocks: [],
-      });
-      expect(res16.warnings.some((w) => w.includes('النوم'))).toBe(true);
+    it('a bedtime past midnight warns only from that bedtime on', () => {
+      expect(ask('00:00').warnings.some((w) => w.includes('النوم'))).toBe(false);
+      expect(ask('01:30').warnings.some((w) => w.includes('النوم'))).toBe(true);
     });
 
-    it('London 2026-05-19 00:00 triggers wrapped Isha warning', () => {
-      const may19 = buildDayContext({ iso: '2026-05-19', location: LONDON, timeZone: LONDON.timeZone!, profile: DEFAULT_LIFE_PROFILE });
-      const res = checkSmartScheduleConflict({
-        time24: '00:00', durationMinutes: 15, dateIso: may19.iso,
-        prayers: may19.prayers, plan: may19.plan, profile: DEFAULT_LIFE_PROFILE, occupiedBlocks: [],
-      });
+    it('00:35 triggers the wrapped Isha warning', () => {
+      const res = ask('00:35');
       expect(res.hasConflict).toBe(true);
       expect(res.warnings.some((w) => w.includes('العشاء'))).toBe(true);
     });

@@ -5,7 +5,8 @@ import { buildPlanAnchors, type PlanAnchorsInput } from './sleepSolver/buildDayA
 import { nightTimeline, realSpan } from './sleepSolver/elapsedTime';
 import { solveSleepDay } from './sleepSolver/solveSleepDay';
 import { SLEEP_TIMING } from './sleepSolver/solverTypes';
-import { resolveDailyFasting, type DailyFastingOptions } from './dailyFasting';
+import { resolveDailyFasting, yesterdayFasting, type DailyFastingOptions } from './dailyFasting';
+import { solveLastNight } from './sleepSolver/lastNight';
 import { buildDailyHydrationSchedule } from './dailyHydration';
 import { buildPrayerBlockedWindows } from '../hydration/prayerAwareScheduler';
 import { buildSeasonalSleepGuidance } from './seasonalGuidanceBuilder';
@@ -18,7 +19,7 @@ export function computeDailyRhythmPlan(
   prayers: PrayerTimeItem[],
   /** Fasting inputs (see `DailyFastingOptions`), weather heat bonus and optional sleep context. */
   options: DailyFastingOptions & { heatBonusMl?: number } &
-    Pick<PlanAnchorsInput, 'yesterdayPrayers' | 'tomorrowPrayers' | 'sunGate' | 'extraBusy' | 'yesterdayExtraBusy' | 'tomorrowExtraBusy'>
+    Pick<PlanAnchorsInput, 'dayBeforePrayers' | 'dayBeforeExtraBusy' | 'yesterdayPrayers' | 'tomorrowPrayers' | 'sunGate' | 'extraBusy' | 'yesterdayExtraBusy' | 'tomorrowExtraBusy'>
 ): DailyRhythmPlan & { habitPause?: HabitPause } {
   const fajr = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const sunrise = prayers.find((p) => p.id === 'sunrise')?.adhanMinutes ?? 6 * 60 + 15;
@@ -39,9 +40,11 @@ export function computeDailyRhythmPlan(
     sunnahNapMin: profile.sunnahNapMin,
     sleepStrategy: profile.sleepStrategy,
   });
-  const { yesterday, today, tomorrow } = buildPlanAnchors({
+  const days = buildPlanAnchors({
     ...options, profile, prayers, isFastingToday, isFastingTomorrow, isRamadanToday, isRamadanTomorrow,
+    ...yesterdayFasting(profile, options),
   });
+  const { yesterday, today, tomorrow } = days;
   const previous = solveSleepDay(yesterday, today, rules, { nextDay: tomorrow });
   const tonight = solveSleepDay(today, tomorrow, rules, { previousNight: previous.night });
   const solvedSleep = toSeasonalPlan(tonight, isFastingTomorrow, isRamadanTomorrow, rules.targetSleepMin);
@@ -93,8 +96,9 @@ export function computeDailyRhythmPlan(
   const nightDurationMin = Math.max(0, realSpan(today, bedAbsMin, tomorrow, wakeMin, bedRealMin));
   const coreNightSleepMin = Math.max(0, nightDurationMin - sleepLatency);
   const totalSleepMin = solvedSleep.totalSleepMin + coreNightSleepMin - solvedSleep.nightSleepMin;
+  const lastNight = solveLastNight(days, rules, profile.sleepDebtMinutes);
   const morningSleep = toSeasonalPlan(
-    solveSleepDay(yesterday, today, rules, { nextBedAbs: bedAbsMin, nextDay: tomorrow }), isFastingToday, isRamadanToday, rules.targetSleepMin
+    solveSleepDay(yesterday, today, rules, { nextBedAbs: bedAbsMin, nextDay: tomorrow, previousNight: lastNight.previousNight }), isFastingToday, isRamadanToday, rules.targetSleepMin
   );
 
   const seasonalSleep = buildSeasonalSleepGuidance({
@@ -162,7 +166,7 @@ export function computeDailyRhythmPlan(
     hydrationSlots,
     ...(capDeficitCups ? { hydrationCapDeficitCups: capDeficitCups } : {}),
     ...(fastingForHydration && hydrationSlots.length * hydration.cupMl < 1400 ? { hydrationBelowFastingFloor: true } : {}),
-    bedtimeMin, bedtimeAbsMin: bedAbsMin, previousBedtimeAbsMin: previous.night.bedAbsMin,
+    bedtimeMin, bedtimeAbsMin: bedAbsMin, previousBedtimeAbsMin: lastNight.bedAbsMin,
     tomorrowPrayers: options.tomorrowPrayers,
     wakeMin,
     dayStartMin,

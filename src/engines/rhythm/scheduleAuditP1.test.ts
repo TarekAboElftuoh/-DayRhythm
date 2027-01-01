@@ -30,7 +30,7 @@ it('P1-5: the sleep context keeps last evening’s events after midnight', () =>
   // The plan after midnight must account for that evening, not recalculate the night as free.
   const rest = (plan: DailyRhythmPlan) => [plan.postFajrDurationMin, plan.qailulahDurationMin, plan.bedtimeMin];
   const { yesterdayExtraBusy, ...without } = context;
-  expect(rest(planFor('2026-06-17', profile(), context))).toEqual([285, 0, 1430]);
+  expect(rest(planFor('2026-06-17', profile(), context))).toEqual([267, 0, 1430]);
   expect(rest(planFor('2026-06-17', profile(), without))).toEqual([25, 95, 1322]);
 });
 
