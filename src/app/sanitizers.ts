@@ -50,16 +50,9 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
   )
     ? (rawMode as SanctuarySilenceMode)
     : 'silent_inbox';
-  const bedtime24 =
-    typeof raw?.bedtime24 === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.bedtime24.trim())
-      ? raw.bedtime24.trim()
-      : raw?.bedtime24 === ''
-        ? ''
-        : undefined;
   const { fastingWhiteDays: _legacyWhiteDays, ...rest } = base as typeof base & { fastingWhiteDays?: unknown };
   return {
     ...rest,
-    ...(bedtime24 !== undefined ? { bedtime24 } : {}),
     sanctuarySilenceMode,
     schemaVersion: SCHEMA_VERSION,
   };

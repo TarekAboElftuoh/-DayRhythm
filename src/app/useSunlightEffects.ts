@@ -15,7 +15,7 @@ import type {
 import type { ComputedSunlightSession } from '../engines/sunlightEngine';
 import { getDateIsoInTimeZone } from '../engines/prayerEngine';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
-import { sunlightAlertMetadata } from './sunlightKeys';
+import { sunlightAlertMetadata, sunStartLineAr } from './sunlightKeys';
 import { visibleSunSessions } from '../engines/sunlight/sunlightTimelineBlocks';
 
 /** Native Android schedules its own sunlight alarms: a web card too would ring twice. */
@@ -66,9 +66,11 @@ export function useSunlightEffects(p: UseSunlightEffectsParams) {
     };
     for (const session of sessions) {
       if (p.nowTickMin < session.endMinutes) {
+        const alertMin = session.alertMinutes ?? session.startMinutes;
+        const lead = session.startMinutes - alertMin;
         fireOnce(
-          sunlightAlertMetadata('start', session, todayIso), session.startMinutes, 4, session.emoji,
-          `ابدأ ${session.labelAr} الآن (${session.durationMinutes} د)`, session.descAr
+          sunlightAlertMetadata('start', session, todayIso), alertMin, 4 + lead, session.emoji,
+          `${sunStartLineAr(session.labelAr, lead)} (${session.durationMinutes} د)`, session.descAr
         );
       }
       fireOnce(

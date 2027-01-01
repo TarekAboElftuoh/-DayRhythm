@@ -2,15 +2,23 @@
 import { DEFAULT_TZ } from './defaultTimeZone';
 import { getDateIsoInTimeZone } from './formatting';
 
+/** Building a formatter costs far more than using it, and one day's plan asks for dozens of offsets. */
+const offsetFormats = new Map<string, Intl.DateTimeFormat>();
+const offsetFormatFor = (timeZone: string): Intl.DateTimeFormat => {
+  let format = offsetFormats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' });
+    offsetFormats.set(timeZone, format);
+  }
+  return format;
+};
+
 export function getTimeZoneUtcOffsetHours(
   timeZone: string = DEFAULT_TZ,
   date: Date = new Date()
 ): number {
   try {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      timeZoneName: 'shortOffset',
-    }).formatToParts(date);
+    const parts = offsetFormatFor(timeZone).formatToParts(date);
     const tzPart = parts.find((p) => p.type === 'timeZoneName')?.value ?? 'GMT+2';
     if (tzPart === 'GMT' || tzPart === 'UTC') return 0;
     const match = tzPart.match(/GMT([+-])(\d{1,2})(?::?(\d{2}))?/);

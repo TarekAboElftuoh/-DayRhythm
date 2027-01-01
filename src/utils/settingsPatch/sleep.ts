@@ -21,29 +21,6 @@ import type { SettingsValidationCtx } from './helpers';
 
 export function applySleepSection(ctx: SettingsValidationCtx): void {
   // --- Sleep & Wake Targets ---
-  const rawBedtime =
-    ctx.sanitizedRaw.bedtime24 !== undefined ? ctx.sanitizedRaw.bedtime24 : ctx.sanitizedRaw.bedtime;
-  if (rawBedtime !== undefined) {
-    if (rawBedtime === '') {
-      ctx.profilePatch.bedtime24 = '';
-      ctx.normalizedPatch.bedtime24 = '';
-      if ((ctx.currentProfile.bedtime24 ?? '') !== '') {
-        ctx.diffs.push({
-          key: 'bedtime24',
-          labelAr: 'وقت النوم المفضّل',
-          beforeDisplay: H.formatTime24Ar(ctx.currentProfile.bedtime24),
-          afterDisplay: 'تلقائي حسب الفجر والعشاء',
-        });
-        ctx.affectsAlarms = true;
-      }
-    } else if (typeof rawBedtime === 'string' && H.isValidTime24(rawBedtime.trim())) {
-      // The plan sets bedtime from Fajr, Isha and the sleep target: accepting a fixed one would change nothing.
-      ctx.errors.push('وقت النوم يُحسب تلقائياً من الفجر والعشاء وهدف النوم، ولا يمكن تثبيته. غيّر هدف ساعات النوم أو مدة الاستيقاظ قبل الفجر.');
-    } else {
-      ctx.errors.push('وقت النوم يجب أن يكون بصيغة HH:MM (مثال: 22:30).');
-    }
-  }
-
   if (ctx.sanitizedRaw.sleepTargetHours !== undefined) {
     const val = ctx.sanitizedRaw.sleepTargetHours;
     if (!H.isFiniteNumber(val)) {

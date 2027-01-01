@@ -2,7 +2,7 @@ import { formatMinutes12h } from '../../engines/prayerEngine';
 import { buildSleepAlarmEntries } from '../../engines/rhythm/nativeAlarms';
 import { WAKE_NATIVE_KIND } from '../alertAudioPolicy';
 import { buildOccurrenceKey } from '../alarmOccurrenceGuard';
-import { hasActiveRedSunWindow, sunlightAlertMetadata } from '../sunlightKeys';
+import { hasActiveRedSunWindow, sunlightAlertMetadata, sunStartLineAr } from '../sunlightKeys';
 import { resolveSuhoorStartMin } from '../../engines/rhythm/timelineIntervals';
 import { EVENING_SUN_LEAD_MIN, eveningSunStartMin, visibleSunSessions } from '../../engines/sunlight/sunlightTimelineBlocks';
 import { bedtimesFrom, civilMinute, daytimeCoreOf } from '../../engines/rhythm/sleepHabitWindow';
@@ -97,13 +97,14 @@ export function buildSunlightAlarms(
     quietDay: input.lowEnergyActive,
   });
   for (const session of sessions) {
-    const startTriggerAtMs = msForMinuteToday(session.startMinutes);
-    if (startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(session.startMinutes, startTriggerAtMs)) {
+    const alertMin = session.alertMinutes ?? session.startMinutes;
+    const startTriggerAtMs = msForMinuteToday(alertMin);
+    if (startTriggerAtMs > nowMs + 1_000 && !isSilencedAt(alertMin, startTriggerAtMs)) {
       alarms.push({
         id: `sunlight_start_${input.todayCairoIso}_${session.id}`,
         ...sunlightAlertMetadata('start', session, input.todayCairoIso),
         kind: 'event',
-        title: `${session.emoji} ابدأ ${session.labelAr} الآن`,
+        title: `${session.emoji} ${sunStartLineAr(session.labelAr, session.startMinutes - alertMin)}`,
         body: `${session.descAr} · ${formatMinutes12h(session.startMinutes, 'ar')} (${session.durationMinutes} د)`,
         triggerAtMs: startTriggerAtMs,
         snoozeMinutes,

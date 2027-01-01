@@ -28,6 +28,10 @@ export function sunlightAlertMetadata(
   };
 }
 
+/** The start reminder's words; it rings `leadMinutes` before the session. */
+export const sunStartLineAr = (labelAr: string, leadMinutes: number | undefined): string =>
+  leadMinutes ? `${labelAr} تبدأ بعد ${leadMinutes} د` : `ابدأ ${labelAr} الآن`;
+
 /** The Red Sun session owns the evening: no standalone red-sun / sunset alerts then. */
 export function hasActiveRedSunWindow(
   sunEnabled: boolean | undefined,
@@ -87,7 +91,7 @@ export function lockStartedSunlightSessions(
         startMinutes,
         endMinutes: lock.endMinutes + offset - lock.offset,
         durationMinutes: lock.durationMinutes,
-        alertMinutes: Math.max(0, startMinutes - s.leadMinutes),
+        alertMinutes: Math.max(0, startMinutes - (offset > 0 ? 0 : s.leadMinutes)),
         canSnooze: Math.max(opts.nowMin, startMinutes) + 5 + lock.durationMinutes <= s.windowEndMinutes,
         snoozeOffsetMin: offset,
       };

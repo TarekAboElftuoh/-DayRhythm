@@ -36,10 +36,17 @@ describe('sleep settings take effect', () => {
   });
 
   it('refuses settings the plan cannot honour', () => {
-    for (const patch of [{ bedtime24: '22:30' }, { fastingWhiteDays: true }, { sleepTargetMinutes: 800 }]) {
+    for (const patch of [{ fastingWhiteDays: true }, { sleepTargetMinutes: 800 }]) {
       expect(validateAndNormalizeSettingsPatch(DEFAULT_LIFE_PROFILE, patch).valid).toBe(false);
     }
     expect(sanitizeLifeProfile({ sleepTargetMinutes: 840 }).sleepTargetMinutes).toBe(720);
+  });
+
+  it('a fixed bedtime no longer exists: old saves load without it and a request changes nothing', () => {
+    expect(sanitizeLifeProfile({ bedtime24: '22:30', weightKg: 80 } as never)).not.toHaveProperty('bedtime24');
+    const asked = validateAndNormalizeSettingsPatch(DEFAULT_LIFE_PROFILE, { bedtime24: '22:30' });
+    expect([asked.hasChanges, asked.diffs, asked.profilePatch]).toEqual([false, [], {}]);
+    expect(asked.warnings.join()).toContain('bedtime24');
   });
 
   it('wind-down stays within an hour of a bedtime past midnight', () => {

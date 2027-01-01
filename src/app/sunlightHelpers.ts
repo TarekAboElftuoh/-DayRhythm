@@ -24,7 +24,9 @@ export function computeSunlightSessionsWithCloud(
     const snoozeMin = activeOffsets ? activeOffsets[s.id] ?? 0 : 0;
     const startMinutes = s.startMinutes + snoozeMin;
     const endMinutes = s.endMinutes + snoozeMin;
-    const alertMinutes = Math.max(0, startMinutes - s.leadMinutes);
+    // A snoozed session is already due: its reminder is the start itself.
+    const leadMinutes = snoozeMin > 0 ? 0 : s.leadMinutes;
+    const alertMinutes = Math.max(0, startMinutes - leadMinutes);
     const nextSleep = Math.min(...recoveryBlocks.map(([start]) => start).filter((start) => start >= startMinutes));
     const canSnooze = Math.max(nowTickMin, startMinutes) + 5 + s.durationMinutes <= Math.min(s.windowEndMinutes, nextSleep - 5);
 
@@ -52,6 +54,7 @@ export function computeSunlightSessionsWithCloud(
       startMinutes,
       endMinutes,
       snoozeMin,
+      leadMinutes,
       alertMinutes,
       canSnooze,
       isCloudBlocked,

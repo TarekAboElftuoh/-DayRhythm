@@ -99,7 +99,7 @@ export function formatSettingsSchemaForGemini(
 
   return [
     '=== خريطة الإعدادات القابلة للتعديل عبر update_app_settings (القيم الحالية) ===',
-    `- النوم والاستيقاظ: sleepTargetHours=${sleepH} (3–12) | bedtime24=تلقائي دائماً | wakeLeadBeforeFajrMinutes=${currentProfile.wakeLeadBeforeFajrMinutes ?? 15} (0–180) | suhoorLeadMinutes=${currentProfile.suhoorLeadMinutes} (10–180) | sleepStrategy=${currentProfile.sleepStrategy} | sleepDebtMinutes=${currentProfile.sleepDebtMinutes}`,
+    `- النوم والاستيقاظ: sleepTargetHours=${sleepH} (3–12) | موعد النوم يُحسب تلقائياً | wakeLeadBeforeFajrMinutes=${currentProfile.wakeLeadBeforeFajrMinutes ?? 15} (0–180) | suhoorLeadMinutes=${currentProfile.suhoorLeadMinutes} (10–180) | sleepStrategy=${currentProfile.sleepStrategy} | sleepDebtMinutes=${currentProfile.sleepDebtMinutes}`,
     `- الصيام: fastingDays=[${currentProfile.fastingDays.join(',')}] (${fastingDaysStr}) | addFastingDays/removeFastingDays | fastingMonThu=${currentProfile.fastingDays.includes(1) && currentProfile.fastingDays.includes(4)} | fastingOverride=${context?.fastingOverride ?? 'auto'}`,
     `- الماء والقياسات: dailyWaterTargetLiters / dailyWaterTargetMl=${waterMlStr} | cupSizeMl=${currentProfile.cupSizeMl} (100–1000) | waterRemindersEnabled=${app.waterRemindersEnabled ?? true} | weightKg=${currentProfile.weightKg} | heightCm=${currentProfile.heightCm}`,
     `- الحرم الصوتي والتنبيهات: sanctuarySilenceMode=${currentProfile.sanctuarySilenceMode ?? 'silent_inbox'} | defaultSnoozeMinutes=${currentProfile.defaultSnoozeMinutes ?? 5}`,

@@ -132,7 +132,7 @@ describe('sound routing', () => {
     for (const lead of [0, 2, 5]) {
       expect(phoneAt(lead)).toMatchObject([{
         id: 'sunlight_start_2026-01-01_morning', occurrenceKey: 'sunlight_start_morning_2026-01-01_0',
-        triggerAtMs: Date.UTC(2026, 0, 1, 6, 15), soundFamily: 'sunrise',
+        triggerAtMs: Date.UTC(2026, 0, 1, 6, 15 - lead), soundFamily: 'sunrise',
       }]);
     }
   });

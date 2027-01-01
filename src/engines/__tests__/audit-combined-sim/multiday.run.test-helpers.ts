@@ -75,7 +75,9 @@ function contradictions(w: FullWorld, day: LivedDay, promised: Map<string, numbe
   const today = new Map(todays.filter((a) => !a.id.startsWith('sunlight_')).map((a) => [a.key, a.minute]));
   const sunRings = todays.filter((a) => a.id.startsWith('sunlight_start_')).map((a) => a.minute).sort((a, b) => a - b);
   const sunBlocks = day.blocks.filter((b) => b.id.startsWith('sunlight_')).map((b) => b.startMin).sort((a, b) => a - b);
-  if (sunRings.join() !== sunBlocks.join()) problems.push(`sun rings ${sunRings}, grid ${sunBlocks}`);
+  // A start reminder rings up to the chosen lead time (15 min at most) before its block.
+  const early = sunRings.length === sunBlocks.length && sunRings.every((ring, i) => sunBlocks[i] - ring >= 0 && sunBlocks[i] - ring <= 15);
+  if (!early) problems.push(`sun rings ${sunRings}, grid ${sunBlocks}`);
   day.plan.hydrationSlots.forEach((slot, i) => {
     if (w.cups?.[i] && [...today.keys()].some((k) => k.startsWith(`water_${slot.cupIndex}_`))) problems.push(`cup ${slot.cupIndex} rings after it was drunk`);
   });

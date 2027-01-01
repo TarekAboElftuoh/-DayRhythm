@@ -44,9 +44,8 @@ export const GEMINI_SETTINGS_TOOLS = [
               type: 'OBJECT',
               description: 'الحقول المراد تعديلها فقط.',
               properties: {
-                bedtime24: { type: 'STRING', description: 'وقت النوم المفضّل بصيغة HH:MM (أو "" للعودة للتلقائي).' },
-                sleepTargetHours: { type: 'NUMBER', description: 'هدف ساعات النوم اليومي (3 إلى 14 ساعة).' },
-                sleepTargetMinutes: { type: 'INTEGER', description: 'هدف النوم بالدقائق (180 إلى 840).' },
+                sleepTargetHours: { type: 'NUMBER', description: 'هدف ساعات النوم اليومي (3 إلى 12 ساعة).' },
+                sleepTargetMinutes: { type: 'INTEGER', description: 'هدف النوم بالدقائق (180 إلى 720).' },
                 wakeLeadBeforeFajrMinutes: { type: 'INTEGER', description: 'دقائق الاستيقاظ قبل الفجر (0 إلى 180).' },
                 suhoorLeadMinutes: { type: 'INTEGER', description: 'دقائق السحور قبل الفجر (10 إلى 180).' },
                 sleepStrategy: { type: 'STRING', enum: ['night_only_strict', 'biphasic_qailulah', 'anchor_early_bed'] },

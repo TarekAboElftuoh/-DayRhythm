@@ -9,6 +9,7 @@ import {
 import { estimateSeasonalNoonUv, noonSunElevation } from './sunlight/seasonalUv';
 import { findFlexibleSessionSlot, type MinuteBlock } from './sunlight/hardBlockShift';
 import { eveningSunStartMin } from './sunlight/sunlightTimelineBlocks';
+import { burnSafeMinutes, sunAlertMinute } from './sunlight/sunSafety';
 
 export interface SunlightZoneBounds {
   minUseful: number;
@@ -61,11 +62,6 @@ export function isSunBlockedByCloud(cloudCover: number, uvIndex: number, session
   if (cloudCover >= 85) return true;
   if (cloudCover < 60) return false;
   return session === 'noon' ? uvIndex > 0 && uvIndex < 3 : true;
-}
-
-function isOvercastOrRainCode(weatherCode: number | undefined): boolean {
-  if (typeof weatherCode !== 'number') return false;
-  return weatherCode === 3 || (weatherCode >= 51 && weatherCode <= 99);
 }
 
 function findHourlyWeather(
@@ -127,7 +123,6 @@ export function computeDailySunlightSessions(
 
   const leadMinutes = Math.max(0, Math.round(settings.leadMinutes ?? 2));
   const fallbackTemp = weatherInfo?.currentTempC ?? 24;
-  const weatherOvercast = isOvercastOrRainCode(weatherInfo?.weatherCode);
 
   const defs: Array<{
     id: SunlightSessionId;
@@ -200,15 +195,20 @@ export function computeDailySunlightSessions(
     }
     // The sun may be stronger where the session landed than at Dhuhr: the strongest hour sets the limit.
     let sessionUv = uvIndex;
-    if (def.id === 'noon' && hourPoint && cfg.autoDuration) {
+    if (def.id === 'noon' && hourPoint) {
       for (let t = sessionStart; t < sessionStart + durationMinutes; t += 1) {
         sessionUv = Math.max(sessionUv, findHourlyWeather(weatherInfo, t)?.uvIndex ?? 0);
       }
-      durationMinutes = Math.min(durationMinutes, computeNoonAutoMinutes(sessionUv, tempC, settings, zones));
+      if (cfg.autoDuration) durationMinutes = Math.min(durationMinutes, computeNoonAutoMinutes(sessionUv, tempC, settings, zones));
+    }
+    // A hand-set noon length is kept up to the point where the skin would burn.
+    if (def.id === 'noon' && !cfg.autoDuration) {
+      const skinRatio = (SKIN_TONE_MULTIPLIER[settings.skinTone] ?? 1) / SKIN_TONE_MULTIPLIER.fair;
+      durationMinutes = Math.min(durationMinutes, burnSafeMinutes(sessionUv, skinRatio));
     }
 
     const endMinutes = sessionStart + durationMinutes;
-    const alertMinutes = Math.max(0, sessionStart - leadMinutes);
+    const alertMinutes = sunAlertMinute(sessionStart, leadMinutes, hardBlocks);
     const isCloudBlocked = hourPoint ? isSunBlockedByCloud(cloudCover, hourPoint.uvIndex, def.id) : false;
     const cloudNoteAr = isCloudBlocked ? '☁️ غيوم كثيفة — لا توجد أشعة الآن' : null;
     const canSnooze = nowMinutes + 5 + durationMinutes <= def.windowEndMinutes;
@@ -224,7 +224,7 @@ export function computeDailySunlightSessions(
       windowEndMinutes: def.windowEndMinutes,
       alertMinutes,
       durationMinutes,
-      leadMinutes,
+      leadMinutes: sessionStart - alertMinutes,
       isCloudBlocked,
       cloudNoteAr,
       canSnooze,

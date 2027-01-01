@@ -59,8 +59,6 @@ export const BLOCKED_CANONICAL_KEYS: ReadonlySet<string> = new Set([
 /** Whitelist of patch keys accepted by the validator. */
 export const WHITELISTED_KEYS: ReadonlySet<string> = new Set([
   // Sleep & wake
-  'bedtime24',
-  'bedtime',
   'sleepTargetHours',
   'sleepTargetMinutes',
   'wakeLeadBeforeFajrMinutes',

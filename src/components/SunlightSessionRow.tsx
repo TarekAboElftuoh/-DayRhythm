@@ -121,6 +121,11 @@ export const SunlightSessionRow: React.FC<SunlightSessionRowProps> = ({
 
           {cfg.enabled && !cfg.autoDuration && (
             <div className="space-y-2">
+              {id === 'noon' && (
+                <p className="text-xs text-[var(--text-muted)] text-start">
+                  وقت الشمس القوية تُقصَّر المدة تلقائياً حسب لون بشرتك، حتى لا تحترق.
+                </p>
+              )}
               <div className="flex items-center justify-between text-xs">
                 <span className="text-[var(--text-muted)]">المدة المخصصة</span>
                 <span className="font-mono-tabular font-semibold text-[var(--dr-aqua)]">

@@ -73,7 +73,6 @@ export interface TravelStatePatch {
 
 export interface UnifiedSettingsPatch extends AppSettingsPatch {
   // Sleep & wake targets
-  bedtime24?: string;
   sleepTargetHours?: number;
   sleepTargetMinutes?: number;
   wakeLeadBeforeFajrMinutes?: number;

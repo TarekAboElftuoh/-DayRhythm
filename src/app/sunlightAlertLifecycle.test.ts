@@ -59,13 +59,13 @@ describe('sunlight alert lifecycle', () => {
     if (!session) return;
     const triggerTaskAlert = vi.fn();
     const args: UseSunlightEffectsParams = {
-      activeTimeZone: 'Africa/Cairo', nowTickMin: session.startMinutes,
+      activeTimeZone: 'Africa/Cairo', nowTickMin: session.alertMinutes,
       sunlightSettings: DEFAULT_SUNLIGHT_SETTINGS, sunlightSessions: [{ ...session, isCloudBlocked: true }],
       lowEnergyActive: false, travelState: DEFAULT_TRAVEL_STATE,
       activeSanctuary: { type: 'none', labelAr: '', vibrateOnly: false }, quietMode: 'normal',
       firedReminderKeysRef: { current: new Set() }, triggerTaskAlert,
     };
-    for (const minute of [session.startMinutes, session.startMinutes, session.endMinutes, session.endMinutes]) {
+    for (const minute of [session.alertMinutes, session.startMinutes, session.endMinutes, session.endMinutes]) {
       useSunlightEffects({ ...args, nowTickMin: minute });
     }
     expect(triggerTaskAlert).toHaveBeenCalledTimes(2);

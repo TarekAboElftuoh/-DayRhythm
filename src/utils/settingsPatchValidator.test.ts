@@ -38,7 +38,6 @@ describe('settingsPatchValidator', () => {
         phoneChargeLimitPct: 85,
         addFastingDays: [6],
         sleepTargetHours: 8,
-        bedtime: '',
         wakeLeadBeforeFajrMinutes: 20,
         suhoorLeadMinutes: 50,
         dailyWaterTargetLiters: 3.5,
@@ -76,7 +75,6 @@ describe('settingsPatchValidator', () => {
 
     expect(result.profilePatch.fastingDays).toEqual([1, 4, 6]);
     expect(result.profilePatch.sleepTargetMinutes).toBe(480);
-    expect(result.profilePatch.bedtime24).toBe('');
     expect(result.profilePatch.wakeLeadBeforeFajrMinutes).toBe(20);
     expect(result.profilePatch.suhoorLeadMinutes).toBe(50);
     expect(result.profilePatch.dailyWaterTargetMl).toBe(3500);
@@ -126,15 +124,13 @@ describe('settingsPatchValidator', () => {
 
     const badSleep = validateAndNormalizeSettingsPatch(
       BASE_CONTEXT.lifeProfile!,
-      { sleepTargetHours: 20, bedtime24: '25:99' },
+      { sleepTargetHours: 20 },
       BASE_CONTEXT
     );
     expect(badSleep.valid).toBe(false);
     expect(badSleep.hasChanges).toBe(false);
     expect(badSleep.profilePatch.sleepTargetMinutes).toBeUndefined();
-    expect(badSleep.profilePatch.bedtime24).toBeUndefined();
     expect(badSleep.errors.some((e) => e.includes('3 و12 ساعة'))).toBe(true);
-    expect(badSleep.errors.some((e) => e.includes('HH:MM'))).toBe(true);
 
     const tooShortSleep = validateAndNormalizeSettingsPatch(
       BASE_CONTEXT.lifeProfile!,
