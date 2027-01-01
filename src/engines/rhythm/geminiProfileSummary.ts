@@ -51,12 +51,13 @@ export function buildLifeProfileGeminiSummary(
     ? `دوام عمل ثابت مفعّل: من ${formatTime24To12h(profile.workStart24)} إلى ${formatTime24To12h(profile.workEnd24)} (أيام: ${workDaysText})`
     : `حالياً بدون دوام ثابت — التفرغ لمسار (${profile.careerTrack}) ويُعامل كله كوقت تركيز/عمل موحّد.`;
 
+  const sunnahText = profile.sunnahNapMin ? ` · قيلولة السنة مفعّلة (${profile.sunnahNapMin} د)` : '';
   const sleepPolicyText =
-    profile.sleepStrategy === 'night_only_strict'
+    (profile.sleepStrategy === 'night_only_strict'
       ? 'النوم الليلي أولاً (لا نوم نهاري إلا الراحة أو القيلولة التعويضية التي يحددها جدول اليوم · حضور الشروق والغروب إلزامي)'
       : profile.sleepStrategy === 'anchor_early_bed'
         ? 'نوم ليلي مبكر متواصل'
-        : 'نوم مرتكز + قيلولة';
+        : 'نوم مرتكز + قيلولة') + sunnahText;
 
   const annualSleep = computeAnnualSleepForecast({
     id: 'active',

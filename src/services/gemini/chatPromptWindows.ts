@@ -1,7 +1,9 @@
-import { DEFAULT_TZ, calculateEgyptianPrayerTimes, formatMinutes12h } from '../../engines/prayerEngine';
+import { formatMinutes12h } from '../../engines/prayerEngine';
 import { computeDailyRhythmPlan } from '../../engines/lifeRhythmEngine';
 import type { ChatRequestPayload } from './config';
 import { sleepContextFor } from '../../engines/rhythm/sleepContext';
+import { prayersForDay, profileLocationOf } from '../../engines/rhythm/dayContext';
+import { resolveLocationOn } from '../../engines/schedule/travelPause';
 
 export function buildProtectedAndFreeWindowsBlock(payload: ChatRequestPayload, todayCairo: string): string {
   const resolvedSeasonalMode = payload.seasonalSleepMode ?? payload.settingsSnapshot?.seasonalSleepMode;
@@ -25,18 +27,11 @@ export function buildProtectedAndFreeWindowsBlock(payload: ChatRequestPayload, t
   let protectedWindowsLines = '';
   if (payload.settingsSnapshot?.lifeProfile) {
     const lp = payload.settingsSnapshot.lifeProfile;
-    const tz = lp.currentTimeZone || DEFAULT_TZ;
-    const location = {
-      id: 'active',
-      nameAr: lp.currentCityName,
-      nameEn: lp.currentCityName,
-      lat: lp.currentLat,
-      lng: lp.currentLng,
-      tzOffsetHours: 2,
-      timeZone: tz,
-    };
+    // A trip moves the whole day: its city, its clock and its prayer method.
+    const location = resolveLocationOn(payload.settingsSnapshot.travelState, profileLocationOf(lp), todayCairo);
+    const tz = location.timeZone || lp.currentTimeZone;
     const shownDay = payload.localReadState?.day;
-    const prayersToday = shownDay?.prayers ?? calculateEgyptianPrayerTimes(location, new Date(), lp.adhanLeadMinutes);
+    const prayersToday = shownDay?.prayers ?? prayersForDay(location, todayCairo, tz, lp.adhanLeadMinutes);
     const wdParsed = new Date(`${todayCairo}T12:00:00Z`).getUTCDay();
     const todayWeekday = Number.isNaN(wdParsed) ? new Date().getDay() : wdParsed;
     const planToday = shownDay?.plan ?? computeDailyRhythmPlan(lp, prayersToday, {

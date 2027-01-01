@@ -1,12 +1,13 @@
 import type { DailyRhythmPlan, GeoLocation, LifeProfile, PrayerTimeItem } from '../../types/dayrhythm';
 import { computeDailyRhythmPlan } from '../../engines/lifeRhythmEngine';
 import {
-  DEFAULT_TZ, calculateEgyptianPrayerTimes,
+  DEFAULT_TZ,
   getDateIsoInTimeZone,
   getTimeZoneUtcOffsetHours,
   getWeekdayInTimeZone,
 } from '../../engines/prayerEngine';
 import { sleepContextFor } from '../../app/sleepContext';
+import { prayersForDay } from '../../engines/rhythm/dayContext';
 
 /**
  * Pure preview plan for Settings (`LifeProfileModal`), matching the live calculation's
@@ -33,7 +34,7 @@ export function computeProfilePreviewPlan(
   // Away from home `livePrayers` belong to the trip, so home neighbor days must not mix in.
   const previewPrayers = opts.travelActive
     ? livePrayers
-    : calculateEgyptianPrayerTimes(location, now, draft.adhanLeadMinutes);
+    : prayersForDay(location, todayIso, timeZone, draft.adhanLeadMinutes);
   const context = opts.travelActive
     ? undefined
     : sleepContextFor({

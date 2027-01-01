@@ -15,6 +15,7 @@ import {
   getDateIsoInTimeZone, getNowMinutesInTimeZone,
 } from '../prayerEngine';
 import { nearestGridStart } from './nearestFreeSlot';
+import { publishedTimeZone } from '../prayer/activeTimeZone';
 import { foldSpan, prayerSpans } from '../prayer/prayerSpans';
 import { guardOnlyNoticeAr } from './prayerGuardNotice';
 import { weekdayOfIso } from '../prayer/prayerWindows';
@@ -169,7 +170,7 @@ export function checkSmartScheduleConflict(params: {
   const fajrMin = prayers.find((p) => p.id === 'fajr')?.adhanMinutes ?? 4 * 60 + 45;
   const maghribMin = prayers.find((p) => p.id === 'maghrib')?.adhanMinutes ?? 17 * 60 + 30;
   // On today's date a passed slot is no suggestion. A dose or weekly time recurs, so the clock does not limit it.
-  const zone = profile.currentTimeZone;
+  const zone = publishedTimeZone() ?? profile.currentTimeZone;
   const oneOff = !params.isOralMedication && !params.daysOfWeek?.length && params.dateIso === getDateIsoInTimeZone(zone);
   const earliestMin = oneOff ? Math.ceil(getNowMinutesInTimeZone(zone) / 5) * 5 : 0;
 

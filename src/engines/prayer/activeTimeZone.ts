@@ -9,6 +9,9 @@ export function setActiveTimeZone(timeZone: string | undefined): void {
 
 export const getActiveTimeZone = (): string => safeTimeZone(active);
 
+/** The same, but undefined while the app has published nothing. */
+export const publishedTimeZone = (): string | undefined => (active ? safeTimeZone(active) : undefined);
+
 /** The zone a request payload was built in: trip zone, then profile zone, then the app's. */
 export const zoneOfSnapshot = (snapshot?: {
   lifeProfile?: { currentTimeZone?: string };
