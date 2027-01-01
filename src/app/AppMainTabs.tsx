@@ -63,7 +63,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     activeTab, lastDeletedBlock, shakeUndoSecondsLeft, handleTriggerShakeUndo, hydrationToday, quietMode,
     batteryGuard, phoneBattery, phoneChargeLimitPct, handleUpdatePhoneChargeLimit, smartChargeAlertEnabled,
     handleToggleSmartChargeAlertEnabled, lifeProfile, handleDetectGpsLocation, isDetectingGps, liveBlocks,
-    alarmRinging, handleToggleBypassCharging, handleDismissTwoWay, handleTriggerRing, handleSimulateCharge90,
+    alarmRinging, handleDismissTwoWay, handleTriggerRing, handleSimulateCharge90,
     handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery, deviceSettings, handleUpdateDeviceSettings,
     activeLocation, activeTimeZone, dailyRhythmPlan, handleSetVibrateFamilies, handleCheckAppUpdates,
     isCheckingUpdates, availableUpdate, stealthAudioOnly, setStealthAudioOnly, handleSimulateWindowsWake,
@@ -99,11 +99,9 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             phoneBattery={phoneBattery}
             hydrationToday={hydrationToday}
             quietMode={quietMode}
-            batteryGuard={batteryGuard}
             onSimulateCharge90={handleSimulateCharge90}
             onSimulatePowerDisconnect={handleSimulatePowerDisconnect}
             onSimulateBedtimeLowBattery={handleSimulateBedtimeLowBattery}
-            onToggleBypassCharging={handleToggleBypassCharging}
             hasShakeUndoActive={!!lastDeletedBlock && shakeUndoSecondsLeft > 0}
             onTriggerShakeUndo={handleTriggerShakeUndo}
             alarmRinging={alarmRinging}

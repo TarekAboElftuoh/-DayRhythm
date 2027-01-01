@@ -62,10 +62,6 @@ export function useBatteryTelemetryEffect(p: UseBatteryTelemetryEffectParams): v
             ...prev,
             levelPct: incoming.levelPct,
             cableConnected: incoming.charging,
-            pcAlertActive:
-              incoming.charging &&
-              incoming.levelPct >= incoming.chargeLimitPct &&
-              prev.bypassChargingLimitPct === null,
             autoSilencedByDisconnect: !incoming.charging && prev.cableConnected,
           }));
         }

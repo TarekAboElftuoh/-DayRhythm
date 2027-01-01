@@ -132,7 +132,6 @@ export function applyRemotePayload(
         ...prev,
         levelPct: incomingBat.levelPct,
         cableConnected: incomingBat.charging,
-        pcAlertActive: incomingBat.charging && incomingBat.levelPct >= incomingBat.chargeLimitPct && prev.bypassChargingLimitPct === null,
         autoSilencedByDisconnect: !incomingBat.charging && prev.cableConnected,
       }));
     }

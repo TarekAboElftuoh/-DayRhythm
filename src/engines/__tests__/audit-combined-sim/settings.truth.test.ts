@@ -1,8 +1,11 @@
 /** A setting the app accepts is the setting it keeps and uses. */
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { MedicationItem, TaskSoundCategory } from '../../../types/dayrhythm';
 import { lowStockMedications } from '../../../ai/insights/dayCheck';
 import { sanitizeLifeProfile } from '../../../app/sanitizers';
+import { PhoneChargingCard } from '../../../components/mobile/GpsAndHardwareSection';
 import { committedProfile } from '../../../components/lifeProfile/draftState';
 import { sanitizeRepeatSetting } from '../../../firebase/fieldSanitizers';
 import { sanitizeAppSyncSettings } from '../../../firebase/typesAndDefaults';
@@ -37,6 +40,18 @@ describe('assistant settings', () => {
     const full = patch({ currentCityName: 'الإسكندرية', currentLat: 31.2, currentLng: 29.92 });
     expect(full.profilePatch).toMatchObject({ currentCityName: 'الإسكندرية', currentLat: 31.2, currentLng: 29.92 });
     expect(full.errors).toEqual([]);
+  });
+});
+
+describe('phone charging card', () => {
+  it('offers only controls that do something', () => {
+    const html = renderToStaticMarkup(createElement(PhoneChargingCard, {
+      quietMode: 'normal', phoneBattery: null, batteryEtaText: '', phoneChargeLimitPct: 85, onUpdatePhoneChargeLimit: () => {},
+      smartChargeAlertEnabled: true, onToggleSmartChargeAlertEnabled: () => {}, onTriggerRing: () => {}, hasShakeUndoActive: false, onTriggerShakeUndo: () => {},
+    }));
+    expect(html).toContain('حد تنبيه الشحن');
+    expect(html).toContain('التنبيه الذكي للشحن');
+    expect(html.match(/role="switch"/g)).toHaveLength(1);
   });
 });
 

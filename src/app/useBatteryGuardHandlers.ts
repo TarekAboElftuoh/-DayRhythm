@@ -19,7 +19,6 @@ import { stopNativeAlerts } from '../utils/deviceHelpers';
 export interface UseBatteryGuardHandlersParams {
   activeTimeZone: string;
   firebaseUser: User | null;
-  batteryGuard: BatteryGuardState;
   smartChargeAudioActive: boolean;
   appSettingsRef: React.MutableRefObject<AppSyncSettings>;
   phoneChargeLimitRef: React.MutableRefObject<number>;
@@ -50,42 +49,23 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
   }, [p.triggerTaskAlert]);
 
   const handleSimulateCharge90 = () => {
-    if (p.batteryGuard.bypassChargingLimitPct !== null) {
-      p.showToast(`تنبيه الشحن معطّل أثناء الشحن التجاوزي (${p.batteryGuard.bypassChargingLimitPct}%)`);
-      return;
-    }
     p.setBatteryGuard((prev) => ({
-      ...prev, levelPct: 90, cableConnected: true, pcAlertActive: true, autoSilencedByDisconnect: false, bedtimeGuardTriggered: false,
+      ...prev, levelPct: 90, cableConnected: true, autoSilencedByDisconnect: false, bedtimeGuardTriggered: false,
     }));
     playSoftChime('focus_done');
   };
 
   const handleSimulatePowerDisconnect = () => {
-    p.setBatteryGuard((prev) => ({ ...prev, cableConnected: false, pcAlertActive: false, autoSilencedByDisconnect: true }));
+    p.setBatteryGuard((prev) => ({ ...prev, cableConnected: false, autoSilencedByDisconnect: true }));
     p.showToast('فُصل الشاحن وتوقف التنبيه على الحاسوب');
   };
 
   const handleSimulateBedtimeLowBattery = () => {
     p.setBatteryGuard((prev) => ({
-      ...prev, levelPct: 22, cableConnected: false, pcAlertActive: false,
+      ...prev, levelPct: 22, cableConnected: false,
       autoSilencedByDisconnect: false, bedtimeGuardTriggered: true, eveningTimeSimMin: 20 * 60 + 45,
     }));
     p.showToast('البطارية 22%، اشحن الهاتف قبل 9:15 م', 'warning');
-  };
-
-  const handleToggleBypassCharging = (limit: number | null) => {
-    const clamped = limit === null ? null : Math.max(60, Math.min(100, Math.round(limit)));
-    const guardVal: 80 | 90 | null = clamped === null ? null : clamped <= 80 ? 80 : 90;
-    p.setBatteryGuard((prev) => ({
-      ...prev, bypassChargingLimitPct: guardVal, pcAlertActive: guardVal !== null ? false : prev.pcAlertActive,
-    }));
-    try { localStorage.setItem('dayrhythm_bypass_limit_v1', clamped === null ? 'off' : String(clamped)); } catch { /* ignore */ }
-    if (clamped !== null) p.updateAppSettings({ phoneChargeLimitPct: clamped });
-    p.showToast(
-      clamped === null
-        ? 'عاد الشحن العادي'
-        : `فُعّل الشحن التجاوزي عند ${clamped}%`
-    );
   };
 
   const handleSimulateWindowsWake = () => {
@@ -157,7 +137,7 @@ export function useBatteryGuardHandlers(p: UseBatteryGuardHandlersParams) {
 
   return {
     handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect,
-    handleSimulateBedtimeLowBattery, handleToggleBypassCharging, handleSimulateWindowsWake,
+    handleSimulateBedtimeLowBattery, handleSimulateWindowsWake,
     handleStopSmartChargeAlert, handleToggleSmartChargeKeepUntilUnplugged,
     handleToggleSmartChargeAlertEnabled, handleTestSmartChargeAlert,
   };

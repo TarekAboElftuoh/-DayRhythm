@@ -3,7 +3,6 @@ import type { User } from 'firebase/auth';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import {
   AppLanguage,
-  BatteryGuardState,
   PersistedChatMessage,
   PhoneBatteryTelemetry,
   SharedChangelogEntry,
@@ -28,7 +27,6 @@ export interface UseClockAndNativeAuthEffectsParams {
   phoneChargeNotifiedCycleRef: MutableRefObject<boolean>;
   setPhoneChargeAlertDismissed: Dispatch<SetStateAction<boolean>>;
   updateAppSettings: (patch: Partial<AppSyncSettings>) => void;
-  setBatteryGuard: Dispatch<SetStateAction<BatteryGuardState>>;
   setPhoneBattery: Dispatch<SetStateAction<PhoneBatteryTelemetry | null>>;
   firebaseUser: User | null;
   activeTimeZone: string;
@@ -49,7 +47,6 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
     phoneChargeNotifiedCycleRef,
     setPhoneChargeAlertDismissed,
     updateAppSettings,
-    setBatteryGuard,
     setPhoneBattery,
     firebaseUser,
     activeTimeZone,
@@ -100,21 +97,9 @@ export function useClockAndNativeAuthEffects(p: UseClockAndNativeAuthEffectsPara
       phoneChargeNotifiedCycleRef.current = false;
       setPhoneChargeAlertDismissed(false);
       updateAppSettings({ phoneChargeLimitPct: clamped });
-      setBatteryGuard((prev) => ({
-        ...prev,
-        bypassChargingLimitPct: prev.bypassChargingLimitPct === null ? null : clamped <= 80 ? 80 : 90,
-      }));
-      try {
-        const savedBypass = localStorage.getItem('dayrhythm_bypass_limit_v1');
-        if (savedBypass !== 'off' && savedBypass !== 'null') {
-          localStorage.setItem('dayrhythm_bypass_limit_v1', String(clamped));
-        }
-      } catch {
-        // ignore storage errors
-      }
       setPhoneBattery((prev) => prev ? { ...prev, chargeLimitPct: clamped } : prev);
     },
-    [phoneChargeNotifiedCycleRef, setBatteryGuard, setPhoneBattery, setPhoneChargeAlertDismissed, updateAppSettings]
+    [phoneChargeNotifiedCycleRef, setPhoneBattery, setPhoneChargeAlertDismissed, updateAppSettings]
   );
 
   const appendChangelog = useCallback(

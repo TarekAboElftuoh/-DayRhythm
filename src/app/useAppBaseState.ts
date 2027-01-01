@@ -65,7 +65,6 @@ export function useAppBaseState() {
     phoneChargeNotifiedCycleRef: hydrationBattery.phoneChargeNotifiedCycleRef,
     setPhoneChargeAlertDismissed: hydrationBattery.setPhoneChargeAlertDismissed,
     updateAppSettings: hydrationBattery.updateAppSettings,
-    setBatteryGuard: hydrationBattery.setBatteryGuard,
     setPhoneBattery: hydrationBattery.setPhoneBattery,
     firebaseUser: core.firebaseUser,
     activeTimeZone: rhythm.activeTimeZone,

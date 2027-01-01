@@ -171,9 +171,7 @@ export interface CalendarTombstone {
 export interface BatteryGuardState {
   levelPct: number;
   cableConnected: boolean;
-  bypassChargingLimitPct: 80 | 90 | null;
   eveningTimeSimMin: number; // e.g., 20:45 = 1245
-  pcAlertActive: boolean;
   autoSilencedByDisconnect: boolean;
   bedtimeGuardTriggered: boolean;
 }

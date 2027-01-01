@@ -143,10 +143,6 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
       ctx.appSettingsRef.current = merged;
       ctx.setPhoneChargeLimitPct(merged.phoneChargeLimitPct);
       ctx.phoneChargeLimitRef.current = merged.phoneChargeLimitPct;
-      ctx.setBatteryGuard((prev) => ({
-        ...prev,
-        bypassChargingLimitPct: prev.bypassChargingLimitPct === null ? null : merged.phoneChargeLimitPct <= 80 ? 80 : 90,
-      }));
       ctx.setSmartChargeAlertEnabled(merged.smartChargeAlertEnabled);
       ctx.setSmartChargeKeepUntilUnplugged(merged.smartChargeKeepUntilUnplugged);
       ctx.setWaterRemindersEnabled(merged.waterRemindersEnabled);
@@ -155,8 +151,6 @@ function applyRemoteSettings(remote: SyncedRhythmPayload, migratedRemote: Synced
       if (typeof a.includePrayerAnchors === 'boolean') ctx.setIncludePrayerAnchors(a.includePrayerAnchors);
       try {
         localStorage.setItem('dayrhythm_phone_charge_limit', String(merged.phoneChargeLimitPct));
-        const savedBypass = localStorage.getItem('dayrhythm_bypass_limit_v1');
-        if (savedBypass !== 'off' && savedBypass !== 'null') localStorage.setItem('dayrhythm_bypass_limit_v1', String(merged.phoneChargeLimitPct));
         localStorage.setItem('dayrhythm_smart_charge_alert_enabled', String(merged.smartChargeAlertEnabled));
         localStorage.setItem(ctx.SMART_CHARGE_KEEP_KEY, String(merged.smartChargeKeepUntilUnplugged));
         localStorage.setItem(ctx.WATER_REMINDER_STORAGE_KEY, String(merged.waterRemindersEnabled));

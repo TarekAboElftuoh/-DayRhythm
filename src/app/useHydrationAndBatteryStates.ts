@@ -60,33 +60,21 @@ export function useHydrationAndBatteryStates(p: UseHydrationAndBatteryStatesPara
   const [toastTone, setToastTone] = useState<'success' | 'error' | 'warning' | 'info'>('info');
   const [tombstones, setTombstones] = useState<CalendarTombstone[]>(INITIAL_TOMBSTONES);
 
-  const [batteryGuard, setBatteryGuard] = useState<BatteryGuardState>(() => {
-    let initialBypass: 80 | 90 | null = 90;
-    try {
-      const savedBypass = localStorage.getItem('dayrhythm_bypass_limit_v1');
-      if (savedBypass === 'off' || savedBypass === 'null') initialBypass = null;
-      else if (savedBypass !== null) {
-        const parsed = Number(savedBypass);
-        if (Number.isFinite(parsed) && parsed >= 60 && parsed <= 100) initialBypass = parsed <= 80 ? 80 : 90;
-      }
-    } catch { /* ignore */ }
-    return {
-      levelPct: 78,
-      cableConnected: true,
-      bypassChargingLimitPct: initialBypass,
-      eveningTimeSimMin: 20 * 60 + 45,
-      pcAlertActive: false,
-      autoSilencedByDisconnect: false,
-      bedtimeGuardTriggered: false,
-    };
+  const [batteryGuard, setBatteryGuard] = useState<BatteryGuardState>({
+    levelPct: 78,
+    cableConnected: true,
+    eveningTimeSimMin: 20 * 60 + 45,
+    autoSilencedByDisconnect: false,
+    bedtimeGuardTriggered: false,
   });
 
   const [phoneChargeLimitPct, setPhoneChargeLimitPct] = useState<number>(() => {
     try {
       const saved = Number(localStorage.getItem('dayrhythm_phone_charge_limit'));
       if (Number.isFinite(saved) && saved >= 50 && saved <= 100) return Math.round(saved);
-      const savedBypass = Number(localStorage.getItem('dayrhythm_bypass_limit_v1'));
-      if (Number.isFinite(savedBypass) && savedBypass >= 50 && savedBypass <= 100) return Math.round(savedBypass);
+      // Old releases kept the limit under the removed "ignore the limit" switch.
+      const oldLimit = Number(localStorage.getItem('dayrhythm_bypass_limit_v1'));
+      if (Number.isFinite(oldLimit) && oldLimit >= 50 && oldLimit <= 100) return Math.round(oldLimit);
       const migrated = readMigratedStorageBundle();
       if (migrated) return migrated.phoneChargeLimitPct;
     } catch { /* ignore */ }

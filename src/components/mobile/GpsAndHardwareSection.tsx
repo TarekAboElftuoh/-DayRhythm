@@ -16,14 +16,12 @@ export interface PhoneChargingCardProps {
   onUpdatePhoneChargeLimit: MobilePreviewViewProps['onUpdatePhoneChargeLimit'];
   smartChargeAlertEnabled: boolean;
   onToggleSmartChargeAlertEnabled: MobilePreviewViewProps['onToggleSmartChargeAlertEnabled'];
-  batteryGuard: MobilePreviewViewProps['batteryGuard'];
-  onToggleBypassCharging: MobilePreviewViewProps['onToggleBypassCharging'];
   onTriggerRing: MobilePreviewViewProps['onTriggerRing'];
   hasShakeUndoActive: boolean;
   onTriggerShakeUndo: MobilePreviewViewProps['onTriggerShakeUndo'];
 }
 
-/** Phone · الشحن والبطارية group: charge limit, smart charge alert, bypass mode, and synced ring test. */
+/** Phone · الشحن والبطارية group: charge limit, smart charge alert, and synced ring test. */
 export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
   quietMode,
   phoneBattery,
@@ -32,8 +30,6 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
   onUpdatePhoneChargeLimit,
   smartChargeAlertEnabled,
   onToggleSmartChargeAlertEnabled,
-  batteryGuard,
-  onToggleBypassCharging,
   onTriggerRing,
   hasShakeUndoActive,
   onTriggerShakeUndo,
@@ -80,21 +76,9 @@ export const PhoneChargingCard: React.FC<PhoneChargingCardProps> = ({
       )}
 
       {onUpdatePhoneChargeLimit && (
-        <>
-          <SettingsRow stacked label="حد تنبيه الشحن">
-            <ChargeLimitControl value={phoneChargeLimitPct} onChange={onUpdatePhoneChargeLimit} />
-          </SettingsRow>
-          <SettingsRow id="bypass-charge-limit-label" label="تجاهل الحد مؤقتًا">
-            <GlassSwitch
-              ariaLabelledBy="bypass-charge-limit-label"
-              checked={batteryGuard.bypassChargingLimitPct !== null}
-              onChange={(checked) =>
-                onToggleBypassCharging(checked ? phoneChargeLimitPct : null)
-              }
-              className="shrink-0"
-            />
-          </SettingsRow>
-        </>
+        <SettingsRow stacked label="حد تنبيه الشحن">
+          <ChargeLimitControl value={phoneChargeLimitPct} onChange={onUpdatePhoneChargeLimit} />
+        </SettingsRow>
       )}
 
       {quietMode !== 'normal' && (

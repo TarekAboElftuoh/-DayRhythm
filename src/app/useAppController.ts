@@ -121,13 +121,12 @@ export function useAppController() {
 
   const {
     handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect,
-    handleSimulateBedtimeLowBattery, handleToggleBypassCharging, handleSimulateWindowsWake,
+    handleSimulateBedtimeLowBattery, handleSimulateWindowsWake,
     handleStopSmartChargeAlert, handleToggleSmartChargeKeepUntilUnplugged,
     handleToggleSmartChargeAlertEnabled, handleTestSmartChargeAlert,
   } = useBatteryGuardHandlers({
     activeTimeZone,
     firebaseUser: b.firebaseUser,
-    batteryGuard,
     smartChargeAudioActive,
     appSettingsRef: b.appSettingsRef,
     phoneChargeLimitRef: b.phoneChargeLimitRef,
@@ -218,7 +217,7 @@ export function useAppController() {
     lastDeletedWorkspaceItem, handleUndoWorkspaceDelete, setLastDeletedWorkspaceItem,
     activeOneTimeSilenceMinutes, sunlightSessions, 
     habits, resolvedHabits, handleAddHabit, handleUpdateHabit, handleToggleHabitToday,
-    handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleToggleBypassCharging, handleDismissTwoWay,
+    handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleDismissTwoWay,
     handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery,
     deviceSettings, handleUpdateDeviceSettings, stealthAudioOnly, setStealthAudioOnly,
     handleSimulateWindowsWake, hasOpenedAssistantRef, assistantContextSummary,

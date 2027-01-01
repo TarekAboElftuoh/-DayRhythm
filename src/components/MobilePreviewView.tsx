@@ -43,8 +43,6 @@ function formatEtaMinutesAr(minutes: number): string {
 
 export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
   quietMode,
-  batteryGuard,
-  onToggleBypassCharging,
   hasShakeUndoActive,
   onTriggerShakeUndo,
   alarmRinging,
@@ -181,8 +179,6 @@ export const MobilePreviewView: React.FC<MobilePreviewViewProps> = ({
         onUpdatePhoneChargeLimit={onUpdatePhoneChargeLimit}
         smartChargeAlertEnabled={smartChargeAlertEnabled}
         onToggleSmartChargeAlertEnabled={onToggleSmartChargeAlertEnabled}
-        batteryGuard={batteryGuard}
-        onToggleBypassCharging={onToggleBypassCharging}
         onTriggerRing={onTriggerRing}
         hasShakeUndoActive={hasShakeUndoActive}
         onTriggerShakeUndo={onTriggerShakeUndo}

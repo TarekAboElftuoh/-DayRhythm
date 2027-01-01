@@ -1,5 +1,4 @@
 import type {
-  BatteryGuardState,
   GeoLocation,
   HydrationDayLog,
   PhoneBatteryTelemetry,
@@ -12,11 +11,9 @@ import type { UpdateCheckResult } from '../../services/updateCheckService';
 export interface MobilePreviewViewProps {
   hydrationToday: HydrationDayLog;
   quietMode: QuietModeType;
-  batteryGuard: BatteryGuardState;
   onSimulateCharge90: () => void;
   onSimulatePowerDisconnect: () => void;
   onSimulateBedtimeLowBattery: () => void;
-  onToggleBypassCharging: (limit: number | null) => void;
   hasShakeUndoActive: boolean;
   onTriggerShakeUndo: () => void;
   alarmRinging: boolean;
