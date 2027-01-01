@@ -210,8 +210,8 @@ final class AlarmVoiceSession {
             }
         }
         if (speech.path() == AlarmSpeech.Path.OUT && active()) {
-            String line = VoiceExit.RECOGNIZER.line(), problem = speech.problem(); // line is empty outside test mode
-            end(VoiceExit.RECOGNIZER, line.isEmpty() || problem.isEmpty() ? line : line + " · " + problem);
+            String line = VoiceExit.RECOGNIZER.line(), problem = speech.problem(); // the error code is a trial diagnostic
+            end(VoiceExit.RECOGNIZER, !AlarmVoiceHub.TEST_MODE || problem.isEmpty() ? line : line + " · " + problem);
         }
         stop();
         return null;

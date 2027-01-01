@@ -33,9 +33,16 @@ enum VoiceExit {
         this.cue = cue;
     }
 
-    /** Text for the alert's status line. Shown only while voice is on trial. */
+    /** Text for the alert's status line. Outside a trial, only what the user can fix or wait out is said. */
     String line() {
-        return AlarmVoiceHub.TEST_MODE ? cue : "";
+        return AlarmVoiceHub.TEST_MODE || fixable() ? cue : "";
+    }
+
+    private boolean fixable() {
+        return switch (this) {
+            case PERMISSION, IN_CALL, ACCOUNT, RECOGNIZER, MIC_START, MIC_SILENCED, MIC_READ -> true;
+            default -> false;
+        };
     }
 
     /** A microphone that may open a moment later, unlike a rule or a missing permission. */

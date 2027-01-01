@@ -94,7 +94,8 @@ final class VoiceAlarmBridge implements Application.ActivityLifecycleCallbacks {
         try {
             String url = web.getUrl();
             if (!resumed || url == null || !MainWebViewFactory.isTrustedAppOrigin(Uri.parse(url))) return;
-            JSONObject data = new JSONObject().put("v", 1).put("supported", supported()).put("mic", permission());
+            JSONObject data = new JSONObject().put("v", 1).put("supported", supported()).put("mic", permission())
+                    .put("testMode", AlarmVoiceHub.TEST_MODE);
             web.evaluateJavascript("window.dispatchEvent(new CustomEvent('dayrhythm:voice-alarm',{detail:"
                     + data + "}));", null);
         } catch (Exception ignored) {}

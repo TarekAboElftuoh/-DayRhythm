@@ -70,7 +70,7 @@ final class AlarmVoiceJudge {
         ArabicCommandParser.Verdict verdict = ArabicCommandParser.parse(texts);
         VoiceCommand command = verdict.command();
         report.accept(line(texts, command, mode, pipe, verdict.conflict()));
-        if (command == null && AlarmVoiceHub.TEST_MODE) {
+        if (command == null) {
             status.accept("لم يُقبل · " + (verdict.conflict() ? "أمرين مختلفين مع بعض" : "كلام مش من الأوامر"));
         }
         return command;

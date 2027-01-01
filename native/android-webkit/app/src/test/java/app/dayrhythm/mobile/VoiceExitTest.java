@@ -190,11 +190,10 @@ public class VoiceExitTest {
         }
     }
 
-    @Test public void everyRefusalHasAnArabicCueInTestMode() {
-        assertTrue(AlarmVoiceHub.TEST_MODE);
-        for (VoiceExit why : VoiceExit.values()) {
-            boolean quiet = why == VoiceExit.CLOSED || why == VoiceExit.HEARD || why == VoiceExit.BRIDGE;
-            assertEquals(why.name(), quiet, why.line().isEmpty());
-        }
+    @Test public void onlyWhatTheUserCanFixHasACueOnceLive() {
+        assertFalse(AlarmVoiceHub.TEST_MODE);
+        java.util.EnumSet<VoiceExit> said = java.util.EnumSet.of(VoiceExit.PERMISSION, VoiceExit.IN_CALL,
+                VoiceExit.ACCOUNT, VoiceExit.RECOGNIZER, VoiceExit.MIC_START, VoiceExit.MIC_SILENCED, VoiceExit.MIC_READ);
+        for (VoiceExit why : VoiceExit.values()) assertEquals(why.name(), said.contains(why), !why.line().isEmpty());
     }
 }

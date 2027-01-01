@@ -15,10 +15,10 @@ import java.util.function.Consumer;
 
 import static app.dayrhythm.mobile.ReminderAlarmReceiver.*;
 
-/** One microphone across alarm hosts. Section 5 must pass before real actions are enabled. */
+/** One microphone across alarm hosts. A heard word runs the same action as its button. */
 final class AlarmVoiceHub {
-    /** The web card says «وضع تجريبي» until VoiceAlarmBridge.emit sends testMode:false. Change both together. */
-    static final boolean TEST_MODE = true;
+    /** True only previews the recognized word: nothing runs. VoiceAlarmBridge.emit reports it to the web card. */
+    static final boolean TEST_MODE = false;
     private static final AtomicReference<AlarmVoiceSession> live = new AtomicReference<>();
     private static volatile Fire muted;
     private record Fire(int id, long at) {}

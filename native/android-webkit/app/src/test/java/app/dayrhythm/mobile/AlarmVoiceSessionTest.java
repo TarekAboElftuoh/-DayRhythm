@@ -76,10 +76,9 @@ public class AlarmVoiceSessionTest {
     }
 
     @Test public void sectionFivePreviewLeavesManualActions() {
-        assertTrue(AlarmVoiceHub.TEST_MODE);
         AlarmVoiceSession session = session();
         assertTrue(session.open(mic));
-        session.commit(VoiceCommand.DISMISS, AlarmVoiceHub.TEST_MODE, c -> fail());
+        session.commit(VoiceCommand.DISMISS, true, c -> fail());
         assertTrue(mic.closed);
         assertTrue(line.contains("إلغاء"));
         assertFalse(action.get());
@@ -134,7 +133,7 @@ public class AlarmVoiceSessionTest {
         assertNull(hearDirect(session, speech, new Mic()));
         assertEquals(0, speech.direct);
         assertEquals(VoiceExit.RECOGNIZER, session.exit());
-        assertEquals(VoiceExit.RECOGNIZER.line() + " · err=13", line);
+        assertEquals(VoiceExit.RECOGNIZER.line(), line);
     }
 
     @Test public void medicineNeverStartsTheRecognizer() throws Exception {
