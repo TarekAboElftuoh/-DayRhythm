@@ -127,7 +127,7 @@ export function useAppSyncWorkspace(b: AppBaseState) {
   }, [setGmailNeedsReauth, setGoogleLinkState]);
 
   const fetchCalendarEvents = useCalendarFetcher({
-    recentlyCreatedEventIdsRef, setLoadingEvents, onWorkspaceOnline,
+    activeTimeZone, recentlyCreatedEventIdsRef, setLoadingEvents, onWorkspaceOnline,
     setCalendarList, setCalendarEvents, handleWorkspaceUnauthorized,
   });
 

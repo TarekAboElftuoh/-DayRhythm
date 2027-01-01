@@ -14,6 +14,7 @@ import { loadDeletedMedicationIds, loadMedicationsUpdatedAt, MEDS_DELETED_IDS_ST
 import { hasUnseenDoses } from '../hooks/medications/doseMerge';
 import { announceMergedMeds, mergeKeepingLocal } from './applyRemoteMeds';
 import { sanitizeTravelState } from './sanitizers';
+import { isCalendarRelayId, receiveCalendarRelay } from './calendarRelay';
 import { TASK_SIGNAL_ID, applyRemoteDayTask } from '../components/dashboard/dayTaskBus';
 import type { ApplyRemoteFullCtx } from './applyRemote';
 import type { MemoryItem, TravelState } from '../types/dayrhythm';
@@ -217,6 +218,7 @@ export function applyEntityDelta(
         ctx.onWorkspaceSignal({ scope: 'calendar', ...payload });
         return true;
       }
+      if (isCalendarRelayId(id)) return receiveCalendarRelay(id, payload, deleted);
       if (deleted || !id) return true;
       ctx.applySetting({ [id]: payload.value });
       return true;

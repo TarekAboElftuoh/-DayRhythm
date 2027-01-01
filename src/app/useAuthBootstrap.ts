@@ -19,6 +19,7 @@ import { clearAuthHint, writeAuthHint } from '../services/authHint';
 import { getAiAccount, releaseAiAccount, switchAiAccount } from '../ai/memory/accountScope';
 import { startAccountMemorySync } from '../ai/memory/sync';
 import { loadSavedMemories } from '../utils/appHelpers/storage';
+import { overlayQueuedCalendar } from './applyQueuedCalendarActions';
 import type { UseAuthAndWorkspaceInitParams } from './useAuthAndWorkspaceInit';
 
 export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
@@ -81,7 +82,7 @@ export function useAuthBootstrap(p: UseAuthAndWorkspaceInitParams): void {
         const cachedCal = loadOfflineWorkspaceCache<{ calendars?: GoogleCalendarInfo[]; events?: GoogleCalendarEventItem[]; syncedAtIso?: string }>(OFFLINE_CAL_PREFIX, user.uid);
         if (cachedCal) {
           if (Array.isArray(cachedCal.calendars) && cachedCal.calendars.length > 0) live.current.setCalendarList(cachedCal.calendars);
-          if (Array.isArray(cachedCal.events)) live.current.setCalendarEvents(cachedCal.events);
+          if (Array.isArray(cachedCal.events)) live.current.setCalendarEvents(overlayQueuedCalendar(cachedCal.events, live.current.activeTimeZone));
         }
         try {
           for (let i = localStorage.length - 1; i >= 0; i -= 1) {

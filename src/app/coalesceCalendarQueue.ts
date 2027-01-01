@@ -7,6 +7,8 @@ export interface CalendarQueueOp extends QueuedGoogleOp {
   actions: CalendarActionProposal[];
   /** Older entries without this field may already have reached Google. */
   createAttempted?: boolean;
+  /** Shared with the other devices, which may write it at any moment: later edits never merge into it. */
+  relayed?: true;
 }
 
 export function calendarQueueOp(op: QueuedGoogleOp): op is CalendarQueueOp {
@@ -59,7 +61,7 @@ export function coalesceCalendarQueue(queue: QueuedGoogleOp[], incoming: Calenda
       continue;
     }
     const pending = next.findLast((op): op is CalendarQueueOp => calendarQueueOp(op) &&
-      op.id !== inFlightId && op.actions.some((a) => matches(a) &&
+      op.id !== inFlightId && !op.relayed && op.actions.some((a) => matches(a) &&
         (a.operation !== 'create' || op.createAttempted === false)));
     const index = pending?.actions.findLastIndex((a) => matches(a)) ?? -1;
     if (!pending || index < 0) added.actions.push(action);

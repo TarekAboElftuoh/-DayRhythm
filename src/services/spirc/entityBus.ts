@@ -10,9 +10,18 @@ export function setActiveSpircHandle(handle: SpircClusterHandle | null): void {
 
 let hydrated = false;
 
+/** Fired when writes can go out: anything that waited for live sync is sent now. */
+export const SPIRC_READY_EVENT = 'dayrhythm:spirc-ready';
+
 /** The cloud loader closes the gate while it loads: a default state must never reach Spirc first. */
 export function setSpircHydrated(value: boolean): void {
   hydrated = value;
+  if (value && typeof window !== 'undefined') window.dispatchEvent(new Event(SPIRC_READY_EVENT));
+}
+
+/** True when `sendEntity` at least queues the write. Its own false can also mean "stored, socket closed". */
+export function isSpircReady(): boolean {
+  return hydrated && activeHandle !== null;
 }
 
 /** Sends one changed entity over Spirc v2 (`obj = null` deletes). No-op without a cluster or before hydration. */

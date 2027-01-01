@@ -16,6 +16,8 @@ import { workspaceActionCopy as copy } from './workspaceActionCopy';
 import { toastWriteError } from './googleWriteToken';
 import { useDayTaskActionExecutor } from './useDayTaskActionExecutor';
 import { useGoogleQueueFlush } from './useGoogleQueueFlush';
+import { useCalendarRelay } from './useCalendarRelay';
+import { finishRelays } from './calendarRelay';
 import { withClientEventIds } from './calendarClientIds';
 import { coalesceCalendarQueue, hasQueuedCalendarTarget, resolveLegacyQueuedTarget } from './coalesceCalendarQueue';
 import { getCalendarAccessToken } from '../services/googleCalendarAuth';
@@ -67,6 +69,8 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
     showToast: p.showToast,
   });
 
+  useCalendarRelay({ activeTimeZone: p.activeTimeZone, setCalendarEvents: p.setCalendarEvents, setQueuedGoogleOpsCount, flushQueue });
+
   const handleExecuteCalendarActions = useCallback(
     async (
       actions: CalendarActionProposal[],
@@ -83,6 +87,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
           id: `q_${crypto.randomUUID()}`, kind: 'calendar', actions: resolved, createdAtMs: Date.now(), createAttempted: writeAttempted,
         }, inFlightOpId.current);
         writeGoogleOfflineQueue(next);
+        finishRelays(queue, next);
         setQueuedGoogleOpsCount(next.length);
         p.setCalendarEvents((prev) => {
           const events = prev.map((event) => {
@@ -94,7 +99,7 @@ export function useWorkspaceActions(p: UseWorkspaceActionsParams) {
           return applyQueuedCalendarActions(events, resolved, p.activeTimeZone);
         });
         if (!options?.silent && next.length > 0) p.showToast(copy.queued[reason]);
-        if (reason === 'offline' || retryNow || writeAttempted) void flushQueue({ force: true, retryNow });
+        void flushQueue({ force: true, retryNow });
         return { googleSynced: false, results: [], queued: true, queueReason: reason };
       };
       const hasPendingTarget = () => {

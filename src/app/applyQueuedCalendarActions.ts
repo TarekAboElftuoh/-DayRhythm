@@ -1,7 +1,8 @@
 import type { CalendarActionProposal, GoogleCalendarEventItem } from '../types/dayrhythm';
 import { computeEventRangeInTimeZone } from '../engines/prayerEngine';
 import { setEventOverlap } from '../engines/rhythm/eventOverlapPrefs';
-import { calendarEventKey } from './coalesceCalendarQueue';
+import { calendarEventKey, calendarQueueOp } from './coalesceCalendarQueue';
+import { readGoogleOfflineQueue } from '../utils/appHelpers/googleActions';
 
 const pendingPatches = new Map<string, Promise<unknown>>();
 
@@ -68,4 +69,17 @@ export function applyQueuedCalendarActions(
     });
   return [...kept.filter((e) => !created.some((c) => c.id === e.id && c.calendarId === (e.calendarId || 'primary'))), ...created]
     .sort((x, y) => x.start.localeCompare(y.start));
+}
+
+/** Applies edits on top of a list that may already hold them (Google names the main calendar by its address). */
+export function overlayCalendarActions(
+  events: GoogleCalendarEventItem[], actions: CalendarActionProposal[], activeTimeZone: string
+): GoogleCalendarEventItem[] {
+  return actions.reduce((list, a) => a.operation === 'create' && (!a.clientEventId || list.some((e) => e.id === a.clientEventId))
+    ? list : applyQueuedCalendarActions(list, [a], activeTimeZone), events);
+}
+
+/** Keeps edits still waiting for Google on screen when the list is replaced by a saved or freshly read one. */
+export function overlayQueuedCalendar(events: GoogleCalendarEventItem[], activeTimeZone: string): GoogleCalendarEventItem[] {
+  return overlayCalendarActions(events, readGoogleOfflineQueue().filter(calendarQueueOp).flatMap((op) => op.actions), activeTimeZone);
 }

@@ -4,9 +4,11 @@ import type { GoogleCalendarEventItem, GoogleCalendarInfo } from '../types/dayrh
 import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import { hasSameOriginBackend } from '../services/api/transport';
 import { getFirebaseIdToken } from '../services/firebaseIdToken';
-import { ACTIVE_UID_STORAGE_KEY, OFFLINE_CAL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers/storage';
+import { overlayQueuedCalendar } from './applyQueuedCalendarActions';
+import { ACTIVE_UID_STORAGE_KEY, loadOfflineWorkspaceCache, OFFLINE_CAL_PREFIX, saveOfflineWorkspaceCache } from '../utils/appHelpers/storage';
 
 export interface UseCalendarFetcherParams {
+  activeTimeZone: string;
   recentlyCreatedEventIdsRef: React.MutableRefObject<Set<string>>;
   setLoadingEvents: React.Dispatch<React.SetStateAction<boolean>>;
   onWorkspaceOnline: (syncedAtIso?: string) => void;
@@ -16,6 +18,7 @@ export interface UseCalendarFetcherParams {
 }
 
 export function useCalendarFetcher({
+  activeTimeZone,
   recentlyCreatedEventIdsRef,
   setLoadingEvents,
   onWorkspaceOnline,
@@ -68,7 +71,7 @@ export function useCalendarFetcher({
                   !nextEvs.some((fresh: GoogleCalendarEventItem) => fresh.id === e.id) &&
                   recentlyCreatedEventIdsRef.current.has(e.id)
               );
-              return [...nextEvs, ...missingNew].sort((a, b) => a.start.localeCompare(b.start));
+              return overlayQueuedCalendar([...nextEvs, ...missingNew].sort((a, b) => a.start.localeCompare(b.start)), activeTimeZone);
             });
           }
           const activeUid = localStorage.getItem(ACTIVE_UID_STORAGE_KEY);
@@ -114,7 +117,8 @@ export function useCalendarFetcher({
         .sort((a, b) => Number(Boolean(b.primary)) - Number(Boolean(a.primary)))
         .slice(0, 6);
       const allEvents: GoogleCalendarEventItem[] = [];
-      let hadError = false;
+      // One calendar that Google refuses must not hide new events in the others.
+      const failed = new Set<string>();
       let hitUnauthorized = false;
 
       await Promise.all(
@@ -132,12 +136,11 @@ export function useCalendarFetcher({
               );
               if (evRes.status === 401) {
                 hitUnauthorized = true;
-                hadError = true;
                 break;
               }
               if (!evRes.ok) {
-                hadError = true;
-                break;
+                failed.add(cal.id);
+                return;
               }
               const evJson = (await evRes.json()) as {
                 items?: Array<Record<string, unknown>>;
@@ -172,7 +175,7 @@ export function useCalendarFetcher({
               });
             }
           } catch {
-            hadError = true;
+            failed.add(cal.id);
           }
         })
       );
@@ -181,21 +184,26 @@ export function useCalendarFetcher({
         handleWorkspaceUnauthorized();
         return;
       }
-      if (hadError) return;
-
-      allEvents.sort((a, b) => a.start.localeCompare(b.start));
+      if (targetCals.length > 0 && failed.size === targetCals.length) return;
+      if (targetCals.some((cal) => cal.primary && failed.has(cal.id))) failed.add('primary');
+      const withFailed = (known: GoogleCalendarEventItem[]) => [
+        ...allEvents,
+        ...known.filter((e) => failed.has(e.calendarId ?? 'primary') && !allEvents.some((fresh) => fresh.id === e.id)),
+      ].sort((a, b) => a.start.localeCompare(b.start));
       setCalendarEvents((prev) => {
+        const known = withFailed(prev);
         const missingNew = prev.filter(
           (e) =>
-            !allEvents.some((fresh) => fresh.id === e.id) &&
+            !known.some((fresh) => fresh.id === e.id) &&
             recentlyCreatedEventIdsRef.current.has(e.id)
         );
-        return [...allEvents, ...missingNew].sort((a, b) => a.start.localeCompare(b.start));
+        return overlayQueuedCalendar([...known, ...missingNew].sort((a, b) => a.start.localeCompare(b.start)), activeTimeZone);
       });
       const activeUid = localStorage.getItem(ACTIVE_UID_STORAGE_KEY);
       saveOfflineWorkspaceCache(OFFLINE_CAL_PREFIX, activeUid, {
         calendars: mappedCals,
-        events: allEvents,
+        events: withFailed(failed.size > 0
+          ? loadOfflineWorkspaceCache<{ events?: GoogleCalendarEventItem[] }>(OFFLINE_CAL_PREFIX, activeUid)?.events ?? [] : []),
         syncedAtIso,
       });
     } catch {
@@ -204,6 +212,7 @@ export function useCalendarFetcher({
       setLoadingEvents(false);
     }
   }, [
+    activeTimeZone,
     handleWorkspaceUnauthorized,
     recentlyCreatedEventIdsRef,
     setCalendarEvents,

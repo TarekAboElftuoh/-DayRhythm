@@ -5,6 +5,7 @@ import type { CalendarActionProposal, CalendarExecutionResult } from '../types/d
 import { getCalendarAccessToken, getOrRefreshCalendarAccessToken } from '../services/googleCalendarAuth';
 import type { GoogleLinkState } from '../services/googleOfflineAccess';
 import { workspaceActionCopy as copy } from './workspaceActionCopy';
+import { finishRelays, relayQueuedCalendar } from './calendarRelay';
 import { calendarQueueOp, repairLegacyCalendarQueue } from './coalesceCalendarQueue';
 import {
   type FailedGoogleOp,
@@ -66,6 +67,11 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
     const token =
       cached ||
       (options?.force || p.googleLinkState === 'online' ? await getOrRefreshCalendarAccessToken({ retryNow: options?.retryNow }) : null);
+    if (!token) {
+      // No session here and no way to renew it: let the phone write the edits.
+      relayQueuedCalendar();
+      p.setQueuedGoogleOpsCount(readGoogleOfflineQueue().length);
+    }
     if (!token || flushingQueueRef.current) {
       return { synced: 0, failed: 0, stopReason: token ? 'busy' : 'auth' };
     }
@@ -109,6 +115,7 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
           const rest = readGoogleOfflineQueue().filter((q) => q.id !== op.id);
           writeGoogleOfflineQueue(rest);
           p.setQueuedGoogleOpsCount(rest.length);
+          if (result.googleSynced) finishRelays([op], rest);
         } catch (err: unknown) {
           const status = getErrorHttpStatus(err);
           if (isNetworkFailure(err)) { stopReason = 'network'; break; }
@@ -134,6 +141,7 @@ export function useGoogleQueueFlush(p: UseGoogleQueueFlushParams) {
       }
       if (done > 0) p.showToast(copy.synced(done), 'success');
       if (stopReason === 'none') setPendingQueueError('');
+      if (stopReason === 'auth') relayQueuedCalendar();
       return { synced: done, failed, stopReason };
     } finally {
       inFlightOpId.current = null;
