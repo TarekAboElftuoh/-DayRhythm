@@ -24,7 +24,7 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
       // buildSunlightAlarms owns sun session alerts; buildHabitAlarms owns habit alerts.
       block.id.startsWith('sunlight_') ||
       block.id.startsWith('habit_') ||
-      block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
+      block.deleted || block.completed || (block.isAllDay && !block.ringsAtStart) || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
       isFastingWakeDuplicate(block, input.dailyRhythmPlan) ||
       (deferCalendarAlarm && block.source === 'google_calendar') ||
@@ -36,12 +36,13 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
     if (triggerAtMs > nowMs + 1_000 && !isSilencedAt(block.startMin, triggerAtMs)) {
       const { emoji, title, description: desc } = calendarAlertText(block);
       const durMin = Math.max(5, block.durationMin || 30);
+      const length = block.ringsAtStart ? 'أكثر من يوم' : `المدة ${durMin} د`;
       alarms.push({
         id,
         occurrenceKey: buildOccurrenceKey(block.id, input.todayCairoIso, block.startMin),
         kind: 'event',
         title: `${emoji} ${title}`,
-        body: `${desc ? `${desc}\n` : ''}📅 تقويم Google · ${formatMinutes12h(block.startMin, 'ar')} (المدة ${durMin} د)`,
+        body: `${desc ? `${desc}\n` : ''}📅 تقويم Google · ${formatMinutes12h(block.startMin, 'ar')} (${length})`,
         triggerAtMs,
         snoozeMinutes,
       });

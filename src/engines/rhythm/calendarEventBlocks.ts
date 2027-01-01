@@ -2,6 +2,7 @@ import type { GoogleCalendarEventItem, ScheduleBlock } from '../../types/dayrhyt
 import { parseIsoToTimeZoneInfo } from '../prayerEngine';
 import { cleanCalendarText } from '../../services/apiClient';
 import { extractEmojiPair } from '../../utils/appHelpers';
+import { isDayLongEvent, isEventOnDate } from './eventOnDate';
 import { filterOutLegacyMedicationEvents } from './medicationCalendarFilter';
 
 /**
@@ -18,17 +19,21 @@ export function calendarEventsToBlocks(
       const startInfo = parseIsoToTimeZoneInfo(ev.start, timeZone);
       const endInfo = ev.end ? parseIsoToTimeZoneInfo(ev.end, timeZone) : null;
       const isAllDay = Boolean(startInfo.isAllDay || ev.isAllDay);
-      const allDayMatches = isAllDay && (
+      const isDayLong = isDayLongEvent(ev);
+      const allDayMatches = isDayLong ? isEventOnDate(ev, dateIso, timeZone) : isAllDay && (
         endInfo && endInfo.dateIso > startInfo.dateIso
           ? dateIso >= startInfo.dateIso && dateIso < endInfo.dateIso
           : startInfo.dateIso === dateIso
       );
       const isTail =
-        !isAllDay && startInfo.dateIso < dateIso && endInfo?.dateIso === dateIso &&
-        endInfo.minutesSinceMidnight > 1 && Date.parse(ev.end!) - Date.parse(ev.start) < 1440 * 60_000;
+        !isAllDay && !isDayLong && startInfo.dateIso < dateIso && endInfo?.dateIso === dateIso &&
+        endInfo.minutesSinceMidnight > 1;
       if (!allDayMatches && startInfo.dateIso !== dateIso && !isTail) return null;
+      const startsHere = startInfo.dateIso === dateIso;
       let durationMin = 0;
-      if (isTail) {
+      if (isDayLong) {
+        durationMin = 0;
+      } else if (isTail) {
         durationMin = endInfo!.minutesSinceMidnight;
       } else if (!startInfo.isAllDay && endInfo && endInfo.dateIso === startInfo.dateIso) {
         const wall = endInfo.minutesSinceMidnight - startInfo.minutesSinceMidnight;
@@ -37,7 +42,7 @@ export function calendarEventsToBlocks(
         durationMin = diff <= 1 ? 0 : diff;
       } else if (!startInfo.isAllDay && ev.start && ev.end) {
         const diff = Math.round((new Date(ev.end).getTime() - new Date(ev.start).getTime()) / 60_000);
-        durationMin = diff <= 1 || diff >= 1440 ? 0 : diff;
+        durationMin = diff <= 1 ? 0 : diff;
       }
       const blockId = `gcal_${ev.calendarId ?? 'primary'}_${ev.id}`;
       const emojiPair = extractEmojiPair(ev.summary, '📅');
@@ -49,7 +54,7 @@ export function calendarEventsToBlocks(
         emojiPair,
         categoryAr: ev.summary,
         categoryEn: ev.summary,
-        startMin: isTail ? 0 : startInfo.minutesSinceMidnight,
+        startMin: isTail || (isDayLong && !startsHere) ? 0 : startInfo.minutesSinceMidnight,
         durationMin,
         minDurationMin: Math.min(15, durationMin),
         isAnchor: emojiPair.includes('🕌'),
@@ -66,7 +71,8 @@ export function calendarEventsToBlocks(
         isMidnightTail: isTail,
         startIso: ev.start,
         endIso: ev.end,
-        isAllDay: startInfo.isAllDay || ev.isAllDay,
+        isAllDay: startInfo.isAllDay || ev.isAllDay || isDayLong,
+        ...(isDayLong && startsHere && { ringsAtStart: true as const }),
         description: combinedDescription,
         source: 'google_calendar',
       };

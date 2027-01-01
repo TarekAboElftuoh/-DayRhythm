@@ -1,6 +1,7 @@
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
 import { isFixedEvent } from '../../engines/rhythm/cascadeReplan';
+import { offsetIn, overlapGroups, sharesNow } from '../../engines/rhythm/overlapGroups';
 import { isLiveMagnetHabit } from './dragDisplacement';
 import { MINUTES_PER_DAY, normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
 import { isReminderItem } from '../../engines/rhythm/reminderPins';
@@ -62,37 +63,41 @@ export function rippleShiftFollowingBlocks(params: {
     .filter((p) => p.id !== anchorItem.id && !p.completed && !isLiveMagnetHabit(p) && !isFixedEvent(p) && p.startMin >= anchorItem.startMin)
     .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
 
-  // Each pass can only add to `stuck`, so this ends after at most one pass per card.
-  const stuck = new Set<string>();
+  const fixed = solid.filter((p) => !p.completed && (isFixedEvent(p) || isLiveMagnetHabit(p)));
+  const groups = overlapGroups(following, footOf, stepMin);
+  // Laid over something that never moves: they stay with it. Each pass can only add to `stuck`, so this ends.
+  const stuck = new Set(groups.filter((g) => g.items.some((i) => fixed.some((p) => sharesNow(p, i, footOf)))));
   for (;;) {
-    const moving = following.filter((p) => !stuck.has(p.id));
-    const staying = solid.filter((p) => !moving.includes(p));
+    const moving = groups.filter((g) => !stuck.has(g));
+    const movingItems = new Set(moving.flatMap((g) => g.items));
+    const staying = solid.filter((p) => !movingItems.has(p));
     const changes: RippleShiftChange[] = [];
     let prevOrigEnd = -1;
     let prevNewEnd = -1;
-    let blocked: string | null = null;
+    let blocked = false;
 
-    for (const item of moving) {
-      const footDur = footOf(item);
-      const origEnd = endOf(item);
-      const baseTarget = snapToStep(item.startMin + shiftMin, stepMin);
-      const minStart = item.startMin >= prevOrigEnd ? Math.max(baseTarget, prevNewEnd) : baseTarget;
+    for (const group of moving) {
+      const { items, startMin, foot } = group;
+      const origEnd = Math.max(...items.map(endOf));
+      const baseTarget = snapToStep(startMin + shiftMin, stepMin);
+      const minStart = startMin >= prevOrigEnd ? Math.max(baseTarget, prevNewEnd) : baseTarget;
       // Cards that already shared time with this one may keep doing so.
       const walls = staying
-        .filter((p) => p.startMin >= origEnd || endOf(p) <= item.startMin)
+        .filter((p) => p.startMin >= origEnd || endOf(p) <= startMin)
         .map((p) => ({ start: p.startMin, end: p.startMin + footOf(p) }));
-      const nextStart = placeForwardAvoidingLocked(minStart, footDur, [...locked, ...walls], stepMin);
+      const nextStart = placeForwardAvoidingLocked(minStart, foot, [...locked, ...walls], stepMin);
       if (nextStart === null) {
-        blocked = item.id;
+        stuck.add(group);
+        blocked = true;
         break;
       }
-      if (nextStart !== item.startMin) {
-        changes.push({ item, prevStartMin: item.startMin, nextStartMin: nextStart, durationMin: item.durationMin });
+      for (const item of items) {
+        const nextStartMin = nextStart + offsetIn(group, item, stepMin);
+        if (nextStartMin !== item.startMin) changes.push({ item, prevStartMin: item.startMin, nextStartMin, durationMin: item.durationMin });
       }
       prevOrigEnd = Math.max(prevOrigEnd, origEnd);
-      prevNewEnd = Math.max(prevNewEnd, nextStart + footDur);
+      prevNewEnd = Math.max(prevNewEnd, nextStart + foot);
     }
     if (!blocked) return changes;
-    stuck.add(blocked);
   }
 }

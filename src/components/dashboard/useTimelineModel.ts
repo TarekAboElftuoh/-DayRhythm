@@ -14,6 +14,7 @@ import { useMinuteClock } from './HeroCountdownClock';
 import { buildDayTimelineModel, type DayTimelinePlacedItem, type TimedDayTask, type UntimedDayTask } from '../../engines/lifeRhythmEngine';
 import { eventOverlapSnapshot, subscribeEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
 import { applyLocalMoves, type LocalEventDetails } from '../../engines/rhythm/localMoves';
+import { isEventOnDate } from '../../engines/rhythm/eventOnDate';
 import { blocksInDayWindow, hasEnded } from './dayWindow';
 import { advanceReopenedKeys, type ReopenedKeys } from './reopenedKeys';
 import { eventDateIso, resolveCalendarEventText } from './calendarEventText';
@@ -138,15 +139,7 @@ export function useTimelineModel({
   );
 
   const tomorrowEvents = useMemo(
-    () => calendarEvents.filter((ev) => {
-      if (isRoutineEvent(ev)) return false;
-      const startIso = getEventCairoDateIso(ev.start);
-      if (ev.isAllDay && ev.end) {
-        const endIso = getEventCairoDateIso(ev.end);
-        if (endIso > startIso) return tomorrowCairoIso >= startIso && tomorrowCairoIso < endIso;
-      }
-      return startIso === tomorrowCairoIso;
-    }).sort((a, b) => a.start.localeCompare(b.start)),
+    () => calendarEvents.filter((ev) => !isRoutineEvent(ev) && isEventOnDate(ev, tomorrowCairoIso, activeTimeZone)).sort((a, b) => a.start.localeCompare(b.start)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [calendarEvents, tomorrowCairoIso, isRoutineEvent]
   );

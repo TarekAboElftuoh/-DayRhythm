@@ -4,18 +4,19 @@ import { resolveWeekdayFromIso } from './habitAnchors';
 import type { FreeWindow, ScheduleBlock } from '../../types/dayrhythm';
 import { filterOutLegacyMedicationEvents } from './medicationCalendarFilter';
 import { computeFreeWindows } from './freeWindows';
-import { buildLockedIntervalsAndBlocks, findLockedCollision } from './timelineIntervals';
+import { buildLockedIntervalsAndBlocks, checkEventWalls } from './timelineIntervals';
 import { isFastingWakeDuplicate } from './dawnGuard';
 import { absoluteBedtime, dayWindDown } from './sleepHabitWindow';
 import { habitHardIntervals } from './anchorMatrix';
 import { buildSystemBackgroundBlocks } from './timelineSystemBlocks';
+import { inDistributeOrder } from './distributeOrder';
 import { findNearestFreeSlot } from './nearestFreeSlot';
 import { placeDayTasks, POINT_TASK_SPAN_MIN } from './dayTaskPlacement';
 import { placeTimelineHabits } from './timelineHabits';
 import { flexibleAddedToday, trimWindowsBefore } from './habitAddedToday';
 import { classifyScientificTaskEnergy, isSystemBlockId, type BuildDayTimelineInput, type DayTimelineModel, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from './timelineTypes';
 
-import { DRAWN_EVENT_MIN, isDayLong } from './eventOnDate';
+import { DRAWN_EVENT_MIN } from './eventOnDate';
 import { getEventOverlap } from './eventOverlapPrefs';
 
 const MIN_DURATION_MIN = 5;
@@ -56,20 +57,19 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   // Events whose block holds their real time, wherever it is now.
   const blockEventKeys = new Set<string>();
 
-  // 1. Evaluate movable ScheduleBlocks, retaining a running event that overlaps a prayer guard.
+  // 1. Evaluate movable ScheduleBlocks, keeping one that only enters the minutes before an adhan.
   for (const blk of blocks) {
     if (blk.deleted || blk.isAllDay || blk.source === 'prayer' || (blk.isAnchor && !isStandaloneMosqueEvent(blk, prayers))) continue;
     if (isFastingWakeDuplicate(blk, plan)) continue;
-    if (blk.googleEventId && !isDayLong(blk)) blockEventKeys.add(eventKey(blk.googleEventId, blk.googleCalendarId));
+    if (blk.googleEventId) blockEventKeys.add(eventKey(blk.googleEventId, blk.googleCalendarId));
     // System items are non-blocking: they never collide, never split free windows, never get unplaced.
     const isSystem = isSystemBlockId(blk.id);
     const dur = isSystem ? Math.max(0, Math.round(blk.durationMin ?? 30)) : Math.max(MIN_DURATION_MIN, Math.round(blk.durationMin || DRAWN_EVENT_MIN));
     // Completed items never go back to "تحتاج توظيف"; they stay in المنتهي.
     const endMin = blk.startMin + dur;
-    const collision = isSystem ? null : findLockedCollision(blk.startMin, endMin, collisionIntervals);
-    const activeGuardConflict = collision?.hitsPrePrayerGuard && !blk.completed &&
-      nowMin !== undefined && blk.startMin <= nowMin && nowMin < blk.startMin + Math.max(1, blk.durationMin);
-    if (collision && !blk.completed && !activeGuardConflict) {
+    const { tray: collision, notice } = isSystem || blk.completed ? {}
+      : checkEventWalls(blk.startMin, endMin, blk.durationMin, collisionIntervals, nowMin);
+    if (collision) {
       unplacedBlocks.push({
         id: `unplaced_blk_${blk.id}`,
         kind: 'event',
@@ -104,8 +104,8 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
       durationMin: dur,
       completed: blk.completed,
       energyCategory: energy,
-      subtitleAr: activeGuardConflict ? collision.reasonAr : blk.calendarTitle,
-      ...(activeGuardConflict && { taskClash: true }),
+      subtitleAr: notice?.reasonAr ?? blk.calendarTitle,
+      ...(notice && { taskClash: true }),
       googleEventId: blk.googleEventId,
       googleCalendarId: blk.googleCalendarId,
       googleHtmlLink: blk.googleHtmlLink,
@@ -170,7 +170,7 @@ export function buildDayTimelineModel(input: BuildDayTimelineInput): DayTimeline
   const suggestionPool: FreeWindow[] = remaining.map((w) => ({ ...w }));
   // Creative cards yield to habits, but nothing new is suggested under one that is showing.
   for (const p of placedBlocks) if (p.scheduleBlock?.source === 'creative') reserveRange(suggestionPool, p.startMin, p.endMin, prayers, plan);
-  for (const item of unplacedBlocks) {
+  for (const item of inDistributeOrder(unplacedBlocks)) {
     const itemEnergy = classifyScientificTaskEnergy(item.title);
     // Placed, a deep-focus habit keeps 15 min clear on both sides: do not suggest one that would push a flexible habit out.
     const buffered = item.habit && itemEnergy === 'deep_focus';

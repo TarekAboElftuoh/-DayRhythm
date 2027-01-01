@@ -5,6 +5,8 @@ import { mapMinutesToHabitAnchor, nextDayTaskCompleted, type DayTimelinePlacedIt
 import { BlockEditorSheet } from '../timeline/BlockEditorSheet';
 import { isBlockingAnchor, SLEEP_TAIL_BLOCK_ID } from '../../engines/rhythm/timelineTypes';
 import { eventOverlapSnapshot, subscribeEventOverlap } from '../../engines/rhythm/eventOverlapPrefs';
+import { isAllDayLike } from '../../engines/rhythm/eventOnDate';
+import { AllDayChips } from './AllDayChips';
 import { buildTomorrowTimeline } from '../../engines/rhythm/tomorrowTimeline';
 import { buildVisibleTomorrowModel, resolveProfileLocationOn } from '../../engines/rhythm/occupiedSchedule';
 import { isTravelActiveOn } from '../../engines/schedule/travelPause';
@@ -126,7 +128,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
   ].sort((a, b) => a.sortMin - b.sortMin), [viewModel, showSystem]);
 
   const calendarPaused = isTravelActiveOn(travelState, tomorrowCairoIso) && travelState.deferredCategories?.includes('calendar');
-  const allDayEvents = calendarPaused ? [] : d.tomorrowEvents.filter((ev) => ev.isAllDay);
+  const allDayEvents = calendarPaused ? [] : d.tomorrowEvents.filter(isAllDayLike);
   const toggleSystem = () => setShowSystem((prev) => !prev);
 
   return (
@@ -139,15 +141,7 @@ export const TomorrowTimeline: React.FC<{ d: DashboardController }> = ({ d }) =>
       </ScheduleViewTools>
 
       <p className="mt-4 text-xs text-[var(--text-muted)]">{formatCairoDayHeading(tomorrowCairoIso)}</p>
-      {allDayEvents.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {allDayEvents.map((ev) => (
-            <span key={`${ev.calendarId ?? 'primary'}-${ev.id}`} className="rounded-full border border-hairline bg-ink/3 sun:bg-[var(--sun-hover)] px-2 py-1 text-xs text-ink">
-              {d.resolveCalendarEventText(ev).title} · طوال اليوم
-            </span>
-          ))}
-        </div>
-      )}
+      <AllDayChips items={allDayEvents.map((ev) => ({ key: `${ev.calendarId ?? 'primary'}-${ev.id}`, title: d.resolveCalendarEventText(ev).title }))} />
 
       <UnplacedTray {...trayProps} />
 

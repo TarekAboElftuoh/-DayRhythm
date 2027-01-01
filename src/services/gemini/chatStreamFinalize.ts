@@ -40,6 +40,7 @@ export function finalizeChatStreamResult(params: {
 
   let pendingProposal = rawProposal;
   let guardRefusalNote: string | null = null;
+  let guardNotice: string | null = null;
   const shownDay = payload.localReadState?.day;
 
   if (rawProposal && payload.settingsSnapshot?.lifeProfile) {
@@ -51,6 +52,7 @@ export function finalizeChatStreamResult(params: {
       travelState: payload.settingsSnapshot.travelState,
     });
     pendingProposal = guardResult.filteredProposal;
+    guardNotice = guardResult.noticeAr;
     if (!guardResult.allowed && guardResult.refusalMessageAr) {
       guardRefusalNote = guardResult.refusalMessageAr;
     }
@@ -87,7 +89,7 @@ export function finalizeChatStreamResult(params: {
               : emptyReply);
 
   handlers.onDone({
-    text: finalText,
+    text: guardNotice ? `${finalText}\n\n${guardNotice}` : finalText,
     pendingProposal,
     latencyMs: Math.max(1, Date.now() - startedAt),
     memoriesAppliedCount,

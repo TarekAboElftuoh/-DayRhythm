@@ -16,6 +16,7 @@ import {
 } from '../prayerEngine';
 import { nearestGridStart } from './nearestFreeSlot';
 import { foldSpan, prayerSpans } from '../prayer/prayerSpans';
+import { guardOnlyNoticeAr } from './prayerGuardNotice';
 import { weekdayOfIso } from '../prayer/prayerWindows';
 import { resolveWeekdayFromIso } from './habitAnchors';
 import { dayDawnMin } from './dawnGuard';
@@ -61,7 +62,10 @@ export function checkSmartScheduleConflict(params: {
 
   // 1. Obligatory Prayer conflict (handles post-midnight Isha and guards crossing midnight)
   const weekday = weekdayOfIso(params.dateIso) ?? plan.weekday;
-  for (const span of prayerSpans(prayers, profile, weekday)) {
+  const spans = prayerSpans(prayers, profile, weekday);
+  const guardNotice = guardOnlyNoticeAr(spans, startMin, endMin);
+  if (guardNotice) warnings.push(guardNotice);
+  for (const span of guardNotice ? [] : spans) {
     const hasOverlap = foldSpan(span.guardFrom, span.end).some(([s, e]) =>
       isZeroDuration ? startMin >= s && startMin < e : startMin < e && endMin > s
     );

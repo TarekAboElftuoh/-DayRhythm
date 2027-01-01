@@ -69,6 +69,8 @@ export interface GeminiScheduleGuardResult {
   filteredProposal: PendingProposal | undefined;
   violations: GeminiScheduleGuardViolation[];
   refusalMessageAr: string | null;
+  /** Warnings on accepted items: nothing was refused. */
+  noticeAr: string | null;
 }
 
 export function parseExplicitClockMinutes(text: string): number | null {

@@ -16,7 +16,7 @@ export function checkLiveBlockReminders(p: UseRemindersEffectParams, ctx: Remind
   const deferCalendar = p.travelState.active && (p.travelState.deferredCategories?.includes('calendar') ?? false);
   p.liveBlocks.forEach((block) => {
     if (
-      block.deleted || block.completed || block.isAllDay || block.source === 'prayer' ||
+      block.deleted || block.completed || (block.isAllDay && !block.ringsAtStart) || block.source === 'prayer' ||
       block.reflowStatus === 'postponed_travel' ||
       isFastingWakeDuplicate(block, p.dailyRhythmPlan) ||
       // useSunlightEffects owns sun alerts; checkHabitReminders owns habit alerts.

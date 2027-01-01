@@ -97,6 +97,8 @@ export interface ScheduleBlock {
   startIso?: string;
   endIso?: string;
   isAllDay?: boolean;
+  /** An all-day card of a timed event (24 h or more) on the day it starts: `startMin` is real and still rings. */
+  ringsAtStart?: true;
   /** After-midnight part of an event that started the day before: never written back to Google. */
   isMidnightTail?: boolean;
   description?: string;

@@ -9,6 +9,7 @@ import { weekdayOfIso } from '../../engines/prayer/prayerWindows';
 import { selectTimedDayTasksOn } from '../../engines/rhythm/dayTaskTimeline';
 import { POINT_TASK_SPAN_MIN } from '../../engines/rhythm/dayTaskPlacement';
 import { computeFreeWindows, getFreeWindowPeriodLabelAr } from '../../engines/rhythm/freeWindows';
+import { isAllDayLike } from '../../engines/rhythm/eventOnDate';
 import { realCourseEnd } from '../../engines/rhythm/medDayContext';
 import { filterOutLegacyMedicationEvents } from '../../engines/rhythm/medicationCalendarFilter';
 import { computeRefillAlertState } from '../../engines/rhythm/medicationSafety';
@@ -51,7 +52,7 @@ function calendarSpans(input: DayInsightInput) {
   const { dateIso, timeZone } = input.day;
   const events = filterOutLegacyMedicationEvents(input.calendarEvents);
   return events.flatMap((event): ScheduledItem[] => {
-    if (event.status === 'cancelled' || event.isAllDay || !Number.isFinite(Date.parse(event.start))) return [];
+    if (event.status === 'cancelled' || isAllDayLike(event) || !Number.isFinite(Date.parse(event.start))) return [];
     const start = parseIsoToTimeZoneInfo(event.start, timeZone);
     const end = Number.isFinite(Date.parse(event.end)) ? parseIsoToTimeZoneInfo(event.end, timeZone) : null;
     if (start.isAllDay || start.dateIso > dateIso) return [];

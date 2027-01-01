@@ -15,6 +15,7 @@ import {
 import { durationForward, wrap1440 } from './constants';
 import { prayerPreBuffer } from '../prayer/prayerGuard';
 import { resolvePrayerWindows, weekdayOfIso } from '../prayer/prayerWindows';
+import { isAllDayLike } from './eventOnDate';
 import { isSystemBlockId } from './timelineTypes';
 import { parseTime24Minutes } from './parseTime24';
 import { absoluteBedtime } from './sleepHabitWindow';
@@ -122,7 +123,7 @@ export function computeFreeWindows(input: ComputeFreeWindowsInput): FreeWindow[]
   if (calendarEvents.length > 0) {
     const tz = input.timeZone ?? profile?.currentTimeZone ?? DEFAULT_TZ;
     for (const ev of calendarEvents) {
-      if (ev.isAllDay || !ev.start) continue;
+      if (!ev.start || isAllDayLike(ev)) continue;
       const startInfo = parseIsoToTimeZoneInfo(ev.start, tz);
       if (startInfo.isAllDay) continue;
       const endInfo = ev.end ? parseIsoToTimeZoneInfo(ev.end, tz) : null;

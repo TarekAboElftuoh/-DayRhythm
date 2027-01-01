@@ -3,6 +3,7 @@ import { FRIDAY_WEEKDAY } from '../prayer/prayerWindows';
 import { splitLeadingEmoji } from '../../services/api/blockDisplay';
 import { DYNAMIC_HABIT_ANCHOR_LABELS } from './habitAnchors';
 import { magnetLabelAr } from './habitMagnet';
+import { clashesWithEvent } from './eventClash';
 import { resolvePinnedSlots, type PinnedSlot } from './habitPriority';
 import { sleepHabitWindow } from './sleepHabitWindow';
 import { claimFreeInterval } from './timelineHelpers';
@@ -79,6 +80,8 @@ export function placeTimelinePinned(params: {
       if (endHere !== undefined) reserveRange(remaining, startMin, endHere, prayers, plan, energy === 'deep_focus' ? 15 : 0);
       if (energy === 'deep_focus') deepWorkRanges.push([startMin, slot.endMin]);
     }
+    const clashes = !completed && !habit.reminderOnly &&
+      clashesWithEvent(placedBlocks, startMin, startMin + durationMin, habit.lockMerge);
     placedBlocks.push({
       ...shared,
       id: `placed_habit_${habit.id}`,
@@ -91,6 +94,7 @@ export function placeTimelinePinned(params: {
       habitId: habit.id,
       anchor,
       isTodayOverride: slot.tier === 'moved',
+      ...(clashes && { taskClash: true }),
     });
   }
   return new Set(slots.keys());

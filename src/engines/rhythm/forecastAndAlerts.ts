@@ -12,7 +12,7 @@ import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo, getActiveTimeZone,
 } from '../prayerEngine';
-import { isEventOnDate } from './eventOnDate';
+import { isAllDayLike, isEventOnDate } from './eventOnDate';
 
 /**
  * Computes annual summer shortest vs winter longest night (Isha+20m → Fajr-15m) at the user's coordinates
@@ -158,7 +158,7 @@ export function analyzeTomorrowAlert(
     const text = `${title} ${ev.description ?? ''} ${ev.location ?? ''}`;
     let timeLabel = 'طوال اليوم';
 
-    if (!ev.isAllDay && ev.start && ev.end) {
+    if (!isAllDayLike(ev) && ev.end) {
       timedCount += 1;
       const startDt = new Date(ev.start);
       const endDt = new Date(ev.end);

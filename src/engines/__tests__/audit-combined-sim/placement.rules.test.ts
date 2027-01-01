@@ -40,11 +40,10 @@ describe('free time follows what is really on the grid', () => {
     expect(Math.abs(u.suggestedSlot!.startMin - (dhuhr - 30))).toBeLessThanOrEqual(69);
   });
 
-  it('an event that is not drawn at its real length still holds its time', () => {
+  it('an event hidden as a copy of a prayer still holds its time', () => {
     const isha = d.prayers.find((p) => p.id === 'isha')!.adhanMinutes;
-    const long = eventOn(ISO, TZ, 'trip', 600, 26 * 60);
     const taraweeh = { ...eventOn(ISO, TZ, 'tar', isha + 5, 90), summary: '🕌 تراويح' };
-    for (const [ev, from, to] of [[long, 600, 1440], [taraweeh, isha + 5, isha + 95]] as const) {
+    for (const [ev, from, to] of [[taraweeh, isha + 5, isha + 95]] as const) {
       const model = build({ blocks: calendarEventsToBlocks([ev], ISO, TZ), calendarEvents: [ev], untimedDayTasks: untimed(20, from + 30) });
       const slot = model.unplacedBlocks.find((u) => u.dayTaskId === 'u')?.suggestedSlot;
       if (slot) expect(slot.endMin <= from || slot.startMin >= to, `${ev.id} ${slot.startMin}`).toBe(true);

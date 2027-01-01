@@ -1,6 +1,8 @@
 import { shiftTasksToday } from '../../engines/rhythm/deferToday';
 import React, { Suspense, lazy, useState } from 'react';
 import { CalendarDays, FlaskConical, X } from 'lucide-react';
+import { calendarAlertText } from '../../app/calendarAlertText';
+import { AllDayChips } from './AllDayChips';
 import { EmptyState } from '../ui/EmptyState';
 import { ScheduleViewTools } from './ScheduleToolbarSlot';
 import { GlassButton } from '../ui/GlassButton';
@@ -54,10 +56,14 @@ export const TodayScheduleList: React.FC<{ d: DashboardController }> = ({ d }) =
     && !lockedBlocks.some((block) => block.kind !== 'sleep' && hasTimeLeft(block))
     && dayTimelineModel.unplacedBlocks.length === 0
     && dayTimelineModel.placedBlocks.every(isBackgroundTimelineItem);
+  const allDay = timelineFilter !== 'today' ? [] : blocks
+    .filter((b) => b.isAllDay && !b.deleted && !b.completed && b.reflowStatus !== 'postponed_travel')
+    .map((b) => ({ key: b.id, title: calendarAlertText(b).title }));
   return (
     <MedDoseToggleContext.Provider value={d.onToggleMedication}>
     <MedDoseSheetContext.Provider value={setMedBlockId}>
     <div>
+    {allDay.length > 0 && <div className="mt-4"><AllDayChips items={allDay} /></div>}
     <DayTimelineView
       listOnly={timelineFilter === 'done'}
       renderToolbar={(tools) => (

@@ -3,10 +3,11 @@ import type { TaskRolloverMode } from '../../types/rhythm/dayTask';
 import type { PrayerAnchor } from '../../types/rhythm/waveOne';
 import { formatMinutes24h } from '../prayer/formatting';
 import { resolvePrayerAnchorMinutes, type PrayerAnchorContext } from './prayerAnchorResolver';
+import { urgencyOf, type TaskUrgency } from './distributeOrder';
 import { findLockedCollision } from './timelineIntervals';
 import type { LockedInterval } from './timelineTypes';
 
-export interface DayTaskLike {
+export interface DayTaskLike extends TaskUrgency {
   id: string;
   title: string;
   completed: boolean;
@@ -20,7 +21,7 @@ export interface DayTaskLike {
   emoji?: string;
 }
 
-export interface TimedDayTask {
+export interface TimedDayTask extends TaskUrgency {
   id: string;
   title: string;
   emoji?: string;
@@ -33,7 +34,7 @@ export interface TimedDayTask {
 }
 
 /** Open task on a date with no active time. `requestedStartMin` is a rolled-over task's old time. */
-export interface UntimedDayTask {
+export interface UntimedDayTask extends TaskUrgency {
   id: string;
   title: string;
   emoji?: string;
@@ -90,7 +91,7 @@ export function selectTimedDayTasksOn(
     if (startMin === null) continue;
     out.push({
       id: t.id, title: t.title, emoji: t.emoji, startMin, durationMin: t.durationMin,
-      completed: t.completed, allowOverlap: t.allowOverlap,
+      completed: t.completed, allowOverlap: t.allowOverlap, ...urgencyOf(t),
       ...(t.prayerAnchor ? { prayerAnchor: t.prayerAnchor } : {}),
       ...(t.gridVisibility ? { gridVisibility: t.gridVisibility } : {}),
     });
@@ -114,7 +115,7 @@ export function selectUntimedDayTasksOn(
     const anchorHint = t.prayerAnchor && prayerCtx ? resolvePrayerAnchorMinutes(t.prayerAnchor, prayerCtx) : null;
     out.push({
       id: t.id, title: t.title, emoji: t.emoji, durationMin: t.durationMin,
-      requestedStartMin: anchorHint ?? parseTimeMin(t.scheduledTime), rolledOver: t.rolledOver,
+      requestedStartMin: anchorHint ?? parseTimeMin(t.scheduledTime), rolledOver: t.rolledOver, ...urgencyOf(t),
       ...(t.gridVisibility ? { gridVisibility: t.gridVisibility } : {}),
     });
   }

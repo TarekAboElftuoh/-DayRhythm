@@ -2,18 +2,18 @@
  * Cascade replan with free-gap absorption, prayer/sleep/fixed-block hopping,
  * before/after preview diff, and single-step undo snapshot. Pure and read-only on inputs.
  */
-import type { DayTask } from '../../types/rhythm/dayTask';
-import { formatMinutes24h } from '../prayer/formatting';
-import type { DayTaskSchedulePatch } from './dayTaskTimeline';
 import { isBackgroundPlacedItem } from './occupiedSchedule';
 import { clampCascadeShift } from './cascadeShift';
+import { mayShareTime, offsetIn, overlapGroups, sharesNow } from './overlapGroups';
 import { isReminderItem } from './reminderPins';
 import { isBlockingAnchor, type DayTimelineLockedBlock, type DayTimelinePlacedItem } from './timelineTypes';
+
+export { applyCascadeTaskPatches, buildCascadeTaskPatches, type CascadeTaskPatch } from './cascadePatches';
 
 export const DEFAULT_CASCADE_STEP_MIN = 5;
 const MINUTES_PER_DAY = 1440;
 
-interface ObstacleInterval { start: number; end: number; label: string }
+interface ObstacleInterval { start: number; end: number; label: string; id?: string }
 
 export interface CascadeReplanInput {
   readonly placedBlocks: ReadonlyArray<DayTimelinePlacedItem>;
@@ -63,8 +63,6 @@ export interface CascadeReplanPlan {
   readonly undoSnapshot: CascadeUndoSnapshot;
 }
 
-export interface CascadeTaskPatch<C = DayTaskSchedulePatch> { readonly id: string; readonly changes: C }
-
 const snapNearest = (min: number, step: number): number => Math.round(min / step) * step;
 const snapUp = (min: number, step: number): number => Math.ceil(min / step) * step;
 const isLiveMagnetHabit = (item: DayTimelinePlacedItem): boolean =>
@@ -84,7 +82,7 @@ export const isFlexibleCascadeItem = (item: DayTimelinePlacedItem): boolean =>
 const footDuration = (item: DayTimelinePlacedItem, stepMin: number): number =>
   item.dayTaskId && item.durationMin === 0 ? stepMin : Math.max(stepMin, snapUp(item.durationMin, stepMin));
 
-function buildObstacles(input: CascadeReplanInput, fromMin: number, stepMin: number): ObstacleInterval[] {
+function buildObstacles(input: CascadeReplanInput, fromMin: number, stepMin: number, moving: ReadonlySet<DayTimelinePlacedItem>): ObstacleInterval[] {
   const out: ObstacleInterval[] = [];
   for (const blk of input.lockedBlocks) {
     if (!isBlockingAnchor(blk)) continue;
@@ -101,9 +99,9 @@ function buildObstacles(input: CascadeReplanInput, fromMin: number, stepMin: num
     out.push({ start: bedtimeMin, end: MINUTES_PER_DAY, label: 'النوم الليلي' });
   }
   for (const p of input.placedBlocks) {
-    if (isBackgroundPlacedItem(p) || isReminderItem(p) || (isFlexibleCascadeItem(p) && p.startMin >= fromMin)) continue;
+    if (isBackgroundPlacedItem(p) || isReminderItem(p) || moving.has(p)) continue;
     const end = Math.min(MINUTES_PER_DAY, p.startMin + footDuration(p, stepMin));
-    if (end > fromMin) out.push({ start: p.startMin, end, label: p.title });
+    if (end > fromMin) out.push({ start: p.startMin, end, label: p.title, id: p.id });
   }
   return out.sort((a, b) => a.start - b.start || a.end - b.end);
 }
@@ -142,57 +140,69 @@ export function planCascadeReplan(input: CascadeReplanInput): CascadeReplanPlan 
   const shiftMin = clampCascadeShift(input.shiftMin);
   const stepMin = Math.max(1, Math.round(input.stepMin ?? DEFAULT_CASCADE_STEP_MIN));
   const fromMin = Math.max(0, Math.round(input.nowMin));
-  const obstacles = buildObstacles(input, fromMin, stepMin);
-  const candidates = input.placedBlocks
+  const footOf = (p: DayTimelinePlacedItem) => footDuration(p, stepMin);
+  const flexible = input.placedBlocks
     .filter((p) => isFlexibleCascadeItem(p) && p.startMin >= fromMin)
     .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
+  const solid = input.placedBlocks.filter((p) => !isBackgroundPlacedItem(p) && !isReminderItem(p) && !flexible.includes(p));
+  const fixed = solid.filter((p) => !p.completed && (isFixedEvent(p) || isLiveMagnetHabit(p)));
+  const together = overlapGroups(flexible, footOf, stepMin);
+  // Laid over something that never moves: they stay with it.
+  const groups = together.filter((g) => !g.items.some((i) => fixed.some((p) => sharesNow(p, i, footOf))));
+  const obstacles = buildObstacles(input, fromMin, stepMin, new Set(groups.flatMap((g) => g.items)));
 
   const moves: CascadeMoveItem[] = [];
   const overflow: CascadeOverflowItem[] = [];
   const entries: CascadeUndoEntry[] = [];
-  let anchoredCount = 0;
+  let anchoredCount = flexible.length - groups.reduce((n, g) => n + g.items.length, 0);
   let absorbedMin = 0;
   let cursorEnd = -1;
   let prevOrigEnd = -1;
 
-  for (let i = 0; i < candidates.length; i++) {
-    const item = candidates[i];
-    const footDur = footDuration(item, stepMin);
-    const prevAnchor = item.habit
-      ? (input.todayIso ? item.habit.dailyOverrides?.[input.todayIso]?.anchor : undefined) ?? item.habit.anchor
-      : undefined;
+  for (let i = 0; i < groups.length; i++) {
+    const group = groups[i];
+    const { items, startMin, foot } = group;
 
-    if (i > 0 && cursorEnd <= item.startMin) {
+    if (i > 0 && cursorEnd <= startMin) {
       const pendingPush = Math.max(0, cursorEnd - prevOrigEnd);
       if (pendingPush > 0) absorbedMin += pendingPush;
-      anchoredCount += 1;
-      prevOrigEnd = Math.max(prevOrigEnd, item.startMin + footDur);
-      cursorEnd = Math.max(cursorEnd, item.startMin + footDur);
+      anchoredCount += items.length;
+      prevOrigEnd = Math.max(prevOrigEnd, startMin + foot);
+      cursorEnd = Math.max(cursorEnd, startMin + foot);
       continue;
     }
 
-    const desired = i === 0 ? snapNearest(item.startMin + shiftMin, stepMin) : snapUp(cursorEnd, stepMin);
-    const placed = placeForwardAvoidingObstacles(desired, footDur, obstacles, stepMin);
-    const undoBase = {
-      item, prevStartMin: item.startMin, prevDurationMin: item.durationMin, prevAnchor,
-    };
+    const desired = i === 0 ? snapNearest(startMin + shiftMin, stepMin) : snapUp(cursorEnd, stepMin);
+    // A running or finished card they already lie over with permission is no obstacle to the group.
+    const under = new Set(solid.filter((p) => items.some((m) => sharesNow(p, m, footOf)) && items.every((m) => mayShareTime(p, m))).map((p) => p.id));
+    const placed = placeForwardAvoidingObstacles(desired, foot, obstacles.filter((o) => !o.id || !under.has(o.id)), stepMin);
+    const undoBase = (item: DayTimelinePlacedItem) => ({
+      item, prevStartMin: item.startMin, prevDurationMin: item.durationMin,
+      prevAnchor: item.habit
+        ? (input.todayIso ? item.habit.dailyOverrides?.[input.todayIso]?.anchor : undefined) ?? item.habit.anchor
+        : undefined,
+    });
 
     if (placed === null) {
-      overflow.push({ item, prevStartMin: item.startMin, durationMin: item.durationMin, destination: 'tray', reasonAr: 'لا توجد مساحة متاحة قبل النوم أو نهاية اليوم' });
-      entries.push({ ...undoBase, action: 'overflowed' });
+      for (const item of items) {
+        overflow.push({ item, prevStartMin: item.startMin, durationMin: item.durationMin, destination: 'tray', reasonAr: 'لا توجد مساحة متاحة قبل النوم أو نهاية اليوم' });
+        entries.push({ ...undoBase(item), action: 'overflowed' });
+      }
       continue;
     }
 
-    const deltaMin = placed.start - item.startMin;
-    if (i > 0) absorbedMin += Math.max(0, item.startMin - prevOrigEnd);
-    if (deltaMin > 0) {
-      moves.push({ item, prevStartMin: item.startMin, nextStartMin: placed.start, durationMin: item.durationMin, deltaMin, hoppedLocked: placed.hopped });
-      entries.push({ ...undoBase, action: 'moved' });
+    if (i > 0) absorbedMin += Math.max(0, startMin - prevOrigEnd);
+    if (placed.start > startMin) {
+      for (const item of items) {
+        const nextStartMin = placed.start + offsetIn(group, item, stepMin);
+        moves.push({ item, prevStartMin: item.startMin, nextStartMin, durationMin: item.durationMin, deltaMin: nextStartMin - item.startMin, hoppedLocked: placed.hopped });
+        entries.push({ ...undoBase(item), action: 'moved' });
+      }
     } else {
-      anchoredCount += 1;
+      anchoredCount += items.length;
     }
-    prevOrigEnd = Math.max(prevOrigEnd, item.startMin + footDur);
-    cursorEnd = Math.max(cursorEnd, placed.start + footDur);
+    prevOrigEnd = Math.max(prevOrigEnd, startMin + foot);
+    cursorEnd = Math.max(cursorEnd, placed.start + foot);
   }
 
   return {
@@ -200,28 +210,4 @@ export function planCascadeReplan(input: CascadeReplanInput): CascadeReplanPlan 
     summaryAr: formatSummaryAr(moves.length, overflow.length, anchoredCount),
     undoSnapshot: { createdAtMin: fromMin, shiftMin, entries },
   };
-}
-
-/** Builds atomic DayTask schedule patches for applying a cascade replan plan. */
-export function buildCascadeTaskPatches(
-  plan: CascadeReplanPlan,
-  opts: { todayIso: string; tomorrowIso?: string; overflowToTomorrow?: boolean },
-): CascadeTaskPatch[] {
-  const out: CascadeTaskPatch[] = [];
-  for (const m of plan.moves) {
-    if (m.item.dayTaskId) out.push({ id: m.item.dayTaskId, changes: { scheduledDate: opts.todayIso, scheduledTime: formatMinutes24h(m.nextStartMin), rolledOver: undefined } });
-  }
-  for (const o of plan.overflow) {
-    if (!o.item.dayTaskId) continue;
-    const scheduledDate = opts.overflowToTomorrow && opts.tomorrowIso ? opts.tomorrowIso : opts.todayIso;
-    out.push({ id: o.item.dayTaskId, changes: { scheduledDate, scheduledTime: undefined, rolledOver: undefined } });
-  }
-  return out;
-}
-
-/** Pure helper applying a cascade patch list to a DayTask array (used for deterministic undo verification). */
-export function applyCascadeTaskPatches(tasks: readonly DayTask[], patches: readonly CascadeTaskPatch<Partial<DayTask>>[]): DayTask[] {
-  if (patches.length === 0) return [...tasks];
-  const byId = new Map(patches.map((p) => [p.id, p.changes] as const));
-  return tasks.map((t) => { const ch = byId.get(t.id); return ch ? { ...t, ...ch } : t; });
 }

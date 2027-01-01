@@ -6,6 +6,8 @@ import type {
 } from '../../types/dayrhythm';
 import { classifyScientificTaskEnergy } from '../../engines/lifeRhythmEngine';
 import { magnetGap, normalizeHabitOffset } from '../../engines/rhythm/habitPrayerOffset';
+import { prayerSpans } from '../../engines/prayer/prayerSpans';
+import { guardOnlyNoticeAr } from '../../engines/rhythm/prayerGuardNotice';
 import { getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { createGuardDayContext } from './guardDayContext';
 import { parseExplicitClockMinutes, wrapMinutes1440, type GeminiScheduleGuardContext, type GeminiScheduleGuardResult, type GeminiScheduleGuardViolation } from './guardTypes';
@@ -21,6 +23,7 @@ export function validateGeminiScheduleProposal(
   const nowMinutes = context.nowMinutes ?? getNowMinutesInTimeZone(timeZone);
 
   const violations: GeminiScheduleGuardViolation[] = [];
+  const notices: string[] = [];
   const validActions: CalendarActionProposal[] = [];
 
   for (const act of proposal.actions) {
@@ -58,6 +61,8 @@ export function validateGeminiScheduleProposal(
       violations.push(violation);
     } else {
       validActions.push(act);
+      const notice = guardOnlyNoticeAr(prayerSpans(day.prayers, day.profile, day.plan.weekday), startMin, startMin + dur);
+      if (notice) notices.push(`«${act.title}»: ${notice}`);
       if (classifyScientificTaskEnergy(act.title) === 'deep_focus') {
         day.deepWorkRanges.push([startMin, startMin + Math.max(10, dur)]);
       }
@@ -148,6 +153,7 @@ export function validateGeminiScheduleProposal(
     filteredProposal: hasProposalPayload(filteredProposal) ? filteredProposal : undefined,
     violations,
     refusalMessageAr: violations.length > 0 ? violations.map((v) => v.reasonAr).join(' · ') : null,
+    noticeAr: notices.length > 0 ? `⚠️ ${notices.join(' · ')}` : null,
   };
 }
 

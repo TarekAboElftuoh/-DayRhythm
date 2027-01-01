@@ -11,6 +11,8 @@ import { SPRING_SNAPPY } from './types';
 export const UnplacedTray: React.FC<{
   unplacedBlocks: DayTimelineUnplacedItem[];
   placeableCount?: number;
+  /** Rows with no free slot to suggest. Google meetings have one but are placed by hand. */
+  noTimeCount?: number;
   language: AppLanguage;
   todayIso: string;
   isSyncingAutoPlace: boolean;
@@ -22,7 +24,7 @@ export const UnplacedTray: React.FC<{
   onCancelItem: (item: DayTimelineUnplacedItem) => void;
   onPostponeItem: (item: DayTimelineUnplacedItem, targetIso: string) => void;
 }> = ({
-  unplacedBlocks, placeableCount = 0, language, todayIso, isSyncingAutoPlace, draggingItemId = null,
+  unplacedBlocks, placeableCount = 0, noTimeCount = 0, language, todayIso, isSyncingAutoPlace, draggingItemId = null,
   onStartItemDrag, onOpenAutoPlaceSheet, onAutoPlaceItem, onEditItem, onCancelItem, onPostponeItem,
 }) => {
   const [expanded, setExpanded] = useState(false);
@@ -56,7 +58,7 @@ export const UnplacedTray: React.FC<{
                     />
                   ))}
                 </div>
-                <NoSuggestedTimeNote count={unplacedBlocks.length - placeableCount} />
+                <NoSuggestedTimeNote count={noTimeCount} />
             </Reveal>
           </div>
         </m.section>

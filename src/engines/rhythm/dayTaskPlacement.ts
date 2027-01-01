@@ -1,6 +1,8 @@
 /** DayTasks as first-class timeline items: timed ones claim free time before habits; untimed ones go to the tray. Pure. */
 import type { DailyRhythmPlan, FreeWindow, PrayerTimeItem } from '../../types/dayrhythm';
 import type { TimedDayTask, UntimedDayTask } from './dayTaskTimeline';
+import { urgencyOf } from './distributeOrder';
+import { clashesWithEvent } from './eventClash';
 import { claimFreeInterval } from './timelineHelpers';
 import { findLockedCollision } from './timelineIntervals';
 import {
@@ -57,14 +59,15 @@ function placeTimed(input: PlaceDayTasksInput, dt: TimedDayTask): void {
       conflictReasonAr: collision.reasonAr,
       suggestedSlot: null,
       dayTaskId: dt.id,
+      ...urgencyOf(dt),
     });
     return;
   }
   claimSpan(input, dt.startMin, spanMin);
-  const clashes = !dt.allowOverlap && input.placedBlocks.some((p) =>
+  const clashes = !dt.allowOverlap && (input.placedBlocks.some((p) =>
     p.kind === 'task' && p.startMin < dt.startMin + spanMin &&
     dt.startMin < p.startMin + (p.durationMin || POINT_TASK_SPAN_MIN)
-  );
+  ) || (!dt.completed && clashesWithEvent(input.placedBlocks, dt.startMin, dt.startMin + spanMin)));
   const energy = classifyScientificTaskEnergy(dt.title);
   if (energy === 'deep_focus') input.deepWorkRanges.push([dt.startMin, dt.startMin + spanMin]);
   input.placedBlocks.push({
@@ -99,6 +102,7 @@ function trayUntimed(input: PlaceDayTasksInput, dt: UntimedDayTask): void {
     conflictReasonAr: dt.rolledOver ? ROLLED_OVER_REASON_AR : UNTIMED_REASON_AR,
     suggestedSlot: null,
     dayTaskId: dt.id,
+    ...urgencyOf(dt),
   });
 }
 

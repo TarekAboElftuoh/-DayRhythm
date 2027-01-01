@@ -9,6 +9,7 @@ import {
 } from '../../types/dayrhythm';
 
 import type { PrayerAnchor } from '../../types/rhythm/waveOne';
+import type { TaskUrgency } from './distributeOrder';
 import type { TimedDayTask, UntimedDayTask } from './dayTaskTimeline';
 
 export type ScientificEnergyCategory = 'deep_focus' | 'exercise' | 'light';
@@ -111,7 +112,7 @@ export interface DayTimelineSuggestedSlot {
   scientificNoteAr: string;
 }
 
-export interface DayTimelineUnplacedItem {
+export interface DayTimelineUnplacedItem extends TaskUrgency {
   id: string;
   kind: 'habit' | 'task' | 'event';
   sourceId: string;

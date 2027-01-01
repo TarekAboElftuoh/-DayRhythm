@@ -1,5 +1,6 @@
 /** Calendar events worth surfacing: recurring or routine-looking events are filtered out. Pure. */
 import type { GoogleCalendarEventItem } from '../../types/dayrhythm';
+import { isAllDayLike, isDayLongEvent } from '../../engines/rhythm/eventOnDate';
 
 const ROUTINE_KEYWORDS =
   /(نوم|استيقاظ|الصلوات|صلاة|صلاه|الفجر|الظهر|العصر|المغرب|العشاء|الوتر|وتر|الضحى|قيام|تراويح|الجمعة|سنن|أذكار|اذكار|قرآن|قران|ورد|شرب|ماء|ماية|مياه|ترطيب|فطار|إفطار|افطار|غداء|عشاء|سحور|وجبة|تنظيف|ترتيب|الأوضة|الاوضة|اوضة|أوضة|الغرفة|الغرفه|غرفة|غرفه|مذاكرة|مراجعة|جيم|تمرين|رياضة|مشي|روتين|قيلولة|استحمام|دش|مكمل|فيتامين|بذور اليقطين|دواء|علاج|قهوة|شاي)/i;
@@ -44,7 +45,7 @@ export function selectNonRoutineUpcomingEvents(
   };
   const effectiveDay = (ev: GoogleCalendarEventItem) => {
     const startIso = dateIsoOf(ev.start) || '';
-    if (ev.isAllDay && startIso < todayIso) return todayIso;
+    if (isAllDayLike(ev) && startIso < todayIso) return todayIso;
     return startIso;
   };
   return events
@@ -56,7 +57,7 @@ export function selectNonRoutineUpcomingEvents(
         const spans = endIso && endIso > dayIso ? endIso > todayIso : dayIso >= todayIso;
         return spans && !isRoutine(ev);
       }
-      if (dayIso < todayIso) return false;
+      if (dayIso < todayIso && !isDayLongEvent(ev)) return false;
       const endMs = ev.end ? new Date(ev.end).getTime() : NaN;
       return !(endMs <= nowMs) && !isRoutine(ev);
     })

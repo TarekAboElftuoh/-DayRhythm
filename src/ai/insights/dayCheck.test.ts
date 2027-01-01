@@ -76,11 +76,10 @@ describe('checkDay', () => {
     expect(checkDay(state, now)).toMatchObject({
       conflicts: [], overdue: [], lowStock: [], freeGaps: [{ startMin: 485, endMin: 1260 }],
     });
-    state.calendarEvents = [{
-      ...event('long', '08:00', '21:00'), start: '2027-06-19T20:00:00+03:00', end: '2027-06-21T07:00:00+03:00',
-    }];
+    state.calendarEvents = [event('full', '08:00', '21:00')];
     expect(checkDay(state, now).freeGaps).toEqual([]);
-    state.calendarEvents[0].isAllDay = true;
+    // 24 hours or more counts as all-day and holds no slot.
+    state.calendarEvents = [{ ...event('long', '08:00', '21:00'), start: '2027-06-19T20:00:00+03:00', end: '2027-06-21T07:00:00+03:00' }];
     expect(checkDay(state, now).freeGaps).toHaveLength(1);
   });
 

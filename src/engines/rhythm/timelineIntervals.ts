@@ -12,7 +12,8 @@ import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
   formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
-import { durationForward, formatDurationAr, wrap1440 } from './constants';
+import { prayerGuardNoticeAr } from './prayerGuardNotice';
+import { wrap1440 } from './constants';
 import { foldSpan, prayerSpans, shownGuardFrom } from '../prayer/prayerSpans';
 import { parseTime24Minutes } from './freeWindows';
 import { SLEEP_TAIL_BLOCK_ID, type DayTimelineLockedBlock, type LockedInterval } from './timelineTypes';
@@ -104,7 +105,7 @@ export function buildLockedIntervalsAndBlocks(
     const endMod = ((span.end % 1440) + 1440) % 1440;
     const reasonAr = `يتعارض مع صلاة ${span.nameAr} (${formatMinutes12h(adhanMod, 'ar')} – ${formatMinutes12h(endMod, 'ar')})`;
     const guardPieces = foldSpan(span.guardFrom, span.adhan);
-    const guardReasonAr = `يتعارض مع فترة الحماية قبل صلاة ${span.nameAr} (${formatDurationAr(span.adhan - span.guardFrom)})`;
+    const guardReasonAr = prayerGuardNoticeAr(span);
     for (const [startMin, endMin] of foldSpan(span.guardFrom, span.end)) {
       const guardPiece = guardPieces.find(([start]) => start === startMin);
       collisionIntervals.push({
@@ -180,6 +181,30 @@ export function buildLockedIntervalsAndBlocks(
 
   lockedBlocks.sort((a, b) => a.startMin - b.startMin);
   return { lockedBlocks, collisionIntervals };
+}
+
+/** The walls an event may not enter: the minutes before an adhan are left open (owner's choice). */
+export const withoutPrayerGuard = (intervals: TimelineLockedInterval[]): LockedInterval[] =>
+  intervals.flatMap(({ prayerGuard, ...iv }) => {
+    const startMin = prayerGuard ? prayerGuard.endMin : iv.startMin;
+    return startMin < iv.endMin ? [{ ...iv, startMin }] : [];
+  });
+
+/** `tray`: why the event cannot stay. `notice`: it stays, with this warning. */
+export function checkEventWalls(
+  startMin: number, drawnEnd: number, realMin: number, intervals: TimelineLockedInterval[], nowMin?: number,
+): { tray?: LockedInterval; notice?: LockedInterval } {
+  const realEnd = startMin + Math.max(1, realMin);
+  const isPrayer = (iv: LockedInterval) => iv.kind === 'prayer';
+  const first = findLockedCollision(startMin, drawnEnd, intervals);
+  // It started before the adhan and is still going: it stays to its end.
+  if (first?.hitsPrePrayerGuard && nowMin !== undefined && startMin <= nowMin && nowMin < realEnd) return { notice: first };
+  const open = withoutPrayerGuard(intervals);
+  // A prayer is judged by the real length, as the form and the chat do; the rest by the drawn one.
+  const tray = findLockedCollision(startMin, realEnd, open.filter(isPrayer))
+    ?? findLockedCollision(startMin, drawnEnd, open.filter((iv) => !isPrayer(iv)));
+  if (tray) return { tray };
+  return { notice: findLockedCollision(startMin, realEnd, intervals.filter(isPrayer)) ?? undefined };
 }
 
 export function findLockedCollision(

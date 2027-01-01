@@ -1,5 +1,5 @@
 /** Rules every built day must keep. Each returns readable problems, so a failing seed explains itself. */
-import { buildLockedIntervalsAndBlocks, findLockedCollision } from '../../rhythm/timelineIntervals';
+import { buildLockedIntervalsAndBlocks, findLockedCollision, withoutPrayerGuard } from '../../rhythm/timelineIntervals';
 import { isSystemBlockId, type DayTimelinePlacedItem, type DayTimelineUnplacedItem } from '../../rhythm/timelineTypes';
 import type { BuiltDay, World } from './world.test-helpers';
 
@@ -84,13 +84,15 @@ export function suggestionProblems(w: World, day: DayParts, nowMin = w.nowMin): 
   return out;
 }
 
-/** An event left on a wall must be the running one the guard rule lets stay. */
+/** An event may enter the minutes before an adhan, never the prayer: only one already running from there stays. */
 export function eventProblems(w: World, day: DayParts, nowMin = w.nowMin): string[] {
   const walls = wallsOf(w, day);
   return day.model.placedBlocks.filter((p) => p.kind === 'event' && !p.completed).flatMap((p) => {
-    const hit = findLockedCollision(p.startMin, p.startMin + p.durationMin, walls);
+    const realMin = p.scheduleBlock?.durationMin ?? p.durationMin;
+    const guarded = findLockedCollision(p.startMin, p.startMin + p.durationMin, walls)?.hitsPrePrayerGuard;
     const running = p.startMin <= nowMin && nowMin < p.endMin;
-    return hit && !(hit.hitsPrePrayerGuard && running) ? [`${p.id} ${p.startMin}+${p.durationMin} on ${hit.kind}`] : [];
+    const hit = findLockedCollision(p.startMin, p.startMin + Math.max(1, realMin), withoutPrayerGuard(walls));
+    return hit && !(guarded && running) ? [`${p.id} ${p.startMin}+${p.durationMin} on ${hit.kind}`] : [];
   });
 }
 

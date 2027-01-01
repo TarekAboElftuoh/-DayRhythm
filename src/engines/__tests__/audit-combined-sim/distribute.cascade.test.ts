@@ -4,6 +4,7 @@ import { buildCascadeTaskPatches, isFlexibleCascadeItem, planCascadeReplan } fro
 import { dayTaskAutoPlacePatch } from '../../rhythm/dayTaskTimeline';
 import { gridTaskPatch, shiftTasksToday } from '../../rhythm/deferToday';
 import { buildHabitMovePatch } from '../../rhythm/habitMovePatch';
+import { mayShareTime } from '../../rhythm/overlapGroups';
 import { findLockedCollision } from '../../rhythm/timelineIntervals';
 import { applyTaskPatchesBatch } from '../../../components/dashboard/dayTaskModel';
 import { conservationProblems, holdsTime, overlaps, spanOf, wallProblems, wallsOf } from './invariants.test-helpers';
@@ -85,7 +86,13 @@ describe('shift the rest of the day', { timeout: 20_000 }, () => {
           expect(m.nextStartMin % 5, at).toBe(0);
           expect(m.nextStartMin, at).toBeGreaterThan(m.prevStartMin);
           expect(findLockedCollision(span.start, span.end, walls), `${at} ${span.id}`).toBeNull();
-          expect(end.filter((o) => o.id !== span.id && overlaps(o, span)).map((o) => o.id), `${at} ${span.id}`).toEqual([]);
+          // Together before with permission (or through a shared partner, by the same amount): still together.
+          const kept = (id: string) => {
+            const other = placedBlocks.find((p) => p.id === id)!;
+            return overlaps(spanOf(other), spanOf(m.item)) &&
+              (mayShareTime(other, m.item) || (nextStart.get(id) ?? 0) - other.startMin === m.nextStartMin - m.prevStartMin);
+          };
+          expect(end.filter((o) => o.id !== span.id && overlaps(o, span) && !kept(o.id)).map((o) => o.id), `${at} ${span.id}`).toEqual([]);
           moved += 1;
         }
         const { patches, undo } = shiftTasksToday(w.tasks, buildCascadeTaskPatches(plan, { todayIso: w.iso }), w.iso);

@@ -25,20 +25,19 @@ describe('timeline event collisions with the pre-prayer guard', () => {
     expect(model.unplacedBlocks).toHaveLength(0);
   });
 
-  it('keeps the future event in the tray and explains the five-minute guard', () => {
+  it('keeps the future event on the grid too, and explains the five-minute guard', () => {
     const model = build(709);
 
-    expect(model.placedBlocks).toHaveLength(0);
-    expect(model.unplacedBlocks).toMatchObject([
-      { sourceId: event.id, conflictKind: 'prayer', conflictReasonAr: 'يتعارض مع فترة الحماية قبل صلاة الظهر (5 د)' },
+    expect(model.placedBlocks).toMatchObject([
+      { sourceId: event.id, startMin: 710, taskClash: true, subtitleAr: 'يتعارض مع فترة الحماية قبل صلاة الظهر (5 د)' },
     ]);
+    expect(model.unplacedBlocks).toHaveLength(0);
   });
 
-  it('ends the exception at the actual end even if the grid uses a five-minute span', () => {
-    const model = build(717, { ...event, startMin: 715, durationMin: 2 });
-
-    expect(model.placedBlocks).toHaveLength(0);
-    expect(model.unplacedBlocks).toMatchObject([{ sourceId: event.id, conflictKind: 'prayer' }]);
+  it('keeps an event running into the prayer, and sends it to the tray once it is over', () => {
+    const long = { ...event, startMin: 716, durationMin: 10 };
+    expect(build(717, long).placedBlocks).toMatchObject([{ sourceId: event.id, taskClash: true }]);
+    expect(build(726, long).unplacedBlocks).toMatchObject([{ sourceId: event.id, conflictKind: 'prayer' }]);
   });
 
   it('keeps an active prayer-only conflict in the tray with the prayer message', () => {

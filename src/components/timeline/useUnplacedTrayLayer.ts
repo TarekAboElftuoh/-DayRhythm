@@ -4,6 +4,7 @@ import { useMemo, useRef } from 'react';
 import type { AppLanguage } from '../../types/dayrhythm';
 import type { DayTimelineModel, DayTimelinePlacedItem, DayTimelineUnplacedItem } from '../../engines/lifeRhythmEngine';
 import { snapTo5 } from '../../engines/rhythm/habitMovePatch';
+import { isGoogleMeeting } from '../../engines/rhythm/distributeOrder';
 import { mergedFlexiblePartners } from '../../engines/rhythm/gridWalls';
 import type { TimeGridHandle } from './TimeGrid';
 import { toPlacedFromUnplaced } from './types';
@@ -49,7 +50,9 @@ export function useUnplacedTrayLayer(p: UnplacedTrayLayerInput) {
     void p.commit(placed, { startMin, durationMin, scope: 'today' });
   });
 
-  const placeableItems = useMemo(() => p.model.unplacedBlocks.filter((item) => item.suggestedSlot !== null), [p.model.unplacedBlocks]);
+  const placeableItems = useMemo(
+    () => p.model.unplacedBlocks.filter((item) => item.suggestedSlot !== null && !isGoogleMeeting(item)), [p.model.unplacedBlocks]
+  );
   const externalDrag: ExternalGridDrag | null = unplacedDrag?.active
     ? { item: unplacedDrag.item, clientX: unplacedDrag.clientX, clientY: unplacedDrag.clientY }
     : null;
@@ -57,6 +60,7 @@ export function useUnplacedTrayLayer(p: UnplacedTrayLayerInput) {
   const trayProps: React.ComponentProps<typeof UnplacedTray> = {
     unplacedBlocks: p.model.unplacedBlocks,
     placeableCount: placeableItems.length,
+    noTimeCount: p.model.unplacedBlocks.filter((item) => item.suggestedSlot === null).length,
     language: p.language,
     todayIso: p.dateIso,
     isSyncingAutoPlace: p.isSyncingAutoPlace,
