@@ -1,18 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, useIsPresent } from 'framer-motion';
-import { CalendarClock, Pill } from 'lucide-react';
-import type { MedAnchorMode } from '../medications/form/MedAnchorPicker';
+import { Pill } from 'lucide-react';
 import { TITLE_ICON } from '../ui/choiceStyles';
-import { SEGMENT_TRACK, SegmentButton } from '../ui/SegmentButton';
 import { haptic } from '../../services/hapticBridge';
 import type {
   DailyRhythmPlan, LifeProfile, MedicationActionProposal, MedicationItem, PrayerTimeItem, ScheduleBlock,
 } from '../../types/dayrhythm';
-import { MedFormCore, MedIdentity } from '../medications/form/MedFormCore';
-import { MedFormFooter, type MedEditorStep } from '../medications/form/MedFormFooter';
-import { MedFormSmart } from '../medications/form/MedFormSmart';
+import { MedFormCore } from '../medications/form/MedFormCore';
+import { MedFormFooter } from '../medications/form/MedFormFooter';
 import { MedSheetShell } from '../medications/form/MedSheetShell';
 import type { MedAddInput } from '../medications/form/medDraft';
+import { useDoseSchedule } from '../medications/form/useDoseSchedule';
 import { useMedDraft } from '../medications/form/useMedDraft';
 import type { MedEditorState } from './useMedicationFormState';
 
@@ -34,10 +32,10 @@ const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem; focusSt
   onAddMedication, onUpdateMedication, onOpenAssistantWithPrompt, showToast, onClose,
 }) => {
   const present = useIsPresent();
-  const [step, selectStep] = useState<MedEditorStep>('medicine');
-  const [mode, setMode] = useState<MedAnchorMode>('fixed');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const base = { todayIso, prayers, plan, profile, activeBlocks };
   const form = useMedDraft(med ? { ...base, mode: 'edit', med } : { ...base, mode: 'add' });
+  const schedule = useDoseSchedule(form);
 
   const save = () => {
     const payload = form.getSavePayload();
@@ -58,38 +56,24 @@ const MedEditorBody: React.FC<MedEditorContext & { med?: MedicationItem; focusSt
       icon={<Pill className={TITLE_ICON} strokeWidth={1.75} aria-hidden="true" />}
       title={med ? 'تعديل علاج' : 'إضافة علاج'}
       subtitle={med && <bdi>{med.name}</bdi>}
-      pageKey={step}
-      navigation={(
-        <nav aria-label="خطوات إعداد العلاج" className={SEGMENT_TRACK}>
-          {([
-            ['medicine', 'الدواء والمخزون', Pill], ['schedule', 'الجدول', CalendarClock],
-          ] as const).map(([key, label, Icon]) => (
-            <SegmentButton key={key} active={step === key} layoutId="med-step-pill"
-              aria-current={step === key ? 'step' : undefined} onClick={() => selectStep(key)}>
-              <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />{label}
-            </SegmentButton>
-          ))}
-        </nav>
-      )}
+      className="lg:max-w-[640px]!"
       onClose={onClose}
+      hasUnsavedChanges={form.dirty}
+      // The footer asks; closing again takes the question back.
+      onConfirmDiscard={() => { setConfirmDiscard((asked) => !asked); return false; }}
       footer={(
         <MedFormFooter
           form={form}
-          step={step}
-          selectStep={selectStep}
+          schedule={schedule}
           editable={!med || !!onUpdateMedication}
           onSave={save}
-          onOpenAssistantWithPrompt={onOpenAssistantWithPrompt}
+          confirmDiscard={confirmDiscard}
+          onKeep={() => setConfirmDiscard(false)}
+          onDiscard={onClose}
         />
       )}
     >
-      {step === 'medicine' && (
-        <div className="grid items-start gap-3 lg:grid-cols-2">
-          <MedIdentity form={form} onSuggestAnchor={anchor => { setMode(anchor); selectStep('schedule'); }} />
-          <MedFormSmart form={form} focusStock={focusStock} />
-        </div>
-      )}
-      {step === 'schedule' && <MedFormCore form={form} mode={mode} setMode={setMode} onOpenAssistantWithPrompt={onOpenAssistantWithPrompt} />}
+      <MedFormCore form={form} schedule={schedule} focusStock={focusStock} onOpenAssistantWithPrompt={onOpenAssistantWithPrompt} />
     </MedSheetShell>
   );
 };

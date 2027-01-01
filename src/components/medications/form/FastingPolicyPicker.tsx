@@ -12,6 +12,8 @@ const options: ReadonlyArray<[MedicationFastingPolicy, string]> = [
   ['skip', 'تخطّي الجرعة'], ['unchanged', 'نفس الموعد'],
 ];
 
+export const FASTING_LABEL = Object.fromEntries(options) as Record<MedicationFastingPolicy, string>;
+
 export function FastingPolicyPicker({ form }: { form: MedDraftForm }) {
   const { draft, fastingContext } = form;
   const schedule = resolveMedicationDosesForDay({

@@ -2,7 +2,7 @@ import { editedMedProposal, medicationFormIssue } from './medDraftSession';
 import { describe, expect, it } from 'vitest';
 import { mergeCourseEnd } from '../../../hooks/medications/doseMath';
 import type { MedicationItem } from '../../../types/dayrhythm';
-import { snapAmountForUnit, stepsForUnit } from './DoseInstructionPicker';
+import { snapAmountForUnit, stepsForUnit } from './doseNote';
 import {
   createEmptyDraft,
   draftDoseTime24,

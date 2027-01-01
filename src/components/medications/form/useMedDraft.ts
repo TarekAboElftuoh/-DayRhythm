@@ -1,16 +1,15 @@
 import { useMemo, useState } from 'react';
 import { formatTime24To12h } from '../../../engines/prayerEngine';
-import { prayerPreBuffer } from '../../../engines/prayer/prayerGuard';
 import { PRAYER_DURATION_LABELS_AR } from '../../../engines/prayer/prayerWindows';
 import { buildMedDayContext } from '../../../engines/rhythm/medDayContext';
-import { medPrayerEdgeAnchor, resolveMedPrayerCollision } from '../../../engines/rhythm/medAnchorEdge';
+import { medPrayerEdgeAnchor, resolveMedPrayerCollision, type MedAnchorContext } from '../../../engines/rhythm/medAnchorEdge';
 import { formatDurationAr } from '../../../engines/rhythm/constants';
 import { closeDosePairs, DOSE_SPACING_NOTE_AR, hasConsecutiveDays } from '../../../engines/rhythm/doseSpacing';
 import { checkSmartScheduleConflict } from '../../../engines/rhythm/smartConflicts';
 import type { DailyRhythmPlan, LifeProfile, MedDoseAnchor, MedicationActionProposal, MedicationItem, PrayerTimeItem, ScheduleBlock } from '../../../types/dayrhythm';
 import { buildMedLockedIntervals, findLockedAt, minToT24, resolveRelease, t24ToMin } from '../../dashboard/medLockedAnchors';
 import type { MedConflict, PrayerSide } from './ConflictPill';
-import { draftDoseTime24, MAX_DOSES, parseMinimumDoseInterval, toAddInput, type MedAddInput } from './medDraft';
+import { draftDoseTime24, isDraftDirty, parseMinimumDoseInterval, toAddInput, type MedAddInput } from './medDraft';
 
 import { editedMedProposal, medicationFormIssue, snapMin, startDraft, withoutAnchor } from './medDraftSession';
 
@@ -41,8 +40,7 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
   const [session, setSession] = useState(() => ({ key: draftKey, ...startDraft(med) }));
   const current = session.key === draftKey ? session : { key: draftKey, ...startDraft(med) };
   if (current !== session) setSession(current);
-  const { initial, draft, pickerMin } = current;
-  const fallbackTime24 = minToT24(pickerMin);
+  const { initial, draft } = current;
   const { times24, daysOfWeek, doseAnchors, minimumDoseIntervalMinutes } = draft;
   const locked = useMemo(
     () => buildMedLockedIntervals(prayers, { ...plan, wakeMin: plan.dayStartMin }, profile, activeBlocks),
@@ -52,7 +50,8 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
     () => buildMedDayContext({ dateIso: todayIso, prayers, plan, profile }),
     [todayIso, prayers, plan, profile]
   );
-  const { anchorCtx } = fastingContext;
+  const anchorCtx = useMemo<MedAnchorContext>(
+    () => fastingContext.anchorCtx ?? { prayers, plan, profile }, [fastingContext, prayers, plan, profile]);
 
   const { conflicts, lockedConflict, suggestions, warnings } = useMemo(() => {
     const times = times24;
@@ -99,7 +98,7 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
         const primary = options[prayerHit.chosenSide].disabled ? (prayerHit.chosenSide === 'before' ? 'after' : 'before') : prayerHit.chosenSide;
         const anchorLabel = `صلاة ${PRAYER_DURATION_LABELS_AR[prayer]}`;
         lockedConflict ??= { time24, anchorLabel };
-        conflicts.push({ id, kind: 'locked', message: `الوقت محجوز: ${anchorLabel}`, prayerChoices: { prayer, primary, options } });
+        conflicts.push({ id, kind: 'locked', at: formatTime24To12h(time24), message: `محجوز: ${anchorLabel}`, prayerChoices: { prayer, primary, options } });
         continue;
       }
       const smartTime = suggestedMin === null ? null : availableTime(snapMin(suggestedMin));
@@ -110,7 +109,7 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
         const id = `locked:${doseKey}`;
         if (releaseTime) suggestions.set(id, { from: doseKey, to: releaseTime });
         conflicts.push({
-          id, kind: 'locked', message: `الوقت محجوز: ${withoutClockRange(hit.labelAr)}`,
+          id, kind: 'locked', at: formatTime24To12h(time24), message: `محجوز: ${withoutClockRange(hit.labelAr)}`,
           suggestion: releaseTime ? formatTime24To12h(releaseTime) : undefined,
         });
       }
@@ -138,39 +137,6 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
     updateDraft((previous) => ({ ...previous, [field]: value }));
   };
 
-  const changePickerMin = (min: number) => {
-    setSession(previous => ({ ...previous, pickerMin: snapMin(min) }));
-  };
-
-  const removeDose = (time24: string) => {
-    updateDraft((previous) => ({
-      ...previous,
-      times24: previous.times24.filter((time) => time !== time24),
-      doseAnchors: withoutAnchor(previous.doseAnchors, time24),
-    }));
-  };
-
-  const addDose = (time24: string, anchor?: MedDoseAnchor) => {
-    const min = t24ToMin(time24);
-    if (min === null) return;
-    const doseMin = anchor ? min : resolveRelease(snapMin(min), locked);
-    if (!anchor && findLockedAt(doseMin, locked)) return;
-    const doseKey = anchor ? time24 : minToT24(doseMin);
-    setSession((previous) => {
-      const { draft } = previous;
-      if (draft.times24.length >= MAX_DOSES || draft.times24.some((time) => t24ToMin(time) === doseMin)) return previous;
-      return {
-        ...previous,
-        pickerMin: doseMin,
-        draft: {
-          ...draft,
-          times24: [...draft.times24, doseKey],
-          doseAnchors: anchor ? { ...draft.doseAnchors, [doseKey]: anchor } : draft.doseAnchors,
-        },
-      };
-    });
-  };
-
   const applySuggestion = (id: string, side?: PrayerSide) => {
     const suggestion = suggestions.get(side ? `${id}:${side}` : id);
     if (!suggestion) return;
@@ -183,7 +149,6 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
       if (times.some((time) => t24ToMin(time) === min)) return previous;
       return {
         ...previous,
-        pickerMin: min,
         draft: {
           ...previous.draft,
           times24: anchor ? times : times.map((time) => time === from ? to : time),
@@ -198,17 +163,17 @@ export function useMedDraft({ mode, med, todayIso, prayers, plan, profile, activ
   const canSave = !issue;
   const getSavePayload = (): MedSavePayload | null => {
     if (!canSave) return null;
-    const ctx = { todayIso, fallbackTime24 };
+    const ctx = { todayIso, fallbackTime24: '' };
     return mode === 'edit'
       ? { mode, proposal: editedMedProposal(med, initial, draft) }
       : { mode, input: toAddInput(draft, ctx) };
   };
 
   return {
-    mode, med, draft, todayIso, pickerMin, fallbackTime24, fastingContext,
-    anchorCtx, wakeMin: plan.dayStartMin, bedtimeMin: plan.bedtimeMin, prayerPreBuffer: prayerPreBuffer(profile),
-    locked, lockedConflict, conflicts, warnings, canSave, issue, allowUntimed,
-    updateDraft, changeField, changePickerMin, addDose, removeDose, applySuggestion, getSavePayload,
+    mode, med, draft, todayIso, fastingContext,
+    anchorCtx, wakeMin: plan.dayStartMin, bedtimeMin: plan.bedtimeMin,
+    dirty: isDraftDirty(draft, initial), locked, conflicts, warnings, canSave, issue, allowUntimed,
+    updateDraft, changeField, applySuggestion, getSavePayload,
   };
 }
 export type MedDraftForm = ReturnType<typeof useMedDraft>;

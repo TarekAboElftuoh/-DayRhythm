@@ -1,11 +1,9 @@
 import type { MedDoseAnchor, MedicationActionProposal, MedicationItem } from '../../../types/dayrhythm';
-import { t24ToMin } from '../../dashboard/medLockedAnchors';
 import { createEmptyDraft, draftFromMed, toUpdateProposal, type MedDraft } from './medDraft';
 
 export function startDraft(med?: MedicationItem) {
   const initial = med ? draftFromMed(med) : createEmptyDraft();
-  const initialPickerMin = snapMin(t24ToMin(initial.times24[0] ?? '') ?? 480);
-  return { initial, draft: initial, pickerMin: initialPickerMin };
+  return { initial, draft: initial };
 }
 
 export function snapMin(min: number): number {
