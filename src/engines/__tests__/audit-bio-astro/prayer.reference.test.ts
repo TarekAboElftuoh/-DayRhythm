@@ -14,14 +14,20 @@ describe('prayer times against an independent solar reference, leap year 2028', 
       const day = prayersForDay(loc, iso, loc.timeZone, 0);
       if (!isPrayerDayUsableForLinks(day)) bad.push(`${iso} order`);
       const north = Math.abs(loc.lat) >= 48;
+      const saudi = loc.id === 'riyadh';
+      const angles = saudi ? [18.5, 0] : north ? [18, 17] : [19.5, 17.5];
+      // The angle rules alone only where the sky gets 6 degrees darker than it (`prayer.method.test.ts` has the rest).
+      const pure = (side: -1 | 1, angle: number) =>
+        referenceMinute(loc, iso, side, -(angle + 6)) === null ? null : referenceMinute(loc, iso, side, -angle);
+      const maghrib = referenceMinute(loc, iso, 1, -0.833)!;
       const expected = {
-        // Null while the sky never gets dark enough: the one-seventh-of-night rule applies then.
-        fajr: referenceMinute(loc, iso, -1, north ? -18 : -19.5),
-        isha: referenceMinute(loc, iso, 1, north ? -17 : -17.5),
+        fajr: pure(-1, angles[0]),
+        // Umm al-Qura: a fixed time after the rounded Maghrib, longer in Ramadan.
+        isha: saudi ? null : pure(1, angles[1]),
         sunrise: referenceMinute(loc, iso, -1, -0.833),
         dhuhr: referenceMinute(loc, iso, 0)! + 1,
         asr: referenceMinute(loc, iso, 1, referenceAsrAltitude(loc, iso)),
-        maghrib: referenceMinute(loc, iso, 1, -0.833),
+        maghrib,
       };
       for (const [id, min] of Object.entries(expected)) {
         const got = day.find((p) => p.id === id)!.adhanMinutes;

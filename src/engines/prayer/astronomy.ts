@@ -1,6 +1,7 @@
 import { DEFAULT_TZ } from './defaultTimeZone';
 import { getDateIsoInTimeZone } from './formatting';
 import { normalizeLead } from './prayerGuard';
+import { isInSaudiArabia, twilightAngles, twilightHour, ummAlQuraIshaGapMin, UMM_AL_QURA_FAJR_ANGLE } from './prayerMethod';
 import { solarDay } from './solarEvents';
 import { getTimeZoneUtcOffsetHours } from './zoneOffset';
 
@@ -42,8 +43,8 @@ function getCairoUtcOffsetHours(date: Date = new Date()): number {
 /**
  * Offline Global Astronomical Prayer Engine
  * Default Authority: Egyptian General Authority of Survey (Fajr 19.5°, Isha 17.5°).
- * High-Latitude Protection: Uses One-Seventh of Night rule automatically when travelling
- * to northern latitudes (e.g., Europe/North America in summer) so Fajr & Isha never break.
+ * Inside Saudi Arabia: Umm al-Qura (18.5°, Isha 90 min after Maghrib, 120 in Ramadan).
+ * High latitudes blend into the One-Seventh of Night rule (`prayerMethod.ts`), so nothing jumps.
  * Lead Time Rule: 0 minutes by default (exact Adhan), configurable in Settings.
  */
 export function calculateEgyptianPrayerTimes(
@@ -74,13 +75,13 @@ export function calculateEgyptianPrayerTimes(
   const redSunHour = sun.at(1, -6) ?? Math.max(midday, maghribHour - 0.5);
   const nightDurationHours = ((sunriseHour + 24 - maghribHour) % 24) || 8;
 
-  // Use Egyptian angles (19.5°/17.5°) for Egypt & standard latitudes, 18°/17° or 1/7th night for high latitudes
-  const isHighLatitude = Math.abs(location.lat) >= 48;
-  const fajrAngle = isHighLatitude ? 18 : 19.5;
-  const ishaAngle = isHighLatitude ? 17 : 17.5;
+  const saudi = isInSaudiArabia(location);
+  const angles = saudi ? { fajr: UMM_AL_QURA_FAJR_ANGLE, isha: 0 } : twilightAngles(location.lat);
+  const twilight = (side: -1 | 1, angle: number, seventh: number): number =>
+    twilightHour(sun.at(side, angle), seventh, sun.midnightDepression(side), angle);
 
-  const fajrHour = sun.at(-1, fajrAngle) ?? sunriseHour - nightDurationHours / 7;
-  const ishaHour = sun.at(1, ishaAngle) ?? maghribHour + nightDurationHours / 7;
+  const fajrHour = twilight(-1, angles.fajr, sunriseHour - nightDurationHours / 7);
+  const ishaHour = saudi ? null : twilight(1, angles.isha, maghribHour + nightDurationHours / 7);
 
   const fajrMin = toMinutes(fajrHour);
   const sunriseMin = toMinutes(sunriseHour);
@@ -88,7 +89,9 @@ export function calculateEgyptianPrayerTimes(
   const asrMin = toMinutes(sun.at(1, asrAngle) ?? midday + 3.5);
   const redSunMin = toMinutes(redSunHour);
   const maghribMin = toMinutes(maghribHour);
-  const ishaMin = toMinutes(ishaHour);
+  const ishaMin = ishaHour === null
+    ? (maghribMin + ummAlQuraIshaGapMin(getDateIsoInTimeZone(location.timeZone || 'Asia/Riyadh', date))) % 1440
+    : toMinutes(ishaHour);
 
   return [
     {

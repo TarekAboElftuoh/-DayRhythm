@@ -34,6 +34,8 @@ export interface SolarDay {
    * Null when it never gets there. The angle may depend on the declination, as Asr's shadow does.
    */
   at: (side: -1 | 1, angle: number | ((decl: number) => number)) => number | null;
+  /** How far below the horizon the sun gets at the midnight before (-1) or after (+1) noon, in degrees. */
+  midnightDepression: (side: -1 | 1) => number;
 }
 
 /** `julianDay0` is 0h UT of the civil date. The sun is read at each event's own moment, not once for the day. */
@@ -47,6 +49,7 @@ export function solarDay(julianDay0: number, lat: number, lng: number, utcOffset
 
   return {
     noon,
+    midnightDepression: (side) => 90 - Math.abs(lat + sunAt(noon + side * 12).decl * RAD2DEG),
     at: (side, angle) => {
       let hour = noon;
       let reached = false;
