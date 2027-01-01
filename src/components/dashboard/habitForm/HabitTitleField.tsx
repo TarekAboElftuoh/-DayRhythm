@@ -35,6 +35,7 @@ export const HabitTitleField: React.FC<HabitTitleFieldProps> = ({
       <input
         type="text"
         value={habitTitle}
+        maxLength={100}
         onChange={(e) => setHabitTitle(e.target.value)}
         placeholder="مثال: مشي صباحي أو قراءة 20 صفحة"
         className="w-full min-h-11 rounded-xl border border-hairline bg-[var(--bg-surface)] ps-11 pe-3 py-2 text-base font-semibold text-ink placeholder:font-normal placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--dr-aqua)]/50"

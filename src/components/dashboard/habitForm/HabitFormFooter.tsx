@@ -6,6 +6,8 @@ import { haptic } from '../../../services/hapticBridge';
 interface HabitFormFooterProps {
   isEditing: boolean;
   canSave: boolean;
+  /** A deferred habit is not scheduled, so a blocked time does not stop it. */
+  canDefer: boolean;
   onSaveTap: () => void;
   onSaveDeferred: () => void;
   onDelete?: () => void;
@@ -15,7 +17,7 @@ const CONFIRM_RESET_MS = 4000;
 
 /** One 44px row: save, save as deferred, and (when editing) a two-tap delete, at the far end on PC. Closing is the X, backdrop or Back. */
 export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
-  isEditing, canSave, onSaveTap, onSaveDeferred, onDelete,
+  isEditing, canSave, canDefer, onSaveTap, onSaveDeferred, onDelete,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const resetTimer = useRef<number | null>(null);
@@ -47,7 +49,7 @@ export const HabitFormFooter: React.FC<HabitFormFooterProps> = ({
         {isEditing ? 'حفظ التعديل' : 'حفظ'}
       </GlassButton>
       <GlassButton
-        variant="default" size="md" disabled={!canSave}
+        variant="default" size="md" disabled={!canDefer}
         onClick={() => { haptic('tick'); onSaveDeferred(); }}
         className="min-h-[44px] shrink-0 whitespace-nowrap px-3 dr-phone-body text-sm font-medium"
       >

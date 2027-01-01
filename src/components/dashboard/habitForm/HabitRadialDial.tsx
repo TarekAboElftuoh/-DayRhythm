@@ -8,6 +8,7 @@ import { FluentEmoji } from '../../FluentEmoji';
 import { TimeRange, TimeText } from '../../ui/TimeText';
 import { sectorIconMin } from './dialDuration';
 import { conflictMessageAr } from './habitChoiceConflict';
+import { rangedDurationMin } from './habitSubmit';
 import { HabitConflictSlot } from './HabitConflictSlot';
 import { HabitDialArtwork } from './HabitDialArtwork';
 import { HabitFormHeading } from './HabitFormHeading';
@@ -67,6 +68,8 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
   } = useHabitDialDrag(props);
 
   const conflicting = conflict.hasConflict && !anyFree;
+  const rangedMin = rangedDurationMin(habitMagnet, magnetState.slot);
+  const shownDur = rangedMin ?? habitDurationMin;
 
   const isFriday = weekdayOfIso(props.todayCairoIso) === FRIDAY_WEEKDAY;
   const linkedLabel = habitMagnet ? magnetLabelAr(habitMagnet, isFriday) : null;
@@ -136,15 +139,16 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
           </span>
           {!reminderOnly && (
             <div className="relative isolate flex items-center text-[var(--dr-ink-on-wash)] before:absolute before:inset-x-0 before:inset-y-1 before:-z-10 before:rounded-xl before:border before:border-hairline before:bg-well">
-              <button type="button" aria-label="زيادة المدة" onClick={() => bumpDur(1)} className={STEP}><Plus strokeWidth={2} aria-hidden="true" /></button>
+              <button type="button" aria-label="زيادة المدة" disabled={rangedMin !== null || habitDurationMin >= DUR_MAX} onClick={() => bumpDur(1)} className={STEP}><Plus strokeWidth={2} aria-hidden="true" /></button>
               <div
                 role="slider"
                 tabIndex={0}
                 aria-label="المدة"
                 aria-valuemin={DUR_MIN}
                 aria-valuemax={DUR_MAX}
-                aria-valuenow={habitDurationMin}
-                aria-valuetext={`${habitDurationMin} دقيقة`}
+                aria-valuenow={shownDur}
+                aria-valuetext={`${shownDur} دقيقة`}
+                aria-disabled={rangedMin !== null}
                 onPointerDown={onDurDown}
                 onPointerMove={onDurMove}
                 onPointerUp={onDurUp}
@@ -153,9 +157,9 @@ export const HabitRadialDial: React.FC<RadialDialProps & {
                 className="flex min-h-11 min-w-11 items-center justify-center rounded-lg whitespace-nowrap font-mono-tabular text-[15px] lg:text-base font-semibold text-ink cursor-ew-resize select-none focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--dr-aqua)]"
                 style={{ touchAction: 'none' }}
               >
-                <span><bdi dir="ltr">{habitDurationMin}</bdi> د</span>
+                <span><bdi dir="ltr">{shownDur}</bdi> د</span>
               </div>
-              <button type="button" aria-label="تقليل المدة" disabled={habitDurationMin <= DUR_MIN} onClick={() => bumpDur(-1)} className={STEP}><Minus strokeWidth={2} aria-hidden="true" /></button>
+              <button type="button" aria-label="تقليل المدة" disabled={rangedMin !== null || habitDurationMin <= DUR_MIN} onClick={() => bumpDur(-1)} className={STEP}><Minus strokeWidth={2} aria-hidden="true" /></button>
             </div>
           )}
           <button

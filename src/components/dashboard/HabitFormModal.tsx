@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, m } from 'framer-motion';
 import { CircleCheck, Repeat } from 'lucide-react';
 import { useHabitEmoji } from './habitForm/useHabitEmoji';
 import { isRangeMagnet } from '../../engines/rhythm/magnetRange';
 import { buildHabitPayload } from './habitForm/habitPayload';
+import { claimSubmit, habitSaveTitle, hasHabitName, suggestionFields } from './habitForm/habitSubmit';
 import { TITLE_ICON } from '../ui/choiceStyles';
 import { dashSheetBackdrop, sheetHandle, sheetTitle } from '../ui/sheetTokens';
 import { ModalCloseButton } from '../ui/ModalCloseButton';
@@ -20,7 +21,6 @@ import { HabitTitleField } from './habitForm/HabitTitleField';
 import { useIsMobileViewport } from '../lifeProfile/types';
 import type { DynamicHabit } from '../../types/dayrhythm';
 import type { SuhoorPolicy } from '../../types/rhythm/habits';
-import { magnetBackupAnchor } from '../../engines/rhythm/habitMagnet';
 import { HabitYearNote, SuhoorAsk } from '../habits/SuhoorAsk';
 import { draftHabitId, judgeHabitDraft, useHabitYearForm } from '../habits/useHabitYearForm';
 import { FormSection } from '../medications/form/FormSection';
@@ -47,13 +47,16 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   const motion = useModalMotion();
   const panelMotion = isMobile ? {} : motion.panel;
   const isEditing = Boolean(editingHabitId);
-  const saved = habitList.find((h) => h.id === editingHabitId);
+  // Every habit: one paused for a trip is left out of `habitList` but can still be edited.
+  const saved = (d.habits ?? habitList).find((h) => h.id === editingHabitId);
   const emoji = useHabitEmoji(habitTitle, habitModalOpen, saved?.title);
 
   const panelRef = useRef<HTMLDivElement | null>(null);
   const pressOnBackdropRef = useRef(false);
   const initialSnapRef = useRef('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const submitRef = useRef(false);
+  submitRef.current = habitModalOpen;
 
   const rangeSlot = habitMagnet && isRangeMagnet(habitMagnet, habitReminderOnly) ? previewHabitMagnet(habitMagnet) : undefined;
   const scheduleFields = buildHabitPayload({
@@ -75,11 +78,15 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [habitModalOpen, editingHabitId]);
 
-  const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, habitList, habitModalOpen);
+  const judged = useMemo(() => (saved && !habitList.includes(saved) ? [...habitList, saved] : habitList), [habitList, saved]);
+  const { year, blocked } = useHabitYearForm(JSON.stringify({ ...draft, title: '' }), editingHabitId, judged, habitModalOpen);
   const [suhoorFor, setSuhoorFor] = useState<SaveStatus | null>(null);
+  const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
+  // A question whose reason went away is not open: it must not swallow the next Back.
+  const suhoorAsking = suhoorFor && year?.suhoorDays ? suhoorFor : null;
   // Reads the baseline on call, not at render: an effect sets it after the first open render.
   const attemptClose = () => {
-    const step = habitCloseStep({ asking: confirmDiscard, suhoorOpen: Boolean(suhoorFor), baseline: initialSnapRef.current, draft: draftSnap });
+    const step = habitCloseStep({ asking: confirmDiscard, suhoorOpen: Boolean(suhoorAsking), baseline: initialSnapRef.current, draft: draftSnap });
     if (step === 'keep-editing') setConfirmDiscard(false);
     else if (step === 'cancel-suhoor') setSuhoorFor(null);
     else if (step === 'ask-discard') setConfirmDiscard(true);
@@ -99,25 +106,19 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
     };
   }, [habitModalOpen]);
   useBackPressHandler(habitModalOpen, () => attemptCloseRef.current());
-  useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin, habitReminderOnly]);
-  const skipsFasting = habitSkipOnFasting || habitSuhoorPolicy === 'skip-fasting';
+  useEffect(() => setSuhoorFor(null), [habitModalOpen, habitMagnet, habitFixedTime24, habitDurationMin, habitReminderOnly, habitSkipOnFasting, habitCadence, habitDaysOfWeek]);
 
   const save = (status: SaveStatus, suhoorPolicy: SuhoorPolicy | undefined = habitSuhoorPolicy) => {
-    const clean = habitTitle.trim();
-    if (!clean) return;
+    if (!hasHabitName(habitTitle)) return;
     // Judged again on the exact values being saved (the note above runs one render behind).
-    const verdict = judgeHabitDraft({ ...draft, suhoorPolicy }, saved, habitList);
+    const verdict = judgeHabitDraft({ ...draft, suhoorPolicy }, saved, judged);
     if (status === 'active' && verdict.blocked) return;
     if (!suhoorPolicy && !skipsFasting && verdict.year?.suhoorDays) {
       setSuhoorFor(status);
       return;
     }
-    const savedLead = saved ? splitLeadingEmoji(saved.title, '').emoji : '';
-    const cleanBody = savedLead && clean.startsWith(savedLead) ? clean.slice(savedLead.length).trim() : clean;
-    const payload = {
-      title: emoji && cleanBody ? `${emoji} ${cleanBody}` : clean,
-      status, ...scheduleFields, suhoorPolicy,
-    };
+    if (!claimSubmit(submitRef)) return;
+    const payload = { title: habitSaveTitle(habitTitle, saved?.title, emoji), status, ...scheduleFields, suhoorPolicy };
     if (editingHabitId && onUpdateHabit) {
       onUpdateHabit(editingHabitId, payload);
     } else if (onAddHabit) {
@@ -169,7 +170,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
 
         {/* b) Unified 24h smart clock: time + period + duration */}
         <HabitRadialDial
-          habitName={splitLeadingEmoji(habitTitle, '').cleanTitle.trim() || habitTitle.trim() || 'العادة'} habitEmoji={emoji || (isEditing ? splitLeadingEmoji(habitTitle).emoji : saved?.title.split(' ')[0] || '📌')}
+          habitName={splitLeadingEmoji(habitTitle, '').cleanTitle.trim() || habitTitle.trim() || 'العادة'} habitEmoji={emoji || splitLeadingEmoji(habitTitle, '').emoji || splitLeadingEmoji(saved?.title ?? '').emoji}
           reminderOnly={habitReminderOnly} onToggleReminder={() => setHabitReminderOnly(!habitReminderOnly)}
           habitAnchor={habitAnchor} setHabitAnchor={setHabitAnchor}
           habitDurationMin={habitDurationMin} setHabitDurationMin={setHabitDurationMin}
@@ -198,18 +199,18 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         />
         </div>
 
-        <FormSection view={suhoorFor && year?.suhoorDays ? 'suhoor' : 'note'}>
-        {suhoorFor && year?.suhoorDays ? (
+        <FormSection view={suhoorAsking ? 'suhoor' : 'note'}>
+        {suhoorAsking && year ? (
           <SuhoorAsk
-            days={year.suhoorDays} onChoose={(policy) => { setHabitSuhoorPolicy(policy); save(suhoorFor, policy); }}
+            days={year.suhoorDays} onChoose={(policy) => { setHabitSuhoorPolicy(policy); save(suhoorAsking, policy); }}
             onCancel={() => setSuhoorFor(null)}
           />
         ) : (
           <HabitYearNote
             year={year} blocked={blocked}
             onApply={(s) => {
-              if (s.magnet) { setHabitMagnet(s.magnet); setHabitAnchor(magnetBackupAnchor(s.magnet)); setHabitFixedTime24(''); }
-              if (s.fixedTime24) { setHabitMagnet(null); setHabitFixedTime24(s.fixedTime24); }
+              const next = suggestionFields(s, prayers, dailyRhythmPlan);
+              if (next) { setHabitMagnet(next.magnet); setHabitAnchor(next.anchor); setHabitFixedTime24(next.fixedTime24); }
             }}
           />
         )}
@@ -221,10 +222,11 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
         ) : (
           <HabitFormFooter
             isEditing={isEditing}
-            canSave={Boolean(habitTitle.trim()) && !blocked}
+            canSave={hasHabitName(habitTitle) && !(blocked && tapStatus === 'active')}
+            canDefer={hasHabitName(habitTitle)}
             onSaveDeferred={() => save('planned')}
             onSaveTap={() => save(tapStatus)}
-            onDelete={isEditing && onDeleteHabit && editingHabitId ? () => { onDeleteHabit(editingHabitId); setHabitModalOpen(false); } : undefined}
+            onDelete={isEditing && onDeleteHabit && editingHabitId ? () => { if (!claimSubmit(submitRef)) return; onDeleteHabit(editingHabitId); setHabitModalOpen(false); } : undefined}
           />
         )}
         </FormSection>

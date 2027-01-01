@@ -13,6 +13,7 @@ import {
   buildDialMagnets, buildDialSectorRuns, buildDialSectors, computeDurationDragValue,
   isNearDialHandle, linkedDialMin, resolveDialTimeTarget, snapDialDuration, wrapDayMin,
 } from './habitDialMath';
+import { rangedDurationMin } from './habitSubmit';
 
 export type RadialDialProps = Pick<
   DashboardController,
@@ -189,6 +190,8 @@ export function useHabitDialDrag(props: RadialDialProps & { reminderOnly?: boole
 
   const setDur = (v: number) => {
     const next = snapDialDuration(v);
+    // A range lasts today's gap: a drag or key must not rewrite the number hidden behind it.
+    if (rangedDurationMin(habitMagnet, slot) !== null) return;
     if (next !== habitDurationMin) { setHabitDurationMin(next); haptic('tick'); }
   };
   const onDurDown = (e: React.PointerEvent<HTMLDivElement>) => {

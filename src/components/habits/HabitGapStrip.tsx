@@ -46,6 +46,7 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
   const gap = magnet.offsetMin ?? 0;
   const drag = useRef<{ x: number; start: GapPosition } | null>(null);
   const [typing, setTyping] = useState<string | null>(null);
+  const cancelled = useRef(false);
   const before = sideReason('before');
   const after = sideReason('after');
   // The linked side always stays usable; the other one only when it has room.
@@ -58,7 +59,7 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
     haptic(next.edge === magnet.edge ? 'tick' : 'click');
   };
   const commitTyped = () => {
-    if (typing !== null && typing.trim()) apply({ edge: magnet.edge, gap: clampMagnetGap(typing) });
+    if (!cancelled.current && typing !== null && typing.trim()) apply({ edge: magnet.edge, gap: clampMagnetGap(typing) });
     setTyping(null);
   };
 
@@ -113,9 +114,17 @@ export const HabitGapStrip: React.FC<HabitGapStripProps> = ({
           dir="ltr"
           aria-label="المسافة بالدقائق"
           value={typing}
+          onFocus={() => { cancelled.current = false; }}
           onChange={(e) => setTyping(e.target.value.replace(/\D/g, '').slice(0, 2))}
           onBlur={commitTyped}
-          onKeyDown={(e) => e.key === 'Enter' && commitTyped()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commitTyped();
+            if (e.key !== 'Escape') return;
+            // Cancels the typing only: it must not reach the sheet behind.
+            e.stopPropagation();
+            cancelled.current = true;
+            setTyping(null);
+          }}
           className="w-[44px] min-h-[44px] rounded-xl border border-[var(--dr-aqua)]/50 bg-well text-center text-xs text-ink focus:outline-none"
         />
       )}
