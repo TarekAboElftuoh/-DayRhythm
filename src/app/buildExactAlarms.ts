@@ -115,6 +115,10 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
     !(hasFiniteQuietUntil && a.triggerAtMs > (input.quietUntilTs as number)) &&
     !(a.kind === 'prayer' && input.adhanOverrideSilent);
 
+  // Android always lets the prayer call through full mute, so the switch travels as the alarm's own mark.
+  const isMutedAdhan = (a: ExactAlarmEntry) =>
+    a.id.startsWith('prayer_') && !input.adhanOverrideSilent && isMutedByQuietModeAt(a.triggerAtMs);
+
   // Same item name within one minute is one alarm, whatever its id or source (two names in one alert).
   const NAMED_KINDS = new Set<ExactAlarmEntry['kind']>(['event', 'calendar', 'habit', 'prayer']);
   const normTitle = (t: string) => t.replace(/[\u2066-\u2069\u200E\u200F\uFE0F\u200D]/g, '').replace(/^[^\p{L}\p{N}]+/u, '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -149,7 +153,7 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
     ...alarm,
     ...(alarm === renewal ? { renewalMarker: true, batchTruncated: deduped.length > room } : {}),
     ...(sourceLabelForAlarmId(alarm.id) ? { sourceLabel: sourceLabelForAlarmId(alarm.id) } : {}),
-    ...(isVibrateOnlyAt(alarm) ? { muted: true } : {}),
+    ...(isVibrateOnlyAt(alarm) || isMutedAdhan(alarm) ? { muted: true } : {}),
     // Full mute never drops alarms: Android applies the silence policy at trigger time. 0 = until cancelled.
     ...(isMutedByQuietModeAt(alarm.triggerAtMs)
       ? { meetingUntilMs: hasFiniteQuietUntil ? (input.quietUntilTs as number) : 0 }

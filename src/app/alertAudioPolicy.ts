@@ -75,6 +75,12 @@ export function quietSoundRule(quietMode: QuietModeType): SoundRule | undefined 
   return quietMode === 'vibrate_only' ? 'vibrate' : undefined;
 }
 
+/** The adhan follows its own switch in every quiet mode: on = it rings, off = it is only shown (and vibrates). */
+export function adhanSoundRule(quietMode: QuietModeType, rings: boolean | undefined): SoundRule | undefined {
+  if (rings !== false) return rings ? 'ring' : quietSoundRule(quietMode);
+  return quietMode === 'normal' ? undefined : 'vibrate';
+}
+
 /** Applied when a card reaches the screen (including queued ones): silence policy, then vibrate-only meeting mode. */
 export function isAlertSoundMuted(
   alert: { category: TaskSoundCategory; soundRule?: SoundRule; occurrenceKey?: string; blockId?: string },

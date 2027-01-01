@@ -35,7 +35,7 @@ export const GEMINI_SETTINGS_TOOLS = [
       {
         name: 'update_app_settings',
         description:
-          'الأداة الموحدة لتعديل أي إعداد في التطبيق أو الدستور الشخصي أو الأوضاع اليومية: النوم والاستيقاظ، الصيام والأيام البيض، الماء وحجم الكوب، شكل الإشعارات أثناء الحرم الصوتي، حد شحن البطارية (50–100)، وضع الهدوء/الاجتماع/السفر، المظهر، اللغة، التنبيهات الحية، وسياسة صيام الأدوية. أرسل فقط الحقول المطلوب تغييرها داخل patch. يُمنع تعديل مفاتيح API أو التوكنات أو UIDs أو autoExecuteChat.',
+          'الأداة الموحدة لتعديل أي إعداد في التطبيق أو الدستور الشخصي أو الأوضاع اليومية: النوم والاستيقاظ، الصيام، الماء وحجم الكوب، شكل الإشعارات أثناء الحرم الصوتي، حد شحن البطارية (50–100)، وضع الهدوء/الاجتماع/السفر، المظهر، اللغة، التنبيهات الحية، وسياسة صيام الأدوية. أرسل فقط الحقول المطلوب تغييرها داخل patch. يُمنع تعديل مفاتيح API أو التوكنات أو UIDs أو autoExecuteChat.',
         parameters: {
           type: 'OBJECT',
           properties: {
@@ -55,7 +55,6 @@ export const GEMINI_SETTINGS_TOOLS = [
                 addFastingDays: { type: 'ARRAY', items: { type: 'INTEGER' }, description: 'إضافة أيام صيام دون مسح الأيام الحالية (مثال: [6] للسبت).' },
                 removeFastingDays: { type: 'ARRAY', items: { type: 'INTEGER' }, description: 'إزالة أيام صيام محددة.' },
                 fastingMonThu: { type: 'BOOLEAN', description: 'تفعيل/إيقاف صيام الإثنين والخميس.' },
-                fastingWhiteDays: { type: 'BOOLEAN', description: 'تفعيل/إيقاف صيام الأيام البيض (13-15 هجري).' },
                 fastingOverride: { type: 'STRING', enum: ['auto', 'fasting', 'normal'] },
                 dailyWaterTargetLiters: { type: 'NUMBER', description: 'هدف الماء اليومي باللتر (1 إلى 8، أو 0 للعودة للتلقائي).' },
                 dailyWaterTargetMl: { type: 'INTEGER', description: 'هدف الماء اليومي بالملليلتر (1000 إلى 8000، أو 0 للعودة للتلقائي).' },

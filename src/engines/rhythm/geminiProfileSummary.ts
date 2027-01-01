@@ -90,11 +90,10 @@ export function buildLifeProfileGeminiSummary(
       : ''
   }${seasonalLine}`;
 
-  const whiteDaysEnabled = Boolean(profile.whiteDaysEnabled ?? profile.fastingWhiteDays ?? false);
   const dateLine = calendarMeta
     ? `اليوم والتاريخ: ${calendarMeta.weekdayAr}، ${calendarMeta.gregorianAr}${
         calendarMeta.hijriFullAr ? ` · الهجري: ${calendarMeta.hijriFullAr}` : ''
-      }${whiteDaysEnabled && calendarMeta.isFullMoonWhiteDay ? ' · 🌕 (أيام البدر المكتمل / الأيام البيض)' : ''}`
+      }`
     : '';
 
   const weatherLine = weather

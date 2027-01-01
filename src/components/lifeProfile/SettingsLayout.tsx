@@ -64,7 +64,7 @@ export const SettingsLayout: React.FC<{
           updateDraft={updateDraft}
           includePrayerAnchors={p.includePrayerAnchors ?? true}
           onToggleIncludePrayerAnchors={p.onToggleIncludePrayerAnchors}
-          adhanOverrideSilent={p.adhanOverrideSilent ?? false}
+          adhanOverrideSilent={p.adhanOverrideSilent ?? true}
           onToggleAdhanOverrideSilent={p.onToggleAdhanOverrideSilent}
         />
       ),

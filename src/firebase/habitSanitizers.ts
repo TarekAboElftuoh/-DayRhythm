@@ -183,7 +183,7 @@ export function sanitizeRhythmPayload(payload: SyncedRhythmPayload): SyncedRhyth
       waterTargetDoneToday: Boolean(payload.waterTargetDoneToday),
     } : {}),
     ...(safeQuiet !== undefined ? { quietMode: safeQuiet } : {}),
-    adhanOverrideSilent: Boolean(payload.adhanOverrideSilent),
+    adhanOverrideSilent: payload.adhanOverrideSilent !== false,
     ...(safeTheme ? { surfaceTheme: safeTheme } : {}),
     ...(payload.deviceSettings ? { deviceSettings: sanitizeDeviceSettings(payload.deviceSettings) } : {}),
     lifeProfile: sanitizeLifeProfile(payload.lifeProfile),
