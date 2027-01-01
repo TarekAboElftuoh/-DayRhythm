@@ -69,8 +69,15 @@ export function referenceMinute(loc: GeoLocation, iso: string, side: -1 | 0 | 1,
 
 /** Standard (Shafi'i) Asr: the shadow is one object length longer than at noon. */
 export function referenceAsrAltitude(loc: GeoLocation, iso: string): number {
-  const { decl } = sunAt(Date.parse(`${iso}T12:00:00Z`));
-  return Math.atan(1 / (1 + Math.tan(Math.abs(loc.lat * rad - decl)))) / rad;
+  const offset = getTimeZoneUtcOffsetHours(loc.timeZone, localNoon(iso, loc.timeZone)) * 60;
+  let altitude = 30;
+  // The shadow depends on the sun at Asr itself, so the two are settled together.
+  for (let i = 0; i < 4; i += 1) {
+    const min = referenceMinute(loc, iso, 1, altitude) ?? 900;
+    const { decl } = sunAt(Date.parse(`${iso}T00:00:00Z`) + (min - offset) * 60_000);
+    altitude = Math.atan(1 / (1 + Math.tan(Math.abs(loc.lat * rad - decl)))) / rad;
+  }
+  return altitude;
 }
 
 /** Sun height at noon from the reference position. */

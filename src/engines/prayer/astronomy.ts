@@ -1,6 +1,7 @@
 import { DEFAULT_TZ } from './defaultTimeZone';
 import { getDateIsoInTimeZone } from './formatting';
 import { normalizeLead } from './prayerGuard';
+import { solarDay } from './solarEvents';
 import { getTimeZoneUtcOffsetHours } from './zoneOffset';
 
 export { computeEventRangeInTimeZone, getTimeZoneOffsetString, getTimeZoneUtcOffsetHours } from './zoneOffset';
@@ -34,12 +35,6 @@ function julianDay(date: Date, timeZone?: string): number {
   return Math.floor(365.25 * (yr + 4716)) + Math.floor(30.6001 * (mo + 1)) + d + B - 1524.5;
 }
 
-function fixAngle(angle: number): number {
-  let a = angle - 360 * Math.floor(angle / 360);
-  if (a < 0) a += 360;
-  return a;
-}
-
 function getCairoUtcOffsetHours(date: Date = new Date()): number {
   return getTimeZoneUtcOffsetHours(DEFAULT_TZ, date);
 }
@@ -57,59 +52,26 @@ export function calculateEgyptianPrayerTimes(
   adhanLeadMinutes = 0
 ): PrayerTimeItem[] {
   const lead = normalizeLead(adhanLeadMinutes);
-  const jd = julianDay(date, location.timeZone) - location.lng / (15 * 24);
-  const D = jd - 2451545.0;
-
-  const g = fixAngle(357.529 + 0.98560028 * D);
-  const q = fixAngle(280.459 + 0.98564736 * D);
-  const L = fixAngle(q + 1.915 * Math.sin(g * DEG2RAD) + 0.02 * Math.sin(2 * g * DEG2RAD));
-  const e = 23.439 - 0.00000036 * D;
-
-  const sinDecl = Math.sin(e * DEG2RAD) * Math.sin(L * DEG2RAD);
-  const decl = Math.asin(sinDecl);
-
-  const RA =
-    (Math.atan2(Math.cos(e * DEG2RAD) * Math.sin(L * DEG2RAD), Math.cos(L * DEG2RAD)) * RAD2DEG) /
-    15;
-  const eqt = q / 15 - fixAngle(RA * 15) / 15;
-
   const effectiveTzOffset = location.timeZone
     ? getTimeZoneUtcOffsetHours(location.timeZone, date)
     : Number.isFinite(location.tzOffsetHours)
       ? location.tzOffsetHours
       : getCairoUtcOffsetHours(date);
-  const midday = 12 + effectiveTzOffset - location.lng / 15 - eqt;
+  const sun = solarDay(julianDay(date, location.timeZone), location.lat, location.lng, effectiveTzOffset);
+  const midday = sun.noon;
 
-  const rawRatioForAngle = (angleDeg: number): number => {
-    const num = -Math.sin(angleDeg * DEG2RAD) - Math.sin(location.lat * DEG2RAD) * Math.sin(decl);
-    const den = Math.cos(location.lat * DEG2RAD) * Math.cos(decl);
-    return num / den;
-  };
-
-  const hourAngleForAngle = (angleDeg: number): number | null => {
-    const ratio = rawRatioForAngle(angleDeg);
-    if (ratio < -1 || ratio > 1 || Number.isNaN(ratio)) return null;
-    return (Math.acos(ratio) * RAD2DEG) / 15;
-  };
-
-  const asrHourAngle = (): number => {
-    const factor = 1; // Shafi/Standard Egyptian
-    const angle =
-      -Math.atan(1 / (factor + Math.tan(Math.abs(location.lat * DEG2RAD - decl)))) * RAD2DEG;
-    const ha = hourAngleForAngle(angle);
-    return ha ?? 3.5;
-  };
+  // Standard (Shafi'i / Egyptian) Asr: the shadow is one object length longer than at noon.
+  const asrAngle = (decl: number): number =>
+    -Math.atan(1 / (1 + Math.tan(Math.abs(location.lat * DEG2RAD - decl)))) * RAD2DEG;
 
   const toMinutes = (hoursFloat: number): number => {
     const normalized = ((hoursFloat % 24) + 24) % 24;
     return Math.round(normalized * 60) % 1440;
   };
 
-  const sunriseHa = hourAngleForAngle(0.833) ?? 6;
-  const sunriseHour = midday - sunriseHa;
-  const redSunHa = hourAngleForAngle(-6) ?? Math.max(0, sunriseHa - 0.5);
-  const redSunHour = midday + redSunHa;
-  const maghribHour = midday + sunriseHa;
+  const sunriseHour = sun.at(-1, 0.833) ?? midday - 6;
+  const maghribHour = sun.at(1, 0.833) ?? midday + 6;
+  const redSunHour = sun.at(1, -6) ?? Math.max(midday, maghribHour - 0.5);
   const nightDurationHours = ((sunriseHour + 24 - maghribHour) % 24) || 8;
 
   // Use Egyptian angles (19.5°/17.5°) for Egypt & standard latitudes, 18°/17° or 1/7th night for high latitudes
@@ -117,16 +79,13 @@ export function calculateEgyptianPrayerTimes(
   const fajrAngle = isHighLatitude ? 18 : 19.5;
   const ishaAngle = isHighLatitude ? 17 : 17.5;
 
-  const fajrHa = hourAngleForAngle(fajrAngle);
-  const ishaHa = hourAngleForAngle(ishaAngle);
-
-  const fajrHour = fajrHa !== null ? midday - fajrHa : sunriseHour - nightDurationHours / 7;
-  const ishaHour = ishaHa !== null ? midday + ishaHa : maghribHour + nightDurationHours / 7;
+  const fajrHour = sun.at(-1, fajrAngle) ?? sunriseHour - nightDurationHours / 7;
+  const ishaHour = sun.at(1, ishaAngle) ?? maghribHour + nightDurationHours / 7;
 
   const fajrMin = toMinutes(fajrHour);
   const sunriseMin = toMinutes(sunriseHour);
   const dhuhrMin = (toMinutes(midday) + 1) % 1440;
-  const asrMin = toMinutes(midday + asrHourAngle());
+  const asrMin = toMinutes(sun.at(1, asrAngle) ?? midday + 3.5);
   const redSunMin = toMinutes(redSunHour);
   const maghribMin = toMinutes(maghribHour);
   const ishaMin = toMinutes(ishaHour);
