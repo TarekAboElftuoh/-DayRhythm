@@ -25,6 +25,7 @@ import {
   updateFinishedFocusOutcome,
 } from '../engines/focus/focusSession';
 import { closeOpenFocus, resumeShortened } from '../engines/focus/focusTransitions';
+import { markManualStop } from '../engines/focus/manualStop';
 import { toggleAutoStartFocusBlock } from '../engines/focus/focusNativeActions';
 import type { FocusIdleReturnPromptState } from '../engines/focus/focusIdlePresence';
 
@@ -104,7 +105,7 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
     const cur = p.pomodoroRef.current;
     const rem = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
     if (cur.isRunning) {
-      const next = pauseFocusPomodoro(cur, rem, Date.now());
+      const next = markManualStop(cur, pauseFocusPomodoro(cur, rem, Date.now()), Date.now());
       onManualTransition?.();
       setPomodoro(next);
       syncPomodoro(next);
@@ -158,8 +159,9 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
       longBreakEvery: p.lifeProfile.focusLongBreakEvery,
     });
     onManualTransition?.();
-    setPomodoro(res.next);
-    syncPomodoro(res.next);
+    const next = markManualStop(cur, res.next, Date.now());
+    setPomodoro(next);
+    syncPomodoro(next);
     if (res.writeBack) recordFocusWriteBack(res.writeBack.block, res.writeBack.result);
   }, [p.pomodoroRef, p.dateKey, p.lifeProfile.focusLongBreakEnabled, p.lifeProfile.focusLongBreakMinutes, p.lifeProfile.focusLongBreakEvery, onManualTransition, setPomodoro, syncPomodoro, recordFocusWriteBack]);
 
@@ -177,7 +179,7 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
     const cur = p.pomodoroRef.current;
     const focusMin = cur.presetMinutes === 50 ? 50 : 25;
     const sec = cur.phase === 'break' ? 300 : focusMin * 60;
-    const next: PomodoroState = { ...cur, presetMinutes: focusMin, remainingSeconds: sec, totalSeconds: sec, isRunning: false, endsAtMs: null, focusSession: null };
+    const next = markManualStop(cur, { ...cur, presetMinutes: focusMin, remainingSeconds: sec, totalSeconds: sec, isRunning: false, endsAtMs: null, focusSession: null }, Date.now());
     onManualTransition?.();
     setPomodoro(next);
     syncPomodoro(next);
@@ -185,7 +187,7 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
 
   const selectPreset = useCallback((minutes: 25 | 50 | 5) => {
     const cur = p.pomodoroRef.current;
-    const next: PomodoroState = {
+    const next = markManualStop(cur, {
       ...cur,
       phase: minutes === 5 ? 'break' : 'focus',
       presetMinutes: minutes === 5 ? (cur.presetMinutes === 50 ? 50 : 25) : minutes,
@@ -194,7 +196,7 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
       isRunning: false,
       endsAtMs: null,
       focusSession: null,
-    };
+    }, Date.now());
     onManualTransition?.();
     setPomodoro(next);
     syncPomodoro(next);

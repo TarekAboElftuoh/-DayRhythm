@@ -163,6 +163,8 @@ export interface PomodoroState {
   focusSession?: FocusSession | null;
   /** Wall-clock end of the running phase; null while stopped. */
   endsAtMs?: number | null;
+  /** Last manual pause, finish or reset, so that stop travels even without a session. */
+  stoppedAtMs?: number;
 }
 
 export interface CalendarTombstone {

@@ -1,3 +1,4 @@
+import { timerStampMs } from '../engines/focus/manualStop';
 import type {
   DynamicHabit, FocusBlockRef, FocusBlockResult, FocusOutcome, FocusSession,
   HabitConsistency30Day, HabitDayOutcome, HabitPause, LifeProfile, MedicationDoseFollowUp,
@@ -91,8 +92,9 @@ export function sanitizeSyncedPomodoro(raw: unknown): PomodoroState | undefined 
   const session = focusSession(input?.focusSession);
   const endsAtMs = input?.endsAtMs === null ? null : nonnegative(input?.endsAtMs);
   const cyclesDateKey = dateKey(input?.cyclesDateKey);
+  const stoppedAtMs = nonnegative(input?.stoppedAtMs);
   return { phase, presetMinutes, remainingSeconds, totalSeconds, isRunning, completedCycles,
-    ...(cyclesDateKey ? { cyclesDateKey } : {}),
+    ...(cyclesDateKey ? { cyclesDateKey } : {}), ...(stoppedAtMs ? { stoppedAtMs } : {}),
     ...(session !== undefined ? { focusSession: session } : {}), ...(endsAtMs !== undefined ? { endsAtMs } : {}) };
 }
 
@@ -107,6 +109,9 @@ export function mergeSyncedPomodoro(current: PomodoroState, raw: unknown): Pomod
   if (!incoming) return;
   const localSession = current.focusSession;
   const nextSession = incoming.focusSession;
+  // A stop newer than anything known here wins; anything older than a stop made here is an echo.
+  if ((incoming.stoppedAtMs ?? 0) > timerStampMs(current)) return incoming;
+  if (timerStampMs(incoming) < (current.stoppedAtMs ?? 0)) return;
   if (localSession && nextSession) {
     if (!focusSessionWins(nextSession, localSession)) return;
   } else if (localSession) {

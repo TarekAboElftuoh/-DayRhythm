@@ -30,6 +30,8 @@ export function createFocusSession(params: {
   block?: FocusBlockRef;
   nowMs: number;
   id?: string;
+  /** A manual stop this session must outrank, even when this device's clock runs behind. */
+  afterMs?: number;
 }): FocusSession {
   const startedAtMs = safeNow(params.nowMs);
   const plannedMinutes = Math.max(1, Math.round(params.plannedMinutes));
@@ -42,7 +44,7 @@ export function createFocusSession(params: {
     plannedMinutes,
     elapsedMinutes: 0,
     startedAtMs,
-    updatedAtMs: startedAtMs,
+    updatedAtMs: Math.max(startedAtMs, (params.afterMs ?? 0) + 1),
     endsAtMs: startedAtMs + plannedMinutes * 60_000,
     phase: 'running',
   };
@@ -75,7 +77,7 @@ export function startFocusPomodoro(
     remainingSeconds: totalSeconds,
     totalSeconds,
     isRunning: true,
-    focusSession: createFocusSession({ ...params, plannedMinutes }),
+    focusSession: createFocusSession({ ...params, plannedMinutes, afterMs: prev.stoppedAtMs }),
     endsAtMs: safeNow(params.nowMs) + totalSeconds * 1000,
   };
 }
@@ -122,7 +124,7 @@ export function resumeFocusPomodoro(
       title: fallbackBinding?.title || FREE_FOCUS_TITLE_AR,
       plannedMinutes,
       block: fallbackBinding?.block,
-      nowMs,
+      nowMs, afterMs: prev.stoppedAtMs,
     });
     return {
       ...prev,
