@@ -17,7 +17,7 @@ const med = (over: Partial<MedicationItem> = {}): MedicationItem => ({
 
 const params = (over: Partial<UseAlarmSchedulerEffectParams> = {}): UseAlarmSchedulerEffectParams => ({
   ...input({ medications: [med()] }),
-  firebaseUser: null, location: HOME_LOCATION, needsAuth: false, settingsAlarmEpoch: 0,
+  allDayTasks: [], rolloverMode: 'tray', firebaseUser: null, location: HOME_LOCATION, needsAuth: false, settingsAlarmEpoch: 0,
   clientIdRef: { current: 'c' }, snoozeTimersRef: { current: [] }, closeHabitAlert: () => {},
   lastScheduledAlarmsJsonRef: { current: '' }, lastSyncedCloudAlarmsJsonRef: { current: '' }, ...over,
 });

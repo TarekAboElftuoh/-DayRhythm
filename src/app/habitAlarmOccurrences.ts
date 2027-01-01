@@ -29,6 +29,8 @@ interface Input extends Day {
   habits: DynamicHabit[];
   travelState: TravelState;
   resolved?: ResolvedHabitPlacement[];
+  /** Queues a later day: nothing is remembered, and the night before it belongs to today's own list. */
+  ahead?: boolean;
 }
 
 const nights = new Map<string, { day: Day; profile: LifeProfile }>();
@@ -109,8 +111,8 @@ function previousNight(input: Input): Day | undefined {
 
 /** Cadence belongs to the evening. Delivery, deduplication and wall minutes belong to the actual start date. */
 export function habitAlarmOccurrences(input: Input) {
-  for (const iso of knownKeys.keys()) if (iso < addDaysToIso(input.todayIso, -1)) knownKeys.delete(iso);
-  const hasSleep = input.habits.some((h) => h.magnet?.period === 'sleep' || h.magnet?.untilPeriod === 'sleep');
+  if (!input.ahead) for (const iso of knownKeys.keys()) if (iso < addDaysToIso(input.todayIso, -1)) knownKeys.delete(iso);
+  const hasSleep = !input.ahead && input.habits.some((h) => h.magnet?.period === 'sleep' || h.magnet?.untilPeriod === 'sleep');
   const previous = hasSleep ? previousNight(input) : undefined;
   if (hasSleep) {
     nights.set(input.todayIso, { day: input, profile: input.profile });
@@ -140,9 +142,11 @@ export function habitAlarmOccurrences(input: Input) {
       const occurrenceKey = slot?.tier === 'linked'
         ? magnetOccurrenceKey(ledgerId, occurrenceIso)
         : buildOccurrenceKey(`habit_${ledgerId}`, occurrenceIso, minute);
-      const keys = knownKeys.get(occurrenceIso) ?? new Map<string, number>();
-      keys.set(occurrenceKey, minute);
-      knownKeys.set(occurrenceIso, keys);
+      if (!input.ahead) {
+        const keys = knownKeys.get(occurrenceIso) ?? new Map<string, number>();
+        keys.set(occurrenceKey, minute);
+        knownKeys.set(occurrenceIso, keys);
+      }
       return [{ habit, slot, startMin: minute, occurrenceIso, ledgerId, occurrenceKey, fromToday: carry ? minute : start }];
     });
   });

@@ -4,7 +4,7 @@ import { resolvePrayerWindows, weekdayOfIso } from '../../engines/prayer/prayerW
 import { absoluteBedtime, daytimeCoreOf } from '../../engines/rhythm/sleepHabitWindow';
 import { dayDawnMin } from '../../engines/rhythm/dawnGuard';
 import { trueNowMs } from '../../engines/trueClock';
-import type { BuildExactAlarmsInput } from './types';
+import type { BuildExactAlarmsInput, TomorrowAlarmDay } from './types';
 
 export interface PrayerSilenceWindow {
   startMs: number;
@@ -19,12 +19,12 @@ export function buildPrayerSilenceWindows(
   input: Pick<BuildExactAlarmsInput, 'activeTimeZone' | 'todayCairoIso' | 'lifeProfile' | 'prayers' | 'sanctuaryOverrideUntilMs' | 'tomorrow' | 'laterAlarmDays'>
 ): PrayerSilenceWindow[] {
   const profile = input.lifeProfile;
-  const days = [
+  const ahead = [...(input.tomorrow ? [input.tomorrow] : []), ...(input.laterAlarmDays ?? [])];
+  const days: Array<Pick<TomorrowAlarmDay, 'iso' | 'prayers' | 'timeZone' | 'notBeforeMs'>> = [
     { iso: input.todayCairoIso, prayers: input.prayers, timeZone: input.activeTimeZone },
-    ...(input.tomorrow ? [input.tomorrow] : []),
-    ...(input.laterAlarmDays ?? []),
+    ...ahead.flatMap(({ homeEve, ...day }) => (homeEve ? [{ ...day, ...homeEve }, day] : [day])),
   ];
-  return days.flatMap(({ iso, prayers, timeZone }, index) => {
+  return days.flatMap(({ iso, prayers, timeZone, notBeforeMs = 0 }, index) => {
     const msForMinute = (min: number) => zonedMinuteToEpochMs(iso, min, timeZone ?? input.activeTimeZone);
     const oneTime = profile.oneTimeSilenceDateKey === iso ? profile.oneTimeSilenceMinutes ?? 0 : 0;
     return resolvePrayerWindows(prayers, profile, weekdayOfIso(iso))
@@ -33,7 +33,7 @@ export function buildPrayerSilenceWindows(
       .flatMap((w) => (index === 0 && w.endMin > 1440 ? [{ startMin: w.startMin - 1440, endMin: w.endMin - 1440 }, w] : [w]))
       .map((w) => ({
         // A cancelled sanctuary stays cancelled until the override expires.
-        startMs: Math.max(msForMinute(w.startMin), input.sanctuaryOverrideUntilMs),
+        startMs: Math.max(msForMinute(w.startMin), input.sanctuaryOverrideUntilMs, notBeforeMs),
         endMs: msForMinute(w.endMin),
       }))
       .filter((w) => w.endMs > w.startMs);

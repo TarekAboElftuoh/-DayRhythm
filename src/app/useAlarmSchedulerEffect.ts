@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import type { GeoLocation, GoogleCalendarEventItem } from '../types/dayrhythm';
+import type { TaskRolloverMode } from '../types/rhythm/dayTask';
+import type { DayTaskLike } from '../engines/rhythm/dayTaskTimeline';
+import { localBlockMovesSnapshot } from './localBlockMovesStore';
 import { syncScheduledAlarmsToCloud } from '../services/cloudState/liveSignals';
 import { getAndroidBridge } from '../services/nativeBridgeTypes';
 import { cancelSnoozeTimersForTarget } from './alertSnoozeTimers';
@@ -19,6 +22,9 @@ export interface UseAlarmSchedulerEffectParams extends BuildExactAlarmsInput {
   /** Shape the sleep of the days ahead. */
   calendarEvents?: GoogleCalendarEventItem[];
   needsAuth: boolean;
+  /** Every DayTask: tomorrow's are queued too. */
+  allDayTasks: DayTaskLike[];
+  rolloverMode: TaskRolloverMode;
   settingsAlarmEpoch: number;
   clientIdRef: React.MutableRefObject<string>;
   snoozeTimersRef: React.MutableRefObject<number[]>;
@@ -50,7 +56,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
   useEffect(() => {
     const androidBridge = getAndroidBridge();
 
-    const input = { ...p, ...buildAlarmHorizon(p) };
+    const input = { ...p, ...buildAlarmHorizon({ ...p, localMoves: localBlockMovesSnapshot() }) };
     const batch = buildExactAlarmBatch(input);
     const { alarms, ...slotSchedule } = batch;
     const previous = previousHabitSlots.current;
@@ -110,7 +116,7 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     p.activeTimeZone, p.dailyRhythmPlan.bedtimeMin, p.dailyRhythmPlan.wakeMin, p.dailyRhythmPlan.cupSizeMl,
     p.dailyRhythmPlan.hydrationSlots, p.dailyRhythmPlan.isFastingToday, p.targetCups, p.quietMode,
     p.quietUntilTs, p.adhanOverrideSilent, p.sanctuaryOverrideUntilMs, p.lowEnergyActive,
-    p.firebaseUser?.isAnonymous, p.firebaseUser?.uid, p.dayTasks, p.hydrationToday,
+    p.firebaseUser?.isAnonymous, p.firebaseUser?.uid, p.dayTasks, p.allDayTasks, p.rolloverMode, p.hydrationToday,
     p.includePrayerAnchors, p.lifeProfile.adhanLeadMinutes, p.lifeProfile.defaultSnoozeMinutes,
     p.lifeProfile.enableWakeAlarm, p.dailyRhythmPlan.suhoorStartMin,
     p.dailyRhythmPlan.dayStartMin, p.lifeProfile.suhoorLeadMinutes,

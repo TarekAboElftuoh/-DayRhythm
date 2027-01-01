@@ -9,9 +9,8 @@ import { buildMedAlarms, buildWaterAlarms } from './exactAlarms/medWaterAlarms';
 import { buildCalendarAndTaskAlarms, buildHabitAlarms } from './exactAlarms/calendarHabitAlarms';
 import { sourceLabelForAlarmId } from './exactAlarms/alarmLabels';
 import { buildNextDayAlarms, tonightLateIshaId } from './exactAlarms/nextDayAlarms';
+import { sleepSilenceFor } from './exactAlarms/sleepSilence';
 import { buildRenewalAlarm } from './exactAlarms/renewalAlarm';
-
-import { absoluteBedtime, morningSleepStart } from '../engines/rhythm/sleepHabitWindow';
 
 export type { BuildExactAlarmsInput, ExactAlarmEntry, PrayerTimeEntry };
 
@@ -22,13 +21,13 @@ const KIND_FAMILY: Record<ExactAlarmEntry['kind'], SoundFamily> = {
 /** Mirrors ExactAlarmScheduler.MAX_BATCH_ITEMS (Android itself allows 500). */
 const ALARM_CAP = 120;
 
-/** Doses of every day first, then near-term alarms, then future coverage. */
+/** Doses of every day first, then near-term alarms, then future prayers and wake-ups, then tomorrow's own items. */
 const capRank = (a: ExactAlarmEntry, nextDayIds: ReadonlySet<string>, tomorrow?: string) => {
   const future = nextDayIds.has(a.id);
   if (a.kind === 'medication') return 0;
   const wakeOrSuhoor = a.id.startsWith('wake_') || a.id.startsWith('suhoor_');
   if (wakeOrSuhoor && (!future || a.id.endsWith(`_${tomorrow}`))) return 0;
-  if (future) return a.kind === 'water' ? 4 : 3;
+  if (future) return a.kind === 'water' ? 5 : a.kind === 'event' || a.kind === 'task' || a.kind === 'habit' ? 4 : 3;
   return a.kind === 'prayer' ? 1 : 2;
 };
 
@@ -55,7 +54,6 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
       ? input.lifeProfile.defaultSnoozeMinutes
       : 5;
 
-  const sleepDurMin = (input.dailyRhythmPlan.wakeMin - input.dailyRhythmPlan.bedtimeMin + 1440) % 1440;
   const isFullMuteMode = input.quietMode === 'silent_all' || input.quietMode === 'mute_audio';
   const hasFiniteQuietUntil =
     typeof input.quietUntilTs === 'number' && Number.isFinite(input.quietUntilTs) && input.quietUntilTs > 0;
@@ -64,21 +62,7 @@ export function buildExactAlarmBatch(input: BuildExactAlarmsInput) {
     if (hasFiniteQuietUntil) return triggerAtMs <= (input.quietUntilTs as number);
     return true;
   };
-  const isSilencedAt = (minOfDay: number, triggerAtMs: number) => {
-    if (input.sanctuaryOverrideUntilMs > triggerAtMs) return false;
-    if (sleepDurMin > 0 && sleepDurMin < 900) {
-      const plan = input.dailyRhythmPlan;
-      if (plan.previousBedtimeAbsMin !== undefined) {
-        const morningStart = morningSleepStart(plan);
-        const bed = absoluteBedtime(plan);
-        return (minOfDay >= morningStart && minOfDay < plan.dayStartMin) ||
-          (minOfDay >= bed && minOfDay < 1440 + plan.wakeMin);
-      }
-      const m = ((minOfDay % 1440) + 1440) % 1440;
-      if ((m - input.dailyRhythmPlan.bedtimeMin + 1440) % 1440 < sleepDurMin) return true;
-    }
-    return false;
-  };
+  const isSilencedAt = sleepSilenceFor(input.dailyRhythmPlan, input.sanctuaryOverrideUntilMs);
 
   const ctx: AlarmBuildCtx = {
     nowMs,

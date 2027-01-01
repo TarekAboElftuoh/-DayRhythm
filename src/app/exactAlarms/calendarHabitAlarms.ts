@@ -75,8 +75,8 @@ export function buildCalendarAndTaskAlarms(input: BuildExactAlarmsInput, ctx: Al
   return { alarms, itemSlots };
 }
 
-/** Builds due habit alarms. */
-export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx) {
+/** Builds due habit alarms. `ahead`: a later day is being queued, so today's ring records stay as they are. */
+export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCtx, ahead = false) {
   const alarms: ExactAlarmEntry[] = [];
   const slots: Record<string, string> = {};
   if (input.lowEnergyActive) return { alarms, slots };
@@ -85,7 +85,7 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
   const occurrences = habitAlarmOccurrences({
     habits: input.habits ?? [], todayIso: input.todayCairoIso, weekday: todayW, prayers: input.prayers,
     plan: input.dailyRhythmPlan, profile: input.lifeProfile, sunSessions: input.sunlightSessions,
-    travelState: input.travelState, resolved: input.resolvedHabits,
+    travelState: input.travelState, resolved: input.resolvedHabits, ahead,
   });
   const seenIds = new Set<string>();
   const seenKeys = new Set<string>();
@@ -103,7 +103,7 @@ export function buildHabitAlarms(input: BuildExactAlarmsInput, ctx: AlarmBuildCt
       if (isMagnet) {
         const nowMin = startMin - (triggerAtMs - nowMs) / 60_000;
         if (hasMagnetRung(ledgerId, occurrenceIso, startMin, nowMin)) continue;
-        if (occurrenceIso === input.todayCairoIso) noteMagnetAlarm(ledgerId, occurrenceIso, startMin);
+        if (!ahead && occurrenceIso === input.todayCairoIso) noteMagnetAlarm(ledgerId, occurrenceIso, startMin);
       }
       seenIds.add(alarmId);
       seenKeys.add(occurrenceKey);

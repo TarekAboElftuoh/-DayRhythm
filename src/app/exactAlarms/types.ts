@@ -1,6 +1,7 @@
 import type {
   DailyRhythmPlan,
   DynamicHabit,
+  HabitSunSessions,
   HydrationDayLog,
   LifeProfile,
   MedicationItem,
@@ -46,6 +47,19 @@ export interface TomorrowAlarmDay {
   plan: DailyRhythmPlan;
   /** Zone of the day's prayers and wake-up: home again once a trip has ended. Omitted = the active zone. */
   timeZone?: string;
+  /** After a trip: nothing of this day rings before the trip city's midnight. */
+  notBeforeMs?: number;
+  /** First day home: what is left of the evening before on the home clock, when home is behind the trip city. */
+  homeEve?: { iso: string; prayers: PrayerTimeEntry[]; blocks: ScheduleBlock[] };
+  /** Tomorrow only: its events, tasks and habits. */
+  items?: AlarmDayItems;
+}
+
+export interface AlarmDayItems {
+  blocks: ScheduleBlock[];
+  dayTasks: TimedDayTask[];
+  resolvedHabits: ResolvedHabitPlacement[];
+  sunSessions?: HabitSunSessions;
 }
 
 export interface BuildExactAlarmsInput {

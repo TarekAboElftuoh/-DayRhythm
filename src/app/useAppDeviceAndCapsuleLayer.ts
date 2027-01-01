@@ -201,6 +201,8 @@ export function useAppDeviceAndCapsuleLayer(b: AppBaseState, p0: AppSyncWorkspac
     medications,
     liveBlocks,
     dayTasks: ringableDayTasks,
+    allDayTasks: b.dayTasks.tasks,
+    rolloverMode: b.dayTasks.rolloverMode,
     habits,
     resolvedHabits,
     firebaseUser,

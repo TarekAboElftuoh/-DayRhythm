@@ -142,9 +142,12 @@ describe('future days', () => {
       activeTimeZone: CITIES.newYork.timeZone!, todayCairoIso: '2026-07-10', lifeProfile: profile, travelState, includePrayerAnchors: true,
       liveBlocks: [], habits: [], tomorrow, laterAlarmDays,
     }));
-    const home = liveDay({ iso: '2026-07-12', location: cairo, timeZone: TZ, profile });
-    const fajr = home.prayers.find((p) => p.id === 'fajr')!.adhanMinutes;
-    expect(alarms.find((a) => a.id === 'prayer_2026-07-12_fajr')?.triggerAtMs).toBe(zonedMinuteToEpochMs('2026-07-12', fajr, TZ));
+    const rings = (iso: string, id: 'fajr' | 'dhuhr') => alarms.find((a) => a.id === `prayer_${iso}_${id}`)?.triggerAtMs;
+    const at = (iso: string, id: string) => zonedMinuteToEpochMs(iso,
+      liveDay({ iso, location: cairo, timeZone: TZ, profile }).prayers.find((p) => p.id === id)!.adhanMinutes, TZ);
+    // Cairo's Fajr on the return date is still the last evening in New York.
+    expect(rings('2026-07-12', 'fajr')).toBeUndefined();
+    expect([rings('2026-07-12', 'dhuhr'), rings('2026-07-13', 'fajr')]).toEqual([at('2026-07-12', 'dhuhr'), at('2026-07-13', 'fajr')]);
   });
 
   it('tomorrow is planned like it will be lived, events around it included', () => {

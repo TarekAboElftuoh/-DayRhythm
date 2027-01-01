@@ -68,7 +68,7 @@ const alarmInput = (w: FullWorld, day: LivedDay): BuildExactAlarmsInput => ({
   medications: w.meds, liveBlocks: day.blocks, dayTasks: day.ringable, habits: w.habits, resolvedHabits: day.resolvedHabits,
   ...buildAlarmHorizon({
     todayCairoIso: w.iso, location: w.location, activeTimeZone: w.timeZone, lifeProfile: w.profile, travelState: w.travel ?? noTravel, calendarEvents: w.events, sunlightSettings: w.sun,
-    dailyRhythmPlan: day.plan,
+    dailyRhythmPlan: day.plan, habits: w.habits, allDayTasks: w.tasks,
   }),
 });
 
