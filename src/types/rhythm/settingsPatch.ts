@@ -86,7 +86,6 @@ export interface UnifiedSettingsPatch extends AppSettingsPatch {
   addFastingDays?: number[];
   removeFastingDays?: number[];
   fastingMonThu?: boolean;
-  fastingWhiteDays?: boolean;
   fastingOverride?: 'auto' | 'fasting' | 'normal';
 
   // Hydration & body targets

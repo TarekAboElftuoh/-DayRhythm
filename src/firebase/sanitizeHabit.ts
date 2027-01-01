@@ -1,7 +1,7 @@
 import type { DynamicHabit, DynamicHabitAnchor, DynamicHabitStatus, HabitCadence, HabitMagnet, HabitMagnetPeriod } from '../types/dayrhythm';
 import { clampInt } from './fieldSanitizers';
 import { habitLeadDays } from '../engines/rhythm/habitLeadDays';
-import { anchorSides, clampHabitDuration, clampMagnetGap, sanitizeAllowOverlapWith, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
+import { anchorSides, clampHabitDuration, clampMagnetGap, sanitizeSuhoorPolicy } from '../engines/rhythm/habitLimits';
 import { migrateSunHabit } from '../engines/rhythm/migrateSunHabits';
 import { prayerOffsetMagnet } from '../engines/rhythm/habitPrayerOffset';
 import { DATE_KEY_RE, sanitizeIdToken } from './sanitizeShared';
@@ -134,6 +134,7 @@ export function sanitizeDynamicHabit(rawInput: Partial<DynamicHabit> | null | un
     cadence === 'biweekly' && typeof raw.biweeklyStartIso === 'string' && DATE_KEY_RE.test(raw.biweeklyStartIso)
       ? raw.biweeklyStartIso
       : undefined;
+  const biweeklyWeekStart = cadence === 'biweekly' && raw.biweeklyWeekStart === 6 ? (6 as const) : undefined;
   const fixedTime24 =
     typeof raw.fixedTime24 === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(raw.fixedTime24)
       ? raw.fixedTime24.padStart(5, '0')
@@ -144,7 +145,6 @@ export function sanitizeDynamicHabit(rawInput: Partial<DynamicHabit> | null | un
     magnet: fixedTime24 ? undefined : sanitizeHabitMagnet(raw.magnet ?? prayerOffsetMagnet(rawAnchor, raw.anchorOffsetMin)),
     fixedTime24,
   });
-  const allowOverlapWith = sanitizeAllowOverlapWith(raw.allowOverlapWith);
   const suhoorPolicy = sanitizeSuhoorPolicy(raw.suhoorPolicy);
   return {
     id,
@@ -158,13 +158,13 @@ export function sanitizeDynamicHabit(rawInput: Partial<DynamicHabit> | null | un
     ...(dayOfMonth !== undefined ? { dayOfMonth } : {}),
     ...(hasInterval ? { intervalDays: clampInt(raw.intervalDays, 2, 365, 30), intervalStartIso: String(raw.intervalStartIso) } : {}),
     ...(biweeklyStartIso ? { biweeklyStartIso } : {}),
+    ...(biweeklyWeekStart !== undefined ? { biweeklyWeekStart } : {}),
     ...(fixedTime24 ? { fixedTime24 } : {}),
     ...(magnet ? { magnet } : {}),
     ...(daysOfWeek && daysOfWeek.length > 0 && cadence !== 'daily' && cadence !== 'monthly' ? { daysOfWeek } : {}),
     ...(raw.skipOnFasting ? { skipOnFasting: true } : {}),
     ...(raw.reminderOnly === true ? { reminderOnly: true } : {}),
     ...(raw.lockMerge === true ? { lockMerge: true } : {}),
-    ...(allowOverlapWith ? { allowOverlapWith } : {}),
     ...(suhoorPolicy ? { suhoorPolicy } : {}),
     completedDates: completedDates.slice(-60),
     ...(previous && habitResilienceFields(previous)),

@@ -1,3 +1,8 @@
+import type { DynamicHabit } from '../../types/rhythm/habits';
+import type { HabitPause } from '../../types/rhythm/waveOne';
+import { isHabitPausedOrSkippedOn, shiftHabitDate } from './habitPause';
+import { isHabitCadenceDue } from './habitSchedule';
+
 /** Which day a habit alert belongs to, read from the alert itself. */
 export interface HabitAlertDates {
   /** The habit's own day: the evening before for a bedtime habit that starts after midnight. */
@@ -23,4 +28,14 @@ export function habitDatesFromAlert(
   if (!head || !id.startsWith(habitId, head[0].length)) return undefined;
   const tail = ID_TAIL.exec(id.slice(head[0].length + habitId.length));
   return tail ? { creditIso: tail[1] ?? head[1], occurrenceIso: head[1] } : undefined;
+}
+
+/** Decision #10: before wake-up, a manual habit tick credits yesterday if yesterday was due and incomplete. */
+export function habitManualTickDate(
+  habit: DynamicHabit, todayIso: string, nowMin: number, wakeMin?: number, pause?: HabitPause | null,
+): string {
+  if (typeof wakeMin !== 'number' || !Number.isFinite(wakeMin) || nowMin >= wakeMin) return todayIso;
+  const yesterday = shiftHabitDate(todayIso, -1);
+  if (habit.completedDates.includes(yesterday) || isHabitPausedOrSkippedOn(habit, yesterday, pause)) return todayIso;
+  return isHabitCadenceDue(habit, yesterday, null) ? yesterday : todayIso;
 }

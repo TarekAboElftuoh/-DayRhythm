@@ -41,7 +41,6 @@ export const DEFAULT_LIFE_PROFILE: LifeProfile = {
   sleepDebtMinutes: 0,
   sleepDebtLogDateKey: '',
   whiteDaysEnabled: false,
-  fastingWhiteDays: false,
   adhanLeadMinutes: 0, // 0 min = exact Adhan time
   prayerSilenceMinutes: 20, // 20 min silent window from actual Adhan
   fajrSilenceMinutes: 40, // 40 min silent window from actual Fajr Adhan (time for wudu + walking to the mosque + prayer)
@@ -94,6 +93,15 @@ export function formatDurationAr(totalMinutes: number): string {
 
 /** More reminders than this stop being a plan; the schedule reports what does not fit. */
 export const MAX_DAILY_CUPS = 40;
+
+/** Smallest cup size (ml) that holds the profile's target within MAX_DAILY_CUPS without silent truncation. */
+export function minCupSizeForProfile(profile: Pick<LifeProfile, 'dailyWaterTargetMl' | 'weightKg' | 'heightCm'>): number {
+  const effectiveMl =
+    typeof profile.dailyWaterTargetMl === 'number' && Number.isFinite(profile.dailyWaterTargetMl) && profile.dailyWaterTargetMl > 0
+      ? clamp(Math.round(profile.dailyWaterTargetMl), 1000, 8000)
+      : clamp(Math.round(profile.weightKg * 31 + (profile.heightCm - 177) * 6), 1800, 4800);
+  return Math.max(100, Math.ceil(effectiveMl / MAX_DAILY_CUPS));
+}
 
 export function computeScientificHydration(
   profile: LifeProfile,

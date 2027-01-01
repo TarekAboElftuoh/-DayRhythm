@@ -31,6 +31,21 @@ export function lastNightDose(
     if (doseKey === undefined && (isDoseTakenOn(med, dateIso, key) || med.skippedDoseLog?.[dateIso]?.includes(key))) continue;
     return { dateIso, doseKey: key };
   }
+  // Decision #10: before wake-up, an untaken evening/untimed dose from yesterday belongs to last evening.
+  const wakeMin = ctx.anchorCtx?.plan.dayStartMin;
+  if (typeof wakeMin === 'number' && Number.isFinite(wakeMin) && nowMin < wakeMin) {
+    const yesterday = addDaysIso(todayIso, -1);
+    if (!isMedActiveOn(med, yesterday)) return undefined;
+    const keys = medDoseKeys(med);
+    const isEveningOrUntimed = (k: string) => {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(k);
+      return !m || Number(m[1]) * 60 + Number(m[2]) >= 12 * 60;
+    };
+    const candidates = (doseKey !== undefined ? (keys.includes(doseKey) ? [doseKey] : []) : [...keys].reverse())
+      .filter(isEveningOrUntimed);
+    const open = candidates.find((k) => !isDoseTakenOn(med, yesterday, k) && !med.skippedDoseLog?.[yesterday]?.includes(k));
+    if (open) return { dateIso: yesterday, doseKey: open };
+  }
 }
 
 export function changeDose(target: MedicationItem, input: Parameters<typeof applyDose>[1]) {

@@ -12,9 +12,7 @@ export * from '../types/rhythm/waveTwo';
 export type NativeFocusActionKind = 'focus_pause' | 'focus_resume' | 'focus_extend_5' | 'focus_complete' | 'focus_toggle';
 
 export interface NativeFocusAction {
-  action: NativeFocusActionKind;
-  actionId: string;
-  sessionId: string;
+  action: NativeFocusActionKind; actionId: string; sessionId: string; timestampMs?: number;
 }
 
 /** Focus fields for the JSON passed to AndroidNativeBridge.updateLiveStatus. */

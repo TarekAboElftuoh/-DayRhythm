@@ -43,14 +43,18 @@ export function parseNativeFocusAction(raw: unknown): NativeFocusAction | null {
     typeof obj.actionId === 'string' && obj.actionId.trim()
       ? obj.actionId.trim()
       : `${sessionId || 'active'}:${actionRaw}`;
-  return { action: actionRaw, actionId, sessionId };
+  const timestampMs = typeof obj.timestampMs === 'number' && Number.isFinite(obj.timestampMs) && obj.timestampMs > 0
+    ? Math.floor(obj.timestampMs)
+    : undefined;
+  return { action: actionRaw, actionId, sessionId, ...(timestampMs !== undefined ? { timestampMs } : {}) };
 }
 
 export function applyNativeFocusAction(
   prev: PomodoroState,
   action: NativeFocusAction,
   remainingSeconds: number,
-  nowMs: number
+  nowMs: number,
+  opts?: { todayIso?: string; longBreakEnabled?: boolean; longBreakMinutes?: number; longBreakEvery?: number }
 ): { matched: boolean; next: PomodoroState; writeBack: FocusCompletionTransition['writeBack'] } {
   const session = prev.focusSession;
   if (action.action === 'focus_toggle') {
@@ -63,6 +67,10 @@ export function applyNativeFocusAction(
       };
     }
     if (action.sessionId && session.id !== action.sessionId) return { matched: false, next: prev, writeBack: null };
+    // Early Android tile tap queued before an already-running session loaded: ignore to prevent clobber/double-start.
+    if (!action.sessionId && action.timestampMs && action.timestampMs < session.startedAtMs) {
+      return { matched: false, next: prev, writeBack: null };
+    }
     return {
       matched: true,
       next: prev.isRunning
@@ -83,7 +91,8 @@ export function applyNativeFocusAction(
   if (action.action === 'focus_extend_5') {
     return { matched: true, next: extendFocusPomodoro(prev, remainingSeconds, 5, nowMs), writeBack: null };
   }
-  const done = completeFocusPomodoro(prev, remainingSeconds, 'completed', nowMs);
+  // Decision #11: unified >= 80% rule with actual elapsed minutes (matches in-app "إنهاء").
+  const done = completeFocusPomodoro(prev, remainingSeconds, undefined, nowMs, opts);
   return { matched: true, next: done.next, writeBack: done.writeBack };
 }
 

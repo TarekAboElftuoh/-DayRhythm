@@ -152,8 +152,7 @@ describe('backupExportHelper DayTask integration', () => {
       doseLedger: { [`med_m1_${day}_480`]: { dateKey: day, doseKey: '08:00', takenAtMs: 123_000 } },
       minimumDoseIntervalMinutes: 240, doseFollowUp: { occurrenceKey: 'next', dueAtMs: 2_000_000 },
     });
-    const habit = sanitizeDynamicHabit({ id: 'h1', title: 'Read', dayOutcomes: { [day]: 'skipped' },
-      consistency30Day: { windowEndDate: day, completedDays: 17, dueDays: 20 } });
+    const habit = sanitizeDynamicHabit({ id: 'h1', title: 'Read', dayOutcomes: { [day]: 'skipped' } });
     const task: DayTaskDoc = { ...SAMPLE_TASK, prayerAnchor: { ref: 'asr', edge: 'after', offsetMin: 15 } };
     const sink = mountSink({ backupFields: () => ({ dayTasks: [toSpircPayload(task)], dayTaskLists: ['inbox'] }) });
     const payload = buildBackupJsonPayload({ ...BASE_PARAMS, lifeProfile, pomodoro, medications: [medication], habits: [habit] });
@@ -169,7 +168,7 @@ describe('backupExportHelper DayTask integration', () => {
       doseAnchors: medication.doseAnchors, doseLedger: medication.doseLedger, minimumDoseIntervalMinutes: 240,
       doseFollowUp: medication.doseFollowUp, remainingDoses: 5,
     });
-    expect(sanitizeDynamicHabit(habit)).toMatchObject({ dayOutcomes: habit.dayOutcomes, consistency30Day: habit.consistency30Day });
+    expect(sanitizeDynamicHabit(habit)).toMatchObject({ dayOutcomes: habit.dayOutcomes });
     expect(importDayTasksFromBackup(parsed)).toBe(1);
     expect(sink.mergeBackup).toHaveBeenCalledWith([task], ['inbox']);
     expect(migrateDayTask(toSpircPayload(task), task.id).prayerAnchor).toEqual(task.prayerAnchor);

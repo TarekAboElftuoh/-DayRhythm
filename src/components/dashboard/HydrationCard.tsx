@@ -116,7 +116,9 @@ export const HydrationCard = React.memo(function HydrationCard(props: HydrationC
           <div className="glass-accordion__body" data-open={capDeficitMl > 0} inert={capDeficitMl <= 0}>
             <div className="min-h-0 overflow-hidden">
               <p className="pb-3 text-[13px] font-mono-tabular text-[var(--text-muted)]">
-                {isFastingToday ? tr('وقت الإفطار قصير الليلة', 'Short eating window tonight') : tr('وقت اليوم قصير', 'Short day')} · <bdi dir="ltr">-{shownDeficitMl}</bdi> {tr('مل عن الهدف الكامل', 'ml from the full goal')}
+                {isFastingToday && targetMl < 1400
+                  ? tr('نافذة الإفطار قصيرة الليلة · الحد الآمن للساعة لا يسع 1400 مل', 'Short eating window tonight · safe hourly pacing cannot fit 1400 ml')
+                  : <>{isFastingToday ? tr('وقت الإفطار قصير الليلة', 'Short eating window tonight') : tr('وقت اليوم قصير', 'Short day')} · <bdi dir="ltr">-{shownDeficitMl}</bdi> {tr('مل عن الهدف الكامل', 'ml from the full goal')}</>}
               </p>
             </div>
           </div>

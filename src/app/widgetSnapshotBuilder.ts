@@ -158,7 +158,7 @@ export function buildWidgetSnapshot(input: BuildWidgetSnapshotInput): WidgetSnap
     : input.medications
       ? deriveWidgetNextDose({
           medications: input.medications, prayers: input.prayers, dailyRhythmPlan,
-          lifeProfile: input.lifeProfile, travelState: input.travelState, todayIso, timeZone,
+          lifeProfile: input.lifeProfile, travelState: input.travelState, todayIso, timeZone, nowMs,
         })
       : null;
 

@@ -122,6 +122,7 @@ export interface WidgetNextDoseSummary {
   medicationId: string;
   name: string;
   doseTime24: string;
+  dateIso?: string;
   time12h: string;
   occurrenceKey: string;
   earliestSafeDoseAtMs: number | null;

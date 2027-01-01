@@ -8,11 +8,12 @@ import {
 } from '../../types/dayrhythm';
 import {
   calculateEgyptianPrayerTimes, formatMinutes12h, formatMinutes24h,
-  formatTime24To12h, getSpecialFastDay, parseIsoToTimeZoneInfo,
+  formatTime24To12h, getDateIsoInTimeZone, getNowMinutesInTimeZone, getSpecialFastDay, parseIsoToTimeZoneInfo,
 } from '../prayerEngine';
 import { durationForward, wrap1440 } from './constants';
 import { closeDosePairs, DOSE_SPACING_NOTE_AR, hasConsecutiveDays } from './doseSpacing';
 import { resolveScheduledMedAnchorMinutes, sleepDoseNight, type MedAnchorContext } from './medAnchorEdge';
+import { zonedMinuteToEpochMs } from './zonedAlarmTime';
 
 export function computeMedicationDaysLeft(
   remainingDoses: number,
@@ -27,6 +28,7 @@ export function computeMedicationDaysLeft(
 
 export interface ResolveMedicationDosesOptions {
   dateIso?: string;
+  timeZone?: string;
   isFastingToday: boolean;
   fajrMin: number;
   maghribMin: number;
@@ -43,6 +45,8 @@ export interface ResolvedMedicationDose {
   effectiveMin: number;
   wasShifted: boolean;
   shiftTarget: 'before-fajr' | 'after-maghrib' | null;
+  /** Shifted forward because a late prior dose would violate minimumDoseIntervalMinutes. */
+  shiftedForInterval?: true;
   /** Before a bedtime after midnight: rings on the next civil date, logged on this one. */
   nextDay?: true;
   /** Last night's own ring of this dose, when it falls on this date after midnight. */
@@ -162,6 +166,44 @@ export function resolveMedicationDosesForDay(
   }
 
   const axis = (d: Pick<ResolvedMedicationDose, 'effectiveMin' | 'nextDay'>) => d.effectiveMin + (d.nextDay ? 1440 : 0);
+  // Decision #8: shift only the next untaken dose when a late prior take drops the gap below minimumDoseIntervalMinutes.
+  const intervalMin = med.minimumDoseIntervalMinutes;
+  if (options.dateIso && typeof intervalMin === 'number' && Number.isFinite(intervalMin) && intervalMin > 0 && med.doseLedger) {
+    const last = Object.values(med.doseLedger)
+      .filter((e) => Boolean(e?.dateKey && e?.doseKey) && Number.isFinite(e.takenAtMs) && e.takenAtMs > 0)
+      .sort((a, b) => b.takenAtMs - a.takenAtMs)[0];
+    if (last && last.dateKey === options.dateIso) {
+      const tz = options.timeZone ?? 'Africa/Cairo';
+      const priorMatch = /^(\d{1,2}):(\d{2})$/.exec(last.doseKey);
+      const priorSchedMs = priorMatch
+        ? zonedMinuteToEpochMs(last.dateKey, Number(priorMatch[1]) * 60 + Number(priorMatch[2]), tz)
+        : 0;
+      const isLateTake = priorSchedMs > 0 && last.takenAtMs > priorSchedMs + 60_000;
+      const safeAtMs = last.takenAtMs + Math.round(intervalMin) * 60_000;
+      const skippedOnDay = med.skippedDoseLog?.[options.dateIso] ?? [];
+      const takenSet = new Set([
+        ...(med.doseLog?.[options.dateIso] ?? []).map((e) => (e.endsWith('~') ? e.slice(0, -1) : e)),
+        ...(med.takenDateKey === options.dateIso ? (med.takenDosesToday ?? []) : []),
+        ...Object.values(med.doseLedger).filter((e) => e?.dateKey === options.dateIso && e.takenAtMs > 0).map((e) => e.doseKey),
+      ]);
+      const nextDose = isLateTake
+        ? [...doses]
+            .filter((d) => !skippedOnDay.includes(d.originalTime24) && !takenSet.has(d.originalTime24)
+              && zonedMinuteToEpochMs(options.dateIso!, axis(d), tz) > last.takenAtMs)
+            .sort((a, b) => axis(a) - axis(b))[0]
+        : undefined;
+      if (nextDose) {
+        const schedMs = zonedMinuteToEpochMs(options.dateIso, axis(nextDose), tz);
+        if (safeAtMs > schedMs && getDateIsoInTimeZone(tz, new Date(safeAtMs)) === options.dateIso) {
+          const safeMin = getNowMinutesInTimeZone(tz, new Date(safeAtMs));
+          nextDose.effectiveMin = safeMin;
+          nextDose.effectiveTime24 = formatMinutes24h(safeMin);
+          delete nextDose.nextDay;
+          nextDose.shiftedForInterval = true;
+        }
+      }
+    }
+  }
   const perMinute = new Map<number, number>();
   for (const d of doses) perMinute.set(axis(d), (perMinute.get(axis(d)) ?? 0) + 1);
   const close = new Set(closeDosePairs(doses.map(axis), med.minimumDoseIntervalMinutes, hasConsecutiveDays(med.daysOfWeek))

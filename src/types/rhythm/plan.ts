@@ -31,6 +31,8 @@ export interface DailyRhythmPlan {
   cupSizeMl: number;
   hydrationSlots: HydrationScheduleSlot[];
   hydrationCapDeficitCups?: number;
+  /** True when a short fasting night cannot safely fit the 1400 ml floor under the hourly cap. */
+  hydrationBelowFastingFloor?: boolean;
   bedtimeMin: number;
   /** Wall minutes from the evening date's midnight, before wrapping for display. */
   bedtimeAbsMin?: number;
@@ -122,6 +124,8 @@ export interface HydrationDayLog {
   targetCups: number;
   slots: boolean[];
   slotOpIds?: string[];
+  /** Cup size (ml) at the moment each slot was logged, so mid-day cup changes do not re-price past cups. */
+  slotCupMl?: number[];
   removedOpIds?: string[];
   hydrationUpdatedAtMs?: number;
 }
@@ -154,6 +158,8 @@ export interface PomodoroState {
   totalSeconds: number;
   isRunning: boolean;
   completedCycles: number;
+  /** Local date (YYYY-MM-DD) for which completedCycles was counted; resets daily. */
+  cyclesDateKey?: string;
   focusSession?: FocusSession | null;
   /** Wall-clock end of the running phase; null while stopped. */
   endsAtMs?: number | null;

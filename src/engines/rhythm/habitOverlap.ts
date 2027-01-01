@@ -68,11 +68,3 @@ export function barredHabitIntervals(
   }
   return barred;
 }
-
-/** After a delete: no habit keeps the removed id in its legacy `allowOverlapWith` list. */
-export const dropFromOverlapPairs = <H extends Pick<DynamicHabit, 'allowOverlapWith'>>(habits: H[], deletedId: string): H[] =>
-  habits.map((h) => {
-    if (!h.allowOverlapWith?.includes(deletedId)) return h;
-    const rest = h.allowOverlapWith.filter((x) => x !== deletedId);
-    return { ...h, allowOverlapWith: rest.length > 0 ? rest : undefined };
-  });

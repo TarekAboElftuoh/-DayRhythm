@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { loadSavedPomodoro } from './pomodoroStorage';
 import {
   DEFAULT_SUNLIGHT_SETTINGS,
   type CreativeActivityItem,
@@ -158,9 +159,7 @@ export function useSunlightAndUiRefs(p: UseSunlightAndUiRefsParams) {
     dailyCommitmentDays: 0, dailyCommitmentDoneToday: false, waterTargetDays: 0, waterTargetDoneToday: false,
   });
 
-  const [pomodoro, setPomodoro] = useState<PomodoroState>({
-    phase: 'focus', presetMinutes: 25, remainingSeconds: 25 * 60, totalSeconds: 25 * 60, isRunning: false, completedCycles: 0,
-  });
+  const [pomodoro, setPomodoro] = useState<PomodoroState>(() => loadSavedPomodoro());
 
   const [isTravelModalOpen, setIsTravelModalOpen] = useState(false);
   const [isPomodoroModalOpen, setIsPomodoroModalOpen] = useState(false);

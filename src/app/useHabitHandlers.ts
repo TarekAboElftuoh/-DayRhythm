@@ -3,10 +3,10 @@ import type React from 'react';
 import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecutionResult } from '../types/rhythm/habits';
 import type { LifeProfile } from '../types/rhythm/profile';
 import type { TasksVaultPayload } from '../types/appTypes';
-import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { stampHabitChanges } from '../utils/habitMerge';
 import { applyHabitActions } from './applyHabitActions';
-import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
+import { habitManualTickDate } from '../engines/rhythm/habitOccurrenceDate';
 import { offerUndo } from '../components/ui/undoStore';
 import { reissueDeletedHabitIds } from '../utils/deletedHabits';
 import { splitLeadingEmoji } from '../services/api/blockDisplay';
@@ -28,7 +28,7 @@ export interface UseHabitHandlersParams {
   activeTimeZone: string;
   habitsRef: React.MutableRefObject<DynamicHabit[]>;
   lifeProfileRef?: React.MutableRefObject<LifeProfile>;
-  dailyRhythmPlan?: { fastingPauseLiftedIso?: string };
+  dailyRhythmPlan?: { fastingPauseLiftedIso?: string; dayStartMin?: number };
   updateLifeProfileLocal?: (update: (prev: LifeProfile) => LifeProfile) => LifeProfile;
   setHabits: React.Dispatch<React.SetStateAction<DynamicHabit[]>>;
   pushToTasksVaultImmediately: (patch?: Partial<TasksVaultPayload>) => Promise<void>;
@@ -113,21 +113,25 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
   const handleToggleHabitToday = useCallback(
     (habitId: string) => {
       const todayIso = getDateIsoInTimeZone(p.activeTimeZone);
+      const nowMin = getNowMinutesInTimeZone(p.activeTimeZone);
+      const wakeMin = p.dailyRhythmPlan?.dayStartMin;
       const pause = habitPauseForPlan(p.lifeProfileRef?.current.habitPause, p.dailyRhythmPlan, todayIso);
       let completedNow = false;
       let targetTitle = '';
+      let creditIso = todayIso;
       persistHabitsNext((prev) =>
         prev.map((h) => {
           if (h.id !== habitId) return h;
-          completedNow = !h.completedDates.includes(todayIso);
-          const next = recordHabitCompletion(h, todayIso, todayIso, completedNow, pause);
+          creditIso = habitManualTickDate(h, todayIso, nowMin, wakeMin, pause);
+          completedNow = !h.completedDates.includes(creditIso);
+          const next = recordHabitCompletion(h, creditIso, todayIso, completedNow, pause);
           if (next === h) return h;
           targetTitle = h.title;
           return next;
         })
       );
-      if (completedNow && targetTitle) dismissHabitReminders(habitId, todayIso, p.activeTimeZone);
-      if (targetTitle) p.showToast(completedNow ? `تم إنجاز «${targetTitle}» اليوم` : `تم إلغاء إنجاز «${targetTitle}»`);
+      if (completedNow && targetTitle) dismissHabitReminders(habitId, creditIso, p.activeTimeZone);
+      if (targetTitle) p.showToast(completedNow ? `تم إنجاز «${targetTitle}»${creditIso === todayIso ? ' اليوم' : ' للأمس'}` : `تم إلغاء إنجاز «${targetTitle}»`);
     },
     [p.activeTimeZone, p.lifeProfileRef, p.dailyRhythmPlan, persistHabitsNext, p.showToast]
   );
@@ -137,7 +141,7 @@ export function useHabitHandlers(p: UseHabitHandlersParams) {
   const handleDeleteHabit = useCallback(
     (habitId: string) => {
       const removed = p.habitsRef.current.find((h) => h.id === habitId);
-      persistHabitsNext((prev) => dropFromOverlapPairs(prev.filter((h) => h.id !== habitId), habitId));
+      persistHabitsNext((prev) => prev.filter((h) => h.id !== habitId));
       if (!removed) return;
       const { emoji, cleanTitle } = splitLeadingEmoji(removed.title, '');
       offerUndo({

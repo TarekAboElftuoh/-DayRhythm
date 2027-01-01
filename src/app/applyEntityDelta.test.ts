@@ -139,7 +139,6 @@ describe('applyEntityDelta', () => {
     const habit = { title: 'Read', anchor: 'any-free-slot', durationMin: 10 };
     const history = {
       dayOutcomes: { '2026-12-11': 'skipped', [day]: 'missed' },
-      consistency30Day: { windowEndDate: day, completedDays: 20, dueDays: 25 },
     };
     applyEntityDelta('habit:h1', { ...habit, ...history }, false, ctx, 1);
     applyEntityDelta('habit:h1', habit, false, ctx, 2);

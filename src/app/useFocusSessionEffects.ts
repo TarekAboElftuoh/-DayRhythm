@@ -16,11 +16,12 @@ import type { SyncedRhythmPayload } from '../firebase';
 import { sendEntity } from '../services/spircClient';
 import { getWindowsWebView } from '../services/nativeBridgeTypes';
 import { getPomodoroTickRemaining, setPomodoroTickState } from './pomodoroTickStore';
+import { savePomodoroLocal } from './pomodoroStorage';
 import { collectTodayFocusBlocks } from '../engines/focus/focusBlocks';
-import { isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
+import { checkFocusSanctuaryConflict, isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
 import { getMinuteTick } from './stores/clockStore';
 import { remainingAtSanctuaryStart } from '../engines/focus/focusTransitions';
-import { pauseFocusPomodoro } from '../engines/focus/focusSession';
+import { normalizeDailyCycles, pauseFocusPomodoro } from '../engines/focus/focusSession';
 import {
   applyFocusBlockWriteBack,
   applyNativeFocusAction,
@@ -63,9 +64,19 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
 
   const syncPomodoro = useCallback((next: PomodoroState) => {
     setPomodoroTickState(next);
+    savePomodoroLocal(next);
     sendEntity('timer', 'pomodoro', next);
     void p.pushToTasksVaultImmediately({ pomodoro: next });
   }, [p.pushToTasksVaultImmediately]);
+
+  // Decision #12: reset focus cycle counter daily when todayIso rolls over.
+  useEffect(() => {
+    const cur = pomodoroRef.current;
+    const normalized = normalizeDailyCycles(cur, p.todayIso);
+    if (normalized === cur) return;
+    p.setPomodoro(normalized);
+    syncPomodoro(normalized);
+  }, [p.todayIso, p.setPomodoro, syncPomodoro]);
 
   const recordFocusWriteBack = useCallback((block: FocusBlockRef, result: FocusBlockResult) => {
     const nextProfile = p.updateLifeProfileLocal((prev) => applyFocusBlockWriteBack(prev, block, result));
@@ -127,7 +138,24 @@ export function useFocusSessionEffects(p: UseFocusSessionEffectsParams): {
         return;
       }
       const rem = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
-      const res = applyNativeFocusAction(cur, action, rem, Date.now());
+      if (action.action === 'focus_extend_5' && cur.phase === 'focus') {
+        const conflict = checkFocusSanctuaryConflict({
+          startMin: getMinuteTick(), plannedMinutes: Math.max(1, Math.ceil(rem / 60)) + 5,
+          dateKey: p.todayIso, prayers: p.prayers, prayerProfile: p.lifeProfile,
+          bedtimeMin: p.dailyRhythmPlan.bedtimeMin, wakeMin: p.dailyRhythmPlan.dayStartMin,
+          ignoreCurrent: !isBlockingFocusSanctuary(sanctuaryRef.current.type),
+        });
+        if (conflict) {
+          p.showToast(`لا يمكن التمديد 5 دقائق — يتعارض مع ${conflict.labelAr}`, 'warning');
+          return;
+        }
+      }
+      const res = applyNativeFocusAction(cur, action, rem, Date.now(), {
+        todayIso: p.todayIso,
+        longBreakEnabled: p.lifeProfile.focusLongBreakEnabled,
+        longBreakMinutes: p.lifeProfile.focusLongBreakMinutes,
+        longBreakEvery: p.lifeProfile.focusLongBreakEvery,
+      });
       if (!res.matched) return;
       handledActionIdsRef.current.add(action.actionId);
       if (handledActionIdsRef.current.size > 200) {

@@ -204,6 +204,7 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem> | null | und
   const doseAnchors = sanitizeDoseAnchors(src.doseAnchors, times24);
   const courseEndSource = courseEndDate && (src.courseEndSource === 'user' || src.courseEndSource === 'gemini') ? src.courseEndSource : undefined;
   const createdDate = DATE_KEY_RE.test(String(src.createdDate ?? '')) ? src.createdDate : undefined;
+  const createdMinute = typeof src.createdMinute === 'number' && Number.isFinite(src.createdMinute) && src.createdMinute >= 0 && src.createdMinute < 1440 ? Math.round(src.createdMinute) : undefined;
   const editedAtMs = typeof src.editedAtMs === 'number' && Number.isFinite(src.editedAtMs) && src.editedAtMs > 0 ? src.editedAtMs : undefined;
   const item = {
     ...(previous && medicationSafetyFields(previous)),
@@ -230,6 +231,7 @@ export function sanitizeMedicationItem(raw: Partial<MedicationItem> | null | und
     ...(doseAnchors ? { doseAnchors } : {}),
     ...(courseEndSource ? { courseEndSource } : {}),
     ...(createdDate ? { createdDate } : {}),
+    ...(createdMinute !== undefined ? { createdMinute } : {}),
     ...(editedAtMs ? { editedAtMs } : {}),
   } as MedicationItem;
   return { ...item, doseLog: materializeDoseLog(item, todayIso) };

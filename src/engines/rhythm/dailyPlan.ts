@@ -161,6 +161,7 @@ export function computeDailyRhythmPlan(
     cupSizeMl: hydration.cupMl,
     hydrationSlots,
     ...(capDeficitCups ? { hydrationCapDeficitCups: capDeficitCups } : {}),
+    ...(fastingForHydration && hydrationSlots.length * hydration.cupMl < 1400 ? { hydrationBelowFastingFloor: true } : {}),
     bedtimeMin, bedtimeAbsMin: bedAbsMin, previousBedtimeAbsMin: previous.night.bedAbsMin,
     tomorrowPrayers: options.tomorrowPrayers,
     wakeMin,

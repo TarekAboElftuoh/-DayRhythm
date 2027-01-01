@@ -144,6 +144,7 @@ export interface MedicationItem {
   doseAnchors?: Record<string, MedDoseAnchor>; // Keyed by times24 string so dose keys stay stable
   courseEndSource?: 'user' | 'gemini'; // Who set courseEndDate; missing on a tracked stock = old stock guess
   createdDate?: string; // YYYY-MM-DD the medication was added
+  createdMinute?: number; // Minute of day (0..1439) when added, so earlier doses on day 1 are not missed
   editedAtMs?: number; // Last edit of the item itself, not of its doses
 }
 

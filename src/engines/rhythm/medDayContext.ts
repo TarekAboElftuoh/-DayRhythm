@@ -27,6 +27,7 @@ export function buildMedDayContext(p: {
   plan: DailyRhythmPlan;
   profile?: LifeProfile;
   isFasting?: boolean;
+  timeZone?: string;
 }): MedDayContext {
   const adhan = (id: string) => p.prayers.find((x) => x.id === id)?.adhanMinutes;
   const fajrMin = adhan('fajr') ?? 4 * 60 + 45;
@@ -47,6 +48,7 @@ export function buildMedDayContext(p: {
   const hasSleep = Number.isFinite(sleepLen) && sleepLen > 0 && sleepLen < 900;
   return {
     dateIso: p.dateIso,
+    ...(p.timeZone ? { timeZone: p.timeZone } : {}),
     isFastingToday: p.isFasting ?? Boolean(p.plan.isFastingToday),
     fajrMin,
     maghribMin,
@@ -139,11 +141,26 @@ export function isDoseTakenOn(med: MedicationItem, dateIso: string, doseKey?: st
   return doseKey ? taken.includes(doseKey) : keys.every((k) => taken.includes(k));
 }
 
+/** Doses on day 1 scheduled before the medication was created: never count as missed unless taken. */
+export function preCreationDoseKeys(med: MedicationItem, dateIso: string, ctx?: ResolveMedicationDosesOptions | null): string[] {
+  if (!med.createdDate || dateIso !== med.createdDate || typeof med.createdMinute !== 'number') return [];
+  const resolved = ctx ? resolveMedicationDosesForDay(med, ctx).doses : null;
+  return medDoseKeys(med).filter((k) => {
+    if (k === NO_TIME_DOSE_KEY || isDoseTakenOn(med, dateIso, k)) return false;
+    const dose = resolved?.find((d) => d.originalTime24 === k);
+    if (dose) return !dose.nextDay && dose.effectiveMin < med.createdMinute!;
+    const m = /^(\d{1,2}):(\d{2})$/.exec(k);
+    return Boolean(m && Number(m[1]) * 60 + Number(m[2]) < med.createdMinute!);
+  });
+}
+
 export function skippedDoseKeys(med: MedicationItem, ctx?: ResolveMedicationDosesOptions | null): string[] {
   const manual = ctx?.dateIso ? med.skippedDoseLog?.[ctx.dateIso] ?? [] : [];
-  if (!ctx?.isFastingToday || med.fastingPolicy !== 'skip') return manual;
+  const preCreated = ctx?.dateIso ? preCreationDoseKeys(med, ctx.dateIso, ctx) : [];
+  const base = preCreated.length ? [...new Set([...manual, ...preCreated])] : manual;
+  if (!ctx?.isFastingToday || med.fastingPolicy !== 'skip') return base;
   const due = resolveMedicationDosesForDay(med, ctx).doses.map((d) => d.originalTime24);
-  return medDoseKeys(med).filter((k) => manual.includes(k) || (k !== NO_TIME_DOSE_KEY && !due.includes(k)));
+  return medDoseKeys(med).filter((k) => base.includes(k) || (k !== NO_TIME_DOSE_KEY && !due.includes(k)));
 }
 
 /** 31-day dose log, with legacy fields and doseLedger folded in. */

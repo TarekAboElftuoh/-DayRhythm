@@ -90,7 +90,9 @@ export function sanitizeSyncedPomodoro(raw: unknown): PomodoroState | undefined 
   if (typeof isRunning !== 'boolean' || remainingSeconds === undefined || totalSeconds === undefined || completedCycles === undefined) return;
   const session = focusSession(input?.focusSession);
   const endsAtMs = input?.endsAtMs === null ? null : nonnegative(input?.endsAtMs);
+  const cyclesDateKey = dateKey(input?.cyclesDateKey);
   return { phase, presetMinutes, remainingSeconds, totalSeconds, isRunning, completedCycles,
+    ...(cyclesDateKey ? { cyclesDateKey } : {}),
     ...(session !== undefined ? { focusSession: session } : {}), ...(endsAtMs !== undefined ? { endsAtMs } : {}) };
 }
 
@@ -144,24 +146,11 @@ export function medicationSafetyFields(raw: object): Pick<MedicationItem, 'doseL
   };
 }
 
-function consistency(raw: unknown): HabitConsistency30Day | null | undefined {
-  if (raw === null) return null;
-  const input = record(raw);
-  const windowEndDate = dateKey(input?.windowEndDate);
-  const completedDays = nonnegative(input?.completedDays);
-  const dueDays = nonnegative(input?.dueDays);
-  if (windowEndDate && completedDays !== undefined && dueDays !== undefined &&
-      Number.isInteger(completedDays) && Number.isInteger(dueDays) && completedDays <= dueDays && dueDays <= 30) {
-    return { windowEndDate, completedDays, dueDays };
-  }
-}
-
-export function habitResilienceFields(raw: object): Pick<DynamicHabit, 'dayOutcomes' | 'consistency30Day'> {
+export function habitResilienceFields(raw: object): Pick<DynamicHabit, 'dayOutcomes'> {
   const input = record(raw);
   const dayOutcomes = mapFields<HabitDayOutcome>(input?.dayOutcomes, (value, key) =>
     dateKey(key) && (value === 'skipped' || value === 'missed') ? value : undefined);
-  const stats = consistency(input?.consistency30Day);
-  return { ...(dayOutcomes && { dayOutcomes }), ...(stats !== undefined ? { consistency30Day: stats } : {}) };
+  return { ...(dayOutcomes && { dayOutcomes }) };
 }
 
 function habitPause(raw: unknown): HabitPause | null | undefined {

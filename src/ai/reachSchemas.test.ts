@@ -48,14 +48,15 @@ describe('new tool schema fields', () => {
     expect(JSON.stringify(patch.travelState)).toContain('deferredCategories');
   });
 
-  it('drops a dose interval that is not whole minutes within a day', () => {
+  it('drops a dose interval that is not whole minutes within 48h', () => {
     const map = (minimumDoseIntervalMinutes: unknown) => collectProposalFragments(
       [{ name: 'propose_medication_actions', args: { medicationActions: [{ operation: 'update', name: 'x', minimumDoseIntervalMinutes }] } }],
       { fallbackDateIso: '2026-12-23' },
     ).medicationActions![0];
     expect(map(240).minimumDoseIntervalMinutes).toBe(240);
+    expect(map(2880).minimumDoseIntervalMinutes).toBe(2880);
     expect(map(0).minimumDoseIntervalMinutes).toBeNull();
-    for (const bad of [-5, 2000, 1.5, '240']) expect(map(bad)).not.toHaveProperty('minimumDoseIntervalMinutes');
+    for (const bad of [-5, 2881, 1.5, '240']) expect(map(bad)).not.toHaveProperty('minimumDoseIntervalMinutes');
   });
 });
 

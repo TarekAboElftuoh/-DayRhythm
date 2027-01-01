@@ -82,7 +82,7 @@ final class QuickActionProcessor {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_ALARMS, Context.MODE_PRIVATE);
         try {
             JSONArray queue = new JSONArray(prefs.getString(KEY_PENDING_ACTIONS, "[]"));
-            queue.put(new JSONObject().put("action", action).put("sessionId", current.id)
+            queue.put(new JSONObject().put("action", action).put("sessionId", current.id).put("timestampMs", tap)
                     .put("actionId", java.util.UUID.randomUUID().toString()));
             if (!FocusAlarm.save(context, prefs.edit().putString(KEY_PENDING_ACTIONS, queue.toString()), next, tap)) return;
             DayRhythmSyncService.refreshServiceNotification(context);

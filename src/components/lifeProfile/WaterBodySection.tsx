@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, Unlock } from 'lucide-react';
 import type { DailyRhythmPlan, LifeProfile } from '../../types/dayrhythm';
+import { minCupSizeForProfile } from '../../engines/rhythm/constants';
 import { NumberScrub } from '../ui/scrub/NumberScrub';
 import { haptic } from '../../services/hapticBridge';
 import { SettingsCard, settingsRow } from './SettingsCard';
@@ -15,9 +16,14 @@ export const WaterBodySection: React.FC<{
 }> = ({ draft, updateDraft, previewPlan, reminders }) => {
   const [unlockHeight, setUnlockHeight] = useState(false);
   const weight = NUMERIC_FIELD_BOUNDS.weightKg;
+  const minCupMl = minCupSizeForProfile(draft);
   const set = (key: 'weightKg' | 'heightCm' | 'cupSizeMl') => (n: number) => {
     haptic('tick');
-    updateDraft((p) => ({ ...p, [key]: n }));
+    updateDraft((p) => {
+      const next = { ...p, [key]: n };
+      const floor = minCupSizeForProfile(next);
+      return next.cupSizeMl < floor ? { ...next, cupSizeMl: floor } : next;
+    });
   };
 
   return (
@@ -46,7 +52,7 @@ export const WaterBodySection: React.FC<{
         </div>
         <div className="space-y-2">
           <span className="flex pointer-fine:sm:min-h-[36px] items-center text-[var(--text-muted)]">حجم الكوب (مل)</span>
-          <NumberScrub label="حجم الكوب" value={draft.cupSizeMl} min={100} max={1000} step={1} unit="مل" onChange={set('cupSizeMl')} />
+          <NumberScrub label="حجم الكوب" value={draft.cupSizeMl} min={minCupMl} max={1000} step={1} unit="مل" onChange={set('cupSizeMl')} />
         </div>
       </div>
 

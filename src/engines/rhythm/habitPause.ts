@@ -87,15 +87,14 @@ export function habitConsistencyRatio({ completedDays, dueDays }: HabitConsisten
 }
 
 export function recordHabitCompletion(
-  habit: DynamicHabit, date: string, today: string, done: boolean, pause?: HabitPause | null,
+  habit: DynamicHabit, date: string, _today: string, done: boolean, pause?: HabitPause | null,
 ): DynamicHabit {
   const completed = habit.completedDates.includes(date);
   if (completed === done || habit.dayOutcomes?.[date] === 'skipped' || (done && activeHabitPause(pause, date))) return habit;
   const completedDates = done
     ? [...habit.completedDates, date].sort().slice(-60)
     : habit.completedDates.filter((day) => day !== date);
-  const next = { ...habit, completedDates };
-  return { ...next, consistency30Day: habitConsistency(next, today, pause) };
+  return { ...habit, completedDates };
 }
 
 export function habitWidgetState(
@@ -130,5 +129,5 @@ export function applyHabitDayAction(habit: DynamicHabit, today: string, action: 
   }
   const next = { ...habit, dayOutcomes };
   if (JSON.stringify(dayOutcomes) === JSON.stringify(habit.dayOutcomes ?? {})) return habit;
-  return { ...next, consistency30Day: habitConsistency(next, today, currentPause) };
+  return next;
 }

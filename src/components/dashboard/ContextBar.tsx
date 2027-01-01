@@ -34,7 +34,7 @@ export const ContextBar: React.FC<{ d: DashboardController }> = ({ d }) => {
               </span>
             </>
           )}
-          {Boolean(lifeProfile.whiteDaysEnabled ?? lifeProfile.fastingWhiteDays) &&
+          {Boolean(lifeProfile.whiteDaysEnabled) &&
             todayCalendarMeta.isFullMoonWhiteDay && (
             <>
               <span className="text-[var(--text-muted)]" aria-hidden="true">·</span>

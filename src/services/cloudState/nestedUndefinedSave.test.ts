@@ -6,7 +6,6 @@ vi.mock('../../firebase/core', () => ({ db: {} }));
 import { cloud } from '../../app/syncScenario/fakeFirestore';
 import { sanitizeTravelState } from '../../app/sanitizers';
 import { HOME_LOCATION } from '../../engines/prayerEngine';
-import { dropFromOverlapPairs } from '../../engines/rhythm/habitOverlap';
 import { buildTravelReset } from '../../engines/schedule/travelPause';
 import { sanitizeDynamicHabit } from '../../firebase/habitSanitizers';
 import type { UserSettingsPayload } from './types';
@@ -19,7 +18,7 @@ const save = (patch: Partial<UserSettingsPayload>) => enqueueCloudSettingsSave(u
 const profile = () => cloud.get(`users/${uid}/settings/profile`);
 const trip = sanitizeTravelState({ active: true, durationMode: 'custom_date', returnDate: '2027-01-05', updatedAt: 1 });
 const openTrip = sanitizeTravelState({ active: true, durationMode: 'until_return', updatedAt: 3 });
-const habit = sanitizeDynamicHabit({ id: 'h2', title: 'مشي', status: 'active', anchor: 'duha', durationMin: 10, allowOverlapWith: ['h1'] });
+const habit = sanitizeDynamicHabit({ id: 'h2', title: 'مشي', status: 'active', anchor: 'duha', durationMin: 10 });
 
 beforeEach(() => {
   uid = `u${run += 1}`;
@@ -45,7 +44,6 @@ it('clears an old return date even when the field is missing, as after a restart
 });
 
 it.each([
-  ['deleting a paired habit', () => dropFromOverlapPairs([habit], 'h1')],
   ['allowing overlap again', () => [{ ...habit, lockMerge: undefined }]],
 ])('%s neither fails nor blocks the settings saved after it', async (_name, edited) => {
   void save({ habits: edited() });

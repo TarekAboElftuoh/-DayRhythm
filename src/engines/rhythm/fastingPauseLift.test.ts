@@ -73,7 +73,7 @@ describe('normal day lifts a fasting habit pause', () => {
     const pause = habitPauseForPlan(profile.habitPause, plan, TODAY);
     const done = recordHabitCompletion(habit, TODAY, TODAY, true, pause);
     expect(done.completedDates).toEqual([TODAY]);
-    expect(done.consistency30Day).toEqual(habitConsistency(done, TODAY, profile.habitPause));
+    expect(habitConsistency(done, TODAY, profile.habitPause).completedDays).toBe(1);
     expect(habitPauseForPlan(profile.habitPause, plan, '2026-12-22')).toBe(profile.habitPause);
   });
 });

@@ -56,13 +56,10 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
       : raw?.bedtime24 === ''
         ? ''
         : undefined;
-  const fastingWhiteDays =
-    typeof raw?.fastingWhiteDays === 'boolean' ? raw.fastingWhiteDays : undefined;
-
+  const { fastingWhiteDays: _legacyWhiteDays, ...rest } = base as typeof base & { fastingWhiteDays?: unknown };
   return {
-    ...base,
+    ...rest,
     ...(bedtime24 !== undefined ? { bedtime24 } : {}),
-    ...(fastingWhiteDays !== undefined ? { fastingWhiteDays } : {}),
     sanctuarySilenceMode,
     schemaVersion: SCHEMA_VERSION,
   };

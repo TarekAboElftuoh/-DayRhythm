@@ -1,4 +1,4 @@
-import { computeMedicationDaysLeft, medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
+import { medOccurrenceKey, resolveMedicationDosesForDay } from '../../engines/lifeRhythmEngine';
 import { rememberEvening } from '../../engines/rhythm/eveningBedtime';
 import { doseAxisMin } from '../../engines/rhythm/lateDose';
 import { doseTimingNoteAr, wasDoseDeferredByFasting, type ResolvedMedicationDose } from '../../engines/rhythm/medicationSchedule';
@@ -162,23 +162,6 @@ export function checkMedicationReminders(p: UseRemindersEffectParams, ctx: Remin
           if (fired !== false) p.firedReminderKeysRef.current.add(followKey);
         }
       });
-    }
-  });
-}
-
-/** Records today's refill-alert keys for medications approaching stock depletion. */
-export function markLowMedicationRefillKeys(p: UseRemindersEffectParams, todayIso: string): void {
-  p.medications.forEach((med) => {
-    if (typeof med.remainingDoses !== 'number' || med.remainingDoses < 0) return;
-    const alertLeadDays = Math.max(1, Math.min(14, med.refillAlertDays ?? 3));
-    const daysLeft = computeMedicationDaysLeft(
-      med.remainingDoses,
-      med.times24 && med.times24.length > 0 ? med.times24.length : 1,
-      med.daysOfWeek
-    );
-    if (daysLeft <= alertLeadDays) {
-      const refillKey = `${todayIso}:med_refill:${med.id}`;
-      if (!p.firedReminderKeysRef.current.has(refillKey)) p.firedReminderKeysRef.current.add(refillKey);
     }
   });
 }

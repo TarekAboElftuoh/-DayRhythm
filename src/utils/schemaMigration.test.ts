@@ -62,7 +62,8 @@ describe('schemaMigration', () => {
       lifeProfile: { whiteDaysEnabled: true, fastingDays: [1, 4, 6] },
     });
     expect(optedIn.lifeProfile.whiteDaysEnabled).toBe(true);
-    expect(optedIn.lifeProfile.fastingWhiteDays).toBe(true);
+    expect(optedIn.lifeProfile.whiteDaysEnabled).toBe(true);
+    expect('fastingWhiteDays' in optedIn.lifeProfile).toBe(false);
     expect(optedIn.lifeProfile.fastingDays).toEqual([1, 4, 6]);
   });
 });

@@ -120,7 +120,12 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
     return runPomodoroClock((endsAtMs) => {
       const cur = pomodoroRef.current;
       if (!cur.isRunning) return;
-      const res = settleExpiredPomodoro(cur, endsAtMs, Date.now());
+      const res = settleExpiredPomodoro(cur, endsAtMs, Date.now(), {
+        todayIso: p.todayIso,
+        longBreakEnabled: p.lifeProfile.focusLongBreakEnabled,
+        longBreakMinutes: p.lifeProfile.focusLongBreakMinutes,
+        longBreakEvery: p.lifeProfile.focusLongBreakEvery,
+      });
       pomodoroRef.current = res.next;
       p.setPomodoro(res.next);
       expiryRef.current.syncPomodoro(res.next);
@@ -136,9 +141,10 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
         triggerHapticWaveform('pomodoro');
       }
       if (finishedPhase === 'focus') {
-        triggerTaskAlertRef.current('انتهت جلسة التركيز — حان وقت الاستراحة 5 دقائق', 'pomodoro', {
+        const breakMin = Math.max(1, Math.round(res.next.totalSeconds / 60));
+        triggerTaskAlertRef.current(`انتهت جلسة التركيز — حان وقت الاستراحة ${breakMin} دقائق`, 'pomodoro', {
           privacyEmoji: '🍅',
-          displayTitle: 'انتهت جلسة التركيز! حان وقت الاستراحة (5 د)',
+          displayTitle: `انتهت جلسة التركيز! حان وقت الاستراحة (${breakMin} د)`,
           sourceLabel: 'مؤقت بومودورو',
           description: 'خذ نفساً عميقاً، تحرّك قليلاً أو اشرب كوب ماء قبل الدورة القادمة.',
         });

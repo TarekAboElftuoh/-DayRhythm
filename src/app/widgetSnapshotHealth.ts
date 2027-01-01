@@ -7,6 +7,8 @@ import type {
 } from '../types/dayrhythm';
 import type { WidgetNextDoseSummary } from '../types/rhythm/waveTwo';
 import { formatMinutes12h, getNowMinutesInTimeZone } from '../engines/prayerEngine';
+import { addDaysIso } from '../engines/schedule/travelPause';
+import { DOSE_OVERDUE_MIN, isDoseInDueWindow } from '../engines/rhythm/doseDueWindow';
 import { lastNightBedAbs } from '../engines/rhythm/eveningBedtime';
 import { doseAxisMin, doseDateAt } from '../engines/rhythm/lateDose';
 import { FRIDAY_WEEKDAY, resolvePrayerWindow, weekdayOfIso } from '../engines/prayer/prayerWindows';
@@ -34,6 +36,7 @@ export interface DeriveWidgetNextDoseInput {
   travelState?: TravelState;
   todayIso: string;
   timeZone: string;
+  nowMs?: number;
 }
 
 function buildDoseOptions(input: DeriveWidgetNextDoseInput): ResolveMedicationDosesOptions {
@@ -54,6 +57,7 @@ function buildDoseOptions(input: DeriveWidgetNextDoseInput): ResolveMedicationDo
   }
   return {
     dateIso: input.todayIso,
+    timeZone: input.timeZone,
     isFastingToday: Boolean(input.dailyRhythmPlan.isFastingToday),
     fajrMin,
     maghribMin,
@@ -90,17 +94,20 @@ export function deriveWidgetNextDose(input: DeriveWidgetNextDoseInput): WidgetNe
   if (!input.medications.length) return null;
   const doseOpts = buildDoseOptions(input);
 
-  const nowMin = getNowMinutesInTimeZone(input.timeZone);
+  const nowMin = getNowMinutesInTimeZone(input.timeZone, new Date(input.nowMs ?? Date.now()));
 
   const untakenTimed: Array<{ sortMin: number; base: Omit<WidgetNextDoseSummary, 'remainingDoses' | 'taken' | 'canUndo'> }> = [];
   const untakenUntimed: Array<Omit<WidgetNextDoseSummary, 'remainingDoses' | 'taken' | 'canUndo'>> = [];
   const takenToday: Array<{ sortMs: number; sortMin: number; base: Omit<WidgetNextDoseSummary, 'remainingDoses' | 'taken' | 'canUndo'> }> = [];
 
+  const yesterdayIso = addDaysIso(input.todayIso, -1);
   for (const med of input.medications) {
-    if (!isMedActiveOn(med, input.todayIso, input.travelState)) continue;
+    const activeToday = isMedActiveOn(med, input.todayIso, input.travelState);
+    const activeYesterday = nowMin < DOSE_OVERDUE_MIN && isMedActiveOn(med, yesterdayIso, input.travelState);
+    if (!activeToday && !activeYesterday) continue;
     const keys = medDoseKeys(med);
     if (keys.every((k) => !k || k === NO_TIME_DOSE_KEY)) {
-      if (med.skippedDoseLog?.[input.todayIso]?.includes(NO_TIME_DOSE_KEY)) continue;
+      if (!activeToday || med.skippedDoseLog?.[input.todayIso]?.includes(NO_TIME_DOSE_KEY)) continue;
       const taken = isDoseTakenOn(med, input.todayIso);
       const base = {
         medicationId: med.id,
@@ -118,29 +125,56 @@ export function deriveWidgetNextDose(input: DeriveWidgetNextDoseInput): WidgetNe
       continue;
     }
 
-    const resolved = resolveMedicationDosesForDay(med, doseOpts);
-    for (const dose of resolved.doses) {
-      const doseDay = doseDateAt(med, dose, input.todayIso, nowMin, input.travelState);
-      const sortMin = doseDay === input.todayIso ? doseAxisMin(dose) : dose.lastNightMin ?? dose.effectiveMin;
-      const taken = isDoseTakenOn(med, doseDay, dose.originalTime24);
-      const occurrenceKey = medOccurrenceKey(med.id, dose, doseDay);
-      const scheduledAtMs = zonedMinuteToEpochMs(input.todayIso, sortMin, input.timeZone);
-      const base = {
-        medicationId: med.id,
-        name: med.name,
-        doseTime24: dose.originalTime24,
-        time12h: formatMinutes12h(dose.effectiveMin, 'ar'),
-        occurrenceKey,
-        earliestSafeDoseAtMs: taken ? null : (computeEarliestSafeDoseAtMs({ med, scheduledAtMs }) ?? null),
-      };
-      if (taken) {
-        takenToday.push({
-          sortMs: latestTakenAtMsOn(med, doseDay, dose.originalTime24),
-          sortMin,
-          base,
+    const seenLate = new Set<string>();
+    if (activeToday) {
+      const resolved = resolveMedicationDosesForDay(med, doseOpts);
+      for (const dose of resolved.doses) {
+        const doseDay = doseDateAt(med, dose, input.todayIso, nowMin, input.travelState);
+        const sortMin = doseDay === input.todayIso ? doseAxisMin(dose) : dose.lastNightMin ?? dose.effectiveMin;
+        const taken = isDoseTakenOn(med, doseDay, dose.originalTime24);
+        const occurrenceKey = medOccurrenceKey(med.id, dose, doseDay);
+        const scheduledAtMs = zonedMinuteToEpochMs(input.todayIso, sortMin, input.timeZone);
+        if (doseDay === yesterdayIso) seenLate.add(dose.originalTime24);
+        const base = {
+          medicationId: med.id,
+          name: med.name,
+          doseTime24: dose.originalTime24,
+          ...(doseDay !== input.todayIso ? { dateIso: doseDay } : {}),
+          time12h: formatMinutes12h(dose.effectiveMin, 'ar'),
+          occurrenceKey,
+          earliestSafeDoseAtMs: taken ? null : (computeEarliestSafeDoseAtMs({ med, scheduledAtMs }) ?? null),
+        };
+        if (taken) {
+          takenToday.push({
+            sortMs: latestTakenAtMsOn(med, doseDay, dose.originalTime24),
+            sortMin,
+            base,
+          });
+        } else {
+          untakenTimed.push({ sortMin, base });
+        }
+      }
+    }
+    if (activeYesterday) {
+      const yResolved = resolveMedicationDosesForDay(med, { ...doseOpts, dateIso: yesterdayIso });
+      for (const dose of yResolved.doses) {
+        if (dose.nextDay || seenLate.has(dose.originalTime24)) continue;
+        const ringMin = dose.effectiveMin - 1440;
+        if (!isDoseInDueWindow(ringMin, nowMin)) continue;
+        if (isDoseTakenOn(med, yesterdayIso, dose.originalTime24) || med.skippedDoseLog?.[yesterdayIso]?.includes(dose.originalTime24)) continue;
+        const scheduledAtMs = zonedMinuteToEpochMs(yesterdayIso, dose.effectiveMin, input.timeZone);
+        untakenTimed.push({
+          sortMin: ringMin,
+          base: {
+            medicationId: med.id,
+            name: med.name,
+            doseTime24: dose.originalTime24,
+            dateIso: yesterdayIso,
+            time12h: formatMinutes12h(dose.effectiveMin, 'ar'),
+            occurrenceKey: medOccurrenceKey(med.id, dose, yesterdayIso),
+            earliestSafeDoseAtMs: computeEarliestSafeDoseAtMs({ med, scheduledAtMs }) ?? null,
+          },
         });
-      } else {
-        untakenTimed.push({ sortMin, base });
       }
     }
   }

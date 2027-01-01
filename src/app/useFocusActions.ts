@@ -11,12 +11,14 @@ import type {
 } from '../types/dayrhythm';
 import { sendEntity } from '../services/spircClient';
 import { getPomodoroTickRemaining } from './pomodoroTickStore';
+import { getMinuteTick } from './stores/clockStore';
 import type { FocusBlockOption } from '../engines/focus/focusBlocks';
-import { isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
+import { checkFocusSanctuaryConflict, isBlockingFocusSanctuary } from '../engines/focus/focusSanctuary';
 import {
   completeFocusPomodoro,
   extendFocusPomodoro,
   FREE_FOCUS_TITLE_AR,
+  normalizeDailyCycles,
   pauseFocusPomodoro,
   resumeFocusPomodoro,
   startFocusPomodoro,
@@ -44,6 +46,7 @@ export interface FocusController {
   resetFocus: () => void;
   selectPreset: (minutes: 25 | 50 | 5) => void;
   toggleAutoStart: (blockId: string) => void;
+  toggleLongBreak: () => void;
   idleReturnPrompt?: FocusIdleReturnPromptState | null;
   resumeFromIdle?: () => void;
   keepPausedFromIdle?: () => void;
@@ -75,7 +78,7 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
   const { setPomodoro, syncPomodoro, recordFocusWriteBack, updateLifeProfileLocal, showToast, onSessionStarted, onManualTransition } = p;
 
   const startFocus = useCallback((block: FocusBlockOption | null, plannedMinutes: number) => {
-    const cur = p.pomodoroRef.current;
+    const cur = normalizeDailyCycles(p.pomodoroRef.current, p.dateKey);
     const closed = closeOpenFocus(cur, cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds, Date.now());
     const next = startFocusPomodoro(cur, {
       title: block ? block.title : FREE_FOCUS_TITLE_AR,
@@ -87,7 +90,7 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
     setPomodoro(next);
     syncPomodoro(next);
     if (closed) recordFocusWriteBack(closed.block, closed.result);
-  }, [p.pomodoroRef, onSessionStarted, setPomodoro, syncPomodoro, recordFocusWriteBack]);
+  }, [p.pomodoroRef, p.dateKey, onSessionStarted, setPomodoro, syncPomodoro, recordFocusWriteBack]);
 
   const resumeShort = useCallback((minutes: number) => {
     const next = resumeShortened(p.pomodoroRef.current, minutes, Date.now());
@@ -124,30 +127,51 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
   const extend5 = useCallback(() => {
     const cur = p.pomodoroRef.current;
     const rem = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
+    if (cur.phase === 'focus') {
+      const conflict = checkFocusSanctuaryConflict({
+        startMin: getMinuteTick(),
+        plannedMinutes: Math.max(1, Math.ceil(rem / 60)) + 5,
+        dateKey: p.dateKey,
+        prayers: p.prayers,
+        prayerProfile: p.lifeProfile,
+        bedtimeMin: p.bedtimeMin,
+        wakeMin: p.wakeMin,
+        ignoreCurrent: !isBlockingFocusSanctuary(p.sanctuaryRef.current.type),
+      });
+      if (conflict) {
+        showToast(`لا يمكن التمديد 5 دقائق — يتعارض مع ${conflict.labelAr}`, 'warning');
+        return;
+      }
+    }
     const next = extendFocusPomodoro(cur, rem, 5, Date.now());
     setPomodoro(next);
     syncPomodoro(next);
-  }, [p.pomodoroRef, setPomodoro, syncPomodoro]);
+  }, [p.pomodoroRef, p.dateKey, p.prayers, p.lifeProfile, p.bedtimeMin, p.wakeMin, p.sanctuaryRef, setPomodoro, syncPomodoro, showToast]);
 
   const completeFocus = useCallback((outcome?: FocusOutcome) => {
     const cur = p.pomodoroRef.current;
     const rem = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
-    const res = completeFocusPomodoro(cur, rem, outcome ?? (rem <= 0 ? 'completed' : 'partial'), Date.now());
+    const res = completeFocusPomodoro(cur, rem, outcome, Date.now(), {
+      todayIso: p.dateKey,
+      longBreakEnabled: p.lifeProfile.focusLongBreakEnabled,
+      longBreakMinutes: p.lifeProfile.focusLongBreakMinutes,
+      longBreakEvery: p.lifeProfile.focusLongBreakEvery,
+    });
     onManualTransition?.();
     setPomodoro(res.next);
     syncPomodoro(res.next);
     if (res.writeBack) recordFocusWriteBack(res.writeBack.block, res.writeBack.result);
-  }, [p.pomodoroRef, onManualTransition, setPomodoro, syncPomodoro, recordFocusWriteBack]);
+  }, [p.pomodoroRef, p.dateKey, p.lifeProfile.focusLongBreakEnabled, p.lifeProfile.focusLongBreakMinutes, p.lifeProfile.focusLongBreakEvery, onManualTransition, setPomodoro, syncPomodoro, recordFocusWriteBack]);
 
   const setFinishedOutcome = useCallback((outcome: FocusOutcome) => {
     const cur = p.pomodoroRef.current;
     // Carry the live seconds so picking an outcome never rewinds a running break.
     const remainingSeconds = cur.isRunning ? getPomodoroTickRemaining(cur.remainingSeconds) : cur.remainingSeconds;
-    const res = updateFinishedFocusOutcome({ ...cur, remainingSeconds }, outcome, Date.now());
+    const res = updateFinishedFocusOutcome({ ...cur, remainingSeconds }, outcome, Date.now(), p.dateKey);
     setPomodoro(res.next);
     syncPomodoro(res.next);
     if (res.writeBack) recordFocusWriteBack(res.writeBack.block, res.writeBack.result);
-  }, [p.pomodoroRef, setPomodoro, syncPomodoro, recordFocusWriteBack]);
+  }, [p.pomodoroRef, p.dateKey, setPomodoro, syncPomodoro, recordFocusWriteBack]);
 
   const resetFocus = useCallback(() => {
     const cur = p.pomodoroRef.current;
@@ -181,14 +205,24 @@ export function useFocusActions(p: UseFocusActionsParams): FocusController {
     sendEntity('setting', 'lifeProfile', { value: nextProfile });
   }, [updateLifeProfileLocal]);
 
+  const toggleLongBreak = useCallback(() => {
+    const nextProfile = updateLifeProfileLocal((prev) => ({
+      ...prev,
+      focusLongBreakEnabled: !prev.focusLongBreakEnabled,
+      focusLongBreakMinutes: prev.focusLongBreakMinutes ?? 15,
+      focusLongBreakEvery: prev.focusLongBreakEvery ?? 4,
+    }));
+    sendEntity('setting', 'lifeProfile', { value: nextProfile });
+  }, [updateLifeProfileLocal]);
+
   return useMemo(
     () => ({
       blocks: p.blocks, dateKey: p.dateKey, prayers: p.prayers,
       lifeProfile: p.lifeProfile, bedtimeMin: p.bedtimeMin, wakeMin: p.wakeMin,
       activeSanctuary: p.activeSanctuary, startFocus, toggleRun, resumeShort, extend5,
-      completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart,
+      completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart, toggleLongBreak,
       idleReturnPrompt: p.idleReturnPrompt, resumeFromIdle: p.resumeFromIdle, keepPausedFromIdle: p.keepPausedFromIdle,
     }),
-    [p.blocks, p.dateKey, p.prayers, p.lifeProfile, p.bedtimeMin, p.wakeMin, p.activeSanctuary, startFocus, toggleRun, resumeShort, extend5, completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart, p.idleReturnPrompt, p.resumeFromIdle, p.keepPausedFromIdle]
+    [p.blocks, p.dateKey, p.prayers, p.lifeProfile, p.bedtimeMin, p.wakeMin, p.activeSanctuary, startFocus, toggleRun, resumeShort, extend5, completeFocus, setFinishedOutcome, resetFocus, selectPreset, toggleAutoStart, toggleLongBreak, p.idleReturnPrompt, p.resumeFromIdle, p.keepPausedFromIdle]
   );
 }

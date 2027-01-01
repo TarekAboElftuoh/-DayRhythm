@@ -1,6 +1,6 @@
 import * as H from './helpers';
 import type { SettingsValidationCtx } from './helpers';
-import { MAX_DAILY_CUPS } from '../../engines/rhythm/constants';
+import { MAX_DAILY_CUPS, minCupSizeForProfile } from '../../engines/rhythm/constants';
 
 const targetLabel = (ml: number | undefined): string =>
   ml ? `${(ml / 1000).toFixed(1)} لتر (${ml} مل)` : 'تلقائي حسب الوزن';
@@ -42,8 +42,9 @@ export function applyHydrationBodySection(ctx: SettingsValidationCtx): void {
       ctx.errors.push('حجم الكوب يجب أن يكون رقماً بالملليلتر.');
     } else if (val < 100 || val > 1000) {
       ctx.errors.push('حجم الكوب يجب أن يكون بين 100 و1000 مل.');
-    } else if (wanted === undefined && (ctx.currentProfile.dailyWaterTargetMl || 0) > MAX_DAILY_CUPS * val) {
-      ctx.errors.push(`هدفك ${ctx.currentProfile.dailyWaterTargetMl} مل يحتاج أكثر من ${MAX_DAILY_CUPS} كوباً بحجم ${val} مل.`);
+    } else if (wanted === undefined && val < minCupSizeForProfile(ctx.currentProfile)) {
+      const floor = minCupSizeForProfile(ctx.currentProfile);
+      ctx.errors.push(`حجم الكوب ${val} مل أقل من الحد الأدنى (${floor} مل) حتى لا يُقتطع هدف الماء عند ${MAX_DAILY_CUPS} كوباً.`);
     } else {
       const ml = Math.round(val);
       ctx.profilePatch.cupSizeMl = ml;

@@ -12,7 +12,7 @@ const stable = (v: unknown): string => JSON.stringify(v, (_, x: unknown) =>
 
 /** Everything that is not per-day progress: title, schedule, anchor and so on. */
 function definition(h: DynamicHabit): string {
-  const { completedDates: _c, dayOutcomes: _o, dailyOverrides: _d, consistency30Day: _s, editedAtMs: _e, dayStamps: _t, ...rest } = h;
+  const { completedDates: _c, dayOutcomes: _o, dailyOverrides: _d, editedAtMs: _e, dayStamps: _t, ...rest } = h;
   return stable(rest);
 }
 
@@ -109,9 +109,6 @@ export function mergeHabit(first: DynamicHabit, second: DynamicHabit): DynamicHa
   if (kept.length) out.dailyOverrides = Object.fromEntries(kept);
   else delete out.dailyOverrides;
   if (Object.keys(dayStamps).length) out.dayStamps = trimStamps(dayStamps);
-  if (stable([out.completedDates, out.dayOutcomes]) !== stable([base.completedDates, base.dayOutcomes])) {
-    out.consistency30Day = habitConsistency(out, getDateIsoInTimeZone(DEFAULT_TZ));
-  }
   return stable(out) === stable(first) ? first : out;
 }
 

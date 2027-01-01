@@ -1,7 +1,6 @@
 import { hasPrayerMutation } from '../ai/actions/day';
 import type { DynamicHabit, DynamicHabitStatus, HabitActionProposal, HabitExecutionResult } from '../types/dayrhythm';
 import { sanitizeDynamicHabit, sanitizeHabitId } from '../firebase/sanitizeHabit';
-import { dropFromOverlapPairs } from '../engines/rhythm/habitOverlap';
 import { normalizeHabitOffset } from '../engines/rhythm/habitPrayerOffset';
 import { habitPauseOrSkipReasonAr, recordHabitCompletion } from '../engines/rhythm/habitPause';
 import type { HabitPause } from '../types/rhythm/waveOne';
@@ -33,7 +32,10 @@ function scheduleFields(act: HabitActionProposal, todayIso: string, old?: Dynami
     if (act.daysOfWeek.length > 0 && cadence !== 'biweekly') fields.cadence = 'weekly';
     else if (act.daysOfWeek.length === 0 && cadence === 'weekly') fields.cadence = 'daily';
   }
-  if (act.cadence === 'biweekly') fields.biweeklyStartIso ??= old?.biweeklyStartIso ?? todayIso;
+  if (act.cadence === 'biweekly') {
+    fields.biweeklyStartIso ??= old?.biweeklyStartIso ?? todayIso;
+    fields.biweeklyWeekStart = old?.cadence === 'biweekly' ? old.biweeklyWeekStart : 6;
+  }
   return fields;
 }
 
@@ -90,7 +92,7 @@ export function applyHabitActions(
 
     if (op === 'remove') {
       const target = found.target!;
-      next = dropFromOverlapPairs(next.filter((h) => h.id !== target.id), target.id);
+      next = next.filter((h) => h.id !== target.id);
       results.push({ id: target.id, title: target.title, operation: 'remove', status: 'removed' });
     } else if (op === 'toggle_today') {
       const target = found.target!;

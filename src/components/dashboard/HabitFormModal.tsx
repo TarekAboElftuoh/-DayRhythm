@@ -64,7 +64,7 @@ export const HabitFormModal: React.FC<{ d: DashboardController }> = ({ d }) => {
   });
   const draft: DynamicHabit = {
     ...scheduleFields, id: draftHabitId(editingHabitId), title: habitTitle, status: 'active', completedDates: [],
-    suhoorPolicy: habitSuhoorPolicy, allowOverlapWith: saved?.allowOverlapWith,
+    suhoorPolicy: habitSuhoorPolicy,
   };
   // The typed duration, not today's range gap: that moves with prayer times and is not an edit.
   const draftSnap = JSON.stringify({ title: habitTitle.trim(), ...scheduleFields, durationMin: habitDurationMin, suhoorPolicy: habitSuhoorPolicy });

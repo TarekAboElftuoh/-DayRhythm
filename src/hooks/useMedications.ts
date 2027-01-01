@@ -6,7 +6,7 @@ import {
   sanitizeMedicationItem,
 } from '../firebase';
 import { sanitizeMedicationSize } from '../firebase/medSanitizers';
-import { getDateIsoInTimeZone } from '../engines/prayerEngine';
+import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { computeMedicationDaysLeft } from '../engines/lifeRhythmEngine';
 import {
   broadcastAlertDismiss,
@@ -180,6 +180,7 @@ export function useMedicationActions({
         packSize: sanitizeMedicationSize(input.packSize, 500) ?? (tot > 0 ? tot : undefined),
         stripSize: sanitizeMedicationSize(input.stripSize, 100),
         createdDate: getDateIsoInTimeZone(activeTimeZone),
+        createdMinute: getNowMinutesInTimeZone(activeTimeZone),
         refillAlertDays:
           typeof input.refillAlertDays === 'number'
             ? Math.max(1, Math.min(14, Math.round(input.refillAlertDays)))

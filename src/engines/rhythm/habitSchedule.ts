@@ -35,7 +35,8 @@ export function isHabitCadenceDue(habit: DynamicHabit, todayIso: string, weekday
   if (startDay === null || todayDay === null) return weekdayOk;
   if (days.length === 0) return (((todayDay - startDay) % 14) + 14) % 14 === 0;
   const startWd = new Date(startDay * 86_400_000).getUTCDay();
-  const weekStart = startDay - startWd;
+  const weekStartWd = habit.biweeklyWeekStart === 6 ? 6 : 0;
+  const weekStart = startDay - ((startWd - weekStartWd + 7) % 7);
   const weeksApart = Math.floor((todayDay - weekStart) / 7);
   return weekdayOk && ((weeksApart % 2) + 2) % 2 === 0;
 }

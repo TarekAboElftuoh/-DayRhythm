@@ -31,6 +31,8 @@ export interface DayContextInput {
   yesterdayEventBusy?: Array<[number, number]>;
   /** The day after: an event past midnight moves this evening's bedtime. */
   tomorrowEventBusy?: Array<[number, number]>;
+  /** Weather heat bonus (ml) carried into tomorrow's queued water alarms. */
+  heatBonusMl?: number;
 }
 
 export const addDaysToIso = (iso: string, days: number): string =>
@@ -93,6 +95,7 @@ export function buildDayContext(input: DayContextInput) {
     extraBusy: eventBusy,
     yesterdayExtraBusy: input.yesterdayEventBusy,
     tomorrowExtraBusy: input.tomorrowEventBusy,
+    ...(input.heatBonusMl ? { heatBonusMl: input.heatBonusMl } : {}),
     sunGate: paused.has('sunlight') ? undefined : sunGateFrom(input.sunSettings),
   });
 

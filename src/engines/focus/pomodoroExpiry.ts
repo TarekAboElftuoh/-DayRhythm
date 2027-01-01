@@ -1,5 +1,5 @@
 import type { PomodoroState } from '../../types/dayrhythm';
-import { completeFocusPomodoro, type FocusCompletionTransition } from './focusSession';
+import { completeFocusPomodoro, type FocusCompletionTransition, type FocusCycleOptions } from './focusSession';
 
 export interface PomodoroExpiry {
   next: PomodoroState;
@@ -14,11 +14,11 @@ function idleAfterBreak(state: PomodoroState): PomodoroState {
 }
 
 /** Settles a phase that ended at `endsAtMs`; results keep that time, not the wake-up time. */
-export function settleExpiredPomodoro(state: PomodoroState, endsAtMs: number, nowMs: number): PomodoroExpiry {
+export function settleExpiredPomodoro(state: PomodoroState, endsAtMs: number, nowMs: number, opts?: FocusCycleOptions): PomodoroExpiry {
   if (state.phase === 'break') {
     return { next: idleAfterBreak(state), writeBack: null, finished: 'break', endedAtMs: endsAtMs };
   }
-  const done = completeFocusPomodoro(state, 0, 'completed', endsAtMs, { transitionToBreak: true });
+  const done = completeFocusPomodoro(state, 0, 'completed', endsAtMs, { ...opts, transitionToBreak: true });
   const breakEndsAtMs = done.next.endsAtMs ?? endsAtMs;
   // An automatic finish only outranks the state it came from, so a pause or early finish elsewhere still wins.
   const session = done.next.focusSession;

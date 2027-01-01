@@ -2,10 +2,10 @@ import type { MedicationItem, TravelState } from '../../types/dayrhythm';
 import { formatMinutes12h, formatTime24To12h } from '../prayer/formatting';
 import { weekdayOfIso } from '../prayer/prayerWindows';
 import { addDaysIso } from '../schedule/travelPause';
-import { isDoseInDueWindow } from './doseDueWindow';
+import { DOSE_OVERDUE_MIN, isDoseInDueWindow } from './doseDueWindow';
 import { doseAxisMin, doseDateAt } from './lateDose';
 import { ARABIC_WEEKDAYS } from './constants';
-import { isDoseTakenOn, isMedActiveOn, medDoseKeys, NO_TIME_DOSE_KEY } from './medDayContext';
+import { isDoseTakenOn, isMedActiveOn, medDoseKeys, NO_TIME_DOSE_KEY, preCreationDoseKeys } from './medDayContext';
 import {
   computeMedicationDaysLeft,
   resolveMedicationDosesForDay,
@@ -31,32 +31,60 @@ export function selectNextDoses(
 ): NextMedicationDose[] {
   const candidates: Array<{ sortMin: number; dose: NextMedicationDose }> = [];
   const untimed: NextMedicationDose[] = [];
+  const yesterdayIso = addDaysIso(medDay.dateIso, -1);
   for (const med of medications) {
-    if (!isMedActiveOn(med, medDay.dateIso, travelState)) continue;
+    const activeToday = isMedActiveOn(med, medDay.dateIso, travelState);
+    const activeYesterday = nowTickMin < DOSE_OVERDUE_MIN && isMedActiveOn(med, yesterdayIso, travelState);
+    if (!activeToday && !activeYesterday) continue;
     const keys = medDoseKeys(med);
     if (keys.every((key) => !key || key === NO_TIME_DOSE_KEY)) {
-      if (!isDoseTakenOn(med, medDay.dateIso)) {
+      if (activeToday && !isDoseTakenOn(med, medDay.dateIso)) {
         untimed.push({ id: med.id, name: med.name, timeLabel: '', isFastingMoved: false });
       }
       continue;
     }
-    const resolved = resolveMedicationDosesForDay(med, medDay);
-    for (const dose of resolved.doses) {
-      const dateIso = doseDateAt(med, dose, medDay.dateIso, nowTickMin, travelState);
-      const ringMin = dateIso === medDay.dateIso ? doseAxisMin(dose) : dose.lastNightMin;
-      if (ringMin === undefined || !isDoseInDueWindow(ringMin, nowTickMin)) continue;
-      if (isDoseTakenOn(med, dateIso, dose.originalTime24) || med.skippedDoseLog?.[dateIso]?.includes(dose.originalTime24)) continue;
-      candidates.push({
-        sortMin: ringMin,
-        dose: {
-          id: med.id,
-          name: med.name,
-          doseTime24: dose.originalTime24,
-          ...(dateIso !== medDay.dateIso ? { dateIso } : {}),
-          timeLabel: formatMinutes12h(ringMin % 1440, 'ar'),
-          isFastingMoved: dose.wasShifted,
-        },
-      });
+    const seenLate = new Set<string>();
+    if (activeToday) {
+      const resolved = resolveMedicationDosesForDay(med, medDay);
+      for (const dose of resolved.doses) {
+        const dateIso = doseDateAt(med, dose, medDay.dateIso, nowTickMin, travelState);
+        const ringMin = dateIso === medDay.dateIso ? doseAxisMin(dose) : dose.lastNightMin;
+        if (ringMin === undefined || !isDoseInDueWindow(ringMin, nowTickMin)) continue;
+        if (isDoseTakenOn(med, dateIso, dose.originalTime24) || med.skippedDoseLog?.[dateIso]?.includes(dose.originalTime24)) continue;
+        if (dateIso === yesterdayIso) seenLate.add(dose.originalTime24);
+        candidates.push({
+          sortMin: ringMin,
+          dose: {
+            id: med.id,
+            name: med.name,
+            doseTime24: dose.originalTime24,
+            ...(dateIso !== medDay.dateIso ? { dateIso } : {}),
+            timeLabel: formatMinutes12h(ringMin % 1440, 'ar'),
+            isFastingMoved: dose.wasShifted,
+          },
+        });
+      }
+    }
+    // Preserve last night's untaken late dose (e.g. 23:30) right after midnight.
+    if (activeYesterday) {
+      const yResolved = resolveMedicationDosesForDay(med, { ...medDay, dateIso: yesterdayIso });
+      for (const dose of yResolved.doses) {
+        if (dose.nextDay || seenLate.has(dose.originalTime24)) continue;
+        const ringMin = dose.effectiveMin - 1440;
+        if (!isDoseInDueWindow(ringMin, nowTickMin)) continue;
+        if (isDoseTakenOn(med, yesterdayIso, dose.originalTime24) || med.skippedDoseLog?.[yesterdayIso]?.includes(dose.originalTime24)) continue;
+        candidates.push({
+          sortMin: ringMin,
+          dose: {
+            id: med.id,
+            name: med.name,
+            doseTime24: dose.originalTime24,
+            dateIso: yesterdayIso,
+            timeLabel: formatMinutes12h(dose.effectiveMin, 'ar'),
+            isFastingMoved: dose.wasShifted,
+          },
+        });
+      }
     }
   }
 
@@ -103,8 +131,9 @@ export function weekCells(med: MedicationItem, todayIso: string): MedicationWeek
     const isToday = i === 6;
     const label = isToday ? 'اليوم' : WEEKDAY_INITIALS[weekdayOfIso(dateIso) ?? 0];
     let status: MedicationWeekCell['status'] = isToday ? 'pending' : 'missed';
+    const preCreated = preCreationDoseKeys(med, dateIso);
     if (isDoseTakenOn(med, dateIso)) status = 'taken';
-    else if (!isMedActiveOn(med, dateIso)) status = 'rest';
+    else if (!isMedActiveOn(med, dateIso) || preCreated.length >= medDoseKeys(med).length) status = 'rest';
     return { dateIso, label, status };
   });
 }

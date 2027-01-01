@@ -39,7 +39,7 @@ describe('assistant habit targets', () => {
 
   it('records "done today" like a tap, but not on a skipped or paused day', () => {
     const toggle = { operation: 'toggle_today' as const, title: 'قراءة القرآن' };
-    expect(run([quran], toggle).next[0]).toMatchObject({ completedDates: [TODAY], consistency30Day: { completedDays: 1 } });
+    expect(run([quran], toggle).next[0]).toMatchObject({ completedDates: [TODAY] });
     const skipped = run([habit('h1', 'قراءة القرآن', { dayOutcomes: { [TODAY]: 'skipped' } })], toggle);
     expect(skipped.next[0].completedDates).toEqual([]);
     expect(skipped.results).toEqual([]);

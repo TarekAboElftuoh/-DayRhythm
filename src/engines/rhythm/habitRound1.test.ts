@@ -28,9 +28,9 @@ describe('1-minute precision', () => {
   });
 
   it('keeps the constraint fields and drops invalid values', () => {
-    const extra = { reminderOnly: true, allowOverlapWith: ['hab_a', 'hab_b'], suhoorPolicy: 'allow' as const };
+    const extra = { reminderOnly: true, suhoorPolicy: 'allow' as const };
     expect(roundTrip(habit(extra))).toMatchObject(extra);
-    const bad = roundTrip({ ...habit(), reminderOnly: 'yes', allowOverlapWith: [' ', 5], suhoorPolicy: 'never' } as never);
+    const bad = roundTrip({ ...habit(), reminderOnly: 'yes', allowOverlapWith: ['hab_a'], suhoorPolicy: 'never' } as never);
     for (const key of ['reminderOnly', 'allowOverlapWith', 'suhoorPolicy']) expect(bad).not.toHaveProperty(key);
   });
 

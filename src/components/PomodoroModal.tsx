@@ -136,6 +136,19 @@ export const PomodoroModal: React.FC<PomodoroModalProps> = ({
           );
         })}
       </div>
+      {focus && (
+        <button
+          type="button"
+          aria-pressed={Boolean(focus.lifeProfile.focusLongBreakEnabled)}
+          onClick={focus.toggleLongBreak}
+          className="dr-press w-full mb-3 min-h-[44px] px-3 rounded-xl border border-hairline flex items-center justify-between text-xs text-[var(--dr-ink-soft)] cursor-pointer transition-colors"
+        >
+          <span>استراحة طويلة (<bdi dir="ltr">{focus.lifeProfile.focusLongBreakMinutes ?? 15}</bdi> د كل <bdi dir="ltr">{focus.lifeProfile.focusLongBreakEvery ?? 4}</bdi> دورات)</span>
+          <span className={focus.lifeProfile.focusLongBreakEnabled ? 'font-semibold text-[var(--dr-aqua)]' : 'text-[var(--text-muted)]'}>
+            {focus.lifeProfile.focusLongBreakEnabled ? 'مفعّلة' : 'متوقفة'}
+          </span>
+        </button>
+      )}
 
       <div className={`flex items-center justify-center gap-3 ${isMobile ? 'sticky -bottom-4 z-10 -mb-4 pt-2 pb-4 bg-[var(--dr-modal-surface)]' : 'sticky -bottom-5 z-10 -mb-5 bg-[var(--dr-modal-surface)] pb-5 pt-1'}`}>
         <GlassButton

@@ -31,8 +31,8 @@ describe('habit form save', () => {
   });
 
   it('keeps the constraint fields through open and save', () => {
-    const extra = { reminderOnly: true, allowOverlapWith: ['hab_a'], suhoorPolicy: 'skip-fasting' } as const;
-    expect(resave({ ...base('duha'), ...extra, allowOverlapWith: ['hab_a'] })).toMatchObject(extra);
+    const extra = { reminderOnly: true, suhoorPolicy: 'skip-fasting' } as const;
+    expect(resave({ ...base('duha'), ...extra })).toMatchObject(extra);
   });
 
   it('keeps an existing magnet and writes its backup anchor', () => {

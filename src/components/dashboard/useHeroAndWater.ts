@@ -10,6 +10,7 @@ import { pickNextBlock } from '../../engines/rhythm/pickNextBlock';
 import { collectUpNextItems, type UpNextInput } from '../../engines/rhythm/upNextCandidates';
 import { rankUpNext } from '../../engines/rhythm/upNextRank';
 import { resolveNextCup } from './hydration/cupState';
+import { loggedHydrationMl } from '../../engines/hydration/hydrationDays';
 import { isOccurrenceDismissed } from '../../app/alarmOccurrenceGuard';
 import { useDismissedKeysVersion } from '../../app/useDismissedKeysVersion';
 
@@ -116,7 +117,7 @@ export function useHeroAndWater({
   const scheduledHydrationSlots = dailyRhythmPlan.hydrationSlots;
   const scheduledTargetCups = scheduledHydrationSlots.length;
   const displayedCupsLogged = hydrationToday.slots.filter(Boolean).length; // may exceed a lowered target
-  const totalMl = displayedCupsLogged * dailyRhythmPlan.cupSizeMl;
+  const totalMl = loggedHydrationMl(hydrationToday, dailyRhythmPlan.cupSizeMl);
   const targetMl = scheduledTargetCups * dailyRhythmPlan.cupSizeMl;
   const waterPct = Math.min(100, Math.round((displayedCupsLogged / Math.max(1, scheduledTargetCups)) * 100));
 

@@ -21,7 +21,7 @@ type AlarmDayInput = TomorrowItemsInput & {
   sunlightSettings?: SunlightSettings;
 };
 
-function buildAlarmDay(p: AlarmDayInput, iso: string, decisions: ReturnType<typeof loadSpecialFastDecisions>) {
+function buildAlarmDay(p: AlarmDayInput, iso: string, decisions: ReturnType<typeof loadSpecialFastDecisions>, heatBonusMl = 0) {
   // From the return date on the user is home: that day's prayers and clock are the home ones.
   const home = p.travelState.active && !isTravelActiveOn(p.travelState, iso) ? profileLocationOf(p.lifeProfile) : null;
   const timeZone = home?.timeZone ?? p.activeTimeZone;
@@ -34,6 +34,7 @@ function buildAlarmDay(p: AlarmDayInput, iso: string, decisions: ReturnType<type
     travelState: p.travelState,
     specialFastDecisions: decisions,
     sunSettings: p.sunlightSettings?.sessions ? p.sunlightSettings : undefined,
+    ...(heatBonusMl > 0 ? { heatBonusMl } : {}),
     ...eventBusyAround(calendarPaused ? [] : p.calendarEvents ?? [], iso, timeZone),
   });
   const day: TomorrowAlarmDay = { iso, prayers, plan, timeZone };
@@ -53,13 +54,14 @@ function buildAlarmDay(p: AlarmDayInput, iso: string, decisions: ReturnType<type
 }
 
 export function buildTomorrowAlarmDay(p: AlarmDayInput): TomorrowAlarmDay {
-  return buildAlarmDay(p, addDaysIso(p.todayCairoIso, 1), loadSpecialFastDecisions()).day;
+  return buildAlarmDay(p, addDaysIso(p.todayCairoIso, 1), loadSpecialFastDecisions(), p.dailyRhythmPlan?.heatBonusMl ?? 0).day;
 }
 
 /** Seven future local dates. A later refresh replaces entries by their normal date-based IDs. */
 export function buildAlarmHorizon(p: AlarmDayInput) {
   const decisions = loadSpecialFastDecisions();
-  const built = Array.from({ length: 7 }, (_, i) => buildAlarmDay(p, addDaysIso(p.todayCairoIso, i + 1), decisions));
+  const tomorrowHeat = p.dailyRhythmPlan?.heatBonusMl ?? 0;
+  const built = Array.from({ length: 7 }, (_, i) => buildAlarmDay(p, addDaysIso(p.todayCairoIso, i + 1), decisions, i === 0 ? tomorrowHeat : 0));
   const days = built.map(({ day }) => day);
   const [next] = days;
   if (p.dailyRhythmPlan && next.timeZone === p.activeTimeZone) {

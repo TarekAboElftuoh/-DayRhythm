@@ -1,5 +1,13 @@
 import type { FocusBlockRef, FocusBlockResult, FocusOutcome, FocusSession, PomodoroState } from '../../types/dayrhythm';
-import { focusResultKey } from './focusBlocks';
+import {
+  buildFocusWriteBack,
+  normalizeDailyCycles,
+  resolveBreakSeconds,
+  resolveFocusOutcome,
+  type FocusCycleOptions,
+} from './focusCycleRules';
+
+export { normalizeDailyCycles, type FocusCycleOptions };
 
 export const FREE_FOCUS_TITLE_AR = 'تركيز حر';
 
@@ -178,61 +186,48 @@ export function extendFocusPomodoro(
 export function completeFocusPomodoro(
   prev: PomodoroState,
   remainingSeconds: number,
-  outcome: FocusOutcome,
+  outcome: FocusOutcome | undefined,
   nowMs: number,
-  opts?: { transitionToBreak?: boolean }
+  opts?: FocusCycleOptions
 ): FocusCompletionTransition {
+  const base = normalizeDailyCycles(prev, opts?.todayIso);
   const rem = Math.max(0, Math.round(remainingSeconds));
-  const session = prev.focusSession;
+  const session = base.focusSession;
   // Stopped without a break: the next free session starts at the preset, not at the last block's length.
-  const stopped = { phase: 'focus', remainingSeconds: 0, isRunning: false, endsAtMs: null, totalSeconds: (prev.presetMinutes === 50 ? 50 : 25) * 60 } as const;
+  const stopped = { phase: 'focus', remainingSeconds: 0, isRunning: false, endsAtMs: null, totalSeconds: (base.presetMinutes === 50 ? 50 : 25) * 60 } as const;
   // Already finished (a late "finish" during the break): its result and cycle stand.
   if (session?.phase === 'finished') {
-    const next: PomodoroState = prev.phase === 'break'
-      ? { ...prev, ...stopped }
-      : prev;
+    const next: PomodoroState = base.phase === 'break'
+      ? { ...base, ...stopped }
+      : base;
     return { next, writeBack: null };
   }
   const ts = safeNow(nowMs, session?.startedAtMs ?? 1);
-  const actualMinutes = computeElapsedMinutes(session, rem, prev.totalSeconds, true);
+  const finalOutcome = resolveFocusOutcome(rem, base.totalSeconds, outcome);
+  const actualMinutes = computeElapsedMinutes(session, rem, base.totalSeconds, true);
   const finishedSession: FocusSession | null = session
-    ? { ...session, phase: 'finished', outcome, elapsedMinutes: actualMinutes, updatedAtMs: stampAfter(session, nowMs), endsAtMs: ts }
+    ? { ...session, phase: 'finished', outcome: finalOutcome, elapsedMinutes: actualMinutes, updatedAtMs: stampAfter(session, nowMs), endsAtMs: ts }
     : null;
-  const writeBack = finishedSession?.block
-    ? {
-        block: finishedSession.block,
-        key: focusResultKey(finishedSession.block.dateKey, finishedSession.block.blockId),
-        result: { sessionId: finishedSession.id, actualMinutes, outcome, completedAtMs: ts } satisfies FocusBlockResult,
-      }
-    : null;
-  const completedCycles = outcome === 'completed' ? prev.completedCycles + 1 : prev.completedCycles;
+  const writeBack = buildFocusWriteBack(finishedSession, actualMinutes, finalOutcome, ts, opts?.todayIso);
+  const completedCycles = finalOutcome === 'completed' ? base.completedCycles + 1 : base.completedCycles;
+  const breakSec = resolveBreakSeconds(completedCycles, opts);
   const next: PomodoroState = opts?.transitionToBreak
-    ? { ...prev, phase: 'break', remainingSeconds: 300, totalSeconds: 300, isRunning: true, endsAtMs: ts + 300_000, completedCycles, focusSession: finishedSession }
-    : { ...prev, ...stopped, completedCycles, focusSession: finishedSession };
+    ? { ...base, phase: 'break', remainingSeconds: breakSec, totalSeconds: breakSec, isRunning: true, endsAtMs: ts + breakSec * 1000, completedCycles, focusSession: finishedSession }
+    : { ...base, ...stopped, completedCycles, focusSession: finishedSession };
   return { next, writeBack };
 }
 
 export function updateFinishedFocusOutcome(
   prev: PomodoroState,
   outcome: FocusOutcome,
-  nowMs: number
+  nowMs: number,
+  todayIso?: string
 ): FocusCompletionTransition {
   const session = prev.focusSession;
   if (!session || session.phase !== 'finished') return { next: prev, writeBack: null };
   const ts = safeNow(nowMs, session.startedAtMs);
   const updated: FocusSession = { ...session, outcome, updatedAtMs: stampAfter(session, nowMs) };
   const cycles = prev.completedCycles + Number(outcome === 'completed') - Number(session.outcome === 'completed');
-  const writeBack = updated.block
-    ? {
-        block: updated.block,
-        key: focusResultKey(updated.block.dateKey, updated.block.blockId),
-        result: {
-          sessionId: updated.id,
-          actualMinutes: updated.elapsedMinutes,
-          outcome,
-          completedAtMs: updated.endsAtMs ?? ts,
-        } satisfies FocusBlockResult,
-      }
-    : null;
+  const writeBack = buildFocusWriteBack(updated, updated.elapsedMinutes, outcome, updated.endsAtMs ?? ts, todayIso);
   return { next: { ...prev, completedCycles: Math.max(0, cycles), focusSession: updated }, writeBack };
 }

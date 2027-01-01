@@ -51,7 +51,8 @@ describe('wall-clock pomodoro', () => {
     stop();
     const res = settleExpiredPomodoro(running(), T0 + 25 * MIN, T0 + 27 * MIN);
     expect(res.next.focusSession?.updatedAtMs).toBe(T0 + 1);
-    expect(res.writeBack).toBeNull();
+    expect(res.writeBack?.block.blockId).toContain('free:');
+    expect(res.writeBack?.result.actualMinutes).toBe(25);
     expect(livePomodoroRemaining(res.next, T0 + 27 * MIN)).toBe(180);
   });
 

@@ -47,7 +47,6 @@ describe('settingsPatchValidator', () => {
         sanctuarySilenceMode: 'vibrate_notif',
         meetingMode: true,
         meetingModeMinutes: 45,
-        fastingWhiteDays: false,
         fastingOverride: 'fasting',
         travelState: {
           active: true,
@@ -83,7 +82,6 @@ describe('settingsPatchValidator', () => {
     expect(result.profilePatch.dailyWaterTargetMl).toBe(3500);
     expect(result.profilePatch.cupSizeMl).toBe(300);
     expect(result.profilePatch.sanctuarySilenceMode).toBe('vibrate_notif');
-    expect(result.profilePatch.fastingWhiteDays).toBe(false);
 
     expect(result.fastingOverride).toBe('fasting');
     expect(result.travelStatePatch?.cityName).toBe('الإسكندرية');

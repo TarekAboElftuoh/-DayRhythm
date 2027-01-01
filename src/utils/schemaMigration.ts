@@ -149,13 +149,13 @@ function migrateLifeProfile(rawValue: unknown): LifeProfile {
       : typeof input.fastingWhiteDays === 'boolean'
         ? input.fastingWhiteDays
         : false;
+  const { fastingWhiteDays: _legacyWhiteDays, ...cleanInput } = input;
 
   return {
     ...DEFAULT_LIFE_PROFILE,
-    ...(input as Partial<LifeProfile>),
+    ...(cleanInput as Partial<LifeProfile>),
     fastingDays,
     whiteDaysEnabled,
-    fastingWhiteDays: whiteDaysEnabled,
     sanctuarySilenceMode,
     schemaVersion: SCHEMA_VERSION,
   };

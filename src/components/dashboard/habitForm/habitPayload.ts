@@ -2,13 +2,12 @@ import type { DynamicHabit, DynamicHabitAnchor, HabitCadence, HabitMagnet, Habit
 import { HABIT_DURATION_MAX } from '../../../engines/rhythm/habitLimits';
 import { magnetBackupAnchor } from '../../../engines/rhythm/habitMagnet';
 
-type ConstraintFields = Pick<HabitScheduleFields, 'reminderOnly' | 'lockMerge' | 'allowOverlapWith' | 'suhoorPolicy'>;
+type ConstraintFields = Pick<HabitScheduleFields, 'reminderOnly' | 'lockMerge' | 'suhoorPolicy'>;
 
 /** Only the constraint fields that are set, so a save never clears what the form does not edit. */
-const constraintsOf = ({ reminderOnly, lockMerge, allowOverlapWith, suhoorPolicy }: ConstraintFields): ConstraintFields => ({
+const constraintsOf = ({ reminderOnly, lockMerge, suhoorPolicy }: ConstraintFields): ConstraintFields => ({
   ...(reminderOnly ? { reminderOnly } : {}),
   ...(lockMerge ? { lockMerge } : {}),
-  ...(allowOverlapWith?.length ? { allowOverlapWith } : {}),
   ...(suhoorPolicy ? { suhoorPolicy } : {}),
 });
 
@@ -28,6 +27,7 @@ export interface HabitFormFields extends ConstraintFields {
   intervalDays: number;
   intervalStartIso: string;
   biweeklyStartIso: string;
+  biweeklyWeekStart?: 0 | 6;
   /** '' = not a fixed time. */
   fixedTime24: string;
 }
@@ -43,6 +43,7 @@ export function formFieldsFromHabit(h: DynamicHabit, todayIso: string): HabitFor
     upcomingLeadDays: h.upcomingLeadDays,
     dayOfMonth: h.dayOfMonth ?? (Number(todayIso.slice(8, 10)) || 1),
     biweeklyStartIso: h.biweeklyStartIso ?? todayIso,
+    biweeklyWeekStart: h.cadence === 'biweekly' ? h.biweeklyWeekStart : 6,
     intervalDays: h.intervalDays ?? (h.cadence === 'monthly' ? 0 : 30),
     intervalStartIso: h.intervalStartIso ?? todayIso,
     fixedTime24: h.fixedTime24 ?? '',
@@ -65,6 +66,7 @@ export function buildHabitPayload(f: HabitFormFields) {
     intervalDays: f.cadence === 'monthly' && f.intervalDays > 0 ? f.intervalDays : undefined,
     intervalStartIso: f.cadence === 'monthly' && f.intervalDays > 0 ? f.intervalStartIso : undefined,
     biweeklyStartIso: f.cadence === 'biweekly' ? f.biweeklyStartIso || undefined : undefined,
+    biweeklyWeekStart: f.cadence === 'biweekly' ? (f.biweeklyWeekStart ?? 6) : undefined,
     fixedTime24: f.magnet ? undefined : f.fixedTime24 || undefined,
     ...constraintsOf(f),
     // Always sent when the form knows it, so turning "تذكير فقط" off is saved.

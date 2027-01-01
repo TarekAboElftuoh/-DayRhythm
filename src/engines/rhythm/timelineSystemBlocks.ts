@@ -6,6 +6,7 @@ import type {
   ScheduleBlock,
 } from '../../types/dayrhythm';
 import { formatMinutes12h } from '../prayerEngine';
+import { addDaysIso } from '../schedule/travelPause';
 import { sunlightLockedBlocks } from '../sunlight/sunlightTimelineBlocks';
 import { buildMedDayContext, isDoseTakenOn, isMedActiveOn } from './medDayContext';
 import { DOSE_COLLISION_NOTE_AR, resolveMedicationDosesForDay } from './medicationSchedule';
@@ -78,7 +79,7 @@ export function buildSystemBackgroundBlocks(
     items.push({
       id: `water_cup_${slot.cupIndex}`,
       kind: 'system',
-      titleAr: isWakeElectrolyte ? 'كوب الاستيقاظ #1' : `كوب ماء ${slot.cupIndex}`,
+      titleAr: isWakeElectrolyte ? (slot.silent ? 'كوب الإفطار' : 'كوب الاستيقاظ #1') : `كوب ماء ${slot.cupIndex}`,
       emoji: '💧',
       startMin: slot.timeMinutes,
       endMin: slot.timeMinutes,
@@ -88,31 +89,38 @@ export function buildSystemBackgroundBlocks(
     });
   }
   const dateIso = day.dateIso ?? '';
+  const yesterdayIso = dateIso ? addDaysIso(dateIso, -1) : '';
   const dayCtx = buildMedDayContext({ dateIso, prayers, plan, profile: day.profile });
   for (const med of medications) {
     const onWeekday = weekday === null || !med.daysOfWeek?.length || med.daysOfWeek.includes(weekday);
-    if (dateIso ? !isMedActiveOn(med, dateIso) : !onWeekday) continue;
+    const activeToday = dateIso ? isMedActiveOn(med, dateIso) : onWeekday;
+    const activeYesterday = Boolean(yesterdayIso && isMedActiveOn(med, yesterdayIso));
+    if (!activeToday && !activeYesterday) continue;
     const slots = new Map<number, DayTimelineLockedBlock & { med: TimelineMedSlot }>();
-    for (const dose of resolveMedicationDosesForDay(med, dayCtx).doses) {
-      const entry = { key: dose.originalTime24, taken: isDoseTakenOn(med, dateIso, dose.originalTime24) };
-      const merged = slots.get(dose.effectiveMin);
-      if (merged) {
-        merged.med.doses.push(entry);
-        continue;
-      }
-      const note = [dose.collides ? DOSE_COLLISION_NOTE_AR : '', med.doseNote].filter(Boolean).join(' · ');
-      slots.set(dose.effectiveMin, {
-        id: `med_${med.id}_${dose.effectiveMin}`,
+    const addSlot = (minute: number, entry: { key: string; taken: boolean }, note: string) => {
+      const merged = slots.get(minute);
+      if (merged) { merged.med.doses.push(entry); return; }
+      slots.set(minute, {
+        id: `med_${med.id}_${minute}`,
         kind: 'system',
         titleAr: med.name,
         emoji: '💊',
-        startMin: dose.effectiveMin,
-        endMin: dose.effectiveMin,
+        startMin: minute,
+        endMin: minute,
         durationMin: 0,
         isLocked: true,
         subtitleAr: note || undefined,
         med: { id: med.id, doses: [entry] },
       });
+    };
+    for (const dose of resolveMedicationDosesForDay(med, dayCtx).doses) {
+      const note = [dose.collides ? DOSE_COLLISION_NOTE_AR : '', med.doseNote].filter(Boolean).join(' · ');
+      // Post-midnight bedtime dose ringing on this civil date belongs to last night's state.
+      if (dose.lastNightMin !== undefined && activeYesterday) {
+        addSlot(dose.lastNightMin, { key: dose.originalTime24, taken: isDoseTakenOn(med, yesterdayIso, dose.originalTime24) }, note);
+      }
+      if (!activeToday || dose.nextDay) continue;
+      addSlot(dose.effectiveMin, { key: dose.originalTime24, taken: isDoseTakenOn(med, dateIso, dose.originalTime24) }, note);
     }
     items.push(...slots.values());
   }

@@ -1,4 +1,4 @@
-import { isMedActiveOn, medDoseKeys } from '../../engines/rhythm/medDayContext';
+import { isMedActiveOn, medDoseKeys, preCreationDoseKeys } from '../../engines/rhythm/medDayContext';
 import { addDaysIso } from '../../engines/schedule/travelPause';
 import { isDayComplete } from '../../hooks/medications/doseMath';
 import type { MedicationItem } from '../../types/dayrhythm';
@@ -15,10 +15,11 @@ export function adherence14(medications: readonly MedicationItem[], todayIso: st
     for (const med of medications) {
       const logged = countDosesTakenOnDate(med, dateIso);
       const keys = medDoseKeys(med);
-      const skipped = (med.skippedDoseLog?.[dateIso] ?? []).filter((k) => keys.includes(k)).length;
+      const skippedKeys = [...new Set([...(med.skippedDoseLog?.[dateIso] ?? []), ...preCreationDoseKeys(med, dateIso)])];
+      const skipped = skippedKeys.filter((k) => keys.includes(k)).length;
       const due = isMedActiveOn(med, dateIso) ? keys.length - skipped : 0;
       // A day finished under an older schedule stays finished.
-      const finished = isDayComplete(med, dateIso, med.skippedDoseLog?.[dateIso]);
+      const finished = isDayComplete(med, dateIso, skippedKeys);
       const asked = finished ? logged : Math.max(due, logged);
       scheduled += asked;
       taken += logged;

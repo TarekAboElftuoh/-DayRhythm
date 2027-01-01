@@ -65,7 +65,7 @@ export async function persistQuickAction(
         return true;
       },
       requireEarlyDoseConfirm: (detail) => routeEarlyDoseConfirmation(detail, p.showToast, p.activeTimeZone),
-      toggleFocus: ({ sessionId }) => { window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: { action: 'focus_toggle', actionId: item.actionId, sessionId: sessionId ?? '' } })); return true; },
+      toggleFocus: ({ sessionId }) => { window.dispatchEvent(new CustomEvent(NATIVE_FOCUS_ACTION_EVENT, { detail: { action: 'focus_toggle', actionId: item.actionId, sessionId: sessionId ?? '', timestampMs: item.timestampMs } })); return true; },
       toggleQuiet: p.onToggleQuiet ?? ((opts) => { window.dispatchEvent(new CustomEvent('dayrhythm:quiet-toggle', { detail: opts })); return true; }),
     });
     return status !== 'deferred';

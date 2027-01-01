@@ -184,7 +184,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
       );
       const alreadyFulfilled = known || alertSlotAlreadyFilled;
       const persisted = updateTodayHydration(
-        (day) => alreadyFulfilled ? day : addCupToDay(day, opId, slotIndex),
+        (day) => alreadyFulfilled ? day : addCupToDay(day, opId, slotIndex, p.lifeProfile.cupSizeMl),
         options?.fromRemote ? undefined : { scope: 'alarm_dismiss', action: 'water_confirmed' },
         options?.deferDriveBackup,
         targetDay ? targetDay.dateKey : todayIso,
@@ -230,7 +230,7 @@ export function useHydrationHandlers(p: UseHydrationHandlersParams) {
     }
 
     updateTodayHydration(
-      (today) => toggleCupInDay(today, index, newOpId),
+      (today) => toggleCupInDay(today, index, newOpId, p.lifeProfile.cupSizeMl),
       becomingActive ? { scope: 'alarm_dismiss', action: 'water_confirmed' } : undefined
     );
   };

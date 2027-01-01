@@ -12,7 +12,6 @@ import { checkCoreWakeReminder, checkNapReminder, checkSleepReminder, checkSuhoo
 import {
   checkMedicationReminders,
   checkWaterReminders,
-  markLowMedicationRefillKeys,
 } from './reminderCheckers/hydrationMedCheckers';
 import {
   checkHabitReminders,
@@ -56,7 +55,6 @@ export function useRemindersEffect(p: UseRemindersEffectParams): void {
     }
 
     prevNowTickMinRef.current = p.nowTickMin;
-    markLowMedicationRefillKeys(p, todayIso);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     p.nowTickMin, p.waterRemindersEnabled, p.dailyRhythmPlan.hydrationSlots,

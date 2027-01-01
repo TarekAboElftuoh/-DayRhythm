@@ -1,6 +1,6 @@
 import type { CreativeActivityItem, CreativeCadence } from './integrations';
 import type { DayTask } from './dayTask';
-import type { HabitConsistency30Day, HabitDayOutcome } from './waveOne';
+import type { HabitDayOutcome } from './waveOne';
 
 export type DynamicHabitStatus = 'active' | 'planned';
 
@@ -74,6 +74,8 @@ export interface HabitScheduleFields {
   intervalStartIso?: string;
   /** biweekly: YYYY-MM-DD anchor date; due every 14 days from it (and on the picked weekdays, if any). */
   biweeklyStartIso?: string;
+  /** biweekly week start day: 6 = Saturday (new habits), absent/0 = Sunday (legacy saved habits). */
+  biweeklyWeekStart?: 0 | 6;
   /** Fixed clock time HH:MM; when set it replaces the prayer/sunlight anchor for placement. */
   fixedTime24?: string;
   /** Ignored (and dropped on save) while fixedTime24 is set. */
@@ -82,8 +84,6 @@ export interface HabitScheduleFields {
   reminderOnly?: boolean;
   /** Exclusive habit: never merges with another. Absent = mergeable. */
   lockMerge?: boolean;
-  /** Legacy pair permission, unused since merging is the default; kept so older clients' data survives sync. */
-  allowOverlapWith?: string[];
   suhoorPolicy?: SuhoorPolicy;
 }
 
@@ -108,7 +108,6 @@ export interface DynamicHabit extends HabitScheduleFields {
   skipOnFasting?: boolean;
   completedDates: string[];
   dayOutcomes?: Record<string, HabitDayOutcome>;
-  consistency30Day?: HabitConsistency30Day | null;
   /** Date-keyed (YYYY-MM-DD) today-only overrides; preserves permanent dynamic anchor */
   dailyOverrides?: Record<string, DynamicHabitDailyOverride>;
   editedAtMs?: number; dayStamps?: Record<string, number>;

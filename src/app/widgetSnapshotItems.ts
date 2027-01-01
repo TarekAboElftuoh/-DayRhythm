@@ -171,6 +171,7 @@ export function buildWidgetNextDose(
     medicationId: dose.medicationId,
     name: dose.name,
     doseTime24: dose.doseTime24,
+    ...(dose.dateIso ? { dateIso: dose.dateIso } : {}),
     time12h: dose.time12h || formatTime24To12h(dose.doseTime24, 'ar'),
     occurrenceKey: dose.occurrenceKey || `med_${dose.medicationId}_${todayIso}_${min ?? 0}`,
     earliestSafeDoseAtMs: typeof dose.earliestSafeDoseAtMs === 'number' && Number.isFinite(dose.earliestSafeDoseAtMs)

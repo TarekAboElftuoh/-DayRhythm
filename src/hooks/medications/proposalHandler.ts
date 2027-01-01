@@ -4,7 +4,7 @@ import { matchAssistantTarget } from '../../utils/matchAssistantTarget';
 import type { Dispatch, SetStateAction } from 'react';
 import { sanitizeMedicationId, sanitizeMedicationItem, sanitizeMedicationSize } from '../../firebase/medSanitizers';
 import { TIME_24_RE } from '../../firebase/sanitizeShared';
-import { getDateIsoInTimeZone } from '../../engines/prayerEngine';
+import { getDateIsoInTimeZone, getNowMinutesInTimeZone } from '../../engines/prayerEngine';
 import { safeDoseTimeAr } from '../../engines/rhythm/safeDoseTime';
 import type { MedDayContext } from '../../engines/rhythm/medDayContext';
 import type { MedicationDoseActionProposal } from '../../types/rhythm/integrations';
@@ -142,6 +142,7 @@ export function useMedicationProposalExecutor(params: {
                 packSize: sanitizeMedicationSize(act.packSize, 500) ?? (tot > 0 ? tot : undefined),
                 stripSize: sanitizeMedicationSize(act.stripSize, 100),
                 createdDate: todayIso,
+                createdMinute: getNowMinutesInTimeZone(activeTimeZone, at),
                 refillAlertDays:
                   typeof act.refillAlertDays === 'number' ? act.refillAlertDays : 3,
                 ...(act.minimumDoseIntervalMinutes != null ? { minimumDoseIntervalMinutes: act.minimumDoseIntervalMinutes } : {}),

@@ -6,7 +6,7 @@ import { buildHabitPayload, formFieldsFromHabit } from '../../components/dashboa
 import { computeDragDisplacement } from '../../components/timeline/timeGridLayout';
 import { mergedFlexiblePartners, overlapPartnerIds, wallsFor } from './gridWalls';
 import { buildHabitMovePatch } from './habitMovePatch';
-import { canOverlap, dropFromOverlapPairs } from './habitOverlap';
+import { canOverlap } from './habitOverlap';
 import { resolvePinnedSlots } from './habitPriority';
 import { ISO, plan, prayers, profile, sunSessions } from './magnetFixtures.test-helpers';
 import { buildDayTimelineModel } from './timelineBuilder';
@@ -124,14 +124,5 @@ describe('dropping onto a flexible habit', () => {
   it('pins nothing for an exclusive habit', () => {
     const placed = [item(lock(a), 400), item(flex, 600)];
     expect(mergedFlexiblePartners(placed[0], { startMin: 600, durationMin: 30 }, placed)).toEqual([]);
-  });
-});
-
-describe('legacy pair permissions', () => {
-  it('cleans the id out of old pairs on delete', () => {
-    const paired = [{ ...a, allowOverlapWith: ['b'] }, { ...b, allowOverlapWith: ['a'] }];
-    expect(dropFromOverlapPairs([paired[1]], 'a')[0].allowOverlapWith).toBeUndefined();
-    const { next } = applyHabitActions(paired, [{ operation: 'remove', habitId: 'a', title: 'a' }], ISO);
-    expect(next.map((h) => [h.id, h.allowOverlapWith])).toEqual([['b', undefined]]);
   });
 });

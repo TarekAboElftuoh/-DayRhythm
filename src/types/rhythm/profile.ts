@@ -80,6 +80,10 @@ export interface PrayerDurations {
 
 export interface LifeProfile {
   autoStartFocusBlockIds?: string[];
+  /** Optional long break after N focus cycles (Decision #12: default 15 min every 4 cycles). */
+  focusLongBreakEnabled?: boolean;
+  focusLongBreakMinutes?: number;
+  focusLongBreakEvery?: number;
   /** Write-back keyed by `${dateKey}:${blockId}`. */
   focusBlockResults?: Record<string, FocusBlockResult>;
   habitPause?: HabitPause | null;
@@ -98,7 +102,6 @@ export interface LifeProfile {
   sleepDebtMinutes: number; // 0..480 accumulated sleep deficit for gentle automatic recovery
   sleepDebtLogDateKey: string; // YYYY-MM-DD when user last checked in morning sleep quality
   whiteDaysEnabled?: boolean; // Whether 13/14/15 Hijri White Days auto-fasting is enabled (default false)
-  fastingWhiteDays?: boolean; // Legacy alias for whiteDaysEnabled
   dailyWaterTargetMl?: number; // Optional explicit daily hydration target override in ml (1000..8000)
   adhanLeadMinutes: number; // default 0 min (exact Adhan time)
   prayerSilenceMinutes: number; // default 20 min from Adhan for Dhuhr/Asr/Maghrib/Isha

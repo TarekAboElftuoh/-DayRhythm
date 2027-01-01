@@ -23,10 +23,26 @@ export function dayCupIds(day: HydrationDayLog): string[] {
   return day.slots.map((filled, i) => (filled ? day.slotOpIds?.[i] || `loc_s${i}` : ''));
 }
 
-export function withCupIds(day: HydrationDayLog, ids: string[], target = day.targetCups): HydrationDayLog {
-  const slotOpIds = Array.from({ length: slotLength(target, ids) }, (_, i) => ids[i] || '');
+export function withCupIds(day: HydrationDayLog, ids: string[], target = day.targetCups, cupMl?: number[]): HydrationDayLog {
+  const len = slotLength(target, ids);
+  const slotOpIds = Array.from({ length: len }, (_, i) => ids[i] || '');
   const slots = slotOpIds.map(Boolean);
-  return { ...day, targetCups: target, slots, slotOpIds, cupsLogged: slots.filter(Boolean).length };
+  const nextCupMl = cupMl ?? day.slotCupMl;
+  const slotCupMl = nextCupMl
+    ? Array.from({ length: len }, (_, i) => (slots[i] ? (nextCupMl[i] && nextCupMl[i] > 0 ? nextCupMl[i] : 0) : 0))
+    : undefined;
+  return { ...day, targetCups: target, slots, slotOpIds, ...(slotCupMl ? { slotCupMl } : {}), cupsLogged: slots.filter(Boolean).length };
+}
+
+/** Total ml logged for a day, preserving each cup's own size when cupSizeMl changed mid-day. */
+export function loggedHydrationMl(day: HydrationDayLog, fallbackCupMl: number): number {
+  let total = 0;
+  for (let i = 0; i < day.slots.length; i += 1) {
+    if (!day.slots[i]) continue;
+    const ml = day.slotCupMl?.[i];
+    total += typeof ml === 'number' && Number.isFinite(ml) && ml > 0 ? ml : fallbackCupMl;
+  }
+  return total;
 }
 
 export function resizeDayToTarget(day: HydrationDayLog, target: number): HydrationDayLog {
@@ -56,7 +72,7 @@ export function waterAlertOpId(alertKey?: string | null): string | undefined {
 }
 
 /** Logs one cup, at `slotIndex` when that cup is free; a repeated (or removed) id returns the same day. */
-export function addCupToDay(day: HydrationDayLog, opId: string, slotIndex?: number): HydrationDayLog {
+export function addCupToDay(day: HydrationDayLog, opId: string, slotIndex?: number, cupSizeMl?: number): HydrationDayLog {
   if (day.slotOpIds?.includes(opId) || day.removedOpIds?.includes(opId)) return day;
   const ids = dayCupIds(day);
   const gap = ids.indexOf('');
@@ -64,17 +80,23 @@ export function addCupToDay(day: HydrationDayLog, opId: string, slotIndex?: numb
   const index = wanted ? slotIndex : gap === -1 ? ids.length : gap;
   if (index >= MAX_DAY_SLOTS) return day;
   ids[index] = opId;
-  return withCupIds(day, ids);
+  const cupMl = cupSizeMl && cupSizeMl > 0 ? [...(day.slotCupMl ?? Array.from({ length: ids.length }, () => 0))] : day.slotCupMl ? [...day.slotCupMl] : undefined;
+  if (cupMl && cupSizeMl && cupSizeMl > 0) cupMl[index] = Math.round(cupSizeMl);
+  return withCupIds(day, ids, day.targetCups, cupMl);
 }
 
-export function toggleCupInDay(day: HydrationDayLog, index: number, newOpId: string): HydrationDayLog {
+export function toggleCupInDay(day: HydrationDayLog, index: number, newOpId: string, cupSizeMl?: number): HydrationDayLog {
   const ids = dayCupIds(day);
   const removed = new Set(day.removedOpIds || []);
   const oldId = ids[index];
   if (oldId) removed.add(oldId);
   else removed.delete(newOpId);
   ids[index] = oldId ? '' : newOpId;
-  return { ...withCupIds(day, ids), removedOpIds: Array.from(removed).slice(-80) };
+  const cupMl = day.slotCupMl || (!oldId && cupSizeMl && cupSizeMl > 0)
+    ? [...(day.slotCupMl ?? Array.from({ length: ids.length }, () => 0))]
+    : undefined;
+  if (cupMl) cupMl[index] = oldId ? 0 : (cupSizeMl && cupSizeMl > 0 ? Math.round(cupSizeMl) : 0);
+  return { ...withCupIds(day, ids, day.targetCups, cupMl), removedOpIds: Array.from(removed).slice(-80) };
 }
 
 /** Value equality (timestamps excluded) so repeat taps and cloud echoes don't re-save. */
