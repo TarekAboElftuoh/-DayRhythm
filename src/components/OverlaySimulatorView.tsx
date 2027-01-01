@@ -15,8 +15,6 @@ import { formatEtaAr, type OverlaySimulatorViewProps } from './overlay/types';
 import { useWindowsPrefs } from './overlay/useWindowsPrefs';
 
 export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
-  stealthAudioOnly,
-  onToggleStealthAudioOnly,
   alarmRinging,
   onTriggerRing,
   onDismissTwoWay,
@@ -108,8 +106,6 @@ export const OverlaySimulatorView: React.FC<OverlaySimulatorViewProps> = ({
           <AlertsSyncCard
             capsulePrefs={capsulePrefs}
             updateCapsule={updateCapsule}
-            stealthAudioOnly={stealthAudioOnly}
-            onToggleStealthAudioOnly={onToggleStealthAudioOnly}
             secondaryAlerts={winPrefs.secondaryAlerts}
             onToggleSecondaryAlerts={(enabled) => setWinPref('secondaryAlerts', enabled)}
             alarmRinging={alarmRinging}

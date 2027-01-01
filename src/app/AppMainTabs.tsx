@@ -66,7 +66,7 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
     alarmRinging, handleDismissTwoWay, handleTriggerRing, handleSimulateCharge90,
     handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery, deviceSettings, handleUpdateDeviceSettings,
     activeLocation, activeTimeZone, dailyRhythmPlan, handleSetVibrateFamilies, handleCheckAppUpdates,
-    isCheckingUpdates, availableUpdate, stealthAudioOnly, setStealthAudioOnly, handleSimulateWindowsWake,
+    isCheckingUpdates, availableUpdate, handleSimulateWindowsWake,
     capsulePrefs, handleUpdateCapsulePrefs, hasOpenedAssistantRef,
   } = a;
 
@@ -132,16 +132,6 @@ export const AppMainTabs: React.FC<{ a: AppControllerModel }> = ({ a }) => {
             blocks={liveBlocks}
             batteryGuard={batteryGuard}
             quietMode={quietMode}
-            stealthAudioOnly={stealthAudioOnly}
-            onToggleStealthAudioOnly={() => {
-              const next = !stealthAudioOnly;
-              setStealthAudioOnly(next);
-              try {
-                localStorage.setItem('dayrhythm_stealth_audio_only_v1', next ? '1' : '0');
-              } catch {
-                // ignore
-              }
-            }}
             alarmRinging={alarmRinging}
             onTriggerRing={handleTriggerRing}
             onDismissTwoWay={handleDismissTwoWay}

@@ -61,9 +61,6 @@ export function useCoreUiState() {
   const [quietMode, setQuietMode] = useState<QuietModeType>(initialQuiet.mode);
   const [quietUntilTs, setQuietUntilTs] = useState<number | null>(initialQuiet.untilTs);
   useState(() => seedQuietRemainingSec(initialQuiet.remainingSec));
-  const [stealthAudioOnly, setStealthAudioOnly] = useState<boolean>(() => {
-    try { return localStorage.getItem('dayrhythm_stealth_audio_only_v1') === '1'; } catch { return false; }
-  });
   const [adhanOverrideSilent, rawSetAdhanOverrideSilent] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('dayrhythm_adhan_override_silent_v1');
@@ -82,7 +79,7 @@ export function useCoreUiState() {
     activeTab, setActiveTab, hasOpenedAssistantRef, language, setLanguage, setLanguageLocal, dayMode,
     includeBiweeklyPcCleanup, setIncludeBiweeklyPcCleanup,
     surfaceTheme, setSurfaceTheme, quietMode, setQuietMode, quietUntilTs, setQuietUntilTs,
-    setQuietRemainingSec, stealthAudioOnly, setStealthAudioOnly,
+    setQuietRemainingSec,
     adhanOverrideSilent, setAdhanOverrideSilent, syncTier, setSyncTier,
     periodicRituals, setPeriodicRituals, changelog, setChangelog,
     isCheckingUpdates, setIsCheckingUpdates, availableUpdate, setAvailableUpdate,

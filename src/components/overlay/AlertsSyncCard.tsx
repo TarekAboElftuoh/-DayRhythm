@@ -18,8 +18,6 @@ import { SettingsGroup, SettingsRow } from '../ui/SettingsGroup';
 interface AlertsSyncCardProps {
   capsulePrefs: CapsulePrefs;
   updateCapsule: (patch: Partial<CapsulePrefs>) => void;
-  stealthAudioOnly: boolean;
-  onToggleStealthAudioOnly: () => void;
   secondaryAlerts?: boolean;
   onToggleSecondaryAlerts?: (enabled: boolean) => void;
   alarmRinging: boolean;
@@ -27,12 +25,10 @@ interface AlertsSyncCardProps {
   onDismissTwoWay: () => void;
 }
 
-/** PC Mode · الصوت والتنبيهات group: capsule sound, desktop volume, stealth audio, second screen, and synced ring test. */
+/** PC Mode · الصوت والتنبيهات group: capsule sound, desktop volume, second screen, and synced ring test. */
 export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
   capsulePrefs,
   updateCapsule,
-  stealthAudioOnly,
-  onToggleStealthAudioOnly,
   secondaryAlerts,
   onToggleSecondaryAlerts,
   alarmRinging,
@@ -99,18 +95,6 @@ export const AlertsSyncCard: React.FC<AlertsSyncCardProps> = ({
           }}
         />
       </div>
-
-      <SettingsRow
-        id="stealth-audio-label"
-        label="صوت فقط بلا نافذة"
-        hint="مفيد أثناء الاجتماعات أو مشاركة الشاشة"
-      >
-        <GlassSwitch
-          checked={stealthAudioOnly}
-          onChange={onToggleStealthAudioOnly}
-          ariaLabelledBy="stealth-audio-label"
-        />
-      </SettingsRow>
 
       {typeof secondaryAlerts === 'boolean' && onToggleSecondaryAlerts && (
         <SettingsRow

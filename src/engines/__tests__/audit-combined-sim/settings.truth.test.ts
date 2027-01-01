@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import type { MedicationItem, TaskSoundCategory } from '../../../types/dayrhythm';
 import { lowStockMedications } from '../../../ai/insights/dayCheck';
 import { sanitizeLifeProfile } from '../../../app/sanitizers';
+import type { CapsulePrefs } from '../../../components/FloatingPiPCapsule';
+import { AlertsSyncCard } from '../../../components/overlay/AlertsSyncCard';
 import { PhoneChargingCard } from '../../../components/mobile/GpsAndHardwareSection';
 import { committedProfile } from '../../../components/lifeProfile/draftState';
 import { sanitizeRepeatSetting } from '../../../firebase/fieldSanitizers';
@@ -51,6 +53,17 @@ describe('phone charging card', () => {
     }));
     expect(html).toContain('حد تنبيه الشحن');
     expect(html).toContain('التنبيه الذكي للشحن');
+    expect(html.match(/role="switch"/g)).toHaveLength(1);
+  });
+});
+
+describe('PC alerts card', () => {
+  it('has the second-screen switch and no other', () => {
+    const html = renderToStaticMarkup(createElement(AlertsSyncCard, {
+      capsulePrefs: {} as CapsulePrefs, updateCapsule: () => {}, secondaryAlerts: true, onToggleSecondaryAlerts: () => {},
+      alarmRinging: false, onTriggerRing: () => {}, onDismissTwoWay: () => {},
+    }));
+    expect(html).toContain('التنبيه على الشاشة الثانية');
     expect(html.match(/role="switch"/g)).toHaveLength(1);
   });
 });

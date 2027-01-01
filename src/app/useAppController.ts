@@ -21,8 +21,8 @@ export function useAppController() {
 
   const {
     activeTab, hasOpenedAssistantRef, language, setLanguage, 
-    includeBiweeklyPcCleanup, surfaceTheme, quietMode, stealthAudioOnly,
-    setStealthAudioOnly, adhanOverrideSilent, syncTier, setSyncTier, periodicRituals, travelState, 
+    includeBiweeklyPcCleanup, surfaceTheme, quietMode,
+    adhanOverrideSilent, syncTier, setSyncTier, periodicRituals, travelState,
     needsAuth, authUser, isLoggingIn,
     deviceSettings, lifeProfile, fastingOverride, isLifeProfileModalOpen, 
     setIsLifeProfileModalOpen, isDetectingGps, locationResolutionState, googleLinkState, workspaceTokenExpired,
@@ -219,7 +219,7 @@ export function useAppController() {
     habits, resolvedHabits, handleAddHabit, handleUpdateHabit, handleToggleHabitToday,
     handleDeleteHabit, handleToggleHabitStatus, handleToggleHabitLockMerge, handleDismissTwoWay,
     handleTriggerRing, handleSimulateCharge90, handleSimulatePowerDisconnect, handleSimulateBedtimeLowBattery,
-    deviceSettings, handleUpdateDeviceSettings, stealthAudioOnly, setStealthAudioOnly,
+    deviceSettings, handleUpdateDeviceSettings,
     handleSimulateWindowsWake, hasOpenedAssistantRef, assistantContextSummary,
     handleResetChatMode, handleExecuteMedicationActions, handleExecuteCreativeActions,
     handleExecuteHabitActions, handleApplyAppSettings, handleApplySettingsPatch,

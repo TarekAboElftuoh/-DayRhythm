@@ -12,8 +12,6 @@ export interface OverlaySimulatorViewProps {
   blocks: ScheduleBlock[];
   batteryGuard: BatteryGuardState;
   quietMode: QuietModeType;
-  stealthAudioOnly: boolean;
-  onToggleStealthAudioOnly: () => void;
   alarmRinging: boolean;
   onTriggerRing: () => void;
   onDismissTwoWay: () => void;
