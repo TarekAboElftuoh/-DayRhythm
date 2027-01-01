@@ -21,6 +21,8 @@ export interface ScrubTrackProps {
   resolve?: Resolve;
   /** Fires on pointer release with the final value. */
   onRelease?: (v: number) => void;
+  /** Fires true on pointer down and false on pointer up/cancel. */
+  onScrubbing?: (scrubbing: boolean) => void;
   onChange: (next: number) => void;
   className?: string;
   'aria-label'?: string;
@@ -30,7 +32,7 @@ export interface ScrubTrackProps {
 
 /** Pointer-captured scrub track: 1:1 absolute tap/drag, pull-away = fine scrub, arrows = ±step, Home/End. */
 export const ScrubTrack: React.FC<ScrubTrackProps> = ({
-  value, min, max, step, span, rtl, toValue, fromValue, resolve, onRelease, onChange, className = '', children, ...aria
+  value, min, max, step, span, rtl, toValue, fromValue, resolve, onRelease, onScrubbing, onChange, className = '', children, ...aria
 }) => {
   const st = useRef<{ v: number; fine: { x: number; v: number; f: number } | null } | null>(null);
   const emit = (next: number, prev: number) => {
@@ -56,6 +58,7 @@ export const ScrubTrack: React.FC<ScrubTrackProps> = ({
       onPointerDown={(e) => {
         if (!canStartHorizontalGesture(e)) return;
         e.currentTarget.setPointerCapture(e.pointerId);
+        onScrubbing?.(true);
         const v = emit(abs(e.clientX, e.currentTarget.getBoundingClientRect()), value);
         st.current = { v, fine: null };
       }}
@@ -76,11 +79,17 @@ export const ScrubTrack: React.FC<ScrubTrackProps> = ({
       }}
       onPointerUp={(e) => {
         const fin = st.current?.v;
+        const wasActive = st.current !== null;
         st.current = null;
+        if (wasActive) onScrubbing?.(false);
         if (fin !== undefined) onRelease?.(fin);
         if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
       }}
-      onPointerCancel={() => { st.current = null; }}
+      onPointerCancel={() => {
+        const wasActive = st.current !== null;
+        st.current = null;
+        if (wasActive) onScrubbing?.(false);
+      }}
       onKeyDown={(e) => {
         const next = keyValue(e.key, value, min, max, step, rtl);
         if (next === null) return;

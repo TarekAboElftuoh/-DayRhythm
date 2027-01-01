@@ -116,7 +116,8 @@ export const CreateEventModal: React.FC<{ d: DashboardController }> = ({ d }) =>
               />
               <EventTimeStrip
                 startMin={startMin} durationMin={newEvDuration} language={language}
-                conflict={newEventConflict.hasConflict} busy={newEventBusySpans} locked={newEventLockedSpans} minDuration={0}
+                conflict={newEventConflict.hasConflict} busy={newEventBusySpans} locked={newEventLockedSpans}
+                anchors={d.taskAnchors} minDuration={0}
                 onStartChange={setEvMinutesOfDay} onDurationChange={setNewEvDuration} onScrubbing={setScrubbing}
               />
               <EventConflictBadge

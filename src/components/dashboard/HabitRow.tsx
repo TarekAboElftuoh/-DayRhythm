@@ -42,7 +42,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
       ref={sweepRef}
       layout="position"
       transition={HABIT_LAYOUT_SPRING}
-      className="relative flex min-h-14 shrink-0 items-center py-1 justify-between gap-2 overflow-hidden text-xs"
+      className="relative flex min-h-14 shrink-0 items-center py-1 justify-between gap-2 overflow-x-clip text-xs"
     >
       <div className="flex items-center gap-1 min-w-0 flex-1">
         <GlassButton
@@ -50,7 +50,7 @@ export const HabitRow: React.FC<HabitRowProps> = ({
           size="icon"
           onClick={handleToggle}
           aria-label={completedToday ? `إلغاء إنجاز ${habit.title}` : `إنجاز ${habit.title}`}
-          className="-ms-3 shrink-0"
+          className="shrink-0"
         >
           <CompletionCheckIcon
             completed={completedToday}

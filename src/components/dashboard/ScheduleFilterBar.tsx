@@ -40,9 +40,10 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
     { id: 'special', label: 'المميز', count: nonRoutineUpcomingEvents.length },
     { id: 'done', label: 'المنتهي', count: 0 },
   ] as const;
+  const showToolbarRow = (timelineFilter !== 'done' && timelineFilter !== 'special') || deletedBlocks.length > 0;
   return (
     <>
-      <div className="mt-2 space-y-2" role="group" aria-label="أدوات الجدول">
+      <div className="mt-2" role="group" aria-label="أدوات الجدول">
         <div role="tablist" aria-label="تصفية الجدول" style={{ gridTemplateColumns: available ? '1fr 1fr 1fr 1fr' : '1fr 1fr 0fr 1fr' }}
           className="grid motion-safe:transition-[grid-template-columns] duration-200 ease-out min-w-0 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] sun:border-hairline">
           {tabs.map((tab) => {
@@ -81,17 +82,27 @@ export const ScheduleFilterBar: React.FC<Props> = ({ d, setTarget }) => {
             );
           })}
         </div>
-        {/* «المنتهي» has no view tools: no empty row. */}
-        <div className={`h-11 max-[379px]:h-auto! items-center gap-2 ${timelineFilter === 'done' && deletedBlocks.length === 0 ? 'hidden' : 'flex'}`}>
-          <ScheduleToolbarSlot setTarget={setTarget} />
-          {deletedBlocks.length > 0 && (
-            <GlassButton variant="pill" size="icon" aria-label={`المحذوفات (${deletedBlocks.length})`} title="المحذوفات" aria-expanded={showTrash} onClick={() => setShowTrash((v) => !v)} className="relative size-11 shrink-0 overflow-visible rounded-xl!">
-              <Trash2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
-              <bdi dir="ltr" aria-hidden="true" className="absolute -top-1 -start-1 min-w-[16px] h-4 max-sm:min-h-[24px] max-sm:content-center px-1 rounded-full bg-well sun:bg-[var(--bg-surface)] border border-hairline dr-phone-meta text-[11px] leading-4 text-center font-mono-tabular text-ink">
-                {deletedBlocks.length}
-              </bdi>
-            </GlassButton>
-          )}
+        {/* «المنتهي» و«المميز» have no view tools: collapse smoothly without abrupt vertical jumps. */}
+        <div
+          aria-hidden={!showToolbarRow}
+          inert={!showToolbarRow}
+          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:duration-0 ${
+            showToolbarRow ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="min-h-0 overflow-clip">
+            <div className="flex h-11 max-[379px]:h-auto! items-center gap-2 mt-2">
+              <ScheduleToolbarSlot setTarget={setTarget} />
+              {deletedBlocks.length > 0 && (
+                <GlassButton variant="pill" size="icon" aria-label={`المحذوفات (${deletedBlocks.length})`} title="المحذوفات" aria-expanded={showTrash} onClick={() => setShowTrash((v) => !v)} className="relative size-11 shrink-0 overflow-visible rounded-xl!">
+                  <Trash2 strokeWidth={1.75} className="w-4 h-4" aria-hidden="true" />
+                  <bdi dir="ltr" aria-hidden="true" className="absolute -top-1 -start-1 min-w-[16px] h-4 max-sm:min-h-[24px] max-sm:content-center px-1 rounded-full bg-well sun:bg-[var(--bg-surface)] border border-hairline dr-phone-meta text-[11px] leading-4 text-center font-mono-tabular text-ink">
+                    {deletedBlocks.length}
+                  </bdi>
+                </GlassButton>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 

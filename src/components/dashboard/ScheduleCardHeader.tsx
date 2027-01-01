@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import { Columns2, ListTodo, Plus } from 'lucide-react';
+import { formatMinutes24h } from '../../engines/prayerEngine';
+import { defaultEventStartMin } from '../eventSheet/defaultEventStartMin';
 import { GlassButton } from '../ui/GlassButton';
 import { SegmentPill, SteadyLabel } from '../ui/SegmentedTabs';
 import { haptic } from '../../services/hapticBridge';
@@ -20,7 +22,8 @@ interface Props {
 export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, panel, onToggleSplit, onAddTask }) => {
   const {
     calendarConnected, scheduleCardMode, setScheduleCardMode, timelineFilter, setNewEventModalOpen,
-    setNewEvMinute, setNewEvConfirmStep, setNewEvDate, todayCairoIso, tomorrowCairoIso,
+    setNewEvHour12, setNewEvMinute, setNewEvPeriod, applyTime24To12hPicker,
+    setNewEvConfirmStep, setNewEvDate, todayCairoIso, tomorrowCairoIso, nowMinutes, dayTimelineModel,
   } = d;
   const { splitOpen, addEvent, showTaskShortcut } = scheduleHeaderModel(canSplit, panel, scheduleCardMode, calendarConnected);
   const label = addEvent ? 'إضافة حدث' : 'إضافة مهمة';
@@ -28,7 +31,8 @@ export const ScheduleCardHeader: React.FC<Props> = ({ d, canSplit, panel, onTogg
 
   const openEvent = () => {
     setNewEvConfirmStep(false);
-    setNewEvMinute('');
+    const smartStart = defaultEventStartMin(nowMinutes, dayTimelineModel.wakeMin, dayTimelineModel.bedtimeMin);
+    applyTime24To12hPicker(formatMinutes24h(smartStart), setNewEvHour12, setNewEvMinute, setNewEvPeriod);
     setNewEvDate(timelineFilter === 'tomorrow' ? tomorrowCairoIso : todayCairoIso);
     setNewEventModalOpen(true);
   };

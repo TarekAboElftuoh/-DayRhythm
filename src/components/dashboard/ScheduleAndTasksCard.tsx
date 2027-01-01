@@ -10,6 +10,7 @@ import { DayTaskStoreProvider } from '../tasks/DayTaskStoreContext';
 import { TaskCreateHostProvider, TaskEditorHostProvider, type OpenTaskCreator } from '../tasks/TaskEditorHostContext';
 import type { TaskSheetSeed } from '../tasks/taskSheetDraft';
 import { UndoPill } from '../ui/UndoPill';
+import { TabFadePanel } from '../ui/TabFadePanel';
 import { useHeightEase } from '../ui/useHeightEase';
 import { runWhenIdle, useDeferredSheet } from '../ui/useDeferredSheet';
 import { useQuickDates } from '../tasks/sheet/useQuickDates';
@@ -82,9 +83,11 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
       <LayoutGroup>
         <ScheduleFilterBar d={d} setTarget={setToolbar} />
       </LayoutGroup>
-      {timelineFilter === 'tomorrow' ? <Suspense fallback={dayFallback}><TomorrowTimeline d={d} /></Suspense>
-        : timelineFilter === 'special' ? <Suspense fallback={dayFallback}><TomorrowSpecialTimeline d={d} /></Suspense>
-        : <TodayScheduleList d={d} />}
+      <TabFadePanel activeKey={timelineFilter}>
+        {timelineFilter === 'tomorrow' ? <Suspense fallback={dayFallback}><TomorrowTimeline d={d} /></Suspense>
+          : timelineFilter === 'special' ? <Suspense fallback={dayFallback}><TomorrowSpecialTimeline d={d} /></Suspense>
+          : <TodayScheduleList d={d} />}
+      </TabFadePanel>
     </ScheduleToolbarTarget.Provider>
   );
 
@@ -101,9 +104,13 @@ export const ScheduleAndTasksCard: React.FC<Props> = ({ d, split }) => {
               <GridDragBridgeProvider>
                 <div dir={isSplit ? 'rtl' : undefined} className={isSplit ? 'flex items-start gap-4' : undefined}>
                   <div ref={paneRef} className={isSplit ? 'min-w-0 flex-1' : undefined}>
-                    {isSplit || scheduleCardMode === 'schedule'
-                      ? schedule
-                      : <Suspense fallback={dayFallback}><TasksTabPanel d={d} onDeleteTask={deleteWithUndo} /></Suspense>}
+                    {isSplit ? schedule : (
+                      <TabFadePanel activeKey={scheduleCardMode}>
+                        {scheduleCardMode === 'schedule'
+                          ? schedule
+                          : <Suspense fallback={dayFallback}><TasksTabPanel d={d} onDeleteTask={deleteWithUndo} /></Suspense>}
+                      </TabFadePanel>
+                    )}
                   </div>
                   {isSplit && (
                     <aside

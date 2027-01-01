@@ -1,5 +1,6 @@
 import { createContext, useContext, type PropsWithChildren, type RefCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsPresent } from 'framer-motion';
 import { GlassButtonGroup } from '../ui/GlassButtonGroup';
 
 export const ScheduleToolbarTarget = createContext<HTMLDivElement | null>(null);
@@ -16,8 +17,10 @@ export function ScheduleToolbarSlot({ setTarget }: { setTarget: RefCallback<HTML
 
 export function ScheduleViewTools({ children }: PropsWithChildren) {
   const target = useContext(ScheduleToolbarTarget);
+  const present = useIsPresent();
   // Inside the portal: React key events bubble here, never to the slot's parents.
-  return target ? createPortal(
+  // Drop immediately on exit so leaving tabs never duplicate tools beside the incoming tab.
+  return target && present ? createPortal(
     <GlassButtonGroup label="أدوات العرض" className="w-max min-w-full gap-2 max-[379px]:w-full max-[379px]:flex-wrap [&>*]:shrink-0">
       {children}
     </GlassButtonGroup>,
