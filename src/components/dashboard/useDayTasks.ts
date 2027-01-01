@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../../firebase/core';
 import type { DayTask, TaskRolloverMode } from '../../types/rhythm/dayTask';
@@ -16,12 +16,14 @@ import {
 } from './dayTaskStore';
 import { publishDayTask, registerDayTaskSink } from './dayTaskBus';
 import { loadRolloverMode, saveRolloverMode } from './rolloverMode';
-import { spawnNextInstance, withdrawNextInstance } from './dayTaskRecurrence';
+import { completeRepeating, type DayClock } from './taskCompletionDay';
+import { withdrawNextInstance } from './dayTaskRecurrence';
 
 export type { DayTask, Subtask, TaskPriority } from '../../types/rhythm/dayTask';
 export { DEFAULT_LISTS, applyRemoveList, applyRenameList, applyTaskPatchesBatch, clean, countOpenTasks, insertTask, newId, normalize, sortTasks } from './dayTaskModel';
 
-export function useDayTasks(todayIso: string) {
+/** `clockNow` reads the app clock when a task is ticked; without it every tick counts for `todayIso`. */
+export function useDayTasks(todayIso: string, clockNow?: RefObject<() => Pick<DayClock, 'nowMin' | 'wakeMin'>>) {
   // `all` keeps tombstones (state + localStorage); the public `tasks` never does.
   const [all, rawSetAll] = useState<DayTask[]>(loadTasks);
   const [customLists, rawSetCustomLists] = useState<string[]>(loadLists);
@@ -108,11 +110,13 @@ export function useDayTasks(todayIso: string) {
   const upsert = useCallback((t: DayTask) => {
     const now = Date.now();
     const prev = allRef.current.find((x) => x.id === t.id);
-    const stamped = stampTask(prev, t, now);
+    let stamped = stampTask(prev, t, now);
     let nextAll = insertTask(allRef.current, stamped);
     let spawned: DayTask | null = null;
     if (stamped.completed && (!prev || !prev.completed)) {
-      spawned = spawnNextInstance(stamped, nextAll, todayIso, now);
+      const clock = { todayIso, ...(clockNow?.current() ?? { nowMin: 0, wakeMin: 0 }) };
+      ({ done: stamped, next: spawned } = completeRepeating(stamped, nextAll, clock, now));
+      nextAll = insertTask(nextAll, stamped);
       if (spawned) nextAll = insertTask(nextAll, spawned);
     }
     const withdrawn = prev?.completed && !stamped.completed ? withdrawNextInstance(prev, nextAll, now) : null;
@@ -121,7 +125,7 @@ export function useDayTasks(todayIso: string) {
     persist(stamped);
     if (spawned) persist(spawned);
     if (withdrawn) persist(withdrawn);
-  }, [commit, persist, todayIso]);
+  }, [clockNow, commit, persist, todayIso]);
 
   const patch = useCallback((id: string, changes: Partial<DayTask>) => {
     const cur = allRef.current.find((x) => x.id === id && !x.deleted);

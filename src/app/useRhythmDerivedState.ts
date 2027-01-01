@@ -9,7 +9,7 @@ import type { UserSettingsPayload } from '../services/cloudState/types';
 import { computeDailyRhythmPlan } from '../engines/lifeRhythmEngine';
 import { prayersForDay } from '../engines/rhythm/dayContext';
 import {
-  DEFAULT_TZ, getDateIsoInTimeZone, getSpecialFastDay,
+  DEFAULT_TZ, getDateIsoInTimeZone, getNowMinutesInTimeZone, getSpecialFastDay,
   getTimeZoneUtcOffsetHours, getTodayCalendarMeta, getWeekdayInTimeZone,
 } from '../engines/prayerEngine';
 import { usePlaceWeather } from './usePlaceWeather';
@@ -92,7 +92,8 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   const weatherInfo = usePlaceWeather(activeLocation, todayCairoIso, p.needsAuth);
 
   // Single app-wide DayTasks instance: one Firestore listener + one rollover writer.
-  const dayTasks = useDayTasks(todayCairoIso);
+  const taskClockRef = useRef(() => ({ nowMin: 0, wakeMin: 0 }));
+  const dayTasks = useDayTasks(todayCairoIso, taskClockRef);
 
   const prayers = useMemo(
     () => prayersForDay(activeLocation, todayCairoIso, activeTimeZone, p.lifeProfile.adhanLeadMinutes),
@@ -172,6 +173,8 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
       specialFastToday, specialFastTomorrow, specialFastDecisions, sleepContext, sunGate?.morningMin, sunGate?.noon,
     ]
   );
+
+  taskClockRef.current = () => ({ nowMin: getNowMinutesInTimeZone(activeTimeZone, new Date(trueNowMs())), wakeMin: dailyRhythmPlan.dayStartMin });
 
   const { timedDayTasks, ringableDayTasks, untimedDayTasksToday } = useDayTaskViews({
     tasks: dayTasks.tasks, rolloverMode: dayTasks.rolloverMode, todayIso: todayCairoIso,

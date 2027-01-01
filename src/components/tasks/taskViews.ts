@@ -1,5 +1,6 @@
 import type { DayTask, TaskPriority } from '../../types/rhythm/dayTask';
 import { isExpiredCompleted } from '../dashboard/dayTaskPurge';
+import { completedOnIso } from '../dashboard/taskCompletionDay';
 import { addDaysIso } from '../dashboard/dayTaskRecurrence';
 import { getActiveTimeZone, getDateIsoInTimeZone } from '../../engines/prayerEngine';
 import { ARCHIVE_LIST } from '../rituals/ritualWindow';
@@ -23,8 +24,7 @@ const AR_MONTHS = [
 ] as const;
 
 function isCompletedToday(t: DayTask, todayIso: string): boolean {
-  if (!t.completed) return false;
-  return t.completedAt !== undefined ? getDateIsoInTimeZone(getActiveTimeZone(), new Date(t.completedAt)) === todayIso : t.scheduledDate === todayIso;
+  return t.completed && completedOnIso(t, getActiveTimeZone()) === todayIso;
 }
 
 /** Returns `createdAt` if positive, else decodes `t_<base36>` timestamp if after 2020-01-01, else null. */

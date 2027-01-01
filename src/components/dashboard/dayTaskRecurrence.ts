@@ -107,7 +107,7 @@ export function sanitizeSeriesPhase(raw: unknown): SeriesPhase | undefined {
 }
 
 /** The planned day, unless the user has since moved the task elsewhere. */
-const phaseDay = (t: DayTask): string | undefined =>
+export const phaseDay = (t: DayTask): string | undefined =>
   t.seriesPhase && t.seriesPhase.movedTo === t.scheduledDate ? t.seriesPhase.date : undefined;
 
 /** Rollover is about to overwrite the date a no-deadline series counts from; keep it. */
