@@ -52,11 +52,20 @@ export function findCityByName(name: string): CityMatch | null {
   return prefix?.city ?? null;
 }
 
+/** Towns beside a border, where the nearest big city is across it. */
+const BORDER_POINTS: ReadonlyArray<readonly [number, number, string]> = [
+  [33.8938, 35.5018, 'Asia/Beirut'], [31.7683, 35.2137, 'Asia/Jerusalem'], [31.5017, 34.4668, 'Asia/Gaza'],
+  [50.9513, 1.8587, 'Europe/Paris'], [50.6292, 3.0573, 'Europe/Paris'], [51.1279, 1.3134, 'Europe/London'],
+  [29.5577, 34.9519, 'Asia/Jerusalem'], [29.5321, 35.0063, 'Asia/Amman'],
+  [29.492, 34.897, 'Africa/Cairo'], [31.2833, 34.2333, 'Africa/Cairo'], [28.9716, 34.6536, 'Africa/Cairo'], [31.5525, 25.1628, 'Africa/Cairo'],
+];
+
 /** Time zone of the closest known city, or null when nothing is near enough to trust. */
 export function nearestCityTimeZone(lat: number, lng: number, maxKm = 300): string | null {
   const point = (p: { lat: number; lng: number }) => ({ id: '', nameAr: '', nameEn: '', tzOffsetHours: 0, lat: p.lat, lng: p.lng });
   let best: { timeZone: string; km: number } | null = null;
-  for (const city of allCities()) {
+  const candidates = [...allCities(), ...BORDER_POINTS.map(([cLat, cLng, timeZone]) => ({ lat: cLat, lng: cLng, timeZone }))];
+  for (const city of candidates) {
     const km = haversineDistanceKm(point({ lat, lng }), point(city));
     if (!best || km < best.km) best = { timeZone: city.timeZone, km };
   }
