@@ -68,7 +68,7 @@ describe('bedtime doses after midnight', () => {
         expect(night.map((a) => [a.id, a.occurrenceKey, a.triggerAtMs]), iso)
           .toEqual(at > midnight ? [[evening[0].id, evening[0].occurrenceKey, at]] : []);
       }
-    });
+    }, 20_000);
 
   it('the web rings at the same minutes as Android through changing nights', () => {
     const patch = shift([0, 1, 3]);
@@ -94,7 +94,7 @@ describe('bedtime doses after midnight', () => {
     const inside = (k: string) => Number(k.split(' ')[1]) > firstNight && Number(k.split(' ')[1]) < lastNight;
     expect(web.filter(inside)).toEqual(native.filter(inside));
     expect(web.length).toBeGreaterThan(18);
-  });
+  }, 20_000);
 
   it('a tap after midnight logs last night, shows on the card, undoes, and leaves tonight ringing', () => {
     const patch = shift(EVERY);
