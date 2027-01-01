@@ -118,6 +118,19 @@ describe('shifting what follows', () => {
     expect(ripple([placed('open', 560, 30), placed('a', 600, 32), placed('b', 632, 20)])).toEqual([['a', 615], ['b', 650]]);
   });
 
+  it('a Google meeting stays where it is, and the rest goes around it', () => {
+    const meeting = eventOn(ISO, TZ, 'meet', 810, 30);
+    const model = build({
+      blocks: calendarEventsToBlocks([meeting], ISO, TZ), calendarEvents: [meeting],
+      dayTasks: [{ id: 'a', title: 'a', startMin: 795, durationMin: 10, completed: false }, { id: 'b', title: 'b', startMin: 845, durationMin: 15, completed: false }],
+    });
+    const shifted = planCascadeReplan({ placedBlocks: model.placedBlocks, lockedBlocks: model.lockedBlocks, nowMin: 780, shiftMin: 15 });
+    expect(shifted.moves.map((m) => [m.item.id, m.nextStartMin])).toEqual([['placed_daytask_a', 840], ['placed_daytask_b', 850]]);
+    const deferred = rippleShiftFollowingBlocks({ anchorItem: placed('open', 780, 5), placedBlocks: model.placedBlocks, lockedBlocks: model.lockedBlocks, shiftMin: 15 });
+    // "Defer" moves each card by the full amount; the day shift uses up gaps first.
+    expect(deferred.map((c) => [c.item.id, c.nextStartMin])).toEqual([['placed_daytask_a', 840], ['placed_daytask_b', 860]]);
+  });
+
   it('a reminder takes no time from the cascade', () => {
     const reminder = placed('r', 610, 0, { kind: 'habit', habit: { ...linked, magnet: undefined, reminderOnly: true } });
     const plan = planCascadeReplan({ placedBlocks: [reminder, placed('t', 610, 30)], lockedBlocks: [], nowMin: 600, shiftMin: 5 });

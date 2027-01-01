@@ -79,6 +79,7 @@ describe('shift the rest of the day', { timeout: 20_000 }, () => {
         const nextStart = new Map(plan.moves.map((m) => [m.item.id, m.nextStartMin]));
         const gone = new Set(plan.overflow.map((o) => o.item.id));
         const end = placedBlocks.filter((p) => !gone.has(p.id) && !p.habit?.reminderOnly).map((p) => spanOf({ ...p, startMin: nextStart.get(p.id) ?? p.startMin }));
+        expect([...plan.moves, ...plan.overflow].filter((m) => m.item.googleEventId).map((m) => m.item.id), at).toEqual([]);
         for (const m of plan.moves) {
           const span = spanOf({ ...m.item, startMin: m.nextStartMin });
           expect(m.nextStartMin % 5, at).toBe(0);

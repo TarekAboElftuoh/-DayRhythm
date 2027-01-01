@@ -1,5 +1,6 @@
 import type { DayTimelineLockedBlock, DayTimelinePlacedItem } from '../../engines/lifeRhythmEngine';
 import { isBlockingAnchor } from '../../engines/rhythm/timelineTypes';
+import { isFixedEvent } from '../../engines/rhythm/cascadeReplan';
 import { isLiveMagnetHabit } from './dragDisplacement';
 import { MINUTES_PER_DAY, normalizeLockedIntervals, type LockedInterval } from './timelineCollision';
 import { isReminderItem } from '../../engines/rhythm/reminderPins';
@@ -58,7 +59,7 @@ export function rippleShiftFollowingBlocks(params: {
 
   const solid = placedBlocks.filter((p) => !isBackgroundTimelineItem(p) && !isReminderItem(p));
   const following = solid
-    .filter((p) => p.id !== anchorItem.id && !p.completed && !isLiveMagnetHabit(p) && p.startMin >= anchorItem.startMin)
+    .filter((p) => p.id !== anchorItem.id && !p.completed && !isLiveMagnetHabit(p) && !isFixedEvent(p) && p.startMin >= anchorItem.startMin)
     .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
 
   // Each pass can only add to `stuck`, so this ends after at most one pass per card.

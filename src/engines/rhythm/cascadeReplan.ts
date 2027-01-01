@@ -70,15 +70,16 @@ const snapUp = (min: number, step: number): number => Math.ceil(min / step) * st
 const isLiveMagnetHabit = (item: DayTimelinePlacedItem): boolean =>
   Boolean(item.kind === 'habit' && item.habit?.magnet && !item.isTodayOverride);
 
-/** True for upcoming items that may shift during a guilt-free cascade (never prayers, sleep, fixed events or magnets). */
-export function isFlexibleCascadeItem(item: DayTimelinePlacedItem): boolean {
-  if (item.completed || isBackgroundPlacedItem(item) || isReminderItem(item) || isLiveMagnetHabit(item)) return false;
-  if (item.kind === 'event') {
-    const b = item.scheduleBlock;
-    if (b?.isHardBlock || b?.isAnchor || b?.travelGroup === 'A_FIXED' || b?.isMidnightTail) return false;
-  }
-  return true;
+/** Google meetings involve other people: a shift goes around them (owner's choice). Only a direct drag or edit moves one. */
+export function isFixedEvent(item: DayTimelinePlacedItem): boolean {
+  if (item.kind !== 'event') return false;
+  const b = item.scheduleBlock;
+  return Boolean(item.googleEventId || b?.googleEventId || b?.isHardBlock || b?.isAnchor || b?.travelGroup === 'A_FIXED' || b?.isMidnightTail);
 }
+
+/** True for upcoming items that may shift during a guilt-free cascade (never prayers, sleep, fixed events or magnets). */
+export const isFlexibleCascadeItem = (item: DayTimelinePlacedItem): boolean =>
+  !(item.completed || isBackgroundPlacedItem(item) || isReminderItem(item) || isLiveMagnetHabit(item) || isFixedEvent(item));
 
 const footDuration = (item: DayTimelinePlacedItem, stepMin: number): number =>
   item.dayTaskId && item.durationMin === 0 ? stepMin : Math.max(stepMin, snapUp(item.durationMin, stepMin));
