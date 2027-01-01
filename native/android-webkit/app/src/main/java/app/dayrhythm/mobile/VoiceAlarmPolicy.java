@@ -2,6 +2,7 @@ package app.dayrhythm.mobile;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /** Shared pre-mic and command checks. Callers must also verify the live alert. */
@@ -28,6 +29,13 @@ public final class VoiceAlarmPolicy {
             + "|بروفين|كا?تافلام|فولتارين|اوميبرازول|كومتركس|كونجستال|ليبيتور|بلافيكس)(?!\\p{L})"
             + "|(?<![a-z])(?:panadol|paracetamol|augmentin|concor|glucophage|aspirin|brufen|ibuprofen|cataflam"
             + "|voltaren|omeprazole|comtrex|congestal|lipitor|plavix)(?![a-z])");
+
+    /** Words of a medicine's instructions, written the way bare() leaves them. */
+    private static final Set<String> EVERYDAY = Set.of(
+            "بعد", "قبل", "مع", "كل", "يوم", "يوميا", "صباح", "صباحا", "مساء", "الصبح", "الصباح", "المساء", "الليل",
+            "ليلا", "النوم", "الاكل", "الفطار", "الفطور", "الغدا", "الغداء", "العشا", "العشاء", "عند", "اللزوم",
+            "after", "before", "with", "and", "the", "for", "daily", "day", "morning", "evening", "night", "bed",
+            "meal", "meals", "food", "breakfast", "lunch", "dinner");
 
     private VoiceAlarmPolicy() {}
 
@@ -57,7 +65,9 @@ public final class VoiceAlarmPolicy {
             String compact = drug.replaceAll("[^\\p{L}\\p{N}]", "");
             if (!compact.isEmpty() && compactText.contains(compact)) return true;
             for (String word : drug.split("[^\\p{L}]+")) {
-                if (word.length() >= 3 && text.contains(word)) return true;
+                // A whole word, so «نقط» is not found in «العينات», and never a word about when or how to take it.
+                if (word.length() >= 3 && !EVERYDAY.contains(word) && Pattern.compile(
+                        "(?<!\\p{L})[وفبكل]{0,3}(?:ال)?" + word + "(?!\\p{L})").matcher(text).find()) return true;
             }
         }
         return false;

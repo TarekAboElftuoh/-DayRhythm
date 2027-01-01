@@ -15,6 +15,15 @@ public class PersonalMedicineTest {
         assertTrue(VoiceAlarmPolicy.matchesPersonalMedicine("D-3", "", names));
     }
 
+    @Test public void aCommonWordInAMedicineNameDoesNotSilenceOrdinaryAlerts() {
+        List<String> worded = List.of("كونكور بعد الفطار", "Zyrtec before bed", "نقط للعين");
+        assertFalse(VoiceAlarmPolicy.matchesPersonalMedicine("مشي بعد العصر", "", worded));
+        assertFalse(VoiceAlarmPolicy.matchesPersonalMedicine("Call before lunch", "", worded));
+        assertFalse(VoiceAlarmPolicy.matchesPersonalMedicine("مراجعة العينات", "", worded));
+        assertTrue(VoiceAlarmPolicy.matchesPersonalMedicine("هات الكونكور", "", worded));
+        assertTrue(VoiceAlarmPolicy.matchesPersonalMedicine("Buy zyrtec", "", worded));
+    }
+
     @Test public void distinguishesMissingListFromNoMedications() {
         assertTrue(VoiceAlarmPolicy.matchesPersonalMedicine("Review", "", null));
         assertFalse(VoiceAlarmPolicy.matchesPersonalMedicine("Review", "", names));
