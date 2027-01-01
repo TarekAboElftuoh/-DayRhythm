@@ -154,6 +154,14 @@ final class SilencePolicy {
         return silences(context, kind, alarmId, fusionJson, IGNORE_SLIDER);
     }
 
+    /**
+     * The "muted" mark a relayed alert carries. Prayer, sleep, meeting and the alarm's own mute count on every
+     * device. The Alert Slider belongs to this phone, so it never silences the PC.
+     */
+    static boolean relaysMuted(Context context, String kind, String alarmId, String fusionJson) {
+        return QuickActionProcessor.fusionMuted(fusionJson) || silences(context, kind, alarmId, fusionJson, IGNORE_SLIDER);
+    }
+
     private static boolean silences(Context context, String kind, String alarmId, String fusionJson, String slider) {
         long now = System.currentTimeMillis();
         String id = alarmId != null ? alarmId : "";

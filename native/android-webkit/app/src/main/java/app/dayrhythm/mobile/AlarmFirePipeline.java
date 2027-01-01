@@ -199,7 +199,7 @@ final class AlarmFirePipeline {
                         alarmId, kind, title, body, medId, doseTime, snoozeMin, false, fusionJson, true), AlarmFirePipeline::logFailure);
                 String occ = identity.occurrenceKey.isEmpty() ? alarmId : identity.occurrenceKey;
                 CloudSignalClient.sendAlarmTrigger(context, title, body, kind, snoozeMin, "", "", occ,
-                        QuickActionProcessor.soundFamilyFrom(fusionJson), true);
+                        QuickActionProcessor.soundFamilyFrom(fusionJson), SilencePolicy.relaysMuted(context, kind, alarmId, fusionJson));
                 DayRhythmSyncService.advanceScheduleIfExpired(context);
             } catch (Exception ignored) {}
             return;
