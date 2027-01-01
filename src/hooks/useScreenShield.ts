@@ -12,6 +12,8 @@ import {
   type ScreenShieldSyncPayload,
 } from '../engines/screenShieldEngine';
 import { trueNowMs } from '../engines/trueClock';
+import { DISMISSED_KEYS_EVENT } from '../app/alarmOccurrenceGuard';
+import { latestWakeAckMs } from './screenShieldWakeAck';
 
 export interface UseScreenShieldResult {
   prefs: ScreenShieldPrefs;
@@ -40,7 +42,10 @@ export function useScreenShield(params: {
     };
     window.addEventListener(SCREEN_SHIELD_CHANGE_EVENT, syncFromStore);
     window.addEventListener('storage', onStorage);
+    const onAlarmAnswered = () => setMinutePulse((n) => n + 1);
+    window.addEventListener(DISMISSED_KEYS_EVENT, onAlarmAnswered);
     return () => {
+      window.removeEventListener(DISMISSED_KEYS_EVENT, onAlarmAnswered);
       window.removeEventListener(SCREEN_SHIELD_CHANGE_EVENT, syncFromStore);
       window.removeEventListener('storage', onStorage);
     };
@@ -74,8 +79,10 @@ export function useScreenShield(params: {
         timeZone: params.timeZone,
         nowMs,
         nights: params.nights,
+        awakeAtMs: latestWakeAckMs(params.timeZone, nowMs),
       }),
-    [prefs, params.bedtimeMin, params.wakeMin, params.timeZone, params.nights, nowMs]
+    // minutePulse: an alarm answered inside the same minute leaves nowMs unchanged.
+    [prefs, params.bedtimeMin, params.wakeMin, params.timeZone, params.nights, nowMs, minutePulse]
   );
 
   const state = useMemo(() => getActiveScreenShieldState(payload, nowMs), [payload, nowMs]);

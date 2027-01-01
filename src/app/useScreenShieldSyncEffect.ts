@@ -3,6 +3,11 @@ import { getAndroidBridge, getWindowsWebView } from '../services/nativeBridgeTyp
 import type { ScreenShieldSyncPayload } from '../engines/screenShieldEngine';
 import { useScreenShield } from '../hooks/useScreenShield';
 
+let pushed: ScreenShieldSyncPayload | null = null;
+
+/** The schedule native holds. A status request re-sends this one, so it can never overwrite the real nights. */
+export const lastScreenShieldPayload = (): ScreenShieldSyncPayload | null => pushed;
+
 export function pushScreenShieldToNative(
   payload: ScreenShieldSyncPayload,
   lastPushedJsonRef?: { current: string }
@@ -14,6 +19,7 @@ export function pushScreenShieldToNative(
   const payloadJson = JSON.stringify(payload);
   if (lastPushedJsonRef && lastPushedJsonRef.current === payloadJson) return false;
   if (lastPushedJsonRef) lastPushedJsonRef.current = payloadJson;
+  pushed = payload;
 
   try {
     androidBridge?.syncScreenShield?.(payloadJson);

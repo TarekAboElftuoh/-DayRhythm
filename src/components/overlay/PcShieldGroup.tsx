@@ -21,7 +21,7 @@ export const PcShieldGroup: React.FC<PcShieldGroupProps> = ({
   isNativeWindowsExe,
 }) => {
   const nowTickMin = useCurrentMinuteTick();
-  const { prefs, payload, updatePrefs } = useScreenShield({
+  const { prefs, updatePrefs } = useScreenShield({
     bedtimeMin,
     wakeMin,
     timeZone,
@@ -47,7 +47,7 @@ export const PcShieldGroup: React.FC<PcShieldGroupProps> = ({
 
       {isNativeWindowsExe && (
         <div className="py-3 text-xs">
-          <ShieldCapabilityStatus payload={payload} canRequest />
+          <ShieldCapabilityStatus canRequest />
         </div>
       )}
     </SettingsGroup>

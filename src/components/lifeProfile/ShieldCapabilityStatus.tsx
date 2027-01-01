@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { ScreenShieldSyncPayload } from '../../engines/screenShieldEngine';
+import { lastScreenShieldPayload } from '../../app/useScreenShieldSyncEffect';
 import { getAndroidBridge, getWindowsWebView, type WindowsScreenShieldStatus } from '../../services/nativeBridgeTypes';
 import { methodLabel, parseWindowsShieldStatus, readAndroidShieldReport, stageLabel } from './shieldCapability';
 
@@ -13,10 +13,9 @@ const HDR_LABEL = <>تجاوز <bdi dir="ltr">HDR</bdi></>;
 const yesNo = (v: boolean) => (v ? 'متاح' : 'غير متاح');
 
 export const ShieldCapabilityStatus: React.FC<{
-  payload: ScreenShieldSyncPayload;
-  /** True while the Settings draft equals the saved profile, so re-posting its schedule is safe. */
+  /** True while the Settings draft equals the saved profile, so asking for a fresh report is safe. */
   canRequest: boolean;
-}> = ({ payload, canRequest }) => {
+}> = ({ canRequest }) => {
   const [android] = useState(() => readAndroidShieldReport(getAndroidBridge()));
   const [windows, setWindows] = useState<WindowsScreenShieldStatus | null>(null);
   const hasWindows = Boolean(getWindowsWebView()?.postMessage);
@@ -29,7 +28,8 @@ export const ShieldCapabilityStatus: React.FC<{
     };
     host?.addEventListener?.('message', onMessage);
     // The host reports on page load and on change only; a re-sync makes it report again.
-    if (canRequest) host?.postMessage?.(JSON.stringify({ type: 'screenShieldSync', payload }));
+    const schedule = lastScreenShieldPayload();
+    if (canRequest && schedule) host?.postMessage?.(JSON.stringify({ type: 'screenShieldSync', payload: schedule }));
     return () => host?.removeEventListener?.('message', onMessage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

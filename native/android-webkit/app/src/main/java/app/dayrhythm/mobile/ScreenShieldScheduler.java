@@ -15,6 +15,7 @@ import org.json.JSONObject;
 final class ScreenShieldScheduler {
     private static final String KEY_PAYLOAD = "payload_json";
     private static final String KEY_NATIVE_SNOOZE = "native_snooze_until";
+    private static final String KEY_AWAKE_AT = "awake_at";
     // Overlaps AlarmIds' numeric span; the distinct intent action is what keeps the PendingIntents apart.
     private static final int FIRST_CODE = 9400;
     private static final int SNOOZE_CODE = 9409;
@@ -45,6 +46,23 @@ final class ScreenShieldScheduler {
                 : 0L;
         prefs(context).edit().putLong(KEY_NATIVE_SNOOZE, until).apply();
         evaluate(context);
+    }
+
+    /** A ringing wake or Suhoor alarm ends tonight's shield, even on a cached night the app never re-sent. */
+    static synchronized void onAlarmRang(Context context, String alarmId) {
+        if (!isWakeAlarm(alarmId)) return;
+        prefs(context).edit().putLong(KEY_AWAKE_AT, System.currentTimeMillis()).apply();
+        evaluate(context);
+    }
+
+    static boolean isWakeAlarm(String alarmId) {
+        return alarmId != null && (alarmId.startsWith("suhoor_")
+                || alarmId.startsWith("wake_") && !alarmId.startsWith("wake_core_"));
+    }
+
+    /** An answered alarm silences its own night only: the next window starts after it. */
+    static boolean inWindow(long now, long windowStart, long windowEnd, long awakeAt) {
+        return now >= windowStart && now < windowEnd && awakeAt < windowStart;
     }
 
     static synchronized void rearmFromCache(Context context) {
@@ -78,8 +96,8 @@ final class ScreenShieldScheduler {
             else windowStart = Math.min(windowStart, start);
             if (start <= now && (current == null || start >= current.optLong("startEpochMs"))) current = item;
         }
-        boolean active = enabled && current != null && now >= windowStart && now < windowEnd
-                && snoozeUntil <= now;
+        boolean active = enabled && current != null && snoozeUntil <= now
+                && inWindow(now, windowStart, windowEnd, prefs(context).getLong(KEY_AWAKE_AT, 0L));
         if (active) {
             ScreenShieldController.applyStage(context, current.optInt("stage"), current.optInt("kelvin", 6500),
                     current.optInt("brightnessPct", 100), current.optBoolean("grayscale"),

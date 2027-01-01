@@ -94,6 +94,8 @@ export function buildScreenShieldStages(params: {
   nowMs?: number;
   /** Each night by its own [bed, wake] on today's axis; without them one pair stands for all. */
   nights?: ReadonlyArray<readonly [number, number]>;
+  /** Last answered wake or Suhoor alarm: a night it falls in is over, wherever the plan now puts the wake. */
+  awakeAtMs?: number;
 }): ScreenShieldStagePayload[] {
   const nowMs = params.nowMs ?? trueNowMs();
   const durationMin = (params.wakeMin - params.bedtimeMin + 1440) % 1440;
@@ -108,6 +110,8 @@ export function buildScreenShieldStages(params: {
   for (const [bedStartMin, wakeStartMin] of nights) {
     const wakeEpochMs = at(wakeStartMin);
     if (wakeEpochMs <= nowMs) continue;
+    const ack = params.awakeAtMs;
+    if (ack !== undefined && ack <= nowMs && ack >= at(bedStartMin + EVENING_STAGE_SPECS[0].offsetFromBedMin)) continue;
 
     const evening: ScreenShieldStagePayload[] = EVENING_STAGE_SPECS.map((spec) => ({
       stage: spec.stage,
