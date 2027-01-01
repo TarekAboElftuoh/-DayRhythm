@@ -20,6 +20,7 @@ import { getPomodoroTickRemaining, runPomodoroClock, setPomodoroTickState } from
 import { pomodoroEndsAtMs } from '../engines/focus/pomodoroClock';
 import { settleExpiredPomodoro } from '../engines/focus/pomodoroExpiry';
 import { useFocusSessionEffects } from './useFocusSessionEffects';
+import { answerFocusAlert, focusAlertKey, runningBreakAlertKey } from './focusAlerts';
 
 export interface UsePomodoroAndUndoEffectsParams {
   shakeUndoSecondsLeft: number;
@@ -49,6 +50,7 @@ export interface UsePomodoroAndUndoEffectsParams {
       displayTitle?: string;
       sourceLabel?: string;
       description?: string;
+      occurrenceKey?: string;
     }
   ) => void;
   showToast: (msg: string, tone?: 'success' | 'error' | 'warning' | 'info') => void;
@@ -140,17 +142,18 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
       if (sanctuary !== 'prayer' && quiet !== 'silent_all' && quiet !== 'mute_audio') {
         triggerHapticWaveform('pomodoro');
       }
+      const alertKey = { occurrenceKey: focusAlertKey(res.endedAtMs) }; // one end, one key
       if (finishedPhase === 'focus') {
         const breakMin = Math.max(1, Math.round(res.next.totalSeconds / 60));
         triggerTaskAlertRef.current(`انتهت جلسة التركيز — حان وقت الاستراحة ${breakMin} دقائق`, 'pomodoro', {
-          privacyEmoji: '🍅',
+          ...alertKey, privacyEmoji: '🍅',
           displayTitle: `انتهت جلسة التركيز! حان وقت الاستراحة (${breakMin} د)`,
           sourceLabel: 'مؤقت بومودورو',
           description: 'خذ نفساً عميقاً، تحرّك قليلاً أو اشرب كوب ماء قبل الدورة القادمة.',
         });
       } else {
         triggerTaskAlertRef.current('انتهت الاستراحة — جاهز لجلسة تركيز جديدة', 'pomodoro', {
-          privacyEmoji: '🍅',
+          ...alertKey, privacyEmoji: '🍅',
           displayTitle: 'انتهت الاستراحة! جاهز لجلسة تركيز جديدة',
           sourceLabel: 'مؤقت بومودورو',
           description: 'اضغط بدء التركيز عند استعدادك للدورة التالية.',
@@ -158,6 +161,15 @@ export function usePomodoroAndUndoEffects(p: UsePomodoroAndUndoEffectsParams) {
       }
     });
   }, [p.pomodoro, p.setPomodoro]);
+
+  // A break stopped here or on another device, or run out, takes its "focus ended" alert with it.
+  const breakKey = runningBreakAlertKey(p.pomodoro);
+  const breakKeyRef = useRef(breakKey);
+  useEffect(() => {
+    const before = breakKeyRef.current;
+    breakKeyRef.current = breakKey;
+    if (before && before !== breakKey) answerFocusAlert(before);
+  }, [breakKey]);
 
   // Android: schedule a native alarm for the running phase end so it rings with the WebView backgrounded.
   useEffect(() => {

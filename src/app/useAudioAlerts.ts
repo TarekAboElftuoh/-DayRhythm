@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
 import type { User } from 'firebase/auth';
 import { getAndroidBridge, type NativeMedicationSafetyFields } from '../services/nativeBridgeTypes';
@@ -27,6 +27,7 @@ import { enqueueAlert, queuedAlertCount, type QueuedAlertEntry } from './alertQu
 import { useAlertQueuePromotion } from './useAlertQueuePromotion';
 import { alertRef, useNativeCardSync } from './nativeCard';
 import { useAlertAcknowledge } from './useAlertAcknowledge';
+import { FOCUS_ALERT_ANSWERED_EVENT } from './focusAlerts';
 
 export interface UseAudioAlertsParams {
   activeAudioAlert: { id: string; title: string; category: TaskSoundCategory; isContinuous?: boolean } | null;
@@ -80,9 +81,9 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
 
   useAlertQueuePromotion(persistentAlert, setPersistentAlert, persistentAlertRef, presentQueued);
   useNativeCardSync(persistentAlert);
-  const closeHabitAlert = useCallback((habitId: string) => {
+  const closeCurrentIf = useCallback((match: (item: PersistentAlertItem) => boolean) => {
     const current = persistentAlertRef.current;
-    if (current?.habitId !== habitId) return;
+    if (!current || !match(current)) return;
     stopContinuousAlert();
     stopNativeAlerts(alertRef(current));
     persistentAlertRef.current = null;
@@ -91,6 +92,13 @@ export function useAudioAlerts(p: UseAudioAlertsParams) {
     setActiveAudioAlert(null);
     setAlarmRinging(false);
   }, [setActiveAudioAlert, setAlarmRinging, setPersistentAlert]);
+  const closeHabitAlert = useCallback((habitId: string) => closeCurrentIf((a) => a.habitId === habitId), [closeCurrentIf]);
+
+  useEffect(() => {
+    const onAnswered = (e: Event) => closeCurrentIf((a) => a.occurrenceKey === (e as CustomEvent<string>).detail);
+    window.addEventListener(FOCUS_ALERT_ANSWERED_EVENT, onAnswered);
+    return () => window.removeEventListener(FOCUS_ALERT_ANSWERED_EVENT, onAnswered);
+  }, [closeCurrentIf]);
 
   const handleAcknowledgeAudioAlert = useAlertAcknowledge({
     activeAudioAlert, alarmRinging, persistentAlertRef, activeOccurrenceKeyRef, getEffectiveUid, clientIdRef,
