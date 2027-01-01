@@ -106,8 +106,8 @@ describe('Decision #14: short fasting night water floor & dead fastingWhiteDays 
     if (scheduledMl < 1400) {
       expect(plan.hydrationBelowFastingFloor).toBe(true);
     } else {
-      // Force direct short-night check with tight bedtime via explicit short bedtime24
-      const tight = computeDailyRhythmPlan({ ...shortNightProfile, bedtime24: '20:40' }, prayers, {
+      // Force a direct short-night check under a manual fast
+      const tight = computeDailyRhythmPlan(shortNightProfile, prayers, {
         todayWeekday: 0, tomorrowWeekday: 1, todayIso: '2026-06-21', tomorrowIso: '2026-06-22',
         timeZone: 'Africa/Cairo', fastingOverride: 'fasting',
       });
