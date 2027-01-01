@@ -13,7 +13,6 @@ export function useAppBaseState() {
     fastingOverride: core.fastingOverride,
     quietMode: core.quietMode,
     dayMode: core.dayMode,
-    wasInPrayerSanctuaryRef: core.wasInPrayerSanctuaryRef,
     localWriteLockUntilRef: core.localWriteLockUntilRef,
     lastScheduledAlarmsJsonRef: core.lastScheduledAlarmsJsonRef,
     lastSyncedCloudAlarmsJsonRef: core.lastSyncedCloudAlarmsJsonRef,

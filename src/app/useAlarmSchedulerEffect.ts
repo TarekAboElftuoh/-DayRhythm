@@ -124,6 +124,5 @@ export function useAlarmSchedulerEffect(p: UseAlarmSchedulerEffectParams): void 
     p.liveBlocks, p.habits, p.resolvedHabits,p.medications, p.needsAuth, p.prayers, p.sunlightSessions, p.sunlightSettings.enabled,
     p.todayCairoIso, p.travelState, p.waterRemindersEnabled, p.settingsAlarmEpoch, resumeEpoch,
     p.lifeProfile.prayerDurations, p.lifeProfile.prayerSilenceMinutes, p.lifeProfile.fajrSilenceMinutes,
-    p.lifeProfile.oneTimeSilenceMinutes, p.lifeProfile.oneTimeSilenceDateKey,
   ]);
 }

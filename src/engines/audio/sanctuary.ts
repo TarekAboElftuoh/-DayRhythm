@@ -149,7 +149,6 @@ export function evaluateAudioSanctuary(params: {
   wakeMin: number;
   todaySuhoorStartMin?: number | null;
   prayerProfile: PrayerWindowProfile;
-  oneTimeSilenceMinutes?: number;
   meetingActive: boolean;
   /** true = fully silent (no vibration either), false/undefined = silent with vibration. */
   meetingMuteFully?: boolean;
@@ -165,7 +164,6 @@ export function evaluateAudioSanctuary(params: {
     wakeMin,
     todaySuhoorStartMin,
     prayerProfile,
-    oneTimeSilenceMinutes = 0,
     meetingActive,
     meetingMuteFully = false,
     weekday,
@@ -173,16 +171,11 @@ export function evaluateAudioSanctuary(params: {
   } = params;
 
   // 1. Automatic Prayer Silence Sanctuary (starts at actual Adhan time, AFTER the -3m pre-Adhan call)
-  for (const { prayer: p, durationMin: baseDuration } of resolvePrayerWindows(prayers, prayerProfile, weekday)) {
-    const silenceDuration =
-      oneTimeSilenceMinutes >= 5 && oneTimeSilenceMinutes <= 120
-        ? oneTimeSilenceMinutes
-        : baseDuration;
-
+  for (const { prayer: p, durationMin: silenceDuration } of resolvePrayerWindows(prayers, prayerProfile, weekday)) {
     if (isMinuteWithinCircularWindow(nowMin, p.adhanMinutes, silenceDuration)) {
       return {
         type: 'prayer',
-        labelAr: `صامت تلقائياً · وقت صلاة ${p.nameAr} (${silenceDuration} د${oneTimeSilenceMinutes >= 5 ? ' · تعديل مؤقت' : ''})`,
+        labelAr: `صامت تلقائياً · وقت صلاة ${p.nameAr} (${silenceDuration} د)`,
         endsAtMin: (p.adhanMinutes + silenceDuration) % 1440,
         vibrateOnly: true,
       };

@@ -34,7 +34,6 @@ export function useCoreSyncState() {
   const wsRef = useRef<WebSocket | null>(null);
   const seenSyncOpIdsRef = useRef<Set<string>>(new Set());
   const restoredOpIdsRef = useRef<Set<string>>(new Set());
-  const wasInPrayerSanctuaryRef = useRef<boolean>(false);
   const [lastDeletedWorkspaceItem, setLastDeletedWorkspaceItem] = useState<DeletedWorkspaceSnapshot | null>(null);
   const [isLoadingSettings, setIsLoadingSettings] = useState<boolean>(true);
   const isLoadingSettingsRef = useRef<boolean>(true);
@@ -96,7 +95,7 @@ export function useCoreSyncState() {
     hasHydratedGoogleDriveRef, isSavingGoogleDriveRef, isLoggingIn, setIsLoggingIn,
     googleLinkState, setGoogleLinkState, setGoogleLastSyncedIso,
     workspaceTokenExpired: googleLinkState === 'revoked', isRefreshingWorkspaceToken, setIsRefreshingWorkspaceToken,
-    clientIdRef, wsRef, seenSyncOpIdsRef, restoredOpIdsRef, wasInPrayerSanctuaryRef,
+    clientIdRef, wsRef, seenSyncOpIdsRef, restoredOpIdsRef,
     lastDeletedWorkspaceItem, setLastDeletedWorkspaceItem, isLoadingSettings, setIsLoadingSettings,
     isLoadingSettingsRef, hasHydratedRemoteRef, localWriteLockUntilRef, lastServerFieldsRef,
     pendingRemoteRef, lastServerAppSettingsRef, cloudPausedUntil, setCloudPausedUntil,

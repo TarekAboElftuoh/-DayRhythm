@@ -26,9 +26,8 @@ export function buildPrayerSilenceWindows(
   ];
   return days.flatMap(({ iso, prayers, timeZone, notBeforeMs = 0 }, index) => {
     const msForMinute = (min: number) => zonedMinuteToEpochMs(iso, min, timeZone ?? input.activeTimeZone);
-    const oneTime = profile.oneTimeSilenceDateKey === iso ? profile.oneTimeSilenceMinutes ?? 0 : 0;
     return resolvePrayerWindows(prayers, profile, weekdayOfIso(iso))
-      .map((w) => ({ startMin: w.startMin, endMin: w.startMin + (oneTime >= 5 && oneTime <= 120 ? oneTime : w.durationMin) }))
+      .map((w) => ({ startMin: w.startMin, endMin: w.startMin + w.durationMin }))
       // Last night's Isha can still be running after midnight: today's stands in for it.
       .flatMap((w) => (index === 0 && w.endMin > 1440 ? [{ startMin: w.startMin - 1440, endMin: w.endMin - 1440 }, w] : [w]))
       .map((w) => ({

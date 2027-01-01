@@ -107,13 +107,6 @@ export function buildLifeProfileGeminiSummary(
     ? 'حالة الطاقة اليوم: وضع اليوم الهادئ / طاقة منخفضة مفعّل (احمِ الصلاة والنوم فقط، وخفّف أو أجّل المهام غير العاجلة بلطف).'
     : '';
 
-  const oneTimeSilenceActive =
-    Boolean(
-      profile.oneTimeSilenceMinutes &&
-        profile.oneTimeSilenceMinutes >= 5 &&
-        (!profile.oneTimeSilenceDateKey || !todayIso || profile.oneTimeSilenceDateKey === todayIso)
-    );
-
   const repeats = { ...DEFAULT_SOUND_REPEATS, ...(profile.soundRepeats ?? {}) };
   const repeatSummary = (Object.keys(TASK_SOUND_META) as Array<keyof typeof TASK_SOUND_META>)
     .map(
@@ -172,9 +165,7 @@ export function buildLifeProfileGeminiSummary(
     tomorrowLine,
     `المسار المهني: ${profile.careerTrack} | ${workLine}`,
     `أيام الصيام: ${fastingDaysText} | حالة اليوم: ${plan.isFastingToday ? 'صائم اليوم (ممنوع الماء بين الفجر والمغرب)' : 'يوم عادي'} | غداً: ${plan.isFastingTomorrow ? 'يوم صيام (يحتاج سحور)' : 'يوم عادي'}`,
-    `حماية الصوت التلقائية: تنبيه قبل الأذان بـ ${profile.adhanLeadMinutes} د | كتم تلقائي بعد الأذان (prayerDurations): ${describePrayerDurationsAr(profile)}${
-      oneTimeSilenceActive ? ` | [تعديل مؤقت لمرة واحدة نشط الآن: ${profile.oneTimeSilenceMinutes} د]` : ''
-    } | كتم تام وقت النوم مع حفظ الإشعارات.`,
+    `حماية الصوت التلقائية: تنبيه قبل الأذان بـ ${profile.adhanLeadMinutes} د | كتم تلقائي بعد الأذان (prayerDurations): ${describePrayerDurationsAr(profile)} | كتم تام وقت النوم مع حفظ الإشعارات.`,
     `تكرار رنين التنبيهات: ${repeatSummary}`,
     sleepLine,
     waterLine,

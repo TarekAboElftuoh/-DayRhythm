@@ -99,8 +99,6 @@ export interface UnifiedSettingsPatch extends AppSettingsPatch {
   prayerDurations?: Partial<PrayerDurations>;
   prayerSilenceMinutes?: number; // legacy, mapped to prayerDurations
   fajrSilenceMinutes?: number;
-  oneTimeSilenceMinutes?: number;
-  oneTimeSilenceDateKey?: string;
   sanctuarySilenceMode?: SanctuarySilenceModeOption;
   sanctuaryOverrideUntilMs?: number;
   sanctuaryOverrideMinutes?: number;

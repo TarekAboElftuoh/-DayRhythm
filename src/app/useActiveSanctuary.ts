@@ -43,7 +43,6 @@ export interface UseActiveSanctuaryParams {
   wakeMin: number;
   todaySuhoorStartMin?: number | null;
   lifeProfile: LifeProfile;
-  oneTimeSilenceMinutes: number;
   quietMode: QuietModeType;
   weekday: number;
   lastScheduledAlarmsJsonRef: React.MutableRefObject<string>;
@@ -53,7 +52,7 @@ export interface UseActiveSanctuaryParams {
 
 export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
   const {
-    prayers, plan, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, oneTimeSilenceMinutes, quietMode, weekday,
+    prayers, plan, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, quietMode, weekday,
     lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef, saveCloudUserSettingsRef,
   } = p;
   const [sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs] = useState<number>(() =>
@@ -71,13 +70,12 @@ export function useActiveSanctuary(p: UseActiveSanctuaryParams) {
         wakeMin,
         todaySuhoorStartMin,
         prayerProfile: lifeProfile,
-        oneTimeSilenceMinutes,
         meetingActive: quietMode !== 'normal',
         meetingMuteFully: quietMode === 'mute_audio' || quietMode === 'silent_all',
         weekday,
         night: sleepNightOf(plan),
       }),
-    [prayers, plan, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, weekday, oneTimeSilenceMinutes, quietMode]
+    [prayers, plan, bedtimeMin, wakeMin, todaySuhoorStartMin, lifeProfile, weekday, quietMode]
   );
 
   // The override expiry is a clock read too, so it is checked again every minute along with the windows.

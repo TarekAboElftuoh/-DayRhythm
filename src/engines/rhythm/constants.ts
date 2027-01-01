@@ -44,8 +44,6 @@ export const DEFAULT_LIFE_PROFILE: LifeProfile = {
   adhanLeadMinutes: 0, // 0 min = exact Adhan time
   prayerSilenceMinutes: 20, // 20 min silent window from actual Adhan
   fajrSilenceMinutes: 40, // 40 min silent window from actual Fajr Adhan (time for wudu + walking to the mosque + prayer)
-  oneTimeSilenceMinutes: 0,
-  oneTimeSilenceDateKey: '',
   lowEnergyDateKey: '',
   defaultSnoozeMinutes: 5,
   soundRepeats: { ...DEFAULT_SOUND_REPEATS },

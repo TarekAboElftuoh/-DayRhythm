@@ -87,10 +87,6 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
       DEFAULT_LIFE_PROFILE.currentTimeZone
   );
 
-  const rawOneTimeDate = String(raw?.oneTimeSilenceDateKey ?? '').trim();
-  const oneTimeSilenceDateKey = DATE_KEY_RE.test(rawOneTimeDate)
-    ? rawOneTimeDate
-    : '';
   const rawLowEnergyDate = String(raw?.lowEnergyDateKey ?? '').trim();
   const lowEnergyDateKey = DATE_KEY_RE.test(rawLowEnergyDate)
     ? rawLowEnergyDate
@@ -159,8 +155,6 @@ export function sanitizeLifeProfile(raw: Partial<LifeProfile> | undefined): Life
     prayerDurations,
     prayerSilenceMinutes: prayerDurations.dhuhr,
     fajrSilenceMinutes: prayerDurations.fajr,
-    oneTimeSilenceMinutes: clampInt(raw?.oneTimeSilenceMinutes, 0, 120, 0),
-    oneTimeSilenceDateKey,
     lowEnergyDateKey,
     defaultSnoozeMinutes: raw?.defaultSnoozeMinutes === 10 || raw?.defaultSnoozeMinutes === 15 ? raw.defaultSnoozeMinutes : 5,
     soundRepeats: sanitizeSoundRepeats(raw?.soundRepeats),

@@ -35,7 +35,6 @@ export interface UseRhythmDerivedStateParams {
   fastingOverride: 'auto' | 'fasting' | 'normal';
   quietMode: QuietModeType;
   dayMode: DayMode;
-  wasInPrayerSanctuaryRef: React.MutableRefObject<boolean>;
   localWriteLockUntilRef: React.MutableRefObject<number>;
   lastScheduledAlarmsJsonRef: React.MutableRefObject<string>;
   lastSyncedCloudAlarmsJsonRef: React.MutableRefObject<string>;
@@ -190,7 +189,6 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     [calendarEvents, tomorrowInfo.tomorrowIso, tomorrowInfo.tomorrowW, specialFastTomorrow]
   );
   const lowEnergyActive = p.lifeProfile.lowEnergyDateKey === todayCairoIso;
-  const activeOneTimeSilenceMinutes = p.lifeProfile.oneTimeSilenceDateKey === todayCairoIso ? p.lifeProfile.oneTimeSilenceMinutes ?? 0 : 0;
 
   const {
     sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs, sanctuaryOverrideUntilMsRef,
@@ -198,24 +196,10 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
   } = useActiveSanctuary({
     prayers, plan: dailyRhythmPlan, bedtimeMin: dailyRhythmPlan.bedtimeMin, wakeMin: dailyRhythmPlan.wakeMin,
     todaySuhoorStartMin: dailyRhythmPlan.todaySuhoorStartMin, lifeProfile: p.lifeProfile,
-    oneTimeSilenceMinutes: activeOneTimeSilenceMinutes, quietMode: p.quietMode, weekday: tomorrowInfo.todayW,
+    quietMode: p.quietMode, weekday: tomorrowInfo.todayW,
     lastScheduledAlarmsJsonRef: p.lastScheduledAlarmsJsonRef, lastSyncedCloudAlarmsJsonRef: p.lastSyncedCloudAlarmsJsonRef,
     saveCloudUserSettingsRef: p.saveCloudUserSettingsRef,
   });
-
-  useEffect(() => {
-    if (activeSanctuary.type === 'prayer' && activeOneTimeSilenceMinutes >= 5) {
-      p.wasInPrayerSanctuaryRef.current = true;
-      return;
-    }
-    if (activeSanctuary.type !== 'prayer' && p.wasInPrayerSanctuaryRef.current) {
-      p.wasInPrayerSanctuaryRef.current = false;
-      p.updateLifeProfileLocal((prev) =>
-        sanitizeLifeProfile({ ...prev, oneTimeSilenceMinutes: 0, oneTimeSilenceDateKey: '' })
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSanctuary.type, activeOneTimeSilenceMinutes]);
 
   const effectiveDayMode: DayMode = dailyRhythmPlan.isFastingToday ? 'fasting' : p.dayMode;
 
@@ -228,7 +212,7 @@ export function useRhythmDerivedState(p: UseRhythmDerivedStateParams) {
     completedOverrides, setCompletedOverrides, 
     profileLocation, activeLocation, activeTimeZone, todayCairoIso,
     dayTasks, timedDayTasks, ringableDayTasks, untimedDayTasksToday, prayers, todayCalendarMeta, tomorrowInfo, dailyRhythmPlan, tomorrowAlert, lowEnergyActive,
-    activeOneTimeSilenceMinutes, sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs,
+    sanctuaryOverrideUntilMs, setSanctuaryOverrideUntilMs,
     sanctuaryOverrideUntilMsRef, activeSanctuary, handleCancelActiveSanctuaryEarly, effectiveDayMode, specialFastDecisions,
   };
 }

@@ -24,12 +24,6 @@ describe('buildPrayerSilenceWindows', () => {
     expect(build()).toEqual([{ startMs: at(915), endMs: at(935) }]);
   });
 
-  it('applies the one-time duration only on its own day', () => {
-    const today = { oneTimeSilenceDateKey: '2026-01-01', oneTimeSilenceMinutes: 45 };
-    expect(build({ profile: today })[0].endMs).toBe(at(960));
-    expect(build({ profile: { ...today, oneTimeSilenceDateKey: '2025-12-31' } })[0].endMs).toBe(at(935));
-  });
-
   it('clips or drops windows covered by a sanctuary override', () => {
     expect(build({ overrideUntilMs: at(920) })).toEqual([{ startMs: at(920), endMs: at(935) }]);
     expect(build({ overrideUntilMs: at(935) })).toEqual([]);
