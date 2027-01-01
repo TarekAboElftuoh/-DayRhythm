@@ -14,7 +14,7 @@ const PROFILES: Array<[string, LifeProfile]> = [
 
 /** A 01:30-02:30 event every ninth night. */
 const events = datesOf(2027).filter((_, i) => i % 9 === 0).map((iso) => ({
-  id: iso, title: 'late', startDateTime: `${iso}T01:30:00+02:00`, endDateTime: `${iso}T02:30:00+02:00`,
+  id: iso, summary: 'late', start: `${iso}T01:30:00+02:00`, end: `${iso}T02:30:00+02:00`,
 }));
 
 describe('the morning plan knows the bedtime its own evening planned', () => {
@@ -33,6 +33,14 @@ describe('the morning plan knows the bedtime its own evening planned', () => {
     }
     expect(bad.slice(0, 5)).toEqual([]);
   }, 60_000);
+
+  it('the events really move bedtimes', () => {
+    const bedOn = (iso: string, list: typeof events) => buildDayContext({
+      iso, location: CAIRO, timeZone: 'Africa/Cairo', profile: base, ...eventBusyAround(list as never, iso, 'Africa/Cairo'),
+    }).plan.bedtimeAbsMin;
+    const moved = datesOf(2027).slice(0, 30).filter((iso) => bedOn(iso, events) !== bedOn(iso, []));
+    expect(moved.length).toBeGreaterThan(0);
+  }, 30_000);
 
   it('holds across the London clock change', () => {
     const profile = { ...lateShift, currentTimeZone: 'Europe/London' };

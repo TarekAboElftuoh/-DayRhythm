@@ -41,15 +41,26 @@ export function twilightAngles(lat: number): { fajr: number; isha: number } {
 
 /** How far (degrees) below the twilight angle the sun must go at midnight before the angle is used alone. */
 const BLEND_DEG = 6;
+/** The sun's largest tilt, so `90 - latitude - this` is the shallowest midnight of the year. */
+const TILT_DEG = 23.44;
+
+/**
+ * The blend is only for latitudes whose summer comes close to losing the twilight. Where even the shallowest
+ * midnight stays 2 degrees under the angle (everywhere below 45), the angle is used exactly as it is.
+ */
+const blendWidth = (lat: number, angle: number): number =>
+  BLEND_DEG * ramp((angle + 3 - (90 - Math.abs(lat) - TILT_DEG)) / 3);
 
 /**
  * Fajr or Isha in local hours. Where the sky barely gets dark enough the angle's own time slides towards solar
  * midnight, so it is mixed with the one-seventh-of-night time, which alone applies once the angle is never reached.
  */
 export function twilightHour(
-  angleHour: number | null, seventhHour: number, midnightDepression: number, angle: number,
+  angleHour: number | null, seventhHour: number, midnightDepression: number, angle: number, lat: number,
 ): number {
   if (angleHour === null) return seventhHour;
-  const weight = ramp((midnightDepression - angle) / BLEND_DEG);
+  const width = blendWidth(lat, angle);
+  if (width === 0) return angleHour;
+  const weight = ramp((midnightDepression - angle) / width);
   return seventhHour + weight * (angleHour - seventhHour);
 }

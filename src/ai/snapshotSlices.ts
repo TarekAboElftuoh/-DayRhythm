@@ -2,6 +2,7 @@
 import { DEFAULT_TZ, getNowMinutesInTimeZone } from '../engines/prayerEngine';
 import { resolveDailyFasting } from '../engines/rhythm/dailyFasting';
 import { prayersForDay } from '../engines/rhythm/dayContext';
+import { isTravelActiveOn } from '../engines/schedule/travelPause';
 import { registerSnapshotSlice, type SnapshotContext } from './liveSnapshot';
 import { currentWater } from './localReadState';
 import { pendingMedDoses } from './snapshotMeds';
@@ -11,7 +12,7 @@ const hhmm = (min: number) =>
 
 const tripOf = (c: SnapshotContext) => {
   const travel = c.payload.settingsSnapshot?.travelState;
-  return travel?.active ? travel.location : undefined;
+  return travel && isTravelActiveOn(travel, c.todayIso) ? travel.location : undefined;
 };
 const tzOf = (c: SnapshotContext) => c.payload.localReadState?.day?.timeZone || tripOf(c)?.timeZone ||
   c.payload.settingsSnapshot?.lifeProfile?.currentTimeZone || DEFAULT_TZ;
@@ -31,8 +32,9 @@ function hmToMin(hm: string): number {
 registerSnapshotSlice('time', (c) => ({ date: c.todayIso, now: localParts(c.now, tzOf(c)).hm, tz: tzOf(c) }), 0);
 
 registerSnapshotSlice('location', (c) => {
-  const away = c.payload.settingsSnapshot?.travelState?.active
-    ? c.payload.localReadState?.day?.location.nameAr ?? tripOf(c)?.nameAr : undefined;
+  const travel = c.payload.settingsSnapshot?.travelState;
+  // The shown day already knows where it is; without one, a trip counts until its return date.
+  const away = travel?.active ? c.payload.localReadState?.day?.location.nameAr ?? tripOf(c)?.nameAr : undefined;
   if (away) return { city: away };
   const lp = c.payload.settingsSnapshot?.lifeProfile;
   // Prayer times are already computed, so the model never needs coordinates.

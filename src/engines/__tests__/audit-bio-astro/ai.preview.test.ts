@@ -5,6 +5,8 @@ import '../../../ai/snapshotSlices';
 import { buildProtectedAndFreeWindowsBlock } from '../../../services/gemini/chatPromptWindows';
 import type { ChatRequestPayload } from '../../../services/gemini/config';
 import { formatMinutes12h } from '../../prayerEngine';
+import { setActiveTimeZone } from '../../prayer/activeTimeZone';
+import { checkSmartScheduleConflict } from '../../rhythm/smartConflicts';
 import { DEFAULT_LIFE_PROFILE } from '../../rhythm/constants';
 import { buildDayContext, prayersForDay } from '../../rhythm/dayContext';
 import { buildLifeProfileGeminiSummary } from '../../rhythm/geminiProfileSummary';
@@ -27,6 +29,26 @@ describe('the assistant and the preview describe the place and day the user is i
     const block = buildProtectedAndFreeWindowsBlock({ settingsSnapshot: { lifeProfile: profile, travelState: away } } as unknown as ChatRequestPayload, '2027-01-15');
     const plan = buildDayContext({ iso: '2027-01-15', location: RIYADH, timeZone: 'Asia/Riyadh', profile }).plan;
     expect(block).toContain(formatMinutes12h(plan.bedtimeMin, 'ar'));
+  });
+
+  it('drops the trip once its return date has come', () => {
+    expect(snapshot('2027-03-05', { travelState: away }).location?.city).toBe('القاهرة');
+  });
+
+  it('a clash suggestion counts "now" on the trip clock', () => {
+    vi.useFakeTimers().setSystemTime(new Date('2027-01-15T11:00:00Z'));
+    const { prayers, plan } = buildDayContext({ iso: '2027-01-15', location: CAIRO, timeZone: 'Africa/Cairo', profile });
+    const suggested = (zone: string) => {
+      setActiveTimeZone(zone);
+      return checkSmartScheduleConflict({
+        time24: '12:00', durationMinutes: 20, dateIso: '2027-01-15', prayers, plan, profile, occupiedBlocks: [],
+      }).suggestedTime24!;
+    };
+    // 13:00 in Cairo is 20:00 in Tokyo: nothing earlier than that is still ahead there.
+    expect(suggested('Africa/Cairo') < '20:00').toBe(true);
+    expect(suggested('Asia/Tokyo') >= '20:00').toBe(true);
+    setActiveTimeZone(undefined);
+    vi.useRealTimers();
   });
 
   it('knows Ramadan and the user’s override without a plan in the payload', () => {

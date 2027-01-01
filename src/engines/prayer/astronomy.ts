@@ -78,7 +78,7 @@ export function calculateEgyptianPrayerTimes(
   const saudi = isInSaudiArabia(location);
   const angles = saudi ? { fajr: UMM_AL_QURA_FAJR_ANGLE, isha: 0 } : twilightAngles(location.lat);
   const twilight = (side: -1 | 1, angle: number, seventh: number): number =>
-    twilightHour(sun.at(side, angle), seventh, sun.midnightDepression(side), angle);
+    twilightHour(sun.at(side, angle), seventh, sun.midnightDepression(side), angle, location.lat);
 
   const fajrHour = twilight(-1, angles.fajr, sunriseHour - nightDurationHours / 7);
   const ishaHour = saudi ? null : twilight(1, angles.isha, maghribHour + nightDurationHours / 7);

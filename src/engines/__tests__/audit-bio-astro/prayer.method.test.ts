@@ -21,6 +21,10 @@ const FROZEN: Array<[string, number, number, string, number]> = [
   ['dubai', 25.2048, 55.2708, 'Asia/Dubai', 0x9102e752],
   ['istanbul', 41.0082, 28.9784, 'Europe/Istanbul', 0x811da3e8],
   ['new-york', 40.7128, -74.006, 'America/New_York', 0xf4b3eb8a],
+  // Below 45 degrees the twilight never comes close to failing: nothing changes there.
+  ['rome', 41.9028, 12.4964, 'Europe/Rome', 0x744c7d0f],
+  ['toronto', 43.6532, -79.3832, 'America/Toronto', 0xb42866a9],
+  ['bucharest', 44.4268, 26.1025, 'Europe/Bucharest', 0x7883b606],
 ];
 
 describe('Egypt and the other unchanged places', () => {
@@ -80,7 +84,7 @@ describe('no jumps at high latitude', () => {
     return max;
   };
 
-  it.each([45, 47, 48, 49, 51.5, 53, 55])('latitude %s never moves more than a few minutes a night', (lat) => {
+  it.each([45, 47, 48, 49, 51.5, 53, 55, 57, 60])('latitude %s never moves more than a few minutes a night', (lat) => {
     expect(worst(lat)).toBeLessThanOrEqual(12);
     expect(worst(-lat)).toBeLessThanOrEqual(12);
   }, 30_000);
